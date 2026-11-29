@@ -640,6 +640,25 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     front_logged = front;
     event(front ? "window: the game is in front" : "window: another window is in front");
   }
+  // The right-stick probe: every 2 s while a count changed, what the game sent and what the wheel read.
+  static uint64_t probe_next = 0;
+  static uint32_t probe_right_logged = 0, probe_other_logged = 0;
+  if (const uint64_t probe_now = GetTickCount64(); probe_now >= probe_next) {
+    const uint32_t right = probe_right, other = probe_other;
+    if (right != probe_right_logged || other != probe_other_logged) {
+      probe_next = probe_now + 2000;
+      probe_right_logged = right;
+      probe_other_logged = other;
+      char text[256];
+      std::snprintf(text, sizeof text,
+                    "pad probe: right events %u (id %d, last x %d/1000 y %d/1000), unnamed analog events %u (last key "
+                    "0x%llx), wheel read rx %d ry %d sector %d",
+                    right, probe_id.load(), probe_rx.load(), probe_ry.load(), other,
+                    static_cast<unsigned long long>(probe_key.load()), probe_srx.load(), probe_sry.load(),
+                    probe_sector.load());
+      event(text);
+    }
+  }
   if (faulted && !fault_logged) {
     fault_logged = true;
     char text[160];
