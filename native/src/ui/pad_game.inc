@@ -26,6 +26,17 @@ std::atomic<bool> pad_closet{false}; // Lua's closet on or off (ask_pad_closet):
 using SlateAnalog = bool (*)(void *handler, uint64_t key, int32_t id, float value);
 using SlateButton = bool (*)(void *handler, uint64_t key, int32_t id, bool repeat);
 bool pad_analog_hook(void *handler, uint64_t key, int32_t id, float value) {
+  // The right-stick probe: Gamepad_RightX and Gamepad_RightY (pad_keys.names) with their id and value x1000; any key
+  // that matches no name at all is counted with the last one kept.
+  if (key == pad_keys.names[coop::PadKeys::kRightX] || key == pad_keys.names[coop::PadKeys::kRightY]) {
+    probe_right.fetch_add(1, std::memory_order_relaxed);
+    probe_id.store(id, std::memory_order_relaxed);
+    (key == pad_keys.names[coop::PadKeys::kRightX] ? probe_rx : probe_ry)
+        .store(int32_t(std::lround(value * 1000)), std::memory_order_relaxed);
+  } else if (std::find(pad_keys.names.begin(), pad_keys.names.end(), key) == pad_keys.names.end()) {
+    probe_other.fetch_add(1, std::memory_order_relaxed);
+    probe_key.store(key, std::memory_order_relaxed);
+  }
   pad_keys.analog(key, id, value);
   return game_function<SlateAnalog>(coop::slate::kOriginals[0])(handler, key, id, value);
 }

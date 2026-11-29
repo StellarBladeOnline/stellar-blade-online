@@ -20,6 +20,12 @@ std::atomic<int> pad_seen{kPadUnread};
 // Whether coop_pad reads the game's own controller events (pad_game.inc's hooks on Slate's handler) in place of XInput:
 // the worker sets it once the three slots are ours and clears it before it gives them back.
 std::atomic<bool> pad_slate{false};
+// The right-stick probe (branch stick-probe only): pad_game.inc's analog hook counts and keeps what the game sends,
+// coop_stick keeps what the wheel reads, worker.inc logs both every 2 s while a count changes.
+std::atomic<uint32_t> probe_right{0}, probe_other{0};
+std::atomic<int32_t> probe_id{-1};
+std::atomic<uint64_t> probe_key{0};
+std::atomic<int32_t> probe_rx{0}, probe_ry{0}, probe_srx{0}, probe_sry{0}, probe_sector{0};
 // SB's input device as the game thread last read it (pad_game.inc's uidev_tick): -1 before the first read and after
 // its latch's fault.
 std::atomic<int> uidev_value{-1};

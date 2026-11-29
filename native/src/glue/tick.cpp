@@ -506,6 +506,9 @@ extern "C" __declspec(dllexport) int coop_pad(void *) noexcept {
 // clockwise from up); 73 when no window of SB's is in front.
 extern "C" __declspec(dllexport) int coop_stick(void *) noexcept {
   using namespace coop::pose;
+  probe_srx.store(pad.read().rx, std::memory_order_relaxed); // The right-stick probe: what the wheel reads.
+  probe_sry.store(pad.read().ry, std::memory_order_relaxed);
+  probe_sector.store(pad.sector(), std::memory_order_relaxed);
   return game_in_front() ? pad.sector() : 73;
 }
 // coop_held (Lua passes 2): 1 while D-pad Left is held, 0 when not; 2 when no window of SB's is in front.
