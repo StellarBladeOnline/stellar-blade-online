@@ -1080,13 +1080,15 @@ inline std::string masked(std::string_view text) {
 // "signal talked" (the prologue's task's Complete), "signal zone4" and "signal tell" (On Time's M05 and M06 tasks'
 // Complete) and "signal next" (a test word: the task of On Time's active group); for the Xion guard's lines
 // (online/modes/nightop/guard_text.lua, online/modes/nightop/guard_text.h) "guardtext <culture>" and his seven lines,
-// each after a tab, checked in the glue and never logged. No console argument reaches any of them: the words are fixed,
+// each after a tab, checked in the glue and never logged. Spike, throwaway: for coop sp bc (online/modes/sp/bc.h)
+// "spbc list", "spbc start <stage number> <preset 0-3>" and "spbc back" (SB's Boss Challenge entry and its way back). No console argument reaches any of them: the words are fixed,
 // and so are each word's quest ID and group.
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
-  pausetab, popups, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion, closet
+  pausetab, popups, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion, closet,
+  spbc
 };
 // match: "match search <mode> <room> <hall>" (quick match: join an open Public lobby of that mode and hall, or host
 // one), "match create <mode> <room> <hall>" (a private match lobby joined with its code), "match cancel" (forget the
@@ -1228,6 +1230,8 @@ struct Request {
   uint32_t id = 0;              // anim play: its id, its clip's path, whether it loops and whether it is the bike's
   std::string path;             // ride (a loop with her foot IK off). bike load: the riding clip's path.
   bool loop = false, ride = false;
+  uint8_t spbc = 0;             // spbc (spike, online/modes/sp/bc.h): 1 list, 2 start (index: the stage's number,
+                                // number: the preset), 3 back.
   BikeAsk bike = BikeAsk::load; // bike: what.
   MatchAsk match = MatchAsk::search; // match: what.
   std::string mode, room, hall; // match search, match create: the mode's word, the lobby map's, the lobby pak's.
@@ -1670,6 +1674,18 @@ inline Request parse_request(std::string text) {
       ok = signed_number(w[3 + i], i < 3 ? kMaxSpotAt : kMaxSpotYaw, r.at[i]);
     if (ok)
       r.command = Command::sboxion, r.on = enter, r.index = static_cast<uint32_t>(index);
+  } else if (text.rfind("spbc ", 0) == 0) {
+    // Spike, throwaway (online/modes/sp/bc.h): "spbc list", "spbc start <stage number> <preset 0-3>", "spbc back".
+    std::string w[4];
+    uint64_t stage = 0, preset = 0;
+    if (text == "spbc list")
+      r.command = Command::spbc, r.spbc = 1;
+    else if (text == "spbc back")
+      r.command = Command::spbc, r.spbc = 3;
+    else if (split(text, w, 4, nullptr) && w[1] == "start" && number(w[2], stage) && stage < 64 &&
+             number(w[3], preset) && preset <= 3)
+      r.command = Command::spbc, r.spbc = 2, r.index = static_cast<uint32_t>(stage),
+      r.number = static_cast<uint32_t>(preset);
   } else if (text == "roxanne on" || text == "roxanne off") {
     r.command = Command::roxanne;
     r.on = text.size() == 10;

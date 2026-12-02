@@ -48,4 +48,35 @@ local asking=require('online.modes.sp.coop').new({link=asked_link,settings={frie
     log=function() end,clock=function() return 0 end})
 ok,said=require('online.modes.sp.commands').new({sp=asking}).sp('host','public')
 assert(ok and asked[#asked]=='host public ask 2',said)
+-- Spike, throwaway: coop sp bc sends one native request a word and shows the native part's spbc line.
+local sent={}
+local bc=require('online.modes.sp.commands').new({sp=sp,
+    ask=function(line) sent[#sent+1]=line; return true end,
+    status=function() return 'mod=x\nspbc=start asks=2 why=none key=K\nother=1' end})
+ok,said=bc.sp('bc','list')
+assert(ok and sent[#sent]=='spbc list',said)
+ok,said=bc.sp('bc','start','5')
+assert(ok and sent[#sent]=='spbc start 5 0',said)
+ok,said=bc.sp('bc','start','5','2')
+assert(ok and sent[#sent]=='spbc start 5 2',said)
+ok,said=bc.sp('bc','back')
+assert(ok and sent[#sent]=='spbc back',said)
+local count=#sent
+for _,args in ipairs({{'start'},{'start','64'},{'start','1','4'},{'start','x'},{'start','1.5'},{'list','1'},
+        {'back','1'},{'go'},{'start','1','0','0'}}) do
+    ok,said=bc.sp('bc',args[1],args[2],args[3],args[4])
+    assert(not ok and said:find('Use: coop sp bc'),said)
+end
+assert(#sent==count,'a bad word sent a request')
+ok,said=bc.sp('bc')
+assert(ok and said=='spbc=start asks=2 why=none key=K',said)
+ok,said=bc.sp('bc','status')
+assert(ok and said:find('^spbc=start'),said)
+ok,said=require('online.modes.sp.commands').new({sp=sp,status=function() return 'mod=x' end}).sp('bc','status')
+assert(ok and said:find('no status line'),said)
+ok,said=require('online.modes.sp.commands').new({sp=sp}).sp('bc','list')
+assert(not ok and said:find('native part'),said)
+local refused=require('online.modes.sp.commands').new({sp=sp,ask=function() return false,'no link' end})
+ok,said=refused.sp('bc','back')
+assert(not ok and said=='no link',said)
 print('sp_test ok')

@@ -1763,6 +1763,14 @@ int main() {
         "sboxion enter 4294967296 1 2 3 4", "sboxion enter 4660 1 2 3 4 5", "sboxion leave", "sboxion leave 0",
         "sboxion leave 4660 1", "sboxion leave  4660", "sboxion status 4660", "sboxion go 4660 1 2 3 4"})
     assert(parse_request(bad).command != Command::sboxion);
+  // The spike's coop sp bc (online/modes/sp/bc.h): list, start with a stage number below 64 and a preset 0-3, back.
+  assert(parse_request("spbc list").command == Command::spbc && parse_request("spbc list\r\n").spbc == 1);
+  const Request bs = parse_request("spbc start 12 3");
+  assert(bs.command == Command::spbc && bs.spbc == 2 && bs.index == 12 && bs.number == 3);
+  assert(parse_request("spbc back").command == Command::spbc && parse_request("spbc back").spbc == 3);
+  for (const char *bad : {"spbc", "spbc start", "spbc start 1", "spbc start 64 0", "spbc start 1 4", "spbc start -1 0",
+                          "spbc start 1 0 0", "spbc list 1", "spbc back 1", "spbc go", "spbc start 1.5 0"})
+    assert(parse_request(bad).command != Command::spbc);
   assert(parse_request("roxanne on").command == Command::roxanne && parse_request("roxanne on").on &&
          parse_request("roxanne off\n").command == Command::roxanne && !parse_request("roxanne off").on &&
          !parse_request("roxanne on").lily);

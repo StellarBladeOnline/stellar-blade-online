@@ -909,6 +909,10 @@ bool step() {
       event(coop::pose::ask_sboxion(coop::parse_request(request)));
       request.clear();
       break;
+    case coop::Command::spbc: // Spike, throwaway: coop sp bc, the game thread's.
+      event(coop::pose::ask_spbc(coop::parse_request(request)));
+      request.clear();
+      break;
     case coop::Command::roxanne: // Roxanne's Night Operation choices or Lily's signal choice: the game thread's.
       event(coop::pose::ask_roxanne(coop::parse_request(request)));
       request.clear();
@@ -1104,6 +1108,7 @@ bool step() {
     coop::pose::hud_pass();
     coop::pose::teamshop_pass();
     coop::pose::sboxion_pass();
+    coop::pose::spbc_pass(); // Spike, throwaway (online/modes/sp/bc.h).
     coop::pose::photohunt_pass();
     coop::pose::loading_pass();
     coop::pose::sky_pass();

@@ -350,6 +350,7 @@
 #include "online/modes/nightop/shop_ui.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
+#include "online/modes/sp/bc.h" // Spike, throwaway: coop sp bc.
 #include "online/modes/photohunt/photohunt.h"
 #include "closet/keys.h"
 #include "game/codec.h"
@@ -434,6 +435,7 @@
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
+#include "online/modes/sp/bc_game.inc" // Spike, throwaway: coop sp bc.
 #include "glue/tick/worker.inc"
 #include "online/partner/bench_worker.inc" // After worker.inc: its dir, read_file, capture and sent_table.
 #include "glue/tick/saves_worker_shared.inc"
@@ -450,6 +452,7 @@
 #include "online/modes/nightop/nightop_worker.inc"
 #include "world/teamshop/teamshop_worker.inc"
 #include "world/maps/sboxion/warp_worker.inc" // After saves_worker_shared.inc: its saves_now.
+#include "online/modes/sp/bc_worker.inc" // Spike, throwaway: coop sp bc.
 #include "online/group/travel_worker.inc"
 #include "online/saves/shortcut_worker.inc"
 #include "cutmenus/items_worker.inc"
@@ -734,6 +737,10 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // none after coop off or its first fault.
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
+  // Spike, throwaway: coop sp bc, its own latch: a request taken each frame, then its status reads and the watch of
+  // its way back; none after coop off or its first fault.
+  if (game_pinned && !spbc_faulted && !blocked)
+    spbc_tick();
   // The photo hunt's photo check, its own latch: a new arm taken each frame, then SB's check of the armed rows at each
   // selfie photo; none after coop off or its first fault.
   if (game_pinned && !photohunt_faulted && !blocked)
