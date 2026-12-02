@@ -245,6 +245,8 @@ int main() {
   assert(line.find(" back=1 returned=1 slot=2/2 D=2/1 alias=ab/cd a4=0/0 e4=1/1 type5after=0") != line.npos);
   t.late = true;
   assert(status_line(pack(a), false, "", s, t).find(" returned=late1 ") != std::string::npos);
+  t.back = 0; // SB refused the reload: nothing is waited for.
+  assert(status_line(pack(a), false, "", s, t).find(" back=0 returned=stuck ") != std::string::npos);
   t = Steps{}, t.left = true;
   assert(status_line(pack(a), false, "", s, t).find(" left=1 ") != std::string::npos);
 

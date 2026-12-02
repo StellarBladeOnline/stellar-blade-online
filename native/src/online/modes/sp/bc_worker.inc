@@ -45,10 +45,13 @@ void spbc_pass() {
   if (spbc_faulted) {
     if (std::exchange(spbc_fault_logged, true))
       return;
-    char text[300];
-    std::snprintf(text, sizeof text, "spbc: fault 0x%08llx at %s reading 0x%llx, off until the game restarts",
+    char text[400];
+    std::snprintf(text, sizeof text, "spbc: fault 0x%08llx at %s reading 0x%llx, off until the game restarts%s",
                   static_cast<unsigned long long>(spbc_fault_code.load()), fault_where(spbc_fault_rva).c_str(),
-                  static_cast<unsigned long long>(spbc_fault_address.load()));
+                  static_cast<unsigned long long>(spbc_fault_address.load()),
+                  spbc_writing ? "; SB's start or the way back was under way: quit without saving and restore the save "
+                                 "backup"
+                               : "");
     say(text);
     return;
   }

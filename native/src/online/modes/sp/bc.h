@@ -223,8 +223,8 @@ size_t walk_map(Read &&read, uint64_t map, uint32_t none_index, Stage *out, size
   return kept;
 }
 
-// The arrival in the arena after an accepted start: the client left flow 2 (the map load), then is back in game and
-// playing with EVE there.
+// The arrival in the arena after an accepted start: the client left playing (the warp's phases; its flow may stay 2),
+// then is in game and playing again with EVE there.
 inline bool arrived(bool saw_travel, int32_t flow, int32_t phase, bool logic) {
   return saw_travel && flow == kInGame && phase == kPlaying && logic;
 }
@@ -279,8 +279,11 @@ inline std::string hex(uint64_t v) {
   std::snprintf(text, sizeof text, "%llx", static_cast<unsigned long long>(v));
   return text;
 }
-// The way back's word: - (no back asked), wait, late (past kBackMs, still watched), 1 (done) or late1 (done late).
+// The way back's word: stuck (SB refused the reload), wait, late (past kBackMs, still watched), 1 (done) or late1 (done
+// late). The line leaves it out while no back was asked.
 inline std::string returned_word(const Steps &t) {
+  if (t.back == 0)
+    return "stuck";
   if (t.returned)
     return t.late ? "late1" : "1";
   return t.late ? "late" : "wait";
