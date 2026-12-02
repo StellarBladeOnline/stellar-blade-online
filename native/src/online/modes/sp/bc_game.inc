@@ -8,7 +8,7 @@ namespace {
 // ---- Spike, throwaway: coop sp bc (online/modes/sp/bc.h), the game thread's reads and SB's calls ----
 // The worker hands over a request with its number; the next frame takes it with try_lock only and runs its step in
 // that frame, out of line under this part's own latch. Once a request was taken, each frame also watches the arrival,
-// the game leaving the run on its own and the way back, and every spbc::kSnapMs makes the status line's plain reads.
+// the game leaving the run on its own and the way back. Every spbc::kSnapMs it makes the status line's plain reads.
 // Every game read and SB call goes into locals first; spbc_view_m is taken only to copy them (no game read under it,
 // so a fault never leaves it held). The first fault ends the part for the run. After coop off the tick is not called.
 // SB's functions, each called as SB's own code calls it: the Boss Challenge entry 0x141ce4150 (spbc::kStart; RCX the
@@ -41,6 +41,8 @@ uint32_t spbc_taken = 0;
 spbc::Steps spbc_mine; // The game thread's Steps; copied to spbc_steps after each change.
 bool spbc_started = false, spbc_arrive_pending = false, spbc_saw_travel = false;
 bool spbc_back_pending = false, spbc_back_seen = false;
+// Set while SB's start or the way back's writes and reload run: a fault then may leave the run flags half written.
+std::atomic<bool> spbc_writing{false};
 uint64_t spbc_back_t0 = 0, spbc_snap_next = 0;
 int32_t spbc_slot_before = -1;
 uint8_t spbc_d = 0;
@@ -195,7 +197,9 @@ __declspec(noinline) spbc::Why spbc_start(const spbc::Ask &ask) {
   // The key and the preset live in this frame: the start reads both again after its warp (0x141ce4293, 0x141ce42a4).
   const uint64_t stage_key = key;
   const uint8_t preset = ask.preset;
+  spbc_writing = true;
   const uint8_t al = game_function<SpbcStartCall>(spbc::kStart)(reinterpret_cast<void *>(client), &stage_key, &preset, d);
+  spbc_writing = false;
   t.start = al;
   if (al == 1) {
     // Skip the first type-5 tick's diary and settings save (0x141cd5aca), as SBO Xion does after its warp. A respawn
@@ -222,6 +226,7 @@ __declspec(noinline) spbc::Why spbc_back() {
   }
   if (why != spbc::Why::none)
     return why;
+  spbc_writing = true;
   *reinterpret_cast<uint8_t *>(client + sbo::kBc) = 0;        // +0x3688 = 0 (0x141ce46cf, 0x141cdaad7).
   *reinterpret_cast<uint8_t *>(client + spbc::kRetry) = 0;    // +0x36f0 = 0 (StartLobby's gate 0x141cca6dd).
   *reinterpret_cast<uint16_t *>(client + spbc::kStep) = 0x0003; // Word +0x3696 = 3: +0x3696 3, +0x3697 0 (0x141cdaadd).
@@ -230,13 +235,16 @@ __declspec(noinline) spbc::Why spbc_back() {
   if (const uintptr_t cache = spbc_global(spbc::kResourceCache); game::plausible(cache))
     *reinterpret_cast<uint8_t *>(cache + spbc::kCacheByte) = 0; // [rc]+0x8c1 = 0 (0x141ab4675).
   const uint8_t back = game_function<SpbcReload>(sbo::kReloadSave)(reinterpret_cast<void *>(client), 0, 0, spbc_d, 0, 0);
+  spbc_writing = false;
   spbc_mine.back = back;
   spbc_mine.returned = spbc_mine.late = false;
   spbc_mine.slot_after = spbc_mine.ng_after = spbc_mine.ngi_after = spbc_mine.d_after = spbc_mine.type5_after = -1;
   spbc_mine.alias_after = 0;
   spbc_publish();
-  if (back != 1)
-    return spbc::Why::stuck; // The six writes stay: the log tells the tester to quit without saving.
+  if (back != 1) {
+    spbc_started = spbc_arrive_pending = false; // Nothing is waited for; the run flag is our own write, not a leave.
+    return spbc::Why::stuck;                    // The six writes stay: the log tells the tester to quit without saving.
+  }
   spbc_back_pending = true;
   spbc_back_seen = false;
   spbc_back_t0 = GetTickCount64();
@@ -257,6 +265,12 @@ __declspec(noinline) void spbc_watch(uintptr_t client) {
     if (b == spbc::Back::wait)
       return;
     if (b == spbc::Back::late) {
+      if (flow == 0 || flow == 1) { // The title or the lobby flow: the reload will not come back to the story.
+        spbc_back_pending = spbc_started = spbc_arrive_pending = false;
+        spbc_mine.late = spbc_mine.left = true;
+        spbc_publish();
+        return;
+      }
       if (!spbc_mine.late) {
         spbc_mine.late = true;
         spbc_publish();
@@ -271,7 +285,10 @@ __declspec(noinline) void spbc_watch(uintptr_t client) {
     t.ng_after = at<int32_t>(client + spbc::kNg);
     t.ngi_after = game::plausible(instance) ? at<int32_t>(instance + spbc::kInstanceNg) : -1;
     t.alias_after = at<uint64_t>(client + sbo::kDifficultyAlias);
-    t.type5_after = game_function<SpbcIsType5>(sbo::kIsType5)(reinterpret_cast<void *>(client)) != 0;
+    // 0x141cf7630 reads the tables through a getter that allocates while their global is null: only once it is made.
+    t.type5_after = game::plausible(spbc_global(travel::kTablesAt))
+                        ? game_function<SpbcIsType5>(sbo::kIsType5)(reinterpret_cast<void *>(client)) != 0
+                        : -1;
     t.d_after = game_function<SpbcDifficultyOf>(sbo::kDifficultyOf)(t.alias_after);
     spbc_back_pending = spbc_started = spbc_arrive_pending = false;
     spbc_mine = t;
@@ -281,8 +298,10 @@ __declspec(noinline) void spbc_watch(uintptr_t client) {
   if (!spbc_started)
     return;
   if (spbc_arrive_pending) {
-    if (flow != travel::kInGame)
-      spbc_saw_travel = true; // The map load of the warp.
+    // The warp's travel: SB's URL warp keeps +0xa00 at 2 and moves the phase off 0xe (0x141cdfb7d, the zone entry's
+    // phase 7 at 0x141cde020), so either one leaving its in-game value counts.
+    if (flow != travel::kInGame || phase != travel::kPlaying)
+      spbc_saw_travel = true;
     if (!run) {               // The run went off before the arena: the game dropped it.
       spbc_started = spbc_arrive_pending = false;
       spbc_mine.left = true;
@@ -294,16 +313,18 @@ __declspec(noinline) void spbc_watch(uintptr_t client) {
     // In the arena: SB's two calls once, into locals.
     spbc::Steps t = spbc_mine;
     t.arrived = true;
-    t.type5_arena = game_function<SpbcIsType5>(sbo::kIsType5)(reinterpret_cast<void *>(client)) != 0;
+    t.type5_arena = game::plausible(spbc_global(travel::kTablesAt))
+                        ? game_function<SpbcIsType5>(sbo::kIsType5)(reinterpret_cast<void *>(client)) != 0
+                        : -1;
     t.d_now = game_function<SpbcDifficultyOf>(sbo::kDifficultyOf)(at<uint64_t>(client + sbo::kDifficultyAlias));
     spbc_arrive_pending = false;
     spbc_mine = t;
     spbc_publish();
     return;
   }
-  // Arrived, no back asked: the game left the run on its own (its death screen or result exit goes to the lobby
-  // flow, a quit goes to the title) when the run flag drops or the client leaves flow 2.
-  if (!run || flow != travel::kInGame) {
+  // Arrived, no back asked: the game left the run on its own when the run flag drops (SB's exits 0x141cdaa70 and
+  // ExitToLobby 0x141ce4640 clear it). Flow 1 alone is LeaveKeepActive's re-entry with the run still on.
+  if (!run) {
     spbc_started = false;
     spbc_mine.left = true;
     spbc_publish();
