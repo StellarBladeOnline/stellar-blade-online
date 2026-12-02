@@ -253,6 +253,7 @@ private:
     case Command::nightshop:
     case Command::teamshop:
     case Command::sboxion:
+    case Command::spbc: // Spike, throwaway: the game thread's (glue/steam.cpp).
     case Command::roxanne:
     case Command::signal:
     case Command::sbo:

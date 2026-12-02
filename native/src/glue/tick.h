@@ -261,6 +261,9 @@ std::string ask_teamshop();
 // thread's next frame. Refused off the pinned build, after coop off and after its latch's fault. Returns the line for
 // the log; sboxion_pass logs the game thread's answer.
 std::string ask_sboxion(const coop::Request &request);
+// Worker thread, spike (throwaway, online/modes/sp/bc.h): Lua's spbc list, start or back, at the game thread's next
+// frame. Returns the line for the log; spbc_pass logs the game thread's answer.
+std::string ask_spbc(const coop::Request &request);
 // Worker: coop-status.txt's shared quests lines (game/quests/engine.h's Worker::status), then the signalquest line
 // (story/quests/own.h's status_line, on the pinned build until coop off), each ending in a line break.
 std::string quest_status();
@@ -371,6 +374,8 @@ void teamshop_pass();
 // Every pass: logs each answer of SBO Xion's warp and way out (world/maps/sboxion/sboxion.h's describe) and its fault
 // once.
 void sboxion_pass();
+// Every pass: logs each answer of the spike's coop sp bc (online/modes/sp/bc.h) and its fault once.
+void spbc_pass();
 // Every pass: logs the photo hunt's fault once (online/modes/photohunt/photohunt_worker.inc).
 void photohunt_pass();
 // The pause menu's Online tab (ui/pause_tab_game.inc, ui/pause_tab.h), worker thread. Lua's pausetab on or off

@@ -16,6 +16,9 @@ M.sp=require('online.modes.sp.coop').new({
     log=log,
     clock=os.clock,
 })
-return require('online.modes.sp.commands').new({sp=M.sp})
+-- ask and status: the spike's coop sp bc (throwaway), the native part's request and status text.
+return require('online.modes.sp.commands').new({sp=M.sp,
+    ask=function(line) return M.ask(line)() end,
+    status=function() return M.link and M.link.status() end})
 end,
 }
