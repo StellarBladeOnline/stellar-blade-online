@@ -1769,7 +1769,8 @@ int main() {
   assert(bs.command == Command::spbc && bs.spbc == 2 && bs.index == 12 && bs.number == 3);
   assert(parse_request("spbc back").command == Command::spbc && parse_request("spbc back").spbc == 3);
   for (const char *bad : {"spbc", "spbc start", "spbc start 1", "spbc start 64 0", "spbc start 1 4", "spbc start -1 0",
-                          "spbc start 1 0 0", "spbc list 1", "spbc back 1", "spbc go", "spbc start 1.5 0"})
+                          "spbc start 1 0 0", "spbc list 1", "spbc back 1", "spbc go", "spbc start 1.5 0",
+                          "spbc go 1 0"})
     assert(parse_request(bad).command != Command::spbc);
   assert(parse_request("roxanne on").command == Command::roxanne && parse_request("roxanne on").on &&
          parse_request("roxanne off\n").command == Command::roxanne && !parse_request("roxanne off").on &&

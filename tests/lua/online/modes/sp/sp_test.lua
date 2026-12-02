@@ -52,7 +52,8 @@ assert(ok and asked[#asked]=='host public ask 2',said)
 local sent={}
 local bc=require('online.modes.sp.commands').new({sp=sp,
     ask=function(line) sent[#sent+1]=line; return true end,
-    status=function() return 'mod=x\nspbc=start asks=2 why=none key=K\nother=1' end})
+    status=function() return 'mod=x\nspbc=start asks=2 why=none key=K\nother=1' end,
+    coop_slot=function() return true end})
 ok,said=bc.sp('bc','list')
 assert(ok and sent[#sent]=='spbc list',said)
 ok,said=bc.sp('bc','start','5')
@@ -76,6 +77,16 @@ ok,said=require('online.modes.sp.commands').new({sp=sp,status=function() return 
 assert(ok and said:find('no status line'),said)
 ok,said=require('online.modes.sp.commands').new({sp=sp}).sp('bc','list')
 assert(not ok and said:find('native part'),said)
+-- start runs only on a co-op save; list and back do not ask (back's native guard needs an accepted start).
+local own=require('online.modes.sp.commands').new({sp=sp,ask=function(line) sent[#sent+1]=line; return true end,
+    coop_slot=function() return false,'coop sp bc start runs only on a co-op save' end})
+count=#sent
+ok,said=own.sp('bc','start','1')
+assert(not ok and said:find('co%-op save') and #sent==count,said)
+ok,said=own.sp('bc','list')
+assert(ok and sent[#sent]=='spbc list',said)
+ok,said=require('online.modes.sp.commands').new({sp=sp,ask=function() return true end}).sp('bc','start','1')
+assert(not ok and said:find('co%-op save check'),said)
 local refused=require('online.modes.sp.commands').new({sp=sp,ask=function() return false,'no link' end})
 ok,said=refused.sp('bc','back')
 assert(not ok and said=='no link',said)

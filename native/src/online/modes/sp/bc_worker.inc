@@ -57,6 +57,10 @@ void spbc_pass() {
     return;
   spbc_logged = a.asks;
   const std::string head = std::string("spbc ") + spbc::verb_word(a.verb) + ": ";
+  if (a.why == spbc::Why::stuck) {
+    say(head + "stuck: SB refused the reload after the run flags were written; quit to the title without saving");
+    return;
+  }
   if (a.why != spbc::Why::none) {
     say(head + "refused " + spbc::why_word(a.why));
     return;
@@ -66,11 +70,12 @@ void spbc_pass() {
     say(head + std::to_string(n) + " listed of " + std::to_string(spbc_stage_total.load()));
     for (uint32_t i = 0; i < n; ++i) {
       const SpbcStage &s = spbc_stages[i];
-      say(spbc::list_line(i, s.key_text, s.alias_text, s.rows, s.first_text, s.ok));
+      say(spbc::list_line(i, s.key_text, s.alias_text, s.s.rows, s.first_text, s.s.ok));
     }
     return;
   }
-  say(head + (a.verb == spbc::Verb::start ? "SB's entry returned 1, the warp is queued" : "SB's reload is queued"));
+  say(head + (a.verb == spbc::Verb::start ? "SB's entry returned 1, the warp is queued; coop sp bc status shows the arrival"
+                                          : "SB's reload is queued; coop sp bc status shows the return"));
 }
 
 // coop-status.txt's spbc line (online/modes/sp/bc.h's status_line).

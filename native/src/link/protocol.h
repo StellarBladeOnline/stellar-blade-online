@@ -1080,9 +1080,11 @@ inline std::string masked(std::string_view text) {
 // "signal talked" (the prologue's task's Complete), "signal zone4" and "signal tell" (On Time's M05 and M06 tasks'
 // Complete) and "signal next" (a test word: the task of On Time's active group); for the Xion guard's lines
 // (online/modes/nightop/guard_text.lua, online/modes/nightop/guard_text.h) "guardtext <culture>" and his seven lines,
-// each after a tab, checked in the glue and never logged. Spike, throwaway: for coop sp bc (online/modes/sp/bc.h)
-// "spbc list", "spbc start <stage number> <preset 0-3>" and "spbc back" (SB's Boss Challenge entry and its way back). No console argument reaches any of them: the words are fixed,
+// each after a tab, checked in the glue and never logged. No console argument reaches any of them: the words are fixed,
 // and so are each word's quest ID and group.
+// Spike, throwaway (online/modes/sp/bc.h): for coop sp bc "spbc list", "spbc start <stage number> <preset>" and "spbc
+// back" (SB's Boss Challenge entry from the loaded save, and its way back). "spbc start" carries two console numbers,
+// which parse_request bounds: the stage's number below 64 and the preset 0 to 3.
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
