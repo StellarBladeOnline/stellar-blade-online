@@ -11,7 +11,7 @@ return {
     row={closet_key='Function wheel',
         emote_key='Emote wheel key',emote_pad='Emote wheel on a controller',
         scoreattack='Score attack',fishing='Fishing tournament',race_match='Doro race',
-        photohunt='Photo hunt',
+        photohunt='Photo hunt',sp='Survival Protocol',
         host='Host a session',leave='Leave the session',invite='Invite a friend (Steam)',find='Find a session',
         copy='Copy my code',remove='Remove %s',join_code='Join with a code',
         chat='Chat',options='Options',report='Write a bug report',close='Close',
@@ -171,7 +171,8 @@ return {
         ['world.teamshop']='Team shop',['fight.gunmode']='Gun mode',['online.modes.scoreattack']='Score attack',
         ['online.modes.fishing']='Fishing tournament',['online.modes.photohunt']='Photo hunt',
         ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',['world.xionlift']='Xion lift',
-        ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools'},
+        ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
+        ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps coop fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -713,6 +714,44 @@ return {
     picker={title='INVITE A FRIEND',reading='Reading your Steam friends...',empty='No Steam friend is online.',
         sent='Invite sent to %s.',overlay='Invite with the Steam overlay',
         online='Online',busy='Busy',away='Away'},
+    -- Survival Protocol's Beta Seeds (online/modes/sp/economy/economy.lua): paid, a run's seeds and the new total;
+    -- unpaid, a run's seeds that could not be credited (UE4SS.log says why).
+    spseeds={paid='Survival Protocol: +%d Beta Seeds, %d in all.',
+        unpaid='Survival Protocol: the Beta Seeds could not be saved. UE4SS.log says why.'},
+    -- Survival Protocol's page under MODES (online/modes/sp/ui/page.lua): its headings, a tier's state, the
+    -- online rows, the wallet heading, an offer's state or price, the buy's confirm and done notes. cabinet and
+    -- vending: the menu's hint at SP's two spots in SBO Xion (online/modes/sp/xion/spots.lua).
+    spmenu={runs='Runs',online='Online',shop='Shop',open='Open',locked='Locked',
+        locked_why='This tier is locked: clear the one before it in Survival Protocol.',back='Leave the run',
+        host='Host (2 players)',join='Join a friend',unavailable='Not available now',seeds='Beta Seeds: %d',
+        tier='Tier %d',price='%d Beta Seeds',owned='Owned',no_sale='Not for sale',needs='Needs another reward',
+        confirm='Select again within 3 s to buy for %d Beta Seeds.',bought='Bought. It shows after a game restart.',
+        restart='Outfits show after a game restart',cabinet='Survival Protocol',vending='Beta Seeds shop',
+        no_tier='Survival Protocol lists no tier'},
+    -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
+    -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
+    -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
+    tiers={save='This save',state='State',pay='Open kills',on='On',off='Off',
+        active='Active',held='Held',seeds='%d Beta Seeds',
+        now_on='World tiers are on for this save.',
+        now_off='World tiers are off for this save.',
+        title='World tiers',paid='World tiers: +%d Beta Seeds, %d in all (%s).',
+        cap='World tiers: the Beta Seeds cap of this hour is reached. Respawned enemies pay again next hour.'},
+    -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
+    -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
+    -- Xion), its headings, a raid's row and state, the Leave the raid and Co-op menu rows, the confirm notes and why a
+    -- row refuses.
+    raids={near='Raid: the boss is here.',
+        paid='Raid boss down: +%d Beta Seeds, %d in all.',
+        refund='Raid: the warp price is paid back: +%d Beta Seeds, %d in all.',
+        title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland',desert='Great Desert',tier='Tier %d  %s',
+        price='%d Beta Seeds',back='Back in %d:%02d',locked='Locked',arena='Arena',unavailable='Not available now',
+        missing='Survival Protocol is not installed',no_raid='No raid boss in Survival Protocol',
+        under_way='Raid under way',leave='Leave the raid',menu='Co-op menu',
+        confirm='Select again within 3 s to warp for %d Beta Seeds.',
+        confirm_leave='Select again within 3 s to leave the raid.',
+        locked_why='This raid is locked: clear its tier in Survival Protocol first.',
+        down_why='This boss is back in %d:%02d.'},
     -- The SBO sign-in's notices (online/auth/auth.lua): each state of the sign-in, a public session's host
     -- without a valid sign-in, a player refused for want of one. %s in banned: the server's reason (60 bytes at
     -- most) or no_reason.

@@ -1,0 +1,92 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- online/modes/sp/commands.lua over coop.lua: coop sp status and host words. A bad word is the usage line.
+-- A host word asks the link for 2 players. friends_ask=on adds ask on a public host.
+package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+local reqs={}
+local link={
+    mode=function() return 'none' end,
+    friend=function() end,
+    loopback=function() return false end,
+    notices=function() return {} end,
+    changes=function() return {} end,
+    take_mode=function() return {} end,
+    mode_line=function() return true end,
+    request=function(word) reqs[#reqs+1]=word; return true end,
+}
+local sp=require('online.modes.sp.coop').new({link=link,log=function() end,clock=function() return 0 end})
+local Cmd=require('online.modes.sp.commands').new({sp=sp})
+local ok,said=Cmd.sp()
+assert(ok and said:find('sp: none') and said:find('relay 0 out 0 in'),said)
+ok,said=Cmd.sp('status')
+assert(ok and said:find('sp: none'),said)
+ok,said=Cmd.sp('host')
+assert(ok and said:find('Survival Protocol: host %(2 players%)') and reqs[#reqs]=='host friends 2',said)
+ok,said=Cmd.sp('host','public')
+assert(ok and said:find('host public %(2 players%)') and reqs[#reqs]=='host public 2',said)
+ok,said=Cmd.sp('host','invitation')
+assert(ok and reqs[#reqs]=='host invitation 2',said)
+ok,said=Cmd.sp('host','closed')
+assert(ok and reqs[#reqs]=='host closed 2',said)
+ok,said=Cmd.sp('join')
+assert(ok and reqs[#reqs]=='join',said)
+ok,said=Cmd.sp('stop')
+assert(not ok and said:find('Use: coop sp'),said)
+local asked={}
+local asked_link={
+    mode=function() return 'none' end,
+    friend=function() end,
+    loopback=function() return false end,
+    notices=function() return {} end,
+    changes=function() return {} end,
+    take_mode=function() return {} end,
+    mode_line=function() return true end,
+    request=function(word) asked[#asked+1]=word; return true end,
+}
+local asking=require('online.modes.sp.coop').new({link=asked_link,settings={friends_ask=true},
+    log=function() end,clock=function() return 0 end})
+ok,said=require('online.modes.sp.commands').new({sp=asking}).sp('host','public')
+assert(ok and asked[#asked]=='host public ask 2',said)
+-- seeds, shop, buy <n|id> and pay reach the economy; buy needs a number or an id (a word with an underscore)
+local called={}
+local economy={}
+for _,word in ipairs({'seeds','shop','buy','pay'}) do
+    economy[word]=function(n) called[#called+1]=word..(n and ' '..n or '') return true,word end
+end
+local Eco=require('online.modes.sp.commands').new({sp=sp,economy=economy})
+for _,word in ipairs({'seeds','shop','pay'}) do
+    ok,said=Eco.sp(word)
+    assert(ok and said==word and called[#called]==word,said)
+end
+ok,said=Eco.sp('buy','1')
+assert(ok and called[#called]=='buy 1',said)
+ok,said=Eco.sp('buy','d1_c2')
+assert(ok and called[#called]=='buy d1_c2',said)
+local n=#called
+for _,bad in ipairs({{'buy','x'},{'buy'},{'buy','0'},{'buy','d1.c2'},{'buy','d1c2'},{'buy','d1_c2 x'},{'buy','d1_c2!'},{'seeds','1'}}) do
+    ok,said=Eco.sp(bad[1],bad[2])
+    assert(not ok and said:find('Use: coop sp') and said:find('buy <n|id>',1,true) and #called==n,said)
+end
+-- start <tier> reaches the run (online/modes/sp/run/run.lua) through the relay, which picks the role; back reaches
+-- the run; a bad word is the usage line
+local runs={}
+local trip={
+    start=function(tier,role) runs[#runs+1]='start '..tostring(tier)..' '..tostring(role) return true,'started' end,
+    back=function() runs[#runs+1]='back' return true,'back' end}
+local relay=require('online.modes.sp.coop').new({link=link,run=trip,log=function() end})
+local Run=require('online.modes.sp.commands').new({sp=relay,economy=economy,run=trip})
+ok,said=Run.sp('start','3')
+assert(ok and said=='started' and runs[1]=='start 3 solo',said) -- 3, not 3.0: an integer; solo with no session
+ok,said=Run.sp('back')
+assert(ok and said=='back' and runs[2]=='back',said)
+for _,bad in ipairs({{'start'},{'start','x'},{'start','2.5'},{'back','1'},{'start','1','2'}}) do
+    ok,said=Run.sp(bad[1],bad[2],bad[3])
+    assert(not ok and said:find('start <tier>|back',1,true) and #runs==2,said)
+end
+-- the tick calls after() once the bridge stepped
+local after=0
+require('online.modes.sp.coop').new({link=link,log=function() end,clock=function() return 0 end,
+    after=function() after=after+1 end}).tick()
+assert(after==1)
+print('sp_test ok')

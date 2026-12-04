@@ -11,10 +11,10 @@ local M={}
 -- or before Steam). A plain value, so a later state is one more name.
 function M.state(ctx) return (ctx.mode=='host' or ctx.mode=='guest') and 'session' or 'solo' end
 local BOTH,SESSION={solo=true,session=true},{session=true}
--- Today's rows: the main page's by id (its module pages row as 'pages'), Options' by setting name or id.
+-- Today's rows: the main page's by id (its module pages rows as 'modes' and 'pages'), Options' by setting name or id.
 local MAIN,OPT={},{}
 for _,row in ipairs(Model.MAIN) do
-    local id=row.id or row.pages and 'pages'
+    local id=row.id or row.pages
     if id then MAIN[id]=row end
 end
 for _,row in ipairs(Model.OPTIONS) do
@@ -84,6 +84,7 @@ M.BLOCKS='sbo'
 M.LEFT_OUT={
     [main('options')]='The page holds every option: no Options page to open.',
     [main('close')]='Esc and the key hints close the page.',
+    [main('modes')]='Survival Protocol, World tiers and Raid bosses open in the co-op menu (F5).',
     [main('pages')]='Test tools stay in the co-op menu (F5), the menu for admins and debugging.',
 }
 -- The page's categories now: {{id=, sections={{id=, rows={row, ...}}, ...}}, ...}. A section with no row shown and a

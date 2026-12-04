@@ -1181,6 +1181,19 @@ bool step() {
       event(coop::pose::ask_sboxion(coop::parse_request(request)));
       request.clear();
       break;
+    case coop::Command::sprun: // SP's run: SB's save, its stage entry and the way back, the game thread's.
+      event(coop::pose::ask_sprun(coop::parse_request(request)));
+      request.clear();
+      break;
+    case coop::Command::tiers: // World tiers' lines: the job on SB's logic thread takes them.
+      if (const std::string said = coop::pose::ask_tiers(coop::parse_request(request)); !said.empty())
+        event(said);
+      request.clear();
+      break;
+    case coop::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
+      event(coop::pose::ask_raid(coop::parse_request(request)));
+      request.clear();
+      break;
     case coop::Command::roxanne: // Roxanne's Night Operation choices or Lily's signal choice: the game thread's.
       event(coop::pose::ask_roxanne(coop::parse_request(request)));
       request.clear();
@@ -1388,6 +1401,8 @@ bool step() {
     coop::pose::hud_pass();
     coop::pose::teamshop_pass();
     coop::pose::sboxion_pass();
+    coop::pose::sprun_pass();
+    coop::pose::tiers_pass();
     coop::pose::photohunt_pass();
     coop::pose::loading_pass();
     coop::pose::sky_pass();
