@@ -11,9 +11,10 @@ SBO's repository holds no SP stage, tier or reward name. They come from SP's ins
 SBO shows SP's parts only while SP's SBO mode is installed: SP's `Mods\RoguelikeMode\sbo-catalogue.txt` exists and
 holds an `sbo=` line of 1 or more (`economy.installed()`). Otherwise:
 
-- The co-op menu shows no MODES heading, no Survival Protocol row and no SP page. The menu reads as it did before SP
-  was added.
-- The cabinet and vending spots in SBO Xion show no hint. F5 or View held there opens the normal co-op menu.
+- The SBO menu shows no Modes tab, no Survival Protocol row and no SP page. The menu reads as it did before SP was
+  added.
+- The cabinet and vending spots in SBO Xion show no hint. F5 there opens the SBO menu on its Online tab. View held
+  there does nothing.
 - `coop sp start` refuses: `no reward list yet: start Survival Protocol once` with no catalogue, or `this Survival
   Protocol has no SBO mode: update it` with a catalogue that has no `sbo=` line. Nothing is written.
 - The relay neither reads `sbo-link-out.txt` nor writes `coop-sp-link-in.txt`. The economy writes no file:
@@ -48,8 +49,9 @@ The game's own Exit or `coop sp back` bring EVE back.
 
 ### SP's page
 
-The co-op menu's MODES heading has a Survival Protocol row while SP's SBO mode is installed, in every session state.
-Select opens SP's page. Back returns to that row. Every row works by pad and by keyboard and mouse. Each row runs its
+The SBO menu's Modes tab has a Survival Protocol row while SP's SBO mode is installed, in every session state.
+Select opens SP's page and puts its title on the status line. Back returns to that row. LB and RB (Q and E) reach the
+tab like any other. Every row works by pad and by keyboard and mouse. Each row runs its
 `coop sp` word through the console's checks, so `coop off` refuses it and the log line is the console's. The answer
 shows as the note under the rows.
 
@@ -80,10 +82,10 @@ run she stands where that save put her, not at the cabinet.
 
 A Xion guard, the SP clerk, stands beside the stall keeper at the vending kiosk. Talk to him with the game's own Talk
 prompt. His choice box lists `Survival Protocol`, `Raid bosses`, `Beta Seeds shop` and End Conversation. Each of the
-first three plays the end of his dialogue. 3 s later, once the game is not paused, the co-op menu opens: SP's page on
-its first tier row, the raid page on its first raid row, or SP's page on its first shop row. The labels are the
-menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The two spots above
-stay as they are.
+first three plays the end of his dialogue. 3 s later, once the game is not paused, the SBO menu opens on its Modes
+tab: SP's page on its first tier row, the raid page on its first raid row, or SP's page on its first shop row. The
+labels are the menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The
+two spots above stay as they are.
 
 He comes at each SBO Xion load with SP installed, on any save. `xion/clerk.lua` does this in memory for the game run
 and saves nothing:
@@ -320,7 +322,7 @@ A later check, buy or request writes it again only when the SteamID changed.
 | `coop.lua` | The relay of SP's lines and SBO's `spstart`. `coop sp start` picks the role here: solo, or host in a session |
 | `run/run.lua` | The run: the checks, the way out of SBO Xion, the request, `sprun start`, SP's result, `sprun back`, the request's removal |
 | `economy/` | Beta Seeds: the catalogue and result files, the ledger, the shop, the payout, the run request |
-| `ui/page.lua` | SP's page under MODES |
+| `ui/page.lua` | SP's page on the SBO menu's Modes tab |
 | `xion/spots.lua` | The cabinet and vending spots in SBO Xion and their hint |
 | `xion/clerk.lua` | The SP clerk: his rows, `spclerk on`, his spawn and despawn, his picks. A copy of Night Operation's recruiter spawn and Roxanne's choices |
 | `native/src/online/modes/sp/xion/clerk.h` | The clerk's select cache swap with no Windows call, a copy of Night Operation's `roxanne.h`. `run_game.inc` runs it on the game thread, `run_worker.inc` takes `spclerk on` and `off` |
@@ -374,5 +376,5 @@ module's, in `clerk.h`'s order), the labels, no spawn before `spclerk=on`, the l
 nothing without SP, `spclerk off` on leaving, the despawn on `coop off` and `coop sp clerk`.
 `tests/native/online/modes/sp/xion/clerk_test.cpp` checks the swap against fake memory: on, off, a moved element
 array, an entry the game rebuilt and the refusals.
-`tests/lua/main/menu_test.lua` checks the MODES row, the page and the spots with the real `main.lua`, with SP and
+`tests/lua/main/menu_test.lua` checks the Modes tab, the page and the spots with the real `main.lua`, with SP and
 without it.
