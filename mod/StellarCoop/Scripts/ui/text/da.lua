@@ -565,7 +565,7 @@ return {
         plate_resident_a='Beboer',plate_resident_a_hello='Kom gerne ind. Hold dig bare væk fra dartskiven.',
         plate_mechanic='Mekaniker',plate_mechanic_hello='Kom med det, gaderne deroppe har smidt ud.',
         plate_resident_b='Beboer',plate_resident_b_hello='Vi kom herned, da trappen var færdig.'},
-    hub={closet_desc='Åbner pausemenuen på siden Udstyr.',tabs={online='Online',closet='Garderobe',shop='Butik',settings='Indstillinger',help='Hjælp'},
+    hub={closet_desc='Åbner pausemenuen på siden Udstyr.',tabs={online='Online',closet='Garderobe',shop='Butik',modes='Tilstande',settings='Indstillinger',help='Hjælp'},
         shop={team='Holdbutik',night='Natmissionens butik',locked='Kun gemte co-op-spil'},
         lobby_menu='Lobbymenu',
         refused={combat='SBO-menuen åbner ikke under kamp.',

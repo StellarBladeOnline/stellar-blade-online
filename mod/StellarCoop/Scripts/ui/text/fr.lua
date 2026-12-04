@@ -583,7 +583,7 @@ return {
         plate_resident_a='Habitant',plate_resident_a_hello='Entre si tu veux. Reste juste loin de la cible de fléchettes.',
         plate_mechanic='Mécanicien',plate_mechanic_hello='Apporte-moi ce que les rues d\'en haut ont jeté.',
         plate_resident_b='Habitante',plate_resident_b_hello='On est descendus quand l\'escalier a été fini.'},
-    hub={closet_desc='Ouvre le menu pause sur la page Équipement.',tabs={online='En ligne',closet='Garde-robe',shop='Boutique',settings='Réglages',help='Aide'},
+    hub={closet_desc='Ouvre le menu pause sur la page Équipement.',tabs={online='En ligne',closet='Garde-robe',shop='Boutique',modes='Modes',settings='Réglages',help='Aide'},
         shop={team="Boutique d'équipe",night='Boutique Night Operation',locked='Sauvegardes co-op seulement'},
         lobby_menu='Menu du hall',
         refused={combat="Le menu SBO ne s'ouvre pas en combat.",

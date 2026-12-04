@@ -508,7 +508,7 @@ return {
         plate_resident_a='住人',plate_resident_a_hello='入りたければどうぞ。ダーツの的には近づかないでね。',
         plate_mechanic='整備士',plate_mechanic_hello='上の通りが捨てたものを持ってきな。',
         plate_resident_b='住人',plate_resident_b_hello='階段ができあがったときに下りてきたの。'},
-    hub={closet_desc='ポーズメニューを装備ページで開きます。',tabs={online='オンライン',closet='クローゼット',shop='ショップ',settings='設定',help='ヘルプ'},
+    hub={closet_desc='ポーズメニューを装備ページで開きます。',tabs={online='オンライン',closet='クローゼット',shop='ショップ',modes='モード',settings='設定',help='ヘルプ'},
         shop={team='チームショップ',night='夜間オペレーションショップ',locked='協力プレイ用セーブのみ'},
         lobby_menu='ロビーメニュー',
         refused={combat='戦闘中はSBOメニューを開けません。',

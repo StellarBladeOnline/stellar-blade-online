@@ -702,7 +702,7 @@ return {
         plate_mechanic='Mechanic',plate_mechanic_hello='Bring me what the upper streets threw away.',
         plate_resident_b='Resident',plate_resident_b_hello='We came down when the stairs were finished.'},
     -- The SBO menu (ui/kit/hub.lua): its tab names, why it does not open (refused).
-    hub={closet_desc='Opens the pause menu on the Equipment page.',tabs={online='Online',closet='Closet',shop='Shop',settings='Settings',help='Help'},
+    hub={closet_desc='Opens the pause menu on the Equipment page.',tabs={online='Online',closet='Closet',shop='Shop',modes='Modes',settings='Settings',help='Help'},
         shop={team='Team shop',night='Night Operation shop',locked='Co-op save only'},
         lobby_menu='Lobby menu',
         refused={combat='The SBO menu does not open in combat.',

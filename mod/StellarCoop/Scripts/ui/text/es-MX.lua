@@ -580,7 +580,7 @@ return {
         plate_resident_a='Vecino',plate_resident_a_hello='Pásale si quieres. Nomás no te acerques a la diana.',
         plate_mechanic='Mecánico',plate_mechanic_hello='Tráeme lo que las calles de arriba tiraron.',
         plate_resident_b='Vecina',plate_resident_b_hello='Bajamos cuando terminaron la escalera.'},
-    hub={closet_desc='Abre el menú de pausa en la página Equipo.',tabs={online='En línea',closet='Clóset',shop='Tienda',settings='Configuración',help='Ayuda'},
+    hub={closet_desc='Abre el menú de pausa en la página Equipo.',tabs={online='En línea',closet='Clóset',shop='Tienda',modes='Modos',settings='Configuración',help='Ayuda'},
         shop={team='Tienda del equipo',night='Tienda de la operación nocturna',locked='Solo partidas guardadas co-op'},
         lobby_menu='Menú del vestíbulo',
         refused={combat='El menú SBO no se abre en combate.',

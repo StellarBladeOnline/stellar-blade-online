@@ -550,7 +550,7 @@ return {
         plate_resident_a='الساكن',plate_resident_a_hello='تفضّلي بالدخول إن شئتِ. فقط ابتعدي عن لوحة رمي السهام.',
         plate_mechanic='الميكانيكي',plate_mechanic_hello='أحضري لي ما رمته الشوارع العليا.',
         plate_resident_b='الساكنة',plate_resident_b_hello='نزلنا حين اكتمل الدرج.'},
-    hub={closet_desc='يفتح قائمة الإيقاف المؤقت على صفحة المعدات.',tabs={online='أونلاين',closet='الخزانة',shop='المتجر',settings='الإعدادات',help='المساعدة'},
+    hub={closet_desc='يفتح قائمة الإيقاف المؤقت على صفحة المعدات.',tabs={online='أونلاين',closet='الخزانة',shop='المتجر',modes='الأوضاع',settings='الإعدادات',help='المساعدة'},
         shop={team='متجر الفريق',night='متجر التشغيل الليلي',locked='ملفات الحفظ التعاونية فقط'},
         lobby_menu='قائمة الردهة',
         refused={combat='لا تفتح قائمة SBO أثناء القتال.',

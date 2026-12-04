@@ -84,7 +84,7 @@ M.BLOCKS='sbo'
 M.LEFT_OUT={
     [main('options')]='The page holds every option: no Options page to open.',
     [main('close')]='Esc and the key hints close the page.',
-    [main('modes')]='Survival Protocol, World tiers and Raid bosses open in the co-op menu (F5).',
+    [main('modes')]='Survival Protocol, World tiers and Raid bosses open on the SBO menu\'s Modes tab.',
     [main('pages')]='Test tools stay in the co-op menu (F5), the menu for admins and debugging.',
 }
 -- The page's categories now: {{id=, sections={{id=, rows={row, ...}}, ...}}, ...}. A section with no row shown and a
