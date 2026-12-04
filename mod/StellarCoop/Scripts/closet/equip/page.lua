@@ -68,7 +68,8 @@
 --     changed) shows 'Custom' or 'Stock', SB's text back after them. On the Custom list the camera works as on SB's
 --     list; a custom outfit row's Colour key (D-pad Right, Right arrow, a click on its hint) opens its Colour and
 --     options page, which hides SB's list frame, tab strip and hint bar as a first entry; its back opens the Custom
---     list again. R3 marks no favourite there.
+--     list again. R3, G and a click on SB's Favorite hint mark the custom outfit under the cursor a favourite there
+--     (region_fav: its star marked in place, no new open).
 --     Back on the Custom list alone (Esc, B, a right click; Schizo 1 Dec 2026: one press) asks SB's own list close
 --     (o.list_close, SB's Cancel of its list state natively): SB's grid comes with the Nano Suit tile focused. Without
 --     the native close (an older DLL, coop off) back shows SB's list as before.
@@ -754,6 +755,10 @@ function EquipPage.new(o)
                 w=U.valid(w)
                 if w then e.hid[#e.hid+1]={w=w,full=full(w),vis=w:GetVisibility()}; w:SetVisibility(HIDDEN) end
             end
+            -- SB's salon hint bar (Zoom In/Out, Rotate, Back) drew its Back beside our page's own (game check of
+            -- 4 Dec 2026): Hidden as the pause menu's bar is. The bar the salon's find kept, no FindAllOf walk.
+            local b=salon.shown() and salon.bar and U.valid(salon.bar())
+            if b and b:IsVisible() then e.hid[#e.hid+1]={w=b,full=full(b),vis=b:GetVisibility()}; b:SetVisibility(HIDDEN) end
             return
         end
         local inven=U.valid(set.WB_Equip_Inven)
@@ -1572,6 +1577,11 @@ function EquipPage.new(o)
         self.hold(1)
         -- The Head page frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
         if id=='head' and cam.frame then cam.frame(true) end
+        -- Game check of 4 Dec 2026: the Presets page opened on a slot's close-up. SB's list camera set FUN_141dbeed0
+        -- writes TargetSplineProgress and LastSplineProgress (+0x810, +0x814) to 0 or 1 by the slot and re-poses at
+        -- once (FUN_1424c5380) [V Ghidra 4 Dec 2026]. A click opens the page with no focus change, so the tile's top
+        -- view never ran. Her whole body again after the open, on every path.
+        if id=='presets' and cam.top_view then cam.top_view() end
         return true
     end
     local function on_region() local top=stack[#stack]; return top and top.region or nil end
@@ -1617,7 +1627,11 @@ function EquipPage.new(o)
         end
         local rows={}
         local slot=(Rows.SLOTS[sort_kind] or EMPTY)[1] or 'FullOutfit'
-        for _,r in ipairs(o.custom_rows and o.custom_rows(sort_kind) or {}) do r.slot=r.slot or slot; rows[#rows+1]=r end
+        for _,r in ipairs(o.custom_rows and o.custom_rows(sort_kind) or {}) do
+            r.slot=r.slot or slot
+            r.fav=r.fit~=nil and o.presets.is_fav(r.fit) or nil -- Its star (the Nano Suit list's favourites).
+            rows[#rows+1]=r
+        end
         if sort_kind=='earring' and #rows==0 then
             why('no custom earrings',"no CNS earring installed: the Earring list keeps SB's own sorts")
             return false
@@ -2492,12 +2506,19 @@ function EquipPage.new(o)
             ', opened on '..tostring(e.sort_at))
         return true
     end
-    -- The piece under the cursor marked a favourite or not (presets.fav), the page filled again on that row.
+    -- The piece under the cursor marked a favourite or not (presets.fav), the page filled again on that row. On the
+    -- Custom list the stars are marked in place (region.fav_marks): its open is over the 8 ms budget ('sort 12.0').
     local function region_fav()
-        local e=region_view() and stack[1]
-        local row=e and sortable(e.region) and region.selected()
+        local e=(region_view() or custom_only()) and stack[1]
+        local custom=e and e.region=='custom'
+        local row=e and (custom or sortable(e.region)) and region.selected()
         if not (row and row.fit and row.slot) then return false end
         o.presets.fav(row.fit)
+        if custom then
+            for _,r in ipairs(e.rows or EMPTY) do r.fav=r.fit~=nil and o.presets.is_fav(r.fit) or nil end
+            region.fav_marks()
+            return true
+        end
         region.open(e.region,region_rows(e.region,e.sort),menu(),sb_view(),row.id,region_label(e))
         return true
     end
@@ -3489,8 +3510,8 @@ function EquipPage.new(o)
             else
                 -- SB's window in front on the Custom list too (the bind clicks there; the count is not pressed).
                 if custom_only() and o.left_clicks then pace.front(o.left_clicks()) end
-                -- The Custom list has no favourite (its rows are not SB's list's rows under cur).
-                if r==1 and r3==0 then if cam_on then cam.reset() elseif not custom_only() then fav() end end
+                -- The Custom list's favourite is region_fav's (its rows are not SB's list's rows under cur).
+                if r==1 and r3==0 then if cam_on then cam.reset() elseif not region_fav() then fav() end end
                 -- 3 D-pad Right alone, 1 D-pad Left alone [R main/boot.lua coop_held]
                 if cam_on then
                     -- D-pad Right steps the light preset, as its hint shows (the pad's way to V).
