@@ -153,6 +153,7 @@ local function make(w, real, opts)
     function S.grid() return s.salon_grid end
     function S.detail() return s.salon_detail end
     function S.chrome() return s.salon_chrome or {} end
+    function S.bar() return s.salon_bar end
     local ST = {shown = nil, ticks = 0, stops = 0, forgets = 0, shows = 0}
     function ST.show(c) ST.shown = c; ST.shows = ST.shows + 1; return true end
     function ST.showing() return ST.shown end
@@ -225,6 +226,7 @@ local function make(w, real, opts)
     function R.filling() return R.up and (R.left or 0) > 0 end
     function R.fill_step() R.left = R.left - 1; R.steps = (R.steps or 0) + 1 end
     function R.mark(slot, fit) R.marked = {slot, fit} end
+    function R.fav_marks() R.fav_marked = (R.fav_marked or 0) + 1 end
     function R.reicon(fit, tex)
         R.reicons = R.reicons or {}; R.reicons[#R.reicons + 1] = fit
         R.reicon_tex = tex
@@ -4886,6 +4888,32 @@ return run('page', {
         eq(p.key('light_down'), true) _, f = cam.light() eq(f, 1, 'Shift+U')
         eq(held(s), 1)
     end,
+    -- The Custom list: G, R3 or a click on SB's Favorite hint marks the custom outfit under the cursor a favourite
+    -- (presets.fav), the row's star marked in place: no new open (the Custom open measured 12 ms). Stars show on the
+    -- first open. R3 in camera mode resets the camera.
+    favourite_on_the_custom_list = function()
+        for _, how in ipairs({'pad', 'key', 'click'}) do
+            local c = fake_cam()
+            local p, s, L, _, _, _, R = make({}, nil, {cam = c})
+            s.favs.y = true
+            L.sort = 0; L.sb(); p.tick() L.sort = 1; p.tick() L.sort = 0; p.tick()
+            eq(p.sort(), 'custom', how)
+            eq(R.rows[1].fav, nil, how .. ': x not starred') eq(R.rows[2].fav, true, how .. ': y starred at the open')
+            local opens = #R.opens
+            R.sel = R.rows[1]; s.bits = 0; p.tick()
+            if how == 'pad' then s.bits = 4; p.tick(); s.bits = 0; p.tick()
+            elseif how == 'key' then eq(p.key('fav'), true)
+            else s.hint_hover = 'fav'; eq(p.click('left'), true); s.hint_hover = nil end
+            same(s.fav_calls, {'x'}, how .. ': marked') eq(R.rows[1].fav, true, how .. ': x starred')
+            eq(R.rows[2].fav, true, how .. ': y kept') eq(R.fav_marked, 1, how .. ': the stars marked in place')
+            eq(#R.opens, opens, how .. ': no new open')
+            if how == 'pad' then
+                p.key('cam_mode')
+                s.bits = 4; p.tick()
+                eq(c.resets, 1, 'camera mode: R3 resets the camera') same(s.fav_calls, {'x'}, 'camera mode: no favourite')
+            end
+        end
+    end,
     r3_is_favourite_outside_camera_mode = function()
         local c = fake_cam()
         local p, s, L = make({}, nil, {cam = c})
@@ -5036,7 +5064,8 @@ return run('page', {
         q.forget('test') same(c.frames, {true, false, true, false}, 'forget puts it back')
     end,
     -- Focus on our Presets tile on the top screen frames her whole body (cam.top_view), once a focus change; the Head
-    -- tile and a page over the grid do not; back on the tile after the Presets page frames it again.
+    -- tile does not. The Presets page's open frames it again after SB's list open (its camera set FUN_141dbeed0
+    -- snaps to a slot's close-up); back on the tile after the Presets page frames it again.
     presets_tile_focus_frames_her_whole_body = function()
         local c = fake_cam()
         c.tops = 0
@@ -5045,8 +5074,25 @@ return run('page', {
         eq(c.tops, 1, 'focused: the top view') p.tick() eq(c.tops, 1, 'once a focus change')
         B.focus_id = 'head'; p.tick() eq(c.tops, 1, 'the Head tile: no top view')
         B.focus_id = 'presets'; p.tick() eq(c.tops, 2, 'back on Presets')
-        p.pad('select') p.tick() eq(c.tops, 2, 'the Presets page: none')
-        p.pad('back') p.tick() eq(c.tops, 3, 'the grid on the Presets tile again')
+        p.pad('select') eq(c.tops, 3, 'the Presets page frames her whole body at its open')
+        p.tick() eq(c.tops, 3, 'once an open')
+        p.pad('back') p.tick() eq(c.tops, 4, 'the grid on the Presets tile again')
+        -- The key and the mouse open the page the same way (a click opens it with no focus change).
+        for _, how in ipairs({'key', 'click'}) do
+            local d = fake_cam()
+            d.tops = 0
+            function d.top_view() d.tops = d.tops + 1 end
+            local q, s, _, _, _, QB = on_button({}, 'head', {cam = d})
+            if how == 'key' then
+                QB.focus_id = 'presets'; q.tick()
+                eq(d.tops, 1, how .. ': the tile') eq(q.key('select'), true)
+            else
+                s.now = 2
+                QB.focus_id, QB.hover_id = nil, 'presets'; q.tick()
+                eq(d.tops, 0, how .. ': no focus, no top view') eq(q.click('left'), true)
+            end
+            eq(d.tops, how == 'key' and 2 or 1, how .. ': the Presets page frames her whole body at its open')
+        end
     end,
     -- Each row change on the Head page logs the studio (cam.probe with the row's id); other pages do not.
     head_page_probes_the_studio_on_a_row_change = function()
@@ -5230,6 +5276,8 @@ return run('page', {
             -- SB's salon header ('Gwen Hair Salon', '// SHOP NAME', '// HAIR STYLES'; salon widget dump 1 Dec 2026).
             s.salon_chrome = {F.widget('Text_Header_Title', 0), F.widget('Text_Header_Title_1', 0),
                 F.widget('Text_Header_Title_3', 0)}
+            -- SB's salon hint bar (Zoom In/Out, Rotate, Back): its Back drew beside the page's own Back.
+            s.salon_bar = F.widget('WB_Common_Indicator', 0)
             S.sel = row('pack:h2'); p.tick()
             eq(colour_hint(s), true, how .. ': the Colour & options hint on our tile')
             if how == 'pad' then eq(p.pad('refresh'), true)
@@ -5244,10 +5292,12 @@ return run('page', {
             eq(s.salon_grid.vis, HIDDEN, how .. ": SB's salon grid hidden under the page")
             eq(detail.vis, HIDDEN, how .. ': the SelectDetail panel hidden under the page')
             for _, w in ipairs(s.salon_chrome) do eq(w.vis, HIDDEN, how .. ": SB's salon header hidden under the page") end
+            eq(s.salon_bar.vis, HIDDEN, how .. ": SB's salon hint bar hidden under the page")
             eq(p.pad('back'), true) eq(p.showing(), false)
             eq(s.salon_grid.vis, 4, how .. ': the grid given back')
             eq(detail.vis, 0, how .. ': the SelectDetail panel given back')
             for _, w in ipairs(s.salon_chrome) do eq(w.vis, 0, how .. ": SB's salon header given back") end
+            eq(s.salon_bar.vis, 0, how .. ': the salon hint bar given back')
             -- SB's own tile: nothing.
             s.now = s.now + 1
             S.sel = nil; p.tick()
