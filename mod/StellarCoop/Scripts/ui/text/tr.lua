@@ -575,7 +575,7 @@ return {
         plate_resident_a='Sakin',plate_resident_a_hello='İstersen içeri gel. Sadece dart tahtasından uzak dur.',
         plate_mechanic='Makine ustası',plate_mechanic_hello='Yukarı sokakların attığını bana getir.',
         plate_resident_b='Sakin',plate_resident_b_hello='Merdivenler bitince aşağı indik.'},
-    hub={closet_desc='Duraklatma menüsünü Ekipman sayfasında açar.',tabs={online='Çevrimiçi',closet='Gardırop',shop='Mağaza',settings='Ayarlar',help='Yardım'},
+    hub={closet_desc='Duraklatma menüsünü Ekipman sayfasında açar.',tabs={online='Çevrimiçi',closet='Gardırop',shop='Mağaza',modes='Modlar',settings='Ayarlar',help='Yardım'},
         shop={team='Takım mağazası',night='Gece Operasyonu mağazası',locked='Yalnızca co-op kayıtları'},
         lobby_menu='Lobi menüsü',
         refused={combat='SBO menüsü savaşta açılmaz.',

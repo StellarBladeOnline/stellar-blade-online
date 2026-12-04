@@ -531,7 +531,7 @@ return {
         plate_resident_a='ผู้อยู่อาศัย',plate_resident_a_hello='เข้ามาได้นะถ้าอยากเข้า แค่อย่าเข้าใกล้กระดานปาเป้าก็พอ',
         plate_mechanic='ช่างเครื่อง',plate_mechanic_hello='เอาของที่ถนนข้างบนทิ้งมาให้ฉัน',
         plate_resident_b='ผู้อยู่อาศัย',plate_resident_b_hello='เราลงมาตอนที่บันไดสร้างเสร็จ'},
-    hub={closet_desc='เปิดเมนูหยุดชั่วคราวที่หน้าอุปกรณ์',tabs={online='ออนไลน์',closet='ตู้เสื้อผ้า',shop='ร้านค้า',settings='ตั้งค่า',help='ช่วยเหลือ'},
+    hub={closet_desc='เปิดเมนูหยุดชั่วคราวที่หน้าอุปกรณ์',tabs={online='ออนไลน์',closet='ตู้เสื้อผ้า',shop='ร้านค้า',modes='โหมด',settings='ตั้งค่า',help='ช่วยเหลือ'},
         shop={team='ร้านค้าทีม',night='ร้านค้าปฏิบัติการกลางคืน',locked='เฉพาะเซฟ co-op'},
         lobby_menu='เมนูล็อบบี้',
         refused={combat='เปิดเมนู SBO ระหว่างต่อสู้ไม่ได้',

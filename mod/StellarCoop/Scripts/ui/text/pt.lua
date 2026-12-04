@@ -578,7 +578,7 @@ return {
         plate_resident_a='Morador',plate_resident_a_hello='Entra, se quiseres. Só não te chegues ao alvo dos dardos.',
         plate_mechanic='Mecânico',plate_mechanic_hello='Traz-me o que as ruas de cima deitaram fora.',
         plate_resident_b='Moradora',plate_resident_b_hello='Descemos quando a escada ficou pronta.'},
-    hub={closet_desc='Abre o menu de pausa na página Equipamento.',tabs={online='Online',closet='Roupeiro',shop='Loja',settings='Definições',help='Ajuda'},
+    hub={closet_desc='Abre o menu de pausa na página Equipamento.',tabs={online='Online',closet='Roupeiro',shop='Loja',modes='Modos',settings='Definições',help='Ajuda'},
         shop={team='Loja da equipa',night='Loja da operação noturna',locked='Só dados guardados co-op'},
         lobby_menu='Menu do lobby',
         refused={combat='O menu SBO não abre em combate.',

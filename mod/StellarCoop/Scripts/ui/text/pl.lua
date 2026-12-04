@@ -569,7 +569,7 @@ return {
         plate_resident_a='Mieszkaniec',plate_resident_a_hello='Wejdź, jeśli chcesz. Tylko trzymaj się z dala od tarczy do rzutek.',
         plate_mechanic='Mechanik',plate_mechanic_hello='Przynieś mi to, co wyrzuciły górne ulice.',
         plate_resident_b='Mieszkanka',plate_resident_b_hello='Zeszliśmy, kiedy skończono schody.'},
-    hub={closet_desc='Otwiera menu pauzy na stronie Ekwipunek.',tabs={online='Online',closet='Garderoba',shop='Sklep',settings='Ustawienia',help='Pomoc'},
+    hub={closet_desc='Otwiera menu pauzy na stronie Ekwipunek.',tabs={online='Online',closet='Garderoba',shop='Sklep',modes='Tryby',settings='Ustawienia',help='Pomoc'},
         shop={team='Sklep drużyny',night='Sklep nocnej operacji',locked='Tylko zapisy co-op'},
         lobby_menu='Menu lobby',
         refused={combat='Menu SBO nie otwiera się w walce.',

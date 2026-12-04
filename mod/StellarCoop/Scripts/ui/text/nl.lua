@@ -574,7 +574,7 @@ return {
         plate_resident_a='Bewoner',plate_resident_a_hello='Kom gerust binnen. Blijf alleen uit de buurt van het dartbord.',
         plate_mechanic='Monteur',plate_mechanic_hello='Breng me wat de bovenstraten hebben weggegooid.',
         plate_resident_b='Bewoonster',plate_resident_b_hello='We kwamen naar beneden toen de trap af was.'},
-    hub={closet_desc='Opent het pauzemenu op de pagina Uitrusting.',tabs={online='Online',closet='Kledingkast',shop='Winkel',settings='Instellingen',help='Hulp'},
+    hub={closet_desc='Opent het pauzemenu op de pagina Uitrusting.',tabs={online='Online',closet='Kledingkast',shop='Winkel',modes='Modi',settings='Instellingen',help='Hulp'},
         shop={team='Teamwinkel',night='Winkel van de nachtelijke missie',locked='Alleen opgeslagen co-opgames'},
         lobby_menu='Lobbymenu',
         refused={combat='Het SBO-menu opent niet tijdens een gevecht.',

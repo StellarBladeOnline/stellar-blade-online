@@ -568,7 +568,7 @@ return {
         plate_resident_a='Житель',plate_resident_a_hello='Заходи, если хочешь. Только держись подальше от мишени для дартса.',
         plate_mechanic='Механик',plate_mechanic_hello='Неси мне то, что выбросили верхние улицы.',
         plate_resident_b='Жительница',plate_resident_b_hello='Мы спустились, когда достроили лестницу.'},
-    hub={closet_desc='Открывает меню паузы на странице «Снаряжение».',tabs={online='Онлайн',closet='Гардероб',shop='Магазин',settings='Настройки',help='Справка'},
+    hub={closet_desc='Открывает меню паузы на странице «Снаряжение».',tabs={online='Онлайн',closet='Гардероб',shop='Магазин',modes='Режимы',settings='Настройки',help='Справка'},
         shop={team='Магазин команды',night='Магазин ночной операции',locked='Только кооперативные сохранения'},
         lobby_menu='Меню лобби',
         refused={combat='Меню SBO не открывается в бою.',

@@ -506,7 +506,7 @@ return {
         plate_resident_a='주민',plate_resident_a_hello='들어오고 싶으면 들어와. 다트판 근처만 조심해.',
         plate_mechanic='정비공',plate_mechanic_hello='위쪽 거리에서 버린 걸 가져와.',
         plate_resident_b='주민',plate_resident_b_hello='계단이 다 지어졌을 때 내려왔어.'},
-    hub={closet_desc='일시 정지 메뉴를 장비 페이지로 엽니다.',tabs={online='온라인',closet='옷장',shop='상점',settings='설정',help='도움말'},
+    hub={closet_desc='일시 정지 메뉴를 장비 페이지로 엽니다.',tabs={online='온라인',closet='옷장',shop='상점',modes='모드',settings='설정',help='도움말'},
         shop={team='팀 상점',night='야간 작전 상점',locked='코옵 세이브 전용'},
         lobby_menu='로비 메뉴',
         refused={combat='전투 중에는 SBO 메뉴를 열 수 없습니다.',

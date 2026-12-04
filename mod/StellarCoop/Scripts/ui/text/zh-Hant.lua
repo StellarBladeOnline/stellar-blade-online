@@ -463,7 +463,7 @@ return {
         plate_resident_a='居民',plate_resident_a_hello='想進來就進來吧。只是離飛鏢靶遠一點。',
         plate_mechanic='機械師',plate_mechanic_hello='把上面街道丟掉的東西拿給我。',
         plate_resident_b='居民',plate_resident_b_hello='樓梯修好的時候，我們就下來了。'},
-    hub={closet_desc='在裝備頁面開啟暫停選單。',tabs={online='線上',closet='衣櫥',shop='商店',settings='設定',help='說明'},
+    hub={closet_desc='在裝備頁面開啟暫停選單。',tabs={online='線上',closet='衣櫥',shop='商店',modes='模式',settings='設定',help='說明'},
         shop={team='團隊商店',night='夜間行動商店',locked='僅限合作存檔'},
         lobby_menu='大廳選單',
         refused={combat='戰鬥中無法開啟SBO選單。',
