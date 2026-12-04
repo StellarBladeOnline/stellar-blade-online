@@ -691,7 +691,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   question, the two boxes and the host's question, which ignores them for 1 s and never takes View held; LB, RB and Y
   taken and doing nothing there; the Online tab's event 12 going to the pause tab only, the open menu and the host's
   question keeping their focus; at most 8 a frame; an older DLL without it; event 14 (D-pad Left tapped) opening
-  nothing and saying nothing, only a log line, the chat box's left while it is open; View held opening nothing with nothing open), the Online tab's
+  nothing and saying nothing, only a log line, the chat box's left while it is open; event 15 (LB held, then D-pad
+  Left) opening the chat box on its pad keyboard through `M.chat_wheel`, refused with one log line while the game is
+  paused, one of our screens is open, our HUD is hidden or in a fight, the box's refusal said, a quiet refusal logged
+  only, the pad keyboard while SB's device still reads a keyboard, the chat module off logged, coop off reported; View
+  held opening nothing with nothing open), the Online tab's
   close from a fake
   `coop_pause_close` (its three answers, an older DLL without it), the mouse in the menu and on the host's question (a
   left click going to the pause menu's Online tab while a pause menu holds it), the focus watchdog's reset, the Lua
@@ -720,7 +724,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   menu open takes them first), the Left and Right arrows the same way (never A, Q or D, nothing while it does not watch)
   and the camera's frame call right after the ghost's place;
 - `main/functions_test` covers the function wheel's page (an off, absent or raising entry blank, Chat in slot 5), the
-  open on a pad and a key, its refusals, the run at the release and an entry off since the open;
+  open on a pad and a key, its refusals, the run at the release with the opener's device, a quiet refusal not said and
+  an entry off since the open;
 - `main/match_test` covers `coop match` (search, create, cancel, end, join with a code, leave), search and create with
   the SBO lobby's room and hall words, `coop mute` and `coop unmute` with their usage line, `coop block`,
   `coop unblock` (a SteamID or `all`) with their usage lines and `coop blocked` (the count from the status for one
@@ -878,6 +883,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   until +30 s with a guard who comes at +9 s, one who never comes and one 4 m off the point;
 - `online/modes/nightop/recruiter_text_test` also checks that `ui/text/culture.lua`'s `CULTURES` holds exactly the
   culture names of the recruiter's `TEXT`, the names `ui/text_test` reads;
+- `ui/kit/menu_hud_test` covers the SBO menu's HUD entry (`ui/kit/menu_hud.lua`) over a fake UMG; among its checks:
+  on a controller (any pad, an Xbox one in the test) SB's PlayStation LB glyph, then its D-pad Left glyph, for pad
+  chat, with no key cell and no arrow; neither glyph when one of the two textures is missing, with one line; the LB
+  glyph gone back on the keyboard; the lead counting the LB glyph.
 - `ui/kit/wheel_test` covers the wheel (`ui/kit/wheel.lua`) on a fake kit: the slot under a direction for 3 to 6
   slots, the stick's sectors, the pages split (11 emotes as 6 and 5), the game's piece sizes and pivots at 80 %, the
   open (the input taken with no cursor, the mouse centred), pointing with the stick and the mouse (past 60 units, once
@@ -975,7 +984,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   controller; a disarm (a refused warp, coop off); the 60 s arm cap; a black that does not show; and a lift the native
   part cannot take, which still removes the veil;
 - `online/session/chat_test` covers the Thai leading vowels at a row's end and the function wheel's Chat entry (its
-  title, the box opened on its keyboard, a refusal's words, no box);
+  title, the box opened on its pad keyboard for a pad or no device and for typing for a key, a refusal's words, a
+  quiet refusal that says nothing, no box);
 - `online/session/join_test` covers the code box, then the join popups on a fake SB popup and on the kit panel that
   stands in for it. For the host's question: the popup filled before its Construct, SB's Accept and Decline, the cursor
   as its hover look, the seconds and a late name written on change only, the alert then SB's popup cues, the 1 s with no
@@ -1939,7 +1949,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   (let go before 0.3 s, no other D-pad direction held) making event 14 once at the release and never the wheel's
   event, D-pad Left held 0.3 s the wheel's only, LB held making no difference, another D-pad direction held during the
   press no tap, the stick held left no tap, a disconnect no tap, from `PadKeys` too; without `closet on`, a tap makes
-  no event 14, the tap from the next press once it is on;
+  no event 14, the tap from the next press once it is on; pad chat: D-pad Left pressed while LB was held at the last
+  step making event 15 once a press after its left (closet on or off), that hold making no event 13 at 0.3 s and no
+  event 14 at its release, the next D-pad Left alone the wheel's again, LB pressed after D-pad Left or in the same step
+  no event 15, from `PadKeys` too;
   X, L3 and R3 in the buttons from XInput's slots and `PadKeys`; the triggers from XInput's first pad and from
   `PadKeys` (0 to 1 as 0 to 255, clamped, the one pulled furthest, `clear()`);
 - `closet_keys_test`: the closet's reads as the DLL hands them to Lua (`closet/keys.h`): the camera's held keys as
