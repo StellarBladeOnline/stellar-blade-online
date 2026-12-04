@@ -1,0 +1,243 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- Survival Protocol's online-session relay (online/modes/sp/). SP's own lines are SP's: they go through as they are,
+-- never read here.
+-- Out: SP writes sbo-link-out.txt in its folder (Mods\RoguelikeMode\), lines <seq>|<line>, the newest 64. Each line
+-- with a seq above the last one taken goes on the Link mode line with word sp, 2 a pass at most. The first read of a
+-- Lua load takes none: they are from before it (SP sends its newest line again every 2 s). A line that comes while no
+-- one is linked is not sent.
+-- In: the members' sp lines and the link state go to coop-sp-link-in.txt in Mods\StellarCoop\: first
+-- link=<up|down> role=<host|guest|none>, then <seq>|<line>, the newest 64. The seq only rises: a Lua load goes on after
+-- the old file's highest. The first pass, the session's end and coop off write link=down, so SP never takes an old
+-- file's link=up for a session.
+-- Both files are rewritten whole through a .tmp, a remove and a rename. A reader takes the .tmp while the file is
+-- missing.
+-- SBO's own start goes on mode word spstart: the host's run sends "<tier> <run>" once SB's entry returned 1. The
+-- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP).
+-- Mode lines do not pass in a match lobby: two players run together in a plain coop sp host session only.
+-- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
+-- Game calls are passed in (link, files, run), so tests run with plain Lua.
+local C={}
+C.MODE_WORD='sp'
+C.START_WORD='spstart'
+C.KEEP=64
+C.PER_PASS=2 -- SP's lines sent a pass at most: the request queue holds 8, the link sends 16 mode lines a second.
+C.MAX=400 -- Bytes of one line at most: the link's message holds 512 with its own words before the line.
+C.IN='coop-sp-link-in.txt'
+C.OUT='sbo-link-out.txt'
+
+-- Console host words. Each maps to the who word the native host request takes.
+local HOST_WHO={host='friends',['host friends']='friends',['host public']='public',
+    ['host invitation']='invitation',['host closed']='closed'}
+
+-- A link file's numbered lines: {top=the highest seq, lines={{seq,text}} in seq order}. Other lines are skipped.
+function C.parse(text)
+    local p={top=0,lines={}}
+    for line in tostring(text or ''):gmatch('[^\r\n]+') do
+        local n,rest=line:match('^(%d+)|(.*)$')
+        n=n and math.tointeger(tonumber(n))
+        if n then
+            p.lines[#p.lines+1]={seq=n,text=rest}
+            if n>p.top then p.top=n end
+        end
+    end
+    table.sort(p.lines,function(a,b) return a.seq<b.seq end)
+    return p
+end
+-- A line the link carries for SP: h or g first, printable ASCII only, C.MAX bytes at most.
+function C.lineOk(text)
+    return #text<=C.MAX and text:match('^[hg] [\32-\126]*$')~=nil
+end
+
+-- Status from core/link.lua: mode(), friend(), loopback().
+function C.fromLink(link)
+    if not link then return {online=false,mode='none',linked=false} end
+    local mode=link.mode()
+    local name,linked=link.friend()
+    return {online=true,steam=mode~=nil and 'ready' or 'off',mode=(mode=='host' or mode=='guest') and mode or 'none',
+        linked=linked==true or (link.loopback and link.loopback()==true) or false,friend=name}
+end
+
+-- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
+-- sp_folder (SP's), run (run/run.lua's: start, state), off() true after coop off, settings (main.lua's, optional),
+-- log(m), after() (optional: called at the end of each pass), installed() (optional: true while SP is installed; the
+-- relay's files wait for it).
+function C.new(o)
+    local link,files,log=o.link,o.files,o.log or function() end
+    local inPath=files and o.folder and o.folder..'\\'..C.IN
+    local outPath=files and o.sp_folder and o.sp_folder..'\\'..C.OUT
+    local self={status={online=false},sent=0,heard=0}
+    local incoming,starts={},{} -- Lines taken from the link by poll(), handled by the next pass.
+    local inSeq,inLines,inHead,inDirty,inFailed=nil,{},nil,true,false -- inSeq: nil until the first pass.
+    local outLast=nil -- SP's last seq taken: nil until the first pass.
+    local pending=nil -- The host's tier, sent to the guest once SB's entry returned 1.
+
+    -- A file's text, or its .tmp's while the file is missing; nil when neither is there.
+    local function read(p)
+        local text=files.read(p)
+        if text==nil then text=files.read(p..'.tmp') end
+        return text
+    end
+    local function first()
+        if inSeq then return end
+        local p=C.parse(inPath and read(inPath))
+        inSeq,inLines=p.top,p.lines
+        while #inLines>C.KEEP do table.remove(inLines,1) end
+    end
+    local function head(text)
+        if text~=inHead then inHead,inDirty=text,true end
+    end
+    local function flush()
+        if not (inDirty and inPath) then return end
+        local t={inHead}
+        for _,l in ipairs(inLines) do t[#t+1]=l.seq..'|'..l.text end
+        local ok=files.write(inPath..'.tmp',table.concat(t,'\n')..'\n')
+        if ok then
+            files.remove(inPath) -- rename never replaces on Windows.
+            ok=files.rename(inPath..'.tmp',inPath)==true
+        end
+        if ok then inDirty,inFailed=false,false
+        elseif not inFailed then inFailed=true; log(C.IN..' not written: tried again at the next pass') end
+    end
+    -- SP's new lines on mode line sp. up: someone is linked.
+    -- While no one is linked the file is not read: the first read after the link comes up takes none of its lines.
+    local function relay(up)
+        if not outPath then return end
+        if not up then outLast=nil return end
+        local text=read(outPath)
+        -- No file: SP has written none yet (its first lines are new) or it is between its remove and its rename.
+        if text==nil then outLast=outLast or 0 return end
+        local p=C.parse(text)
+        if outLast==nil then outLast=p.top return end
+        if p.top<outLast then outLast=0 end -- SP started its seq over.
+        local n=0
+        for _,l in ipairs(p.lines) do
+            if l.seq>outLast then
+                if n>=C.PER_PASS then return end
+                if not C.lineOk(l.text) then
+                    log('SP line '..l.seq..' not sent: not a line the link carries')
+                elseif link.mode_line(C.MODE_WORD,l.text)==false then
+                    return -- Tried again at the next pass.
+                else
+                    n,self.sent=n+1,self.sent+1
+                end
+                outLast=l.seq
+            end
+        end
+    end
+    -- The host's start lines, heard as guest: our own run with role guest.
+    local function started(s)
+        for _,text in ipairs(starts) do
+            local tier,run=tostring(text):match('^([1-6]) (%S+)$')
+            if s.mode~='guest' then log('SP start line "'..tostring(text)..'" ignored: EVE is not a guest')
+            elseif not tier then log('SP start line "'..tostring(text)..'" not read')
+            else
+                local ok,why=o.run.start(math.tointeger(tonumber(tier)),'guest')
+                log(string.format('the host started tier %s (run %s): %s%s',tier,run,ok and '' or 'refused: ',
+                    tostring(why)))
+            end
+        end
+        starts={}
+    end
+    -- The host's start goes to the guest once SB's entry returned 1, the run's phase run.
+    local function announce(s)
+        if not pending then return end
+        local st=o.run.state()
+        if st.phase=='idle' then pending=nil return end
+        if st.phase~='run' then return end
+        if not s.linked then
+            log('the run started with no one linked: it runs alone')
+            pending=nil
+        elseif link.mode_line(C.START_WORD,pending..' '..tostring(st.run))~=false then
+            log(string.format('start sent to the guest: tier %d, run %s',pending,tostring(st.run)))
+            pending=nil
+        end
+    end
+
+    -- The link's state as of the pass's own changes() (main/pass.lua reads the status once a pass).
+    function self.poll()
+        local was=self.status
+        self.status=C.fromLink(link)
+        local s=self.status
+        if link and link.take_mode then
+            for _,m in ipairs(link.take_mode(C.MODE_WORD) or {}) do incoming[#incoming+1]=m.text end
+            for _,m in ipairs(link.take_mode(C.START_WORD) or {}) do starts[#starts+1]=m.text end
+        end
+        if s.mode~=was.mode or s.linked~=was.linked then
+            log(string.format('SP link: %s%s%s',s.mode,s.linked and ' linked' or '',
+                s.friend and (' with '..s.friend) or ''))
+        end
+        return s
+    end
+    -- 'host' alone means friends. A host line ends in 2: the session holds two players.
+    -- friends_ask=on adds ask on public and invitation, as coop host does.
+    function self.request(word)
+        self.poll()
+        if not link then return false,'Survival Protocol needs the Steam link' end
+        if self.status.steam~='ready' and word~='loopback on' and word~='loopback off' then
+            return false,'Steam is not ready yet'
+        end
+        local who=HOST_WHO[word]
+        if who then
+            word='host '..who
+            local ask=o.settings and o.settings.friends_ask and (who=='public' or who=='invitation')
+            if ask then word=word..' ask' end
+            word=word..' 2'
+        elseif word=='find' then word='list public'
+        elseif word=='loopback on' then word='loopback'
+        elseif word=='loopback off' then word='leave' end
+        local ok,why=link.request(word)
+        if ok==false then return false,why or 'link refused' end
+        log('SP request '..word)
+        return true
+    end
+    -- coop sp start <tier>: solo with no online session, the host's run in one. A guest's run starts from the host's.
+    function self.start(tier)
+        local mode=self.poll().mode
+        if mode=='guest' then return false,'coop sp start: in an online session the host starts the run' end
+        local role=mode=='host' and 'host' or 'solo'
+        local ok,why=o.run.start(tier,role)
+        if ok and role=='host' then pending=tier end
+        return ok,why
+    end
+    function self.status_line()
+        local s=self.status
+        return string.format('sp: %s%s%s, relay %d out %d in',s.mode,s.linked and ' linked' or '',
+            s.friend and (' with '..s.friend) or '',self.sent,self.heard)
+    end
+    -- The 250 ms pass (main/pass.lua), also after coop off.
+    function self.tick()
+        local sp=not o.installed or o.installed()==true
+        if sp then first() end
+        if o.off and o.off() then -- SP reads the session's end. Nothing is relayed any more.
+            if not sp then return end
+            head('link=down role=none')
+            return flush()
+        end
+        local s=self.poll()
+        local up=s.linked and s.mode~='none'
+        if sp then
+            head(string.format('link=%s role=%s',up and 'up' or 'down',s.mode))
+            for _,text in ipairs(incoming) do
+                if up and type(text)=='string' and not text:find('[\r\n]') then
+                    inSeq,self.heard=inSeq+1,self.heard+1
+                    inLines[#inLines+1]={seq=inSeq,text=text}
+                    if #inLines>C.KEEP then table.remove(inLines,1) end
+                    inDirty=true
+                end
+            end
+            relay(up)
+            flush()
+        else
+            outLast=nil -- Once SP is there, its first read takes none of its old lines.
+        end
+        incoming={}
+        started(s)
+        if o.after then o.after() end
+        announce(s)
+    end
+    return self
+end
+
+return C

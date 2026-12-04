@@ -65,11 +65,11 @@ assert(T.fr and next(T.fr),'French stays complete')
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
--- The modules' names for the off notice: exactly T.en's 31 keys in every table (tests/tools/modules_test.py checks
+-- The modules' names for the off notice: exactly T.en's 34 keys in every table (tests/tools/modules_test.py checks
 -- them against main.lua's MODULES).
 local MODULE_KEYS=0
 for _ in pairs(T.en.modules) do MODULE_KEYS=MODULE_KEYS+1 end
-assert(MODULE_KEYS==31,'T.en.modules: '..MODULE_KEYS..' names')
+assert(MODULE_KEYS==34,'T.en.modules: '..MODULE_KEYS..' names')
 for name,t in pairs(T) do
     if type(t)=='table' and next(t) then
         local n=0
@@ -122,7 +122,7 @@ end
 local function notices(w)
     local lines={}
     for _,group in ipairs({'fight','spawns','group','ghost','refused','quests','world','story','travel','ue4ss',
-        'join_refused','bike','gun','gift'}) do
+        'join_refused','bike','gun','gift','spseeds','tiers','raids'}) do
         for _,text in pairs(w[group]) do if text~=w.group.places then lines[#lines+1]=fill(text) end end
     end
     for _,text in pairs(w.hub.refused) do lines[#lines+1]=text end -- Why the SBO menu does not open (ui/kit/hub.lua).
@@ -701,6 +701,34 @@ for name in pairs(CULTURES) do
     for _,k in ipairs({'nothing','leviathan','gardener','tendril','mann','nier','orcal','enya'}) do
         fits(name..'.tools.viewer.'..k,w.tools.viewer[k],VALUE)
     end
+    -- Survival Protocol's page (online/modes/sp/ui/page.lua): headings and row labels, values, notes.
+    local sp=w.spmenu
+    for _,k in ipairs({'runs','online','shop','back','host','join','unavailable','seeds','tier','restart'}) do
+        fits(name..'.spmenu.'..k,fill(sp[k]),LABEL)
+    end
+    for _,k in ipairs({'open','locked','price','owned','no_sale','needs'}) do fits(name..'.spmenu.'..k,fill(sp[k]),VALUE) end
+    for _,k in ipairs({'locked_why','confirm','bought'}) do fits(name..'.spmenu.'..k,fill(sp[k]),78) end
+    -- Its two spots' hint in SBO Xion (online/modes/sp/xion/spots.lua), in the booth hint's place.
+    for _,k in ipairs({'cabinet','vending'}) do fits(name..'.spmenu.'..k,'Shift+F12  '..sp[k],700//UNIT) end
+    -- The world tiers' and the raid bosses' module rows under MODES; the raid page (world/raids/ui/page.lua): its
+    -- headings and row labels, its values, its notes; the raid kiosk's hint in SBO Xion (world/raids/kiosk.lua).
+    fits(name..'.tiers.title',w.tiers.title,LABEL)
+    -- The world tiers' page (fight/tiers/ui/page.lua): row labels, values, notes.
+    for _,k in ipairs({'save','state','pay'}) do fits(name..'.tiers.'..k,w.tiers[k],LABEL) end
+    for _,k in ipairs({'on','off','active','held','seeds'}) do fits(name..'.tiers.'..k,fill(w.tiers[k]),VALUE) end
+    for _,k in ipairs({'now_on','now_off'}) do fits(name..'.tiers.'..k,w.tiers[k],78) end
+    local r=w.raids
+    -- The raid's feed notices (world/raids/raid.lua) by name: notices() only walks the keys a file has.
+    for _,k in ipairs({'near','paid','refund'}) do
+        assert(type(r[k])=='string',name..'.raids.'..k..': missing')
+        assert(Chat.clean(fill(r[k]))==fill(r[k]),name..'.raids.'..k..': over 200 bytes or a control')
+    end
+    for _,k in ipairs({'title','seeds','wasteland','desert','under_way','leave','menu','missing','no_raid'}) do
+        fits(name..'.raids.'..k,fill(r[k]),LABEL)
+    end
+    for _,k in ipairs({'price','back','locked','arena','unavailable'}) do fits(name..'.raids.'..k,fill(r[k]),VALUE) end
+    for _,k in ipairs({'confirm','confirm_leave','locked_why','down_why'}) do fits(name..'.raids.'..k,fill(r[k]),78) end
+    fits(name..'.raids.title','Shift+F12  '..r.title,700//UNIT)
 end
 local n=0
 for _ in pairs(T.en.emote.names) do n=n+1 end
