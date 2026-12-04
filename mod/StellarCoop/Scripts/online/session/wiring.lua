@@ -17,7 +17,8 @@ local print,log=M.print,M.log
 M.chat=require('online.session.chat').new(nil,M.settings and M.settings.chat)
 -- The camp phone booths near EVE (online/session/booth.lua): the menu key opens the co-op line at one.
 M.booth=require('online.session.booth').new(log)
--- The function wheel's Chat (main/functions.lua gathers it): the box read at the release, built after this.
+-- The chat entry (main/functions.lua's wheel and main/input.lua's LB + D-pad Left run it): the box read at the run,
+-- built after this.
 M.chat_wheel=require('online.session.chat').entry(function() return M.box end)
 if M.link then
     local T=require('ui.text')
