@@ -16,6 +16,7 @@ local stdout=io.stdout
 local date=os.date
 os.date=function(format) assert(format=='%H:%M'); return '21:04' end
 local Chat=require('online.session.chat')
+local Quick=require('online.session.chat.quick')
 
 -- clean(): what the text box gives, as the line both players see.
 local clean=Chat.clean
@@ -191,6 +192,7 @@ function kit.add(name,place,build)
         return {text=function() return box.text end,set=function(s) box.text=s end,
             focus=function() box.focuses=box.focuses+1 end,hint=function(s) box.hint=s end}
     end
+    function b.row() local r={}; r.set=function(l,_,st) r.l,r.st=l,st end; r.hovered=function() return r.hover end; return r end
     built[name]={place=place,view=build(b)}
 end
 function kit.ready() return state.ready and not state.off end
@@ -200,11 +202,11 @@ function kit.paused() return state.paused end
 function kit.language() return state.language end
 function kit.show(name,on) calls[#calls+1]='show '..name..' '..tostring(on) end
 function kit.sound(name) calls[#calls+1]='sound '..name end
-function kit.input(on,who) -- As the kit: each once, and off only from the one who holds it.
+function kit.input(on,who,mouse) -- As the kit: each once, and off only from the one who holds it.
     if on then
         if inputting and holder==who then return end
         holder,inputting=who,true
-        calls[#calls+1]='input true '..tostring(who)
+        calls[#calls+1]='input true '..tostring(who)..(mouse and ' mouse' or '')
     elseif inputting and holder==who then
         inputting=false
         calls[#calls+1]='input false '..tostring(who)
@@ -214,7 +216,8 @@ local TH={text='white',grey='grey',teal='teal',error='red'}
 local settings,menu_open={chat=true,ui_language='game'},false
 local model=Chat.new()
 local view=Chat.view({kit=kit,model=model,settings=settings,theme=TH,covered=function() return menu_open end})
-assert(placed[1]=='chat' and placed[2]=='feed' and built.chat.place.hit and not built.chat.place.shown
+assert(placed[1]=='chat' and placed[2]=='feed' and placed[3]=='chat_quick' and placed[4]=='chat_keys'
+    and built.chat.place.hit and not built.chat.place.shown
     and built.feed.place.shown and not built.feed.place.hit,
     'The glass and the box under the feed; only the box takes the mouse')
 local rows=built.feed.view.rows
@@ -245,7 +248,7 @@ assert(view.can(),"The menu's Chat row")
 -- again 50 ms later.
 box.text='old draft'
 assert(view.open()==true and view.is_open() and since(0)=='show chat true|input true chat')
-assert(box.text=='' and box.hint=='Message · Enter to send · Esc to close')
+assert(box.text=='' and box.hint=='Message · Enter to send · Tab: replies · Esc to close')
 clock=0.04; view.tick(clock); assert(box.focuses==0)
 clock=0.06; view.tick(clock); assert(box.focuses==1)
 view.tick(clock); assert(box.focuses==1,'Once')
@@ -366,7 +369,7 @@ view.say('Kaanta left.')
 assert(shown()=='[21:04] Kaanta left.')
 assert(model.receive('Kaanta','hidden',30.25)==nil and select(2,model.send('x',30.25))=='off','The model off too')
 view.slow(30.5); assert(shown()=='[21:04] Kaanta left.')
-assert(select(2,view.open())=='Chat is off (Options > Chat).')
+assert(select(2,view.open())=='Chat is off (SBO menu, Settings, Chat).')
 settings.chat=true
 view.slow(41)
 -- The menu open over the feed: the feed hides, once, and comes back after.
@@ -405,7 +408,7 @@ state.paused=false
 state.language='fr-FR'
 clock=10; view.tick(clock)
 view.open()
-assert(box.hint=='Message · Entrée pour envoyer · Échap pour fermer')
+assert(box.hint=='Message · Entrée : envoyer · Tab : réponses · Échap : fermer')
 box.text='salut'
 view.send()
 assert(rows[12].s=='[21:04] Vous : salut',rows[12].s)
@@ -425,6 +428,89 @@ state.off=true; view.slow(67)
 local _,why_fr,why_en=view.open()
 assert(why_fr==require('ui.text').fr.chat.ui_off and why_en=='The chat box is off (the UI stopped, see UE4SS.log).')
 state.off=false
+-- The pad: open_pad opens on the quick strip, a 3x3 grid; Left/Right pick (wrap over 9), Up/Down move a row, A sends
+-- the id, Down past the last row or the Keyboard chip opens the keyboard; A types, LB shift, RB accents, Y space, B
+-- deletes one character and closes on an empty line.
+view.close(); clock=40; view.tick(clock); state.language=nil
+assert(model.take(59)=='salut','the French line still waits: taken here')
+local chips,keys=built.chat_quick.view.chips,built.chat_keys.view.keys
+n=#calls
+assert(view.open_pad()==true and since(n):find('show chat_quick true',1,true)
+    and since(n):find('input true chat mouse',1,true),'open_pad: the input with the mouse cursor, for the chips')
+assert(chips[1].l=='Follow me' and chips[1].st=='focus' and chips[9].l=='Keyboard')
+view.pad('left'); assert(chips[9].st=='focus'); for _=1,3 do view.pad('right') end; assert(chips[3].st=='focus')
+view.pad('select'); assert(model.take(60)=='\u{E000}3 Ready' and rows[12].s=='[21:04] You: Ready' and view.is_open())
+view.pad('up'); assert(chips[3].st=='focus','up on the top row stays')
+view.pad('down'); assert(chips[6].st=='focus'); view.pad('down'); assert(chips[9].st=='focus' and view.is_open())
+view.pad('down'); assert(calls[#calls]=='show chat_quick false' and since(n):find('show chat_keys true',1,true))
+assert(keys[1][1].l=='1' and keys[5][1].l=='LB Shift' and keys[5][4].l=='B Delete' and keys[5][3].l=='Y Space')
+assert(keys[1][1].st=='focus' and keys[5][2].l=='àé¿' and keys[5][5].l=='Send' and keys[5][6].l=='Replies')
+view.pad('down'); view.pad('select'); assert(box.text=='q')
+view.pad('tab_left'); view.pad('right'); view.pad('select'); assert(box.text=='qW')
+view.pad('refresh'); assert(box.text=='qW ')
+view.pad('tab_right'); view.pad('select'); assert(box.text=='qW ë' and keys[5][2].l=='abc')
+view.pad('back'); assert(box.text=='qW ' and view.is_open())
+box.text=('a'):rep(200); view.pad('select'); assert(box.text==('a'):rep(200),'200 bytes: nothing typed')
+box.text='hi'; for _=1,3 do view.pad('down') end; for _=1,3 do view.pad('right') end   -- row 5, the Send key
+assert(keys[5][5].st=='focus')
+view.pad('select'); assert(model.take(61)=='hi' and box.text=='')
+view.pad('back'); assert(not view.is_open() and calls[#calls]:find('chat',1,true),'B on an empty line closes')
+clock=41; view.tick(clock)
+view.open_pad(); chips[2].hover=true; view.pad('click'); chips[2].hover=nil
+assert(model.take(62)=='\u{E000}2 Wait here','a click sends the chip')
+view.pad('down'); view.pad('down'); view.pad('down'); keys[5][6].hover=true; view.pad('click'); keys[5][6].hover=nil
+assert(chips[2].st=='normal' and chips[8].st=='focus','a click on Replies: the strip again')
+view.pad('back'); assert(not view.is_open(),'B on the strip closes')
+clock=43; view.tick(clock); n=#calls
+assert(view.open_pad('keys')==true and since(n):find('show chat_keys true',1,true)
+    and not since(n):find('show chat_quick true',1,true),'open_pad keys: straight on the keyboard')
+keys[5][6].hover=true; view.pad('click'); keys[5][6].hover=nil
+assert(since(n):find('show chat_quick true',1,true),'its Replies key: the strip')
+view.pad('back'); assert(not view.is_open())
+clock=42; view.tick(clock)
+box.text=''; view.open(); n=#calls
+view.pad('select'); assert(model.take(63)==nil and since(n):find('show chat_quick true',1,true),
+    'opened by Enter: the first pad word shows the strip and does nothing else')
+view.close()
+-- The keyboard and the mouse on the box opened by Enter (no pad): Tab (replies) shows the strip with the mouse
+-- cursor, its chip sent as the pad's A sends it; Tab again hides it, the typing and the draft kept. A click shows it
+-- the same way, a click on a chip sends that chip.
+clock=43; view.tick(clock)
+view.open(); box.text='draft'; view.tick(clock+1); n=#calls
+assert(not view.strip(),'opened by Enter: no strip')
+view.replies()
+assert(view.strip() and since(n):find('show chat_quick true',1,true)
+    and since(n):find('input false chat',1,true) and since(n):find('input true chat mouse',1,true),
+    'Tab: the strip, the input taken again with the mouse cursor')
+assert(chips[1].st=='focus' and view.is_open())
+view.pad('right'); view.pad('select'); assert(model.take(64)=='\u{E000}2 Wait here' and box.text=='draft' and view.is_open(),
+    'Tab, Right, Enter (select): the second chip sent, the draft kept')
+box.text='hi'; n=#calls; view.replies()
+assert(not view.strip() and since(n):find('show chat_quick false',1,true) and box.text=='hi' and view.is_open()
+    and not since(n):find('input',1,true),'Tab again: back to typing, the draft kept, the input not taken again')
+n=#calls; view.replies(); assert(view.strip() and not since(n):find('input',1,true),'The cursor already shown')
+view.close(); clock=45; view.tick(clock)
+box.text=''; view.open(); view.tick(clock+1); n=#calls
+view.pad('click')
+assert(view.strip() and since(n):find('show chat_quick true',1,true) and since(n):find('input true chat mouse',1,true),
+    'A click on the box opened by Enter: the strip with the mouse cursor')
+chips[4].hover=true; view.pad('click'); chips[4].hover=nil
+assert(model.take(65)=='\u{E000}4 Thanks!' and view.is_open(),'A click on a chip sends it')
+view.close(); assert(not view.strip(),'closed: no strip')
+-- Quick replies: the wire keeps the English line; the feed shows the reader's language, hers and ours, again
+-- after a language change. An unknown id shows its English text without the marker.
+view.close(); state.language=nil; clock=30; view.tick(clock); view.open(); view.close()
+local got=model.receive('Kaanta',Quick.encode(4),70); view.slow(70)
+assert(got.quick==4 and got.plain=='Thanks!' and rows[12].s=='[21:04] Kaanta: Thanks!',rows[12].s)
+while model.take(1e9) do end -- Lines waiting from the French test above.
+assert(model.send(Quick.encode(1),70))
+view.slow(70.25); assert(rows[12].s=='[21:04] You: Follow me' and rows[11].s=='[21:04] Kaanta: Thanks!')
+local out=model.take(2e9); assert(out=='\u{E000}1 Follow me','English on the wire: '..tostring(out))
+got=model.receive('Kaanta','\u{E000}9 x',71); view.slow(71)
+assert(got.quick==nil and got.plain=='x' and rows[12].s=='[21:04] Kaanta: x','unknown id: the plain text')
+state.language='fr-FR'; view.open()
+assert(rows[11].s=='[21:04] Vous : Suis-moi' and rows[10].s=='[21:04] Kaanta : Merci !')
+view.close()
 -- coop off: closed, nothing more asked of the kit (kit.stop gives the input back).
 n=#calls
 view.stop()
@@ -435,4 +521,22 @@ os.date=date
 -- The line helpers live in core/line.lua: these names are its functions.
 local Line=require('core.line')
 assert(Chat.clean==Line.clean and Chat.wrap==Line.wrap and Chat.columns==Line.columns)
+-- Chat.entry: the function wheel's Chat (main/functions.lua gathers it as M.chat_wheel), the pad's way to the chat
+-- keyboard now that D-pad Left tapped opens nothing. Its title is the menu's Chat row word; run opens the box on its
+-- keyboard (open_pad('keys')), a refusal's words shown, no box a refusal.
+do
+    local T=require('ui.text')
+    local asked
+    local box={open_pad=function(m) asked=m; return true end}
+    local e=Chat.entry(function() return box end)
+    assert(e.title(T.en)==T.en.row.chat)
+    local ok,message,shown=e.run()
+    assert(ok==true and asked=='keys' and shown==nil,'opened on its keyboard')
+    box.open_pad=function() return false,'Pas de session','No session' end
+    ok,message,shown=e.run()
+    assert(ok==false and message=='chat: No session' and shown=='Pas de session','a refusal: its words shown')
+    box=nil
+    ok,message=e.run()
+    assert(ok==false and message=='chat: no chat box','no box: refused')
+end
 stdout:write('chat_test ok\n')
