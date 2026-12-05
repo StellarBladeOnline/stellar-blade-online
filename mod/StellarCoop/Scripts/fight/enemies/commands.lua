@@ -64,7 +64,7 @@ function Fight.new(o)
     -- refuses). All but test carry fight_chars, none for auto (the native part's rule: every common enemy). Before
     -- them, in this order: guest_kills=confirmed and kill_credit=fought as one word each with on and replay (the modes
     -- that kill on the other side's word), and the host's scaling as "scale" and two whole percents with on and record
-    -- (the modes that can host), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
+    -- (the modes that can host; 100 each while fight.scaling raises or the play rule scaling_online is off), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
     -- boss_hp_scale in whole percents after them (then boss_finish=host as "finish-host"; first, the default, adds
     -- nothing), hit_reactions=on as "reactions" and stagger_resist=on as "resist"
     -- after those, then with on only same_spawns=on as "spawns", and with it an
@@ -96,7 +96,8 @@ function Fight.new(o)
             if (sub=='on' or sub=='replay') and settings.kill_credit=='fought' then line=line..' fought' end
             if sub=='on' or sub=='record' then
                 -- fight.scaling raises every enemy by the player count once the pair links: 100 here, no double scaling.
-                local raised=o.scaling_on and o.scaling_on()
+                -- Without scaling in online play (the play rule scaling_online off, the default: decision F5), 100 too.
+                local raised=o.scaling_on and o.scaling_on() or not settings.scaling_online
                 line=line..string.format(' scale %d %d',raised and 100 or math.floor(settings.enemy_hp_scale*100+0.5),
                     raised and 100 or math.floor(settings.enemy_balance_scale*100+0.5))
                     ..(settings.same_place and ' place' or '')

@@ -39,6 +39,7 @@ if M.link then
         M.took.slow,M.took.booth=0,0 -- Neither may run in this pass.
         if M.off and not M.blocked then M.blocked=M.native_off() end
         for _,line in ipairs(M.link.changes()) do log('link: '..line) end
+        M.guarded('rules',M.play_rules.tick) -- The play rules (main/boot.lua), before every module's pass reads them.
         M.guarded('keep',require('core.keep').slow) -- After coop off too: the status's coop_off turns it off.
         M.guarded('daynight',M.daynight.slow,M.off) -- After coop off too: it asks sky off once.
         -- After day/night, whose reason it reads; after coop off too: it asks none once.

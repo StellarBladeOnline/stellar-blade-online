@@ -454,7 +454,7 @@ return {
         controls='Taster',display='Visning',others='Andre spillere',photo='Fototilstand',saves='Gemte spil',
         help='Hjælp'},
         sec={play='Spil online',current='Denne session',hosting='Vært',members='Medlemmer',
-        sharing='Hvad der deles',travel='Rejse',difficulty='Sværhedsgrad',rules='Regler',modes='Tilstande',
+        sharing='Hvad der deles',travel='Rejse',rules='Regler',modes='Tilstande',
         keyboard='Tastatur og mus',controller='Controller',features='Funktioner',all='Alle taster',
         interface='Brugerflade',names='Navne',sky='Himmel',look='Udseende',sound='Lyd',motion='Bevægelse',chat='Chat',
         photo='Fototilstand',saves='Gemte spil',help='Hjælp'}},

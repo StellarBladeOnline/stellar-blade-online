@@ -33,7 +33,8 @@ local function world(settings)
     local party={n=function() return f.n end,in_run=function() return f.run end,
         wave=function() return f.seq and {run='r1',wave=f.seq,seq=f.seq,state='run',down=false} or nil end}
     f.s=Scaling.new({
-        settings=settings or {enemy_hp_scale=1.35,enemy_balance_scale=1.15,enemy_damage_scale=1.10,boss_hp_scale=2.0},
+        settings=settings or {enemy_hp_scale=1.35,enemy_balance_scale=1.15,enemy_damage_scale=1.10,boss_hp_scale=2.0,
+            scaling_online=true},
         party=function() if f.party then return party end end,
         pair=function() return f.pair end,
         ask=function(line)
@@ -59,7 +60,7 @@ end
 
 -- enemy_damage_scale missing (before fight.enemies adds it): 1.10.
 do
-    local f=world({enemy_hp_scale=1.35,enemy_balance_scale=1.15,boss_hp_scale=2.0})
+    local f=world({enemy_hp_scale=1.35,enemy_balance_scale=1.15,boss_hp_scale=2.0,scaling_online=true})
     f.n=2
     f.s.tick()
     assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
@@ -168,7 +169,8 @@ end
 do
     local f=world()
     local sent,inbox,mode,t,logs={},{},'guest',0,{}
-    f.s=Scaling.new({settings={enemy_hp_scale=2.0,enemy_balance_scale=2.0,enemy_damage_scale=2.0,boss_hp_scale=4.0},
+    f.s=Scaling.new({settings={enemy_hp_scale=2.0,enemy_balance_scale=2.0,enemy_damage_scale=2.0,boss_hp_scale=4.0,
+        scaling_online=true},
         party=function() return nil end,pair=function() return f.pair end,
         ask=function(line) f.asked[#f.asked+1]=line return true end,
         off=function() return false end,status=function() return nil end,
@@ -206,6 +208,24 @@ do
     t=4.9; f.s.tick(); assert(#sent==1,'Not again before 5 s')
     t=5; f.s.tick(); assert(#sent==2,'Again after 5 s')
     f.pair=false; t=20; f.s.tick(); assert(#sent==2,'Not while no one is linked')
+end
+
+-- scaling_per_mode: the play rules turn scaling off per mode. scaling_online off (its fixed default, missing here too):
+-- the open world stays at 1 while the pair is linked; an SP run still scales. scaling_sp off: a run stays at 1.
+do
+    for _,settings in ipairs({{enemy_hp_scale=1.35,enemy_balance_scale=1.15,boss_hp_scale=2.0},
+            {enemy_hp_scale=1.35,enemy_balance_scale=1.15,boss_hp_scale=2.0,scaling_online=false}}) do
+        local f=world(settings)
+        f.pair,f.n=true,2
+        f.s.tick()
+        assert(f.s.n()==1 and #f.asked==0,'No scaling in normal online play')
+        f.run,f.seq=true,1
+        f.s.tick()
+        assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
+        settings.scaling_sp=false
+        f.s.tick()
+        assert(f.s.n()==1 and last(f)=='scaling off',tostring(last(f)))
+    end
 end
 
 -- The status line: the native part's scaling= line, else what Lua wants.

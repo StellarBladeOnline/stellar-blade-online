@@ -218,10 +218,11 @@ cr.refuse=nil
 category(CAT.display); to('Name tag'); key('RETURN')
 assert(settings_text:find('\nname_tag=off\n',1,true) and select(2,focus())=='Off'
     and menu_view.note.s=='Saved. It takes effect when the mod reloads (game start or Ctrl+R).')
--- Shared enemies at once: on (the default, so the load already asks coop fight on as soon as the native part judged
--- the save), off asks coop fight off while coop fight on waits or runs; a probe, record or replay goes on.
+-- Shared enemies at once, a play rule with no row (the SBO server decides it; server_rules stands for its answer): on
+-- (the fixed default, so the load already asks coop fight on as soon as the native part judged the save), off asks
+-- coop fight off while coop fight on waits or runs; a probe, record or replay goes on.
 local fight_asks=#asked
-category(CAT.world); to('Shared enemies (experimental)'); assert(select(2,focus())=='On')
+category(CAT.world); assert(not screen():find('Shared enemies',1,true),'No row: a play rule')
 quarter(); assert(#asked==fight_asks,'No slot line yet: it waits')
 status_text=with_slot('slot=main index=0 marker=4\n')
 quarter()
@@ -229,16 +230,16 @@ assert(#asked==fight_asks+1 and asked[#asked]=='fight on scale 100 100'
     and logged('OK: shared_enemies=on: asked the native part: fight on scale 100 100'))
 quarter(); assert(#asked==fight_asks+1,'Once')
 fight_text='fight=waiting mode=on why=not on a co-op save (slot=main index=0 marker=4)'
-key('RETURN')
-assert(settings_text:find('\nshared_enemies=off\n',1,true) and select(2,focus())=='Off'
-    and menu_view.note.s~='Saved. It takes effect when the mod reloads (game start or Ctrl+R).')
+server_rules.shared_enemies='off'
 quarter()
 assert(#asked==fight_asks+2 and asked[#asked]=='fight off'
     and logged('OK: shared_enemies=off: asked the native part: fight off'))
 quarter(); assert(#asked==fight_asks+2,'Once')
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-key('RETURN'); quarter(); assert(#asked==fight_asks+3 and asked[#asked]=='fight on scale 100 100')
-key('RETURN'); quarter(); assert(#asked==fight_asks+3 and select(2,focus())=='Off','The probe goes on')
+server_rules.shared_enemies='on'
+quarter(); assert(#asked==fight_asks+3 and asked[#asked]=='fight on scale 100 100')
+server_rules.shared_enemies='off'
+quarter(); assert(#asked==fight_asks+3,'The probe goes on')
 fight_text=nil
 -- Shared quests at once: On by default, while this load read it off (fixture.lua), so the first press writes off and
 -- asks nothing; on asks coop quests on (the native part judged the save above), off asks coop quests off while coop
@@ -312,81 +313,42 @@ do
     key('RETURN'); quarter()
     assert(popup_asks[#popup_asks]=='popups on' and select(2,focus())=='On' and #popup_asks==asks+2)
 end
--- The host's scaling in percent, 5 a step, written as the file holds it; kill credit a choice. Neither asks anything:
--- each counts from the next start of shared enemies.
-category(CAT.combat); to("Enemy HP (host's)"); assert(select(2,focus())=='135 %')
-key('RIGHT_ARROW')
-assert(settings_text:find('\nenemy_hp_scale=1.4\n',1,true) and select(2,focus())=='140 %' and #asked==fight_asks+3)
-to("Enemy balance (host's)"); key('LEFT_ARROW')
-assert(settings_text:find('\nenemy_balance_scale=1.1\n',1,true) and select(2,focus())=='110 %')
-to('My kill rewards'); assert(select(2,focus())=='Fought or within 30 m')
-key('RETURN')
-assert(settings_text:find('\nkill_credit=fought\n',1,true) and select(2,focus())=='Only enemies I fought'
-    and #asked==fight_asks+3)
-quarter(); assert(#asked==fight_asks+3)
--- Same place, the host's for both games: On by default. While a mode that pairs (on, record, replay) waits or runs,
--- off asks coop fight pilot off at once and on asks coop fight pilot on; with none, or a probe, nothing (the next
--- coop fight on carries it).
-category(CAT.world); to('Same place (experimental)'); assert(select(2,focus())=='On')
-key('RETURN')
-assert(settings_text:find('\nsame_place=off\n',1,true) and select(2,focus())=='Off')
-quarter(); assert(#asked==fight_asks+3,'No mode asked: the next coop fight on carries it')
-key('RETURN')
-assert(settings_text:find('\nsame_place=on\n',1,true) and select(2,focus())=='On')
+-- Same place, a play rule (no row): while a mode that pairs (on, record, replay) waits or runs, the server's off asks
+-- coop fight pilot off at once and on asks coop fight pilot on; with none, or a probe, nothing (the next coop fight on
+-- carries it).
+server_rules.same_place='on'
 quarter(); assert(#asked==fight_asks+3,'No mode asked: the next coop fight on carries it')
 fight_text='fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2'
 quarter(); assert(#asked==fight_asks+3,'Only a change asks')
-key('RETURN'); quarter()
-assert(settings_text:find('\nsame_place=off\n',1,true) and #asked==fight_asks+4 and asked[#asked]=='fight pilot off'
+server_rules.same_place='off'; quarter()
+assert(#asked==fight_asks+4 and asked[#asked]=='fight pilot off'
     and logged('OK: same_place=off: asked the native part: fight pilot off'))
 quarter(); assert(#asked==fight_asks+4,'Once')
 fight_text='fight=waiting mode=record why=no save loaded'
-key('RETURN'); quarter()
+server_rules.same_place='on'; quarter()
 assert(#asked==fight_asks+5 and asked[#asked]=='fight pilot on'
     and logged('OK: same_place=on: asked the native part: fight pilot on'))
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-key('RETURN'); quarter(); assert(#asked==fight_asks+5 and select(2,focus())=='Off','The probe: nothing')
+server_rules.same_place='off'; quarter(); assert(#asked==fight_asks+5,'The probe: nothing')
 fight_text=nil
--- Shared flinches and Stagger resistance, the host's for both games: On by default. While a mode that pairs waits or
--- runs, a change of either row asks coop fight stagger with both values at once; with a probe, nothing.
+-- Shared flinches and stagger resistance, play rules (no rows): while a mode that pairs waits or runs, a change of
+-- either asks coop fight stagger with both values at once; with a probe, nothing.
 fight_text='fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2'
 local stagger_asks=#asked
-category(CAT.combat); to('Shared flinches (experimental)'); assert(select(2,focus())=='On')
-key('RETURN'); quarter() -- Off, as pinned() read it at load: no change, nothing asked.
-assert(settings_text:find('\nhit_reactions=off\n',1,true) and #asked==stagger_asks)
-key('RETURN'); quarter()
-assert(settings_text:find('\nhit_reactions=on\n',1,true) and #asked==stagger_asks+1
-    and asked[#asked]=='fight stagger 1 0' and logged('OK: stagger: asked the native part: fight stagger 1 0'))
+server_rules.hit_reactions='off'; quarter() -- Off, as pinned() reads it: no change, nothing asked.
+assert(#asked==stagger_asks)
+server_rules.hit_reactions='on'; quarter()
+assert(#asked==stagger_asks+1 and asked[#asked]=='fight stagger 1 0'
+    and logged('OK: stagger: asked the native part: fight stagger 1 0'))
 quarter(); assert(#asked==stagger_asks+1,'Once')
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-key('RETURN'); quarter(); assert(#asked==stagger_asks+1 and select(2,focus())=='Off','The probe: nothing')
+server_rules.hit_reactions='off'; quarter(); assert(#asked==stagger_asks+1,'The probe: nothing')
 fight_text=nil
--- Who same-place enemies fight, the host's: Both players (aggro=game) by default, The host only (aggro=host); the
--- next start of shared enemies carries it, so the row asks nothing.
-to("Enemies attack (host's)"); assert(select(2,focus())=='Both players')
-key('RETURN')
-assert(settings_text:find('\naggro=host\n',1,true) and select(2,focus())=='The host only')
-quarter(); assert(#asked==fight_asks+6,'The next start carries it')
--- Same spawns, the host's for both games: On by default; the next start of shared enemies carries it, so the row asks
--- nothing either.
-category(CAT.world); to('Same spawns (experimental)'); assert(select(2,focus())=='On')
-key('RETURN')
-assert(settings_text:find('\nsame_spawns=off\n',1,true) and select(2,focus())=='Off')
-loops[2].f(); assert(#asked==fight_asks+6,'The next start carries it')
--- Extra enemies, the host's: 0 by default, 0 to 3, also from the next start.
-category(CAT.combat); to("Extra enemies (host's)"); assert(select(2,focus())=='0')
-key('RIGHT_ARROW')
-assert(settings_text:find('\nenemy_extra=1\n',1,true) and select(2,focus())=='1')
-loops[2].f(); assert(#asked==fight_asks+6,'The next start carries it')
--- Shared bosses, the host's for both games: On by default; Boss HP (host's) 200 % by default, 5 % a step. Both count
--- from the next start of shared enemies, so neither row asks anything.
-category(CAT.world); to('Shared bosses (experimental)'); assert(select(2,focus())=='On')
-key('RETURN')
-assert(settings_text:find('\nbosses=off\n',1,true) and select(2,focus())=='Off')
-category(CAT.combat); to("Boss HP (host's)"); assert(select(2,focus())=='200 %')
-key('RIGHT_ARROW')
-assert(settings_text:find('\nboss_hp_scale=2.05\n',1,true) and select(2,focus())=='205 %')
-loops[2].f(); assert(#asked==fight_asks+6,'The next start carries them')
+-- The menu writes no play rule: Combat holds Spectate alone.
+category(CAT.combat)
+for _,word in ipairs({"Enemy HP (host's)","Boss HP (host's)",'My kill rewards','Shared flinches'}) do
+    assert(not screen():find(word,1,true),word..': a play rule, no row')
+end
 status_text=plain
 category(CAT.display); to('Menu size'); key('RIGHT_ARROW'); assert(kit_calls[#kit_calls]=='scale 105' and select(2,focus())=='105 %')
 to('Menu sounds'); key('A'); assert(kit_calls[#kit_calls]=='sounds false')
@@ -795,7 +757,8 @@ end)()
     kit_ready=true; quarter()
     assert(cr.o.log and cr.o.words and cr.o.act and cr.o.view,'Built with its view and act')
     local v=cr.o.view()
-    assert(v.values.who_can_join=='friends' and v.values.shared_enemies=='on' and v.readable and v.role=='none')
+    assert(v.values.who_can_join=='friends' and v.values.max_players=='4' and v.values.shared_enemies==nil and v.readable
+        and v.role=='none')
     settings_text=nil
     assert(cr.o.view().readable==false,'coop-settings.txt cannot be read')
     settings_text='who_can_join=friends\n'

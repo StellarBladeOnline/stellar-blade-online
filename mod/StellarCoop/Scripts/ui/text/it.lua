@@ -469,7 +469,7 @@ return {
         modes='Modalità',controls='Comandi',display='Display',others='Altri giocatori',photo='Modalità foto',
         saves='Salvataggi',help='Aiuto'},
         sec={play='Gioca online',current='Questa sessione',hosting='Hosting',members='Membri',
-        sharing='Cosa si condivide',travel='Viaggio',difficulty='Difficoltà',rules='Regole',modes='Modalità',
+        sharing='Cosa si condivide',travel='Viaggio',rules='Regole',modes='Modalità',
         keyboard='Tastiera e mouse',controller='Controller',features='Funzioni',all='Tutti i tasti',
         interface='Interfaccia',names='Nomi',sky='Cielo',look='Aspetto',sound='Suono',motion='Movimento',chat='Chat',
         photo='Modalità foto',saves='Salvataggi',help='Aiuto'}},

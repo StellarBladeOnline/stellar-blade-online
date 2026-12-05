@@ -566,7 +566,7 @@ return {
     online_page={cat={sbo='SBO',session='Session',players='Players',world='Shared world',combat='Combat',modes='Game modes',
         controls='Controls',display='Display',others='Other players',photo='Photo mode',saves='Saves',help='Help'},
         sec={play='Play online',current='This session',hosting='Hosting',members='Members',
-        sharing='What is shared',travel='Travel',difficulty='Difficulty',rules='Rules',modes='Modes',
+        sharing='What is shared',travel='Travel',rules='Rules',modes='Modes',
         keyboard='Keyboard and mouse',controller='Controller',features='Features',all='All keys',interface='Interface',
         names='Names',sky='Sky',look='Look',sound='Sound',motion='Motion',chat='Chat',photo='Photo mode',saves='Saves',
         help='Help'}},

@@ -8,13 +8,15 @@
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
 -- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, coop ui reset).
+-- The same step asks the SBO server's play rules through the flow's API client (online/entry/rules.lua, ticked with
+-- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
 -- Its late reads, each at call time: the characters' roster (M.character_roster, the character list of the create
 -- screen; EVE alone while the characters module is off), the characters' take (M.character_take: the played slot's
 -- character, worn after the load), online.mmo's realm (realm on) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 return {
 uses={'characters','online.mmo','world.maps.sboxion'},
-exports={'entry','entry_flow'},
+exports={'entry','entry_flow','entry_rules'},
 new=function(M)
 local log=function(m) M.print('[StellarCoop][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
@@ -58,12 +60,12 @@ flow=function(M,Ui)
     end
     -- The characters' roster, EVE first; EVE alone while the characters module is off.
     local function roster() return M.character_roster() or {{id='eve',name='EVE'}} end
-    local flow=require('online.entry.flow').new({log=log,
-        api=require('online.entry.api').new({request=link.request,read=link.read_file,clock=os.clock,log=log}),
-        signin=function()
-            local s=(line('realm') or ''):match(' signin=(%d)')
-            if s then return s=='1' end
-        end,
+    local api=require('online.entry.api').new({request=link.request,read=link.read_file,clock=os.clock,log=log})
+    local function signin()
+        local s=(line('realm') or ''):match(' signin=(%d)')
+        if s then return s=='1' end
+    end
+    local flow=require('online.entry.flow').new({log=log,api=api,signin=signin,
         ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
         roster=roster,write=link.write_file,request=link.request,
         wear=function(id) return M.character_take(id) end,
@@ -95,6 +97,14 @@ flow=function(M,Ui)
         end})
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
         roster=roster,log=log})
+    local rules=require('online.entry.rules').new({api=api,signin=signin,clock=os.clock,log=log,
+        idle=function() return not flow.is_open() and not flow.loading() and M.at_title~=true end})
+    local tick=M.entry_flow.tick
+    function M.entry_flow.tick()
+        tick()
+        rules.tick()
+    end
+    M.entry_rules=rules.get
 end,
 },
 }

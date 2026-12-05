@@ -465,7 +465,7 @@ return {
         controls='Näppäimet',display='Näyttö',others='Muut pelaajat',photo='Kuvaustila',saves='Tallennukset',
         help='Ohje'},
         sec={play='Pelaa verkossa',current='Tämä istunto',hosting='Isännöinti',members='Jäsenet',
-        sharing='Mitä jaetaan',travel='Matkustus',difficulty='Vaikeustaso',rules='Säännöt',modes='Tilat',
+        sharing='Mitä jaetaan',travel='Matkustus',rules='Säännöt',modes='Tilat',
         keyboard='Näppäimistö ja hiiri',controller='Ohjain',features='Ominaisuudet',all='Kaikki näppäimet',
         interface='Käyttöliittymä',names='Nimet',sky='Taivas',look='Ulkonäkö',sound='Ääni',motion='Liike',
         chat='Keskustelu',photo='Kuvaustila',saves='Tallennukset',help='Ohje'}},

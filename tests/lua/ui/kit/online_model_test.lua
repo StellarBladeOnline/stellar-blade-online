@@ -90,12 +90,11 @@ local BOTH={
     'saves(saves:auto_coop_save)',
     'help(help:guide report)',
 }
--- Shared world, Combat and Game modes in both states: a host sets her rules before she hosts.
+-- Shared world, Combat and Game modes in both states. No play rule has a row (shared enemies, the scales, kill credit,
+-- bosses, revive): the SBO server decides them.
 local RULES={
-    'world(sharing:shared_enemies same_place same_spawns bosses shared_quests shared_world shared_story cutscene_wait'
-        ..'|travel:follow_host)',
-    'combat(difficulty:enemy_hp_scale enemy_balance_scale enemy_damage_scale boss_hp_scale enemy_extra'
-        ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
+    'world(sharing:shared_quests shared_world shared_story cutscene_wait|travel:follow_host)',
+    'combat(rules:spectate)',
     'modes(modes:scoreattack fishing race_match photohunt)',
 }
 local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players)'}

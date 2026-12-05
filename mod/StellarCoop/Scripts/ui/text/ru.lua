@@ -456,7 +456,7 @@ return {
         controls='Управление',display='Экран',others='Другие игроки',photo='Фоторежим',saves='Сохранения',
         help='Справка'},
         sec={play='Игра онлайн',current='Эта сессия',hosting='Хост',members='Участники',
-        sharing='Что общее',travel='Перемещение',difficulty='Сложность',rules='Правила',modes='Режимы',
+        sharing='Что общее',travel='Перемещение',rules='Правила',modes='Режимы',
         keyboard='Клавиатура и мышь',controller='Контроллер',features='Функции',all='Все клавиши',interface='Интерфейс',
         names='Имена',sky='Небо',look='Внешний вид',sound='Звук',motion='Движение',chat='Чат',photo='Фоторежим',
         saves='Сохранения',help='Справка'}},

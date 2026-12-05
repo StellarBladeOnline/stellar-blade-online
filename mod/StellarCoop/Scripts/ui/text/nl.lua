@@ -462,7 +462,7 @@ return {
         controls='Besturing',display='Weergave',others='Andere spelers',photo='Fotomodus',saves='Opgeslagen games',
         help='Hulp'},
         sec={play='Online spelen',current='Deze sessie',hosting='Hosten',members='Leden',
-        sharing='Wat gedeeld wordt',travel='Reizen',difficulty='Spelniveau',rules='Regels',modes='Modi',
+        sharing='Wat gedeeld wordt',travel='Reizen',rules='Regels',modes='Modi',
         keyboard='Toetsenbord en muis',controller='Controller',features='Functies',all='Alle toetsen',
         interface='Interface',names='Namen',sky='Lucht',look='Uiterlijk',sound='Geluid',motion='Beweging',chat='Chat',
         photo='Fotomodus',saves='Opgeslagen games',help='Hulp'}},

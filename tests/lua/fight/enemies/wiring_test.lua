@@ -133,9 +133,10 @@ assert(asked[#asked]=='fight probe spawns' and last()=='[StellarCoop] OK: asked 
 settings_text='shared_enemies=on\nfight_chars=15011001 2\n'
 status_text=plain
 load_main(true)
-assert(logged('shared enemies: on (experimental), fight_chars 15011001 2, same place off (experimental), same spawns '
-    ..'off (experimental), extra enemies 0, bosses off (experimental), boss HP 200 %, spawn filter off (experimental)'),
-    table.concat(printed,'|'))
+local all=table.concat(printed,'|')
+assert(all:find('rules: the fixed defaults (no answer from the SBO server yet), version 0: shared_enemies=on;'
+    ..'fight_chars=15011001 2;',1,true) and all:find(';same_place=off;',1,true)
+    and logged('spawn filter: off (experimental)'),all)
 for _,waiting in ipairs({plain,with_slot('slot=unknown index=? marker=4\n'),
         with_slot('friend=1 0 slot=coop index=4 marker=4\n')}) do
     status_text=waiting; loops[2].f(); assert(#asked==0,'No save judged yet: it waits')
@@ -173,12 +174,19 @@ settings_text='shared_enemies=on\nkill_credit=FOUGHT\nenemy_hp_scale=1.234\nenem
 load_main(true)
 status_text=COOP
 coop('fight','on'); assert(asked[#asked]=='fight on fought scale 123 101',asked[#asked])
+-- no_pair_scale_online: the play rule scaling_online off (its fixed default; decision F5) sends 100 for both scales and
+-- the bosses' HP: no scaling in normal online play.
+settings_text='shared_enemies=on\nscaling_online=off\nenemy_hp_scale=1.5\nbosses=on\nboss_hp_scale=3\n'
+load_main(true)
+status_text=COOP
+coop('fight','on'); assert(asked[#asked]=='fight on scale 100 100 bosses 100',asked[#asked])
 -- same_place=on goes with the modes that can host (on, record) as "place" after the scaling, before the ids; the
 -- guest takes the host's, so replay and probe never carry it. coop fight pilot on then runs.
 settings_text='shared_enemies=on\nsame_place=on\nfight_chars=15011001 2\n'
 load_main(true)
-assert(logged('shared enemies: on (experimental), fight_chars 15011001 2, same place on (experimental), same spawns '
-    ..'off (experimental), extra enemies 0, bosses off (experimental), boss HP 200 %, spawn filter off (experimental)'),
+assert(ruled('shared_enemies=on','fight_chars=15011001 2','same_place=on','same_spawns=off','enemy_extra=0',
+    'bosses=off')
+    and logged('spawn filter: off (experimental)'),
     table.concat(printed,'|'))
 status_text=COOP
 loops[2].f()
@@ -221,8 +229,8 @@ coop('fight','on'); assert(asked[#asked]=='fight on scale 135 115 aggro-host',as
 settings_text='shared_enemies=on\nsame_place=on\naggro=host\nsame_spawns=on\nfight_chars=15011001\n'
 load_main(true)
 status_text=COOP
-assert(logged('shared enemies: on (experimental), fight_chars 15011001, same place on (experimental), same spawns on '
-    ..'(experimental), extra enemies 0, bosses off (experimental), boss HP 200 %, spawn filter off (experimental)'),table.concat(printed,'|'))
+assert(ruled('shared_enemies=on','fight_chars=15011001','same_place=on','same_spawns=on','enemy_extra=0','bosses=off')
+    and logged('spawn filter: off (experimental)'),table.concat(printed,'|'))
 for _,case in ipairs({{'on','fight on scale 135 115 place aggro-host spawns 15011001'},{'record','fight record scale '
         ..'135 115 place aggro-host 15011001'},{'replay','fight replay 15011001'},{'probe','fight probe 15011001'}}) do
     coop('fight',case[1]); assert(asked[#asked]==case[2],asked[#asked])
@@ -237,8 +245,8 @@ coop('fight','on'); assert(asked[#asked]=='fight on scale 135 115 spawns',asked[
 settings_text='shared_enemies=on\nsame_spawns=on\nenemy_extra=2\nfight_chars=15011001\n'
 load_main(true)
 status_text=COOP
-assert(logged('shared enemies: on (experimental), fight_chars 15011001, same place off (experimental), same spawns on '
-    ..'(experimental), extra enemies 2, bosses off (experimental), boss HP 200 %, spawn filter off (experimental)'),table.concat(printed,'|'))
+assert(ruled('shared_enemies=on','fight_chars=15011001','same_place=off','same_spawns=on','enemy_extra=2','bosses=off')
+    and logged('spawn filter: off (experimental)'),table.concat(printed,'|'))
 for _,case in ipairs({{'on','fight on scale 135 115 spawns extra 2 15011001'},{'record','fight record scale 135 115 '
         ..'15011001'},{'replay','fight replay 15011001'},{'probe','fight probe 15011001'}}) do
     coop('fight',case[1]); assert(asked[#asked]==case[2],asked[#asked])
@@ -248,8 +256,8 @@ end
 settings_text='shared_enemies=on\nsame_spawns=on\nenemy_extra=2\nspawn_filter=on\nfight_chars=15011001\n'
 load_main(true)
 status_text=COOP
-assert(logged('shared enemies: on (experimental), fight_chars 15011001, same place off (experimental), same spawns on '
-    ..'(experimental), extra enemies 2, bosses off (experimental), boss HP 200 %, spawn filter on (experimental)'),
+assert(ruled('shared_enemies=on','fight_chars=15011001','same_place=off','same_spawns=on','enemy_extra=2','bosses=off')
+    and logged('spawn filter: on (experimental)'),
     table.concat(printed,'|'))
 for _,case in ipairs({{'on','fight on scale 135 115 spawns extra 2 filter 15011001'},{'record','fight record scale 135 '
         ..'115 15011001'},{'replay','fight replay 15011001'},{'probe','fight probe 15011001'}}) do
@@ -274,8 +282,8 @@ end
 settings_text='shared_enemies=on\naggro=host\nbosses=on\nboss_hp_scale=2.5\nsame_spawns=on\nfight_chars=15011001\n'
 load_main(true)
 status_text=COOP
-assert(logged('shared enemies: on (experimental), fight_chars 15011001, same place off (experimental), same spawns on '
-    ..'(experimental), extra enemies 0, bosses on (experimental), boss HP 250 %, spawn filter off (experimental)'),table.concat(printed,'|'))
+assert(ruled('shared_enemies=on','fight_chars=15011001','same_place=off','same_spawns=on','enemy_extra=0','bosses=on')
+    and logged('spawn filter: off (experimental)'),table.concat(printed,'|'))
 for _,case in ipairs({{'on','fight on scale 135 115 aggro-host bosses 250 spawns 15011001'},{'record','fight record '
         ..'scale 135 115 aggro-host bosses 250 15011001'},{'replay','fight replay 15011001'},
         {'probe','fight probe 15011001'}}) do
@@ -342,8 +350,8 @@ for _,text in ipairs({'','shared_enemies=on\n','shared_enemies=on\nfight_chars=a
         'shared_enemies=on\nfight_chars=\n'}) do
     settings_text=text
     load_main(true)
-    assert(logged('shared enemies: on (experimental), fight_chars auto, same place off (experimental), same spawns '
-        ..'off (experimental), extra enemies 0, bosses off (experimental), boss HP 200 %, spawn filter off (experimental)'),
+    assert(ruled('shared_enemies=on','same_place=off','same_spawns=off','enemy_extra=0','bosses=off')
+    and logged('spawn filter: off (experimental)'),
         table.concat(printed,'|'))
     status_text=COOP; loops[2].f()
     assert(#asked==1 and asked[1]=='fight on scale 135 115',text)
