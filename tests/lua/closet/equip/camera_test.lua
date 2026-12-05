@@ -1312,6 +1312,14 @@ return run('camera', {
         s.levels = {0, 1, 0, 0, 0, 0}
         cam.tick(0.1, false, 'turn') near(zoom(s), z + Cam.ZRATE * 0.1, "the stick's Y zooms in")
     end,
+    -- Game check of 3921093b6: Base Body (0) on a studio already at 0, its spline None, stayed on SB's slot close-up.
+    -- The framing names the spline and puts LastSplineProgress a nudge off, so SB re-poses.
+    a_framing_at_the_live_progress_still_re_poses = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress, s.actor.LastSplineProgress = 0, 0
+        cam.frame('base')
+        near(s.actor.LastSplineProgress, Cam.NUDGE_BY, 'a nudge off the goal') ok(s.actor.LastSplineComponentTag ~= nil)
+    end,
     -- The Body page frames each region (Cam.REGIONS: zoom and height); frame(false) puts both from before back.
     region_framing_sets_zoom_and_height = function()
         local cam, s = make()
