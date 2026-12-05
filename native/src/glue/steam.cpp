@@ -51,7 +51,7 @@
 #include "online/auth/ticket.h"
 #include "online/mmo/bodies/bench.h" // The body bench's slots 192 to 255.
 #include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, coop-realm-bodies.txt, the mirror slot.
-#include "online/saves/shell.h" // The Online save: coop-online.txt's parser, the shell's writer and whitelist.
+#include "online/saves/request.h" // The Online save: coop-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 
 #ifndef STELLARCOOP_VERSION
@@ -659,10 +659,9 @@ const coop::pose::QuestFiles quest_files{
     [](int slot, const std::string &text) {
       return account && coop::twins::put(*account, coop::twins::quests_name(slot), text);
     }};
-// The Online save (online/saves/shell.h): the server's data read from coop-online.txt when "saves online" was asked,
+// The Online save (online/saves/request.h): the server's data read from coop-online.txt when "saves online" was asked,
 // kept until the template's read comes back from the game thread (shortcut_load_pass), then written into it.
-bool online_shell_wanted = false;
-coop::online_shell::Data online_data;
+coop::online_shell::Request online_request;
 struct GameView {
   coop::slot::Saves saves() { return saves_state; }
   std::string why() { return coop::pose::saves_why(); }
@@ -680,6 +679,25 @@ struct GameView {
     saves_state = coop::pose::saves();
     return why;
   }
+};
+// online_request's view (online/saves/request.h).
+struct OnlineView {
+  GameView game;
+  std::string not_title() {
+    return coop::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
+  }
+  bool account() { return ::account != nullptr; }
+  coop::slot::Saves saves() { return saves_state; }
+  bool busy() { return coop_saves.status().rfind("convert=busy", 0) == 0; } // twins.h's Convert::status.
+  bool read(std::string &text) {
+    bool exists = false;
+    text = coop::pose::read_file(folder + L"coop-online.txt", exists, coop::online_shell::kMaxInput + 1);
+    return exists;
+  }
+  std::string ask_load(int file) { return coop::pose::ask_shortcut_load(file); }
+  std::string put(const std::string &shell) { return coop::online_shell::put(*::account, shell); }
+  std::string swap() { return game.swap_online(); }
+  std::string hold(bool on) { return coop::pose::online_pick(on); }
 };
 
 // coop-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
@@ -1268,36 +1286,11 @@ bool step() {
         if (account) // The plan, from stats and the manifest only.
           event(coop::twins::describe(coop::twins::plan(*account)));
       } else if (ask.saves == coop::SavesAsk::online_off) {
-        online_shell_wanted = false;
-        event(coop::pose::online_pick(false));
+        OnlineView view;
+        event(online_request.off(view));
       } else if (ask.saves == coop::SavesAsk::online) { // At the title, from the player's saves or the co-op copies.
-        GameView game;
-        std::string why = coop::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
-        if (why.empty() && !account)
-          why = "the Steam account is not known yet";
-        if (why.empty() && saves_state != coop::slot::Saves::main && saves_state != coop::slot::Saves::coop)
-          why = std::string("the save name reads ") + coop::slot::saves_name(saves_state);
-        if (why.empty() && online_shell_wanted)
-          why = "a shell is being written";
-        if (why.empty() && coop_saves.status().rfind("convert=busy", 0) == 0) // twins.h's Convert::status.
-          why = "a co-op saves pass is under way";
-        bool exists = false;
-        const std::string text = why.empty() ? coop::pose::read_file(folder + L"coop-online.txt", exists,
-                                                                     coop::online_shell::kMaxInput + 1)
-                                             : std::string();
-        if (why.empty() && !exists)
-          why = std::string(coop::online_shell::kInput) + " is missing";
-        if (why.empty())
-          if (const std::string bad = coop::online_shell::parse(text, online_data); !bad.empty())
-            why = std::string(coop::online_shell::kInput) + ": " + bad;
-        if (why.empty()) {
-          const std::string asked = coop::pose::ask_shortcut_load(ask.slot);
-          online_shell_wanted = asked.rfind("shortcut load asked", 0) == 0;
-          event("online shell: " + std::to_string(online_data.items.size()) + " items read from " +
-                coop::online_shell::kInput + "; " + asked);
-        } else {
-          event("online shell refused: " + why);
-        }
+        OnlineView view;
+        event(online_request.ask(view, ask.slot));
       } else {
         GameView game;
         event(coop_saves.ask(ask.saves, account.get(), game, ask.slot, ask.target));
@@ -1347,31 +1340,10 @@ bool step() {
       event(line);
     if (std::string save, line; coop::pose::shortcut_load_pass(save, line)) { // A load's file read and cleaned.
       event(line);
-      if (online_shell_wanted) { // The Online save's template: the server's data written into it, then the switch.
-        online_shell_wanted = false;
-        GameView game;
-        coop::online_shell::Done done;
-        std::string shell;
-        std::string why = save.empty() ? std::string("the template could not be read")
-                                       : coop::online_shell::write(save, online_data, shell, done);
-        if (why.empty())
-          why = coop::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
-        if (why.empty() && !account)
-          why = "the Steam account is not known yet";
-        if (why.empty() && coop_saves.status().rfind("convert=busy", 0) == 0)
-          why = "a co-op saves pass is under way";
-        if (why.empty())
-          why = coop::online_shell::put(*account, shell);
-        if (why.empty())
-          event(coop::online_shell::written_line(done, online_data, shell.size()));
-        if (why.empty())
-          why = game.swap_online();
-        if (why.empty()) {
-          event("online shell: the save name reads StellarBladeOnln; leaving Online needs a game restart");
-          event(coop::pose::online_pick(true));
-        } else {
-          event("online shell refused: " + why);
-        }
+      if (online_request.wanted()) { // The Online save's template: the server's data written into it, then the switch.
+        OnlineView view;
+        for (const std::string &l : online_request.written(view, save))
+          event(l);
       } else if (!save.empty()) {
         GameView game;
         const std::string what = line.substr(0, line.find(" cleaned:")); // "shortcut F02 1", cleaned_line's start.
