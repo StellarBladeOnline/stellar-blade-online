@@ -1584,8 +1584,9 @@ function EquipPage.new(o)
         local last=tile and pace.mix_last or {}
         if tile then
             local regions=pm.regions()
-            id=regions[1]
-            for _,r in ipairs(regions) do if r==(last.region or 'base') then id=r end end
+            local has={}
+            for _,r in ipairs(regions) do has[r]=true end
+            id=has[last.region] and last.region or has.base and 'base' or regions[1] -- A gone last region: Base Body, not Head.
             if not id then return false end
         end
         if tile then
