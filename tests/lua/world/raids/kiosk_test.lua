@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- world/raids/kiosk.lua over a fake EVE, a fake SP check, a fake raid state and a fake menu. At the kiosk spot (3D,
 -- within its radius, on its map) with SP's raid lines: the hint gives the raid word and the press opens the raid page
--- on its raid rows. During a raid the press opens the page anywhere, its cursor on Leave the raid. The kiosk spot here
--- is made up for this test only.
+-- on its raid rows, during a raid on Leave the raid. Away from the kiosk the press is never the kiosk's, during a raid
+-- too: menu_key stays the SBO menu's. The kiosk spot here is made up for this test only.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Kiosk=require('world.raids.kiosk')
 local W={raids={title='Raid bosses'}}
@@ -50,13 +50,14 @@ local function first(pick) for _,r in ipairs(rows) do if not r.head and pick(r) 
 at(1000,2000,-100); assert(k.press()==true and first(f.opened[1])=='raid1',tostring(first(f.opened[1])))
 assert(not f.opened[1]({head=true,label='Wasteland'}),'A heading is never picked')
 
--- During a raid: the press anywhere, even without SP's lines, lands on Leave the raid. The hint stays the kiosk's.
+-- During a raid: at the kiosk the press lands on Leave the raid. Anywhere else it is not the kiosk's.
 f.raid=true
-at(50000,-3000,200,'/game/wastelanda')
-assert(said()==nil,'No hint away from the kiosk')
+at(1000,2000,-100)
 assert(k.press()==true and first(f.opened[2])=='leave',tostring(first(f.opened[2])))
-f.me=nil; assert(k.press()==true and #f.opened==3,'No EVE read: the press is still the raid page')
+at(50000,-3000,200,'/game/wastelanda')
+assert(said()==nil and k.press()==false and #f.opened==2,'Away from the kiosk: menu_key stays the SBO menu\'s')
+f.me=nil; assert(k.press()==false and #f.opened==2,'No EVE read: not the kiosk\'s press')
 f.raid=false
-at(3000,2000,-100); assert(k.press()==false and #f.opened==3,'Out of reach, no raid: not the kiosk\'s press')
+at(3000,2000,-100); assert(k.press()==false and #f.opened==2,'Out of reach, no raid: not the kiosk\'s press')
 
 print('kiosk_test ok')

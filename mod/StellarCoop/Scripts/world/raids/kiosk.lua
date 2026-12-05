@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- world/raids/kiosk.lua: the raid kiosk in SBO Xion (export raid_kiosk). EVE within the kiosk's radius (3D, cm) on its
 -- map with SP's raid lines: the menu's hint shows the raid word and menu_key or View held opens the raid page on its
--- raid rows. While a raid is under way the press opens the raid page anywhere, its cursor on Leave the raid, so a pad
--- player can leave from the open world.
+-- raid rows, on Leave the raid while a raid is under way. Away from the kiosk the press is never the kiosk's: menu_key
+-- opens the SBO menu as it does anywhere, where the Modes tab's raid page leaves a raid.
 local Spots=require('world.raids.spots')
 local Kiosk={}
 -- o: me (core/where.lua's), installed() (true with SP's raid lines), under_way() (true while a raid is on), open(pick)
@@ -24,12 +24,12 @@ function Kiosk.new(o)
     end
     -- menu_key or View held: true when the press opened the raid page, else false.
     function self.press()
+        if not at_kiosk() then return false end
         if o.under_way() then
             o.open(function(row) return row.id=='leave' end)
-            return true
+        else
+            o.open(function(row) return row.id~=nil and row.id:match('^raid%d')~=nil end)
         end
-        if not at_kiosk() then return false end
-        o.open(function(row) return row.id~=nil and row.id:match('^raid%d')~=nil end)
         return true
     end
     return self
