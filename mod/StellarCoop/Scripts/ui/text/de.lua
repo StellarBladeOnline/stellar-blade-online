@@ -528,7 +528,7 @@ return {
             parts='%s · %d Teile',
             part='%s · %d Teil',
             no_base='Kein Basiskörper',
-            tiles={title='Garderobe',presets='Speichere und lade EVEs gesamten Look.',head='Ändere EVEs Gesicht, Augen, Piercings und Accessoires auf jedem Körper.',mix='Trage einzelne Teile verschiedener Outfits zusammen. In der Beta.'},
+            tiles={title='Garderobe',presets='Speichere und lade EVEs gesamten Look.',mix='Trage einzelne Teile verschiedener Outfits zusammen. In der Beta.'},
             hints={tab='Bereich',sub='Kategorie',colour='Farbe und Optionen',colour_short='Anpassen',camera='Kamera/Licht',pan='Schwenken/Höhe',light='Licht',bright='Helligkeit',reset='Zurücksetzen',leave='Verlassen',sort='Sortierung: %s',
                 zoom='Zoom',rotate='Drehen',bright_hold='Halten + Trigger: Helligkeit',move='Licht bewegen',
                 save_preset='Vorlage speichern',preset_saved='%s gespeichert',

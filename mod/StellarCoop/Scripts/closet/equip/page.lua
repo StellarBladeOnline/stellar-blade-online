@@ -1577,15 +1577,15 @@ function EquipPage.new(o)
     -- page_model.region_rows); hold 1. The Custom sort opens through it too.
     local function open_region(id,rows)
         if #stack>0 then return false end
-        -- The Body tile (mix) opens the Mix and Match page on the last region and category used this session, else the
-        -- first region with pieces (Base Body) and its first category; the Head tile the Head page on its first
-        -- category (Schizo 5 Dec 2026). Both step their categories (pace.mix_view).
-        local tile,sub,subs=(id=='mix' or id=='head') and id or nil,nil,nil
-        local last=tile=='mix' and pace.mix_last or {}
-        if tile=='mix' then
+        -- The Body tile (mix) opens the Mix and Match page on the last region and category used this session, else on
+        -- Base Body (Head is the first region since Task 9f, the first open stays on Base Body) or the first region with
+        -- pieces, on its first category (Schizo 5 Dec 2026). It steps its regions and categories (pace.mix_view).
+        local tile,sub,subs=id=='mix' and id or nil,nil,nil
+        local last=tile and pace.mix_last or {}
+        if tile then
             local regions=pm.regions()
             id=regions[1]
-            for _,r in ipairs(regions) do if r==last.region then id=r end end
+            for _,r in ipairs(regions) do if r==(last.region or 'base') then id=r end end
             if not id then return false end
         end
         if tile then
@@ -1609,7 +1609,7 @@ function EquipPage.new(o)
         stack[#stack+1]=e
         if grid then sb_event=nil; e.frame=true; pcall(sb_frame,true,id) end -- SB's events from before ours dropped.
         self.hold(1)
-        -- The Head page frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
+        -- Head frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
         if id=='head' and cam.frame then cam.frame(true) end
         -- Game check of 4 Dec 2026: the Presets page opened on a slot's close-up. SB's list camera set FUN_141dbeed0
         -- writes TargetSplineProgress and LastSplineProgress (+0x810, +0x814) to 0 or 1 by the slot and re-poses at
@@ -2579,22 +2579,20 @@ function EquipPage.new(o)
             e.tile=='mix' or nil)
         return true
     end
-    -- The Mix and Match page or the Head page alone (their categories step): its entry, else nil.
+    -- The Mix and Match page alone (its regions and categories step): its entry, else nil.
     -- Fields of pace, not locals: the page's function is at Lua's 200 locals.
     function pace.mix_view() local e=region_view() and stack[1]; return e and e.mix and e or nil end
     -- C is the next region: the Mix and Match page, outside the camera mode.
-    function pace.c_region() local e=not cam_on and pace.mix_view(); return e and e.tile=='mix' or false end
+    function pace.c_region() return not cam_on and pace.mix_view() and true or false end
     -- A step of the Mix and Match page: region_left and region_right the region (its first sub), cat_left and cat_right
     -- the sub (a region without subs: nothing; on Base Body cat_right opens the Shape page), each wrapping; the list
     -- opened again on the new rows. false off the page.
-    -- The Head page has no regions: its region words do nothing. The Body page's region and sub are kept for its next
-    -- open (pace.mix_last, this session).
+    -- Its region and sub are kept for its next open (pace.mix_last, this session). Head frames her head while it shows.
     function pace.mix_step(word)
         local e=pace.mix_view()
         if not e then return false end
         if cam_on then return true end -- The camera mode: LT pans, the D-pad steps the light, Z swallowed; the list stays.
         local tab=word=='region_left' or word=='region_right'
-        if tab and e.tile~='mix' then return true end
         local dir=(word=='region_left' or word=='cat_left') and -1 or 1
         local list=tab and pm.regions() or e.subs or {}
         if #list==0 then -- No category to step: D-pad Right and the Right arrow open Base Body's Shape page.
@@ -2606,11 +2604,12 @@ function EquipPage.new(o)
         if i==0 and dir<0 then i=1 end -- Gone from the list: the step lands on its first or last.
         local to=list[(i-1+dir)%#list+1]
         if tab then
+            if cam.frame and (e.region=='head')~=(to=='head') then cam.frame(to=='head') end
             e.region,e.subs=to,pm.subs(to)
             e.sub=e.subs[1]
         else e.sub=to end
-        if e.tile=='mix' then pace.mix_last={region=e.region,sub=e.sub} end
-        log('equip: '..(e.tile=='mix' and 'Mix and Match' or 'Head')..' on '..e.region..' / '..tostring(e.sub or '-'))
+        pace.mix_last={region=e.region,sub=e.sub}
+        log('equip: Mix and Match on '..e.region..' / '..tostring(e.sub or '-'))
         region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),nil,region_label(e),e.sub,
             e.tile=='mix' or nil)
         return true

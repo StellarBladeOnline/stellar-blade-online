@@ -513,7 +513,7 @@ return {
             parts='%s · %d parça',
             part='%s · %d parça',
             no_base='Temel vücut yok',
-            tiles={title='Gardırop',presets="EVE'in tüm görünümünü kaydet ve yükle.",head="EVE'in yüzünü, gözlerini, piercinglerini ve aksesuarlarını her vücutta değiştir.",mix='Farklı kıyafetlerin parçalarını bir arada giy. Betada.'},
+            tiles={title='Gardırop',presets="EVE'in tüm görünümünü kaydet ve yükle.",mix='Farklı kıyafetlerin parçalarını bir arada giy. Betada.'},
             hints={tab='Bölge',sub='Kategori',colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',
                 zoom='Yakınlaştır',rotate='Döndür',bright_hold='Tut + tetikler: Parlaklık',move='Işığı taşı',
                 save_preset='Hazır ayarı kaydet',preset_saved='%s kaydedildi',

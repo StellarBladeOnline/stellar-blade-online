@@ -447,7 +447,7 @@ return {
             parts='%s · パーツ %d',
             part='%s · パーツ %d',
             no_base='基本ボディなし',
-            tiles={title='ワードローブ',presets='EVEの見た目全体を保存・読み込みします。',head='どのボディでもEVEの顔、目、ピアス、アクセサリーを変更します。',mix='別々の衣装のパーツを組み合わせます。ベータ版です。'},
+            tiles={title='ワードローブ',presets='EVEの見た目全体を保存・読み込みします。',mix='別々の衣装のパーツを組み合わせます。ベータ版です。'},
             hints={tab='部位',sub='カテゴリー',colour='カラーとオプション',colour_short='カスタマイズ',camera='カメラ/ライティング',pan='移動/高さ',light='ライト',bright='明るさ',reset='リセット',leave='終了',sort='並び替え: %s',
                 zoom='ズーム',rotate='回転',bright_hold='長押し＋トリガー：明るさ',move='ライト移動',
                 save_preset='プリセットを保存',preset_saved='%sを保存しました',

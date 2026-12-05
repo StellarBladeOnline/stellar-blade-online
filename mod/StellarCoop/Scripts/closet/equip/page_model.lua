@@ -42,7 +42,7 @@
 --   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
 --   empty (Ruling 2 of the Mix and Match plan).
 -- subs(id): region id's subcategories (Slots.MENUS) whose rows hold more than None rows; {} for a region with none.
--- regions(): the Mix and Match page's regions in Slots.MENUS order (Base Body first, Head never: the Head page's):
+-- regions(): the Mix and Match page's regions in Slots.MENUS order (Head first, then Base Body):
 --   one with such a sub, or (no subs) such rows.
 --   region_rows('presets'): the Presets page, the only home of presets (closet/presets.lua): Save current look
 --   {id='save', action='save', glyph='presets', line=closet.equip.save_look_line} first, then one row per preset {id='preset:<n>', preset=n, text=its
@@ -593,13 +593,12 @@ function PageModel.new(o)
         end
         return out
     end
-    -- The Mix and Match page's regions, in Slots.MENUS order: each with a filled sub, or filled rows when it has none.
-    -- Head is not one: it has a page of its own (Schizo 5 Dec 2026).
+    -- The Mix and Match page's regions, in Slots.MENUS order (Head first, Task 9f): each with a filled sub, or filled
+    -- rows when it has none.
     function self.regions()
         local out = {}
         for _, m in ipairs(Slots.MENUS) do
-            if m.id == 'head' then -- The Head page's.
-            elseif m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
+            if m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
                 out[#out + 1] = m.id
             end
         end

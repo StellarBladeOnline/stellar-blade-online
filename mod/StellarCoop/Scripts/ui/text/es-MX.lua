@@ -516,7 +516,7 @@ return {
             parts='%s · %d piezas',
             part='%s · %d pieza',
             no_base='Sin cuerpo base',
-            tiles={title='Guardarropa',presets='Guarda y carga el aspecto completo de EVE.',head='Cambia la cara, los ojos, los piercings y los accesorios de EVE en cualquier cuerpo.',mix='Combina piezas sueltas de distintos conjuntos. En beta.'},
+            tiles={title='Guardarropa',presets='Guarda y carga el aspecto completo de EVE.',mix='Combina piezas sueltas de distintos conjuntos. En beta.'},
             hints={tab='Zona',sub='Categoría',colour='Color y opciones',colour_short='Personalizar',camera='Cámara/Iluminación',pan='Mover/Altura',light='Luz',bright='Brillo',reset='Restablecer',leave='Salir',sort='Orden: %s',
                 zoom='Zoom',rotate='Girar',bright_hold='Mantén + gatillos: Brillo',move='Mover luz',
                 save_preset='Guardar preajuste',preset_saved='%s guardado',

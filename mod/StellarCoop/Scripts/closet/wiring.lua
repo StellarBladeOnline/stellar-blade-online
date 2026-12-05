@@ -347,8 +347,9 @@ local function shown_read()
     end
 end
 local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
-    -- No Wardrobe title (Schizo 5 Dec 2026 12:15): with three tiles its row pushed SB's Comrades rows off screen.
-    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end})
+    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end,
+    -- The Wardrobe title over one row of two tiles (Task 9f, Schizo 5 Dec 2026).
+    title=function() local e=words().equip; return e and e.tiles and e.tiles.title end})
 -- A region's page (closet/equip/region_list.lua): our instance of SB's live list class with copies of SB's row (the
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).

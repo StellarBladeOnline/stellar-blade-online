@@ -42,7 +42,7 @@
 --     .../WB_Equip_LookButton1/SizeBox_0/Overlay_37). Its overrides read 140x140, padding 0 [V game logs 2026-11-30].
 --   Why the wrap lost navigation and hover is not proven.
 --
--- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'head', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
+-- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
 --     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log, title=fn -> our section title's text
 --     (ui/text's closet.equip.tiles.title; nil: no title)}
@@ -64,8 +64,7 @@ Buttons.NAMED=1
 local EMPTY={} -- Never written: an empty list to walk with no table made.
 Buttons.FIRST=2 -- Steps of a spread build's first tick: the finds and our rows.
 
-Buttons.MIX='mix' -- The Body button (the Mix and Match page): shown while a region past Head has pieces.
-Buttons.HEAD='head' -- The Head button (the Head page): shown while Head has pieces.
+Buttons.MIX='mix' -- The Body button (the Mix and Match page, Head its first region): shown while a region has pieces.
 Buttons.PRESETS='presets' -- The Presets button: always shown, first (a fixed place under Earring).
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local HBOX='/Script/UMG.HorizontalBox'
@@ -104,8 +103,9 @@ local PER_ROW=2 -- Buttons in one of SB's Exterior rows (measured in game: Horiz
 -- shortcut: y and w follow the height as UMG's DPI scale does; check a 21:9 screen at its first game check.
 Buttons.VIEW={w=3881,h=2160}
 -- shortcut: AT measured for seven small tiles, re-measure in game (Task 9).
--- No +60 for a section title: wiring passes no title (three tiles and a title row pushed the Comrades rows off).
-Buttons.AT={x=92/3881,y=1455/2160,w=296/2160}
+-- shortcut: y moved down by our section title's height, estimated at 60 (not measured); re-measure in game.
+-- One row of two tiles under the title (Task 9f): the title's 60 over the row that held the tiles before the title.
+Buttons.AT={x=92/3881,y=(1455+60)/2160,w=296/2160}
 -- EHorizontalAlignment::HAlign_Left [V Ghidra 26123051: enumerator table 0x145fe1450: HAlign_Fill (name 0x145fd8bf8)
 -- 0, HAlign_Left (name 0x145fd8be8) 1]. Our rows sit left in the column as SB's rows do: a row of two small tiles
 -- drew centred (game check of b2183eca).
@@ -352,14 +352,12 @@ function Buttons.regions(model,slots,shape)
     end
     return out
 end
--- The ids with a button: Presets first (always: the home of presets), then Head while it has pieces, then Body (Mix
--- and Match) while another region has pieces (Schizo 5 Dec 2026).
+-- The ids with a button: Presets first (always: the home of presets), then Body (Mix and Match) while a region has
+-- pieces. One row of two tiles under the Wardrobe title (Task 9f, Schizo 5 Dec 2026: "Presets + Body, Head inside
+-- Body"): a third tile took a second row and pushed SB's Comrades rows off screen.
 function Buttons.shown(model,slots,shape)
-    local out={Buttons.PRESETS}
-    local regions=Buttons.regions(model,slots,shape)
-    if regions[1]==Buttons.HEAD then out[#out+1]=Buttons.HEAD end
-    if #regions>(regions[1]==Buttons.HEAD and 1 or 0) then out[#out+1]=Buttons.MIX end
-    return out
+    if #Buttons.regions(model,slots,shape)>0 then return {Buttons.PRESETS,Buttons.MIX} end
+    return {Buttons.PRESETS}
 end
 
 -- The explicit moves between SB's Exterior row (top: Earring, Hair), our n tiles per to a row and SB's first Comrades

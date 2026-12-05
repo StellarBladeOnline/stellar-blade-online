@@ -590,9 +590,9 @@ for name in pairs(CULTURES) do
     assert(Chat.clean('Right arrow  '..eq.hints.colour)=='Right arrow  '..eq.hints.colour,
         name..'.closet.equip.hints.colour: not clean')
     assert(eq.colour==nil,name..'.closet.equip.colour: no Colour and options row any more')
-    -- Schizo 5 Dec 2026: the tiles Presets, Head and Body (mix); each has its line in the detail panel.
-    assert(eq.tiles.presets and eq.tiles.head and eq.tiles.mix and eq.tiles.region==nil and eq.tiles.coming==nil,
-        name..'.closet.equip.tiles: presets, head and mix only')
+    -- Task 9f (Schizo 5 Dec 2026): the tiles Presets and Body (mix); each has its line in the detail panel.
+    assert(eq.tiles.presets and eq.tiles.mix and eq.tiles.head==nil and eq.tiles.region==nil and eq.tiles.coming==nil,
+        name..'.closet.equip.tiles: presets and mix only')
     -- Our tiles' section title (closet/equip/buttons.lua's copy of SB's Comrades title): one line, as SB's titles.
     fits(name..'.closet.equip.tiles.title',eq.tiles.title,LABEL)
     -- Task 9e: Base Body's first row, which takes the base body off.

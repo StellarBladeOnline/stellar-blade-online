@@ -515,7 +515,7 @@ return {
             parts='%s · %d peças',
             part='%s · %d peça',
             no_base='Sem corpo base',
-            tiles={title='Guarda-roupa',presets='Guarda e carrega o visual completo de EVE.',head='Muda o rosto, os olhos, os piercings e os acessórios de EVE em qualquer corpo.',mix='Combina peças soltas de roupas diferentes. Em beta.'},
+            tiles={title='Guarda-roupa',presets='Guarda e carrega o visual completo de EVE.',mix='Combina peças soltas de roupas diferentes. Em beta.'},
             hints={tab='Região',sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmara/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Repor',leave='Sair',sort='Ordem: %s',
                 zoom='Zoom',rotate='Rodar',bright_hold='Manter + gatilhos: Brilho',move='Mover luz',
                 save_preset='Guardar predefinição',preset_saved='%s guardada',

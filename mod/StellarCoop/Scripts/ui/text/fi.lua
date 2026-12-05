@@ -515,7 +515,7 @@ return {
             parts='%s · %d osaa',
             part='%s · %d osa',
             no_base='Ei perusvartaloa',
-            tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',head='Vaihda EVEn kasvot, silmät, lävistykset ja asusteet millä tahansa vartalolla.',mix='Yhdistä osia eri asuista. Betassa.'},
+            tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',mix='Yhdistä osia eri asuista. Betassa.'},
             hints={tab='Alue',sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
                 zoom='Zoomaus',rotate='Kierto',bright_hold='Pidä + liipaisimet: Kirkkaus',move='Siirrä valoa',
                 save_preset='Tallenna esiasetus',preset_saved='%s tallennettu',
