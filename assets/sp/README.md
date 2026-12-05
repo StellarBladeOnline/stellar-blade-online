@@ -41,10 +41,12 @@ unlocked outfits. Never delete or overwrite an existing one: it is the player's 
 ### 1. Set the paths
 
 ```powershell
-$G = 'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade'   # the Stellar Blade folder; ask the player if it is elsewhere
+# The Stellar Blade folder. Ask the player if it is elsewhere.
+$G = 'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade'
 $G = $G.TrimEnd('\')
 $S = (Resolve-Path 'assets\sp').Path                                # run from the repository's top folder
-$B = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('sbo-sp-assets-backup-' + (Get-Date -Format yyyyMMdd-HHmmss))
+$stampB = 'sbo-sp-assets-backup-' + (Get-Date -Format yyyyMMdd-HHmmss)
+$B = Join-Path ([Environment]::GetFolderPath('MyDocuments')) $stampB
 Test-Path -LiteralPath "$G\SB\Binaries\Win64\SB-Win64-Shipping.exe"  # must print True
 Test-Path -LiteralPath "$S\SB\Binaries\Win64\ue4ss\Mods\RoguelikeMode\sbo-assets.lua"  # must print True
 ```
@@ -58,7 +60,7 @@ steps from the repository's top folder.
 Get-Process SB-Win64-Shipping -ErrorAction SilentlyContinue         # must print nothing
 ```
 
-If it prints a process, stop. Ask the player to close Stellar Blade.
+If it prints a process, stop. Ask the player to close Stellar Blade. After the player closes it, run step 2 again.
 
 ### 3. Check this folder against the stamp
 
@@ -98,7 +100,7 @@ foreach ($rel in $list) {
     }
 }
 "Backup: $B"
-Test-Path -LiteralPath $B                                           # False: nothing was replaced, there is no backup
+Test-Path -LiteralPath $B      # True: the backup exists. False: nothing was replaced.
 ```
 
 Tell the player the backup folder, or that there is none.
@@ -118,7 +120,7 @@ $known = $list | ForEach-Object { $_.ToLower() }
         Get-ChildItem -LiteralPath $dir -File -Filter $_[1] | Where-Object {
             $_.Name -notlike '*.dekcns.json' -and
             ($known -notcontains $_.FullName.Substring($G.Length + 1).ToLower())
-        } | Select-Object FullName, Length
+        } | ForEach-Object { "STALE $($_.FullName) ($($_.Length) bytes)" }
     }
 }
 ```
@@ -130,7 +132,7 @@ player. Delete nothing without the player's yes.
 ### 6. Copy into the game folder
 
 ```powershell
-Copy-Item -Path "$S\SB" -Destination $G -Recurse -Force
+Copy-Item -LiteralPath "$S\SB" -Destination $G -Recurse -Force
 ```
 
 ### 7. Check every installed file
@@ -156,7 +158,7 @@ $list = Get-ChildItem -LiteralPath "$S\SB" -Recurse -File | ForEach-Object { $_.
 With the game closed, copy the backup back over the game folder (skip this if step 4 made no backup):
 
 ```powershell
-Copy-Item -Path "$B\SB" -Destination $G -Recurse -Force
+Copy-Item -LiteralPath "$B\SB" -Destination $G -Recurse -Force
 ```
 
 Then list the files the install added (they are not in the backup):
