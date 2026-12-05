@@ -690,7 +690,7 @@ function Cam.new(o)
             local last=want and not base and a.LastSplineProgress
             if type(last)=='number' then
                 local goal=hold and hold.tsp or want.goal
-                local tag=U.text(a.LastSplineComponentTag)
+                local tag=a.LastSplineComponentTag and U.text(a.LastSplineComponentTag)
                 if math.abs(last-goal)<=0.001 then
                     if not want.done then
                         want.done=true
@@ -962,6 +962,15 @@ function Cam.new(o)
                 if framed==nil then framed,framed_h=live,height end
                 dzoom=g[1]-live
                 move(0,g[2]-height) -- Each region's own height, not the one the player left (Head framed her chest).
+                -- Game check of 3921093b6: Base Body at 0 with SB's progress at 0 counted as reached and SB's slot
+                -- close-up stayed (SB re-poses only on a progress gap, by a named spline): as top_view, the spline
+                -- named and LastSplineProgress a nudge off the goal.
+                local a=s.a
+                if math.abs((tonumber(a.LastSplineProgress) or g[1])-g[1])<=0.001 then
+                    a.LastSplineProgress=g[1]+(g[1]+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY)
+                end
+                local tag=a.LastSplineComponentTag and U.text(a.LastSplineComponentTag)
+                if tag==nil or tag=='' or tag=='None' then a.LastSplineComponentTag=FName(Cam.SPLINE) end
             elseif framed~=nil then
                 dzoom,framed=framed-live,nil
                 move(0,framed_h-height)
