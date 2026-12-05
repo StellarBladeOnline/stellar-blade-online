@@ -353,15 +353,11 @@ local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).
 local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
-local region_list=require('closet.equip.region_list').new({log=log,master=menu_up,icon=icons.row,
+local RegionList=require('closet.equip.region_list')
+local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     placeholder=icons.placeholder,room=room,
-    -- A page names its subcategory too: 'Head · Piercings'; the Mix and Match page itself first (mix):
-    -- 'Mix and Match (Beta) · Torso · Clothing'.
-    title=function(id,sub,mix)
-        local w=words()
-        local t=sub and w.tabs[id]..' · '..w.subs[sub] or w.tabs[id]
-        return mix and w.tabs.mix..' · '..t or t
-    end,
+    -- A page names its subcategory too (RegionList.title).
+    title=function(id,sub,mix) return RegionList.title(words(),id,sub,mix) end,
     -- A built page with no row (its Favorites sort with no favourite) says so.
     message=function(id,rows)
         local e=words().equip
