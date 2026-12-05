@@ -5,11 +5,12 @@ is in [Settings](settings.md). How the menu takes the game's input is in
 [Architecture](../dev/architecture.md#the-co-op-uis-input).
 
 ## SBO menu
-
 The SBO menu opens on the left of the screen: a strip of tabs at the top, the tab's rows under it, EVE visible on the
-right. Its tabs are Online, Shop, Settings and Help, in that order. The Shop tab is not in the strip with no shop
-module on. Stellar Closet has a row on the Online tab, no tab: it opens the pause menu's
-[Equipment page](#equipment-page).
+right. Its tabs are Online, Shop, Modes, Settings and Help, in that order. The Shop tab is not in the strip with no shop
+module on. The Modes tab lists the pages of [Survival Protocol](../online/modes/sp.md), [World tiers](../fight/tiers.md)
+and [Raid bosses](../world/raids.md). It is not in the strip without SP's SBO mode. At SP's cabinet and vending kiosk in
+SBO Xion, F5 or View held opens the Modes tab on SP's page. Stellar Closet has a row on the Online tab, no tab: it opens
+the pause menu's [Equipment page](#equipment-page).
 The [Online page](#pause-menu) of the game's pause menu stays as it was.
 
 | Opener | Keyboard | Controller |
@@ -530,7 +531,8 @@ nothing pointed at closes it. A tap of D-pad Right is still gun mode. The slots,
 5. Chat: the chat box. Opened with D-pad Right, it shows its on-screen keyboard (see
    [Chat on a controller](#chat-on-a-controller)). Opened with the closet key, it opens for typing as Enter does,
    without the on-screen keyboard.
-6. Blank.
+6. Survival Protocol: SP's own menu on its PROTOCOL tab, as F5 > Modes > Survival Protocol does. It shows only while
+   Survival Protocol's SBO mode is installed. A guest gets the menu; starting a run is the host's.
 
 Warp to Xion needs the optional `zSBO_Xion` test pak. Without it the entry says so and travels nowhere.
 
