@@ -6,6 +6,8 @@
 -- refused ask tried again, nothing after coop off.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Scaling=require('fight.scaling.scaling')
+-- DAMAGE, the fallback for a settings table without enemy_damage_scale, is core/link.lua's default.
+assert(Scaling.DAMAGE==require('core.link').parse_settings('').enemy_damage_scale)
 
 local function near(a,b) return math.abs(a-b)<1e-9 end
 

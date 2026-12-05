@@ -10,7 +10,8 @@
 -- <attack> <boss> <n>") while the pair is linked, at once, at a change and every 5 s. A guest scales with the newest
 -- good line, with the defaults (core/link.lua's) until one comes. She uses the host's n while linked. A 4-number line
 -- (an older host) keeps her own n.
-local Scaling={DAMAGE=1.10,WORD='scale',EVERY=5} -- DAMAGE: enemy_damage_scale until fight.enemies' settings have it.
+-- DAMAGE: enemy_damage_scale's default (core/link.lua's) for a settings table without the line.
+local Scaling={DAMAGE=1.10,WORD='scale',EVERY=5}
 local KEYS={'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}
 local TOP={4,4,2,4} -- Each setting's highest value (core/link.lua's checks); the lowest is 1.
 
@@ -22,11 +23,11 @@ local function num(x)
     return (string.format('%.6f',x):gsub('0+$',''):gsub('%.$',''))
 end
 
--- o: settings (main.lua's: enemy_hp_scale, enemy_balance_scale, enemy_damage_scale, boss_hp_scale); party() online.modes.sp's
--- sp_party view (n(), in_run(), wave() as {seq, ...} or nil), nil while that module is off; pair() true while the
--- online session's pair is linked; ask(line) true, or false and why; off() true after coop off; status() the native
--- part's status text; log(m). Optional: mode() the link's mode ('host', 'guest', ...), send(text) mode word scale's
--- line out (true when asked), take() its lines in ({from, text} each), clock() in seconds.
+-- o: settings (main.lua's: enemy_hp_scale, enemy_balance_scale, enemy_damage_scale, boss_hp_scale); party()
+-- online.modes.sp's sp_party view (n(), in_run(), wave() as {seq, ...} or nil), nil while that module is off; pair()
+-- true while the online session's pair is linked; ask(line) true, or false and why; off() true after coop off;
+-- status() the native part's status text; log(m). Optional: mode() the link's mode ('host', 'guest', ...), send(text)
+-- mode word scale's line out (true when asked), take() its lines in ({from, text} each), clock() in seconds.
 function Scaling.new(o)
     local self={}
     local host -- On a guest: the host's four settings from mode word scale, nil until a good line came.
@@ -108,8 +109,8 @@ function Scaling.new(o)
         if n<=1 then return 'scaling off' end
         local s=values()
         return string.format('scaling set %d %s %s %s %s',n,num(Scaling.scale(s.enemy_hp_scale or 1,n)),
-            num(Scaling.scale(s.enemy_balance_scale or 1,n)),num(Scaling.scale(s.enemy_damage_scale or Scaling.DAMAGE,n)),
-            num(Scaling.scale(s.boss_hp_scale or 1,n)))
+            num(Scaling.scale(s.enemy_balance_scale or 1,n)),
+            num(Scaling.scale(s.enemy_damage_scale or Scaling.DAMAGE,n)),num(Scaling.scale(s.boss_hp_scale or 1,n)))
     end
     function self.want() return line(self.n()) end
     -- Enemies are raised: the native part took a scaling set line.
