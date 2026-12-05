@@ -28,6 +28,8 @@ local M = {}
 local log, try, valid, safe
 local env = {}                               -- (v26) from main: log, sfx, ...
 local DIR                                  -- Mods\RoguelikeMode
+-- (SBO) a file of DIR, joined with DIR's own separator: the tests run on Linux.
+local function at(name) return DIR .. (DIR:find("\\", 1, true) and "\\" or "/") .. name end
 local FONT_PATHS = { "/Game/Art/Font/Mideum.Mideum", "/Game/Art/Font/Rajdhani-BoldM_Font.Rajdhani-BoldM_Font",   -- (v36) all body text in the row-subtitle font
     "/Game/Art/Font/AGENCYB.AGENCYB" }   -- (v27) Rajdhani = the title menu font
 local fontObj
@@ -103,7 +105,7 @@ M.BETA_MAX = 2          -- (lua281 menu, 10-23) the beta opens Difficulty 2 (Gre
 M.OPEN_MAX = 6          -- (v58, the whole mode is playable) 0.1.4 opens every tier; each still unlocks by play
 local function readOpenMax()
     M.OPEN_MAX = 6
-    local f = DIR and io.open(DIR .. "\\open_tiers.txt", "r")
+    local f = DIR and io.open(at("open_tiers.txt"), "r")
     M.TEST_UNLOCK = false; M.TEST_ALL = false
     if f then
         local l = f:read("*l") or ""; f:close()
@@ -119,7 +121,7 @@ local function readOpenMax()
     end
 end
 local function readBeta()
-    local f = DIR and io.open(DIR .. "\\beta.txt", "r")
+    local f = DIR and io.open(at("beta.txt"), "r")
     if not f then M.BETA = false; return end
     local l = f:read("*l") or ""; f:close()
     M.BETA = l:lower():find("^%s*beta") ~= nil
@@ -133,7 +135,7 @@ function M.load()
     -- (lua486) an unreadable list counts as empty. Log it: the next DekCNS sync drops the bought versions (log is nil before M.init)
     if not okB and log then log("menu: bought list unreadable: " .. tostring(b))
     elseif okB and type(b) ~= "table" and log then log("menu: bought list is not a list: " .. type(b)) end
-    local f = DIR and io.open(DIR .. "\\progress.txt", "r")
+    local f = DIR and io.open(at("progress.txt"), "r")
     if not f then return M.P end
     for line in f:lines() do
         local k, v = line:match("^%s*([%w_]+)%s*=%s*(%-?%d+)")
@@ -147,7 +149,7 @@ function M.save()
     local keys = {}
     for k in pairs(M.P) do keys[#keys + 1] = k end
     table.sort(keys)
-    local f = io.open(DIR .. "\\progress.txt", "w")
+    local f = io.open(at("progress.txt"), "w")
     if not f then log("menu: progress.txt not writable"); return end
     f:write("# Survival Protocol progress (edit with care). clears_N = wins on difficulty N, subwins_N = wave-10 boss kills, best_N = best wave\n")
     for _, k in ipairs(keys) do f:write(k .. "=" .. tostring(M.P[k]) .. "\n") end
@@ -331,7 +333,7 @@ local function findFont()
     if fontObj and valid(fontObj) then return fontObj end
     local paths = {}
     for _, p in ipairs(FONT_PATHS) do paths[#paths + 1] = p end   -- (v37) built-in list first: font.txt (Rajdhani) no longer overrides it
-    local fh = io.open(DIR .. "\\font.txt", "r")
+    local fh = io.open(at("font.txt"), "r")
     if fh then for l in fh:lines() do l = l:gsub("%s+$", ""); if l ~= "" then paths[#paths + 1] = l end end; fh:close() end
     for _, p in ipairs(paths) do
         local f = StaticFindObject(p)
@@ -571,7 +573,7 @@ local function bgFile(t, i) return string.format("%s\\Backgrounds\\%s\\sp_bg_%s_
 local function bgMotion()
     if M.bgMotionOn ~= nil then return M.bgMotionOn end
     M.bgMotionOn = true
-    local f = DIR and io.open(DIR .. "\\menu_motion.txt", "r")
+    local f = DIR and io.open(at("menu_motion.txt"), "r")
     if f then local l = f:read("*l") or ""; f:close(); if l:lower():find("^%s*off") then M.bgMotionOn = false end end
     return M.bgMotionOn
 end
@@ -1697,17 +1699,18 @@ M.OUTFIT_DEFS = {
 local function jstr(x) return '"' .. tostring(x):gsub('\\', '\\\\'):gsub('"', '\\"') .. '"' end
 function M.outfitDir()
     if not DIR then return nil end
-    -- (v41) newer UE4SS (Nexus 2952) reports the script path with forward slashes: normalise before matching
-    local d = DIR:gsub("/", "\\")
-    local root = d:gsub("\\Binaries\\Win64\\ue4ss\\Mods\\RoguelikeMode$", "")
-    if root == d then return nil end
-    return root .. "\\Content\\Paks\\~mods\\SurvivalProtocolOutfits"
+    -- (v41) newer UE4SS (Nexus 2952) reports the script path with forward slashes: match either separator.
+    -- (SBO) The folder keeps DIR's own separator, so the Linux tests write inside their temporary folder.
+    local root = DIR:match("^(.-)[\\/]Binaries[\\/]Win64[\\/]ue4ss[\\/]Mods[\\/]RoguelikeMode$")
+    if not root then return nil end
+    local s = DIR:find("\\", 1, true) and "\\" or "/"
+    return root .. s .. table.concat({ "Content", "Paks", "~mods", "SurvivalProtocolOutfits" }, s)
 end
 function M.syncOutfits()
     M.writeCatalogue()                                    -- (lua486) init and record end here: SBO sees the new owned set
     local dir = M.outfitDir(); if not dir then log("outfits: game folder not found"); return end
     local all = false
-    local t = io.open(DIR .. "\\outfits_all.txt", "r")      -- (v30c) first line must be "all" ("off" = normal unlocks)
+    local t = io.open(at("outfits_all.txt"), "r")      -- (v30c) first line must be "all" ("off" = normal unlocks)
     if t then local l = t:read("*l") or ""; t:close(); all = l:lower():find("^%s*all") ~= nil end
     local entries, names = {}, {}
     local own = M.owned()                                 -- (lua486) the owned versions: earned or bought
@@ -1745,7 +1748,7 @@ function M.syncOutfits()
             names[#names + 1] = o.key .. "x" .. n
         end
     end
-    local path = dir .. "\\survival_protocol_outfits.dekcns.json"
+    local path = dir .. (dir:find("\\", 1, true) and "\\" or "/") .. "survival_protocol_outfits.dekcns.json"
     if #entries == 0 then
         os.remove(path)
         log("outfits: none unlocked yet - DekCNS list removed")
@@ -1771,7 +1774,7 @@ function M.savePrewarm()      -- (v61) remember which icon files this build impo
     local l = {}; for f in pairs(M.used) do l[#l + 1] = f end; table.sort(l)
     local s = table.concat(l, "\n")
     if s == M.prewarmSaved or #l == 0 then return end
-    local f = io.open(DIR .. "\\menu_icons.txt", "w"); if not f then return end
+    local f = io.open(at("menu_icons.txt"), "w"); if not f then return end
     f:write(s, "\n"); f:close(); M.prewarmSaved = s; M.prewarm = l
     log("menu: " .. #l .. " icon files recorded in menu_icons.txt (imported first next time)")
 end
@@ -1780,25 +1783,25 @@ function M.init(e)
     log, try, valid, safe = env.log, env.try, env.valid, env.safe
     DIR = env.dir
     pcall(function()          -- (v61) icon files to import first (written by the last build)
-        local f = io.open(DIR .. "\\menu_icons.txt", "r")
+        local f = io.open(at("menu_icons.txt"), "r")
         if f then M.prewarm = {}; for l0 in f:lines() do local l = l0:gsub("%s+$", ""); if l:match("^[%w_%-%.]+%.png$") then M.prewarm[#M.prewarm + 1] = l end end; f:close() end
     end)
-    pcall(function() local f = io.open(DIR .. "\\no_staged_menu.txt", "r"); if f then f:close(); M.STAGED = false; log("menu: no_staged_menu.txt -> one-frame build") end end)
+    pcall(function() local f = io.open(at("no_staged_menu.txt"), "r"); if f then f:close(); M.STAGED = false; log("menu: no_staged_menu.txt -> one-frame build") end end)
     M.load()
     -- (v49, 10-24: a Nexus zip that starts with progress reset) the 0.1.3 release carries reset_progress_013.txt:
     -- on its first start the old progress and run history are moved aside (progress_before_013.txt, sp_state_before_013.*)
     -- and the player starts fresh. Done once: the new progress records progress_reset_013=1, the marker file is removed.
     pcall(function()
-        local mk = DIR and (DIR .. "\\reset_progress_013.txt")
+        local mk = DIR and (at("reset_progress_013.txt"))
         local f = mk and io.open(mk, "r")
         if not f then return end
         f:close()
         if (M.P["progress_reset_013"] or 0) == 0 then
             local moved = {}
             local function mv(a, b)
-                local h = io.open(DIR .. "\\" .. a, "r"); if not h then return end; h:close()
-                os.remove(DIR .. "\\" .. b)
-                if os.rename(DIR .. "\\" .. a, DIR .. "\\" .. b) then moved[#moved + 1] = a .. " -> " .. b end
+                local h = io.open(at(a), "r"); if not h then return end; h:close()
+                os.remove(at(b))
+                if os.rename(at(a), at(b)) then moved[#moved + 1] = a .. " -> " .. b end
             end
             mv("progress.txt", "progress_before_013.txt")
             mv("sp_state.lua", "sp_state_before_013.lua")

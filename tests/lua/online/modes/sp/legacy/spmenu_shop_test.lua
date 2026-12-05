@@ -9,15 +9,16 @@ package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local SEP=package.config:sub(1,1)
 local V=require('online.modes.sp.outfits.variants')
 
+-- A temporary game folder with this system's separator, removed at the end whatever the result.
 local root=os.tmpname()
 os.remove(root)
-local dir=root..'\\Binaries\\Win64\\ue4ss\\Mods\\RoguelikeMode'
-local out=root..'\\Content\\Paks\\~mods\\SurvivalProtocolOutfits'
-if SEP=='\\' then
-    os.execute('mkdir "'..dir..'"')
-    os.execute('mkdir "'..out..'"')
-end
-local f=assert(io.open(dir..'\\progress.txt','w'))
+local function path(...) return table.concat({root,...},SEP) end
+local dir=path('Binaries','Win64','ue4ss','Mods','RoguelikeMode')
+local out=path('Content','Paks','~mods','SurvivalProtocolOutfits')
+local MKDIR=SEP=='\\' and 'mkdir "%s"' or 'mkdir -p "%s"'
+assert(os.execute(MKDIR:format(dir)) and os.execute(MKDIR:format(out)),'cannot make the game folder')
+local ok,err=pcall(function()
+local f=assert(io.open(dir..SEP..'progress.txt','w'))
 f:write('clears_1=3\nsubwins_1=3\n')
 f:close()
 
@@ -32,7 +33,7 @@ M.init({dir=dir,log=function() end,try=pcall,valid=function(x) return x~=nil end
     safe=function(fn,...) return pcall(fn,...) end})
 assert(M.SHOP_ONLY==true,'SHOP_ONLY not set with SBO installed')
 
-local h=assert(io.open(out..'\\survival_protocol_outfits.dekcns.json','r'))
+local h=assert(io.open(out..SEP..'survival_protocol_outfits.dekcns.json','r'))
 local body=h:read('a')
 h:close()
 local key=M.OUTFIT_DEFS[1].key
@@ -56,4 +57,7 @@ M.load()
 assert(not M.SHOP_ONLY,'SHOP_ONLY without SBO')
 own=M.owned()
 assert(own.d1_c1 and own.d1_c2 and own.d1_c3,'standalone wins own no colourway')
+end)
+os.execute((SEP=='\\' and 'rmdir /s /q "%s"' or 'rm -rf "%s"'):format(root))
+assert(ok,err)
 print('online/modes/sp/legacy/spmenu_shop_test ok')
