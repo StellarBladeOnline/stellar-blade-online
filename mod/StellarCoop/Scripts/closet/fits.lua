@@ -198,7 +198,7 @@ function Fits.mismatch(expect, names)
     if not want then return nil end
     if #names ~= #want then return ('%d material slots, the sidecar was made for %d'):format(#names, #want) end
     for i, name in ipairs(want) do
-        if names[i] ~= name then
+        if names[i]:lower() ~= name:lower() then -- FNames compare without case
             return ('material slot %d is %s, the sidecar was made for %s'):format(i - 1, names[i], name)
         end
     end
