@@ -959,6 +959,25 @@ local tests = {
                 plan.unmatched[1].why)
         end)
     end,
+    -- A left-out part claims no slot: it neither supplies the body (shoes mode) nor makes a later piece worn twice.
+    a_left_out_part_claims_no_slot = function()
+        local Fits = require('closet.fits')
+        Fits.use({boots = sidecar_item('boots', {Body = 'peakform', Role = 'parts', Pieces = {
+            {Slot = 'Shoes', Name = 'Boots', Materials = {3}}, {Slot = 'Chest', Name = 'Top', Materials = {4}}}})})
+        local good, why = pcall(function()
+            local Dress = require('closet.dress')
+            for _, mode in ipairs({'shoes', 'auto'}) do
+                local plan = assert(Dress.plan({{fit = 'boots', slots = {'Shoes'}}, {fit = MAID, slots = {'Chest'}}},
+                    nil, mode))
+                eq(plan.body.fit, MAID, mode .. ': the left-out boots are not the body')
+                eq(#plan.unmatched, 1) eq(plan.unmatched[1].fit, 'boots')
+            end
+            local plan = assert(Dress.plan({{fit = 'boots', slots = {'Chest'}}, {fit = MAID, slots = {'Chest'}}}))
+            eq(plan.body.fit, MAID, 'the in-family Chest is worn') eq(plan.unmatched[1].fit, 'boots')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- Battle Queen's pieces with no base body (EVE's own, family eve): nothing to dress, refused, so the worn look
     -- stays on instead of her being undressed.
     a_lone_parts_look_is_refused_not_undressed = function()
