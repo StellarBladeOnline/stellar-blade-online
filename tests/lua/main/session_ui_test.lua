@@ -252,7 +252,7 @@ load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
     ..'scoreattack scoreattack_board scoreattack_result fishing fishing_result photohunt photohunt_result code guide '
     ..'sbo_menu_body wheel line_hint sbo_menu character_creator character_creator_name ask ask_popup entry '
-    ..'entry_slots entry_text badge saves',
+    ..'entry_note entry_text badge saves',
     table.concat(kit_order,' '))
 in_world,kit_ready,chatting=true,true,true
 mate_v={hp=500,max_hp=1000,shield=0,max_shield=0,blocks=0,beta=0,max_beta=0,burst=0,max_burst=0,tachy=0,max_tachy=0,

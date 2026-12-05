@@ -79,9 +79,9 @@ assert(logged('keys: F6 is also bound by a mod loaded earlier; both run') and no
 -- Every F-key but F10 bound once, with Shift, Ctrl, Alt, then alone (a modified press first); then Alt+Enter, Enter
 -- and the fifteen navigation keys (E for the tabs of the lobby's settings and of the Sessions screen, F for its
 -- Refresh, G for the closet's favourite on the Equipment page; Esc last of them, after the closet camera's fifteen keys: Shift+U and Shift+O before the plain U and O, P,
--- Page Up and Page Down, then N, Save preset, last), Tab (the chat box's quick strip),
--- then the left mouse button (the co-op menu, the co-op saves' question) and the right one (the co-op menu).
-assert(#binds==44+2+15+15+1+2,#binds)
+-- Page Up and Page Down, then N, Save preset, last), Delete (the title's Online flow), Tab (the chat box's quick
+-- strip), then the left mouse button (the co-op menu, the co-op saves' question) and the right one (the co-op menu).
+assert(#binds==44+2+15+15+1+1+2,#binds)
 assert(binds[1].key=='Key.F1' and binds[1].modifiers[1]==0x10 and binds[2].modifiers[1]==0x11
     and binds[3].modifiers[1]==0x12 and binds[4].key=='Key.F1' and not binds[4].modifiers and binds[44].key=='Key.F12')
 for _,b in ipairs(binds) do assert(b.key~='Key.F10','F10 opens the console') end
@@ -91,9 +91,10 @@ for i,k in ipairs({{'U',0x10},{'O',0x10},{'J'},{'L'},{'I'},{'K'},{'U'},{'O'},{'C
 end
 assert(binds[45].key=='Key.RETURN' and binds[45].modifiers[1]==0x12 and binds[46].key=='Key.RETURN'
     and not binds[46].modifiers and binds[58].key=='Key.E' and binds[59].key=='Key.F' and binds[60].key=='Key.G'
-    and binds[76].key=='Key.ESCAPE' and binds[77].key=='Key.TAB' and not binds[77].modifiers
-    and binds[78].key=='Key.LEFT_MOUSE_BUTTON' and binds[79].key=='Key.RIGHT_MOUSE_BUTTON' and not binds[78].modifiers
-    and not binds[79].modifiers)
+    and binds[76].key=='Key.ESCAPE' and binds[77].key=='Key.DEL' and not binds[77].modifiers
+    and binds[78].key=='Key.TAB' and not binds[78].modifiers
+    and binds[79].key=='Key.LEFT_MOUSE_BUTTON' and binds[80].key=='Key.RIGHT_MOUSE_BUTTON' and not binds[79].modifiers
+    and not binds[80].modifiers)
 local executed=executes
 press('F8'); assert(executes==executed+1 and #queued==1 and #asked==0,'Nothing runs before the flush')
 flush(); assert(executes==executed+1 and asked[1]=='leave' and printed[#printed-1]=='[StellarCoop] key F8: leave\n')

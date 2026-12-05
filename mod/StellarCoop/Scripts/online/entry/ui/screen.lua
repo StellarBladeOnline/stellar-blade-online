@@ -1,157 +1,211 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The title's Online flow on the Uplink kit (ui/kit/kit.lua): online/entry/flow.lua's screens drawn over the title, a
--- shade over the whole screen that takes the mouse. Three kit groups:
--- - GROUP: the title, the body lines, the note under the field, up to four rows (Try again, Confirm, Play, Delete,
---   Restore, Create, the character, Back) and the key hints;
--- - SLOTS: the three character slots in the layout of SB's Load Game list (WB_LoadGame in SB's paks of build 26123051:
---   WB_LoadGame_Slot_C boxes 1888 by 290 units, 10 apart, its title TextLoadTitle in Bold 60 of the linear colour
---   0.716, 0.246, 0.034; a slot's area line in Bold 42 and its other lines in Bold 36). A slot shows the character's
---   name and level, the character and the play time, the last place (online/entry/place.lua: the server's map hash
---   as its region's name, else -) and the last login date, or Empty slot, or its restore deadline, or past it that it
---   is being deleted;
--- - FIELD: the one text box (the account ID, the character's name, the name typed again to delete).
--- Up and down move the cursor, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
--- click picks the row or slot under the mouse. While the cursor is on the text box it has the keys (typing()). The
--- game's input comes back BACK s after the flow closes, at the next 250 ms pass.
-local Chat=require('core.line')
+-- The title's Online flow on the Uplink kit (ui/kit/kit.lua): online/entry/flow.lua's character list drawn over the
+-- title in SB's menu look, as the character creator draws its tabs (characters/ui/creator_view.lua): the approved mock
+-- (1920x1080 px) doubled to the kit's 3840x2160 units. The title's own picture plays on behind a dark shade; nothing
+-- is boxed. Four kit groups:
+-- - GROUP (takes the mouse): the shade, the dark top bar with the tab between Q and E and its white bar, the
+--   "SBO ID: <id> · 3 slots" line, the ":: Characters" head, the three slots (name, level on the right in orange,
+--   then the character and the play time; an empty or deleted slot in grey; the focused one with a white bar on its
+--   left over a light tint), the right pane (the slot's name in orange and its rows, label left and value right),
+--   the note under the list and the key hints;
+-- - NOTE: the pane's ":: " head and its text under the pane's rows, moved to follow them (kit.move);
+-- - FIELD: the delete screen's text box (the name typed again) in the pane, with its note.
+-- While SB's loading screen is up (the flow's black) and while the creator is open nothing shows: our root would draw
+-- over SB's black. Up and down move the cursor, Enter picks, Delete asks to delete, Esc goes back, a left click picks
+-- the slot under the mouse. On the delete screen the text box has the keys (typing()). The game's input comes back
+-- BACK s after the flow closes, at the next 250 ms pass.
 local Place=require('online.entry.place')
-local Screen={GROUP='entry',SLOTS='entry_slots',FIELD='entry_text',BACK=0.15}
-local ORANGE={R=0.715694,G=0.246201,B=0.03434,A=1} -- WB_LoadGame's TextLoadTitle colour (linear).
-local X,W=976,1888 -- WB_LoadGame's list: centred, 1888 wide.
-local SLOT_Y,SLOT_H,SLOT_GAP=420,290,10
-local ROW_Y,ROWS,BODY,WIDE=1340,4,5,96 -- WIDE: the body's columns (18 layout units each, as the feed's).
-local FULL={x=0,y=0,w=3840,h=2160,hit=true,pivot={X=0.5,Y=0.5}}
+local Screen={GROUP='entry',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
+local FULL={x=0,y=0,w=3840,h=2160,hit=true,fixed=true}
+local SHADE={R=0,G=0,B=0,A=0.72} -- The mock's dim over the title picture.
+local BAR={R=0,G=0,B=0,A=0.35} -- The mock's top bar.
+local TINT={R=1,G=1,B=1,A=0.09} -- The focused slot's light tint.
+local TAB_X,TAB_Y,TAB_DX,TAB_W=1922,88,378,284 -- The tab, centred; Q and E TAB_DX from it.
+local WHO_Y,HEAD_Y=244,368
+local LIST_X,LIST_Y,SLOT_W,SLOT_H,SLOT_STEP=200,480,1120,192,224
+local PANE_X,PANE_R,PANE_Y,ROW_Y,ROW_STEP,PANE_W=2580,3580,472,624,84,1000
+local HINT_Y,ENTER_X,MID_X,ESC_X=1984,2826,3118,3486
+local NOTE_Y=1196 -- The note under the list.
 
--- o: kit, flow (online/entry/flow.lua), theme (the kit's THEME), words() -> the menu's language table, log(line),
--- clock() -> s (os.clock by default).
+-- The pane's rows for slot c ({label, value, colour key or nil}) and its head and text keys, in words w.
+function Screen.pane(c,w,model_name,places)
+    local date=function(iso) return type(iso)=='string' and iso:sub(1,10) or w.none end
+    if c.deleted_at then
+        return {{w.character,model_name},{w.level_row,tostring(c.level)},{w.deleted_row,date(c.deleted_at)},
+            {w.until_row,date(c.purge_at),'warn'}},w.deletion,
+            (c.purging and w.purging or w.deletion_about:format(c.name))
+    end
+    local h,m=c.play//3600,(c.play%3600)//60
+    return {{w.character,model_name},{w.level_row,tostring(c.level)},{w.play_row,w.play_time:format(h,m)},
+        {w.place_row,Place.name(c.place,places) or w.none},{w.login_row,date(c.login)}},w.online,w.play_about
+end
+
+-- o: kit, flow (online/entry/flow.lua), theme (the kit's THEME), words() -> the menu's language table, roster() ->
+-- {{id=, name=}, ...}, log(line), clock() -> s (os.clock by default).
 function Screen.new(o)
     local kit,flow,theme=o.kit,o.flow,o.theme
     local clock=o.clock or os.clock
     local self={}
     local shown,back_at,holder=false,nil,nil
-    local slots_on,field_on,last_kind=nil,nil,nil -- What the last sync showed.
+    local on={} -- The groups the last sync showed.
+    local last_kind=nil
     kit.add(Screen.GROUP,FULL,function(b)
-        b.shade(-1920,-1080,7680,4320,theme.shade)
-        local v={title=b.text(X,236,'','title',ORANGE),body={},rows={}}
-        for i=1,BODY do v.body[i]=b.text(X,380+(i-1)*50,'','body') end
-        v.note=b.text(X,760,'','body',theme.warn)
-        for i=1,ROWS do v.rows[i]=b.row(X-24,ROW_Y+(i-1)*76,W+48) end
-        v.hints=b.hints(X,1720,420,{{'move',''},{'enter',''},{'escape',''}})
-        return v
-    end)
-    kit.add(Screen.SLOTS,FULL,function(b)
-        local v={}
+        b.shade(-1920,-1080,7680,4320,SHADE)
+        local v={slots={},rows={}}
+        b.image(0,0,3840,208,nil,BAR)
+        v.q=b.text(TAB_X-TAB_DX,TAB_Y,'Q','item',theme.grey,{X=0.5,Y=0})
+        v.tab=b.text(TAB_X,TAB_Y,'','item',theme.white,{X=0.5,Y=0})
+        v.e=b.text(TAB_X+TAB_DX,TAB_Y,'E','item',theme.grey,{X=0.5,Y=0})
+        b.image(TAB_X-TAB_W/2,TAB_Y+62,TAB_W,6,nil,theme.white)
+        v.who=b.text(LIST_X,WHO_Y,'','status',theme.grey)
+        v.mark=b.image(LIST_X,HEAD_Y+6,36,36,'mark',theme.text)
+        v.head=b.text(LIST_X+52,HEAD_Y,'','item',theme.text)
         for i=1,3 do
-            local y=SLOT_Y+(i-1)*(SLOT_H+SLOT_GAP)
-            b.panel(X,y,W,SLOT_H)
-            v[i]={row=b.row(X,y+24,W,420),lines={}}
-            for k=1,3 do v[i].lines[k]=b.text(X+36,y+112+(k-1)*52,'','name',theme.grey) end
+            local y=LIST_Y+(i-1)*SLOT_STEP
+            v.slots[i]={tint=b.image(LIST_X,y,SLOT_W,SLOT_H,nil,TINT),bar=b.image(LIST_X,y,6,SLOT_H,nil,theme.white),
+                name=b.text(LIST_X+36,y+20,'','item',theme.text),
+                level=b.text(LIST_X+SLOT_W-36,y+28,'','name',theme.warn,{X=1,Y=0}),
+                sub=b.text(LIST_X+36,y+108,'','status',theme.grey),
+                zone=b.row(LIST_X,y+58,SLOT_W,0)} -- The slot's mouse zone; its own look never shows.
         end
+        v.note=b.text(LIST_X,NOTE_Y,'','status',theme.warn,nil,{wrap=SLOT_W})
+        v.title=b.text(PANE_X,PANE_Y,'','title',theme.warn)
+        for i=1,5 do
+            local y=ROW_Y+(i-1)*ROW_STEP
+            v.rows[i]={b.text(PANE_X,y,'','body',theme.grey),b.text(PANE_R,y,'','body',theme.text,{X=1,Y=0})}
+        end
+        v.enter=b.hints(ENTER_X,HINT_Y,0,{{'enter',''}})
+        v.enter2=b.hints(MID_X,HINT_Y,0,{{'enter',''}})
+        v.del=b.text(MID_X,HINT_Y+9,'','hint',theme.text) -- No Delete key icon in the kit: the key's name in words.
+        v.esc=b.hints(ESC_X,HINT_Y,0,{{'escape',''}})
         return v
     end)
-    kit.add(Screen.FIELD,{x=0,y=0,w=3840,h=2160,pivot={X=0.5,Y=0.5}},function(b)
-        return {field=b.field(X,640,W,80,'')}
+    kit.add(Screen.NOTE,{x=0,y=0,w=3840,h=600,fixed=true},function(b)
+        return {mark=b.image(PANE_X,6,36,36,'mark',theme.text),head=b.text(PANE_X+52,0,'','item',theme.text),
+            text=b.text(PANE_X,72,'','status',theme.grey,nil,{wrap=PANE_W})}
+    end)
+    kit.add(Screen.FIELD,{x=0,y=0,w=3840,h=2160,fixed=true},function(b)
+        return {field=b.field(PANE_X,ROW_Y+260,PANE_W,96,''),
+            note=b.text(PANE_X,ROW_Y+380,'','status',theme.warn,nil,{wrap=PANE_W})}
     end)
     local function words() return o.words().entry end
-    local function fmt(key,arg)
-        local w=words()
-        local s=w[key] or key
-        if key=='banned' and not arg then arg=o.words().auth.no_reason end
-        return arg~=nil and s:format(arg) or s
+    local function model_name(id)
+        for _,r in ipairs(o.roster()) do if r.id==id then return r.name end end
+        return id
     end
-    local function date(iso) return type(iso)=='string' and iso:sub(1,10) or nil end
-    local function slot_lines(c,w)
-        if not c then return w.empty,'',{'','',''} end
-        local h,m=c.play//3600,(c.play%3600)//60
-        local who=c.model
-        for _,r in ipairs(o.roster()) do if r.id==c.model then who=r.name end end
-        if c.purging then return c.name,'',{who,w.purging,''} end
-        if c.deleted_at then
-            return c.name,'',{who,w.deleted:format(date(c.purge_at) or '?'),''}
-        end
-        return c.name,w.level:format(c.level),{who..'   '..w.play_time:format(h,m),
-            w.last_place:format(Place.name(c.place,w.places) or w.none),w.last_login:format(date(c.login) or w.none)}
+    local function fmt(w,n)
+        if not n then return '' end
+        local s=w[n[1]] or n[1]
+        if n[1]=='banned' then return s:format(n[2] or o.words().auth.no_reason) end
+        return n[2]~=nil and s:format(n[2]) or s
     end
-    local LABELS={retry='retry',back='back',confirm='confirm',play='play',delete='delete',restore='restore',
-        create='create',character='character'}
     local function give(who)
         if holder==who then return end
         holder=who
         kit.input(true,who)
     end
-    local function draw()
-        local v=flow.view()
-        local main,sv,fv=kit.view(Screen.GROUP),kit.view(Screen.SLOTS),kit.view(Screen.FIELD)
-        if not main then return v end
+    local function show_group(name,want)
+        if on[name]==want then return end
+        on[name]=want
+        kit.show(name,want,name==Screen.GROUP and want and clock() or nil)
+    end
+    -- The hints: Enter's word, Delete's (nil: none) and Esc's.
+    local function hints(v,enter,del,esc)
+        local one=del==nil
+        v.enter[1].set(one and '' or enter); v.enter.icons[1].show(not one)
+        v.enter2[1].set(one and enter or ''); v.enter2.icons[1].show(one and enter~='')
+        v.del.set(del or '')
+        v.esc[1].set(esc)
+    end
+    local function draw(f)
+        local v,nv,fv=kit.view(Screen.GROUP),kit.view(Screen.NOTE),kit.view(Screen.FIELD)
+        if not (v and nv) then return end
         local w=words()
-        local kind=v.kind
-        local titles={wait='online',message='online',account='account_title',slots='slots_title',choose='slots_title',
-            create='create_title',delete='delete_title'}
-        local c=v.slots[v.slot]
-        main.title.set(kind=='delete' and w.delete_title:format(c and c.name or '') or w[titles[kind] or 'online'])
-        local text=''
-        if kind=='account' then text=w.account_about
-        elseif kind=='delete' then text=w.delete_about:format(c and c.name or '')
-        elseif kind=='create' then text=w.create_about
-        elseif v.body then text=fmt(v.body[1],v.body[2]) end
-        local lines=Chat.wrap(text,WIDE)
-        for i,t in ipairs(main.body) do t.set(lines[i] or '') end
-        main.note.set(v.note and fmt(v.note[1],v.note[2]) or '')
-        -- The rows: every item but the slots and the field, in order.
-        local r=0
-        for i,it in ipairs(v.items) do
-            if it.id~='slot' and it.id~='field' then
-                r=r+1
-                local row=main.rows[r]
-                if row then
-                    local value=it.id=='character' and (v.model and v.model.name or '') or ''
-                    row.set(w[LABELS[it.id]] or it.id,value,i==v.cursor and 'focus' or 'normal')
-                    row.item=i
-                end
+        local kind=f.kind
+        local list=kind~='message'
+        v.tab.set(w.slots_title)
+        v.who.set(list and w.who:format(f.account or w.none,3) or '')
+        v.mark.show(list)
+        v.head.set(list and w.slots_title or '')
+        for i,s in ipairs(v.slots) do
+            local c=list and f.slots[i]
+            local focus=list and f.cursor==i
+            s.tint.show(focus); s.bar.show(focus)
+            local grey=not c or c.deleted_at
+            s.name.color(grey and theme.dim or theme.text)
+            s.sub.color(grey and theme.dim or theme.grey)
+            s.level.color(grey and theme.dim or theme.warn)
+            if not list then s.name.set(''); s.level.set(''); s.sub.set('')
+            elseif not c then s.name.set(w.empty); s.level.set(''); s.sub.set(w.create_sub)
+            elseif c.deleted_at then
+                s.name.set(c.name); s.level.set(w.deleted_tag)
+                s.sub.set(model_name(c.model)..' \u{B7} '..w.restore_by:format((c.purge_at or ''):sub(1,10)))
+            else
+                local h,m=c.play//3600,(c.play%3600)//60
+                s.name.set(c.name); s.level.set(w.level_short:format(c.level))
+                s.sub.set(model_name(c.model)..' \u{B7} '..w.play_time:format(h,m))
             end
         end
-        for k=r+1,ROWS do main.rows[k].set('','','normal'); main.rows[k].item=nil end
-        main.hints[1].set(o.words().hint.move)
-        main.hints[2].set(o.words().hint.select)
-        main.hints[3].set(w.back)
-        if sv then
-            for i=1,3 do
-                local name,level,more=slot_lines(v.slots[i],w)
-                local focus=(kind=='slots' and v.items[v.cursor] and v.items[v.cursor].n==i)
-                    or (kind=='choose' and v.slot==i)
-                sv[i].row.set(name,level,focus and 'focus' or 'normal')
-                for k=1,3 do sv[i].lines[k].set(more[k]) end
-            end
+        v.note.set(list and kind~='delete' and fmt(w,f.note) or '')
+        local c=f.slots[f.cursor]
+        local rows,head,text={},'',''
+        if kind=='message' then
+            v.title.set(w.online)
+            text=fmt(w,f.body)
+        elseif kind=='delete' then
+            v.title.set(w.delete_title:format(c and c.name or ''))
+            head,text=w.deletion,w.delete_about:format(c and c.name or '')
+        elseif c then
+            v.title.set(c.name)
+            rows,head,text=Screen.pane(c,w,model_name(c.model),w.places)
+        else
+            v.title.set(w.empty)
+            head,text=w.online,w.create_about
         end
-        if fv and kind~=last_kind then fv.field.set('') end
-        if fv then fv.field.hint(kind=='account' and w.account_hint or kind=='create' and w.name_hint
-            or kind=='delete' and (c and c.name or '') or '') end
+        for i,r in ipairs(v.rows) do
+            local row=rows[i]
+            r[1].set(row and row[1] or '')
+            r[2].set(row and row[2] or '')
+            r[2].color(row and row[3]=='warn' and theme.warn or theme.text)
+        end
+        kit.move(Screen.NOTE,0,(#rows>0 and ROW_Y+#rows*ROW_STEP+38 or ROW_Y+38))
+        nv.mark.show(head~='')
+        nv.head.set(head)
+        nv.text.set(text)
+        if fv then
+            if kind~=last_kind then fv.field.set(''); fv.field.hint(c and c.name or '') end
+            fv.note.set(fmt(w,f.note))
+        end
         last_kind=kind
-        return v
+        if kind=='message' then hints(v,w.retry,nil,w.back)
+        elseif kind=='delete' then hints(v,w.delete,nil,w.back)
+        elseif not c then hints(v,w.create,nil,w.back)
+        elseif c.purging then hints(v,'',nil,w.back)
+        elseif c.deleted_at then hints(v,w.restore,nil,w.back)
+        else hints(v,w.play,w.del_key..'  '..w.delete,w.back) end
     end
     local function sync()
         local open=flow.is_open()
         if open and kit.ready() then
-            local v=flow.view()
-            local want_slots=v.kind=='slots' or v.kind=='choose'
-            local want_field=v.kind=='account' or v.kind=='create' or v.kind=='delete'
+            local f=flow.view()
+            -- Nothing over SB's black nor over the creator; a call's wait keeps the list once it was read.
+            local list=not f.black and f.kind~='creator' and (f.kind~='wait' or f.listed)
             if not shown then
                 shown=true
                 kit.sound('open')
-                kit.show(Screen.GROUP,true,clock())
             end
-            if want_slots~=slots_on then slots_on=want_slots; kit.show(Screen.SLOTS,want_slots) end
-            if want_field~=field_on then field_on=want_field; kit.show(Screen.FIELD,want_field) end
+            show_group(Screen.GROUP,list)
+            show_group(Screen.NOTE,list)
+            show_group(Screen.FIELD,list and f.kind=='delete')
             back_at=nil
-            give(v.field and Screen.FIELD or Screen.GROUP)
-            draw()
+            if f.kind=='creator' then holder=nil -- The creator took the input with its own group.
+            else give(f.field and Screen.FIELD or Screen.GROUP) end
+            if list then draw(f) end
         elseif shown and not open then
-            shown,slots_on,field_on,last_kind=false,nil,nil,nil
-            kit.show(Screen.GROUP,false,clock())
-            kit.show(Screen.SLOTS,false)
-            kit.show(Screen.FIELD,false)
+            shown,last_kind=false,nil
+            for _,name in ipairs({Screen.GROUP,Screen.NOTE,Screen.FIELD}) do on[name]=nil; kit.show(name,false) end
             kit.sound('close')
             back_at=clock()+Screen.BACK
         end
@@ -163,26 +217,22 @@ function Screen.new(o)
     function self.is_open() return flow.is_open() end
     function self.typing() return flow.is_open() and flow.view().field==true end
     function self.open() local ok=flow.open(); sync(); return ok end
-    -- A key or pad word, or 'click' (the row or slot under the mouse).
+    -- A key or pad word: up, down, select, back, delete; or 'click' (the slot under the mouse).
     function self.nav(what)
         if not flow.is_open() then return end
         if what=='click' then
-            local main,sv=kit.view(Screen.GROUP),kit.view(Screen.SLOTS)
-            local v=flow.view()
+            local v=kit.view(Screen.GROUP)
             local pick=nil
-            for _,row in ipairs(main and main.rows or {}) do if row.item and row.hovered() then pick=row.item end end
-            if sv and (v.kind=='slots') then
-                for i=1,3 do if sv[i].row.hovered() then pick=i end end
-            end
+            for i,s in ipairs(v and v.slots or {}) do if s.zone.hovered() then pick=i end end
             if not pick then return end
             kit.sound('select')
             flow.nav('pick',field_text(),pick)
-        elseif what=='up' or what=='down' or what=='left' or what=='right' then
+        elseif what=='up' or what=='down' then
             kit.sound('move')
             flow.nav(what,field_text())
-        elseif what=='select' then
+        elseif what=='select' or what=='delete' then
             kit.sound('select')
-            flow.nav('select',field_text())
+            flow.nav(what,field_text())
         elseif what=='back' then
             kit.sound('back')
             flow.nav('back',field_text())
