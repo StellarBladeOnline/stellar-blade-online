@@ -132,8 +132,11 @@ a second row shows the outfit with `k / 7`. The outfit is the text between paren
 `lily` row shows "Default outfit".
 
 Left and right change the entry, or the outfit while the outfit row has the focus. Up and down move between the two
-rows. A mouse click on a list entry or an arrow does the same. The right pane reads the row: the size (her own or
-EVE's), the animated face, the hair (physics or part of the body) and the number of outfits.
+rows. A mouse click on a list entry or an arrow does the same. The right pane reads the row: the height in metres and
+the number of outfits. The height is the row's `height_cm` in `characters/roster.lua`, written with each language's
+decimal separator (`1.70 m`, `1,70 m`). A row shown at EVE's size has EVE's height of 170 cm. A row with no `height_cm`
+shows `?`. `tools/characters/height.py` measured each height from the meshes in the paks: the top of the head above the
+lowest foot vertex in the body's bind pose, hair left out.
 
 ### Confirm
 

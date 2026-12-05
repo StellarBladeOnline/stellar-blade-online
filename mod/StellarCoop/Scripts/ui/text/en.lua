@@ -701,9 +701,8 @@ return {
         closet_stuck='The Stellar Closet look could not be set aside. Use coop closet off first.',said='%s',
         -- The character creator (characters/ui/creator_view.lua): its tabs, list, right pane and Identity tab.
         creator={identity='Identity',character='Character',confirm='Confirm',user='Username: %s',name='Username',
-            head='Characters',outfits_note='%d outfits',base='Default outfit',size='Size',own='Her own',
-            eve_size="EVE's",face='Animated face',yes='Yes',no='No',hair='Hair',physics='Physics',
-            body='Part of the body',outfits='Outfits',online='Online',
+            head='Characters',outfits_note='%d outfits',base='Default outfit',size='Size',height='%d.%02d m',yes='Yes',
+            no='No',outfits='Outfits',online='Online',
             note='Other players see you with this character. You can change it later from the Online page of the pause menu.',
             hint='Your SBO name',steam='Steam name: %s',signin='Your SBO name comes with the SBO sign-in.',
             checking='Checking the name...',keep='Keep this choice?',
