@@ -450,16 +450,26 @@ function Head.new(o)
         if f and not f.worn and f.own.mesh then face_own=face_own or f.own.mesh end
     end
 
+    -- The component a choice wears on: its slot's, Mesh_Face for a piece of a head fit (a Peak Form Head piercing).
+    local function component_of(choice)
+        local f=COMPONENT[choice.slot]==nil and fits.get(choice.fit)
+        return COMPONENT[choice.slot] or f and f.Role=='head' and FACE or nil
+    end
     -- What each component should wear for list: {[name]={fit=, slot=, mesh=, anim=, physics=, rotation=, materials=,
     -- cloth=, hide=, eyes={fit=, slots=} (Mesh_Face), colour_only= (Mesh_Face for Eyes alone: no call)}}, or nil and
     -- why; then the choices left unworn: {{fit=, slot=, why=}} (never a false success: the rest is worn).
     local function plan(eve)
         local got,skipped={},{}
         local function skip(choice,why) skipped[#skipped+1]={fit=choice.fit,slot=choice.slot,why=why} end
+        local shown={} -- A head fit's pieces picked (the Peak Form Head's piercings): [fit][slot]=true.
         for _,choice in ipairs(list) do
             local fit=fits.get(choice.fit)
             if not fit then return nil,choice.fit..' is not installed' end
-            if not COMPONENT[choice.slot] then skip(choice,'no head component wears '..choice.slot)
+            if fit.Role=='head' and choice.slot~=fit.Slot then -- A piece of a head: it puts its head on Mesh_Face.
+                shown[choice.fit]=shown[choice.fit] or {}
+                shown[choice.fit][choice.slot]=true
+                got[fit.Slot]=got[fit.Slot] or {id=choice.fit,f=fit,choice=choice}
+            elseif not COMPONENT[choice.slot] then skip(choice,'no head component wears '..choice.slot)
             else got[choice.slot]=got[choice.slot] or {id=choice.fit,f=fit,choice=choice} end
         end
         local hair,pony,face,eyes,ear=got.Hair,got.Ponytail,got.Face,got.Eyes,got.EarringL
@@ -502,8 +512,19 @@ function Head.new(o)
             if x then
                 local f=x[1].f
                 if (f.Mesh or '')=='' then return nil,x[1].id..' has no mesh' end
+                local off=parts_off(f,x[1].id,on)
+                if f.Role=='head' then -- Its pieces not picked are cut; a picked one shows.
+                    local cut_out,picked={},shown[x[1].id] or {}
+                    for _,i in ipairs(off) do cut_out[i]=true end
+                    for _,piece in ipairs(f.Pieces or {}) do
+                        for _,i in ipairs(piece.Materials or {}) do cut_out[i]=not picked[piece.Slot] or nil end
+                    end
+                    off={}
+                    for i in pairs(cut_out) do off[#off+1]=i end
+                    table.sort(off)
+                end
                 out[x[3]]={fit=x[1].id,slot=x[2],mesh=f.Mesh,anim=f.AnimationBP,physics=f.PhysicsAsset,
-                    materials=f.Materials or {},off=parts_off(f,x[1].id,on)}
+                    materials=f.Materials or {},off=off}
             end
         end
         if eyes then -- Her eyes' slots exist only on her own face mesh (closet/head/stock.lua's EYES).
@@ -871,8 +892,8 @@ function Head.new(o)
         if not eve then return nil,'no EVE in the world' end
         local force={}
         for _,choice in ipairs(list) do
-            if choice.fit==fit and COMPONENT[choice.slot] then
-                force[COMPONENT[choice.slot]]=true
+            if choice.fit==fit and component_of(choice) then
+                force[component_of(choice)]=true
                 if choice.slot=='Hair' then force[PONY]=true end
             end
         end
@@ -1028,7 +1049,7 @@ function Head.new(o)
         if o.preload and not preloaded then
             local paths={}
             for _,choice in ipairs(list) do
-                local f=changed[COMPONENT[choice.slot]] and fits.get(choice.fit)
+                local f=changed[component_of(choice)] and fits.get(choice.fit)
                 if f and (f.Mesh or '')~='' then paths[#paths+1]=f.Mesh end
             end
             local asked,step=pcall(o.preload,paths,'closet head again')
