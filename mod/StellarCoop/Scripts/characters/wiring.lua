@@ -22,6 +22,12 @@
 -- characters/arrival.lua opens the creator at the first Online arrival with no character stored, fills or follows the
 -- server's row, all from the tick. M.character_take(id) gives it the character of the slot played on the title. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
 -- realm (online.mmo's realm.look) at its first tick, then at each change.
+-- M.character_title opens the same creator screen on the title (online.entry's title stage, the Online flow's empty
+-- slot): a second model in title mode (characters/ui/creator.lua's o.title) behind the one screen, the stage handed
+-- to the flow's ask (characters/stage.lua's title). Its open(o) takes o.slot, o.first_time, o.ask(which) (the flow's
+-- title stage: enter, leave, state), o.done(result or nil) and optional o.name_state() and o.name_check(text) for
+-- the SBO ID (M.realm's when left out). Its close() closes it with nothing saved, release() gives the stage back to
+-- the DLL's own once the flow saw it left, is_open() tells.
 -- A refused open says one of ui/text's characters.creator notices (notice): no_stage when the map has no menu stage,
 -- busy when the stage is taken, later for every other reason. The arrival says only no_stage. The English reason
 -- stays in the log.
@@ -97,7 +103,8 @@ local function guards(M)
 end
 return {
 uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lobby'},
-exports={'characters','character_creator','character_look','character_block','character_roster','character_take'},
+exports={'characters','character_creator','character_look','character_block','character_roster','character_take',
+    'character_title'},
 new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
@@ -184,7 +191,22 @@ creator=function(M,Ui)
     local stage,front=made.stage,made.front
     local log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end
     local store=M.link.store('coop-creator.txt')
-    local model=require('characters.ui.creator').new({guards=guards(M),
+    local Creator=require('characters.ui.creator')
+    local title=nil -- The title's open(o) while it is asked.
+    local function realm(k) return function(...) return M.realm[k](...) end end
+    local tmodel=Creator.new({title=true,
+        guards={function() return M.at_title==true,'the title was left' end},
+        signed=function() return true end,
+        name_state=function() return (title and title.name_state or realm('name_state'))() end,
+        name_check=function(text) return (title and title.name_check or realm('name_check'))(text) end,
+        known=function(id) return id=='eve' or Roster.get(id)~=nil end,
+        show=stage.show,restore=stage.off,leave=stage.leave,
+        done=function(result)
+            local t=title
+            active=model -- Closed: the stage stays the title's until release.
+            if t and t.done then t.done(result) end
+        end})
+    local model=Creator.new({guards=guards(M),
         signed=function() return signed(M.link.status()) end,
         name_state=function() return M.realm.name_state() end,
         name_check=function(text) return M.realm.name_check(text) end,
@@ -196,12 +218,39 @@ creator=function(M,Ui)
         -- EVE: the worn character off; nothing when none is worn (its notice would say so).
         off=function() if M.characters and M.characters.worn() then return front.character('off') end end,
         show=stage.show,restore=stage.off,leave=stage.leave})
-    M.character_creator=require('characters.ui.creator_view').new({kit=M.kit,model=model,words=M.words,log=log,
+    -- The screen's model: the in-game one, or the title's while the title opened it.
+    local active=model
+    local proxy=setmetatable({open=function(tab,at)
+        if active==tmodel then return tmodel.open(1,'eve',title.slot,title.first_time==true) end
+        return model.open(tab,at)
+    end},{__index=function(_,k) return active[k] end})
+    M.character_creator=require('characters.ui.creator_view').new({kit=M.kit,model=proxy,words=M.words,log=log,
         -- The stage's tick first: before the first tick of a Lua load, a stage still entered from an earlier load is
         -- left, so that leave never ends this entry.
         enter=function() stage.tick(); return stage.enter() end,
         signed=function() return signed(M.link.status()) end,steam=function() return M.link.me() end,
         stored=function() return store.load() end})
+    local view=M.character_creator
+    M.character_title={
+        open=function(o)
+            if view.is_open() then return false,'the character creator is open' end
+            if not stage.title(o.ask) then return false,'the menu stage is still leaving' end
+            title,active=o,tmodel
+            local ok,why=view.open(1)
+            if not ok then
+                title,active=nil,model
+                stage.title(nil)
+            end
+            return ok,why
+        end,
+        close=function() if active==tmodel and view.is_open() then view.close() end end,
+        release=function()
+            if active==tmodel and view.is_open() then return false end
+            title,active=nil,model
+            stage.title(nil)
+            return true
+        end,
+        is_open=function() return active==tmodel and view.is_open() end}
     -- The Online page's Characters block (main/input.lua lists it): the stored pick's name, EVE when none is stored.
     -- Its press answers a function that ui/kit/online_page.lua runs once SB's menu closed: the creator on its
     -- Character tab. A refused open says its notice on screen.
