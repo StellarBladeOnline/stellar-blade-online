@@ -4,9 +4,11 @@
 -- The chosen character's Online state (the SBO server's GET /v1/me/online?character=<id> answer, decoded) as the text
 -- of coop-online.txt, in the format native/src/online/saves/shell.h defines (its parse() is the reference): the
 -- version line, the place, one item line a held item, the equip, quick and suit lines, then end.
--- - The place is always PLACE, a camp of SB's Xion: the flow warps to SBO Xion right after the load, and the server's
---   camp names a map in its own words. shortcut: the server's camp is not used; use it once a load at any camp is
---   tested in game.
+-- - The place (Shell.place): the server's camp ({map, alias}: SB's MapName and CampAlias as the game sent them) when
+--   both pass shell.h's name rule and CAMPS knows the camp's spot (the "at" line: the server keeps no spot). Else
+--   PLACE, a camp of SB's Xion: the flow warps to SBO Xion right after the load. last_seat is a realm seat (a map
+--   hash and a spot in SBO's own maps): it names no camp of SB. shortcut: CAMPS holds PLACE alone; add a camp's spot
+--   once a load at it is tested in game.
 -- - BetaCrystal is an item of the save: the wallet ("betacrystal") becomes its line, an inventory entry of that name
 --   gives way to it.
 -- - The equipped slots are the mod's words: equip_<0-63> (the game's equip type), quick_<0-15> and suit_<0-15>. A slot
@@ -19,6 +21,8 @@ Shell.MONEY='BetaCrystal'
 -- online.entry's copy of online/saves/commands.lua's sample place: a camp of SB's Xion as one of the player's own saves
 -- holds it (MapName E04, CampAlias Xion_10_EnvS_060 and that spot).
 Shell.PLACE={map='E04',camp='Xion_10_EnvS_060',at='-4898.648 7474.126 689.19 150.967'}
+-- The camps whose spot is known, by "<map> <alias>": the at line written with them.
+Shell.CAMPS={['E04 Xion_10_EnvS_060']=Shell.PLACE.at}
 local MAX_COUNT,MAX_ITEMS=999999999,4096
 local SLOTS={equip={'equip',63},quick={'quick',15},suit={'suit',15}}
 local function name_ok(s) return type(s)=='string' and #s>=1 and #s<=64 and s:find('^[%w_]+$')~=nil end
@@ -26,11 +30,24 @@ local function count_ok(n) return math.type(n)=='integer' and n>=1 and n<=MAX_CO
 -- n as an integer when it is a whole JSON number, else nil.
 local function whole(n) return type(n)=='number' and math.tointeger(n) or nil end
 
--- text, skipped (the entries left out).
+-- The place the shell names ({map=, camp=, at=}) and why, for the log.
+function Shell.place(state)
+    local c=type(state)=='table' and state.camp
+    if type(c)~='table' then return Shell.PLACE,'the server names no camp' end
+    if not (name_ok(c.map) and name_ok(c.alias)) then
+        return Shell.PLACE,'the server\'s camp is no name the shell takes'
+    end
+    local at=Shell.CAMPS[c.map..' '..c.alias]
+    if not at then return Shell.PLACE,'no spot known for the server\'s camp '..c.map..' '..c.alias end
+    return {map=c.map,camp=c.alias,at=at},'the server\'s camp'
+end
+
+-- text, skipped (the entries left out), why (Shell.place's).
 function Shell.text(state)
     state=type(state)=='table' and state or {}
+    local place,why=Shell.place(state)
     local out={Shell.VERSION,'# GET /v1/me/online version '..tostring(whole(state.version) or '?'),
-        'map '..Shell.PLACE.map,'camp '..Shell.PLACE.camp,'at '..Shell.PLACE.at}
+        'map '..place.map,'camp '..place.camp,'at '..place.at}
     local skipped,held,n=0,{},0
     local function item(name,count) -- held: by lower case, as shell.h refuses an item given twice in any case.
         if type(name)=='string' and held[name:lower()] then skipped=skipped+1; return end
@@ -63,6 +80,6 @@ function Shell.text(state)
     table.sort(slots)
     for _,l in ipairs(slots) do out[#out+1]=l end
     out[#out+1]='end'
-    return table.concat(out,'\n')..'\n',skipped
+    return table.concat(out,'\n')..'\n',skipped,why
 end
 return Shell

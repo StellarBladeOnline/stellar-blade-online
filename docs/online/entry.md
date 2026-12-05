@@ -46,7 +46,9 @@ flow closes.
    - An empty slot opens the create screen: the character's name (free, not unique) and the character from the
      characters module's roster (EVE first). `POST /v1/me/characters` creates it.
 4. Play. The flow sends `POST /v1/me/characters/<id>/select`, then reads `GET /v1/me/online?character=<id>` and writes `coop-online.txt`
-   from it (`online/entry/shell.lua`, in the format of `native/src/online/saves/shell.h`). It asks `saves online B07 1`
+   from it (`online/entry/shell.lua`, in the format of `native/src/online/saves/shell.h`). The arrival camp is the
+   server's `camp` when its map and alias pass `shell.h`'s name rule and the mod knows that camp's spot (the server
+   keeps none). Else it is camp `Xion_10_EnvS_060` of `E04`. The log line says which and why. It asks `saves online B07 1`
    (online.saves: the shell built from that shortcut save, the save name switched to `Onln`, Continue's pick held on
    the shell). Once the slot line says `saves=online` it calls SB's own Continue on the title widget
    (`NotifyBlueprint("OnActionContinue")`, as the Continue button does). After the load it asks SBO Xion's enter warp

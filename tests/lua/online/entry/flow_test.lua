@@ -194,6 +194,7 @@ answer(200,STATE)
 assert(wrote['coop-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
 -- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
 assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))
+assert(has('written (0 entries left out); arrival at camp E04 Xion_10_EnvS_060 (the server names no camp)'))
 -- Continue waits for saves=online.
 f.tick(); f.tick()
 assert(env.continued==0 and f.is_open())

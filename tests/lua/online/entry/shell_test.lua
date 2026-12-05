@@ -4,7 +4,8 @@
 -- The Online state as coop-online.txt (online/entry/shell.lua): the version line first, the place of SB's Xion, the
 -- wallet as BetaCrystal before the inventory, the equip, quick and suit slots sorted and only for held items, end
 -- last; bad names, counts, slots, a second entry of an item in any case and a second word for one slot left out and
--- counted; an empty or missing state gives the place alone.
+-- counted; an empty or missing state gives the place alone. The server's camp is the place when its names pass and
+-- its spot is known.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Shell=require('online.entry.shell')
 local Json=require('online.entry.json')
@@ -25,6 +26,19 @@ assert(text==table.concat({'sbo-online 1','# GET /v1/me/online version 37','map 
 -- suit_1 (null), equip_8 (equip 8 again: equip_08 sorts first and holds it).
 assert(skipped==11,skipped)
 
+-- The place: the server's camp when its names pass and its spot is known, else E04's camp with why.
+local _,_,why=Shell.text(state)
+assert(why=='the server\'s camp is no name the shell takes',why)
+assert(select(2,Shell.place({}))=='the server names no camp')
+local place
+place,why=Shell.place({camp={map='E04',alias='Xion_10_EnvS_060',at=1}})
+assert(place.camp=='Xion_10_EnvS_060' and why=='the server\'s camp',why)
+place,why=Shell.place({camp={map='F02',alias='Camp_Eidos7_01',at=1}})
+assert(place==Shell.PLACE and why=='no spot known for the server\'s camp F02 Camp_Eidos7_01',why)
+Shell.CAMPS['F02 Camp_Eidos7_01']='1 2 3 90'
+text,_,why=Shell.text({camp={map='F02',alias='Camp_Eidos7_01',at=1}})
+assert(text:find('\nmap F02\ncamp Camp_Eidos7_01\nat 1 2 3 90\n',1,true) and why=='the server\'s camp',text)
+Shell.CAMPS['F02 Camp_Eidos7_01']=nil
 -- No wallet: an inventory BetaCrystal stands.
 text=Shell.text({betacrystal=0,inventory={{item='BetaCrystal',count=7}}})
 assert(text:find('\nitem BetaCrystal 7\n',1,true))

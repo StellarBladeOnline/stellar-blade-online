@@ -200,10 +200,12 @@ function Flow.new(o)
                 local took,terr=o.wear(id)
                 log('entry: flow: the slot\'s character '..tostring(id)..(took==true and ' handed to the characters module'
                     or took==nil and ' not handed: the characters module is off' or ' not handed: '..tostring(terr)))
-                local text,skipped=Shell.text(state)
+                local text,skipped,why=Shell.text(state)
                 local wrote,werr=o.write(Flow.ONLINE_FILE,text)
                 if not wrote then return stop_load(Flow.ONLINE_FILE..' not written: '..tostring(werr)) end
-                log('entry: flow: '..Flow.ONLINE_FILE..' written ('..skipped..' entries left out)')
+                local place=Shell.place(state)
+                log('entry: flow: '..Flow.ONLINE_FILE..' written ('..skipped..' entries left out); arrival at camp '
+                    ..place.map..' '..place.camp..' ('..why..')')
                 local asked,aerr=o.request('saves online '..Flow.TEMPLATE)
                 if not asked then return stop_load('saves online refused: '..tostring(aerr)) end
                 log('entry: flow: saves online '..Flow.TEMPLATE..' asked (its steps go to coop-link.log)')
