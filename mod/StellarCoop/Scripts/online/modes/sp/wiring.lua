@@ -37,6 +37,8 @@ local log=function(m) print('[StellarCoop][SP] '..tostring(m)..'\n') end
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
 local sp_folder=M.folder and M.folder..'\\..\\RoguelikeMode'
+-- SP's game tables pak in SB\Content\Paks\~mods, five folders up from StellarCoop's: the run's tables().
+local tables_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'
 local run -- Made after the economy, which asks it whether a trip is on.
 local economy=require('online.modes.sp.economy.economy').new({
     status=function() return M.link and M.link.status() end,
@@ -62,6 +64,14 @@ run=require('online.modes.sp.run.run').new({
     slot=M.coop_slot,
     mode=function() return M.link and M.link.mode() end,
     off=function() return M.off end,
+    tables=function()
+        local gone={}
+        for _,ext in ipairs({'pak','ucas','utoc'}) do
+            local f=tables_at and io.open(tables_at..ext,'rb')
+            if f then f:close() else gone[#gone+1]='RoguelikeMode_P.'..ext end
+        end
+        if #gone>0 then return gone end
+    end,
     me=require('core.where').me,
     economy=economy,
     log=log,

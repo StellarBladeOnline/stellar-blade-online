@@ -28,6 +28,18 @@ One case still shows SP's parts without a working SP: SP turned off in UE4SS's `
 file stays. The row, page and spots show. A start goes to SP's stage without SP's scripts: no result comes.
 The game's own Exit or `coop sp back` bring EVE back.
 
+## Without RoguelikeMode_P
+
+SP's game tables pak `RoguelikeMode_P` holds the stage rows `BC_RL_D1` to `BC_RL_D6` and the wave rows a run starts
+from. It carries 14 full SB tables, which must not ship as they are: they wait for their rework into runtime rows.
+Until then the SP assets archive leaves it out and `tools/install.py --sp-assets` installs it only with `--sp-tables`
+(see [assets/sp/README.md](../../../assets/sp/README.md)).
+
+Without its `.pak`, `.ucas` or `.utoc` in `SB\Content\Paks\~mods`, every start refuses before anything is asked or
+written: `coop sp start`, the page, the cabinet and the raids. The refusal names the missing files and goes to
+`UE4SS.log`. No other part checks for the pak. SP's menu, the reward shop and the spots have not run in game
+without it yet.
+
 ## What players see
 
 | Command | What it does |
@@ -165,7 +177,8 @@ moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines 
    co-op save, before the Steam link is up, in an online session as a guest (the host starts the run), for a tier SP
    does not list or has locked, while a run is under way, while Night Operation's shop screen is open or its run is
    on, while an SBO lobby session record is open or while `sbo-result.txt` holds an unpaid run. It also refuses when
-   `coop-status.txt` has no `sprun` line (the native part is off or older).
+   `coop-status.txt` has no `sprun` line (the native part is off or older) and while SP's game tables pak is missing
+   (see [Without RoguelikeMode_P](#without-roguelikemode_p)).
 2. In SBO Xion, EVE first goes back to the co-op save (`sprun back`). The start goes on 5 s after she is there
    (`Run.SETTLE`). A start on the frame her map load ended crashed SB in the stage's load.
 3. SBO writes SP's run request `coop-sp-request.txt` with a new run id, then asks `sprun start <tier> <stage>`. The
@@ -505,7 +518,8 @@ file.
 `tests/lua/online/modes/sp/sp_test.lua` checks `coop sp`.
 `tests/lua/online/modes/sp/coop_test.lua` checks the relay on a fake link and in-memory files: the seq rules, the
 lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start.
-`tests/lua/online/modes/sp/run/run_test.lua` checks the run: each refusal with no file written, the way out of SBO
+`tests/lua/online/modes/sp/run/run_test.lua` checks the run: each refusal with no file written (a missing
+`RoguelikeMode_P` among them), the way out of SBO
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
 reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.

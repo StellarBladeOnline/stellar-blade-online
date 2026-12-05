@@ -80,6 +80,7 @@ local function fake()
             return false,what..' runs only on a co-op save'
         end,
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
+        tables=function() return f.notables end,
         economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end}) end
     f.run=f.make()
     return f
@@ -104,6 +105,12 @@ end
 for _,bad in ipairs({0,7,1.5,'x'}) do refused('whole number from 1 to 6',bad) end
 refused('whole number from 1 to 6',nil)
 f.off=true refused('coop is off',1) f.off=false
+-- SP's game tables pak missing (left out until its rework into runtime rows): the start names the missing files.
+f.notables={'RoguelikeMode_P.pak','RoguelikeMode_P.utoc'}
+refused('RoguelikeMode_P is not installed (RoguelikeMode_P.pak, RoguelikeMode_P.utoc missing)',1)
+refused('no run or raid starts without it',1,nil,'raid')
+assert(f.logs[#f.logs]:find('RoguelikeMode_P is not installed',1,true),'the refusal is logged')
+f.notables=nil
 f.slot=false refused('runs only on a co-op save',1) f.slot=true
 f.mode=nil refused('Steam link is not ready',1)
 f.mode='host' refused('solo only',1)

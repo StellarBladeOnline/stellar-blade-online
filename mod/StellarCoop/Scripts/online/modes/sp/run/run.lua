@@ -27,6 +27,11 @@ local XION='/game/sbo_world/xion_p'
 local ROLE={solo='none',host='host',guest='guest'} -- The link mode each role needs.
 local NO_LINE='coop-status.txt has no sprun line: the native part is off, or older than coop sp start'
 local BUSY='coop sp start: a Survival Protocol run is under way: coop sp back ends it'
+-- SP's game tables pak (RoguelikeMode_P) holds the stage rows BC_RL_D1..6 and the wave rows a run starts from. It waits
+-- for its rework into runtime rows: tools/install.py leaves it out by default.
+Run.NO_TABLES='coop sp start: Survival Protocol\'s game tables pak RoguelikeMode_P is not installed (%s missing). '
+    ..'It holds the stage rows BC_RL_D1..6 and the wave rows: no run or raid starts without it. It waits for its '
+    ..'rework into runtime rows'
 -- sprun back refusals that a later ask cannot change: the trip ends with them (run.h's Why words).
 local FINAL={left=true,nostart=true,notrun=true,stuck=true,off=true,fault=true,build=true,verb=true,slot=true}
 -- A run's party id for the native part: FNV-1a 32 of its run id (a string), 1 to 2^32-1 (0 means none, so 0 reads 1).
@@ -38,6 +43,7 @@ end
 
 -- o: status() the native part's status text; ask(line) a request for it: true, or false and why; slot(command) true,
 -- or false and why off a co-op save; mode() host, guest, none or nil (no Steam link yet); off() true after coop off;
+-- tables() nil, or the RoguelikeMode_P files missing from the game folder (a list of names);
 -- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); log(m); clock() in seconds.
 function Run.new(o)
     local self={}
@@ -141,6 +147,12 @@ function Run.new(o)
         local s=line()
         if t.phase~='idle' or native(s) then return false,BUSY end
         if o.off() then return false,'coop sp start: coop is off until the game restarts' end
+        local gone=o.tables()
+        if gone then
+            local why=Run.NO_TABLES:format(table.concat(gone,', '))
+            o.log(why)
+            return false,why
+        end
         local ok,why=o.slot('coop sp start')
         if not ok then return false,why end
         local mode=o.mode()
