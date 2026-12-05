@@ -110,10 +110,7 @@ local tests = {
         local r = rig(nil, {shaped = function() pawn = pawn + 1; return 0.9 end})
         r.s.set('Breasts', 50)
         local studio = component('StudioBody', r.body_mesh)
-        local Fits = require('closet.fits')
-        local packs = Fits.PACKS
-        Fits.PACKS = {pf = {Body = 'peakform'}} -- The studio wears a base body of family peakform (Ruling 5).
-        local parts = {{c = studio, mesh = '/Game/Body', slots = {}, fit = 'pf'}}
+        local parts = {{c = studio, mesh = '/Game/Body', slots = {}}}
         local paint = r.s.painter({shaped = function(c, name)
             return owns and c == studio and name == 'Breasts' and 0.2 or nil
         end})
@@ -128,7 +125,6 @@ local tests = {
         paint(parts)
         eq(studio.curves.Breasts, 0.2, 'its name now: the studio options value back')
         eq(pawn, 0, 'the pawn options never asked')
-        Fits.PACKS = packs
     end,
     -- Gun mode's rebuild (SetSkeletalMesh with another body, then hers, in one frame) empties her body's curves while
     -- dress.applied() stays: the curves set are read back once a second and the shape goes on again.
@@ -376,10 +372,6 @@ local tests = {
     a_pack_shape_key_comes_back_when_the_options_layer_takes_its_name = function()
         local options, owns = {}, false
         local r = rig(nil, options)
-        local Fits = require('closet.fits')
-        local packs = Fits.PACKS
-        Fits.PACKS = {pf = {Body = 'peakform'}}
-        r.parts[1].fit = 'pf' -- A base body of family peakform: its ShapeKeys have one writer (Ruling 5).
         function options.shaped(c, name) if owns and c == r.body and name == 'Breasts' then return 0.5 end end
         r.s.set('Breasts', 30) r.s.set('Butt', 40)
         r.s.tick()
@@ -393,7 +385,6 @@ local tests = {
         eq(r.body.curves.Breasts, 0.5, 'the pack shape key stays')
         eq(r.body.curves.Butt, nil, 'a name options does not hold is removed')
         same(r.s.rows(), {'Butt', 'Hips'}, 'Breasts is no row')
-        Fits.PACKS = packs
     end,
     -- Ruling 5: only a pack of the base body's family owns a name. Another worn pack's ShapeKey leaves the Body tab's
     -- row and saved value as they were.
@@ -402,13 +393,29 @@ local tests = {
         local r = rig(nil, options)
         local Fits = require('closet.fits')
         local packs = Fits.PACKS
-        Fits.PACKS = {pf = {Body = 'peakform'}, skirt = {}}
-        r.parts[1].fit, r.parts[2].fit = 'pf', 'skirt'
+        Fits.PACKS = {pf = {Body = 'peakform', Role = 'body'}, skirt = {}}
+        r.parts[1].fit, r.parts[1].base, r.parts[2].fit = 'pf', 'pf', 'skirt' -- Peak Form is the base body.
         function options.shaped(c, name) if c == r.skirt and name == 'Hips' then return 0.5 end end
         r.s.set('Hips', 30)
         r.s.tick()
         same(r.s.rows(), {'Breasts', 'Butt', 'Hips'}, 'Hips stays a row')
         eq(r.skirt.curves.Hips, 0.3, 'the saved value on the skirt')
+        Fits.PACKS = packs
+    end,
+    -- Ruling 5 (revised): the family is the base body's (closet/dress.lua's parts: base, a Role body only), eve with
+    -- none. Battle Queen worn whole (Role parts, Body peakform) is no base body: its ShapeKey keeps its Body tab row.
+    a_parts_pack_worn_whole_keeps_the_body_tab_row = function()
+        local options = {}
+        local r = rig(nil, options)
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {bq = {Body = 'peakform', Role = 'parts'}}
+        r.parts[1].fit = 'bq'
+        function options.shaped(c, name) if c == r.body and name == 'Breasts' then return 0.5 end end
+        r.s.set('Breasts', 30)
+        r.s.tick()
+        same(r.s.rows(), {'Breasts', 'Butt', 'Hips'}, 'Breasts stays a row')
+        eq(r.body.curves.Breasts, 0.3, 'the saved value on her body')
         Fits.PACKS = packs
     end,
 }

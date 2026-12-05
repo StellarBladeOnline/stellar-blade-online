@@ -1095,6 +1095,20 @@ local tests = {
             ok(logged(w, "bq on " .. PF .. "bq: index 40 is past the mesh's 38 slots"), table.concat(w.log, ' | '))
         end)
     end,
+    -- parts() names the base body on her body's part (Fits.base_body, for closet/shape.lua's family): Peak Form picked
+    -- or worn whole, none for parts worn whole.
+    parts_name_the_base_body = function()
+        with_peakform(function()
+            local w = world()
+            for _, id in ipairs({'pf', 'bq'}) do w.assets[PF .. id] = mesh(PF .. id, 41) end
+            assert(w.d.wear({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}))
+            eq(w.d.parts()[1].base, 'pf', 'picked') eq(w.d.parts()[2].base, nil, 'an added part names none')
+            assert(w.d.wear({{fit = 'pf'}}))
+            eq(w.d.parts()[1].base, 'pf', 'worn whole')
+            assert(w.d.wear({{fit = 'bq'}}))
+            eq(w.d.parts()[1].base, nil, 'parts worn whole: no base body')
+        end)
+    end,
     parse_words = function()
         local Dress = require('closet.dress')
         same(Dress.parse({'AiK_CH27_14595:Chest,Legs', 'AiK_CH46_xSH_14462'}),
