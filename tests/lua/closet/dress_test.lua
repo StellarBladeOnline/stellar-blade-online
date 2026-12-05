@@ -959,32 +959,27 @@ local tests = {
                 plan.unmatched[1].why)
         end)
     end,
-    -- A left-out part claims no slot: it neither supplies the body (shoes mode) nor makes a later piece worn twice.
+    -- A left-out part claims no slot: it makes no later piece worn twice.
     a_left_out_part_claims_no_slot = function()
         local Fits = require('closet.fits')
         Fits.use({boots = sidecar_item('boots', {Body = 'peakform', Role = 'parts', Pieces = {
             {Slot = 'Shoes', Name = 'Boots', Materials = {3}}, {Slot = 'Chest', Name = 'Top', Materials = {4}}}})})
         local good, why = pcall(function()
             local Dress = require('closet.dress')
-            for _, mode in ipairs({'shoes', 'auto'}) do
-                local plan = assert(Dress.plan({{fit = 'boots', slots = {'Shoes'}}, {fit = MAID, slots = {'Chest'}}},
-                    nil, mode))
-                eq(plan.body.fit, MAID, mode .. ': the left-out boots are not the body')
-                eq(#plan.unmatched, 1) eq(plan.unmatched[1].fit, 'boots')
-            end
-            local plan = assert(Dress.plan({{fit = 'boots', slots = {'Chest'}}, {fit = MAID, slots = {'Chest'}}}))
+            local plan = assert(Dress.plan({{fit = 'boots', slots = {'Chest'}}, {fit = MAID, slots = {'BaseBody',
+                'Chest'}}}))
             eq(plan.body.fit, MAID, 'the in-family Chest is worn') eq(plan.unmatched[1].fit, 'boots')
         end)
         Fits.use(nil)
         ok(good, why)
     end,
-    -- Battle Queen's pieces with no base body (EVE's own, family eve): nothing to dress, refused, so the worn look
-    -- stays on instead of her being undressed.
-    a_lone_parts_look_is_refused_not_undressed = function()
+    -- With no base body picked (every old look) no part is left out (revised Ruling 6): Battle Queen's pieces alone
+    -- take today's body rule. The tiles offer them as unavailable (closet/ui/model.lua), so no pick makes this look.
+    a_lone_parts_look_takes_todays_body_rule = function()
         with_peakform(function()
             local Dress = require('closet.dress')
-            local plan, why = Dress.plan({{fit = 'bq', slots = {'Chest', 'Cape.cloth'}}})
-            eq(plan, nil) ok(why:find('bq', 1, true) and why:find('peakform', 1, true), why)
+            local plan = assert(Dress.plan({{fit = 'bq', slots = {'Chest', 'Cape.cloth'}}}))
+            eq(plan.body.fit, 'bq') eq(plan.unmatched, nil)
         end)
     end,
     -- The Crown is a suit's piece in Headwear (group head): a head choice is one of a head item, not of a head slot.
@@ -1016,9 +1011,9 @@ local tests = {
             head = {}, parts = 1, pieces = 5})
     end,
     -- A pack worn whole dresses as on dev (mix and match spec: "Wearing a pack whole is unchanged"): its sidecar gives
-    -- it no pieces and no skin. The dev plan is the plan of the same packs with no sidecar. Peak Form worn whole stays
-    -- the body under Kunoichi gloves (no switch to the gloves' outfit); as the base body it sets the family
-    -- (Ruling 6), so the gloves are left out with a reason.
+    -- it no pieces and no skin. The dev plan is the plan of the same packs with no sidecar. Peak Form worn whole with
+    -- Kunoichi gloves (an old look, no BaseBody: revised Ruling 6 leaves out no part) plans as on dev in either order
+    -- and every body mode.
     a_pack_worn_whole_dresses_as_on_dev = function()
         local Dress = require('closet.dress')
         local Fits = require('closet.fits')
@@ -1034,23 +1029,54 @@ local tests = {
                         Materials = {40}}}}
             end
             Fits.use({pf = pf, bq = bq, hat = hat})
-            local a = assert(Dress.plan({{fit = 'pf'}, {fit = NINJA, slots = {'Gloves'}}}))
-            local b = assert(Dress.plan({{fit = 'bq'}, {fit = 'hat'}}))
+            local out = {assert(Dress.plan({{fit = 'bq'}, {fit = 'hat'}}))}
+            local gloves = {fit = NINJA, slots = {'Gloves'}}
+            for _, look in ipairs({{{fit = 'pf'}, gloves}, {gloves, {fit = 'pf'}}}) do
+                for _, mode in ipairs({'auto', 'first', 'shoes', 'pf', NINJA}) do
+                    out[#out + 1] = assert(Dress.plan(look, nil, mode))
+                end
+            end
             Fits.use(nil)
             -- The whole fit itself carries its sidecar fields: compared by id.
-            for _, plan in ipairs({a, b}) do
+            for _, plan in ipairs(out) do
                 for _, x in ipairs({plan.body, table.unpack(plan.added)}) do x.whole = x.whole and x.fit end
             end
-            return a, b
+            return out
         end
-        local dev_a, dev_b = plans(false)
-        local a, b = plans(true)
-        same(b, dev_b, 'Battle Queen whole and a pack hat: the dev plan')
-        eq(b.pieces, 1, 'the hat only') eq(#b.head, 1)
-        eq(dev_a.body.fit, 'pf', 'dev: Peak Form is the body')
-        same(a.body, dev_a.body, 'Peak Form whole is the body as on dev: no skin of its sidecar')
-        eq(a.switched, nil, 'not switched to the gloves')
-        eq(#a.added, 0) eq(a.unmatched[1].fit, NINJA, 'Ruling 6: the eve gloves are left out')
+        local dev, new = plans(false), plans(true)
+        eq(new[1].pieces, 1, 'the hat only') eq(#new[1].head, 1)
+        eq(dev[2].body.fit, 'pf', 'dev: Peak Form is the body')
+        for i = 1, #dev do same(new[i], dev[i], 'plan ' .. i .. ': the dev plan') end
+    end,
+    -- Ruling 6 (revised): one base-body rule. Fits.base_body is the picked BaseBody, else the plan body when it is a
+    -- Role body fit worn whole; with no plan it gives the plan's body choice (closet/ui/model.lua's tiles).
+    the_base_body_rule_is_the_plan_bodys = function()
+        local Dress = require('closet.dress')
+        local Fits = require('closet.fits')
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Shoes', Name = 'Boots', Materials = {3}, Covers = {'Foot'}},
+                {Slot = 'Chest', Name = 'Top', Materials = {5}}}}),
+            sf = pack_item('sf', PF .. 'sf')})
+        local good, why = pcall(function()
+            for _, case in ipairs({
+                {{{fit = 'pf'}}, 'pf'},
+                {{{fit = 'sf'}, {fit = 'pf'}}, nil},
+                {{{fit = 'pf'}, {fit = 'sf'}}, 'pf'},
+                {{{fit = 'pf'}, {fit = 'bq', slots = {'Shoes'}}}, nil},
+                {{{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}, 'pf'},
+                {{{fit = 'bq'}}, nil}}) do
+                local look, want = case[1], case[2]
+                local name = Dress.words(look)
+                local plan = assert(Dress.plan(look))
+                if want then eq(plan.body.fit, want, name .. ': the plan body') end
+                eq(Fits.base_body(look), want, name)
+                eq(Fits.base_body(look, nil, plan.body.fit), want, name .. ': given the plan body')
+            end
+        end)
+        Fits.use(nil)
+        ok(good, why)
     end,
     two_capes_clash = function()
         with_peakform(function()

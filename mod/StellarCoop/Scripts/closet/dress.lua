@@ -339,8 +339,8 @@ end
 -- default>}}: {body={fit,mesh,show,slots}, added={{fit,mesh,show,slots}}, pieces=n, parts=<added meshes>,
 -- switched=<fit the auto rule put on the body instead of the Shoes'/first one>?, clips=<regions another outfit's piece
 -- covers that the body's skin shows>?, head={{fit,slot}} (the head part's choices; body nil when no other choice is
--- left), unmatched={{fit,why}}? (outfits worn as pieces whose body family, Body or eve, is not the picked base body's,
--- eve with none picked: left out; a look of nothing else is refused)} or nil and why. A slot word is Slot or Slot.Key
+-- left), unmatched={{fit,why}}? (outfits worn as pieces whose body family, Body or eve, is not the picked base body's:
+-- left out; none with no base body picked)} or nil and why. A slot word is Slot or Slot.Key
 -- (closet/fits.lua's Fits.piece). Pure: no engine call; choices are never changed. The slot BaseBody of a fit with Skin
 -- (no piece) picks its body, which is never switched. Else the body rule mode
 -- (Dress.BODY_MODES, default auto, or a fit id): auto keeps the Shoes' outfit, else the first, unless its skin shows on
@@ -402,13 +402,13 @@ function Dress.plan(choices,fits,mode,toggles,character)
         if not is_head then order[#order+1]=by_fit[choice.fit] end
         if body then picked=by_fit[choice.fit] end
     end
-    -- Parts of another body family than the base body's (Fits.family: the picked one, else a Role body worn whole;
-    -- none: eve, EVE's own) are left out with a reason. The body and an outfit worn whole are never left out.
-    local family,unmatched=Fits.family(choices,fits.get),{}
+    -- With a picked base body, parts of another body family than its (Fits.family) are left out with a reason. The
+    -- body and an outfit worn whole are never left out. With none picked (every old look) no part is (revised Ruling 6).
+    local family,unmatched=picked and Fits.family(choices,fits.get),{}
     for i=#order,1,-1 do
         local o=order[i]
         local need=o.map.Body or 'eve'
-        if o~=picked and not o.whole and need~=family then
+        if family and o~=picked and not o.whole and need~=family then
             table.insert(unmatched,1,{fit=o.fit,why=('needs body %s (base body %s)'):format(need,family)})
             table.remove(order,i)
             o.out=true
@@ -422,11 +422,6 @@ function Dress.plan(choices,fits,mode,toggles,character)
                 taken[slot]=c.fit
             end
         end
-    end
-    if #order==0 and #unmatched>0 and #head==0 then
-        local whys={}
-        for _,u in ipairs(unmatched) do whys[#whys+1]=u.fit..' '..u.why end
-        return nil,'nothing to wear on this body: '..table.concat(whys,'; ')
     end
     -- Regions the worn pieces cover, each with the outfits covering it: a body skin slot all of whose regions are
     -- covered is hidden.
