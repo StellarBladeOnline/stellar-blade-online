@@ -348,7 +348,7 @@ function Model.new(o)
             if taken[Fits.base(s)] then return true end
             -- A head's pieces (the Peak Form Head's piercings) go with its face: another face takes them off. One of
             -- them takes another face off.
-            local theirs = Fits.get(fit_id).Role == 'head'
+            local theirs = (Fits.get(fit_id) or {}).Role == 'head'
             if fit_id ~= fit and (taken.Face and theirs or head and Fits.base(s) == 'Face') then return true end
             for _, occupied in ipairs(p and p.Occupies or {}) do
                 if taken[occupied] then return true end
