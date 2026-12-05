@@ -624,6 +624,7 @@ template <class Fs> std::string put(Fs &fs, const std::string &bytes) {
 // 0xa8 bytes, +0xa10 count), the entry whose larger of +0x50 and +0x58 (two times) is the greatest, the first on a tie;
 // its slot (+0x48); -1 for an empty list. entry(i, a, b, slot) reads entry i's two times and slot. The detour
 // (online/saves/pick_game.inc) answers with this when no Online load is pending.
+// online/entry/newest.h has its own copy of this pick (entry::newest): change both together.
 template <class Entry> int32_t newest(int32_t count, Entry &&entry) {
   if (count == 0)
     return -1;
