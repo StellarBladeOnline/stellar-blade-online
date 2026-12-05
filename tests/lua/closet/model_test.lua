@@ -399,6 +399,21 @@ local tests = {
             eq(Fits.base_body({{fit = 'pf'}, {fit = 'suit', slots = {'BaseBody'}}}), 'suit', 'a picked body first')
         end)
     end,
+    -- Revised Ruling 6: Peak Form worn whole wears BaseBody, so a part picked over it keeps it as the picked base body
+    -- and the look plans.
+    a_part_over_a_whole_role_body_keeps_it_as_the_base_body = function()
+        with_peakform(function()
+            local m = new()
+            eq(m.worn({{fit = 'pf'}}, 'BaseBody'), 'pf')
+            local look = m.choose({{fit = 'pf'}}, 'Chest', 'bq')
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+            local plan = assert(Dress.plan(look))
+            eq(plan.body.fit, 'pf') eq(plan.added[1].fit, 'bq', 'the Top worn on Peak Form') eq(plan.unmatched, nil)
+            look = m.choose({{fit = 'pf'}}, 'NippleL.hoops', 'pf')
+            same(look, {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}})
+            eq(assert(Dress.plan(look)).body.fit, 'pf')
+        end)
+    end,
     -- A sidecar pack worn whole has no pieces (as before its sidecar): it wears no slot and comes off whole.
     a_role_fit_worn_whole_has_no_pieces = function()
         with_peakform(function()
