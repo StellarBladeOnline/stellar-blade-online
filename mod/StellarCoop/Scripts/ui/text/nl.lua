@@ -537,7 +537,7 @@ return {
             SkinShine='Huidglans',Dermal='Lichaamsgloed',TattooFull='Tattoo over het hele lichaam',Weapon='Wapen',
             FullOutfit='Hele outfit',DecalChest='Borstdecal',DecalButt='Billendecal',DecalPubic='Schaamdecal',BridgePiercing='Bridge-piercing'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Haar',face='Gezicht',eyes='Ogen',piercings='Piercings',accessories='Accessoires',clothing='Kleding',tattoos='Tatoeages',decals='Decals',base='Basislichaam',skin='Huid',shape='Vorm'},
+        subs={hair='Haar',face='Gezicht & makeup',eyes='Ogen',piercings='Piercings',accessories='Accessoires',clothing='Kleding',tattoos='Tattoos & decals',decals='Decals',base='Basislichaam',skin='Huid',shape='Vorm'},
         row={none='Geen'},
         head={face_rig='Dit gezicht is niet op het skelet van EVE gebouwd, dus het beweegt misschien niet.'},
         presets={name='Voorkeuze %d'},

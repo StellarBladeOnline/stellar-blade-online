@@ -523,7 +523,7 @@ return {
             BaseBody='Kropp',SkinSuit='Hudnära dräkt',SkinTone='Hudton',TanLines='Solbrännmärken',SkinShine='Hudglans',
             Dermal='Kroppsglöd',TattooFull='Helkroppstatuering',Weapon='Vapen',FullOutfit='Hel dräkt',DecalChest='Dekal bröst',DecalButt='Dekal skinkor',DecalPubic='Dekal blygd',BridgePiercing='Bridge-piercing'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Hår',face='Ansikte',eyes='Ögon',piercings='Piercingar',accessories='Accessoarer',clothing='Kläder',tattoos='Tatueringar',decals='Dekaler',base='Baskropp',skin='Hud',shape='Form'},
+        subs={hair='Hår',face='Ansikte & smink',eyes='Ögon',piercings='Piercingar',accessories='Accessoarer',clothing='Kläder',tattoos='Tatuering/dekal',decals='Dekaler',base='Baskropp',skin='Hud',shape='Form'},
         row={none='Inget'},
         head={face_rig='Det här ansiktet är inte byggt på EVEs skelett, så det kanske inte rör sig.'},
         presets={name='Förval %d'},

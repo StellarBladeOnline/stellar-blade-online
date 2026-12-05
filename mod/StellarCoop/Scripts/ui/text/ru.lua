@@ -531,7 +531,7 @@ return {
             SkinShine='Блеск кожи',Dermal='Свечение тела',TattooFull='Тату на всё тело',Weapon='Оружие',
             FullOutfit='Весь костюм',DecalChest='Декаль на груди',DecalButt='Декаль на ягодицах',DecalPubic='Декаль на лобке',BridgePiercing='Пирсинг переносицы'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Волосы',face='Лицо',eyes='Глаза',piercings='Пирсинг',accessories='Аксессуары',clothing='Одежда',tattoos='Татуировки',decals='Декали',base='Базовое тело',skin='Кожа',shape='Форма'},
+        subs={hair='Волосы',face='Лицо и макияж',eyes='Глаза',piercings='Пирсинг',accessories='Аксессуары',clothing='Одежда',tattoos='Тату и декали',decals='Декали',base='Базовое тело',skin='Кожа',shape='Форма'},
         row={none='Ничего'},
         head={face_rig='Это лицо не сделано под скелет EVE, поэтому оно может не двигаться.'},
         presets={name='Пресет %d'},

@@ -541,7 +541,7 @@ return {
             SkinShine='Ihon kiilto',Dermal='Kehon hehku',TattooFull='Koko kehon tatuointi',Weapon='Ase',
             FullOutfit='Koko asu',DecalChest='Rintatarra',DecalButt='Pakaratarra',DecalPubic='Häpytarra',BridgePiercing='Nenänvarsipiercing'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Hiukset',face='Kasvot',eyes='Silmät',piercings='Lävistykset',accessories='Asusteet',clothing='Vaatteet',tattoos='Tatuoinnit',decals='Tarrat',base='Perusvartalo',skin='Iho',shape='Muoto'},
+        subs={hair='Hiukset',face='Kasvot ja meikki',eyes='Silmät',piercings='Lävistykset',accessories='Asusteet',clothing='Vaatteet',tattoos='Tatuointi/tarrat',decals='Tarrat',base='Perusvartalo',skin='Iho',shape='Muoto'},
         row={none='Ei mitään'},
         head={face_rig='Näitä kasvoja ei ole tehty EVEn luurangolle, joten ne eivät ehkä liiku.'},
         presets={name='Esiasetus %d'},

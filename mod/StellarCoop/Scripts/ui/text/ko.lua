@@ -469,7 +469,7 @@ return {
             BaseBody='몸',SkinSuit='스킨 슈트',SkinTone='피부 톤',TanLines='태닝 자국',SkinShine='피부 광택',
             Dermal='몸의 발광',TattooFull='전신 타투',Weapon='무기',FullOutfit='의상 전체',DecalChest='가슴 데칼',DecalButt='엉덩이 데칼',DecalPubic='치부 데칼',BridgePiercing='브리지 피어싱'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='머리카락',face='얼굴',eyes='눈',piercings='피어싱',accessories='액세서리',clothing='의류',tattoos='타투',decals='데칼',base='기본 몸',skin='피부',shape='체형'},
+        subs={hair='머리카락',face='얼굴 및 메이크업',eyes='눈',piercings='피어싱',accessories='액세서리',clothing='의류',tattoos='타투 및 데칼',decals='데칼',base='기본 몸',skin='피부',shape='체형'},
         row={none='없음'},
         head={face_rig='이 얼굴은 EVE의 스켈레톤용으로 만들어지지 않아 움직이지 않을 수 있습니다.'},
         presets={name='프리셋 %d'},

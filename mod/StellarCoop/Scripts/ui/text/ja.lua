@@ -471,7 +471,7 @@ return {
             BaseBody='体',SkinSuit='スキンスーツ',SkinTone='肌の色',TanLines='日焼け跡',SkinShine='肌のツヤ',
             Dermal='体の発光',TattooFull='全身タトゥー',Weapon='武器',FullOutfit='衣装一式',DecalChest='胸のデカール',DecalButt='お尻のデカール',DecalPubic='恥部のデカール',BridgePiercing='ブリッジピアス'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='髪',face='顔',eyes='目',piercings='ピアス',accessories='アクセサリー',clothing='衣類',tattoos='タトゥー',decals='デカール',base='基本ボディ',skin='肌',shape='体型'},
+        subs={hair='髪',face='顔とメイク',eyes='目',piercings='ピアス',accessories='アクセサリー',clothing='衣類',tattoos='刺青とデカール',decals='デカール',base='基本ボディ',skin='肌',shape='体型'},
         row={none='なし'},
         head={face_rig='この顔はEVEのスケルトン用に作られていないため、動かない場合があります。'},
         presets={name='プリセット %d'},

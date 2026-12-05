@@ -494,7 +494,7 @@ return {
             BaseBody='ร่างกาย',SkinSuit='ชุดรัดรูป',SkinTone='สีผิว',TanLines='รอยแทน',SkinShine='ความเงาของผิว',
             Dermal='แสงเรืองบนตัว',TattooFull='รอยสักทั้งตัว',Weapon='อาวุธ',FullOutfit='ชุดทั้งชุด',DecalChest='ดีคอลหน้าอก',DecalButt='ดีคอลก้น',DecalPubic='ดีคอลหัวหน่าว',BridgePiercing='เจาะสันจมูก'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='ผม',face='ใบหน้า',eyes='ดวงตา',piercings='ห่วงเจาะ',accessories='เครื่องประดับ',clothing='เสื้อผ้า',tattoos='รอยสัก',decals='ดีคอล',base='ร่างกายพื้นฐาน',skin='ผิว',shape='รูปร่าง'},
+        subs={hair='ผม',face='ใบหน้าและเมคอัพ',eyes='ดวงตา',piercings='ห่วงเจาะ',accessories='เครื่องประดับ',clothing='เสื้อผ้า',tattoos='รอยสักและดีคอล',decals='ดีคอล',base='ร่างกายพื้นฐาน',skin='ผิว',shape='รูปร่าง'},
         row={none='ไม่มี'},
         head={face_rig='ใบหน้านี้ไม่ได้สร้างบนโครงกระดูกของ EVE จึงอาจไม่ขยับ'},
         presets={name='พรีเซ็ต %d'},

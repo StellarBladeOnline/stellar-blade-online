@@ -541,7 +541,7 @@ return {
             SkinShine='Brilho da pele',Dermal='Brilho do corpo',TattooFull='Tatuagem de corpo inteiro',Weapon='Arma',
             FullOutfit='Roupa completa',DecalChest='Decalque no peito',DecalButt='Decalque nas nádegas',DecalPubic='Decalque púbico',BridgePiercing='Piercing de ponte'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Cabelo',face='Rosto',eyes='Olhos',piercings='Piercings',accessories='Acessórios',clothing='Roupa',tattoos='Tatuagens',decals='Decalques',base='Corpo base',skin='Pele',shape='Forma'},
+        subs={hair='Cabelo',face='Rosto e make-up',eyes='Olhos',piercings='Piercings',accessories='Acessórios',clothing='Roupa',tattoos='Tatuagens/decais',decals='Decalques',base='Corpo base',skin='Pele',shape='Forma'},
         row={none='Nada'},
         head={face_rig='Este rosto não foi feito para o esqueleto da EVE, por isso pode não se mexer.'},
         presets={name='Predefinição %d'},

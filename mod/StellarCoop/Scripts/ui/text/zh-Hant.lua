@@ -431,7 +431,7 @@ return {
             BaseBody='身體',SkinSuit='緊身衣',SkinTone='膚色',TanLines='曬痕',SkinShine='皮膚光澤',Dermal='身體光效',
             TattooFull='全身刺青',Weapon='武器',FullOutfit='整套服裝',DecalChest='胸部貼花',DecalButt='臀部貼花',DecalPubic='私處貼花',BridgePiercing='鼻樑穿孔'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='頭髮',face='臉部',eyes='眼睛',piercings='穿孔',accessories='配飾',clothing='服裝',tattoos='紋身',decals='貼花',base='基礎身體',skin='皮膚',shape='體型'},
+        subs={hair='頭髮',face='臉部與妝容',eyes='眼睛',piercings='穿孔',accessories='配飾',clothing='服裝',tattoos='紋身與貼花',decals='貼花',base='基礎身體',skin='皮膚',shape='體型'},
         row={none='無'},
         head={face_rig='這張臉不是基於 EVE 的骨架製作的，因此可能不會動。'},
         presets={name='預設 %d'},

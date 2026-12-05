@@ -528,7 +528,7 @@ return {
             SkinShine='Hudglans',Dermal='Kropsglød',TattooFull='Heldækkende tatovering',Weapon='Våben',
             FullOutfit='Hel dragt',DecalChest='Decal på bryst',DecalButt='Decal på balder',DecalPubic='Decal på skamregion',BridgePiercing='Bridge-piercing'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Hår',face='Ansigt',eyes='Øjne',piercings='Piercinger',accessories='Tilbehør',clothing='Tøj',tattoos='Tatoveringer',decals='Decals',base='Basekrop',skin='Hud',shape='Form'},
+        subs={hair='Hår',face='Ansigt & makeup',eyes='Øjne',piercings='Piercinger',accessories='Tilbehør',clothing='Tøj',tattoos='Tattoos & decals',decals='Decals',base='Basekrop',skin='Hud',shape='Form'},
         row={none='Ingen'},
         head={face_rig='Dette ansigt er ikke bygget på EVEs skelet, så det bevæger sig måske ikke.'},
         presets={name='Forvalg %d'},
