@@ -105,6 +105,35 @@ local tests = {
         eq(head.Role, 'head')
         eq(Fits.pack(item('plain'), 1).Body, nil, 'no sidecar: no family')
     end,
+    -- Ruling 17 of the mix and match plan: a sidecar's Variants give variant n its own Skin, Hide and Pieces; its
+    -- Variant pin is the fit worn as parts or as the picked base body (Fits.pinned), whatever Fits.CHOSEN says.
+    a_pinned_variant_is_the_fit_worn_as_parts = function()
+        local closet = {Body = 'horsen', Role = 'body', Variant = 2, Skin = {[0] = {'TorsoUpper'}},
+            MorphAlias = {Boobs_Body = {'Boobs_Outfit'}},
+            Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {3}, OnlyOn = {'bq'}}},
+            Variants = {[2] = {Skin = {[1] = {'TorsoUpper'}}, Hide = {6},
+                Pieces = {{Slot = 'Chest', Name = 'Top B', Materials = {4, 6}}}}}}
+        local one, two = Fits.pack(item('bq', {Closet = closet}), 1), Fits.pack(item('bq', {Closet = closet}), 2)
+        same(one.Skin, {[0] = {'TorsoUpper'}}) eq(one.Pieces[1].Name, 'Top') same(one.Pieces[1].OnlyOn, {'bq'})
+        eq(one.Pin, 2) same(one.MorphAlias, {Boobs_Body = {'Boobs_Outfit'}})
+        same(two.Skin, {[1] = {'TorsoUpper'}}, "variant 2's Skin") same(two.Hide, {6})
+        same(two.Pieces[1].Materials, {4}, "variant 2's pieces, its Hide dropped")
+        Fits.use({bq = item('bq', {Closet = closet})})
+        local good, why = pcall(function()
+            eq(Fits.get('bq').Variant, 1, 'worn whole: the chosen variant')
+            local pinned = Fits.pinned('bq')
+            eq(pinned.Variant, 2) eq(pinned.Mesh, '/Game/P/V2.V2') eq(pinned.Pieces[1].Name, 'Top B')
+            eq(Fits.pinned('bq'), pinned, 'made once')
+            eq(Fits.piece_in(Fits.pinned('bq'), 'Chest').Name, 'Top B')
+            Fits.choose('bq', 2)
+            eq(Fits.pinned('bq'), Fits.get('bq'), 'the chosen variant is the pin: the fit itself')
+            eq(Fits.pinned('nope'), nil)
+            local plain = {Mesh = '/Game/X.X'}
+            eq(Fits.pinned('x', function() return plain end), plain, 'no pin: the fit')
+        end)
+        Fits.use(nil) Fits.CHOSEN = {}
+        ok(good, why)
+    end,
     a_hand_map_wins_over_a_sidecar = function()
         local fit = Fits.pack(item('AiK_CH27_14595', {Closet = {Body = 'peakform', Role = 'parts', Hide = {1},
             Pieces = {{Slot = 'Chest', Name = 'X', Materials = {1}}}}}), 1)

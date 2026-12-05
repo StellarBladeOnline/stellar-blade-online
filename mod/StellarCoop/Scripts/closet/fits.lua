@@ -132,6 +132,13 @@ function Fits.pack(item, v)
     local variant = item.Variants[v]
     if not variant then return nil end
     local hand = Fits.BY_ID[item.UniqueFitID] or item.Closet or {}
+    local own = hand.Variants and hand.Variants[v]
+    if own then -- This variant's sections differ (its sidecar's Variants): its Skin, Hide and Pieces win.
+        local copy = {}
+        for k, x in pairs(hand) do copy[k] = x end
+        for k, x in pairs(own) do copy[k] = x end
+        hand = copy
+    end
     local controls = variant.UserConfigs or item.UserConfigs
     local parts = hair_parts(item, variant, controls)
     controls = parts or controls
@@ -169,7 +176,20 @@ function Fits.pack(item, v)
         Mesh = variant.Mesh, Image = item.Image or hand.Image, Variant = v, Hidden = variant.HiddenMats,
         Materials = variant.Materials, Parameters = variant.Parameters, Variants = item.Variants,
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,
-        Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide}
+        Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide,
+        Pin = hand.Variant, MorphAlias = hand.MorphAlias}
+end
+
+-- The fit an outfit wears as parts or as the picked base body: its sidecar's pinned variant (Pin, Ruling 17 of the mix
+-- and match plan) whatever Fits.CHOSEN says, made once per fit; the fit itself with no pin, or nil. get: the fit lookup
+-- (default Fits.get); a fit its catalogue item does not make (a fake's) is its own pin.
+local pinned = setmetatable({}, {__mode = 'k'})
+function Fits.pinned(fit_id, get)
+    local fit = (get or Fits.get)(fit_id)
+    local item = fit and fit.Pin and fit.Pin ~= fit.Variant and Fits.ITEMS[fit_id]
+    if not item then return fit end
+    pinned[fit] = pinned[fit] or Fits.pack(item, fit.Pin) or fit
+    return pinned[fit]
 end
 
 -- The variant chosen for an outfit (closet/options.lua's, Fits.choose), by UniqueFitID; left out: the first. Kept
