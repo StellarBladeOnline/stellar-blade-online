@@ -44,12 +44,29 @@ refuse='the link is not ready'
 local ok,why=api.call('GET','/v1/me/account',nil,done)
 assert(ok==false and why=='the link is not ready' and not api.busy())
 refuse=nil
--- forget(): the answer is dropped.
+assert(logs[#logs]:find('none in 60 s (the server did not answer, or the native part refused the call',1,true))
+-- A body over the native part's 960 bytes: refused at once, nothing asked.
+local n_lines=#lines
+ok,why=api.call('PUT','/v1/me/account',{account_id=string.rep('x',960)},done)
+assert(ok==false and why=='the body is 977 bytes: the native part takes 960 at most' and #lines==n_lines,why)
+-- forget(): the answer is dropped. The next call says that the forgotten one may still run in the native part, until
+-- the forgotten one's answer shows.
 api.call('GET','/v1/me/account',nil,done)
+api.forget()
+api.call('GET','/v1/me/characters',nil,done)
+assert(logs[#logs]=='entry: flow: call 47: GET /v1/me/characters (call 46, forgotten at a close, may still run in '
+    ..'the native part: it refuses this one until that one ends, so this one may wait 60 s)',logs[#logs])
 api.forget()
 files[Api.FILE]='sbo-api 46 200\n{}'
 api.tick()
 assert(#got==3 and not api.busy())
+api.call('GET','/v1/me/characters',nil,done)
+assert(logs[#logs]=='entry: flow: call 48: GET /v1/me/characters (call 47, forgotten at a close, may still run in '
+    ..'the native part: it refuses this one until that one ends, so this one may wait 60 s)',logs[#logs])
+files[Api.FILE]='sbo-api 48 200\n{}'
+api.tick()
+api.call('GET','/v1/me/characters',nil,done)
+assert(logs[#logs]=='entry: flow: call 49: GET /v1/me/characters',logs[#logs])
 -- The numbers wrap before 10 digits.
 local wide=Api.new({request=function(l) lines[#lines+1]=l; return true end,read=function() end,
     clock=function() return 0 end,log=function() end,first=999999999})

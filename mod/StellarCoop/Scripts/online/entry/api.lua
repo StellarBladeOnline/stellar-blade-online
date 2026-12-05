@@ -5,9 +5,11 @@
 -- "entry api <n> <verb> <path> [<body as hex>]" in coop-request.txt; the answer comes in coop-entry-api.txt as
 -- "sbo-api <n> <status>\n<body>" (status 0: no answer). The API token stays in the native part. A call with no answer
 -- in WAIT s ends as status 0 (a native part that refused the words, or an older one). The body is decoded as JSON
--- (online/entry/json.lua); nil when it is not JSON.
+-- (online/entry/json.lua); nil when it is not JSON. The native part refuses a body over MAX_BODY bytes and any call
+-- while an earlier one runs (a call forgotten at a close keeps running there): Lua refuses the first itself and logs
+-- why a call may wait for the second.
 local Json=require('online.entry.json')
-local Api={WAIT=60,FILE='coop-entry-api.txt'}
+local Api={WAIT=60,FILE='coop-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
 Api.null=Json.null
 
 -- A flat object of strings and integers as JSON, its keys sorted (a body of the routes).
@@ -37,37 +39,51 @@ function Api.new(o)
     local self={}
     local n=o.first or (os.time()%100000)*1000
     local pending=nil -- {n=, done=, at=}
+    local forgotten=nil -- The number of a call forgotten before its answer: the native part may still run it.
     function self.busy() return pending~=nil end
-    -- done(status, value) once: the answer, or 0 and nil. False and why when a call runs or the request failed.
+    -- done(status, value) once: the answer, or 0 and nil. False and why when a call runs, the body is too long or the
+    -- request failed.
     function self.call(verb,path,body,done)
         if pending then return false,'a call runs' end
+        local json=body and Api.encode(body)
+        if json and #json>Api.MAX_BODY then
+            return false,'the body is '..#json..' bytes: the native part takes '..Api.MAX_BODY..' at most'
+        end
         n=n%999999999+1
-        local line='entry api '..n..' '..verb..' '..path..(body and ' '..Api.hex(Api.encode(body)) or '')
+        local line='entry api '..n..' '..verb..' '..path..(json and ' '..Api.hex(json) or '')
         local ok,why=o.request(line)
         if not ok then return false,why end
         pending={n=n,done=done,at=o.clock()}
-        o.log('entry: flow: call '..n..': '..verb..' '..path)
+        o.log('entry: flow: call '..n..': '..verb..' '..path..(forgotten and ' (call '..forgotten..', forgotten at '
+            ..'a close, may still run in the native part: it refuses this one until that one ends, so this one may '
+            ..'wait '..Api.WAIT..' s)' or ''))
         return true
     end
     -- Each pass: the answer file read while a call waits.
     function self.tick()
-        if not pending then return end
+        if not pending and not forgotten then return end
         local text=o.read(Api.FILE)
         local seq,status,body=(text or ''):match('^sbo%-api (%d+) (%d+)\n(.*)$')
+        if forgotten and tonumber(seq)==forgotten then forgotten=nil end -- The native part is free again.
+        if not pending then return end
         local p=pending
         if tonumber(seq)==p.n then
-            pending=nil
+            pending,forgotten=nil,nil -- One call at a time: the native part ran this one, so it is free.
             status=tonumber(status)
             o.log('entry: flow: answer '..p.n..': '..(status==0 and 'no answer' or 'http '..status))
             p.done(status,(Json.decode(body)))
         elseif o.clock()-p.at>=Api.WAIT then
             pending=nil
-            o.log('entry: flow: answer '..p.n..': none in '..Api.WAIT..' s')
+            o.log('entry: flow: answer '..p.n..': none in '..Api.WAIT..' s (the server did not answer, or the native '
+                ..'part refused the call: coop-link.log says why)')
             p.done(0,nil)
         end
     end
     -- Forget the call that waits: its answer is dropped.
-    function self.forget() pending=nil end
+    function self.forget()
+        if pending then forgotten=pending.n end
+        pending=nil
+    end
     return self
 end
 return Api
