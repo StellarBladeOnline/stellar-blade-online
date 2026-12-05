@@ -2276,6 +2276,12 @@ function EquipPage.new(o)
     local function has_options(row) return row~=nil and row.fit~=nil and not row.display end
     -- A region page's pack piece (a slot and a fit): not None, a preset row or an action row.
     local function region_options(row) return has_options(row) and row.slot~=nil and not row.preset end
+    -- The Body region off a pack piece and Base Body on any row: its Right arrow, D-pad Right, Colour key and Shape
+    -- hint open the Shape page (the base body's Skin and Shape; a Body pack piece's open its Colour & options).
+    local function on_shape(seen)
+        local r=region_view() and on_region()
+        return r=='base' or r=='body' and not region_options((seen and region.seen or region.selected)())
+    end
     -- The hair under the salon's cursor with a Colour and options page (Schizo 1 Dec 2026: parts on every hair): our
     -- tile's row (a pack or a stock hair), or SB's own tile as its stock hair fit by its ItemAlias ('SB.<alias>', else
     -- the stock hair whose Alias it is). nil: no hair fit.
@@ -2489,7 +2495,7 @@ function EquipPage.new(o)
     -- (colour() opens its page).
     local function can_colour(seen)
         if cam_on then return false end
-        if region_view() then return region_options((seen and region.seen or region.selected)()) end
+        if region_view() then return not on_shape(seen) and region_options((seen and region.seen or region.selected)()) end
         if custom_only() then return has_options((seen and region.seen or region.selected)()) end
         if #stack>0 or not cur then return false end
         if cur.target==salon then return salon_row()~=nil end
@@ -2560,7 +2566,7 @@ function EquipPage.new(o)
     -- C is the next region: the Mix and Match page, outside the camera mode.
     function pace.c_region() local e=not cam_on and pace.mix_view(); return e and e.tile=='mix' or false end
     -- A step of the Mix and Match page: region_left and region_right the region (its first sub), cat_left and cat_right
-    -- the sub (a region without subs: nothing), each wrapping; the list opened again on the new rows. false off the page.
+    -- the sub (a region without subs: nothing; on Base Body cat_right opens the Shape page), each wrapping; the list opened again on the new rows. false off the page.
     -- The Head page has no regions: its region words do nothing. The Body page's region and sub are kept for its next
     -- open (pace.mix_last, this session).
     function pace.mix_step(word)
@@ -2571,7 +2577,10 @@ function EquipPage.new(o)
         if tab and e.tile~='mix' then return true end
         local dir=(word=='region_left' or word=='cat_left') and -1 or 1
         local list=tab and pm.regions() or e.subs or {}
-        if #list==0 then return true end
+        if #list==0 then -- No category to step: D-pad Right and the Right arrow open Base Body's Shape page.
+            if word=='cat_right' and on_shape() then open(function() pm.open_shape() end) end
+            return true
+        end
         local i=0
         for k,x in ipairs(list) do if x==(tab and e.region or e.sub) then i=k end end
         if i==0 and dir<0 then i=1 end -- Gone from the list: the step lands on its first or last.
@@ -2586,12 +2595,8 @@ function EquipPage.new(o)
             e.tile=='mix' or nil)
         return true
     end
-    -- The Body page off a pack piece: its Right arrow, D-pad Right and Shape hint open the Shape page (a pack piece's
-    -- open its Colour & options).
-    local function on_shape(seen)
-        return region_view() and on_region()=='body' and not region_options((seen and region.seen or region.selected)())
-    end
-    -- The Mix and Match page's Colour key (Square, X): the Shape page off a pack piece on Body, else Colour & options.
+    -- The Mix and Match page's Colour key (Square, X): the Shape page on Base Body or off a pack piece on Body, else
+    -- Colour & options.
     function pace.mix_colour()
         if on_shape() then return open(function() pm.open_shape() end) end
         return colour()
@@ -3573,7 +3578,7 @@ function EquipPage.new(o)
                         or pace.hint('fav',eq.hints.fav,'None','fav','G')
                 end
             end
-            -- The Body page off a pack piece: the Shape page (D-pad Right, the Right arrow, a click on this hint).
+            -- Base Body, or Body off a pack piece: the Shape page (D-pad Right, the Right arrow, a click on this hint).
             if on_shape(true) and not cam_on then
                 local w=((o.words and o.words() or {}).closet or {}).options
                 if w and w.shape then
