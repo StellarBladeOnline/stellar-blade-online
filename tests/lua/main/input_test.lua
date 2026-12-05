@@ -1107,8 +1107,15 @@ end)()
     ce.shown,pt.page=true,true
     pad(5,6,4,7) -- 7: View held, the page's picture word menu (Task 10).
     assert(table.concat(ce.pads,' ')=='select back right menu' and #pt.navs==0,table.concat(ce.pads,' '))
+    pad(8,9,16,17) -- LB, RB, LT, RT: Mix and Match's region and subcategory.
+    assert(table.concat(ce.pads,' ')=='select back right menu tab_left tab_right sub_left sub_right',
+        table.concat(ce.pads,' '))
+    ce.pads={'select','back','right','menu'}
     key('RETURN'); key('SPACE'); key('RIGHT_ARROW'); key('ESCAPE'); key('G')
     assert(table.concat(ce.keys,' ')=='select select right back fav' and #pt.navs==0,table.concat(ce.keys,' '))
+    key('Q'); key('E'); key('Z') -- C is the camera's cam_mode, which the page reads as the next sub on a sub row.
+    assert(table.concat(ce.keys,' ',6)=='tab_left tab_right sub_left' and #pt.navs==0,table.concat(ce.keys,' '))
+    for _=1,3 do table.remove(ce.keys) end
     key('D')
     assert(#ce.keys==5 and table.concat(pt.navs,' ')=='right','D is not for the page')
     key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')

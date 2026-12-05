@@ -125,6 +125,13 @@
 --     right click) closes it, SB's list and grid come back and the focus goes back to our button. On Body the Colour
 --     key (D-pad Right, Right arrow) and the Shape row open the Shape page (page_model.open_shape) over it: its entry
 --     hides only the region list; its back opens the region list again, SB's list still hidden.
+--   The Mix and Match page (our Mix and Match button): one region page that steps its region (page_model.regions) by LB
+--     and RB (tab_left, tab_right; Q, E; a click on its Region hint) and the region's subcategory (page_model.subs) by
+--     LT and RT (sub_left, sub_right; Z or C outside the camera mode; a click on its Category hint), both wrapping;
+--     its rows page_model.region_rows(region, sub), its title 'Region · Sub' (region_list's open sub). A region
+--     without subs takes the sub words and does nothing. Back from a page over it opens the same region, sub and row;
+--     back from it focuses our Mix and Match button. The Head framing follows the Head region. With a sub row LT and RT
+--     zoom nothing (cam.tick's view 'turn').
 --   The Presets page (our Presets button, page_model.region_rows('presets')), the only home of presets: the row under
 --     the cursor shows on the studio (a preset: what wearing it puts on, presets.choices; Save current look: the worn
 --     look); select (pad A, Enter, Space, a left click) on Save current look saves EVE's whole look as a preset, then
@@ -433,13 +440,14 @@ function EquipPage.new(o)
     end
     -- Measured in game (about 3.8 KB of garbage a closet pass idle on the grid): a hint table kept per slot while its
     -- fields stay; a new one a frame was garbage (closet/equip/hints.lua compares the fields, not the tables).
-    -- Base too (Make preview's message in its hint's place).
-    function pace.hint(slot,a,b,id,key,text,short,base)
+    -- Base too (Make preview's message in its hint's place); b2 a second action.
+    function pace.hint(slot,a,b,id,key,text,short,base,b2)
         local k=pace.hints[slot]
-        if k and k[1]==a and k[2]==b and k.id==id and k.key==key and k.text==text and k.short==short and k.base==base then
+        if k and k[1]==a and k[2]==b and k[3]==b2 and k.id==id and k.key==key and k.text==text and k.short==short
+            and k.base==base then
             return k
         end
-        k={a,b,id=id,key=key,text=text,short=short,base=base}
+        k={a,b,b2,id=id,key=key,text=text,short=short,base=base}
         pace.hints[slot]=k
         return k
     end
@@ -1472,8 +1480,8 @@ function EquipPage.new(o)
     local function sortable(id) return id~=nil and id~='presets' and id~='custom' end
     -- Its rows: page_model.region_rows with each piece's favourite (fav: presets.is_fav, the Nano Suit list's); in
     -- the Favorites sort ('fav') the favourite pieces only.
-    local function region_rows(id,sort)
-        local rows=pm.region_rows(id)
+    local function region_rows(id,sort,sub)
+        local rows=pm.region_rows(id,sub)
         if not sortable(id) then return rows end
         local out={}
         for _,r in ipairs(rows) do
@@ -1509,14 +1517,16 @@ function EquipPage.new(o)
                 if got~='asked' then focus_sb(e) end
             elseif e.sb=='InvenOpen' then focus_sb(nil) -- SB opened its own list under it: that list keeps the keys.
             elseif e.region then -- The focus back on the button that opened it; the grid settles.
-                buttons.focus(e.region)
-                pace.sense.settle={id=e.region,at=clock()}
+                local id=e.mix and 'mix' or e.region
+                buttons.focus(id)
+                pace.sense.settle={id=id,at=clock()}
             end
         elseif e.over then -- The region page under it again.
             if kit then pcall(kit.show,false) end
             local top=stack[#stack]
             -- The row that opened the page selected again (game check of 28aab25a: back came to row 1).
-            region.open(top.region,top.rows or region_rows(top.region,top.sort),menu(),sb_view(),e.from,region_label(top))
+            region.open(top.region,top.rows or region_rows(top.region,top.sort,top.sub),menu(),sb_view(),e.from,
+                region_label(top),top.sub)
             -- S3 (sweep of c972e17c): back from a Custom row's Colour & options page was followed by a second back
             -- that closed the Custom list (the screen read as SB's Default list). Once a Lua load: what shows then.
             if top.region=='custom' then
@@ -1553,16 +1563,22 @@ function EquipPage.new(o)
     -- page_model.region_rows); hold 1. The Custom sort opens through it too.
     local function open_region(id,rows)
         if #stack>0 then return false end
-        -- The Mix and Match tile opens the first region with pieces (its own page is Task 8's).
-        if id=='mix' then id=(o.regions and o.regions() or {})[1]; if not id then return false end end
+        -- The Mix and Match page opens on the first region with pieces and its first subcategory.
+        local mix,sub,subs=id=='mix',nil,nil
+        if mix then
+            id=pm.regions()[1]
+            if not id then return false end
+            subs=pm.subs(id)
+            sub=subs[1]
+        end
         local m=menu()
         if not m then log('equip: no pause menu for the region page'); return false end
-        local e={region=id,same=true,rows=rows}
+        local e={region=id,same=true,rows=rows,mix=mix or nil,sub=sub,subs=subs}
         local grid=id~='custom' and not sb_list_shown() -- SB's grid under it: its list frame drawn open (sb_frame).
         if not first(e) then return false end
         cam_said=nil -- The camera's refusal is logged again on this page.
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
-        if not region.open(id,rows or region_rows(id),m,sb_view(m),nil,region_label(e)) then
+        if not region.open(id,rows or region_rows(id,nil,sub),m,sb_view(m),nil,region_label(e),sub) then
             put_back(e)
             shown_sig=nil
             return false
@@ -1956,7 +1972,8 @@ function EquipPage.new(o)
     -- (self.click: camera, light, bright, reset, leave); the drags and the wheel move the view.
     -- (per-frame garbage): the camera's hints are made once a words table, device and mode (pace.cam), the
     -- line handed out is one table kept (pace.line) that the frame's other hints are added to.
-    function pace.camera_items(h,pad) -- A field of pace, not a local: the page's function is at Lua's 200 locals.
+    -- c_sub: C steps the Mix and Match sub (its camera hint then names no key; L3 and a click still open it).
+    function pace.camera_items(h,pad,c_sub) -- A field of pace, not a local: the page's function is at Lua's 200 locals.
         if pad then
             if not cam_on then return {{h.camera,'UI_LeftThumbstick',id='camera'}} end
             -- In an order that fills two rows (closet/equip/hints_test.lua the_busiest_lines_take_the_fewest_rows).
@@ -1975,7 +1992,7 @@ function EquipPage.new(o)
         end
         -- A one-key hint draws SB's square key icon (closet/equip/hints.lua's key); a hint of several keys is their
         -- words with no glyph (one Move light hint; Shift + right drag moves the light too, not hinted).
-        if not cam_on then return {{h.camera,'None',key='C',id='camera'}} end
+        if not cam_on then return {{h.camera,'None',key=not c_sub and 'C' or nil,id='camera'}} end
         return {{'Shift+I J K L  '..h.pan,'None'},{'Shift+U O  '..h.bright,'None',id='bright'},
             {'Left Right PgUp PgDn  '..h.move,'None'},{h.light,'None',key='V',id='light'},
             {h.reset,'None',key='BackSpace',text='Backspace',id='reset'},{h.leave,'None',key='C',id='leave'}}
@@ -1987,8 +2004,9 @@ function EquipPage.new(o)
         if not h then return nil end
         local pad=(o.pad_device and o.pad_device()) and true or false
         local c=pace.cam
-        if not (c and c.h==h and c.pad==pad and c.on==cam_on) then
-            c={h=h,pad=pad,on=cam_on,items=pace.camera_items(h,pad)}
+        local c_sub=pace.c_sub()
+        if not (c and c.h==h and c.pad==pad and c.on==cam_on and c.c_sub==c_sub) then
+            c={h=h,pad=pad,on=cam_on,c_sub=c_sub,items=pace.camera_items(h,pad,c_sub)}
             pace.cam=c
         end
         local line=pace.line
@@ -2502,7 +2520,7 @@ function EquipPage.new(o)
         local row=region.selected()
         if row then e.sort_at=row.id end
         e.sort=e.sort~='fav' and 'fav' or nil
-        region.open(e.region,region_rows(e.region,e.sort),menu(),sb_view(),e.sort_at,region_label(e))
+        region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),e.sort_at,region_label(e),e.sub)
         log('equip: '..e.region..' page sort '..(e.sort or 'default')..': cursor row '..tostring(row and row.id)..
             ', opened on '..tostring(e.sort_at))
         return true
@@ -2520,7 +2538,34 @@ function EquipPage.new(o)
             region.fav_marks()
             return true
         end
-        region.open(e.region,region_rows(e.region,e.sort),menu(),sb_view(),row.id,region_label(e))
+        region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),row.id,region_label(e),e.sub)
+        return true
+    end
+    -- The Mix and Match page alone: its entry, else nil.
+    -- Fields of pace, not locals: the page's function is at Lua's 200 locals.
+    function pace.mix_view() local e=region_view() and stack[1]; return e and e.mix and e or nil end
+    -- C is the next sub: the Mix and Match page on a region with subs, outside the camera mode.
+    function pace.c_sub() return not cam_on and #((pace.mix_view() or EMPTY).subs or EMPTY)>0 end
+    -- A step of the Mix and Match page: tab_left and tab_right the region (its first sub), sub_left and sub_right the
+    -- sub (a region without subs: nothing), each wrapping; the list opened again on the new rows. false off the page.
+    function pace.mix_step(word)
+        local e=pace.mix_view()
+        if not e then return false end
+        local tab=word=='tab_left' or word=='tab_right'
+        local dir=(word=='tab_left' or word=='sub_left') and -1 or 1
+        local list=tab and pm.regions() or e.subs or {}
+        if #list==0 then return true end
+        local i=0
+        for k,x in ipairs(list) do if x==(tab and e.region or e.sub) then i=k end end
+        if i==0 and dir<0 then i=1 end -- Gone from the list: the step lands on its first or last.
+        local to=list[(i-1+dir)%#list+1]
+        if tab then
+            if (e.region=='head')~=(to=='head') and cam.frame then cam.frame(to=='head') end
+            e.region,e.subs=to,pm.subs(to)
+            e.sub=e.subs[1]
+        else e.sub=to end
+        log('equip: Mix and Match on '..e.region..' / '..tostring(e.sub or '-'))
+        region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),nil,region_label(e),e.sub)
         return true
     end
     -- The Body page off a pack piece: its Right arrow, D-pad Right and Shape hint open the Shape page (a pack piece's
@@ -2536,6 +2581,10 @@ function EquipPage.new(o)
         if word=='fav' then region_fav(); return true end -- G.
         if word=='menu' then frame_start(); return true end -- The pad's View held: Make preview.
         if word=='select' then return region_select() end
+        if word=='tab_left' or word=='tab_right' or word=='sub_left' or word=='sub_right' then
+            pace.mix_step(word)
+            return true
+        end
         if word=='right' and not pad and on_shape() then return open(function() pm.open_shape() end) end
         if word=='right' and not pad and region_view() then colour(); return true end -- The Right arrow: Colour & options.
         if word=='right' and not pad and custom_only() then colour() end -- The Right arrow: Colour & options.
@@ -2608,6 +2657,10 @@ function EquipPage.new(o)
             return frame_word(word)
         end
         if word=='picture' and frame_start() then return true end -- P: Make preview.
+        -- C on the Mix and Match page with a sub row, outside the camera mode: the next sub (Z the one before).
+        if word=='cam_mode' and pace.c_sub() then
+            return pace.mix_step('sub_right')
+        end
         local c=cam_word(word)
         if c~=nil then return c end
         if word=='preset_save' then return save_preset('N') end
@@ -2768,6 +2821,7 @@ function EquipPage.new(o)
             return true
         end
         if h=='shape' and on_shape() then return open(function() pm.open_shape() end) end
+        if (h=='tab' or h=='sub') and pace.mix_step(h=='tab' and 'tab_right' or 'sub_right') then return true end
         return nil
     end
     -- A left click on the row the cursor was on at the last read wears it; on another row it only hovers.
@@ -3233,6 +3287,7 @@ function EquipPage.new(o)
                 -- SB's top Equipment screen (no list, no page): a left drag pans and the wheel zooms there; on a region
                 -- page too with the mouse off our list (over it the wheel scrolls and a click picks), and the pad turns.
                 local view=region_view() or framing~=nil
+                if view and pace.c_sub() then view='turn' end -- LT and RT step the sub there: no trigger zoom.
                 -- Measured in game (f_cam 0.5-0.6 KB a pass idle on a region page): off_list is handed, not read: the
                 -- camera reads the pointer only for a left press or a wheel notch (closet/equip/camera.lua's tick).
                 cam.tick(cam_at and t-cam_at or 0,framing~=nil or #stack==0 and not sb_list_shown() or view and off_list,
@@ -3438,6 +3493,23 @@ function EquipPage.new(o)
                     if row and row.fit and row.slot then
                         line[#line+1]=o.pad_device and o.pad_device() and pace.hint('fav',eq.hints.fav,'UI_RightThumbstick','fav')
                             or pace.hint('fav',eq.hints.fav,'None','fav','G')
+                    end
+                end
+            end
+            -- The Mix and Match page: its Region hint (LB RB, Q E), its Category hint (LT RT, Z C) on a region with
+            -- subs; a click on either steps to the next.
+            local me=not cam_on and pace.mix_view()
+            if me then
+                local eq=((o.words and o.words() or {}).closet or {}).equip
+                local h=eq and eq.hints
+                if h and h.tab and h.sub then
+                    local pad=o.pad_device and o.pad_device()
+                    line=line or {}
+                    table.insert(line,1,pad and pace.hint('tab',h.tab,'UI_LeftShoulder','tab',nil,nil,nil,nil,
+                        'UI_RightShoulder') or pace.hint('tab',pace.fmt('tab','Q E  %s',h.tab),'None','tab'))
+                    if #me.subs>0 then
+                        table.insert(line,2,pad and pace.hint('sub',h.sub,'UI_LeftTrigger','sub',nil,nil,nil,nil,
+                            'UI_RightTrigger') or pace.hint('sub',pace.fmt('sub','Z C  %s',h.sub),'None','sub'))
                     end
                 end
             end

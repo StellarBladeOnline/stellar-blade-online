@@ -55,6 +55,53 @@ local function check(at, ws, bar, what)
 end
 
 return run('hints', {
+    -- The Mix and Match page's tab hint (LB, RB) and sub hint (LT, RT): their actions are ours and each glyph gets
+    -- SB's PlayStation texture on a pad with no PlayStation glyphs, as the other pad hints.
+    the_shoulder_and_trigger_actions_have_ps_glyphs = function()
+        local acts = {'UI_LeftShoulder', 'UI_RightShoulder', 'UI_LeftTrigger', 'UI_RightTrigger'}
+        for _, a in ipairs(acts) do eq(Hints.ACTIONS[a], true, a) end
+        F.reset()
+        local p = F.page({})
+        local function glyph(path)
+            return F.obj('Texture2D', {GetFullName = function() return 'Texture2D ' .. path end})
+        end
+        local made = F.paths[Parts.CLASS.hint].make
+        F.paths[Parts.CLASS.hint].make = function()
+            local w = made()
+            local root, img, img2 = F.panel('Overlay'), F.panel('Image_a'), F.panel('Image_b')
+            for _, i in ipairs({img, img2}) do
+                i.Brush = {ResourceObject = glyph('/Game/Art/UI/Texture/Interaction/XBOX_Item/KeyIcon_XboxOne_LB')}
+                function i:SetBrushFromTexture(t) self.tex = t end
+                root:AddChild(i)
+            end
+            w.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            w.icon_ps, w.icon_ps_2 = img, img2
+            function w:SetResourceAction(a) self.icon = a; self.InputAction1 = a end
+            function w:SetResourceAction2(a) self.icon2 = a end
+            return w
+        end
+        local KEYS = {UI_LeftShoulder = 'Gamepad_LeftShoulder', UI_RightShoulder = 'Gamepad_RightShoulder',
+            UI_LeftTrigger = 'Gamepad_LeftTrigger', UI_RightTrigger = 'Gamepad_RightTrigger'}
+        local DS = '/Game/Art/UI/Texture/Interaction/DualSense/KeyIcon_DualSense_'
+        local tex = {}
+        local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
+            sb_bar = function() return 0 end, ps = function() return false end, log = function() end,
+            key_texture = function() return nil end, hold = function() end, pad_key = function(a) return KEYS[a] end,
+            ps_path = function(k) return DS .. k end,
+            ps_texture = function(path) tex[path] = tex[path] or glyph(path); return tex[path] end})
+        local good, why = pcall(function()
+            h.show({{'Region', 'UI_LeftShoulder', 'UI_RightShoulder', id = 'tab'},
+                {'Category', 'UI_LeftTrigger', 'UI_RightTrigger', id = 'sub'}})
+            local k = p.root.children
+            for i, pair in ipairs({{'LeftShoulder', 'RightShoulder'}, {'LeftTrigger', 'RightTrigger'}}) do
+                ok(k[i].icon_ps.tex == tex[DS .. 'Gamepad_' .. pair[1]], pair[1])
+                ok(k[i].icon_ps_2.tex == tex[DS .. 'Gamepad_' .. pair[2]], pair[2])
+                eq(k[i].clickable, true, 'clickable')
+            end
+        end)
+        F.paths[Parts.CLASS.hint].make = made
+        ok(good, why)
+    end,
     -- Schizo 3 Dec 2026 ('I just want the button icons to reflect the PlayStation button symbols'): while SB reads a
     -- pad with no PlayStation glyphs (o.ps false) each pad hint keeps its label and actions and gets SB's own
     -- PlayStation texture on its glyph Images: its InputAction1 (SB's UI action), that action's Gamepad_ key

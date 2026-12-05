@@ -634,7 +634,7 @@ return {
             -- preset's name). fav: a region piece's favourite mark (G, R3); preview: Make preview on a row of ours;
             -- snap and cancel: its framing mode's picture and way out. sorts.fav: a region page's Favorites sort.
             -- apply: the Colour & options page's Apply (Y, F): its piece worn with the options shown.
-            hints={colour='Colour & options',colour_short='Customize',camera='Camera/Lighting',pan='Pan/Height',light='Light',bright='Brightness',reset='Reset',leave='Leave',sort='Sort: %s',
+            hints={tab='Region',sub='Category',colour='Colour & options',colour_short='Customize',camera='Camera/Lighting',pan='Pan/Height',light='Light',bright='Brightness',reset='Reset',leave='Leave',sort='Sort: %s',
                 zoom='Zoom',rotate='Rotate',bright_hold='Hold + triggers: Brightness',move='Move light',
                 save_preset='Save preset',preset_saved='%s saved',
                 fav='Favorite',preview='Make preview',snap='Take picture',cancel='Cancel',select='Select',back='Back',

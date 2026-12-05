@@ -801,7 +801,8 @@ function Cam.new(o)
     -- camera mode too (on a list they are SB's: a click, its scroll). Measured in game (f_cam 0.5-0.6 KB a pass
     -- idle on a region page, its pointer read each frame): top may be a function answering it, asked only when the
     -- left mouse button is held or the wheel turned.
-    -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE).
+    -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
+    -- (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns, the triggers zoom nothing.
     local function truth(v) if type(v)=='function' then return v()==true end return v and true or false end
     function self.tick(dt,top,view)
         dt=clamp(tonumber(dt) or 0,0,0.1)
@@ -830,6 +831,7 @@ function Cam.new(o)
                 aiming=sx~=0 or sy~=0
             elseif pl then move(sx*Cam.SLIDE*dt,sy*Cam.SLIDE*dt) -- LT held: the right stick pans (X) and raises (Y).
             else turn(sx*Cam.TURN*dt,sy*Cam.ZRATE*dt) end -- The right stick alone: X turns, Y zooms (up in).
+        elseif view=='turn' then if sx~=0 then turn(sx*Cam.TURN*dt,0) end
         elseif view and (sx~=0 or r~=l) then turn(sx*Cam.TURN*dt,(r-l)*Cam.ZRATE*dt) end
         lt,rt=pl,pr
         local keys=o.held_keys and o.held_keys() or 0

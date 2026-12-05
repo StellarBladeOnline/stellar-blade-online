@@ -31,6 +31,12 @@
 --   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name. Body ends with a
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
+-- region_rows(id, sub): the same, only the slots of subcategory sub (Slots.sub). Body's base lists the base body tiles,
+--   its skin the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
+--   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
+--   empty (Ruling 2 of the Mix and Match plan).
+-- subs(id): region id's subcategories (Slots.MENUS) whose rows hold more than None rows; {} for a region with none.
+-- regions(): the Mix and Match page's regions in Slots.MENUS order: one with such a sub, or (no subs) such rows.
 --   region_rows('presets'): the Presets page, the only home of presets (closet/presets.lua): Save current look
 --   {id='save', action='save', glyph='presets', line=closet.equip.save_look_line} first, then one row per preset {id='preset:<n>', preset=n, text=its
 --   name or closet.presets.name, fit=its whole outfit (the row's icon), line=that outfit's name, or
@@ -423,36 +429,81 @@ function PageModel.new(o)
         end
         return out
     end
-    function self.region_rows(id)
+    -- The base body's controls by kind: skin (colours, numbers, finishes) and shape (its ShapeKeys).
+    local function controls(body)
+        local skin, shape = false, false
+        for _, item in ipairs(body and o.model.options(body, nil, nil, {'BaseBody'}) or {}) do
+            shape = shape or item.shape ~= nil
+            skin = skin or item.colour ~= nil or item.channel ~= nil or item.finish ~= nil or item.number ~= nil
+        end
+        return skin, shape
+    end
+    function self.region_rows(id, sub)
         local t = w()
         if id == 'presets' then return preset_rows(t) end
         local worn = o.dress.choices and o.dress.choices() or {}
         local region = t.closet.tabs[id]
         local out = {}
         for _, slot in ipairs(Buttons.slots(id, Slots)) do
-            local name = t.closet.slots[slot] or slot
-            local on, word = o.model.worn(worn, slot)
-            for _, tile in ipairs(o.model.tiles(slot, worn)) do
-                if tile.none then
-                    local none = t.closet.options.named:format(name, t.closet.row.none)
-                    out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
-                else
-                    -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
-                    local mine = on == tile.fit and (word == tile.slot
-                        or Fits.piece(on, word) ~= nil and Fits.piece(on, word) == Fits.piece(on, tile.slot))
-                    local need = tile.unavailable
-                    out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
-                        icon = (Fits.get(tile.fit) or {}).Image, slot = not need and tile.slot or nil, fit = tile.fit,
-                        worn = mine or nil, unavailable = need, line = need
-                            and t.closet.equip.needs_body:format(t.closet.families[need] or need)
-                            or t.closet.options.named:format(name, tile.pack or region)}
+            if sub == nil or Slots.sub(slot) == sub then
+                local name = t.closet.slots[slot] or slot
+                local on, word = o.model.worn(worn, slot)
+                for _, tile in ipairs(o.model.tiles(slot, worn)) do
+                    if tile.none then
+                        local none = t.closet.options.named:format(name, t.closet.row.none)
+                        out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
+                    else
+                        -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
+                        local mine = on == tile.fit and (word == tile.slot
+                            or Fits.piece(on, word) ~= nil and Fits.piece(on, word) == Fits.piece(on, tile.slot))
+                        local need = tile.unavailable
+                        out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
+                            icon = (Fits.get(tile.fit) or {}).Image, slot = not need and tile.slot or nil, fit = tile.fit,
+                            worn = mine or nil, unavailable = need, line = need
+                                and t.closet.equip.needs_body:format(t.closet.families[need] or need)
+                                or t.closet.options.named:format(name, tile.pack or region)}
+                    end
                 end
             end
         end
-        local body = id == 'body' and base_body()
-        if id == 'body' and (o.shape and #(o.shape.rows() or {}) > 0
-            or body and #o.model.options(body, nil, nil, {'BaseBody'}) > 0) then
+        if id ~= 'body' then return out end
+        local body = base_body()
+        local skin, shape = controls(body)
+        local morphs = o.shape and #(o.shape.rows() or {}) > 0
+        -- Skin: one row to the Shape page, which opens on its Skin category (Ruling 2).
+        if sub == 'skin' and skin then
+            out[#out + 1] = {id = 'skin', text = t.closet.subs.skin, action = 'shape', line = region}
+        end
+        if sub == nil and (morphs or body and #o.model.options(body, nil, nil, {'BaseBody'}) > 0)
+            or sub == 'shape' and (morphs or shape) then
             out[#out + 1] = {id = 'shape', text = t.closet.options.shape, action = 'shape', line = region}
+        end
+        return out
+    end
+    -- A list of rows with something to wear or open: a row past the None rows.
+    local function filled(rows)
+        for _, r in ipairs(rows) do if not r.none then return true end end
+        return false
+    end
+    -- The subcategories of region id with a filled row, in Slots.MENUS order ({} for a region with none).
+    function self.subs(id)
+        local out = {}
+        for _, m in ipairs(Slots.MENUS) do
+            if m.id == id then
+                for _, sub in ipairs(m.subs or {}) do
+                    if filled(self.region_rows(id, sub)) then out[#out + 1] = sub end
+                end
+            end
+        end
+        return out
+    end
+    -- The Mix and Match page's regions, in Slots.MENUS order: each with a filled sub, or filled rows when it has none.
+    function self.regions()
+        local out = {}
+        for _, m in ipairs(Slots.MENUS) do
+            if m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
+                out[#out + 1] = m.id
+            end
         end
         return out
     end

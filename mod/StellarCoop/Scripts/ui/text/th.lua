@@ -467,7 +467,7 @@ return {
             overwrite_ask='เขียนทับ %s ด้วยลุคปัจจุบันหรือไม่',missing='ชิ้นส่วนที่ขาดหาย',load_failed='โหลดพรีเซ็ตนี้ไม่ได้ ดูสาเหตุได้ใน UE4SS.log',
             needs_body='ต้องใช้ร่าง: %s',
             tiles={presets='บันทึกและโหลดลุคทั้งหมดของ EVE',mix='สวมชิ้นส่วนจากชุดต่างๆ ร่วมกัน อยู่ในเบต้า'},
-            hints={colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',
+            hints={tab='ส่วน',sub='หมวดหมู่',colour='สีและตัวเลือก',colour_short='ปรับแต่ง',camera='กล้อง/แสง',pan='เลื่อน/ความสูง',light='แสง',bright='ความสว่าง',reset='รีเซ็ต',leave='ออก',sort='เรียง: %s',
                 zoom='ซูม',rotate='หมุน',bright_hold='กดค้าง + ทริกเกอร์: ความสว่าง',move='ย้ายแสง',
                 save_preset='บันทึกพรีเซ็ต',preset_saved='บันทึก %s แล้ว',
                 fav='รายการโปรด',preview='สร้างภาพตัวอย่าง',snap='ถ่ายภาพ',cancel='ยกเลิก',select='เลือก',back='ย้อนกลับ',

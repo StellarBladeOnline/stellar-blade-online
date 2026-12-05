@@ -1301,5 +1301,12 @@ return run('camera', {
         s.levels = {0, 1, 0, 0, 0, 0}
         local y = yaw(s)
         cam.tick(0.1, false, true) near(yaw(s), y, 'the right stick up does not turn')
+        -- view 'turn' (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns, the
+        -- triggers zoom nothing.
+        local z = zoom(s)
+        s.levels = {0, 0, 1, 0, 0, 0}
+        cam.tick(0.1, false, 'turn') near(zoom(s), z, 'LT zooms nothing')
+        s.levels = {1, 0, 0, 1, 0, 0}
+        cam.tick(0.1, false, 'turn') near(zoom(s), z, 'RT zooms nothing') near(yaw(s), y + Cam.TURN * 0.1, 'turns')
     end,
 })
