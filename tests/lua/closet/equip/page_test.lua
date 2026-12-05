@@ -1385,16 +1385,14 @@ return run('page', {
         eq(#hints('tab'), 1) eq(hint('tab')[2], 'UI_LeftTrigger') eq(hint('tab')[3], 'UI_RightTrigger')
         eq(#hints('sub'), 1) eq(hint('sub')[2], 'UI_DPad_Left') eq(hint('sub')[3], 'UI_DPad_Right')
         s.pad_dev = false; p.tick()
+        -- Review of task 9b: both keys on one hint (key, key2), so a long line never splits the pair across rows.
         local function keyed(id)
-            local out = {}
-            for _, x in ipairs(hints(id)) do
-                eq(x[2], 'None', id) ok(x.key, id .. ': a key icon')
-                out[#out + 1] = x.key .. '=' .. x[1]
-            end
-            return table.concat(out, ' ')
+            eq(#hints(id), 1, id .. ': one hint')
+            local x = hint(id)
+            eq(x[2], 'None', id)
+            return tostring(x.key) .. ' ' .. tostring(x.key2) .. '=' .. x[1]
         end
-        -- Right to left: [Z] [C] Region and [Left] [Right] Category as read.
-        eq(keyed('tab'), 'C=Region Z=') eq(keyed('sub'), 'Right=Category Left=')
+        eq(keyed('tab'), 'Z C=Region') eq(keyed('sub'), 'Left Right=Category')
         local preload = {}
         for _, k in ipairs(require('closet.equip.hints').KEYS) do preload[k] = true end
         for _, k in ipairs({'Z', 'C', 'Left', 'Right'}) do ok(preload[k], k .. ' preloaded') end
@@ -5527,7 +5525,7 @@ return run('page', {
         B.focus_id = 'head'; p.tick(); p.pad('select'); p.tick()
         same(shows[#shows], {{h.camera, 'None', key = 'C', id = 'camera'},
             {h.sort:format(T.en.closet.equip.sorts.sb), 'UI_FaceButton_Top', id = 'region_sort'},
-            {h.sub, 'None', key = 'Right', id = 'sub'}, {'', 'None', key = 'Left', id = 'sub'}},
+            {h.sub, 'None', key = 'Left', key2 = 'Right', id = 'sub'}},
             'the camera hint, the sort and the Head page category on a region page')
     end,
     -- In the Hair Salon, Colour & options is F (keyboard) and Y (pad, UI_FaceButton_Top / refresh): Right and the

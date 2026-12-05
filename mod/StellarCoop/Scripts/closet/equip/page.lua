@@ -443,13 +443,13 @@ function EquipPage.new(o)
     -- Measured in game (about 3.8 KB of garbage a closet pass idle on the grid): a hint table kept per slot while its
     -- fields stay; a new one a frame was garbage (closet/equip/hints.lua compares the fields, not the tables).
     -- Base too (Make preview's message in its hint's place); b2 a second action.
-    function pace.hint(slot,a,b,id,key,text,short,base,b2)
+    function pace.hint(slot,a,b,id,key,text,short,base,b2,key2)
         local k=pace.hints[slot]
         if k and k[1]==a and k[2]==b and k[3]==b2 and k.id==id and k.key==key and k.text==text and k.short==short
-            and k.base==base then
+            and k.base==base and k.key2==key2 then
             return k
         end
-        k={a,b,b2,id=id,key=key,text=text,short=short,base=base}
+        k={a,b,b2,id=id,key=key,text=text,short=short,base=base,key2=key2}
         pace.hints[slot]=k
         return k
     end
@@ -3530,8 +3530,8 @@ function EquipPage.new(o)
             end
             -- The Mix and Match page: its Region hint (L2 R2, Z C), its Category hint (D-pad Left Right, the arrows) on
             -- a region with subs; a click on either steps to the next. The Head page: its Category hint alone. On keys
-            -- each key is SB's key icon, one a hint (hints.lua draws one): Schizo's screenshot of 5 Dec 2026 showed a
-            -- word hint's blank white circle where SB's own hints draw boxed letters.
+            -- each key is SB's key icon, both keys on one hint (key, key2) so a long line never splits them: Schizo's
+            -- screenshot of 5 Dec 2026 showed a word hint's blank white circle where SB's own hints draw boxed letters.
             local me=not cam_on and pace.mix_view()
             if me then
                 local eq=((o.words and o.words() or {}).closet or {}).equip
@@ -3544,12 +3544,12 @@ function EquipPage.new(o)
                     if me.tile=='mix' and pad then
                         put(pace.hint('tab',h.tab,'UI_LeftTrigger','tab',nil,nil,nil,nil,'UI_RightTrigger'))
                     elseif me.tile=='mix' then
-                        put(pace.hint('tab1','','None','tab','Z')) put(pace.hint('tab',h.tab,'None','tab','C'))
+                        put(pace.hint('tab',h.tab,'None','tab','Z',nil,nil,nil,nil,'C'))
                     end
                     if #me.subs>0 and pad then
                         put(pace.hint('sub',h.sub,'UI_DPad_Left','sub',nil,nil,nil,nil,'UI_DPad_Right'))
                     elseif #me.subs>0 then
-                        put(pace.hint('sub1','','None','sub','Left')) put(pace.hint('sub',h.sub,'None','sub','Right'))
+                        put(pace.hint('sub',h.sub,'None','sub','Left',nil,nil,nil,nil,'Right'))
                     end
                 end
             end
