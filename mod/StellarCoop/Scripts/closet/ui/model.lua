@@ -305,8 +305,9 @@ function Model.new(o)
             end
             local need = fit.Body or 'eve'
             for _, piece in ipairs(pieces) do
+                -- A head slot's piece fits any base body (the Head page, Schizo 5 Dec 2026).
                 out[#out + 1] = piece_tile(id, fit, piece,
-                    family and slot ~= 'BaseBody' and need ~= family and need or nil)
+                    family and slot ~= 'BaseBody' and not is_head(slot) and need ~= family and need or nil)
             end
         end
         return out
@@ -399,8 +400,10 @@ function Model.new(o)
             local own = Fits.get(base).Body or 'eve'
             for i = #out, 1, -1 do
                 local f = Fits.get(out[i].fit)
+                local heads = #(out[i].slots or {}) > 0 -- Head slots alone (a suit's Crown) fit any base body.
+                for _, s in ipairs(out[i].slots or {}) do heads = heads and is_head(Fits.base(s)) end
                 if out[i].slots and out[i].fit ~= base and out[i].fit ~= fit and f.Role ~= 'head'
-                    and not is_head(f.Slot) and (f.Body or 'eve') ~= own then table.remove(out, i) end
+                    and not is_head(f.Slot) and not heads and (f.Body or 'eve') ~= own then table.remove(out, i) end
             end
         end
         for i = #out, 1, -1 do

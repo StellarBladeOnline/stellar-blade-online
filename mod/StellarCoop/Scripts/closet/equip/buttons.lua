@@ -42,7 +42,7 @@
 --     .../WB_Equip_LookButton1/SizeBox_0/Overlay_37). Its overrides read 140x140, padding 0 [V game logs 2026-11-30].
 --   Why the wrap lost navigation and hover is not proven.
 --
--- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
+-- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'head', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
 --     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log, title=fn -> our section title's text
 --     (ui/text's closet.equip.tiles.title; nil: no title)}
@@ -64,7 +64,8 @@ Buttons.NAMED=1
 local EMPTY={} -- Never written: an empty list to walk with no table made.
 Buttons.FIRST=2 -- Steps of a spread build's first tick: the finds and our rows.
 
-Buttons.MIX='mix' -- The Mix and Match button: shown while a region has pieces; it opens the first region's page.
+Buttons.MIX='mix' -- The Body button (the Mix and Match page): shown while a region past Head has pieces.
+Buttons.HEAD='head' -- The Head button (the Head page): shown while Head has pieces.
 Buttons.PRESETS='presets' -- The Presets button: always shown, first (a fixed place under Earring).
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local HBOX='/Script/UMG.HorizontalBox'
@@ -351,10 +352,13 @@ function Buttons.regions(model,slots,shape)
     end
     return out
 end
--- The ids with a button: Presets first (always: the home of presets), then Mix and Match while a region has pieces.
+-- The ids with a button: Presets first (always: the home of presets), then Head while it has pieces, then Body (Mix
+-- and Match) while another region has pieces (Schizo 5 Dec 2026).
 function Buttons.shown(model,slots,shape)
     local out={Buttons.PRESETS}
-    if #Buttons.regions(model,slots,shape)>0 then out[#out+1]=Buttons.MIX end
+    local regions=Buttons.regions(model,slots,shape)
+    if regions[1]==Buttons.HEAD then out[#out+1]=Buttons.HEAD end
+    if #regions>(regions[1]==Buttons.HEAD and 1 or 0) then out[#out+1]=Buttons.MIX end
     return out
 end
 

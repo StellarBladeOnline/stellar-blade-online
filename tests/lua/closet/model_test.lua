@@ -366,6 +366,38 @@ local tests = {
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
         end)
     end,
+    -- Schizo 5 Dec 2026: the Head page works on any base body. A suit's piece in a head slot (Battle Queen's Crown)
+    -- is never unavailable for its body family.
+    head_pieces_fit_any_base_body = function()
+        Fits.use({bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+            {Slot = 'Chest', Name = 'Top', Materials = {37}}, {Slot = 'Headwear', Name = 'Crown', Materials = {40}}}})})
+        local good, why = pcall(function()
+            local m = new()
+            local eve = {{fit = CH27, slots = {'BaseBody'}}}
+            local crown
+            for _, t in ipairs(m.tiles('Headwear', eve)) do if t.fit == 'bq' then crown = t end end
+            ok(crown, 'the Crown is listed') eq(crown.unavailable, nil, 'on an eve body')
+            eq(m.tiles('Chest', eve)[#m.tiles('Chest', eve)].unavailable, 'peakform', 'its Top still needs its body')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+        -- A part picked over Peak Form worn whole (Ruling 14) drops the eve parts, not an eve Crown.
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'Top',
+                Materials = {37}}}}),
+            crown = sidecar_item('crown', {Role = 'parts', Pieces = {{Slot = 'Headwear', Name = 'Crown',
+                Materials = {4}}}}),
+            gl = sidecar_item('gl', {Role = 'parts', Pieces = {{Slot = 'Gloves', Name = 'Gloves', Materials = {5}}}})})
+        good, why = pcall(function()
+            local out = new().choose({{fit = 'pf'}, {fit = 'crown', slots = {'Headwear'}},
+                {fit = 'gl', slots = {'Gloves'}}}, 'Chest', 'bq')
+            local fits = {}
+            for _, c in ipairs(out) do fits[#fits + 1] = c.fit .. ' ' .. table.concat(c.slots or {'whole'}, ',') end
+            same(fits, {'pf BaseBody', 'crown Headwear', 'bq Chest'})
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- Ruling 7: a Role body fit's pieces are listed only when it is the base body (picked, or worn whole: Ruling 6);
     -- with none, once per word, unavailable.
     body_pieces_are_the_base_bodys_only = function()

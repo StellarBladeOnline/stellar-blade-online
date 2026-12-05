@@ -404,11 +404,14 @@ function Dress.plan(choices,fits,mode,toggles,character)
     end
     -- With a picked base body, parts of another body family than its (Fits.family) are left out with a reason. The
     -- body and an outfit worn whole are never left out. With none picked (every old look) no part is (revised Ruling 6).
+    -- A part of head slots alone (a suit's Crown) fits any base body (the Head page, Schizo 5 Dec 2026).
     local family,unmatched=picked and Fits.family(choices,fits.get),{}
     for i=#order,1,-1 do
         local o=order[i]
         local need=o.map.Body or 'eve'
-        if family and o~=picked and not o.whole and need~=family then
+        local heads=#o.pieces>0
+        for _,piece in ipairs(o.pieces) do heads=heads and Slots.group(piece.Slot)=='head' end
+        if family and o~=picked and not o.whole and not heads and need~=family then
             table.insert(unmatched,1,{fit=o.fit,why=('needs body %s (base body %s)'):format(need,family)})
             table.remove(order,i)
             o.out=true

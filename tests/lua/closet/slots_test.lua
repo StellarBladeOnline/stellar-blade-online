@@ -62,15 +62,16 @@ local tests = {
         same(Slots.in_menu('full'), {Slots.FULL_OUTFIT})
         same(Slots.in_menu('weapon'), {'Weapon'})
     end,
-    menus_are_the_seven_regions_in_order = function()
+    -- Schizo 5 Dec 2026: Head is its own page; the Body page starts on Base Body and ends on Skin and Shape (Body).
+    menus_are_the_eight_regions_in_order = function()
         local ids = {}
         for i, menu in ipairs(Slots.MENUS) do ids[i] = menu.id end
-        same(ids, {'head', 'torso', 'hips', 'intimate', 'arms', 'legs', 'body'})
+        same(ids, {'head', 'base', 'torso', 'hips', 'intimate', 'arms', 'legs', 'body'})
         same(Slots.MENUS[1].subs, {'hair', 'face', 'eyes', 'piercings', 'accessories'})
-        same(Slots.MENUS[2].subs, {'clothing', 'piercings', 'tattoos'})
-        same(Slots.MENUS[4].subs, {'hair', 'piercings', 'decals'})
-        same(Slots.MENUS[7].subs, {'base', 'skin', 'shape'})
-        for _, i in ipairs({3, 5, 6}) do eq(Slots.MENUS[i].subs, nil, Slots.MENUS[i].id .. ' is flat') end
+        same(Slots.MENUS[3].subs, {'clothing', 'piercings', 'tattoos'})
+        same(Slots.MENUS[5].subs, {'hair', 'piercings', 'decals'})
+        same(Slots.MENUS[8].subs, {'skin', 'shape'})
+        for _, i in ipairs({2, 4, 6, 7}) do eq(Slots.MENUS[i].subs, nil, Slots.MENUS[i].id .. ' is flat') end
     end,
     every_menu_slot_has_a_known_sub = function()
         for _, menu in ipairs(Slots.MENUS) do
@@ -96,7 +97,7 @@ local tests = {
         same(Slots.in_menu('intimate', 'decals'), {'TattooPubic', 'DecalPubic'})
         same(Slots.in_menu('head', 'hair'), {'Hair', 'Ponytail'})
         same(Slots.in_menu('head', 'face'), {'Face'}, 'Ears, Makeup and FaceTattoo stay hidden')
-        same(Slots.in_menu('body', 'base'), {'BaseBody', 'SkinSuit'})
+        same(Slots.in_menu('base'), {'BaseBody', 'SkinSuit'})
         same(Slots.in_menu('body', 'shape'), {}, 'the shape sub holds no slot')
     end,
     every_slot_has_a_glyph_png = function()

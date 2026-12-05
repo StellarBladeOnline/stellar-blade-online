@@ -186,8 +186,8 @@ return run('page_model', {
             same(ids_of(pm.region_rows('torso', 'piercings')), {'none:NippleL', 'none:NippleR', 'none:Navel'},
                 'a sub with no piece: its None rows only')
             eq(#pm.region_rows('torso'), #clothing + 3 + 5, 'no sub: every slot as before')
-            ok(row_of(pm.region_rows('body', 'base'), 'BaseBody:pf'), 'the base body tile under Base body')
-            eq(row_of(pm.region_rows('body', 'base'), 'shape'), nil, 'the Shape row under Shape only')
+            ok(row_of(pm.region_rows('base'), 'BaseBody:pf'), 'the base body tile under Base Body')
+            eq(row_of(pm.region_rows('base'), 'shape'), nil, 'the Shape row under Body only')
         end)
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         Fits.BY_ID = {}
@@ -209,7 +209,7 @@ return run('page_model', {
             local r = row_of(skin, 'skin')
             ok(r, 'the Skin row') eq(r.action, 'shape') eq(r.text, T.en.closet.subs.skin)
             same(ids_of(pm.region_rows('body', 'shape')), {'shape'}, 'Shape: the Shape row')
-            same(pm.subs('body'), {'base', 'skin', 'shape'})
+            same(pm.subs('body'), {'skin', 'shape'})
             -- The base body is Fits.base_body's (revised Ruling 6): Peak Form worn as a part with no BaseBody is none.
             worn = {{fit = 'pf', slots = {'NippleL'}}}
             eq(row_of(pm.region_rows('body', 'skin'), 'skin'), nil, 'no base body: no Skin row')
@@ -224,8 +224,17 @@ return run('page_model', {
             same(pm.subs('torso'), {'clothing'}, 'only the subs with a piece')
             same(pm.subs('head'), {}, 'no head piece')
             same(pm.subs('hips'), {}, 'a flat region')
-            same(pm.subs('body'), {'base'}, 'no skin control and no shape row')
-            same(pm.regions(), {'torso', 'body'})
+            same(pm.subs('body'), {}, 'no skin control and no shape row')
+            same(pm.regions(), {'base', 'torso'}, 'Base Body first')
+        end)
+    end,
+    -- Schizo 5 Dec 2026: Head is a page of its own (its tile), never a region of the Body page (Mix and Match).
+    head_is_no_body_page_region = function()
+        with_parts(function(pm)
+            Fits.PACKS.fbface = {Outfit = 'PF Head', Pack = 'Pk', Origin = 'custom', Slot = 'Face', Mesh = '/Game/F',
+                Whole = true, Body = 'peakform', Role = 'head', Pieces = {{Slot = 'Face', Name = 'PF Head'}}}
+            same(pm.subs('head'), {'face'}, 'the Head page has its face')
+            same(pm.regions(), {'base', 'torso'}, 'no head region')
         end)
     end,
     -- The Peak Form Head's piercings are rows under Head > Piercings (Ruling 4), each by its word; a piece's own Sub

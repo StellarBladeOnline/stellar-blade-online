@@ -21,24 +21,26 @@ local Slots = {}
 
 Slots.FULL_OUTFIT = 'FullOutfit'
 
--- The Mix and Match page's regions, in screen order: {id, subs}. A region with subs shows one row of subcategories
--- (each slot's sub, Slots.in_menu(menu, sub)); one without lists its slots flat. Weapon and FullOutfit sit in the menus
--- "weapon" and "full", which are no region.
+-- The closet's regions, in screen order: {id, subs}. Head is the Head page's; the others are the Body page's (Mix and
+-- Match), Base Body first and Skin and Shape (Body) last (Schizo 5 Dec 2026). A region with subs shows one row of
+-- subcategories (each slot's sub, Slots.in_menu(menu, sub)); one without lists its slots flat. Weapon and FullOutfit
+-- sit in the menus "weapon" and "full", which are no region.
 Slots.MENUS = {
     {id = 'head', subs = {'hair', 'face', 'eyes', 'piercings', 'accessories'}},
+    {id = 'base'},
     {id = 'torso', subs = {'clothing', 'piercings', 'tattoos'}},
     {id = 'hips'},
     {id = 'intimate', subs = {'hair', 'piercings', 'decals'}},
     {id = 'arms'},
     {id = 'legs'},
-    {id = 'body', subs = {'base', 'skin', 'shape'}},
+    {id = 'body', subs = {'skin', 'shape'}},
 }
 
 -- {id, layer, group, kind, menu, glyph, sub, hidden}
 Slots.LIST = {
     -- Layer 0: the base body and what is painted on it.
-    {'BaseBody', 0, 'body', 'body', 'body', 'body', 'base'},
-    {'SkinSuit', 0, 'body', 'mesh', 'body', 'skin_suit', 'base'},
+    {'BaseBody', 0, 'body', 'body', 'base', 'body'},
+    {'SkinSuit', 0, 'body', 'mesh', 'base', 'skin_suit'},
     {'SkinTone', 0, 'body', 'colour', 'body', 'skin_tone', 'skin'},
     {'TanLines', 0, 'body', 'skin', 'body', 'tan_lines', 'skin'},
     {'SkinShine', 0, 'body', 'skin', 'body', 'shine', 'skin'},
