@@ -152,7 +152,9 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
-    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav'}
+    -- Q and E step Mix and Match's region, Z its subcategory back (C, the camera's key, steps it on: page.key).
+    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
+        Q='tab_left',E='tab_right',Z='sub_left'}
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do

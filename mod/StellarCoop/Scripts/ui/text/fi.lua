@@ -512,7 +512,7 @@ return {
             overwrite_ask='Korvataanko %s nykyisellä ulkoasulla?',missing='Puuttuvia osia',load_failed='Tätä esiasetusta ei ladattu. UE4SS.log kertoo syyn.',
             needs_body='Vaatii vartalon: %s',
             tiles={presets='Tallenna ja lataa EVEn koko ulkoasu.',mix='Yhdistä osia eri asuista. Betassa.'},
-            hints={colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
+            hints={tab='Alue',sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
                 zoom='Zoomaus',rotate='Kierto',bright_hold='Pidä + liipaisimet: Kirkkaus',move='Siirrä valoa',
                 save_preset='Tallenna esiasetus',preset_saved='%s tallennettu',
                 fav='Suosikki',preview='Tee esikatselu',snap='Ota kuva',cancel='Peruuta',select='Valitse',back='Takaisin',

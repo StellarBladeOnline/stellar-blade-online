@@ -23,7 +23,7 @@
 --
 -- o: {master=fn -> the pause menu|nil, class=fn -> the class of SB's live WB_Equip_Inven, make_row=List.make_row,
 --     row_class=fn -> SB's row class (list.row_class), icon=fn(row) -> IconAssetPath|nil, controller=fn (default
---     core/unreal.lua's), title=fn(region) -> the page's name (TITLE; none: SB's texts are left as they are),
+--     core/unreal.lua's), title=fn(region, sub) -> the page's name (TITLE; none: SB's texts are left as they are),
 --     message=fn(region, rows) -> Text_Message or nil (nil: blank, as before), room=fn -> bool (the closet pass so far
 --     leaves room for an icon read; none: always), log}
 --   EMPTY PAGE: a page with no row (the Favorites sort with no favourite, game check of 8ed5d184: SB's Exospine
@@ -58,8 +58,8 @@
 --     SB's refill writes them back (game log after 470769e0: 'Exospine', 'Default'): each tick writes ours again on
 --     each one whose text differs from ours; close gives back SB's text from the open.
 --
--- RegionList.new(o) -> {open(region, rows, menu, into, at, label), close(), shown() -> bool, selected() -> row|nil,
---     under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
+-- RegionList.new(o) -> {open(region, rows, menu, into, at, label, sub), close(), shown() -> bool,
+--     selected() -> row|nil, under(x, y) -> the row under the pointer at x, y now|nil, pick(row) -> true when that row became the selection,
 --     mark(slot, fit), fav_marks(), reicon(fit) -> rows changed, tick(), filling() -> bool, fill_step(), icon_step() -> bool,
 --     info() -> text (our list's visibility, canvas slot, focus), forget(), stop()}
 local U=require('core.unreal')
@@ -334,7 +334,9 @@ function RegionList.new(o)
             if t.name=='Text_Message' then
                 local msg=o.message and o.message(region,cur and cur.rows or {}) or nil
                 put(t,type(msg)=='string' and msg or ''); wrote[#wrote+1]=t.name
-            elseif named~=nil then put(t,named and o.title(region) or label or ''); wrote[#wrote+1]=t.name end
+            elseif named~=nil then
+                put(t,named and o.title(region,cur and cur.sub) or label or ''); wrote[#wrote+1]=t.name
+            end
         end
         once("region list: SB's list texts: "..(#said>0 and table.concat(said,', ') or 'none')..'; written '..
             (#wrote>0 and table.concat(wrote,', ') or 'none'))
@@ -487,8 +489,9 @@ function RegionList.new(o)
     end
     -- region's page with rows: our list in the pause menu's root canvas at AT, filled now or at a later tick. menu: the
     -- pause menu to use (default o.master's). into: SB's ListView_Inven our ListView stands in for (INTO), or nil. at:
-    -- the id of the row to select (a page closed over this list goes back to the row that opened it), or nil.
-    function self.open(region,rows,menu,into,at,label)
+    -- the id of the row to select (a page closed over this list goes back to the row that opened it), or nil. sub: the
+    -- Mix and Match subcategory shown (the title names it: o.title(region, sub)), or nil.
+    function self.open(region,rows,menu,into,at,label,sub)
         local t_open=clock()
         self.close()
         local m=menu and U.valid(menu) or o.master and U.valid(o.master())
@@ -525,7 +528,7 @@ function RegionList.new(o)
             log('region list: WB_Equip_InvenList_C visible at open: ours '..mine..", SB's "..#theirs..
                 ' ('..table.concat(theirs,'; ')..')')
         end
-        cur={w=w,full=full(w),region=region,rows=rows or {},kept={},refocus=0,refills=0,slot=slot,m=m,at=at,
+        cur={w=w,full=full(w),region=region,sub=sub,rows=rows or {},kept={},refocus=0,refills=0,slot=slot,m=m,at=at,
             hold=AT_HOLD,moved=moved and {w=moved,full=full(moved)},dk={next=-math.huge,hot=-math.huge}}
         if moved and region~='custom' then
             local fine,e=pcall(titled,m,region,label)
@@ -533,7 +536,7 @@ function RegionList.new(o)
         end
         if #cur.rows==0 then
             local msg=o.message and o.message(region,cur.rows) or nil
-            cur.empty={text=o.title and o.title(region) or label or '',line=type(msg)=='string' and msg or ''}
+            cur.empty={text=o.title and o.title(region,sub) or label or '',line=type(msg)=='string' and msg or ''}
         end
         -- false: the hover not read since the open (the first entries drawn under a pointer at rest are no mouse move).
         last_hover,last_sel,by_mouse=false,nil,false

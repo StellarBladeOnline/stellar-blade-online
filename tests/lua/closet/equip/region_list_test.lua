@@ -835,7 +835,9 @@ return run('region_list', {
         local msg = F.text('Text_Message', 'No exospines available to Equip.')
         table.insert(p.list_root.children, 1, gear)
         for _, t in ipairs({sort, sort_ar, name_ar, msg}) do table.insert(p.list_root.children, t) end
-        local r, spy = make(p, {title = function(id) return id == 'presets' and 'Presets' or id end})
+        local r, spy = make(p, {title = function(id, sub)
+            return id == 'presets' and 'Presets' or sub and id .. ' / ' .. sub or id
+        end})
         eq(r.open('presets', rows(), nil, p.lv), true)
         eq(p.header.t, 'Presets', 'the header: the page name') eq(name_ar.t, 'Presets', 'its Arabic twin too')
         eq(sort.t, '', 'sort label blank') eq(sort_ar.t, '', 'its Arabic twin blank') eq(msg.t, '', 'message blank')
@@ -850,6 +852,8 @@ return run('region_list', {
         eq(sort_ar.t, 'By Stats') eq(msg.t, 'No exospines available to Equip.')
         r.open('custom', rows(), nil, p.lv)
         eq(p.header.t, 'Nano Suit', 'the Custom sort keeps SB header') eq(sort.t, 'By Stats') eq(msg.t ~= '', true)
+        r.close()
+        r.open('head', rows(), nil, p.lv, nil, nil, 'face') eq(p.header.t, 'head / face', 'a Mix and Match sub')
         r.close()
         r.open('head', rows(), nil, p.lv) eq(p.header.t, 'head') r.forget()
         eq(p.header.t, 'Nano Suit', 'forget gives it back too') eq(name_ar.t, 'Nano Suit')

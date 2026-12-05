@@ -513,7 +513,7 @@ return {
             overwrite_ask='Substituir %s pelo visual atual?',missing='Peças ausentes',load_failed='Esta predefinição não foi carregada. O UE4SS.log diz por quê.',
             needs_body='Requer o corpo: %s',
             tiles={presets='Salve e carregue o visual completo de EVE.',mix='Combine peças soltas de roupas diferentes. Em beta.'},
-            hints={colour='Cor e opções',colour_short='Personalizar',camera='Câmera/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Redefinir',leave='Sair',sort='Ordem: %s',
+            hints={tab='Região',sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmera/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Redefinir',leave='Sair',sort='Ordem: %s',
                 zoom='Zoom',rotate='Girar',bright_hold='Segure + gatilhos: Brilho',move='Mover luz',
                 save_preset='Salvar predefinição',preset_saved='%s salva',
                 fav='Favorito',preview='Criar prévia',snap='Tirar foto',cancel='Cancelar',select='Selecionar',back='Voltar',

@@ -44,7 +44,7 @@ int main() {
   static_assert(Pad::kUp == 1 && Pad::kDown == 2 && Pad::kLeft == 3 && Pad::kRight == 4 && Pad::kSelect == 5 &&
                 Pad::kBack == 6 && Pad::kMenu == 7 && Pad::kTabLeft == 8 && Pad::kTabRight == 9 && Pad::kBike == 10 &&
                 Pad::kRefresh == 11 && Pad::kPauseTab == 12 && Pad::kWheel == 13 && Pad::kCloset == 14 &&
-                Pad::kChat == 15);
+                Pad::kChat == 15 && Pad::kSubLeft == 16 && Pad::kSubRight == 17);
   static_assert(coop::slate::kSlots[0] == coop::slate::kHandlerVtable + 0x88 &&
                 coop::slate::kSlots[1] == coop::slate::kHandlerVtable + 0x90 &&
                 coop::slate::kSlots[2] == coop::slate::kHandlerVtable + 0x98 && coop::slate::kHandlerAt == 0x118);
@@ -758,7 +758,7 @@ int main() {
     assert(slots.answered() == 0b11 && s.lt == 200 && s.rt == 10);
     Pad pad;
     pad.step(s, 0);
-    assert(drain(pad).empty() && pad.read().lt == 200 && pad.read().rt == 10);
+    assert(drain(pad) == V{Pad::kSubLeft} && pad.read().lt == 200 && pad.read().rt == 10); // LT past its press.
     pad.step(PadState{}, 16);
     assert(pad.read().lt == 0 && pad.read().rx == 0 && !pad.read().connected);
     // From PadKeys: 0 to 1 as 0 to 255, clamped, the trigger pulled furthest of any controller.
@@ -777,6 +777,36 @@ int main() {
     assert(s.lt == 0 && s.rt == 0);
     assert(std::string(PadKeys::kNames[PadKeys::kLT]) == "Gamepad_LeftTriggerAxis" &&
            std::string(PadKeys::kNames[PadKeys::kRT]) == "Gamepad_RightTriggerAxis");
+  }
+  { // a_trigger_press_sends_one_sub_word: LT and RT each one word a press (kSubLeft, kSubRight), at
+    // kPadTriggerPress or past it; held, no repeat; let go under kPadTriggerRelease, the next pull is a new press.
+    // Between the two the trigger stays as it was, so a pull that wavers there is one press. No pad forgets it.
+    const auto pull = [](uint8_t lt, uint8_t rt) {
+      PadState s = buttons(0);
+      s.lt = lt, s.rt = rt;
+      return s;
+    };
+    Pad pad;
+    pad.step(pull(coop::kPadTriggerPress - 1, 0), 0);
+    assert(drain(pad).empty());
+    pad.step(pull(coop::kPadTriggerPress, 0), 16);
+    assert(drain(pad) == V{Pad::kSubLeft});
+    for (uint64_t t = 32; t < 2000; t += 16)
+      pad.step(pull(255, 0), t);
+    assert(drain(pad).empty());
+    pad.step(pull(coop::kPadTriggerRelease, 0), 2000); // Not let go yet.
+    pad.step(pull(255, 0), 2016);
+    assert(drain(pad).empty());
+    pad.step(pull(coop::kPadTriggerRelease - 1, 0), 2032);
+    pad.step(pull(255, 0), 2048);
+    assert(drain(pad) == V{Pad::kSubLeft});
+    pad.step(pull(0, 255), 2064);
+    assert(drain(pad) == V{Pad::kSubRight});
+    pad.step(pull(255, 255), 2080);
+    assert(drain(pad) == V{Pad::kSubLeft});
+    pad.step(PadState{}, 2096); // No pad: forgotten.
+    pad.step(pull(255, 255), 2112);
+    assert(drain(pad) == (V{Pad::kSubLeft, Pad::kSubRight}));
   }
   { // The key names the worker finds (pad_worker.inc): X, L3, R3 and the trigger axes are optional, so one the game
     // lacks stays 0 and the hook still goes on; any other missing name leaves XInput as the source.

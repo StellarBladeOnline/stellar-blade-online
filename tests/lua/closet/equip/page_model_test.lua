@@ -154,6 +154,7 @@ local function with_parts(f)
     Fits.BY_ID, Fits.PACKS = by_id, packs
     ok(good, why)
 end
+local function ids_of(rows) local out = {} for i, r in ipairs(rows) do out[i] = r.id end return out end
 local function row_of(rows, id)
     for _, r in ipairs(rows) do if r.id == id then return r end end
     return nil
@@ -173,6 +174,57 @@ return run('page_model', {
     end,
     -- A piece of another family than the base body's is listed, cannot be worn (no slot: no pick wears it) and its
     -- line says the body it needs.
+    -- region_rows(id, sub): only the slots of that subcategory (Slots.sub). Body's Skin lists one row to the Shape
+    -- page (its Skin category) while the base body has skin controls, its Shape the Shape row (Ruling 2).
+    region_rows_filter_by_sub = function()
+        with_parts(function(pm)
+            local clothing = pm.region_rows('torso', 'clothing')
+            ok(row_of(clothing, 'Chest:bq') and row_of(clothing, 'Cape.cloth:bq'), 'the clothing pieces')
+            for _, r in ipairs(clothing) do
+                eq(Slots.sub((r.slot or r.id):match('^(%w+)')), 'clothing', r.id)
+            end
+            same(ids_of(pm.region_rows('torso', 'piercings')), {'none:NippleL', 'none:NippleR', 'none:Navel'},
+                'a sub with no piece: its None rows only')
+            eq(#pm.region_rows('torso'), #clothing + 3 + 5, 'no sub: every slot as before')
+            ok(row_of(pm.region_rows('body', 'base'), 'BaseBody:pf'), 'the base body tile under Base body')
+            eq(row_of(pm.region_rows('body', 'base'), 'shape'), nil, 'the Shape row under Shape only')
+        end)
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        Fits.BY_ID = {}
+        Fits.PACKS = {pf = {Outfit = 'Peak Form', Pack = 'FitBase', Origin = 'custom', Slot = 'FullOutfit',
+            Mesh = '/Game/PF', Whole = true, Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+            Pieces = {}, Variants = {{}}, Controls = {
+                ScalarControls = {{DisplayName = 'Skin Oil', ParamName = 'Oil', MaterialIndex = 0, Value = 0,
+                    Min = 0, Max = 1}},
+                ShapeKeys = {{DisplayName = 'Breast Size', ShapeKeyName = 'FB_Breast', Min = -2, Max = 0, Step = 0.5,
+                    Value = 0}}}}}
+        local good, why = pcall(function()
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local pm = PageModel.new({model = model, words = function() return T.en end,
+                shape = {rows = function() return {} end},
+                dress = {choices = function() return {{fit = 'pf', slots = {'BaseBody'}}} end,
+                    plan = function() return {body = {fit = 'pf'}} end},
+                presets = {list = function() return {} end}})
+            local skin = pm.region_rows('body', 'skin')
+            local r = row_of(skin, 'skin')
+            ok(r, 'the Skin row') eq(r.action, 'shape') eq(r.text, T.en.closet.subs.skin)
+            same(ids_of(pm.region_rows('body', 'shape')), {'shape'}, 'Shape: the Shape row')
+            same(pm.subs('body'), {'base', 'skin', 'shape'})
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
+    end,
+    -- A subcategory with no piece (its slots' None rows only) is not offered, nor a region with nothing to wear: in
+    -- Slots.MENUS order. A region with no subs has none.
+    empty_subs_are_hidden = function()
+        with_parts(function(pm)
+            same(pm.subs('torso'), {'clothing'}, 'only the subs with a piece')
+            same(pm.subs('head'), {}, 'no head piece')
+            same(pm.subs('hips'), {}, 'a flat region')
+            same(pm.subs('body'), {'base'}, 'no skin control and no shape row')
+            same(pm.regions(), {'torso', 'body'})
+        end)
+    end,
     an_unavailable_row_shows_its_reason = function()
         with_parts(function(pm)
             local rows = pm.region_rows('torso')

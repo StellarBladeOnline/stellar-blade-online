@@ -510,7 +510,7 @@ return {
             overwrite_ask='%s mevcut görünümle değiştirilsin mi?',missing='Eksik parçalar',load_failed='Bu ön ayar yüklenmedi. Nedeni UE4SS.log dosyasında.',
             needs_body='Gereken vücut: %s',
             tiles={presets="EVE'in tüm görünümünü kaydet ve yükle.",mix='Farklı kıyafetlerin parçalarını bir arada giy. Betada.'},
-            hints={colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',
+            hints={tab='Bölge',sub='Kategori',colour='Renk ve seçenekler',colour_short='Özelleştir',camera='Kamera/Işık',pan='Taşı/Yükseklik',light='Işık',bright='Parlaklık',reset='Sıfırla',leave='Çık',sort='Sıralama: %s',
                 zoom='Yakınlaştır',rotate='Döndür',bright_hold='Tut + tetikler: Parlaklık',move='Işığı taşı',
                 save_preset='Hazır ayarı kaydet',preset_saved='%s kaydedildi',
                 fav='Favori',preview='Önizleme oluştur',snap='Fotoğraf çek',cancel='İptal',select='Seç',back='Geri',

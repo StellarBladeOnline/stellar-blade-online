@@ -71,7 +71,8 @@ Hints.PS_ROW='Default_PS5_'
 Hints.GLYPHS='/Game/Art/UI/Texture/Interaction/'
 -- The pad actions our lines use (closet/equip/page.lua). page_test checks every pad line against it.
 Hints.ACTIONS={Positive=true,Negative=true,UI_FaceButton_Top=true,UI_FaceButton_Left=true,UI_LeftThumbstick=true,
-    UI_RightThumbstick=true,UI_LeftTrigger=true,UI_SpecialLeft=true,UI_DPad_Left=true,UI_DPad_Right=true}
+    UI_RightThumbstick=true,UI_LeftTrigger=true,UI_SpecialLeft=true,UI_DPad_Left=true,UI_DPad_Right=true,
+    UI_LeftShoulder=true,UI_RightShoulder=true,UI_RightTrigger=true}
 -- A table AssetPath as UE4SS reads it (Texture2D'/Game/...') to its object path; nil for none.
 function Hints.asset_path(s)
     s=tostring(s or '')
