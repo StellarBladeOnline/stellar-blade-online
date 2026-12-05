@@ -152,14 +152,12 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
-    -- Q and E step Mix and Match's region, Z its subcategory back (C, the camera's key, steps it on: page.key). On an
-    -- AZERTY keyboard A is the left tab and W the sub back (the same places, as lobby_key reads it).
-    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
-        E='tab_right'}
+    -- Z steps Mix and Match's region back (C, the camera's key, steps it on: page.key); on an AZERTY keyboard W (the
+    -- same place, as lobby_key reads it). Schizo 5 Dec 2026: Q and E are SB's own top tabs, never the page's.
+    local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav'}
     local function equip_word(key)
         local azerty=M.kit and M.kit.azerty()
-        return EQUIP[key] or key==(azerty and 'A' or 'Q') and 'tab_left' or key==(azerty and 'W' or 'Z') and 'sub_left'
-            or nil
+        return EQUIP[key] or key==(azerty and 'W' or 'Z') and 'sub_left' or nil
     end
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
@@ -203,14 +201,14 @@ if M.settings then
     -- (closet/equip/page.lua's key takes the word): J and L turn, U and O zoom, I and K raise, C the camera mode,
     -- Backspace resets; its lights: V the next preset, Shift+U and Shift+O the intensity down and up, Page Up and Page
     -- Down the light higher and lower (the camera mode only); P the hovered custom outfit's preview picture; N Save
-    -- preset (the top Equipment screen only). Nothing anywhere else.
+    -- preset (the top Equipment screen only); X Mix and Match's Colour key (page.key 'colour'). Nothing anywhere else.
     -- Shift+U and Shift+O are bound before the plain U and O: a plain press within 0.2 s after one of them, if UE4SS
     -- also calls the plain bind for it, is the same press, dropped (as an F-key's).
     local shifted={} -- U or O to when it was last pressed with Shift (os.clock).
     for _,cam in ipairs({{'U','light_down','SHIFT'},{'O','light_up','SHIFT'},{'J','cam_left'},{'L','cam_right'},
             {'I','cam_up'},{'K','cam_down'},{'U','cam_in'},{'O','cam_out'},{'C','cam_mode'},{'BACKSPACE','cam_reset'},
             {'V','light_next'},{'P','picture'},{'PAGE_UP','light_raise'},{'PAGE_DOWN','light_lower'},
-            {'N','preset_save'}}) do
+            {'N','preset_save'},{'X','colour'}}) do
         bind(cam[1],cam[3],function()
             if not M.closet_equip.shown() then return end
             ExecuteInGameThread(function()

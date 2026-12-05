@@ -55,10 +55,10 @@ local function check(at, ws, bar, what)
 end
 
 return run('hints', {
-    -- The Mix and Match page's tab hint (LB, RB) and sub hint (LT, RT): their actions are ours and each glyph gets
+    -- The Mix and Match page's region hint (LT, RT) and category hint (D-pad Left, Right): their actions are ours and each glyph gets
     -- SB's PlayStation texture on a pad with no PlayStation glyphs, as the other pad hints.
-    the_shoulder_and_trigger_actions_have_ps_glyphs = function()
-        local acts = {'UI_LeftShoulder', 'UI_RightShoulder', 'UI_LeftTrigger', 'UI_RightTrigger'}
+    the_trigger_and_dpad_actions_have_ps_glyphs = function()
+        local acts = {'UI_LeftTrigger', 'UI_RightTrigger', 'UI_DPad_Left', 'UI_DPad_Right'}
         for _, a in ipairs(acts) do eq(Hints.ACTIONS[a], true, a) end
         F.reset()
         local p = F.page({})
@@ -80,7 +80,7 @@ return run('hints', {
             function w:SetResourceAction2(a) self.icon2 = a end
             return w
         end
-        local KEYS = {UI_LeftShoulder = 'Gamepad_LeftShoulder', UI_RightShoulder = 'Gamepad_RightShoulder',
+        local KEYS = {UI_DPad_Left = 'Gamepad_DPad_Left', UI_DPad_Right = 'Gamepad_DPad_Right',
             UI_LeftTrigger = 'Gamepad_LeftTrigger', UI_RightTrigger = 'Gamepad_RightTrigger'}
         local DS = '/Game/Art/UI/Texture/Interaction/DualSense/KeyIcon_DualSense_'
         local tex = {}
@@ -90,10 +90,10 @@ return run('hints', {
             ps_path = function(k) return DS .. k end,
             ps_texture = function(path) tex[path] = tex[path] or glyph(path); return tex[path] end})
         local good, why = pcall(function()
-            h.show({{'Region', 'UI_LeftShoulder', 'UI_RightShoulder', id = 'tab'},
-                {'Category', 'UI_LeftTrigger', 'UI_RightTrigger', id = 'sub'}})
+            h.show({{'Region', 'UI_LeftTrigger', 'UI_RightTrigger', id = 'tab'},
+                {'Category', 'UI_DPad_Left', 'UI_DPad_Right', id = 'sub'}})
             local k = p.root.children
-            for i, pair in ipairs({{'LeftShoulder', 'RightShoulder'}, {'LeftTrigger', 'RightTrigger'}}) do
+            for i, pair in ipairs({{'LeftTrigger', 'RightTrigger'}, {'DPad_Left', 'DPad_Right'}}) do
                 ok(k[i].icon_ps.tex == tex[DS .. 'Gamepad_' .. pair[1]], pair[1])
                 ok(k[i].icon_ps_2.tex == tex[DS .. 'Gamepad_' .. pair[2]], pair[2])
                 eq(k[i].clickable, true, 'clickable')

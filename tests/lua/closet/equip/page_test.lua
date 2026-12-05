@@ -1325,85 +1325,122 @@ return run('page', {
         t.pm.regions = function() return {} end
         q.pad('select') same(R2.opens, {}, 'no region: nothing opens')
     end,
-    -- LB and RB (tab_left, tab_right; Q and E) step the region in page_model.regions order and wrap; each region opens
-    -- on its first subcategory, a flat region on none. The list title names the region and the sub (R.sub).
-    bumpers_step_the_region_and_wrap = function()
+    -- Schizo 5 Dec 2026: LB and RB are SB's top tabs. LT and RT (sub_left, sub_right; Z and C) step the region in
+    -- page_model.regions order and wrap; each region opens on its first subcategory, a flat region on none. The list
+    -- title names the region and the sub (R.sub). LB and RB are not read: the page answers false.
+    triggers_step_the_region_and_wrap = function()
         with_more(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
             same(s.pm.regions(), {'head', 'torso', 'arms', 'body'})
             p.pad('select')
             local function at() return R.opens[#R.opens], R.sub end
             same({at()}, {'head', 'accessories'})
-            eq(p.pad('tab_right'), true) same({at()}, {'torso', 'clothing'})
+            eq(p.pad('sub_right'), true) same({at()}, {'torso', 'clothing'})
             same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'clothing')), 'the sub filter')
-            eq(p.key('tab_right'), true) same({at()}, {'arms'}) eq(R.sub, nil, 'a flat region')
-            p.pad('tab_right') same({at()}, {'body', 'base'})
-            p.pad('tab_right') same({at()}, {'head', 'accessories'}, 'wraps to the first')
-            p.key('tab_left') same({at()}, {'body', 'base'}, 'and back to the last')
+            eq(p.key('cam_mode'), true) same({at()}, {'arms'}) eq(R.sub, nil, 'C: a flat region')
+            p.pad('sub_right') same({at()}, {'body', 'base'})
+            p.pad('sub_right') same({at()}, {'head', 'accessories'}, 'wraps to the first')
+            p.key('sub_left') same({at()}, {'body', 'base'}, 'Z: back to the last')
+            local n = #R.opens
+            eq(p.pad('tab_left'), false, "LB is SB's") eq(p.pad('tab_right'), false, "RB is SB's")
+            eq(#R.opens, n, 'LB and RB step nothing')
             eq(p.showing(), true) eq(R.up, true)
             eq(count(s.logs, 'equip: Mix and Match on body / base'), 2, 'each step logged')
         end)
     end,
-    -- LT and RT (sub_left, sub_right; Z and C) step the subcategory of the region and wrap. C steps it only where a
-    -- sub row shows, outside the camera mode (elsewhere C is the camera's).
-    triggers_step_the_sub = function() with_more(function()
+    -- D-pad Left and Right (coop_held 1 and 3, a press edge in the tick; the Left and Right arrows on keys) step the
+    -- subcategory of the region and wrap. The triggers zoom nothing on the page (the camera turns only).
+    dpad_steps_the_category = function() with_more(function()
         local c = fake_cam()
         local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-        p.pad('select') p.pad('tab_left')
+        p.pad('select') p.pad('sub_left')
         eq(R.opens[#R.opens], 'body') eq(R.sub, 'base')
-        p.tick() eq(c.view, 'turn', 'LT and RT step the sub here: the camera turns only')
+        s.held = 0; p.tick() eq(c.view, 'turn', 'LT and RT step the region here: the camera turns only')
         same(s.pm.subs('body'), {'base', 'shape'})
-        eq(p.pad('sub_right'), true) eq(R.sub, 'shape') eq(R.opens[#R.opens], 'body')
+        s.held = 3; p.tick() eq(R.sub, 'shape') eq(R.opens[#R.opens], 'body')
         same(ids_of(R.rows), {'shape'}, 'the Shape row')
-        eq(p.pad('sub_right'), true) eq(R.sub, 'base', 'wraps')
-        eq(p.key('sub_left'), true) eq(R.sub, 'shape')
-        eq(p.key('cam_mode'), true) eq(R.sub, 'base', 'C on a sub row: the next sub')
-        -- Their hints (pad: LB RB, LT RT; keys: Q E, Z C), each a click to the next.
+        p.tick() eq(R.sub, 'shape', 'held: one step')
+        s.held = 0; p.tick() s.held = 3; p.tick() eq(R.sub, 'base', 'wraps')
+        s.held = 0; p.tick() s.held = 1; p.tick() eq(R.sub, 'shape', 'D-pad Left: the one before')
+        s.held = 0; p.tick()
+        eq(#s.opens, 0, 'no Colour or Shape page from the D-pad')
+        eq(p.key('right'), true) eq(R.sub, 'base', 'the Right arrow')
+        eq(p.key('left'), true) eq(R.sub, 'shape', 'the Left arrow')
+        eq(#s.opens, 0, 'no Colour page from the arrows')
+        -- Their hints (pad: L2 R2, D-pad Left Right; keys: Z C, the arrows), each a click to the next.
+        local function hint(id) for _, x in ipairs(s.hint_line or {}) do if x.id == id then return x end end end
         s.pad_dev = true; p.tick()
-        eq(has_hint(s, 'tab'), true) eq(has_hint(s, 'sub'), true)
+        eq(hint('tab')[2], 'UI_LeftTrigger') eq(hint('tab')[3], 'UI_RightTrigger')
+        eq(hint('sub')[2], 'UI_DPad_Left') eq(hint('sub')[3], 'UI_DPad_Right')
+        s.pad_dev = false; p.tick()
+        eq(hint('tab')[1], 'Z C  Region') eq(hint('sub')[1], '← →  Category')
         s.now = s.now + 1
-        s.hint_hover = 'sub'; eq(p.click('left'), true) eq(R.sub, 'shape', 'a click on the sub hint')
+        s.hint_hover = 'sub'; eq(p.click('left'), true) eq(R.sub, 'base', 'a click on the category hint')
         s.now = s.now + 1
         s.hint_hover = 'tab'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'head', 'a click on the region hint')
         s.hint_hover = nil
     end) end,
-    -- In the camera mode (L3 or C) LT is the pan modifier and LB, RB, Q, E, Z still arrive: the region and the sub
-    -- stay, the list is not opened again under the camera.
+    -- In the camera mode (L3 or C) LT is the pan modifier and the D-pad steps the light: the region and the sub stay,
+    -- the list is not opened again under the camera.
     camera_mode_keeps_region_and_sub = function() with_more(function()
         local c = fake_cam()
         local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-        p.pad('select') p.pad('tab_left')
+        p.pad('select') p.pad('sub_left')
         eq(R.opens[#R.opens], 'body') eq(R.sub, 'base')
-        c.on = true; p.tick() -- L3: the camera mode.
+        c.on = true; s.held = 0; p.tick() -- L3: the camera mode.
         local function steps()
             local k = 0
             for _, l in ipairs(s.logs) do if l:find('^equip: Mix and Match on') then k = k + 1 end end
             return k
         end
         local n, logged = #R.opens, steps()
-        p.pad('sub_right') p.pad('tab_right') p.key('sub_left') p.key('tab_left')
+        p.pad('sub_right') p.pad('sub_left') p.key('sub_left') s.held = 3; p.tick() s.held = 0; p.tick()
+        s.held = 1; p.tick()
         eq(R.opens[#R.opens], 'body') eq(R.sub, 'base') eq(#R.opens, n, 'nothing opened again')
         eq(steps(), logged, 'no step logged')
     end) end,
-    a_region_without_subs_ignores_triggers = function()
+    -- A flat region (Arms): the D-pad and the arrows step nothing and open nothing; no Category hint. LT and RT still
+    -- step the region, and the camera turns only (no trigger zoom).
+    a_region_without_subs_ignores_the_dpad = function()
         with_more(function()
-            local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') p.pad('tab_left') p.pad('tab_left')
+            local c = fake_cam()
+            local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
+            p.pad('select') p.pad('sub_left') p.pad('sub_left')
             eq(R.opens[#R.opens], 'arms') eq(R.sub, nil)
             local n = #R.opens
-            eq(p.pad('sub_right'), true, 'taken') eq(p.key('sub_left'), true)
-            eq(#R.opens, n, 'nothing opened again') eq(R.sub, nil)
-            p.tick() eq(has_hint(s, 'tab'), true, 'the region hint') eq(has_hint(s, 'sub'), false, 'no sub hint')
+            s.held = 0; p.tick() s.held = 3; p.tick() s.held = 0; p.tick()
+            eq(p.key('right'), true) eq(p.key('left'), true)
+            eq(#R.opens, n, 'nothing opened again') eq(R.sub, nil) eq(#s.opens, 0, 'no Colour page')
+            eq(c.view, 'turn', 'no trigger zoom on a flat region either')
+            eq(has_hint(s, 'tab'), true, 'the region hint') eq(has_hint(s, 'sub'), false, 'no sub hint')
+        end)
+    end,
+    -- Square (pad_bits 1, a press edge; X on keys) is Colour & options on the Mix and Match page, as its hint names.
+    square_opens_colour_on_the_mix_page = function()
+        with_more(function()
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            p.pad('select') p.pad('sub_right')
+            eq(R.opens[#R.opens], 'torso')
+            R.sel = {id = 'Chest:c', slot = 'Chest', fit = 'c'}
+            local function hint(id) for _, x in ipairs(s.hint_line or {}) do if x.id == id then return x end end end
+            s.pad_dev = true; s.bits = 0; p.tick()
+            eq(hint('colour')[2], 'UI_FaceButton_Left', 'the Square glyph')
+            s.pad_dev = false; p.tick()
+            eq(hint('colour').key, 'X', 'the X key')
+            s.bits = 1; p.tick()
+            eq(opened(s)[1], 'open_outfit', 'Square') eq(R.up, false)
+            s.bits = 0; p.pad('back') eq(R.up, true) eq(R.opens[#R.opens], 'torso')
+            eq(p.key('colour'), true) eq(opened(s)[1], 'open_outfit', 'X') eq(#s.opens, 2)
         end)
     end,
     -- Back from a piece's Colour & options page: the same region, sub and row again.
     back_from_options_returns_to_region_sub_and_row = function()
         with_more(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
-            p.pad('select') p.pad('tab_right')
+            p.pad('select') p.pad('sub_right')
             eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
             R.sel = {id = 'Chest:c', slot = 'Chest', fit = 'c'}
-            eq(p.key('right'), true) eq(opened(s)[1], 'open_outfit') eq(R.up, false)
+            eq(p.key('colour'), true) eq(opened(s)[1], 'open_outfit') eq(R.up, false)
             eq(p.pad('back'), true)
             eq(R.up, true) eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing') eq(R.from, 'Chest:c')
             same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'clothing')))
@@ -1412,7 +1449,7 @@ return run('page', {
     -- Back from the page (from any region): the focus on the Mix and Match tile, not on a region's.
     back_from_the_page_focuses_the_mix_tile = function()
         local p, _, _, _, _, B, R = on_button({}, 'mix')
-        p.pad('select') p.pad('tab_right')
+        p.pad('select') p.pad('sub_right')
         eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'mix'})
     end,
     -- The Head framing follows the Head region: on when a step lands on it, off when a step leaves it or back closes it.
@@ -1422,8 +1459,8 @@ return run('page', {
         function c.frame(on) c.frames[#c.frames + 1] = on end
         local p = on_button({}, 'mix', {cam = c})
         p.pad('select') same(c.frames, {true}, 'the page opens on Head')
-        p.pad('tab_right') same(c.frames, {true, false}, 'Body: the framing off')
-        p.pad('tab_right') same(c.frames, {true, false, true}, 'Head again')
+        p.pad('sub_left') same(c.frames, {true, false}, 'Body: the framing off')
+        p.pad('sub_right') same(c.frames, {true, false, true}, 'Head again')
         p.pad('back') same(c.frames, {true, false, true, false}, 'back at the close')
     end,
     -- Measured in game (region 6.0 KB a pass idle): the region page's tick is still once no input came for
