@@ -173,6 +173,33 @@ local function with_packs(f)
     ok(good, why)
 end
 
+-- Peak Form's body and Battle Queen's parts as pack suits with their sidecar (closet/cns_import.lua's item.Closet),
+-- shaped on FitBase.closet.json and StageFighter.closet.json with fewer pieces. f(Fits) runs with them in the
+-- catalogue, which goes again after.
+local PF = '/Game/PF/'
+local PF_SKIN = {[0] = {'HeadNeck', 'TorsoUpper', 'TorsoLower', 'Pelvis', 'ArmUpper', 'Forearm', 'Hand', 'Thigh',
+    'Calf', 'Foot'}}
+local function sidecar_item(id, closet)
+    local it = pack_item(id, PF .. id)
+    it.Closet = closet
+    return it
+end
+local function with_peakform(f)
+    local Fits = require('closet.fits')
+    Fits.use({
+        pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+            {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}, Occupies = {'NippleR'}},
+            {Slot = 'DecalChest', Name = 'Chest decal', Materials = {10}, Off = true}}}),
+        bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Pieces = {
+            {Slot = 'Chest', Name = 'Top', Materials = {37, 6, 32, 8}},
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9, 10}},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0, 1}, Off = true},
+            {Slot = 'Headwear', Name = 'Crown', Materials = {40}}}})})
+    local good, why = pcall(f, Fits)
+    Fits.use(nil)
+    ok(good, why)
+end
+
 -- A hair fit (closet/fits.lua's head fit: Slot Hair, one piece) beside the pack suit, and a fake head part
 -- (closet/dress.lua's o.head) that records its calls. f(w, h, d): d is a dress on w with h as its head part.
 local HAIR = '/Game/H/Hair.Hair'
@@ -913,18 +940,96 @@ local tests = {
             :find('Shoes is worn twice'))
         ok(why({{fit = 'AiK_CH27_14595'}, {fit = 'AiK_CH27_14595'}}):find('named twice'))
     end,
+    a_base_body_wears_parts_of_its_family = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}))
+            eq(plan.body.fit, 'pf') eq(#plan.added, 1) eq(plan.added[1].fit, 'bq')
+            same(plan.added[1].show, {[37] = true, [32] = true}, 'only the Top indexes: its body copy (6, 8) hidden')
+            eq(plan.unmatched, nil, 'every piece of the family')
+        end)
+    end,
+    parts_of_another_family_are_left_with_a_reason = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = MAID, slots = {'Chest'}}}))
+            eq(plan.body.fit, 'pf') eq(#plan.added, 0, 'Ocean Maid is not dressed')
+            eq(#plan.unmatched, 1) eq(plan.unmatched[1].fit, MAID)
+            ok(plan.unmatched[1].why:find('eve', 1, true) and plan.unmatched[1].why:find('peakform', 1, true),
+                plan.unmatched[1].why)
+        end)
+    end,
+    -- Battle Queen's pieces with no base body (EVE's own, family eve): nothing to dress, refused, so the worn look
+    -- stays on instead of her being undressed.
+    a_lone_parts_look_is_refused_not_undressed = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan, why = Dress.plan({{fit = 'bq', slots = {'Chest', 'Cape.cloth'}}})
+            eq(plan, nil) ok(why:find('bq', 1, true) and why:find('peakform', 1, true), why)
+        end)
+    end,
+    -- The Crown is a suit's piece in Headwear (group head): a head choice is one of a head item, not of a head slot.
+    a_parts_headwear_stays_on_its_component = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear'}}}))
+            eq(#plan.head, 0, 'not the head part') eq(plan.added[1].fit, 'bq') same(plan.added[1].show, {[40] = true})
+        end)
+    end,
+    -- Recorded from dev (142406f33) before the update: a look of the hand maps' plain words.
+    an_old_look_dresses_as_before = function()
+        local Dress = require('closet.dress')
+        local words = {}
+        for x in ('AiK_CH27_14595:Chest,Legs,Fingernails AiK_CH46_xSH_14462:Shoes,Gloves'):gmatch('%S+') do
+            words[#words + 1] = x
+        end
+        local C = 'Chest'
+        same(assert(Dress.plan(assert(Dress.parse(words)))), {
+            added = {{fit = MAID, mesh = OM,
+                show = {[15] = true, [16] = true, [18] = true, [19] = true, [20] = true, [21] = true, [22] = true,
+                    [29] = true, [30] = true, [31] = true, [42] = true, [43] = true, [44] = true, [47] = true},
+                slots = {[0] = 'Fingernails', [15] = C, [16] = C, [18] = C, [19] = C, [20] = C, [21] = C, [22] = C,
+                    [29] = C, [30] = C, [31] = C, [42] = 'Legs', [43] = 'Legs', [44] = C, [47] = C}}},
+            body = {fit = NINJA, mesh = KS,
+                show = {[0] = true, [16] = true, [17] = true, [19] = true, [20] = true, [33] = true, [35] = true},
+                slots = {[0] = 'BaseBody', [1] = 'BaseBody', [2] = 'BaseBody', [16] = 'Gloves', [17] = 'Gloves',
+                    [19] = 'Shoes', [20] = 'Shoes', [33] = 'Shoes', [35] = 'Shoes'}},
+            head = {}, parts = 1, pieces = 5})
+    end,
+    two_capes_clash = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan, why = Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Cape.cloth',
+                'Cape.static'}}})
+            eq(plan, nil) ok(why:find('Cape is worn twice', 1, true), why)
+        end)
+    end,
+    -- A sidecar index the mesh has not is said once, as a toggle past it is.
+    a_sidecar_index_past_the_mesh_is_said = function()
+        with_peakform(function()
+            local w = world()
+            for _, id in ipairs({'pf', 'bq'}) do w.assets[PF .. id] = mesh(PF .. id, 38) end
+            assert(w.d.wear({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear'}}}))
+            ok(logged(w, "bq on " .. PF .. "bq: index 40 is past the mesh's 38 slots"), table.concat(w.log, ' | '))
+        end)
+    end,
     parse_words = function()
         local Dress = require('closet.dress')
         same(Dress.parse({'AiK_CH27_14595:Chest,Legs', 'AiK_CH46_xSH_14462'}),
             {{fit = 'AiK_CH27_14595', slots = {'Chest', 'Legs'}}, {fit = 'AiK_CH46_xSH_14462'}})
         eq(Dress.parse({'a b'}), nil)
+        -- A sidecar piece with a Key is the word Slot.Key (closet/fits.lua's Fits.word_of).
+        same(Dress.parse({'pf:BaseBody,NippleL.hoops', 'bq:Cape.static'}),
+            {{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}, {fit = 'bq', slots = {'Cape.static'}}})
     end,
     words_are_the_inverse_of_parse = function()
         local Dress = require('closet.dress')
-        local line = 'AiK_CH27_14595:Chest,Legs AiK_CH46_xSH_14462'
-        local words = {}
-        for x in line:gmatch('%S+') do words[#words + 1] = x end
-        eq(Dress.words(assert(Dress.parse(words))), line)
+        for _, line in ipairs({'AiK_CH27_14595:Chest,Legs AiK_CH46_xSH_14462',
+            'pf:BaseBody,NippleL.hoops bq:Cape.static'}) do
+            local words = {}
+            for x in line:gmatch('%S+') do words[#words + 1] = x end
+            eq(Dress.words(assert(Dress.parse(words))), line)
+        end
     end,
     -- A pack's UniqueFitID is any text: each byte outside [A-Za-z0-9_.-] goes into the file as %XX (Fits.word), so the
     -- next Lua load wears the same outfit again.

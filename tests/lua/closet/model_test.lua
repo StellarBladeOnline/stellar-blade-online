@@ -60,6 +60,35 @@ local function with_heads(fn)
     ok(good, why)
 end
 
+-- Peak Form's two bodies and Battle Queen's parts: pack suits with their sidecar (closet/cns_import.lua's item.Closet).
+local PF_SKIN = {[0] = {'HeadNeck', 'TorsoUpper', 'TorsoLower', 'Pelvis', 'ArmUpper', 'Forearm', 'Hand', 'Thigh',
+    'Calf', 'Foot'}}
+local function sidecar_item(id, closet)
+    return {UniqueFitID = id, DisplayName = id, Slot = 'FullOutfit', File = '~mods\\P\\p.dekcns.json',
+        Variants = {{Mesh = '/Game/PF/' .. id, HiddenMats = {}, Materials = {}, Parameters = {}}}, PieceHints = {},
+        UserConfigs = {MaterialToggles = {}}, Closet = closet}
+end
+local function with_peakform(fn)
+    local hoops = {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}, Occupies = {'NippleR'}}
+    Fits.use({
+        pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {hoops,
+            {Slot = 'DecalChest', Name = 'Chest decal', Materials = {10}, Off = true}}}),
+        suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+            {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {21}, Occupies = {'NippleR'}}}}),
+        bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Pieces = {
+            {Slot = 'Chest', Name = 'Top', Materials = {37, 32}},
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9, 10}},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0, 1}, Off = true}}})})
+    local good, why = pcall(fn)
+    Fits.use(nil)
+    ok(good, why)
+end
+local function fits_of(tiles)
+    local out = {}
+    for _, t in ipairs(tiles) do out[#out + 1] = t.none and 'none' or t.fit .. ' ' .. t.slot end
+    return out
+end
+
 local tests = {
     -- The options page: the outfit's name, Variant (two or more), then a row per section, each followed by its pieces.
     -- A piece's section: its hand map piece's slot, else its piece hint's, else a word of its name, else Other.
@@ -293,12 +322,67 @@ local tests = {
         local t = m.tiles('BaseBody')
         eq(#t, 3, 'None, then each fit with Skin')
         same(t[1], {none = true}, 'None: the body rule picks the body')
-        same(t[2], {fit = CH27, name = 'Ocean Maid', outfit = 'Ocean Maid', pack = 'AiK', locked = false}, 'Ocean Maid')
+        -- slot: the tile's word (closet/fits.lua's Fits.word_of), which a pick wears.
+        same(t[2], {fit = CH27, slot = 'BaseBody', name = 'Ocean Maid', outfit = 'Ocean Maid', pack = 'AiK',
+            locked = false}, 'Ocean Maid')
         eq(t[3].fit, CH46) eq(t[3].name, 'Kunoichi Shadow') eq(t[3].locked, true, 'not installed: locked')
         eq(m.piece(CH46, 'BaseBody').Name, 'Kunoichi Shadow', 'the body pseudo piece')
         eq(m.piece(CH46, 'Gloves').Name, 'Long gloves', 'a real piece')
     end,
 
+    -- One tile per piece: a slot with two keyed pieces (the capes) lists both, each with its word.
+    tiles_list_each_keyed_piece = function()
+        with_peakform(function()
+            local m = new()
+            same(fits_of(m.tiles('Cape')), {'none', 'bq Cape.cloth', 'bq Cape.static'})
+            local t = m.tiles('Cape')
+            eq(t[2].name, 'Cape (cloth)') eq(t[3].off, true, 'the static cape is off by default')
+            same(fits_of(m.tiles('NippleL')), {'none', 'pf NippleL.hoops', 'suit NippleL.hoops'})
+            same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest'}, 'one word')
+            local worn = {{fit = 'bq', slots = {'Cape.static'}}}
+            local fit, word = m.worn(worn, 'Cape')
+            eq(fit, 'bq') eq(word, 'Cape.static', 'the worn word')
+            same(m.choose(worn, 'Cape.cloth', 'bq'), {{fit = 'bq', slots = {'Cape.cloth'}}},
+                'one cape takes the other off')
+        end)
+    end,
+    -- The base body's family (none picked: eve, EVE's own): a piece of another family is listed as unavailable, with
+    -- the family it needs. A base body tile never is.
+    tiles_of_another_family_are_unavailable = function()
+        with_peakform(function()
+            local m = new()
+            local function need(choices)
+                local out = {}
+                for _, t in ipairs(m.tiles('Chest', choices)) do
+                    if t.fit then out[#out + 1] = t.fit .. ' ' .. tostring(t.unavailable) end
+                end
+                return out
+            end
+            same(need({{fit = 'pf', slots = {'BaseBody'}}}), {CH27 .. ' eve', CH46 .. ' eve', 'bq nil'})
+            same(need({}), {CH27 .. ' nil', CH46 .. ' nil', 'bq peakform'}, 'no base body: eve')
+            for _, t in ipairs(m.tiles('BaseBody', {{fit = 'pf', slots = {'BaseBody'}}})) do
+                eq(t.unavailable, nil, tostring(t.fit))
+            end
+            eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
+        end)
+    end,
+    -- Peak Form to Peak Form: Skin Suit: its worn pieces move to the suit's piece of the same Slot and Key.
+    choosing_the_suit_body_carries_pieces = function()
+        with_peakform(function()
+            local m = new()
+            local out = m.choose({{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}}, 'BaseBody', 'suit')
+            eq(Dress.words(out), 'suit:BaseBody,NippleL.hoops')
+            out = m.choose({{fit = 'pf', slots = {'BaseBody', 'NippleL.hoops'}}}, 'BaseBody', CH27)
+            eq(Dress.words(out), 'pf:NippleL.hoops ' .. CH27 .. ':BaseBody', 'another family: nothing carried')
+        end)
+    end,
+    sorted_fits_include_pack_fits = function()
+        with_peakform(function()
+            local m = new()
+            same(fits_of(m.tiles('BaseBody')), {'none', CH27 .. ' BaseBody', CH46 .. ' BaseBody', 'pf BaseBody',
+                'suit BaseBody'})
+        end)
+    end,
     choose_sets_and_clears_basebody = function()
         local m = new()
         local start = {{fit = CH46, slots = {'Gloves'}}}

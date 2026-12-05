@@ -555,6 +555,20 @@ return run('region_list', {
         eq(items[7].Equiped, false, 'Eyes untouched') eq(items[1].Equiped, false, 'a header')
         r.mark('Face', nil) eq(items[2].Equiped, true, 'None worn') eq(items[4].Equiped, false)
     end,
+    -- A keyed piece's row (slot Cape.static, closet/equip/page_model.lua): its slot's other rows lose the mark.
+    mark_on_a_keyed_row_clears_its_slot = function()
+        F.reset()
+        local p = F.page({})
+        local r = make(p)
+        r.open('torso', {{id = 'none:Cape', text = 'None', none = true, slot = 'Cape', worn = true},
+            {id = 'Cape.cloth:bq', text = 'Cloth', slot = 'Cape.cloth', fit = 'bq', line = 'Pk'},
+            {id = 'Cape.static:bq', text = 'Static', slot = 'Cape.static', fit = 'bq', line = 'Pk'}})
+        local items = ours(p).ListView_Inven.items
+        r.mark('Cape.static', 'bq')
+        eq(items[3].Equiped, true, 'the static cape') eq(items[2].Equiped, false, 'not the cloth one of the same fit')
+        eq(items[1].Equiped, false, 'None')
+        r.mark('Cape', nil) eq(items[1].Equiped, true, 'None worn') eq(items[3].Equiped, false)
+    end,
     -- The Custom list's favourite (G, R3): each live row's bFavorites set from its fav in place, the drawn entries
     -- made again when one changed, none when nothing changed.
     fav_marks_set_sbs_favourite_mark_in_place = function()
