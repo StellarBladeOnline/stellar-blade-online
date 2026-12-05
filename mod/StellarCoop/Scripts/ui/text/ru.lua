@@ -504,6 +504,7 @@ return {
             -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
             parts='%s · деталей: %d',
             part='%s · деталей: %d',
+            no_base='Без базового тела',
             tiles={title='Гардероб',presets='Сохраняйте и загружайте весь облик EVE.',head='Меняйте лицо, глаза, пирсинг и аксессуары EVE на любом теле.',mix='Носите отдельные вещи из разных костюмов вместе. В бете.'},
             hints={tab='Область',sub='Категория',colour='Цвет и параметры',colour_short='Настроить',camera='Камера/Освещение',pan='Сдвиг/Высота',light='Свет',bright='Яркость',reset='Сброс',leave='Выход',sort='Сортировка: %s',
                 zoom='Масштаб',rotate='Поворот',bright_hold='Удерживать + триггеры: Яркость',move='Сдвинуть свет',

@@ -502,6 +502,7 @@ return {
             -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d deler',
             part='%s · %d del',
+            no_base='Ingen basekropp',
             tiles={title='Garderobe',presets='Lagre og last inn hele utseendet til EVE.',head='Endre ansiktet, øynene, piercingene og tilbehøret til EVE på hvilken som helst kropp.',mix='Bruk enkeltdeler fra ulike antrekk sammen. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Farge og valg',colour_short='Tilpass',camera='Kamera/Lys',pan='Panorer/Høyde',light='Lys',bright='Lysstyrke',reset='Tilbakestill',leave='Avslutt',sort='Sortering: %s',
                 zoom='Zoom',rotate='Roter',bright_hold='Hold + utløsere: Lysstyrke',move='Flytt lys',
