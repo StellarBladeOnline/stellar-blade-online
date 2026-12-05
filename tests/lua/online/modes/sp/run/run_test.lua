@@ -62,6 +62,7 @@ local function fake()
         shelf=function() f.shelved=(f.shelved or 0)+1 return f.shelf end,
         won=function(run,before)
             f.won_before=before
+            if f.won_raise then error('won broke') end
             if f.won and f.result and f.result.run==run then return f.won end
         end,
         tick=function() f.ticks=f.ticks+1 end,
@@ -558,5 +559,22 @@ f=won_trip()
 f.now=15
 assert(f.run.back())
 assert(phase(f)=='back' and f.run.state().won==nil)
+events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
+-- won raises: no win screen, one log line, the way back at Run.WAIT as for a lost run
+f=fake()
+f.won_raise=true
+f.run.tick()
+assert(f.run.start(2))
+f.status=st({asks=1,tier='2',saved='1',start='1'})
+f.run.tick()
+f.now=10
+f.result={run='run1',ended='clear'}
+f.run.tick()
+f.now=11 f.run.tick()
+assert(f.run.state().won==nil,'a win screen from a raising won')
+local said=0
+for _,l in ipairs(f.logs) do if l:find('won broke',1,true) then said=said+1 end end
+assert(said==1,'won error logged '..said..' times')
+f.now=13 f.run.tick()
 events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
 print('sp_run_test ok')

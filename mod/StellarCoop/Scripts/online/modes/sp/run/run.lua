@@ -300,7 +300,9 @@ function Run.new(o)
             o.log('run '..t.run..': SP wrote its result ('..ended..'): the way back in '..Run.WAIT..' s')
             -- A won run: the win screen (ui/menu.lua) shows until a confirm or Run.HOLD s. After a Lua reload t.shelf
             -- is nil. shortcut: no shop line then; keep t.shelf on disk if reloads mid-run become common.
-            t.won=o.economy.won(t.run,t.shelf)
+            local ok,w=pcall(o.economy.won,t.run,t.shelf)
+            t.won=ok and w or nil
+            if not ok then o.log('run '..t.run..': the win screen is skipped: '..tostring(w)) end
             if t.won then o.log('run '..t.run..': won: the way back waits for a confirm or '..Run.HOLD..' s') end
         end
         local held=o.clock()-t.seen
