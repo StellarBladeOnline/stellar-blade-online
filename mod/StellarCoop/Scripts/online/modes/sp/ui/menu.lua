@@ -53,6 +53,7 @@ Menu.BACK=0.15 -- Seconds before the game's input comes back after a close.
 Menu.HOVER=0.1 -- Seconds between two looks at what is under the mouse.
 Menu.SLOW=0.25 -- Seconds between two guard reads and redraws while open.
 Menu.STATUS=4 -- Seconds a status line stays.
+Menu.GIVE_UP=3 -- Seconds the win screen waits on a refusal other than a pause or a busy input before it confirms.
 -- Each tier's subtitle: copy of SP's DIFFICULTIES subs (legacy/main.lua:608-614) and of M.FINAL.sub (legacy/spmenu.lua
 -- 268) for Omega (tier 6). SP's own data: it stays English, as the catalogue's tier names.
 Menu.SUBS={'Survive the Swarmers','Face the Rushers','Break the Brutes','Shatter the Splitters','Fear the Juggernauts',
@@ -80,6 +81,7 @@ function Menu.new(o)
     local shown=nil -- {key, tab, at}: the last build's row ids and the focused row's id.
     local why_said=nil -- The catalogue's last refusal written to the log.
     local won,won_on,won_at,won_why=nil,false,0,nil -- run.state().won, the win screen open, the next read, its refusal.
+    local won_since=nil -- Since when the win screen is refused for a reason that may last (no world, a cutscene).
     local function kit() return o.kit() end
     local function words() return o.words() end
     local function sound(name) local k=kit(); if k then k.sound(name) end end
@@ -486,8 +488,15 @@ function Menu.new(o)
         draw()
         return true
     end
-    -- F5 and pad Start call this, not nav('menu'): the win screen stays until a confirm or its timeout.
-    function self.close(why) if won_on and won then return end close(why or 'closed') end
+    -- F5 and pad Start call close() with no reason: the win screen stays until a confirm or its timeout. A close with
+    -- a reason (coop ui reset, the focus watchdog) also confirms: the game has the input back, the way home goes.
+    function self.close(why)
+        if won_on and won then
+            if why==nil then return end
+            if o.confirm then try('confirm',o.confirm) end
+        end
+        close(why or 'closed')
+    end
     -- coop off: the menu closed with no engine call but the track's stop (kit.stop gives the game its input back).
     function self.stop()
         stop_track()
@@ -575,6 +584,7 @@ function Menu.new(o)
             local st=o.state and try('state',o.state)
             local w=type(st)=='table' and st.won or nil
             won=w
+            if not w then won_since=nil end
             if w and not (open and won_on) then
                 if open then
                     stop_track()
@@ -584,10 +594,19 @@ function Menu.new(o)
                 else
                     won_on=true
                     local ok,why=self.open()
-                    if ok then won_why=nil; log('sp menu: win screen')
+                    if ok then won_why,won_since=nil,nil; log('sp menu: win screen')
                     else
                         won_on=false
                         if why~=won_why then won_why=why; log('sp menu: win screen waits: '..tostring(why)) end
+                        -- A pause or another screen ends by the player's hand. No world or a cutscene may last the
+                        -- whole Run.HOLD with nothing on screen: then the way home goes as before the win screen.
+                        if why==WHY.paused[1] or why==WHY.busy[1] then won_since=nil
+                        elseif not won_since then won_since=now
+                        elseif now-won_since>=Menu.GIVE_UP then
+                            won_since=nil
+                            log('sp menu: win screen given up after '..Menu.GIVE_UP..' s: '..tostring(why))
+                            if o.confirm then try('confirm',o.confirm) end
+                        end
                     end
                 end
             elseif not w and won_on then

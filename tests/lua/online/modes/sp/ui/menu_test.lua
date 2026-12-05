@@ -553,6 +553,40 @@ ready(f,'rewards')
 assert(f.menu.is_open() and f.s.title~=S.won_title,'the normal open after the run closed as a win screen')
 nav(f,'back')
 assert(not f.menu.is_open(),'the menu kept the win screen input after the run')
+-- coop ui reset and the focus watchdog close with a reason: the win screen closes and confirms (the game has the
+-- input back, so the way home goes); close() with no reason still leaves it up
+f=fake()
+f.won=WON
+f.now=1 f.menu.tick(f.now)
+f.menu.close()
+assert(f.menu.is_open() and not f.confirms,'close() left the win screen')
+f.menu.close('coop ui reset')
+assert(not f.menu.is_open() and f.confirms==1,'coop ui reset kept the win screen')
+f.now=1.3 f.menu.tick(f.now)
+assert(not f.menu.is_open(),'reopened after coop ui reset')
+-- out of the world (or a cutscene) for GIVE_UP s: the win screen confirms so the way home goes; a pause never does
+f=fake()
+f.won=WON
+f.world=false
+f.now=1 f.menu.tick(f.now)
+f.now=2 f.menu.tick(f.now)
+assert(not f.menu.is_open() and not f.confirms,'gave up before GIVE_UP')
+f.now=4.1 f.menu.tick(f.now)
+assert(f.confirms==1 and not f.menu.is_open(),'no world for 3 s: not confirmed')
+f=fake()
+f.won=WON
+f.world=false
+f.now=1 f.menu.tick(f.now)
+f.world=true
+f.now=2 f.menu.tick(f.now)
+assert(f.menu.is_open() and not f.confirms,'the world back: no win screen')
+f=fake()
+f.won=WON
+f.paused=true
+f.now=1 f.menu.tick(f.now)
+f.now=10 f.menu.tick(f.now)
+assert(not f.confirms,'a pause gave the win screen up')
+
 -- coop off: stop() and it never opens
 f=fake()
 f.menu.stop()
