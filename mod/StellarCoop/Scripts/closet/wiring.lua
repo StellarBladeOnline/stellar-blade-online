@@ -440,12 +440,14 @@ M.closet_thumbs=thumbs -- The Equipment page's Make preview pictures row starts 
 -- index): an unchanged pack is not parsed again. The read runs in steps from the first closet
 -- tick (the title screen), PACKS_BUDGET s a frame, so it ends before the pause menu opens; coop closet rescan and a
 -- page that opens before it ended read it whole at once. Each later load (our HUD shown again: a save load, a map
--- change) runs the load check: each listed pack's size again, a gone pack out, a resized one read again.
+-- change) runs the load check: each listed pack's size again, a gone pack out, a resized one read again. A pack with
+-- no sidecar beside it takes the closet's own from Scripts\closet\compat (shipped with the mod: tools/install.py).
 local Index=require('closet.cache.index')
 local Link=require('core.link')
 local Packs=require('closet.packs')
 M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
     list=M.folder and M.folder..'\\coop-cns-packs.txt',read=Link.files.read,
+    compat=M.folder and M.folder..'\\Scripts\\closet\\compat',
     index=M.folder and Index.new({file=M.folder..'\\closet-index.txt',version='parser '..Packs.FORMAT,
         read=Link.files.read,write=Index.write_file,log=log}),
     size=function(path) -- Bytes by seek, no read; nil when it does not open (gone).
