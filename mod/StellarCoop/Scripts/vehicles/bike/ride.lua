@@ -97,6 +97,13 @@ Ride.CLIP='/Game/Art/Character/PC/CH_P_EVE_01/Animation/event/G03/MV_SD20_AfterB
 -- CH_P_EVE_01_Skeleton as the clip is (both read in the paks). kwisatz's CopyMesh takes the same.
 Ride.SPARE='/Game/Art/Character/PC/CH_P_EVE_InnerSuit/CH_P_EVE_InnerSuit.CH_P_EVE_InnerSuit'
 Ride.POSES={rig=true,hold=true} -- bike_pose's words: the two ways to show her riding pose.
+-- The kit pak's get-on and get-off clips (tools/bike/kit_pak.py, from Eve On Wheels 2.5.0), on CH_P_EVE_01_Skeleton.
+-- The rig plays them once, the rig way only: the get-on at the mount, then the riding clip; the get-off at a dismount
+-- by the key, the pad or coop bike at OFF_SLOW cm/s or less on the ground, then the dismount. Meanwhile her drive
+-- reads the stick as released. A second press during either ends it at once. Without the pak nothing changes.
+Ride.GET_ON='/Game/Mods/SBO_Bike/Eve_BikeGetOn.Eve_BikeGetOn'
+Ride.GET_OFF='/Game/Mods/SBO_Bike/Eve_BikeGetOff.Eve_BikeGetOff'
+local OFF_SLOW=150
 -- The bike relative to her main mesh, cm and degrees: SD20's attach tracks (riders on its bone Base).
 local SEAT,SEAT_PITCH={X=1.53,Y=0.52,Z=2.95},0.69
 local SETTLE=2 -- s an EVE has been in the world before her part is made (the capture's own wait).
@@ -222,7 +229,8 @@ end
 -- send(payload) (her bike line to the link, link.bike: true once written; nil without the link); camp(world, metres)
 -- (online/group/travel.lua's camp_near, nil without the link); fetch (vehicles/bike/fetch.lua's, nil without the link);
 -- game_text(key, table) (SB's text for a string table's key in the game's language, nil when unread or with
--- ui_language=english); drove() (online/modes/race/drive.lua's active: whether the races' drive runs).
+-- ui_language=english); drove() (online/modes/race/drive.lua's active: whether the races' drive runs); sound
+-- (vehicles/bike/sound.lua's player, nil for none); clip(path) (a kit pak clip in memory, or nil).
 function Ride.new(o)
     local log,ask,status,drive=o.log,o.ask,o.status,o.drive
     local none={save=function() end,load=function() end,clear=function() end}
@@ -484,8 +492,23 @@ function Ride.new(o)
         r.followers=list
         return ('her body and %d of %d part(s) follow it'):format(n,#list)
     end
-    -- The rig way's step of the mount: the rig made at her wearing rig_body's mesh, written down, then hooked. Raises;
-    -- stop() then unhooks and removes what was made.
+    -- The kit clip at path played once on the rig of r: its length in seconds, or nil and why (nil without the clip).
+    -- UAnimSequenceBase.GetPlayLength (natives entry 0x1464e8918, exec 0x1446df6d0: its virtual at +0x288, build
+    -- 26123051); the play is Rig.play's.
+    local function once(r,path)
+        local clip=o.clip and o.clip(path)
+        if not clip then return nil end
+        local ok,len=pcall(function()
+            local n=tonumber(clip:GetPlayLength())
+            if not (n and n>0) then error('no play length',0) end
+            Rig.play(r.rig,clip,false)
+            return n
+        end)
+        if ok then return len end
+        return nil,why_of(len)
+    end
+    -- The rig way's step of the mount: the rig made at her wearing rig_body's mesh, written down, then hooked, then the
+    -- get-on clip when the kit pak is in. Raises; stop() then unhooks and removes what was made.
     local function rig_on(r,e)
         local began,clip=os.clock(),clip_of()
         local mesh,path=rig_body(e,clip)
@@ -495,6 +518,11 @@ function Ride.new(o)
         save_rig(r)
         local said=hook(r,e)
         log(('bike rig made in %.1f ms wearing %s: %s'):format((os.clock()-began)*1000,path,said))
+        local len,why=once(r,Ride.GET_ON)
+        if len then
+            r.intro=os.clock()+len
+            log(('bike get-on clip plays (%.2f s)'):format(len))
+        elseif why then log('bike get-on clip not played: '..why) end
     end
 
     -- Her bike line to the link when it changed: none while she rides, with bike=off or without a place, else its
@@ -563,6 +591,7 @@ function Ride.new(o)
             local ok,e=ask(line)
             if not ok then error(e,0) end
         end
+        if o.sound then try('the sound',o.sound.stop) end
         if r.shown then
             try('the part not hidden',function()
                 local p=Doro.same(r.part,r.part_path)
@@ -757,6 +786,10 @@ function Ride.new(o)
             r.shown=true
             part:SetVisibility(true,false)
         end)
+        if ok and o.sound then
+            local played,n=pcall(o.sound.start)
+            log(played and ('bike sound: %d loop(s)'):format(n) or 'bike sound failed: '..why_of(n))
+        end
         if not ok then
             local why_not=why_of(err)
             stop('the mount failed: '..why_not)
@@ -772,7 +805,7 @@ function Ride.new(o)
     -- Adapted from Eve On Wheels' mesh tilt (handling.lua): her main mesh's relative rotation is its base rotation,
     -- then the lean and the pitch, written only after a change of TILT_STEP degrees or more; teleport is off here.
     local function tilt(r,look)
-        local lean,pitch=look.lean or 0,look.pitch or 0
+        local lean,pitch=look.lean or 0,(look.pitch or 0)+(look.squat or 0)
         if math.abs(lean-r.lean)<TILT_STEP and math.abs(pitch-r.pitch)<TILT_STEP then return end
         r.lean,r.pitch=lean,pitch
         local c=value_of(r.math:ComposeRotators(r.base,{Pitch=PITCH_SIGN*pitch,Yaw=0,Roll=LEAN_SIGN*lean}))
@@ -840,12 +873,25 @@ function Ride.new(o)
         log('bike rig: her body had left it: hooked again, '..hook(r,e))
     end
     -- One frame of the ride: why she gets off, or nil.
+    -- The get-on clip ended: the riding clip again; the get-off clip ended: the dismount.
     local function frame(r)
-        local look=drive.tick() -- nil on its first frame (no look yet), or once it went off with her EVE.
+        -- nil on its first frame (no look yet), or once it went off with her EVE.
+        local look=drive.tick(r.intro~=nil or r.outro~=nil)
         if drive.why()~='bike' then
             return drive.active() and 'a '..drive.why()..' drive took over her driving' or 'her EVE changed'
         end
-        if look then tilt(r,look) end
+        r.look=look
+        if look then
+            tilt(r,look)
+            if o.sound then o.sound.frame(look) end
+        end
+        local now=os.clock()
+        if r.intro and now>=r.intro then
+            r.intro=nil
+            Rig.play(r.rig,clip_of(),true)
+            log('bike get-on clip done: the riding clip')
+        end
+        if r.outro and now>=r.outro then stop(r.outro_why,r.outro_live) end
     end
     -- Every 250 ms while she rides: why she gets off, or nil. The rig's check, or on the hold way the anim answer from
     -- this pass's status text.
@@ -887,7 +933,18 @@ function Ride.new(o)
     function self.toggle(why)
         if ride then
             -- A pose that does not read parks as a forced dismount does: the key always gets her off.
-            local read,live=pcall(pose_of,her(),ride.part)
+            local r=ride
+            local read,live=pcall(pose_of,her(),r.part)
+            local look=r.look or {}
+            if r.rig and not (r.intro or r.outro) and not look.air and math.abs(look.v or 0)<=OFF_SLOW then
+                local len,not_played=once(r,Ride.GET_OFF)
+                if len then
+                    r.outro,r.outro_why,r.outro_live=os.clock()+len,why or 'coop bike',read and live or nil
+                    log(('bike get-off clip plays (%.2f s)'):format(len))
+                    return true,'Off the bike.'
+                end
+                if not_played then log('bike get-off clip not played: '..not_played) end
+            end
             stop(why or 'coop bike',read and live or nil)
             return true,'Off the bike.'
         end
