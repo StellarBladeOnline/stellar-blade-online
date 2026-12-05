@@ -42,8 +42,7 @@ flow closes.
    - A deleted slot offers Restore (`POST /v1/me/characters/<id>/restore`).
    - An empty slot opens the create screen: the character's name (free, not unique) and the character from the
      characters module's roster (EVE first). `POST /v1/me/characters` creates it.
-4. Play. The flow sends `POST /v1/me/characters/<id>/select`, then stores the character's model as her stored
-   character (online.mmo, `realm character`), reads `GET /v1/me/online?character=<id>` and writes `coop-online.txt`
+4. Play. The flow sends `POST /v1/me/characters/<id>/select`, then reads `GET /v1/me/online?character=<id>` and writes `coop-online.txt`
    from it (`online/entry/shell.lua`, in the format of `native/src/online/saves/shell.h`). It asks `saves online B07 1`
    (online.saves: the shell built from that shortcut save, the save name switched to `Onln`, Continue's pick held on
    the shell). Once the slot line says `saves=online` it calls SB's own Continue on the title widget
@@ -101,7 +100,7 @@ in `coop-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its b
 | `entry: flow: open`, `entry: flow: closed` | The flow opens or closes |
 | `entry: flow: screen <screen> [(<message>)] [note <note>]` | Each screen the flow shows |
 | `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
-| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the stored character, `coop-online.txt`, `saves online`, Continue, the warp, `realm on` |
+| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `coop-online.txt`, `saves online`, Continue, the warp, `realm on` |
 | `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |

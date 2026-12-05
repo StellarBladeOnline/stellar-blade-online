@@ -69,8 +69,7 @@ local lang=T.en
 local flow=Flow.new({api=api,log=function() end,signin=function() return true end,ban=function() end,
     roster=function() return ROSTER end,write=function() return true end,request=function() return true end,
     saves=function() end,continue=function() return true end,world=function() return false end,
-    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end,
-    realm_character=function() return true end})
+    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end})
 local now=0
 local s=Screen.new({kit=kit,flow=flow,theme={shade=1,warn=2,grey=3},words=function() return lang end,
     roster=function() return ROSTER end,log=function() end,clock=function() return now end})

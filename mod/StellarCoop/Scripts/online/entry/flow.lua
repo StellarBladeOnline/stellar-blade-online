@@ -11,8 +11,8 @@
 --    an empty one opens the create screen. Back closes the flow.
 -- 4. Create: the character's name (free, not unique) and the character from the roster, POST, back to the slots.
 -- 5. Delete: the character's name typed again, DELETE (the server keeps it 7 days), back to the slots.
--- 6. Play: POST select, PUT /v1/me/character with its model (online.mmo's realm.character: the characters module wears
---    the stored pick at the arrival), GET /v1/me/online?character=<id>, coop-online.txt written (online/entry/shell.lua),
+-- 6. Play: POST select (the server's selected character: the realm join and the stored pick read it), never the slot-1
+--    route PUT /v1/me/character; GET /v1/me/online?character=<id>, coop-online.txt written (online/entry/shell.lua),
 --    "saves online <TEMPLATE>" asked (online.saves' native word: the shell written from the template, the save name
 --    switched to Onln, Continue's pick held on the shell), then once the slot line says saves=online SB's Continue
 --    (online/entry/engine.lua's continue). After the load: SBO Xion's enter warp (world.maps.sboxion), then once EVE
@@ -33,7 +33,7 @@ local function text_of(v) return type(v)=='string' and v or nil end
 -- ban() -> the auth line's ban reason or nil, roster() -> {{id=,name=},...}, write(name, text) -> ok, why,
 -- request(line) -> ok, why, saves() -> the slot line's saves word or nil, continue() -> ok, why, world() -> a save is
 -- loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why, realm_on() -> ok, why,
--- realm_character(id) -> ok, why, title() -> the title screen shows.
+-- title() -> the title screen shows.
 function Flow.new(o)
     local api,log=o.api,o.log
     local self={}
@@ -184,8 +184,6 @@ function Flow.new(o)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
             if status~=200 then return failed(status,v) end
-            local ok,why=o.realm_character(c.model)
-            log('entry: flow: stored character '..c.model..': '..tostring(ok and 'asked' or why))
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
                 local text,skipped=Shell.text(state)

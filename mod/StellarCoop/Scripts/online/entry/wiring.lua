@@ -9,7 +9,7 @@
 -- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, coop ui reset).
 -- Its late reads, each at call time: the characters' roster (M.character_roster, the character list of the create
--- screen; EVE alone while the characters module is off), online.mmo's realm (the stored character, realm on) and SBO
+-- screen; EVE alone while the characters module is off), online.mmo's realm (realm on) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 return {
 uses={'characters','online.mmo','world.maps.sboxion'},
@@ -88,11 +88,6 @@ flow=function(M,Ui)
         end,
         realm_on=function()
             local ok,why=M.realm.command('on')
-            if ok==nil and why==nil then return false,'the shared world is off' end
-            return ok==true,why
-        end,
-        realm_character=function(id)
-            local ok,why=M.realm.character(id)
             if ok==nil and why==nil then return false,'the shared world is off' end
             return ok==true,why
         end})

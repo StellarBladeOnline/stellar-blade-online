@@ -4,7 +4,7 @@
 -- The title's Online flow (online/entry/flow.lua) over a fake server and fake game calls: a build without the sign-in,
 -- a server down, a closed world, a ban, then Try again; the account ID screen (empty, taken, bad, set); the slot screen
 -- with a filled, a deleted and an empty slot; create (the name, the character list, the POST and its refusals); delete
--- (the name typed again); restore (and a purged one); Play's steps in order (select, the stored character, the Online
+-- (the name typed again); restore (and a purged one); Play's steps in order (select with no slot-1 character call, the Online
 -- state, coop-online.txt, saves online, Continue once saves=online, the warp after the load, realm on in SBO Xion);
 -- Back during the shell's write calls the load off; an answer that comes after a close is dropped.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
@@ -34,7 +34,8 @@ local f=Flow.new({api=api,log=function(l) logs[#logs+1]=l end,
     xion='/game/sbo_world/xion_p',
     enter_xion=function() env.xion=env.xion+1; return true,'coop xion: asked' end,
     realm_on=function() env.realm=env.realm+1; return true end,
-    realm_character=function(id) env.chr=id; return true end})
+    -- The slot-1 route (PUT /v1/me/character) would rewrite slot 1: the flow never calls it.
+    realm_character=function() error('the flow called the slot-1 character route') end})
 local function has(p) for _,l in ipairs(logs) do if l:find(p,1,true) then return true end end return false end
 local function kind() return f.view().kind end
 local function ids()
@@ -178,7 +179,7 @@ f.nav('up'); f.nav('select'); f.nav('select')
 assert(kind()=='wait' and f.view().body[1]=='loading' and f.view().body[2]=='Ana')
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c1/select')
 answer(200,{character_id='c1'})
-assert(env.chr=='raven' and last().path=='/v1/me/online?character=c1')
+assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,betacrystal=1250,inventory={{item='Recovery_HP_Potion',count=4}},
     equipped={suit_0='Recovery_HP_Potion'}}
 answer(200,STATE)
