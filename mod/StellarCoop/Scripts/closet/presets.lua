@@ -276,7 +276,8 @@ function Presets.new(o)
         local taken,body={},false
         for _,c in ipairs(list) do
             local f=Fits.get(c.fit)
-            for _,slot in ipairs(c.slots or {f and f.Slot or 'FullOutfit'}) do
+            for _,word in ipairs(c.slots or {f and f.Slot or 'FullOutfit'}) do
+                local slot=Fits.base(word) -- A keyed word (Cape.static) takes its slot.
                 taken[slot]=true
                 body=body or Slots.group(slot)~='head'
             end
@@ -385,7 +386,7 @@ function Presets.new(o)
     local function is_head(c)
         local fit=Fits.get(c.fit)
         local list=c.slots or {fit and fit.Slot}
-        for _,slot in ipairs(list) do if Slots.group(slot)~='head' then return false end end
+        for _,slot in ipairs(list) do if Slots.group(Fits.base(slot))~='head' then return false end end
         return #list>0
     end
     -- Preset p's choices that wear puts on: its installed ones (gone(fit) hears of each left out); an older preset with
