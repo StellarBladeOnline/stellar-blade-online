@@ -414,6 +414,41 @@ local tests = {
             eq(assert(Dress.plan(look)).body.fit, 'pf')
         end)
     end,
+    -- Only the base body's whole choice becomes the picked BaseBody: another whole Role body comes off whole, as on dev.
+    only_the_base_bodys_whole_choice_wears_base_body = function()
+        with_peakform(function()
+            local m = new()
+            local both = {{fit = 'pf'}, {fit = 'suit'}}
+            eq(m.worn(both, 'BaseBody'), 'pf', 'the base body only')
+            local look = m.choose(both, 'Chest', 'bq')
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+            eq(assert(Dress.plan(look)).body.fit, 'pf')
+            look = m.choose(both, 'Gloves', nil)
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}}, 'None in Gloves')
+            eq(assert(Dress.plan(look)).body.fit, 'pf')
+            look = m.choose({{fit = CH27}, {fit = 'pf'}}, 'Gloves', CH46)
+            eq(m.worn(look, 'BaseBody'), nil, 'no picked body')
+            local plan = assert(Dress.plan(look))
+            ok(plan.body.fit ~= 'pf', 'the body is not switched to Peak Form') eq(plan.unmatched, nil)
+        end)
+    end,
+    -- Ruling 14: the base body's whole choice turned into the picked BaseBody drops the parts of another family.
+    promoting_the_base_body_drops_parts_of_another_family = function()
+        with_peakform(function()
+            local look = new().choose({{fit = 'pf'}, {fit = CH46, slots = {'Gloves'}}}, 'Chest', 'bq')
+            same(look, {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+            eq(assert(Dress.plan(look)).unmatched, nil)
+        end)
+    end,
+    -- A forced plan body of Role body that no choice names is the base body.
+    a_forced_role_body_is_the_base_body = function()
+        with_peakform(function()
+            local look = {{fit = 'bq', slots = {'Chest'}}}
+            eq(Fits.base_body(look, nil, 'pf'), 'pf')
+            eq(Fits.base_body(look, nil, CH27), nil, 'not a Role body')
+            eq(Fits.base_body({{fit = 'pf', slots = {'NippleL.hoops'}}}, nil, 'pf'), nil, 'worn as parts')
+        end)
+    end,
     -- A sidecar pack worn whole has no pieces (as before its sidecar): it wears no slot and comes off whole.
     a_role_fit_worn_whole_has_no_pieces = function()
         with_peakform(function()

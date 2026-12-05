@@ -36,12 +36,12 @@ function Model.new(o)
     local m = {}
 
     -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default when
-    -- worn whole (Fits.whole_pieces: none of a sidecar's). A Role body fit with Skin worn whole wears BaseBody: a part
-    -- picked over it keeps it as the picked base body (revised Ruling 6).
-    local function slots_of(choice)
+    -- worn whole (Fits.whole_pieces: none of a sidecar's). The base body (base: Fits.base_body of the look) worn whole
+    -- wears BaseBody when it has Skin: a part picked over it keeps it as the picked base body (revised Ruling 6).
+    local function slots_of(choice, base)
         if choice.slots then return choice.slots end
         local fit = Fits.get(choice.fit)
-        if fit.Role == 'body' and next(fit.Skin or {}) ~= nil then return {'BaseBody'} end
+        if choice.fit == base and next(fit.Skin or {}) ~= nil then return {'BaseBody'} end
         local out = {}
         for _, piece in ipairs(Fits.whole_pieces(fit)) do
             if not piece.Off then out[#out + 1] = Fits.word_of(piece) end
@@ -314,8 +314,9 @@ function Model.new(o)
 
     -- The fit that wears slot in choices and its word there (Slot or Slot.Key), or nil.
     function m.worn(choices, slot)
+        local base = Fits.base_body(choices)
         for _, choice in ipairs(choices) do
-            for _, s in ipairs(slots_of(choice)) do
+            for _, s in ipairs(slots_of(choice, base)) do
                 if Fits.base(s) == slot then return choice.fit, s end
             end
         end
@@ -337,7 +338,8 @@ function Model.new(o)
     -- loses a piece becomes an explicit list of its slots first. slot BaseBody picks fit's body (nil: the body
     -- rule's): the old base body's worn pieces move to the new one's piece of the same word when both are of one
     -- family (Peak Form and Peak Form: Skin Suit). A head fit's pieces (Role head) come off with another face; one
-    -- of them takes another face off.
+    -- of them takes another face off. The base body worn whole (Fits.base_body) becomes the picked BaseBody when a
+    -- part is picked over it: the look's parts of another body family then come off.
     function m.choose(choices, slot, fit)
         local piece = fit and m.piece(fit, slot)
         assert(not fit or piece, tostring(fit) .. ' has no piece in ' .. tostring(slot))
@@ -358,7 +360,7 @@ function Model.new(o)
             end
             return false
         end
-        local out, target = {}, nil
+        local out, target, base, promoted = {}, nil, Fits.base_body(choices), false
         for _, choice in ipairs(choices) do
             -- A whole outfit with no piece map (a pack fit, closet/fits.lua) cannot be split: it comes off whole.
             -- A head pick never takes the suit off: the suit's pieces are not the head's.
@@ -366,9 +368,9 @@ function Model.new(o)
             local lost = not choice.slots and not is_head(Fits.base(slot))
                 and #Fits.whole_pieces(Fits.get(choice.fit)) == 0
             local body = false
-            for _, s in ipairs(slots_of(choice)) do body = body or s == 'BaseBody' end
+            for _, s in ipairs(slots_of(choice, base)) do body = body or s == 'BaseBody' end
             local carry = body and family and choice.fit ~= fit and Fits.get(choice.fit).Body == family
-            for _, s in ipairs(slots_of(choice)) do
+            for _, s in ipairs(slots_of(choice, base)) do
                 if clashes(choice.fit, s) then lost = true
                 elseif carry and Fits.piece(fit, s) then lost = true; carried[#carried + 1] = s
                 else kept[#kept + 1] = s end
@@ -382,11 +384,24 @@ function Model.new(o)
                 copy = {fit = choice.fit}
             end
             if not copy.slots or #copy.slots > 0 or choice.fit == fit then out[#out + 1] = copy end
+            for _, s in ipairs(choice.fit == base and not choice.slots and copy.slots or {}) do
+                promoted = promoted or s == 'BaseBody'
+            end
         end
         if fit then
             if not target then out[#out + 1] = {fit = fit, slots = {}} target = #out end
             table.insert(out[target].slots, slot)
             table.move(carried, 1, #carried, #out[target].slots + 1, out[target].slots)
+        end
+        -- The base body worn whole is now the picked BaseBody: Dress.plan leaves out the look's parts of another
+        -- family (Ruling 14), so they come off rather than read as worn. The new pick stays.
+        if promoted then
+            local own = Fits.get(base).Body or 'eve'
+            for i = #out, 1, -1 do
+                local f = Fits.get(out[i].fit)
+                if out[i].slots and out[i].fit ~= base and out[i].fit ~= fit and f.Role ~= 'head'
+                    and not is_head(f.Slot) and (f.Body or 'eve') ~= own then table.remove(out, i) end
+            end
         end
         for i = #out, 1, -1 do
             if out[i].slots and #out[i].slots == 0 then table.remove(out, i) end
