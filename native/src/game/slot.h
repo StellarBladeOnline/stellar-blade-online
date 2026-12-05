@@ -9,8 +9,9 @@
 //
 // The co-op saves (AUTO-COOP-SAVE): every slot file name starts with the GameSaveFileName string of SB's constant
 // table, which the name builder (0x141cf9520) copies at each call. find() walks the table the builder's way to that
-// string through the same read function; its last four characters, "Save" or "Coop", say which files the game uses:
-// StellarBladeSave00-04.sav (the player's own) or StellarBladeCoop00-04.sav (the co-op copies, game/twins.h). Names
+// string through the same read function; its last four characters, "Save", "Coop" or "Onln", say which files the game
+// uses: StellarBladeSave00-04.sav (the player's own), StellarBladeCoop00-04.sav (the co-op copies, game/twins.h) or
+// StellarBladeOnln00.sav (the Online save, online/saves/shell.h, which only the title's Online entry switches to). Names
 // keeps what was found and latches when the entry moves.
 #pragma once
 
@@ -62,14 +63,18 @@ constexpr uint64_t kKeyCache = 0x147108404; // The builder's cached key: 0 until
 constexpr uint32_t kNameKey = 0xbb9194f2;   // UE4's Strihash_DEPRECATED of "GameSaveFileName".
 constexpr uint32_t kMaxNames = 4096;        // SB's table holds about 200 constants; more is not its table.
 constexpr int32_t kNameChars = 17;          // "StellarBladeSave" and its NUL, as the FString counts them.
-// The name's last four characters as one little-endian word at its characters + 24: L"Save" and L"Coop".
-constexpr uint64_t kSave = 0x0065007600610053, kCoop = 0x0070006f006f0043;
+// The name's last four characters as one little-endian word at its characters + 24: L"Save", L"Coop" and L"Onln".
+constexpr uint64_t kSave = 0x0065007600610053, kCoop = 0x0070006f006f0043, kOnln = 0x006e006c006e004f;
 
-// Which save files the game uses: not read yet (or no table yet), the player's own, the co-op copies, or none of ours
-// (another build, coop off, or a check failed).
-enum class Saves { unread, main, coop, off };
+// Which save files the game uses: not read yet (or no table yet), the player's own, the co-op copies, none of ours
+// (another build, coop off, or a check failed), or the Online save.
+enum class Saves { unread, main, coop, off, online };
 inline const char *saves_name(Saves s) {
-  return s == Saves::main ? "main" : s == Saves::coop ? "coop" : s == Saves::off ? "off" : "?";
+  return s == Saves::main     ? "main"
+         : s == Saves::coop   ? "coop"
+         : s == Saves::off    ? "off"
+         : s == Saves::online ? "online"
+                              : "?";
 }
 
 // One walk: the verdict, why it is off or unread, and what was read on the way (for the probe).
@@ -146,8 +151,10 @@ template <class Read> Name find(uint64_t base, Read &&read) {
       n.saves = Saves::main;
     else if (!std::memcmp(chars, u"StellarBladeCoop", sizeof chars))
       n.saves = Saves::coop;
+    else if (!std::memcmp(chars, u"StellarBladeOnln", sizeof chars))
+      n.saves = Saves::online;
     else
-      return off("the name is neither StellarBladeSave nor StellarBladeCoop");
+      return off("the name is neither StellarBladeSave, StellarBladeCoop nor StellarBladeOnln");
     return n;
   }
   return off("no GameSaveFileName entry");
@@ -161,7 +168,7 @@ public:
   Saves update(const Name &n) {
     if (latched_)
       return saves_;
-    const bool ours = n.saves == Saves::main || n.saves == Saves::coop;
+    const bool ours = n.saves == Saves::main || n.saves == Saves::coop || n.saves == Saves::online;
     if (ours && (!tail_ || tail_ == n.data + 24)) {
       tail_ = n.data + 24;
       why_.clear();
@@ -185,6 +192,23 @@ public:
       return why_;
     }
     if (update(find(base, read)) != to) {
+      latch("the save name was written but did not read back: restart the game before you play");
+      return why_;
+    }
+    return {};
+  }
+  // The Online entry's switch (online/saves/): from the player's own saves or the co-op copies to StellarBladeOnln,
+  // the same compare-and-swap and read-back. There is no switch back: the title caches its slot list, so leaving
+  // Online needs a game restart (her decision of 2026-12-05). Empty once the name reads Onln; else why not.
+  template <class Read, class Cas> std::string swap_online(uint64_t base, Read &&read, Cas &&cas) {
+    const Saves from = update(find(base, read));
+    if (from != Saves::main && from != Saves::coop)
+      return std::string("the save name reads ") + saves_name(saves_) + (why_.empty() ? "" : ": " + why_);
+    if (!cas(tail_, from == Saves::main ? kSave : kCoop, kOnln)) {
+      latch("the save name could not be written");
+      return why_;
+    }
+    if (update(find(base, read)) != Saves::online) {
       latch("the save name was written but did not read back: restart the game before you play");
       return why_;
     }
@@ -299,18 +323,22 @@ inline int marker(const std::string &text) {
   return lines == 1 ? slot : kBad;
 }
 
-// "slot=<coop|main|none|unknown> index=<n|?> marker=<n|none|bad|?> saves=<coop|main|off|?>", no '\n'. The first rule
-// that applies: unknown while the name, the index or (unless the name is the co-op one) the marker is unread; none
-// without a loaded save (the title, a map load); unknown for an index outside 0-4 (before it is compared, so -1 never
-// equals kNone); coop on the co-op saves, the marker then ignored; coop when the marker names the entered slot (the
-// legacy slot, on the player's own saves or with co-op saves off); main otherwise.
+// "slot=<coop|main|online|none|unknown> index=<n|?> marker=<n|none|bad|?> saves=<coop|main|online|off|?>", no '\n'.
+// The first rule that applies: unknown while the name, the index or (unless the name is the co-op or Online one) the
+// marker is unread; none without a loaded save (the title, a map load); unknown for an index outside 0-4 (before it is
+// compared, so -1 never equals kNone); online on the Online save, never coop, so nothing keyed to a co-op slot (its
+// quests record, its SBO record) writes beside co-op slot 0 then; coop on the co-op saves, the marker then ignored;
+// coop when the marker names the entered slot (the legacy slot, on the player's own saves or with co-op saves off);
+// main otherwise.
 inline std::string line(int index, int marker, bool world, Saves saves) {
-  const bool named = saves == Saves::coop;
-  const char *verdict = saves == Saves::unread || index == kUnread || (!named && marker == kNotRead) ? "unknown"
-                        : !world                                                                    ? "none"
-                        : index < 0 || index >= kSlots                                              ? "unknown"
-                        : named || marker == index                                                  ? "coop"
-                                                                                                    : "main";
+  const bool named = saves == Saves::coop, online = saves == Saves::online;
+  const char *verdict =
+      saves == Saves::unread || index == kUnread || (!named && !online && marker == kNotRead) ? "unknown"
+      : !world                                                                                ? "none"
+      : index < 0 || index >= kSlots                                                          ? "unknown"
+      : online                                                                                ? "online"
+      : named || marker == index                                                              ? "coop"
+                                                                                              : "main";
   return std::string("slot=") + verdict + " index=" + (index == kUnread ? "?" : std::to_string(index)) + " marker=" +
          (marker == kNotRead ? "?"
           : marker == kBad   ? "bad"
