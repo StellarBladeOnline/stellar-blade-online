@@ -113,7 +113,8 @@ create=function(M,Ui)
     local Options=require('ui.kit.model')
     M.create=require('online.session.ui.create').new({kit=M.kit,words=M.words,log=M.ui_log,
         view=function()
-            return {values=Options.values(M.settings),readable=M.link.settings_text()~=nil,role=M.link.mode() or 'none'}
+            return {values=Options.values(M.settings),readable=M.link.settings_text()~=nil,role=M.link.mode() or 'none',
+                online=M.online()}
         end,
         act=function(a)
             if a.set then return M.menu.set(a.set,a.value) end

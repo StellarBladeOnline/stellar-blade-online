@@ -420,6 +420,29 @@ Each change of the source logs one line with every value, for example
 `[StellarCoop] rules: Online: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...` or
 `[StellarCoop] rules: coop-settings.txt (solo and Coop): shared_enemies=on;...`.
 
+### Online locks the settings
+
+In Online a player changes no setting and no rule. The mod counts as Online while the Online save is loaded or its
+name is in use (until the game restarts), while the title's Online flow is open and while the realm is joined.
+
+- The SBO menu shows no Settings tab and no Help tab. The pause menu's Online page shows the session's rows (host,
+  find, join, invite, chat, leave), its players and the SBO blocks (your character, your SBO name). The Create a
+  session screen shows Start and Back only. The SBO lobby's settings screen keeps its mute rows and Report.
+- A change of a setting from any screen is refused. `UE4SS.log` says `[StellarCoop] menu: <setting>=<value>
+  refused: no setting changes in Online`.
+- These console words are refused with a `[StellarCoop] STOP: coop ... is refused in Online` line: `coop keys`,
+  `coop look <name> <on|off>`, `coop freeze`, `coop fight` (all but `status`), `coop spectate`, `coop quests`,
+  `coop world`, `coop scenes` and `coop daynight` (all but `status`), `coop weather` (all but `status` and
+  `forecast`), `coop bike tune`, `coop scaling` and `coop tiers` (all but `status`), `coop sp players`, `coop nightop
+  start` with `noaggro` or `nomove`, `coop race look`, `probe` and `drive`, `coop travel spot` and `probe`, `coop sbo
+  hop`, `back`, `view`, `seq` and `parts`, `coop saves` (all but `probe`), `coop gift`, `coop xion` (all but
+  `status`), and the test words `coop fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`,
+  `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`,
+  `nier`, `orcal` and `enya`. Every other word runs as in solo.
+
+`coop bike tune <name> <value>` changes a riding value in solo and on the host of a Coop session. The guest of a Coop
+session reads the values only.
+
 ## Files in the mod folder
 
 Everything the mod writes stays in `Mods/StellarCoop/`, apart from the save folder files listed in

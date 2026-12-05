@@ -104,4 +104,7 @@ package.loaded['online.session.ui.create_model']=nil
 local M2=require('online.session.ui.create_model')
 local got=ids(M2.rows({values=values,readable=true}))
 assert(not got:find('shared_story',1,true) and got:find('shared_world shared_quests',1,true),got)
+-- online_start_back_only: in Online no header and no setting row, Start and Back only.
+assert(ids(M2.rows({values=values,readable=true,online=true}))=='start back',ids(M2.rows({values=values,
+    readable=true,online=true})))
 print('create_model_test ok')

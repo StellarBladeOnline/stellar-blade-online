@@ -140,8 +140,8 @@ function M.move(rows,at,step) return (at-1+step)%#rows+1 end
 -- match pins, 'clock' or a minute of the game day every 3 hours (o.hour), shown as val.clock or val.hour. Tab sbo: headers 'chat', 'display', 'help'; values the setting's own ('on', 'off', 'game',
 -- 'english') with the values a change cycles through; one mute row per other member, its action the link request.
 -- o: M.view's, plus settings=
--- (main.lua's: chat, ui_language, ui_sounds), halls= (true: the hall lobbies are in use), room= (the map picked) and
--- hour= (the hour picked).
+-- (main.lua's: chat, ui_language, ui_sounds), halls= (true: the hall lobbies are in use), room= (the map picked),
+-- hour= (the hour picked) and online= (true in Online: tab sbo without its setting rows, chat and display).
 function M.settings(view,tab,o)
     local rows={}
     local function add(row) rows[#rows+1]=row end
@@ -172,15 +172,17 @@ function M.settings(view,tab,o)
         return rows
     end
     local s=o.settings or {}
-    add({head='chat'})
-    add({id='chat',value=s.chat==false and 'off' or 'on',values={'on','off'}})
+    if not (o.online and #others(o)==0) then add({head='chat'}) end
+    if not o.online then add({id='chat',value=s.chat==false and 'off' or 'on',values={'on','off'}}) end
     for _,p in ipairs(others(o)) do
         add({id='mute',name=Join.name(p.name) or '',value=p.muted and 'on' or 'off',
             action=(p.muted and 'unmute ' or 'mute ')..p.id})
     end
-    add({head='display'})
-    add({id='ui_language',value=s.ui_language or 'game',values={'game','english'}})
-    add({id='ui_sounds',value=s.ui_sounds==false and 'off' or 'on',values={'on','off'}})
+    if not o.online then
+        add({head='display'})
+        add({id='ui_language',value=s.ui_language or 'game',values={'game','english'}})
+        add({id='ui_sounds',value=s.ui_sounds==false and 'off' or 'on',values={'on','off'}})
+    end
     add({head='help'})
     add({id='report',action='report'})
     return rows

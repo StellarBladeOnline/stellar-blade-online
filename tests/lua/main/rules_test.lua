@@ -102,7 +102,7 @@ assert(has('rules: Online: the SBO server, version 4: ')==1 and has("'all' is no
 settings.enemy_hp_scale=4
 r.tick()
 assert(settings.enemy_hp_scale==2.5 and has('rules: Online: the SBO server, version 4: ')==1)
--- online_no_host_line: a guest in Online keeps the server's rules over her host's line, and a host there sends none.
+-- online_no_host_line: a guest in Online keeps the server's rules over her host's line. A host there sends none.
 L._mode,L._host,L._others='guest','7',1
 hear('7','0 enemy_hp_scale=1.5')
 r.tick()

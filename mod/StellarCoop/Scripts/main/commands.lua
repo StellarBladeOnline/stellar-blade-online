@@ -170,6 +170,12 @@ function M.run(name,a,b,c,d,e,f)
         M.report(false,M.OFF)
         return false,M.OFF
     end
+    -- In Online the words that change play, a setting or a rule are refused (main/lock.lua).
+    local locked=M.online() and require('main.lock').refused(name,a,b,c,d,e,f)
+    if locked then
+        M.report(false,locked)
+        return false,locked
+    end
     local ran,ok,message=pcall(command,a,b,c,d,e,f)
     if not ran then ok,message=false,ok end
     M.report(ok,message)

@@ -317,7 +317,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                          'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'pt-BR', 'ru', 'sv',
                                                          'th', 'tr', 'zh-Hans', 'zh-Hant')),
                               *(f'main/{name}' for name in ('boot', 'base', 'loader', 'commands', 'ui', 'input',
-                                                             'frame', 'pass', 'keys', 'functions', 'rules')),
+                                                             'frame', 'pass', 'keys', 'functions', 'rules', 'lock')),
                               'online/modes/scoreattack/commands', 'online/modes/scoreattack/challenges',
                               'online/modes/scoreattack/model', 'online/modes/scoreattack/waves',
                               'online/modes/scoreattack/round', 'online/modes/scoreattack/run',

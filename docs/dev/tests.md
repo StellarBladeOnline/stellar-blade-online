@@ -24,7 +24,7 @@ clone made before that file keeps its CRLF files. With no uncommitted changes, `
 
 ## Lua tests
 
-The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`, `others`, `paint`,
+The Lua tests (`vehicles/bike/`: `commands`, `drive`, `drive_model`, `fetch`, `model`, `off`, `others`, `paint`,
 `park`, `ride`, `rig`, `stand`; `core/`: `actors`, `actors_of`, `class_at`, `effect`, `enemy`, `items`, `keep`,
 `keybind`, `line`,
 `link`, `mask`, `pak_gate`, `picks`, `player`, `regions`, `row_edit`, `settings_file`, `ue4ss_settings`, `unreal`,
@@ -39,7 +39,7 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/auth/`: `auth`, `off`; `online/mmo/`: `hash`, `mmo`, `off`; `online/mmo/bodies/`: `bodies`, `frame`, `load`, `outfit`, `ponytail`;
 `online/group/`: `group`, `off`, `region_tabs`, `travel`; `online/lobby/`: `arrival`, `commands`,
 `halls_rows`, `off`, `sbo`, `wiring`; `online/lobby/ui/`: `lobby`, `lobby_model`; `main/`: `bike`, `boot`, `collide`,
-`fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `match`, `menu`, `pass`, `photohunt`,
+`fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `lock`, `match`, `menu`, `pass`, `photohunt`,
 `race_match`, `rules`, `scoreattack`, `session_ui`, `settings`, `shops`;
 `world/maps/matrix13/`:
 `off`, `words`;
@@ -65,7 +65,7 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `engine_fog`, `off`, `rain`, `rule`, `sand`, `storm`, `toxic`, `toxic_look`, `weather`, `wet`, `wind`, `wiring`;
 `story/together/`: `off`, `snapshot`, `wiring`, `wiring_dump`;
 `ui/`: `text`; `ui/kit/`: `friend_picker`, `guide`, `hub`, `hub_help`, `hub_model`, `hub_online`, `hub_settings`,
-`hub_shop`, `hub_view`, `hud_parts`, `kit`, `menu_hud`, `model`, `notice`, `online_model`, `online_page`,
+`hub_shop`, `hub_view`, `hud_parts`, `kit`, `menu_hud`, `menu_lock`, `model`, `notice`, `online_model`, `online_page`,
 `pause_tab`, `rows`, `shop_model`, `wheel`; `ui/text/`: `culture`;
 `world/objects/`: `off`, `wiring`; `world/teamshop/`: `off`, `shop`; `world/xionlift/`: `lift`, `off`, `spot`, `wiring`,
 `xionlift`;
@@ -685,6 +685,14 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   rules line from any other member refused and logged once a sender, the file's values back out of the session; in
   Online the server's rules with a refused value at its fixed default, a value set by hand gone at the next pass, no
   host line taken or sent, the fixed defaults without an answer, the file's values back out of Online.
+- `main/lock_test` covers the Online lock through `main.lua`: `main/lock.lua`'s words refused and its reads open; in
+  solo the file's rules, `coop bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
+  `coop bike tune`, `coop fight on` and `coop fly on` refused with one `STOP:` line each and nothing asked of the
+  native part, `coop bike status` open, the SBO menu without its Settings and Help tabs; the file's rules back on the
+  co-op save. `ui/kit/menu_lock_test` covers `ui/kit/menu.lua`'s write refused in Online (a rule, a preference, Reset
+  all keys) and done out of it. `ui/kit/online_model_test`, `online/session/ui/create_model_test` and
+  `online/lobby/ui/lobby_model_test` cover their pages without a setting row in Online. `vehicles/bike/commands_test`
+  covers `coop bike tune` refused on the guest of a Coop session.
   `online/entry/rules_test` covers `GET /v1/rules`: no call before the sign-in or while the flow may call, one at a
   time, the answer kept, asked again after 600 s, 60 s after a failure with the last answer kept, a refused call
   retried. `core/link_test` covers `Link.play_rules` (values from JSON, refusals, its text read back),

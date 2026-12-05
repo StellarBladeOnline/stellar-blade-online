@@ -51,7 +51,9 @@ key that hosts at once, set both `menu_key` and `host_key`.
 
 The console comes with ConsoleEnablerMod (see [INSTALL.md](../INSTALL.md#requirements)) and opens with F10 or `~`.
 Every command starts with `coop`. Each answer goes to `UE4SS.log` as a `[StellarCoop] OK: ...` or
-`[StellarCoop] STOP: ...` line. An unknown command prints the usage line.
+`[StellarCoop] STOP: ...` line. An unknown command prints the usage line. In Online the words that change play, a
+setting or a rule are refused with a `STOP:` line.
+[Online locks the settings](players/settings.md#online-locks-the-settings) lists them.
 
 | Command | What it does |
 | --- | --- |
@@ -95,7 +97,7 @@ Every command starts with `coop`. Each answer goes to `UE4SS.log` as a `[Stellar
 | `coop emote [list\|<name>\|off]` | Play one of [EVE's clips](eve/eve.md#emotes-coop-emote) (a photo-mode pose held until she moves, a wave, a clip of the Cut category; untested in game), list them or end it |
 | `coop bike` | Put EVE on the [bike](vehicles/bike.md) or take her off it, on any save (untested in game) |
 | `coop bike status` | The bike's preload, whether it is on EVE, whether she rides (with the way of her riding pose, `rig` or `hold`), its four riding values, where it is [parked](vehicles/bike.md#where-the-bike-stays) (`parked on <map>`, with `<n> m away` on her map, or `no place yet`) |
-| `coop bike tune [<name> <value>]` | The four [riding values](vehicles/bike.md#coop-bike), or one changed for your next rides until the mod reloads |
+| `coop bike tune [<name> <value>]` | The four [riding values](vehicles/bike.md#coop-bike), or one changed for your next rides until the mod reloads. A change is refused on the guest of a Coop session and in Online |
 | `coop gun [status]` | Alone: bring the NIKKE rifle out or put it away, as `gun_key` does ([gun mode](fight/gunmode.md), experimental). `status` prints one line: whether the rifle is out, firing mode or moving, the key and the shots fired, as `gun mode on (moving), key F4, 12 shots` |
 | `coop loopback <delay ms> <jitter ms> <loss %>` | Run your own ghost through a simulated network on one PC |
 | `coop loopback off` | Stop the loopback |

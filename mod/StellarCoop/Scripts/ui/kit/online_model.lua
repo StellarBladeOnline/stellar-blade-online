@@ -78,6 +78,10 @@ M.CATEGORIES={
     category('saves',BOTH,section('saves',opt('auto_coop_save'))),
     category('help',BOTH,section('help',main('guide'),main('report'),M.VERSION)),
 }
+-- In Online (ctx.online, her decision of 2026-12-05) the page shows only what serves play: the session's rows to play
+-- in a group with friends (host, find, join, invite, chat, leave), its players and the modules' blocks (the character,
+-- the SBO name). No setting row: the SBO server decides play there.
+M.ONLINE={session=true,players=true}
 -- The category of the modules' blocks (ui/kit/online_page.lua's Page.with_blocks): SBO's account, the staff tools.
 M.BLOCKS='sbo'
 -- Today's rows the page leaves out, each with why.
@@ -89,7 +93,7 @@ M.LEFT_OUT={
 }
 -- The page's categories now: {{id=, sections={{id=, rows={row, ...}}, ...}}, ...}. A section with no row shown and a
 -- category with no section left are dropped. ctx: model.lua's (mode, chat, code, stranger, values, members), lobby
--- (true in the SBO lobby's world) and version (our version, or nil).
+-- (true in the SBO lobby's world), version (our version, or nil) and online (true in Online: M.ONLINE above).
 function M.new()
     -- model.lua's Options page makes the mute rows, the same table for each at every call. The page asks twice for
     -- Host a session, as for Leave (the user's decision of stage 3). The co-op menu's model hosts at once.
@@ -98,12 +102,13 @@ function M.new()
         local state,out,made=M.state(ctx),{},{[M.MUTES]={}}
         for _,row in ipairs(options_page.rows(ctx)) do if row.member then table.insert(made[M.MUTES],row) end end
         for _,cat in ipairs(M.CATEGORIES) do
-            if cat.states[state] then
+            if cat.states[state] and (not ctx.online or M.ONLINE[cat.id]) then
                 local sections={}
                 for _,sec in ipairs(cat.sections) do
                     local rows={}
                     for _,row in ipairs(sec.rows) do
                         if made[row] then for _,r in ipairs(made[row]) do rows[#rows+1]=r end
+                        elseif ctx.online and OPT[row.key or row.id]==row then -- No setting row in Online.
                         elseif not row.show or row.show(ctx) then rows[#rows+1]=row end
                     end
                     if #rows>0 then sections[#sections+1]={id=sec.id,rows=rows} end

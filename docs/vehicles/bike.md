@@ -220,7 +220,7 @@ mesh, the key of an entry in the table. How to add an entry is in
 | `coop bike` | EVE on the bike, or off it |
 | `coop bike status` | The preload's state, whether the bike is on EVE, whether she rides (with the way of her riding pose: `riding for 12 s (rig)`), the four riding values, where the bike is parked (`parked on <map>`, with `<n> m away` on her map, or `no place yet`), the paint for EVE's body mesh (`paint on for <mesh>` or `paint off for <mesh>`) |
 | `coop bike tune` | The four riding values |
-| `coop bike tune <name> <value>` | One value changed for your next rides, until the mod reloads |
+| `coop bike tune <name> <value>` | One value changed for your next rides, until the mod reloads. Refused on the guest of a Coop session and in Online |
 
 The riding values are whole numbers, kept within these bounds:
 

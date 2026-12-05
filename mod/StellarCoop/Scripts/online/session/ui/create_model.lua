@@ -17,7 +17,8 @@ local LAYOUT={{head='session'},{key='who_can_join'},{key='friends_ask'},{key='ma
     {key='same_place',under=E},{key='same_spawns',under=E},{key='enemy_extra',under=E},{key='bosses',under=E},
     {key='enemy_hp_scale',under=E},{key='boss_hp_scale',under=E},{key='aggro',under=E},{key='shared_world'},
     {key='shared_story'},{key='shared_quests'},{key='revive'},{id='start'},{id='back'}}
--- o: {values= (ui/kit/model.lua's values: the settings in effect), readable= (coop-settings.txt can be read)}. Returns
+-- o: {values= (ui/kit/model.lua's values: the settings in effect), readable= (coop-settings.txt can be read), online=
+-- (true in Online: no header and no setting row, Start and Back only; the SBO server decides play there)}. Returns
 -- the rows shown: headers {head='session'|'rules'}, settings {id=, key=, row= (Options'), value=, locked=, why=} and
 -- the actions {id='start'|'back', action=true}. Every setting is locked while the file cannot be read (why
 -- 'unreadable'): a change could not be written.
@@ -25,7 +26,8 @@ function M.rows(o)
     local values,out=o.values,{}
     for _,r in ipairs(LAYOUT) do
         local row=r.key and ROW[r.key]
-        if r.head then out[#out+1]={head=r.head}
+        if o.online and not r.id then -- No setting row in Online.
+        elseif r.head then out[#out+1]={head=r.head}
         elseif r.id then out[#out+1]={id=r.id,action=true}
         elseif row and (not r.under or values[r.under]=='on') and (not row.show or row.show({values=values})) then
             out[#out+1]={id=r.key,key=r.key,row=row,value=values[r.key],locked=not o.readable,

@@ -22,7 +22,8 @@ local Menu={}
 local KEYS={'menu_key','host_key','status_key','leave_key','follow_key','race_key','bike_key','emote_key','closet_key'}
 local ROW={} -- Options rows by setting name.
 for _,row in ipairs(M.OPTIONS) do if row.key then ROW[row.key]=row end end
--- o: {kit=ui.kit.kit's, link=, settings= (main.lua's, changed in place), look= (the ghost's), puppet=,
+-- o: {kit=ui.kit.kit's, link=, settings= (main.lua's, changed in place), look= (the ghost's), puppet=, online= (main/
+-- base.lua's M.online: true refuses every change),
 -- run=function(name, arg) -> ok, message (main.lua's: the console's checks and log line), log=,
 -- chat=online/session/chat.lua's view or nil, code=online/session/join.lua's code box, guide=ui/kit/guide.lua's,
 -- sessions=online/session/ui/sessions.lua's}. Returns {set, reset, act, away, bind}.
@@ -49,6 +50,12 @@ function Menu.new(o)
     -- (D-UI4), then in effect or, for the one read at a load only, said so. true, or false, why in English and the
     -- note in the player's words (the Create a session screen shows it too).
     local function set(key,text)
+        if o.online and o.online() then -- Online: no player changes a setting (main/lock.lua).
+            note=words.not_saved:format('Online')
+            o.log('menu: '..(key and key..'='..text or 'every key at its default')..' refused: no setting changes in '
+                ..'Online')
+            return false,'no setting changes in Online',note
+        end
         local file=link.settings_text()
         if not file then note=words.unreadable; return false,'coop-settings.txt cannot be read',note end
         local what=key and key..'='..text or 'every key at its default'

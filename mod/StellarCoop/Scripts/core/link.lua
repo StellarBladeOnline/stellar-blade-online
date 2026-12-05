@@ -55,7 +55,7 @@ Link.DEFAULT=[[
 # StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
 # changes them too, one line at a time, and keeps the file as it was as coop-settings.old.txt. Delete this file to get
 # the defaults back. The play rules (shared enemies, bosses, enemy scaling, kill credit, revive and the PvP test) count
-# in solo and Coop. In Online the SBO server decides them, and the menus show no setting.
+# in solo and Coop. In Online the SBO server decides them. The menus show no setting there.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the
 # SBO menu on its Online tab, whose first row hosts; host_key hosts at once, or none. follow_key travels to the host
 # (follow_host below), or none. race_key drops a checkpoint while you record a race track (coop race record). bike_key
@@ -118,8 +118,9 @@ send_rate=60
 # for example fight_chars=15011001.
 shared_enemies=on
 fight_chars=auto
-# guest_kills: when you are the guest, at_once (an enemy your hit kills dies at once on your screen) or confirmed (it
-# stays at 1 HP until the host's game agrees, about one ping later, so it never dies on your screen alone).
+# guest_kills, the host's for both games: for the guest, at_once (an enemy her hit kills dies at once on her screen)
+# or confirmed (it stays at 1 HP until the host's game agrees, about one ping later, so it never dies on her screen
+# alone).
 guest_kills=at_once
 # Two-player scaling, the host's values for both games (the guest's are not used): enemy_damage_scale multiplies the
 # damage a shared enemy deals, 1.0 to 2.0; enemy_hp_scale its maximum HP, enemy_balance_scale its balance gauge, each
@@ -191,11 +192,12 @@ shared_world=on
 # guest along. A scene the guest's game cannot play keeps the cutscene wait. Off, the host's scenes are not sent and
 # none plays in your game.
 shared_story=on
-# Revive, experimental: on or off, on by default. Yours, for your own EVE: on, while you are on the death screen and
-# your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with full health and your
-# recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on, on a co-op save), and
-# never happens during a boss fight on your side. In a co-op Night Operation run, on also turns your death into a 30 s
-# down: your friend revives you by holding the interact key next to your EVE, or you type coop nightop revive.
+# Revive, experimental: on or off, on by default. The host's for both games of a Coop session: on, while you are on
+# the death screen and your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with
+# full health and your recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on,
+# on a co-op save). It never happens during a boss fight on your side. In a co-op Night Operation run, on also turns
+# your death into a 30 s down: your friend revives you by holding the interact key next to your EVE, or you type
+# coop nightop revive.
 revive=on
 # Spectate, yours: on or off. Down in a shared boss fight, you watch a friend until the boss falls or changes phase.
 spectate=on
