@@ -1070,8 +1070,9 @@ inline std::string masked(std::string_view text) {
 // slot's copy replaced by a new copy of the player's save, the old one backed up first) and "saves export <0-4> <0-4>"
 // (that co-op slot's copy written over that save of the player's, the save backed up first); for the Online save
 // (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, coop-online.txt written into
-// it as StellarBladeOnln00.sav, the save name switched to Onln and Continue's pick held on it until a save loads) and
-// "saves online off" (the pick released); for the shared quests
+// it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
+// Onln) and "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
+// shared quests
 // (game/quests/engine.h's Worker) "quests on|probe|record [deny <list>]" (deny: quest_deny's aliases or IDs, separated
 // by spaces or commas, at most kMaxDeny bytes), "quests off|status|replay" and "quests force <quest ID>"; for the
 // shared world (game/objects/sync.h, world/objects/world_worker.inc) "world on" and "world off" (shared_world, until

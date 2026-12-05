@@ -476,6 +476,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/shortcut_game_shared.inc"
 #include "online/saves/shortcut_game.inc"
 #include "online/saves/shell.h"
+#include "online/saves/pick.h"
 #include "online/saves/pick_game.inc" // After shortcut_game.inc: fault_filter, at and base.
 #include "glue/tick/world_game_shared.inc" // Before sbo_game_shared.inc: its world_game and world_event_root.
 #include "world/objects/world_game.inc" // After rows_game.inc, freeze_game_shared.inc and shortcut_game_shared.inc.
@@ -948,9 +949,9 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // coop off or a fault.
   if (game_pinned && !shortcut_faulted && !blocked)
     shortcut_tick();
-  // The Online save's pick detour, its own latch: written while the worker wants it, taken out once it does not, after
-  // coop off too (online/saves/pick_game.inc).
-  if (game_pinned && !pick_refused)
+  // The Online save's pick detour and title guard, their own latch: the detour written while the worker wants it, taken
+  // out once it does not, after coop off too; the guard each frame while wanted (online/saves/pick_game.inc).
+  if (game_pinned && (!pick_refused || pick_guard))
     pick_tick();
   // The co-op saves' copies before each of SB's saves (sbo on), their own latch: the save queue read each frame; none
   // after coop off or a fault.
