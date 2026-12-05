@@ -11,7 +11,8 @@
 //   map <MapName>                      DataMap_FString's MapName (SB's map, E04 for SB's Xion)
 //   camp <CampAlias>                   DataMap_FString's CampAlias and PlayerActor's CampEnvSpawnAlias
 //   at <x> <y> <z> <yaw>               PlayerActor's ActorLocation, ActorRotation's yaw, CampInteractActor* the same
-//   item <alias> <count>               one inventory entry, count 1 to 999999999 (BetaCrystal is an item)
+//   item <alias> <count> [<charge>]    one inventory entry, count 1 to 999999999 (BetaCrystal is an item); charge,
+//                                      0 to count, is its ItemChargeCount (the pouch's charged part), when given
 //   equip <type> <alias>               PlayerActor's Equipment entry: the game's own equip type number (its key in the
 //                                      saved map, 0 to 63), the item, which must be one of the items
 //   quick <index> <alias>              ItemQuickSlotArray[index], an item
@@ -19,7 +20,8 @@
 //   end                                the last line: a file cut short is refused
 // Names are 1 to 64 characters of [A-Za-z0-9_]. A name or index given twice is refused. A section with no line keeps
 // the template's (a first connection with an empty server state gets the template as it is); a template equip, quick
-// or suit entry whose item is not in the new inventory is cleared. shortcut: no line says "no equips at all": an
+// or suit entry whose item is not in the new inventory is cleared. An item SB makes achievements from (one of
+// game/shortcut_load.h's six dropped gears) is skipped with the slots naming it, so the rest is still written. shortcut: no line says "no equips at all": an
 // account that unequips everything keeps the template's equips; add an "equip none" word when the server needs it.
 //
 // The template: one of coop shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
@@ -70,6 +72,7 @@ struct Data {
   bool at = false;
   float x = 0, y = 0, z = 0, yaw = 0;
   std::vector<std::pair<std::string, int32_t>> items;
+  std::vector<std::pair<std::string, int32_t>> charges; // (item, its charge) for the items given one.
   std::vector<std::pair<int32_t, std::string>> equips, quick, suit;
 };
 
@@ -155,12 +158,17 @@ inline std::string parse(const std::string &text, Data &out) {
           !float_ok(w[3], kMaxCoord, out.z) || !float_ok(w[4], 360.0f, out.yaw))
         return where + "at needs four numbers (x y z within 1e7, yaw within 360)";
       out.at = true;
-    } else if (k == "item" && w.size() == 3 && name_ok(w[1]) && int_ok(w[2], 1, kMaxCount, n)) {
+    } else if (k == "item" && (w.size() == 3 || w.size() == 4) && name_ok(w[1]) && int_ok(w[2], 1, kMaxCount, n)) {
+      int32_t charge = 0;
+      if (w.size() == 4 && !int_ok(w[3], 0, n, charge))
+        return where + "item " + w[1] + "'s charge is not 0 to its count";
       if (!once("item " + lower(w[1])))
         return where + "item " + w[1] + " given twice";
       if (out.items.size() >= kMaxItems)
         return where + "over 4096 items";
       out.items.emplace_back(w[1], n);
+      if (w.size() == 4)
+        out.charges.emplace_back(w[1], charge);
     } else if ((k == "equip" || k == "quick" || k == "suit") && w.size() == 3 && name_ok(w[2]) &&
                int_ok(w[1], 0, k == "equip" ? kMaxType : kMaxIndex, n)) {
       if (!once(k + " " + std::to_string(n)))
@@ -253,10 +261,10 @@ inline std::string item_of(const std::string &b, size_t at, size_t end) {
   }
   return {};
 }
-// An item instance's list [at, end) with the fields given set: alias (empty: kept), count (< 0: kept), equiped, and
-// both Guids made from the alias when it changes. Empty on a parse failure.
+// An item instance's list [at, end) with the fields given set: alias (empty: kept), count (< 0: kept), charge (< 0:
+// not given), equiped, and both Guids made from the alias when it changes. Empty on a parse failure.
 inline std::string instance(const std::string &b, size_t at, size_t end, const std::string &alias, int32_t count,
-                            bool equiped) {
+                            int32_t charge, bool equiped) {
   std::string out;
   const bool ok = relist(b, at, end, [&](const Tag &t, std::string &o) {
     if (t.name == "ItemAlias" && t.type == "NameProperty" && !alias.empty()) {
@@ -269,13 +277,15 @@ inline std::string instance(const std::string &b, size_t at, size_t end, const s
       // FSBItemInstance (struct params 0x146db7ad0, 0x150 bytes): ItemCount UInt32 at +0x34 is the held total,
       // ItemChargeCount UInt32 at +0x38 the part of it charged (the pouch: HP_Potion 101 held, 3 charged in her saves).
       // SB's removes (by GUID 0x141bdf9b0, by alias 0x141bdfb10) lower ItemCount and keep ItemChargeCount <= ItemCount.
-      // A kept entry keeps its charge, held to the new count; a new entry gets charge = count, as her saves hold for
-      // every item without a pouch limit (BetaCrystal 23221/23221).
-      // shortcut: a new pouch item (potion, grenade) is charged above its pouch maximum, which comes from the item's
-      // table row; send the charge from the server when it keeps consumables.
-      uint32_t charge = 0;
-      std::memcpy(&charge, b.data() + t.value, 4);
-      o += shortcut::retag(b, t, i32(alias.empty() ? int32_t(std::min<uint32_t>(charge, uint32_t(count))) : count));
+      // The server's charge when it gives one (the item line's fourth word, 0 to count). Else a kept entry keeps its
+      // charge, held to the new count, and a new entry gets charge = count, as her saves hold for every item without
+      // a pouch limit (BetaCrystal 23221/23221). A pouch item (potion, grenade) is charged by the server's word: its
+      // maximum is not a field of the save.
+      uint32_t kept = 0;
+      std::memcpy(&kept, b.data() + t.value, 4);
+      o += shortcut::retag(b, t, i32(charge >= 0 ? std::min(charge, count)
+                                     : alias.empty() ? int32_t(std::min<uint32_t>(kept, uint32_t(count)))
+                                                     : count));
     } else if (t.name == "Equiped" && t.type == "BoolProperty") {
       std::string bytes = b.substr(t.start, t.end - t.start);
       bytes[t.size_at + 8 - t.start] = equiped ? '\x01' : '\0'; // The bool's value byte, after the size and index.
@@ -295,6 +305,7 @@ inline std::string instance(const std::string &b, size_t at, size_t end, const s
 struct Done {
   size_t items = 0, added = 0, removed = 0, equips = 0, cleared = 0;
   bool place = false;
+  std::vector<std::string> skipped; // The server's items SB makes achievements from, left out, and the slots naming them.
 };
 
 // The template's PlayerActor Equipment as (type, item), read only.
@@ -323,10 +334,28 @@ inline bool template_equips(const std::string &b, const Tag &actors, std::vector
   }, ignored);
 }
 
-// The shell: the cleaned template save (EVAS) with d written into it, into save. Empty, or why not (save then empty).
-inline std::string write(const std::string &tmpl, const Data &d, std::string &save, Done &done) {
+// The shell: the cleaned template save (EVAS) with given written into it, into save. Empty, or why not (save then
+// empty).
+inline std::string write(const std::string &tmpl, const Data &given, std::string &save, Done &done) {
   save.clear();
   done = Done();
+  // A dropped gear (game/shortcut_load.h's kDropped) fails the shell's check: it and the slots naming it are left
+  // out, each said once in done.skipped, and the rest is written.
+  Data d = given;
+  auto drop = [&](auto &list, auto name_of, const std::string &what) {
+    list.erase(std::remove_if(list.begin(), list.end(), [&](const auto &e) {
+                 if (!shortcut::dropped(name_of(e)))
+                   return false;
+                 done.skipped.push_back(what + name_of(e));
+                 return true;
+               }),
+               list.end());
+  };
+  drop(d.items, [](const std::pair<std::string, int32_t> &e) { return e.first; }, "item ");
+  drop(d.charges, [](const std::pair<std::string, int32_t> &e) { return e.first; }, "charge ");
+  for (auto *slots : {&d.equips, &d.quick, &d.suit})
+    drop(*slots, [](const std::pair<int32_t, std::string> &e) { return e.second; },
+         slots == &d.equips ? "equip " : slots == &d.quick ? "quick " : "suit ");
   if (!twins::game_save(tmpl))
     return "the template fails the game's own check";
   const std::string b = tmpl.substr(8, tmpl.size() - 12);
@@ -424,7 +453,11 @@ inline std::string write(const std::string &tmpl, const Data &d, std::string &sa
         const bool ok = relist(b, s, e, [&](const Tag &x, std::string &eo) {
           if (x.name != "ItemInstance" || x.type != "StructProperty")
             return false;
-          const std::string v = instance(b, x.value, x.end, alias, n, worn.count(lower(item)) > 0);
+          int32_t charge = -1;
+          for (const auto &c : d.charges)
+            if (lower(c.first) == lower(item))
+              charge = c.second;
+          const std::string v = instance(b, x.value, x.end, alias, n, charge, worn.count(lower(item)) > 0);
           if (v.empty())
             return false;
           eo += shortcut::retag(b, x, v);
@@ -601,7 +634,15 @@ inline std::string written_line(const Done &done, const Data &d, size_t bytes) {
          (done.place ? (d.map.empty() ? std::string("template map") : d.map) + " " +
                            (d.camp.empty() ? std::string("template camp") : d.camp)
                      : std::string("the template's")) +
-         ", " + std::to_string(bytes) + " bytes";
+         ", " + std::to_string(bytes) + " bytes" +
+         (done.skipped.empty() ? std::string()
+                               : ", " + std::to_string(done.skipped.size()) +
+                                     " skipped (SB makes achievements from it): " + [&] {
+                                       std::string s;
+                                       for (const std::string &x : done.skipped)
+                                         s += (s.empty() ? "" : ", ") + x;
+                                       return s;
+                                     }());
 }
 
 // The shell written through its own whitelist: beside as .coop-tmp, renamed over, read back byte for byte. Fs is

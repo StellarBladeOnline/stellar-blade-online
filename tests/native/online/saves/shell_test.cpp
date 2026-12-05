@@ -283,6 +283,9 @@ int main() {
   refused("sbo-online 1\nat 1 2 3 400\nend\n", "four numbers");
   refused("sbo-online 1\nat 1 2 3\nend\n", "not a record");
   refused("sbo-online 1\nfly away\nend\n", "not a record");
+  refused("sbo-online 1\nitem A 3 4\nend\n", "charge is not 0 to its count");
+  refused("sbo-online 1\nitem A 3 -1\nend\n", "charge is not 0 to its count");
+  refused("sbo-online 1\nitem A 3 1 1\nend\n", "not a record");
   refused(std::string(sh::kMaxInput + 1, '#'), "256 KB");
   assert(sh::parse("sbo-online 1\nend", d).empty() && d.items.empty() && !d.at);
 
@@ -341,8 +344,27 @@ int main() {
   assert(sh::write(tmpl, d, save, done).find("not one of the items") != std::string::npos && save.empty());
   assert(sh::parse("sbo-online 1\nitem A 1\nquick 3 A\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).find("has 3 slots") != std::string::npos && save.empty());
-  assert(sh::parse("sbo-online 1\nitem Gear_HighHpDamageAdditiveRate_Common 1\nend\n", d).empty());
-  assert(sh::write(tmpl, d, save, done).find("fails its check") != std::string::npos && save.empty());
+  // A gear SB makes achievements from: it and the slot naming it skipped with a word in the log, the rest written.
+  assert(sh::parse("sbo-online 1\nitem gear_highhpdamageadditiverate_common 1\nitem Hair_000 1\n"
+                   "equip 9 Gear_HighHpDamageAdditiveRate_Common\nequip 8 Hair_000\nend\n",
+                   d)
+             .empty());
+  why = sh::write(tmpl, d, save, done);
+  assert(why.empty() && coop::twins::game_save(save));
+  r = read_back(save);
+  assert(r.counts.size() == 1 && r.counts["Hair_000"] == 1 && r.equips.size() == 1 && r.equips[8] == "Hair_000");
+  assert((done.skipped == std::vector<std::string>{"item gear_highhpdamageadditiverate_common",
+                                                    "equip Gear_HighHpDamageAdditiveRate_Common"}));
+  assert(sh::written_line(done, d, save.size()).find("2 skipped (SB makes achievements from it): item gear_") !=
+         std::string::npos);
+  // The server's charge: a new pouch item and a kept one charged as it says, never above the count.
+  assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 9 5\nitem Grenade_A 4 2\nitem Hair_000 1\nend\n", d)
+             .empty());
+  assert(d.charges.size() == 2 && d.charges[1].first == "Grenade_A" && d.charges[1].second == 2);
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.counts["Recovery_HP_Potion"] == 9 && r.charges["Recovery_HP_Potion"] == 5);
+  assert(r.counts["Grenade_A"] == 4 && r.charges["Grenade_A"] == 2 && r.charges["Hair_000"] == 1);
   // A template that is not a save.
   assert(!sh::write("EVAS", d, save, done).empty());
   std::string bad = tmpl;
