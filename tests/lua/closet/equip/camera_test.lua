@@ -1308,5 +1308,18 @@ return run('camera', {
         cam.tick(0.1, false, 'turn') near(zoom(s), z, 'LT zooms nothing')
         s.levels = {1, 0, 0, 1, 0, 0}
         cam.tick(0.1, false, 'turn') near(zoom(s), z, 'RT zooms nothing') near(yaw(s), y + Cam.TURN * 0.1, 'turns')
+        -- Schizo 5 Dec 2026 (the camera could not be moved on the Body page): the stick's Y zooms there (up in).
+        s.levels = {0, 1, 0, 0, 0, 0}
+        cam.tick(0.1, false, 'turn') near(zoom(s), z + Cam.ZRATE * 0.1, "the stick's Y zooms in")
+    end,
+    -- The Body page frames each region (Cam.REGIONS: zoom and height); frame(false) puts both from before back.
+    region_framing_sets_zoom_and_height = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress = 0.3
+        cam.frame('hips') cam.tick(0.2, false) cam.tick(0.2, false) near(zoom(s), Cam.REGIONS.hips[1], 'the hips zoom') near(height(s), Cam.REGIONS.hips[2])
+        cam.frame('legs') cam.tick(0.2, false) cam.tick(0.2, false) near(zoom(s), Cam.REGIONS.legs[1], 'the legs zoom') near(height(s), Cam.REGIONS.legs[2])
+        cam.frame('nowhere') cam.tick(0.2, false) cam.tick(0.2, false) near(zoom(s), Cam.TOP, 'not named: her whole body') near(height(s), 0)
+        cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0.3, 'the zoom from before') near(height(s), 0, 'the height from before')
     end,
 })
