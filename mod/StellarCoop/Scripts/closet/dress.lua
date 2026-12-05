@@ -352,7 +352,7 @@ end
 function Dress.plan(choices,fits,mode,toggles,character)
     fits=fits or Fits
     if #choices==0 then return nil,'nothing to wear' end
-    local taken,by_fit,order,picked,head={},{},{},nil,{}
+    local taken,by_fit,order,picked,head,claimed={},{},{},nil,{},{}
     for _,choice in ipairs(choices) do
         local fit=fits.get(choice.fit)
         if not fit then return nil,'no fit map for '..tostring(choice.fit) end
@@ -393,10 +393,7 @@ function Dress.plan(choices,fits,mode,toggles,character)
         for _,piece in ipairs(pieces) do
             for _,slot in ipairs({piece.Slot,table.unpack(piece.Occupies or {})}) do claims[#claims+1]=slot end
         end
-        for _,slot in ipairs(claims) do
-            if taken[slot] then return nil,slot..' is worn twice ('..taken[slot]..' and '..choice.fit..')' end
-            taken[slot]=choice.fit
-        end
+        claimed[#claimed+1]={fit=choice.fit,slots=claims}
         -- A Whole fit (a pack's, closet/fits.lua) worn with no slots named shows all its sections but the hidden ones
         -- (Fits.shows, at apply, which knows the mesh's slot count).
         by_fit[choice.fit]={fit=choice.fit,map=fit,pieces=pieces,whole=not choice.slots and fit.Whole and fit or nil}
@@ -412,6 +409,16 @@ function Dress.plan(choices,fits,mode,toggles,character)
         if o~=picked and not o.whole and need~=family then
             table.insert(unmatched,1,{fit=o.fit,why=('needs body %s (base body %s)'):format(need,family)})
             table.remove(order,i)
+            o.out=true
+        end
+    end
+    -- Slots claimed after the family filter: a left-out part claims none (no body from it, no piece worn twice).
+    for _,c in ipairs(claimed) do
+        if not by_fit[c.fit].out then
+            for _,slot in ipairs(c.slots) do
+                if taken[slot] then return nil,slot..' is worn twice ('..taken[slot]..' and '..c.fit..')' end
+                taken[slot]=c.fit
+            end
         end
     end
     if #order==0 and #unmatched>0 and #head==0 then
