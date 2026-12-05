@@ -1367,6 +1367,24 @@ return run('page', {
         s.hint_hover = 'tab'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'head', 'a click on the region hint')
         s.hint_hover = nil
     end) end,
+    -- In the camera mode (L3 or C) LT is the pan modifier and LB, RB, Q, E, Z still arrive: the region and the sub
+    -- stay, the list is not opened again under the camera.
+    camera_mode_keeps_region_and_sub = function() with_more(function()
+        local c = fake_cam()
+        local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
+        p.pad('select') p.pad('tab_left')
+        eq(R.opens[#R.opens], 'body') eq(R.sub, 'base')
+        c.on = true; p.tick() -- L3: the camera mode.
+        local function steps()
+            local k = 0
+            for _, l in ipairs(s.logs) do if l:find('^equip: Mix and Match on') then k = k + 1 end end
+            return k
+        end
+        local n, logged = #R.opens, steps()
+        p.pad('sub_right') p.pad('tab_right') p.key('sub_left') p.key('tab_left')
+        eq(R.opens[#R.opens], 'body') eq(R.sub, 'base') eq(#R.opens, n, 'nothing opened again')
+        eq(steps(), logged, 'no step logged')
+    end) end,
     a_region_without_subs_ignores_triggers = function()
         with_more(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')

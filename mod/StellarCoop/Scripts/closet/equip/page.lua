@@ -2551,6 +2551,7 @@ function EquipPage.new(o)
     function pace.mix_step(word)
         local e=pace.mix_view()
         if not e then return false end
+        if cam_on then return true end -- The camera mode: LT pans, LB RB Q E Z swallowed; the list stays.
         local tab=word=='tab_left' or word=='tab_right'
         local dir=(word=='tab_left' or word=='sub_left') and -1 or 1
         local list=tab and pm.regions() or e.subs or {}
