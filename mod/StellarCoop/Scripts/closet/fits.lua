@@ -313,7 +313,8 @@ function Fits.whole_pieces(fit)
 end
 
 -- The base body of a look's choices: the fit picked as BaseBody, else the plan body when it is a Role body fit worn
--- whole (Peak Form worn whole, revised Ruling 6 of the mix and match plan), else nil (EVE's own). One rule for
+-- whole (Peak Form worn whole, revised Ruling 6 of the mix and match plan) or a forced one no choice names, else nil
+-- (EVE's own). One rule for
 -- closet/dress.lua, closet/ui/model.lua, closet/equip/page_model.lua and closet/shape.lua. get: the fit lookup
 -- (default Fits.get). body: the plan body's fit; nil gives Dress.plan's body choice (the Shoes' outfit, else the first
 -- outfit off the head: a Role fit worn whole has no skin, so the auto rule never switches to or from it).
@@ -344,11 +345,14 @@ function Fits.base_body(choices, get, body)
             end
         end
     end
+    local forced = body
     body = body or shoes or first
+    local role = body ~= nil and (get(body) or {}).Role == 'body'
     for _, choice in ipairs(choices) do
-        if choice.fit == body and not choice.slots and (get(body) or {}).Role == 'body' then return body end
+        if choice.fit == body then return not choice.slots and role and body or nil end
     end
-    return nil
+    -- A forced plan body no choice names (a mode of a fit id) is the body whole.
+    return forced and role and forced or nil
 end
 -- The body family of a look's choices: its base body's Body, eve (EVE's own) with none.
 function Fits.family(choices, get)
