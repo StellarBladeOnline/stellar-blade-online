@@ -100,6 +100,8 @@ assert(said('set')=='Your SBO name is now Lyra.' and said('name_invalid',{why='d
     said('name_blocked')==W.blocked and said('name_sanction')==W.sanction and said('rate_limited')==W.rate_limited
     and said('refused')==W.refused and said('unreachable')==W.unreachable and said('busy')==nil)
 assert(said('too_soon',{['until']=1798675200})=='You can change your name again on 2026-12-31.')
+-- 409 account_id_locked (online/mmo/name.h): the name is her permanent SBO ID.
+assert(said('account_id_locked')=='Your SBO name is your permanent SBO ID: only staff can change it.')
 asks,told={},{}
 status='realm=off signin=1\nname=- shown=- next=0 note=7:name_taken why=- until=0 busy=0'
 m.tick() -- A new Lua load: the native part's last name answer is not said again.

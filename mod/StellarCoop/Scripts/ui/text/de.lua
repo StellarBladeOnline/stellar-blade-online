@@ -692,6 +692,7 @@ return {
         empty='Du hast noch keinen SBO-Namen. Gib coop name und den gewünschten Namen ein.',
         reset='Das Team hat deinen SBO-Namen zurückgesetzt. Gib coop name und einen neuen Namen ein.',
         sanction='Eine Namenssperre gilt: Du kannst gerade keinen Namen wählen.',
+        locked='Dein SBO-Name ist deine dauerhafte SBO-ID: Nur das Team kann ihn ändern.',
         set='Dein SBO-Name ist jetzt %s.',
         length='Ein Name hat 3 bis 16 Zeichen, 2 bis 8 auf Chinesisch, Japanisch oder Koreanisch.',
         chars='Dieser Name enthält ein Zeichen, das SBO-Namen nicht erlauben.',

@@ -807,6 +807,7 @@ return {
         empty='You have no SBO name yet. Type coop name followed by the name you want.',
         reset='Staff reset your SBO name. Type coop name followed by a new name.',
         sanction='A name sanction holds: you cannot choose a name for now.',
+        locked='Your SBO name is your permanent SBO ID: only staff can change it.',
         set='Your SBO name is now %s.',
         length='A name has 3 to 16 characters, 2 to 8 in Chinese, Japanese or Korean.',
         chars='This name holds a character SBO names do not take.',

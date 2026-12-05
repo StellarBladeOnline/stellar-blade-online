@@ -545,6 +545,7 @@ return {
         empty='你还没有SBO名字。输入coop name，后面跟上你想要的名字。',
         reset='工作人员重置了你的SBO名字。输入coop name，后面跟上新名字。',
         sanction='名字处罚生效中：你暂时不能选择名字。',
+        locked='你的SBO名字就是永久的SBO ID：只有工作人员能更改。',
         set='你的SBO名字现在是%s。',
         length='名字为3到16个字符，中文、日文或韩文为2到8个。',
         chars='这个名字含有SBO名字不接受的字符。',

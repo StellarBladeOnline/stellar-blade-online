@@ -676,6 +676,7 @@ return {
         empty='Sinulla ei ole vielä SBO-nimeä. Kirjoita coop name ja haluamasi nimi.',
         reset='Ylläpito nollasi SBO-nimesi. Kirjoita coop name ja uusi nimi.',
         sanction='Nimirangaistus on voimassa: et voi valita nimeä nyt.',
+        locked='SBO-nimesi on pysyvä SBO-tunnuksesi: vain ylläpito voi muuttaa sen.',
         set='SBO-nimesi on nyt %s.',
         length='Nimessä on 3–16 merkkiä, kiinaksi, japaniksi tai koreaksi 2–8.',
         chars='Tässä nimessä on merkki, jota SBO-nimet eivät hyväksy.',

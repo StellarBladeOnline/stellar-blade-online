@@ -674,6 +674,7 @@ return {
         empty='Je hebt nog geen SBO-naam. Typ coop name gevolgd door de naam die je wilt.',
         reset='Het team heeft je SBO-naam gewist. Typ coop name gevolgd door een nieuwe naam.',
         sanction='Er geldt een naamsanctie: je kunt nu geen naam kiezen.',
+        locked='Je SBO-naam is je vaste SBO-ID: alleen het team kan hem wijzigen.',
         set='Je SBO-naam is nu %s.',
         length='Een naam heeft 3 tot 16 tekens, 2 tot 8 in het Chinees, Japans of Koreaans.',
         chars='Deze naam bevat een teken dat SBO-namen niet toestaan.',

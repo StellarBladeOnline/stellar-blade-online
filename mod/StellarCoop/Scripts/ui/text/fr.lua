@@ -686,6 +686,7 @@ return {
         empty='Vous n\'avez pas encore de nom SBO. Tapez coop name suivi du nom voulu.',
         reset='L\'équipe a remis votre nom SBO à zéro. Tapez coop name suivi d\'un nouveau nom.',
         sanction='Une sanction de nom est en cours : vous ne pouvez pas choisir de nom pour le moment.',
+        locked='Votre nom SBO est votre ID SBO permanent : seule l\'équipe peut le changer.',
         set='Votre nom SBO est maintenant %s.',
         length='Un nom compte 3 à 16 caractères, 2 à 8 en chinois, japonais ou coréen.',
         chars='Ce nom contient un caractère que les noms SBO refusent.',

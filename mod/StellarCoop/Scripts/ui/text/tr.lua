@@ -674,6 +674,7 @@ return {
         empty='Henüz SBO adın yok. coop name ve istediğin adı yaz.',
         reset='Ekip SBO adını sıfırladı. coop name ve yeni bir ad yaz.',
         sanction='Bir ad yaptırımı sürüyor: şimdilik ad seçemezsin.',
+        locked='SBO adın kalıcı SBO kimliğindir: yalnızca ekip değiştirebilir.',
         set='SBO adın artık %s.',
         length='Bir ad 3 ile 16 karakterdir, Çince, Japonca veya Korecede 2 ile 8.',
         chars='Bu adda SBO adlarının kabul etmediği bir karakter var.',

@@ -664,6 +664,7 @@ return {
         empty='Du har intet SBO-navn endnu. Skriv coop name efterfulgt af det navn, du vil have.',
         reset='Holdet har nulstillet dit SBO-navn. Skriv coop name efterfulgt af et nyt navn.',
         sanction='En navnesanktion gælder: du kan ikke vælge et navn lige nu.',
+        locked='Dit SBO-navn er dit permanente SBO-ID: kun holdet kan ændre det.',
         set='Dit SBO-navn er nu %s.',
         length='Et navn har 3 til 16 tegn, 2 til 8 på kinesisk, japansk eller koreansk.',
         chars='Dette navn har et tegn, som SBO-navne ikke tager imod.',

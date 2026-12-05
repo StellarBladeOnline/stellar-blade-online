@@ -667,6 +667,7 @@ return {
         empty='Nie masz jeszcze nazwy SBO. Wpisz coop name i wybraną nazwę.',
         reset='Zespół wyzerował twoją nazwę SBO. Wpisz coop name i nową nazwę.',
         sanction='Obowiązuje kara na nazwę: na razie nie możesz wybrać nazwy.',
+        locked='Twoja nazwa SBO to twoje stałe ID SBO: zmienić je może tylko zespół.',
         set='Twoja nazwa SBO to teraz %s.',
         length='Nazwa ma od 3 do 16 znaków, od 2 do 8 po chińsku, japońsku lub koreańsku.',
         chars='Ta nazwa ma znak, którego nazwy SBO nie przyjmują.',

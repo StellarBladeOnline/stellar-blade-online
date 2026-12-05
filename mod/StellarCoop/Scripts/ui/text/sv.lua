@@ -660,6 +660,7 @@ return {
         empty='Du har inget SBO-namn än. Skriv coop name följt av namnet du vill ha.',
         reset='Teamet har nollställt ditt SBO-namn. Skriv coop name följt av ett nytt namn.',
         sanction='En namnsanktion gäller: du kan inte välja namn just nu.',
+        locked='Ditt SBO-namn är ditt permanenta SBO-ID: bara teamet kan ändra det.',
         set='Ditt SBO-namn är nu %s.',
         length='Ett namn har 3 till 16 tecken, 2 till 8 på kinesiska, japanska eller koreanska.',
         chars='Det här namnet har ett tecken som SBO-namn inte tar emot.',
