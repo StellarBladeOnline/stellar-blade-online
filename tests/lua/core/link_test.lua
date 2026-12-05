@@ -822,6 +822,25 @@ end
 s,notes=P('shared_enemies=yes')
 assert(#notes==1 and notes[1]=="rules: 'yes' is not allowed for shared_enemies (use on or off); "
     .."shared_enemies stays on" and s.shared_enemies==true,notes[1])
+-- server_rules_contract: PLAY_RULES holds the 20 names of the SBO server's GET /v1/rules (SBO-Server
+-- api/src/rules.ts RULES, migration 0015's defaults; its api/test/gameplay.test.ts pins the same list) with the same
+-- fixed defaults. A rule added on one side only fails one of the two tests.
+-- shortcut: enemy_damage_scale differs (mod 1.10, server 1.0) until she picks one value; then drop the exception.
+local SERVER={aggro='game',boss_finish='first',boss_hp_scale='2.0',bosses='on',enemy_balance_scale='1.15',
+    enemy_damage_scale='1.0',enemy_extra='0',enemy_hp_scale='1.35',fight_chars='auto',guest_kills='at_once',
+    hit_reactions='on',kill_credit='together',pvp_spike='on',revive='on',same_place='on',same_spawns='on',
+    scaling_online='off',scaling_sp='on',shared_enemies='on',stagger_resist='on'}
+local fixed,count={},0
+for pair in Link.play_rules(nil).text:gmatch('[^;]+') do
+    local name,value=pair:match('^([%w_]+)=(.*)$')
+    fixed[name]=value
+end
+for name,value in pairs(SERVER) do
+    count=count+1
+    assert(fixed[name]~=nil,name..' is a server rule, not in Link.PLAY_RULES')
+    assert(name=='enemy_damage_scale' or fixed[name]==value,name..': mod '..tostring(fixed[name])..', server '..value)
+end
+assert(#Link.PLAY_RULES==count,#Link.PLAY_RULES..' play rules in the mod, '..count..' on the server')
 -- rules_not_from_settings: a new file names no play rule, only the note on them; the settings read every rule at its
 -- fixed default. A rule line in the file is ignored with a line, whatever it says.
 for _,name in ipairs(Link.PLAY_RULES) do
