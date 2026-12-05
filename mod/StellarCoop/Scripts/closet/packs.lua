@@ -38,6 +38,11 @@
 -- seek, no read): a pack gone leaves the catalogue, a pack of another size is read again.
 -- shortcut: the DLL lists packs only at game start, so a pack added in play shows after a restart; a native re-list
 -- (a new closet export, registered in the shared glue/) would add it at the next save load.
+-- A pack read in place also reads its sidecar beside it (<stem>.closet.json, the stem closet/fits.lua's pack_name
+-- strips: closet/cns_import.lua's CnsImport.sidecar), whose lines are said like the pack's. No sidecar: no line. A pack
+-- read from the DLL's copy reads none.
+-- shortcut: a sidecar-only change keeps the pack's stamp, so it is read after coop closet rescan or a change to the
+-- .dekcns.json; stamp the sidecar too if players trip on it.
 local CnsImport = require('closet.cns_import')
 local Json = require('closet.json')
 
@@ -48,7 +53,8 @@ Packs.MAX_BYTES = 1 << 20 -- the DLL's kMaxCnsBytes (link/pak_list.h): a longer 
 -- parsed again in passes of 16 to 51 ms): the format of what a pack's read gives (closet/json.lua's values,
 -- closet/cns_import.lua's items, this file's {items, why}), the version closet/wiring.lua keys the index by. Raise it
 -- with any change of that output: every pack is then parsed again once.
-Packs.FORMAT = 2 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first
+Packs.FORMAT = 3 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
+-- their sidecar's Closet
 -- Measured in game ('packs' passes of 16-67 ms for about 3 s after an install): every pack file to
 -- parse starts a step (113 KB took 8.6 ms), so no step parses two. A step goes on with packs kept or in the index
 -- while under its budget.
@@ -105,7 +111,11 @@ function Packs.new(env)
             say(stamp .. ' ' .. entry.path, entry.path .. ': ' .. why)
             return {rec = {stamp = stamp, items = {}, why = why, unread = not text or nil}}
         end
-        return {text = text, decode = Json.steps(text)}
+        -- Its sidecar (a failed open: none, no line): {side = text, side_path = its path from Content\Paks}.
+        local side_path = not entry.copy and entry.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$',
+            '.closet.json') or nil
+        local side = side_path and env.read(env.paks .. '\\' .. side_path, Packs.MAX_BYTES + 1)
+        return {text = text, decode = Json.steps(text), side = side, side_path = side_path}
     end
 
     local clock = env.clock or os.clock
@@ -130,6 +140,12 @@ function Packs.new(env)
             local out = CnsImport.parse(p.text, entry.path)
             if t then p.ms = (clock() - t) * 1000 end -- The parse's own step: its time for the read's log line.
             p.text = nil
+            if p.side then
+                for _, line in ipairs(CnsImport.sidecar(p.side, p.side_path, out.items)) do
+                    say(stamp .. ' ' .. line, line)
+                end
+                p.side = nil
+            end
             for _, line in ipairs(out.errors) do say(stamp .. ' ' .. line, line) end
             p.rec = {stamp = stamp, items = out.items, why = #out.items == 0 and out.errors[1] or nil}
             if wait and p.long and env.index then return false end

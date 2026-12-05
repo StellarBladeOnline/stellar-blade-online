@@ -453,5 +453,36 @@ local tests={
         eq(cat.b,nil,'the gone pack left') eq(cat.a.DisplayName,'Bigger','the resized pack read again')
         same({report.changed,report.removed,report.read},{1,1,1})
     end,
+    -- The sidecar beside a pack (<stem>.closet.json, the stem closet/fits.lua's pack_name strips) gives its outfits
+    -- their Closet (closet/cns_import.lua's CnsImport.sidecar).
+    a_pack_with_a_sidecar_gets_its_closet=function()
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a.suit','A'),['~mods\\A\\a.closet.json']=
+            '{"Format":1,"Entries":{"a.suit":{"Body":"peakform","Role":"parts","Pieces":[{"Slot":"Chest",'..
+            '"Name":"Top","Materials":[3]}]}}}'})
+        local cat=env.loader.scan()
+        eq(cat['a.suit'].Closet.Body,'peakform') eq(cat['a.suit'].Closet.Pieces[1].Name,'Top')
+        eq(env.reads[PAKS..'\\~mods\\A\\a.closet.json'],1,'read beside the pack')
+        env=fake('1 1 ~mods\\N\\NoDotDekcns.json\n',{['~mods\\N\\NoDotDekcns.json']=pack('n','N'),
+            ['~mods\\N\\NoDot.closet.json']='{"Format":1,"Entries":{"n":{"Body":"peakform","Role":"parts"}}}'})
+        eq(env.loader.scan().n.Closet.Role,'parts','a name without the dot')
+    end,
+    a_pack_without_one_is_unchanged=function()
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a','A')})
+        local cat=env.loader.scan()
+        eq(cat.a.Closet,nil) eq(#env.logs,1,"the read's own line only: "..table.concat(env.logs,' | '))
+    end,
+    a_copied_pack_reads_no_sidecar=function()
+        local U='~mods\\Tenues d\'\195\169t\195\169\\robe.dekcns.json'
+        local env=fake('5 6 '..U..'\tcoop-cns-pack-1.json\n',{[U]=false},{['coop-cns-pack-1.json']=pack('e','Robe')})
+        eq(env.loader.scan().e.DisplayName,'Robe')
+        for path in pairs(env.reads) do ok(not path:find('closet.json',1,true),path) end
+    end,
+    sidecar_lines_are_said_once=function()
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a','A'),['~mods\\A\\a.closet.json']='{"Format":2}'})
+        env.loader.scan()
+        env.loader.scan(true)
+        eq(env.reads[PAKS..'\\~mods\\A\\a.closet.json'],2,'read again by the fresh scan')
+        eq(count(env.logs,'a.closet.json'),1,'said once: '..table.concat(env.logs,' | '))
+    end,
 }
 run('packs_test',tests)

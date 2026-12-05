@@ -89,6 +89,46 @@ local tests = {
             {'Hair', 'custom', '/Game/A.A_C', '/Game/P.P', '/Game/Q.Q'}, 'the head fields')
         same(fit.Pieces, {{Slot = 'Hair', Name = 'Pack h'}}, 'one piece in its slot')
     end,
+    -- A pack's sidecar (closet/cns_import.lua's item.Closet) gives the fit its skin, pieces and body family.
+    a_sidecar_gives_skin_pieces_and_family = function()
+        local closet = {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Skin = {[0] = {'TorsoUpper'}},
+            Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {37, 6, 32, 8}}, {Slot = 'Cape', Key = 'cloth',
+                Name = 'Cape (cloth)', Materials = {9}}}}
+        local fit = Fits.pack(item('bq', {Closet = closet}), 1)
+        same({fit.Body, fit.Role}, {'peakform', 'parts'}) same(fit.Hide, {6, 8}) eq(fit.Skin, closet.Skin)
+        same(fit.Pieces[1].Materials, {37, 32}, 'Hide indexes dropped from pieces')
+        same(fit.Pieces[2], closet.Pieces[2]) same(closet.Pieces[1].Materials, {37, 6, 32, 8}, 'the item untouched')
+        local head = Fits.pack(item('face', {Slot = 'Face', Closet = {Body = 'peakform', Role = 'head',
+            Pieces = {{Slot = 'BrowPiercing', Name = 'Brow', Materials = {13}}}}}), 1)
+        same(head.Pieces, {{Slot = 'Face', Name = 'Pack face'}, {Slot = 'BrowPiercing', Name = 'Brow',
+            Materials = {13}}}, 'a head keeps its own piece, then the sidecar pieces')
+        eq(head.Role, 'head')
+        eq(Fits.pack(item('plain'), 1).Body, nil, 'no sidecar: no family')
+    end,
+    a_hand_map_wins_over_a_sidecar = function()
+        local fit = Fits.pack(item('AiK_CH27_14595', {Closet = {Body = 'peakform', Role = 'parts', Hide = {1},
+            Pieces = {{Slot = 'Chest', Name = 'X', Materials = {1}}}}}), 1)
+        eq(fit.Pieces, Fits.BY_ID.AiK_CH27_14595.Pieces) eq(fit.Body, nil) eq(fit.Hide, nil)
+    end,
+    piece_finds_by_key = function()
+        local it = item('bq', {Closet = {Body = 'peakform', Role = 'parts', Pieces = {
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)', Materials = {9}},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)', Materials = {0}},
+            {Slot = 'Chest', Name = 'Top', Materials = {3}}}}})
+        Fits.use({bq = it})
+        local good, why = pcall(function()
+            eq(Fits.piece('bq', 'Cape.static').Name, 'Cape (static)')
+            eq(Fits.piece('bq', 'Cape').Name, 'Cape (cloth)', 'no Key: the first in the slot')
+            eq(Fits.piece('bq', 'Chest').Name, 'Top') eq(Fits.piece('bq', 'Cape.nope'), nil)
+            eq(Fits.piece('bq', 'Chest.x'), nil, 'a Key the piece has not')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    word_of_and_base = function()
+        eq(Fits.word_of({Slot = 'Cape', Key = 'static'}), 'Cape.static') eq(Fits.word_of({Slot = 'Chest'}), 'Chest')
+        eq(Fits.base('Cape.static'), 'Cape') eq(Fits.base('Chest'), 'Chest')
+    end,
     a_stock_variant_brings_its_own_controls = function()
         local own = {MaterialToggles = {}, VectorControls = {{DisplayName = 'Root colour'}}}
         local it = item('SB.Hair_001', {Slot = 'Hair', Origin = 'original'})
