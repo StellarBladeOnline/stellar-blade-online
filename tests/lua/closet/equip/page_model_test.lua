@@ -11,7 +11,6 @@ local PageModel = require('closet.equip.page_model')
 local Fits = require('closet.fits')
 local Slots = require('closet.slots')
 local Model = require('closet.ui.model')
-local Buttons = require('closet.equip.buttons')
 
 -- Model.options' answer for fit 'x': its header, a variant row, a section with one piece, Reset this outfit.
 local OPTIONS = {x = {{header = 'X'}, {variant = true}, {section = 'Chest', toggles = {1}},
@@ -222,7 +221,8 @@ return run('page_model', {
     end,
     no_region_has_hair = function()
         local pm = region_make()
-        for _, id in ipairs(Buttons.REGIONS) do
+        for _, m in ipairs(Slots.MENUS) do
+            local id = m.id
             for _, r in ipairs(pm.region_rows(id)) do
                 ok(not HAIRS[r.slot or ''], id .. ': ' .. r.id)
                 ok(r.text ~= T.en.closet.slots.Hair and r.text ~= T.en.closet.slots.Ponytail, id .. ': ' .. r.id)
