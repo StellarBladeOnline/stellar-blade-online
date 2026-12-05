@@ -2,9 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- main/rules.lua over a fake link and server: the fixed defaults until the server answers, then the server's rules in
--- the settings, logged at each change; a guest takes her host's rules line and refuses any other member's, logged
--- once a sender; the host sends his rules while a member is linked, again every 5 s; a rule written in the settings
--- by hand never survives a pass that changes the rules.
+-- the settings, logged at each change; a guest keeps her server's rules over her host's line, takes his line only
+-- without a server answer and refuses any other member's line, logged once a sender; the host sends his rules while
+-- a member is linked, again every 5 s; a rule written in the settings by hand never survives a pass that changes the
+-- rules.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Link=require('core.link')
 local Rules=require('main.rules')
@@ -66,14 +67,22 @@ r.tick(); assert(#L._sent==3 and L._sent[3]:find('^rules 5 '),L._sent[3])
 hear('9','1 enemy_hp_scale=4')
 r.tick()
 assert(settings.enemy_hp_scale==1.35 and has('a line from 9 refused: only the host')==1)
--- guest_uses_host_rules: on a guest, her host's newest line counts, over her own server's rules.
+-- guest_keeps_server_rules: a guest with her own server answer applies it. Her host's line that differs is not
+-- applied: nothing proves it holds the server's rules. Logged once a line.
 L._mode,L._host,L._others='guest','7',1
 server={version=6,values={enemy_hp_scale=1}}
 hear('7','8 enemy_hp_scale=3;revive=off;aggro=host')
 r.tick()
-assert(settings.enemy_hp_scale==3 and settings.revive==false and settings.aggro=='host')
-assert(has('rules: the host of the online session, version 8: ')==1)
+hear('7','8 enemy_hp_scale=3;revive=off;aggro=host')
+r.tick()
+assert(settings.enemy_hp_scale==1 and settings.revive==true and settings.aggro=='game')
+assert(has('differs from the SBO server\'s rules, not applied: version 8: ')==1,table.concat(logs,'\n'))
 assert(#L._sent==3,'A guest sends no rules')
+-- guest_uses_host_rules: with no server answer, her host's newest line counts.
+server=nil
+r.tick()
+assert(settings.enemy_hp_scale==3 and settings.revive==false and settings.aggro=='host')
+assert(has('rules: the host of the online session (no answer from the SBO server), version 8: ')==1)
 -- host_only_rules: a line from another member is refused, logged once a sender; the host's rules stay.
 hear('9','9 enemy_hp_scale=4'); hear('9','9 enemy_hp_scale=4')
 r.tick()
@@ -85,13 +94,17 @@ assert(settings.revive==false and has('a line from 5 refused: only the host')==1
 hear('7','enemy_hp_scale=4')
 r.tick()
 assert(settings.enemy_hp_scale==3 and has('a line from 7 refused: not a rules line')==1)
--- Another host: the old host's rules go, her server's count until the new host's line comes.
+-- Another host: the old host's rules go, the fixed defaults count until the new host's line comes.
 L._host='8'
 r.tick()
-assert(settings.enemy_hp_scale==1)
+assert(settings.enemy_hp_scale==1.35)
 hear('8','2 enemy_hp_scale=1.5')
 r.tick()
 assert(settings.enemy_hp_scale==1.5)
+-- Her server answers: its rules count over the host's line.
+server={version=6,values={enemy_hp_scale=1}}
+r.tick()
+assert(settings.enemy_hp_scale==1 and settings.revive==true)
 -- Out of the session: her server's rules again.
 L._mode,L._host='none',nil
 r.tick()

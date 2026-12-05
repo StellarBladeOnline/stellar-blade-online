@@ -3,9 +3,10 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- The play rules in effect (core/link.lua's Link.PLAY_RULES), put in the settings table each 250 ms pass
 -- (main/pass.lua): no player sets them. Their source, first that holds:
--- 1. On a guest of an online session: her host's rules, from his newest line on mode word rules. A rules line from
---    any other member is refused, logged once a sender.
--- 2. The SBO server's (online.entry's entry_rules: GET /v1/rules, its last good answer).
+-- 1. The SBO server's (online.entry's entry_rules: GET /v1/rules, its last good answer).
+-- 2. On a guest of an online session with no server answer: her host's rules, from his newest line on mode word rules.
+--    A rules line from any other member is refused, logged once a sender. A host line that differs from her own
+--    server answer is not applied: nothing proves it holds the server's rules. Logged once a line.
 -- 3. The fixed defaults (core/link.lua's), while no server answered.
 -- The host sends the rules he applies on mode word rules ("<version> <name>=<value>;...", Link.play_rules' text) while
 -- a member is linked: at once, at each change and every EVERY s. A line over MAX bytes is not sent (logged once).
@@ -21,6 +22,7 @@ function Rules.new(o)
     local host=nil -- On a guest: {from=, version=, values=} from her host's newest good line.
     local told,told_at=nil,0 -- On the host: the last line sent and when.
     local refused,long={},nil -- Senders refused (logged once each); the line too long (logged once).
+    local differs=nil -- On a guest: the last host line that differed from her server answer (logged once).
     local function hear(mode,h)
         for _,m in ipairs(o.link.take_mode(Rules.WORD) or {}) do
             local version,text=tostring(m.text):match('^(%d+) (.+)$')
@@ -40,8 +42,15 @@ function Rules.new(o)
         local h=link and link.host()
         if link then hear(mode,h) end
         if mode~='guest' or not (h and host and host.from==h.id) then host=nil end
-        local src,from=host,'the host of the online session'
-        if not src then src,from=o.server(),'the SBO server' end
+        local src,from=o.server(),'the SBO server'
+        if src and host then
+            local theirs=Link.play_rules(host.values).text
+            if theirs~=Link.play_rules(src.values).text and differs~=theirs then
+                differs=theirs
+                o.log('rules: the line of the host of the online session differs from the SBO server\'s rules, '
+                    ..'not applied: version '..tostring(host.version)..': '..theirs)
+            end
+        elseif host then src,from=host,'the host of the online session (no answer from the SBO server)' end
         if not src then from='the fixed defaults (no answer from the SBO server yet)' end
         local version=src and src.version or 0
         local rules,notes=Link.play_rules(src and src.values)

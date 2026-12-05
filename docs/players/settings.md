@@ -321,9 +321,11 @@ them. The SBO menu has no row for them.
   title's Online flow is closed and the title does not show. A failed call is tried again after 1 minute. The last
   answer is kept until the mod reloads. It is never written to a file.
 - Until the server answers, the fixed defaults below hold.
-- In an online session the host's rules count for every game. The host sends the rules he plays with on the mode
-  line every 5 seconds while a player is linked. A guest plays with them. A rules line from any other player is
-  refused. `UE4SS.log` says so once for each player, for example
+- In an online session the host sends the rules he plays with on the mode line every 5 seconds while a player is
+  linked. A guest who has the server's answer plays with that answer. A host line that differs from it is not applied,
+  since nothing proves it holds the server's rules. `UE4SS.log` says so once for each such line. A guest with no
+  server answer plays with the host's line. A rules line from any other player is refused. `UE4SS.log` says so once
+  for each player, for example
   `[StellarCoop] rules: a line from 7656... refused: only the host of the online session sends the rules`.
 - Each change of the rules in effect logs one line with where they come from, their version and every value, for
   example `[StellarCoop] rules: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...`.
