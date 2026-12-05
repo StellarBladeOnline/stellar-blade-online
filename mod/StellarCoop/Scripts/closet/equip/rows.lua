@@ -101,7 +101,8 @@ function Rows.list(model, kind, o)
     local stock = {}
     for _, slot in ipairs(Rows.SLOTS[kind]) do
         for _, t in ipairs(model.tiles(slot)) do
-            if t.fit then
+            -- A suit's piece in the slot (closet/ui/model.lua's tiles: Battle Queen's Crown) is no row of SB's lists.
+            if t.fit and (Fits.get(t.fit) or {}).Slot == slot then
                 if t.display then
                     -- shortcut: the empty-mesh stock fit (SB.Ponytail_None) has nothing to preview, it gets no row.
                     local fit = Fits.get(t.fit)

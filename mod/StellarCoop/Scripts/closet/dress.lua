@@ -339,8 +339,10 @@ end
 -- default>}}: {body={fit,mesh,show,slots}, added={{fit,mesh,show,slots}}, pieces=n, parts=<added meshes>,
 -- switched=<fit the auto rule put on the body instead of the Shoes'/first one>?, clips=<regions another outfit's piece
 -- covers that the body's skin shows>?, head={{fit,slot}} (the head part's choices; body nil when no other choice is
--- left)} or nil and why. Pure: no engine call; choices are never changed. The slot BaseBody of a fit with Skin (no
--- piece) picks its body, which is never switched. Else the body rule mode
+-- left), unmatched={{fit,why}}? (outfits worn as pieces whose body family, Body or eve, is not the picked base body's,
+-- eve with none picked: left out; a look of nothing else is refused)} or nil and why. A slot word is Slot or Slot.Key
+-- (closet/fits.lua's Fits.piece). Pure: no engine call; choices are never changed. The slot BaseBody of a fit with Skin
+-- (no piece) picks its body, which is never switched. Else the body rule mode
 -- (Dress.BODY_MODES, default auto, or a fit id): auto keeps the Shoes' outfit, else the first, unless its skin shows on
 -- a region another outfit's piece covers; then the look's outfit with Skin that hides the most covered regions (ties:
 -- the Shoes' outfit, then choice order). slots: material index -> the closet slot of its piece (BaseBody for the
@@ -358,15 +360,14 @@ function Dress.plan(choices,fits,mode,toggles,character)
             return nil,choice.fit..' is for '..fit.CharacterID
         end
         if by_fit[choice.fit] then return nil,choice.fit..' named twice' end
-        -- A head choice (its slots all of group head, or a head fit worn with none named) goes to plan.head for the
-        -- head part: never on her body, an added mesh or the sweep (which would destroy SBHair).
+        -- A head choice (one of a head item: its fit's Slot of group head or Role head) goes to plan.head for the
+        -- head part: never on her body, an added mesh or the sweep (which would destroy SBHair). A suit's piece in a
+        -- head slot (Battle Queen's Crown in Headwear) stays on its outfit's mesh.
         local heads=choice.slots or {fit.Slot}
-        local is_head,some=#heads>0,false
-        for _,slot in ipairs(heads) do
-            local h=Slots.group(slot)=='head'
-            is_head,some=is_head and h,some or h
+        local is_head=#heads>0 and (fit.Role=='head' or Slots.group(fit.Slot)=='head')
+        for _,slot in ipairs(is_head and heads or {}) do
+            if Slots.group(Fits.base(slot))~='head' then return nil,choice.fit..' mixes head and body slots' end
         end
-        if some and not is_head then return nil,choice.fit..' mixes head and body slots' end
         local pieces,body={},false
         if is_head then
             for _,slot in ipairs(heads) do
@@ -375,7 +376,7 @@ function Dress.plan(choices,fits,mode,toggles,character)
             end
         elseif choice.slots then
             for _,slot in ipairs(choice.slots) do
-                if not Slots.known(slot) then return nil,'unknown slot '..tostring(slot) end
+                if not Slots.known(Fits.base(slot)) then return nil,'unknown slot '..tostring(slot) end
                 if slot=='BaseBody' then
                     if next(fit.Skin or {})==nil then return nil,choice.fit..' has no skin' end
                     body=true
@@ -402,6 +403,22 @@ function Dress.plan(choices,fits,mode,toggles,character)
         if not is_head then order[#order+1]=by_fit[choice.fit] end
         if body then picked=by_fit[choice.fit] end
     end
+    -- Parts of another body family than the base body's (none picked: eve, EVE's own) are left out with a reason. The
+    -- body and an outfit worn whole are never left out.
+    local family,unmatched=picked and picked.map.Body or 'eve',{}
+    for i=#order,1,-1 do
+        local o=order[i]
+        local need=o.map.Body or 'eve'
+        if o~=picked and not o.whole and need~=family then
+            table.insert(unmatched,1,{fit=o.fit,why=('needs body %s (base body %s)'):format(need,family)})
+            table.remove(order,i)
+        end
+    end
+    if #order==0 and #unmatched>0 and #head==0 then
+        local whys={}
+        for _,u in ipairs(unmatched) do whys[#whys+1]=u.fit..' '..u.why end
+        return nil,'nothing to wear on this body: '..table.concat(whys,'; ')
+    end
     -- Regions the worn pieces cover, each with the outfits covering it: a body skin slot all of whose regions are
     -- covered is hidden.
     local covered={}
@@ -413,7 +430,9 @@ function Dress.plan(choices,fits,mode,toggles,character)
             end
         end
     end
-    if #order==0 then return {added={},pieces=#head,parts=0,head=head} end -- A head-only look: her body stays hers.
+    if #order==0 then -- A head-only look: her body stays hers.
+        return {added={},pieces=#head,parts=0,head=head,unmatched=#unmatched>0 and unmatched or nil}
+    end
     local base=taken.Shoes and by_fit[taken.Shoes] or order[1]
     local body,switched=picked,nil
     if not body and mode=='first' then body=order[1]
@@ -436,7 +455,7 @@ function Dress.plan(choices,fits,mode,toggles,character)
             if body~=base then switched=body.fit end
         end
     end
-    local plan={added={},pieces=#head,switched=switched,head=head}
+    local plan={added={},pieces=#head,switched=switched,head=head,unmatched=#unmatched>0 and unmatched or nil}
     local clips=skin_of(body,covered)
     if #clips>0 then plan.clips=clips end
     for _,o in ipairs(order) do
@@ -480,11 +499,12 @@ function Dress.plan(choices,fits,mode,toggles,character)
     return plan
 end
 
--- "fit:Slot,Slot fit2" -> choices, or nil and why. A fit word is Fits.word's: %XX gives the byte back.
+-- "fit:Slot,Slot.Key fit2" -> choices, or nil and why. A fit word is Fits.word's: %XX gives the byte back. A slot word
+-- is Fits.word_of's: Slot, or Slot.Key for a sidecar piece of several in its slot.
 function Dress.parse(words)
     local choices={}
     for _,word in ipairs(words) do
-        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,]+)$')
+        local fit,slots=word:match('^([%w_%.%-%%]+):([%w,%.]+)$')
         if fit then
             local list={}
             for slot in slots:gmatch('[^,]+') do list[#list+1]=slot end
@@ -585,22 +605,24 @@ function Dress.new(o)
     -- FUN_14412c640) writes a LOD's hidden flag only for 0 <= MaterialID < its array's Num, sized to the count at the
     -- skeletal mesh's +0xe8. Said once per outfit and mesh.
     local past_said={}
+    -- An outfit worn as pieces keeps its show: a sidecar index at or past count is said the same way.
     local function shows_of(a,count)
         local key=a.fit..' '..tostring(a.mesh)
         if count>0 and not past_said[key] then
             local past
-            for index in pairs(a.whole.Toggles or {}) do
+            for index in pairs(a.whole and a.whole.Toggles or a.show) do
                 if index>=count then past=past or {}; past[#past+1]=index end
             end
             if past then
                 past_said[key]=true
                 table.sort(past)
+                local what=a.whole and 'toggle' or 'index'
                 log(("closet: %s on %s: %s %s %s past the mesh's %d slots (no effect)"):format(a.fit,
-                    tostring(a.mesh),#past==1 and 'toggle' or 'toggles',table.concat(past,', '),
+                    tostring(a.mesh),#past==1 and what or (a.whole and 'toggles' or 'indexes'),table.concat(past,', '),
                     #past==1 and 'is' or 'are',count))
             end
         end
-        return Fits.shows(a.whole,count)
+        return a.whole and Fits.shows(a.whole,count) or a.show
     end
     local function asset(path)
         local got=path~='' and resolve(path)
@@ -866,7 +888,7 @@ function Dress.new(o)
             sweep(eve,paths)
             lap('sweep')
             local _,count=own_materials(body_mesh)
-            if plan.body.whole then plan.body.show=shows_of(plan.body,count) end
+            plan.body.show=shows_of(plan.body,count)
             body:SetSkeletalMesh(body_mesh,true)
             clear(body) -- Hers, an earlier mix's variant and the colour layer's instances: only the look's own go on.
             lap('set') -- The body lap in parts (set, pin, variant, show), each named in the slow line.
@@ -894,7 +916,7 @@ function Dress.new(o)
                 pcall(function() c.bUseBoundsFromMasterPoseComponent=true end) -- No culling pop.
                 local _,n=own_materials(added_meshes[i])
                 wear_variant(c,a.whole)
-                if a.whole then a.show=shows_of(a,n) end
+                a.show=shows_of(a,n)
                 show_only(c,n,a.show)
                 state.added[i]={mesh=a.mesh,c=c,count=n,show=a.show}
             end
@@ -917,11 +939,13 @@ function Dress.new(o)
     end
     -- What the body rule did, for the log lines: the switch and the regions whose skin shows under a piece.
     local function body_notes(plan)
-        local heads={}
+        local heads,left={},{}
         for _,h in ipairs(plan.head) do heads[#heads+1]=h.fit..':'..h.slot end
+        for _,u in ipairs(plan.unmatched or {}) do left[#left+1]=u.fit..' '..u.why end
         return (plan.switched and ' (switched by the auto body rule)' or '')..
             (plan.clips and ', skin shows on '..table.concat(plan.clips,',') or '')..
-            (#heads>0 and ', head '..table.concat(heads,' ') or '')
+            (#heads>0 and ', head '..table.concat(heads,' ') or '')..
+            (#left>0 and ', left out: '..table.concat(left,'; ') or '')
     end
     -- A kept look restore has not worn again yet (it waits while the game is paused, shows a loading screen or is in its
     -- retry window): its leftovers off EVE and her own look back now. Then restore is done. So a wear right
@@ -1513,12 +1537,12 @@ function Dress.new(o)
         local eve=her()
         local body=eve and valid(body_of(eve))
         if not body then return false,'no EVE in the world' end
-        if plan.body and plan.body.whole then plan.body.show=shows_of(plan.body,state.count) end
+        if plan.body then plan.body.show=shows_of(plan.body,state.count) end
         if plan.body then show_only(body,state.count,plan.body.show) end
         for i,a in ipairs(plan.added) do
             local s=state.added[i]
             if s.c then -- None with o.parts==false: the added outfit was never made.
-                if a.whole then a.show=shows_of(a,s.count) end
+                a.show=shows_of(a,s.count)
                 s.show=a.show
                 if valid(s.c) then show_only(s.c,s.count,a.show) end
             end

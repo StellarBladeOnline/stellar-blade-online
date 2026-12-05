@@ -861,7 +861,7 @@ function RegionList.new(o)
             xy(sl and get(function() return sl:GetSize() end)),tostring(sl and get(function() return sl:GetZOrder() end)),
             lv and focused(lv) and 'yes' or 'no')
     end
-    -- After a wear: slot's rows marked Equiped for fit (nil: its None row), on our live rows only.
+    -- After a wear: slot's rows marked Equiped for fit's row of that word (nil: its None row), on our live rows only.
     -- Measured in game (after Mai was worn on the Custom list SB's E marker stayed on the VIP Guard row): SB's entry
     -- draws Equiped when it is made, so a mark that changed a row makes the drawn entries again. One line a Lua load.
     function self.mark(slot,fit)
@@ -870,9 +870,11 @@ function RegionList.new(o)
         local moved=false
         for _,k in ipairs(cur.kept) do
             local r=k.row
-            if r.slot==slot and not r.header then
+            -- A row's slot is a word (Cape.static: a keyed piece's): every row of its slot is marked, the word's own
+            -- row worn.
+            if r.slot and r.slot:match('^[^.]*')==slot:match('^[^.]*') and not r.header then
                 local was=r.worn==true
-                r.worn=(fit==nil and r.none==true or fit~=nil and r.fit==fit) or nil
+                r.worn=(fit==nil and r.none==true or fit~=nil and r.fit==fit and r.slot==slot) or nil
                 local x=row_of(k)
                 if x then x.Equiped=r.worn==true end
                 moved=moved or was~=(r.worn==true)

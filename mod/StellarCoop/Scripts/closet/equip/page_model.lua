@@ -24,8 +24,10 @@
 --   region (closet/equip/buttons.lua's Buttons.slots: Head without hair and earring) that slot's closet/ui/model.lua
 --   tiles, no header row (SB's list draws one as a selected blank row): None {id='none:<slot>', text='<slot name>:
 --   None' (closet.options.named), none=true, slot, worn, line=closet.tabs.<region>} first, then each piece
---   {id='<slot>:<fit>', text, icon, slot, fit, worn, line='<slot name>: <pack>'}. Body ends with a Shape row
---   {id='shape', action='shape'} while shape.rows() is not empty: the
+--   {id='<word>:<fit>', text, icon, slot=<word>, fit, worn, line='<slot name>: <pack>'} (word: the tile's, Slot.Key
+--   for a keyed piece); a piece of another body family than the worn base body's has no slot (no pick wears it),
+--   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name. Body ends with a
+--   Shape row {id='shape', action='shape'} while shape.rows() is not empty: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 --   region_rows('presets'): the Presets page, the only home of presets (closet/presets.lua): Save current look
 --   {id='save', action='save', glyph='presets', line=closet.equip.save_look_line} first, then one row per preset {id='preset:<n>', preset=n, text=its
@@ -410,15 +412,21 @@ function PageModel.new(o)
         local out = {}
         for _, slot in ipairs(Buttons.slots(id, Slots)) do
             local name = t.closet.slots[slot] or slot
-            local on = o.model.worn(worn, slot)
-            for _, tile in ipairs(o.model.tiles(slot)) do
+            local on, word = o.model.worn(worn, slot)
+            for _, tile in ipairs(o.model.tiles(slot, worn)) do
                 if tile.none then
                     local none = t.closet.options.named:format(name, t.closet.row.none)
                     out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
                 else
-                    out[#out + 1] = {id = slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
-                        icon = (Fits.get(tile.fit) or {}).Image, slot = slot, fit = tile.fit,
-                        worn = on == tile.fit or nil, line = t.closet.options.named:format(name, tile.pack or region)}
+                    -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
+                    local mine = on == tile.fit and (word == tile.slot
+                        or Fits.piece(on, word) ~= nil and Fits.piece(on, word) == Fits.piece(on, tile.slot))
+                    local need = tile.unavailable
+                    out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
+                        icon = (Fits.get(tile.fit) or {}).Image, slot = not need and tile.slot or nil, fit = tile.fit,
+                        worn = mine or nil, unavailable = need, line = need
+                            and t.closet.equip.needs_body:format(t.closet.families[need] or need)
+                            or t.closet.options.named:format(name, tile.pack or region)}
                 end
             end
         end

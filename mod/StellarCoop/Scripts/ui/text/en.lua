@@ -618,6 +618,9 @@ return {
             overwrite_ask='Overwrite %s with the current look?',missing='Missing pieces',load_failed='This preset did not load. UE4SS.log says why.',
             -- Our small tiles on the Equipment grid in SB's detail panel (closet/equip/page.lua): presets on the
             -- Presets tile, region on Head, coming on Torso, Arms, Hips, Legs and Body.
+            -- A Mix and Match row of a piece another base body's family needs (closet/equip/page_model.lua): %s
+            -- that family's name (families).
+            needs_body='Needs body: %s',
             tiles={presets="Save and load EVE's whole look.",mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
@@ -656,6 +659,8 @@ return {
             Legs='Legwear',Shoes='Shoes',ThighStraps='Thigh straps',AnkletL='Anklet L',AnkletR='Anklet R',
             BaseBody='Body',SkinSuit='Skin suit',SkinTone='Skin tone',TanLines='Tan lines',SkinShine='Skin shine',
             Dermal='Body glow',TattooFull='Full-body tattoo',Weapon='Weapon',FullOutfit='Full outfit',DecalChest='Chest decal',DecalButt='Buttocks decal',DecalPubic='Pubic decal',BridgePiercing='Bridge piercing'},
+        -- The body families of base bodies and pieces (closet/fits.lua's Body; eve: EVE's own body).
+        families={eve='EVE',peakform='Peak Form'},
         subs={hair='Hair',face='Face',eyes='Eyes',piercings='Piercings',accessories='Accessories',clothing='Clothing',tattoos='Tattoos & Decals',decals='Decals',base='Base body',skin='Skin',shape='Shape'},
         row={none='None'},
         -- The notice on a pack face not built on EVE's skeleton (closet/head/wear.lua).

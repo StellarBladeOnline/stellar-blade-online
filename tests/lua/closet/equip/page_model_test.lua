@@ -130,8 +130,60 @@ local function region_make()
     return pm, s, model
 end
 local HAIRS = {Hair = true, Ponytail = true, PonytailShort = true, EarringL = true}
+-- A page model over the real model with Peak Form's body, Battle Queen's parts (two capes) and a hand outfit's top
+-- (family eve); worn: the Peak Form body and the static cape. f(pm) runs with them, the fits put back after.
+local function with_parts(f)
+    local by_id, packs = Fits.BY_ID, Fits.PACKS
+    local function suit(name, closet)
+        local fit = {Outfit = name, Pack = 'Pk', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/' .. name,
+            Whole = true}
+        for k, v in pairs(closet) do fit[k] = v end
+        return fit
+    end
+    Fits.BY_ID = {top = suit('Top', {Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
+    Fits.PACKS = {
+        pf = suit('Peak Form', {Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}}),
+        bq = suit('Battle Queen', {Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'BQ top'},
+            {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)'},
+            {Slot = 'Cape', Key = 'static', Name = 'Cape (static)'}}})}
+    local worn = {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Cape.static'}}}
+    local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+    local pm = PageModel.new({model = model, words = function() return T.en end,
+        dress = {choices = function() return worn end}, studio = {show = function() return true end},
+        presets = {list = function() return {} end}})
+    local good, why = pcall(f, pm)
+    Fits.BY_ID, Fits.PACKS = by_id, packs
+    ok(good, why)
+end
+local function row_of(rows, id)
+    for _, r in ipairs(rows) do if r.id == id then return r end end
+    return nil
+end
 
 return run('page_model', {
+    -- A row per piece: its id and slot are the tile's word (Slot.Key for a keyed piece); worn only on the worn piece.
+    region_rows_use_the_tile_word = function()
+        with_parts(function(pm)
+            local rows = pm.region_rows('torso')
+            local cloth, static = row_of(rows, 'Cape.cloth:bq'), row_of(rows, 'Cape.static:bq')
+            ok(cloth and static, 'both capes listed')
+            eq(cloth.slot, 'Cape.cloth') eq(static.slot, 'Cape.static') eq(cloth.text, 'Cape (cloth)')
+            eq(static.worn, true, 'the worn cape') eq(cloth.worn, nil, 'the other cape is not worn')
+            eq(row_of(rows, 'none:Cape').worn, nil, 'a cape is worn')
+        end)
+    end,
+    -- A piece of another family than the base body's is listed, cannot be worn (no slot: no pick wears it) and its
+    -- line says the body it needs.
+    an_unavailable_row_shows_its_reason = function()
+        with_parts(function(pm)
+            local rows = pm.region_rows('torso')
+            local top, bq = row_of(rows, 'Chest:top'), row_of(rows, 'Chest:bq')
+            ok(top, 'listed') eq(top.unavailable, 'eve') eq(top.slot, nil, 'cannot be worn') eq(top.fit, 'top')
+            eq(top.line, T.en.closet.equip.needs_body:format(T.en.closet.families.eve))
+            ok(top.line:find('EVE', 1, true), top.line)
+            eq(bq.unavailable, nil) eq(bq.slot, 'Chest')
+        end)
+    end,
     region_rows_lists_its_slots = function()
         local pm, _, model = region_make()
         local rows = pm.region_rows('head')
