@@ -591,6 +591,9 @@ return run('page', {
         R.sel = {id = 'slot:Glasses', header = true, slot = 'Glasses'}
         p.tick() same(map(ST.showing()), {FullOutfit = 'x'}, 'a header: the worn look')
         eq(p.pad('select'), true) eq(#s.wears, 0, 'a header wears nothing')
+        -- Game check of 54cc4a988: a piece of another body family (no slot) wears nothing (it raised in region.mark).
+        R.sel = {id = 'Chest:c', fit = 'c', unavailable = 'horsen'}
+        eq(p.pad('select'), true) eq(#s.wears, 0, 'a Needs body piece wears nothing')
         R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
         eq(p.pad('select'), true)
         same(map(s.wears[1]), {FullOutfit = 'x', Glasses = 'g'}, 'the tile worn')

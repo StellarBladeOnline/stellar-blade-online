@@ -981,7 +981,8 @@ function Cam.new(o)
             else return end
             want={goal=live+dzoom,n=0,done=false}
             local c=self.shot()
-            log(('camera: head framing %s: progress %.3f to %.3f; camera at %s'):format(head and 'on' or 'off',live,
+            log(('camera: %s framing %s: progress %.3f to %.3f; camera at %s'):format(head==true and 'head' or head
+                or 'the',head and 'on' or 'off',live,
                 live+dzoom,c and ('%.0f %.0f %.0f looking %.2f %.2f %.2f'):format(c.at.X,c.at.Y,c.at.Z,
                 (c.look.X-c.at.X)/Cam.LOOK,(c.look.Y-c.at.Y)/Cam.LOOK,(c.look.Z-c.at.Z)/Cam.LOOK) or 'unread'))
         end)

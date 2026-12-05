@@ -2131,6 +2131,10 @@ function EquipPage.new(o)
             return open(function() pm.open_name(n) end,'preset:'..n)
         end
         if row.preset then local n=row.preset; return open(function() pm.open_preset(n) end,row.id) end
+        -- Game check of 54cc4a988: Select on a piece of another body family (its line 'Needs body: <family>', no
+        -- slot) wore the look again and raised in region.mark (no slot). It wears nothing.
+        if row.unavailable then log('equip: '..tostring(row.id)..' needs body '..tostring(row.unavailable)..': not worn')
+            return true end
         -- Custom sort: Space on a worn custom outfit takes it off, like stock Unequip (note 38).
         -- Hover only previews (studio.show in the tick). Equiped follows closet.choices, not the highlight (note 37).
         if custom_only() and row.fit then
