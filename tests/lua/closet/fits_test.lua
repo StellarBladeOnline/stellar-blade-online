@@ -149,6 +149,8 @@ local tests = {
         ok(Fits.mismatch(one.Expect, {'Skin', 'Heels', 'Bag'}):find('3 material slots', 1, true), 'a slot more')
         ok(Fits.mismatch(one.Expect, {'Skin', 'Boots'}):find('Boots', 1, true), 'a slot renamed')
         eq(Fits.mismatch(nil, {'X'}), nil, 'no Expect')
+        -- FNames compare without case: the game's slot name can differ in case from the dump (task 9e).
+        eq(Fits.mismatch(one.Expect, {'skin', 'HEELS'}), nil, 'case is not a change')
         Fits.use({h = item('h', {Closet = closet})})
         local good, why = pcall(function()
             eq(Fits.get('h').Role, 'body')
