@@ -584,6 +584,8 @@ for name in pairs(CULTURES) do
         name..'.closet.equip.hints.colour: not clean')
     assert(eq.colour==nil,name..'.closet.equip.colour: no Colour and options row any more')
     assert(eq.tiles.mix and eq.tiles.region==nil and eq.tiles.coming==nil,name..'.closet.equip.tiles: presets and mix only')
+    -- Our tiles' section title (closet/equip/buttons.lua's copy of SB's Comrades title): one line, as SB's titles.
+    fits(name..'.closet.equip.tiles.title',eq.tiles.title,LABEL)
     assert(w.closet.tabs.colour==nil and w.closet.tabs.weapon==nil and w.closet.tabs.full==nil,name..'.closet.tabs: regions, presets, mix')
 end
 -- Stellar Closet's names: a slot name for each Slots.LIST id, a region page label for each Slots.MENUS id, and no

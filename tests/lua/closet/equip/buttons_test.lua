@@ -26,11 +26,11 @@ local function names(vb) local out = {} for i, c in ipairs(vb.children) do out[i
 -- Wrappers of ours would be made from these classes: none must be (the arrows and the hover lost them in game).
 F.paths['/Script/UMG.SizeBox'] = F.class('SizeBox')
 F.paths['/Script/UMG.ScaleBox'] = F.class('ScaleBox')
-local function make(p, ids)
+local function make(p, ids, title)
     local spy = {logs = {}}
     local b = Buttons.new({master = function() return p.master end, shown = function() return ids end,
         glyph = function(id) spy.glyph = id; return "Texture2D'/T/glyph'" end, controller = function() return PC end,
-        log = function(m) spy.logs[#spy.logs + 1] = m end})
+        log = function(m) spy.logs[#spy.logs + 1] = m end, title = title})
     return b, spy
 end
 
@@ -337,6 +337,36 @@ return run('buttons', {
         Buttons.SPREAD = false
         if not good then error(why, 0) end
     end,
+    -- Schizo 5 Dec 2026: our tiles get a section title as SB's own (Exospine, Gear, Exterior, Comrades): a copy of SB's
+    -- Comrades title (each panel a new one of its class, each other widget a new one from SB's as its template) above
+    -- our first row, its text ours, its slot SB's title's. SB's own title keeps its text.
+    a_copy_of_sbs_title_heads_our_rows = function()
+        F.reset()
+        local p = F.page({})
+        local text = F.text('Text_Title', 'Comrades')
+        text.GetClass = function() return F.obj('TextBlock', {make = function() return F.text('Text_Copy', '') end}) end
+        local line = F.panel('Image_Line')
+        line.GetClass = function() return F.class('Image_LineCopy') end
+        p.comrades.GetClass = function() return F.class('HB_TitleCopy') end
+        p.comrades.children = {line, text}
+        line.parent, text.parent = p.comrades, p.comrades
+        p.comrades.Slot = F.obj('Slot', {Padding = {Left = 0, Top = 30, Right = 0, Bottom = 0},
+            HorizontalAlignment = 0, VerticalAlignment = 0, Size = {Value = 1, SizeRule = 0}})
+        local b = make(p, {'presets', 'mix'}, function() return 'Wardrobe' end)
+        b.tick()
+        local vb = p.main.VerticalBox_0
+        same(names(vb), {'HB_Look_Title', 'HorizontalBox_3', 'HorizontalBox_4', 'HB_TitleCopy', 'HorizontalBox',
+            'HB_Patrner_Title', 'HorizontalBox_6', 'HorizontalBox_7'}, 'our title above our row')
+        local copy = vb.children[4]
+        same(names(copy), {'Image_LineCopy', 'Text_Copy'}, "SB's title's children copied in order")
+        eq(copy.children[2].t, 'Wardrobe') eq(text.t, 'Comrades', "SB's title keeps its text")
+        same(copy.Slot.SetPadding_v, {Left = 0, Top = 30, Right = 0, Bottom = 0}, "SB's title's slot")
+        b.tick()
+        eq(#vb.children, 8, 'made once')
+        b.stop()
+        same(names(vb), {'HB_Look_Title', 'HorizontalBox_3', 'HorizontalBox_4', 'HB_Patrner_Title', 'HorizontalBox_6',
+            'HorizontalBox_7'}, 'stop takes our title away too')
+    end,
     tick_adds_each_button_once = function()
         F.reset()
         local p = F.page({})
@@ -508,7 +538,7 @@ return run('buttons', {
             end})
         local id, line = b.under(130, 720)
         eq(id, 'head', 'inside with no hover')
-        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1455 388,1603 out by layout (no rect: empty '
+        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1515 388,1663 out by layout (no rect: empty '
             .. '(0,0 0,0)): head')
         id, line = b.under(180, 720)
         eq(id, nil, 'outside')
@@ -561,14 +591,14 @@ return run('buttons', {
         F.paths['/Script/UMG.Default__SlateBlueprintLibrary'] = F.obj('SlateBlueprintLibrary', {
             GetLocalSize = function(_, g) if g.view then return size end return {X = 0, Y = 0} end,
             LocalToViewport = function(_, _, _, _, _, out) out.X, out.Y = 0, 0 end})
-        local _, line = b.under(100, 1460)
-        ok(line:find('presets 92,1455 240,1603 in by layout', 1, true), line)
+        local _, line = b.under(100, 1520)
+        ok(line:find('presets 92,1515 240,1663 in by layout', 1, true), line)
         size = {X = 3881 / 2, Y = 1080}
         local id
-        id, line = b.under(50, 730)
+        id, line = b.under(50, 790)
         eq(id, 'presets', 'half the viewport: half the cell')
-        ok(line:find('presets 46,728 120,802 in by layout', 1, true), line)
-        b.under(50, 730)
+        ok(line:find('presets 46,758 120,832 in by layout', 1, true), line)
+        b.under(50, 790)
         local said = 0
         for _, l in ipairs(spy.logs) do if l:find('equip buttons: viewport ', 1, true) then said = said + 1 end end
         eq(said, 2, 'said at each new size only')

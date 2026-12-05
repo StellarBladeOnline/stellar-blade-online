@@ -508,7 +508,7 @@ return {
             load='Laden',overwrite='Overschrijven met huidige look',
             overwrite_ask='%s overschrijven met de huidige look?',missing='Ontbrekende delen',load_failed='Deze voorinstelling is niet geladen. UE4SS.log zegt waarom.',
             needs_body='Vereist lichaam: %s',
-            tiles={presets='Sla de hele look van EVE op en laad hem.',mix='Draag losse items van verschillende outfits samen. In bèta.'},
+            tiles={title='Garderobe',presets='Sla de hele look van EVE op en laad hem.',mix='Draag losse items van verschillende outfits samen. In bèta.'},
             hints={tab='Gebied',sub='Categorie',colour='Kleur en opties',colour_short='Aanpassen',camera='Camera/Belichting',pan='Schuif/Hoogte',light='Licht',bright='Helderheid',reset='Herstellen',leave='Verlaten',sort='Sorteren: %s',
                 zoom='Zoom',rotate='Draai',bright_hold='Vasthouden + trekkers: Helderheid',move='Licht verplaatsen',
                 save_preset='Voorkeuze opslaan',preset_saved='%s opgeslagen',
