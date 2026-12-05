@@ -183,7 +183,8 @@ return run('buttons', {
         Fits.BY_ID, Fits.PACKS = {}, nil
     end,
     head_has_no_hair_or_earring = function()
-        same(Buttons.slots('head', Slots), {'Face', 'Eyes', 'Glasses', 'Headwear', 'Mask'})
+        same(Buttons.slots('head', Slots), {'Face', 'Eyes', 'Glasses', 'Headwear', 'Mask', 'BrowPiercing', 'NosePiercing',
+            'SeptumPiercing', 'BridgePiercing'})
     end,
     -- Measured in game (buttons 199 ms in one pass): a build makes at most one tile a tick, in id order. It ends
     -- with the same tiles, rows and moves as a build in one tick. building() answers while it runs.

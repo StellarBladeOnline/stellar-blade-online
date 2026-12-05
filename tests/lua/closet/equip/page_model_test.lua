@@ -145,7 +145,8 @@ return run('page_model', {
             if r.none then starts[#starts + 1] = r.id; at[#at + 1] = i end
         end
         same(starts, want, 'Slots.in_menu order without hair and earring, each slot opened by its None row')
-        same(starts, {'none:Face', 'none:Eyes', 'none:Glasses', 'none:Headwear', 'none:Mask'})
+        same(starts, {'none:Face', 'none:Eyes', 'none:Glasses', 'none:Headwear', 'none:Mask', 'none:BrowPiercing',
+            'none:NosePiercing', 'none:SeptumPiercing', 'none:BridgePiercing'})
         for k, i in ipairs(at) do
             local n = rows[i]
             local name = T.en.closet.slots[n.slot]

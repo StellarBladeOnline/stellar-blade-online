@@ -491,7 +491,9 @@ for name in pairs(CULTURES) do
     assert(Chat.clean(pt.shop_stuck)==pt.shop_stuck,
         name..'.pause_tab.shop_stuck: '..#pt.shop_stuck..' bytes or a control')
     -- A region page's label (closet/equip/page_model.lua's region rows): within 16 columns, as a tab button's word.
-    for k,text in pairs(w.closet.tabs) do fits(name..'.closet.tabs.'..k,text,16) end
+    -- The Mix and Match tile's title is a tile's, not a tab button's: within a label.
+    for k,text in pairs(w.closet.tabs) do fits(name..'.closet.tabs.'..k,text,k=='mix' and LABEL or 16) end
+    for k,text in pairs(w.closet.subs) do fits(name..'.closet.subs.'..k,text,16) end
     -- The Global colours rows: a role's name within a row's title column, a swatch's name within its value column.
     for k,text in pairs(w.closet.colour.roles) do fits(name..'.closet.colour.roles.'..k,text,LABEL) end
     for k,text in pairs(w.closet.colour.swatches) do fits(name..'.closet.colour.swatches.'..k,text,VALUE) end
@@ -581,6 +583,8 @@ for name in pairs(CULTURES) do
     assert(Chat.clean('Right arrow  '..eq.hints.colour)=='Right arrow  '..eq.hints.colour,
         name..'.closet.equip.hints.colour: not clean')
     assert(eq.colour==nil,name..'.closet.equip.colour: no Colour and options row any more')
+    assert(eq.tiles.mix and eq.tiles.region==nil and eq.tiles.coming==nil,name..'.closet.equip.tiles: presets and mix only')
+    assert(w.closet.tabs.colour==nil and w.closet.tabs.weapon==nil and w.closet.tabs.full==nil,name..'.closet.tabs: regions, presets, mix')
 end
 -- Stellar Closet's names: a slot name for each Slots.LIST id, a region page label for each Slots.MENUS id, and no
 -- other (the other tables have T.en's keys, checked above).
@@ -595,11 +599,17 @@ local function keys_are(at,words,list)
 end
 local slot_ids,menu_ids={},{}
 for _,entry in ipairs(Slots.LIST) do slot_ids[#slot_ids+1]=entry[1] end
-for _,menu in ipairs(Slots.MENUS) do menu_ids[#menu_ids+1]=menu[1] end
-assert(#slot_ids==73 and #menu_ids==10 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
+local sub_ids={}
+for _,menu in ipairs(Slots.MENUS) do
+    menu_ids[#menu_ids+1]=menu.id
+    for _,sub in ipairs(menu.subs or {}) do sub_ids[sub]=true end
+end
+sub_ids=(function(set) local l={} for id in pairs(set) do l[#l+1]=id end return l end)(sub_ids)
+assert(#slot_ids==77 and #menu_ids==7 and #sub_ids==11 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
 keys_are('T.en.closet.slots.',T.en.closet.slots,slot_ids)
--- The tabs also name the Presets button and page (closet/equip/buttons.lua), which is no Slots.MENUS id.
-keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets',table.unpack(menu_ids)})
+-- The tabs also name the Presets and Mix and Match tiles, which are no Slots.MENUS id; the subs name the subcategories.
+keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix',table.unpack(menu_ids)})
+keys_are('T.en.closet.subs.',T.en.closet.subs,sub_ids)
 -- The Global colours rows (closet/colour.lua): a name for each role, a name for Off and each swatch.
 local Colour=require('closet.colour')
 local swatch_ids={'off'}
