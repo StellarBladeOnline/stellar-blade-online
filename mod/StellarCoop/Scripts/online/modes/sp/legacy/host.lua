@@ -9,6 +9,8 @@
 -- loop (its timer queue) only while on. An installed SP that UE4SS also runs, or no RoguelikeMode folder, loads
 -- nothing.
 local Host={}
+-- SP's test switch files (lower case), never opened by SP inside SBO.
+Host.REFUSED={['open_tiers.txt']=true,['debugflags.txt']=true,['benchflags.txt']=true,['beta.txt']=true}
 -- The copies SP's require and dofile reach by base name. spnet.lua is not one: SP's own online play needs its DLL.
 local FILES={announcer=true,coop=true,coopmenu=true,generated=true,hazards=true,main=true,sbo=true,sbonet=true,
     spaudio=true,spmenu=true}
@@ -67,6 +69,23 @@ function Host.start(o)
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})
+    -- SP's test switch files are not read inside SBO: a player edits them and they change play (open_tiers.txt opens
+    -- tiers and rewards, debugflags.txt and benchflags.txt turn aggro, gates and safety off, beta.txt closes tiers).
+    -- The play rules are the SBO server's (main/rules.lua). Each one found is logged once.
+    local told={}
+    env.io=setmetatable({open=function(path,...)
+        local name=tostring(path):match('([^/\\]+)$')
+        name=name and name:lower()
+        if Host.REFUSED[name] then
+            local f=io.open(path,'rb')
+            if f then
+                f:close()
+                if not told[name] then told[name]=true o.log('legacy: '..name..' is not read inside SBO') end
+            end
+            return nil,name..' is not read inside SBO'
+        end
+        return io.open(path,...)
+    end},{__index=io})
     -- SP's UE4SS registrations, each callback behind the guard (only those this UE4SS has: SP checks their type).
     local function last(f,cb,...) return f(guard(cb),...) end
     local wrap={

@@ -282,5 +282,32 @@ assert(logged('zone event kind 22 ')==10,'kind 22 refusals logged '..logged('zon
 assert(logged("not one of SP's 150 split and Tachy spawn rows")==11,'kind 0 refusal text')
 assert(logged('zone event kind 0 (Xion_Boss_Mann_E_CharS_001)')==1,'a starter row is refused')
 
+-- m. SP's test switch files in its folder (open_tiers.txt, debugflags.txt, benchflags.txt, beta.txt) are not read
+-- inside SBO: aggro and gates stay on, no tier opens without the clear before it, D3 is no beta teaser. Each found
+-- one is logged once.
+local flags_folder,flags_sp=mods('RoguelikeMode : 0')
+for _,sep in ipairs({'\\','/'}) do
+    write(flags_sp..sep..'debugflags.txt','noaggro nogates nosafety\n')
+    write(flags_sp..sep..'benchflags.txt','nosafety nogates\n')
+    write(flags_sp..sep..'open_tiers.txt','6 all\n')
+    write(flags_sp..sep..'beta.txt','beta\n')
+end
+local flagged,flag_logs=start(flags_folder)
+assert(flagged.loaded==true,tostring(flagged.why))
+local fe=flagged.env
+assert(fe.RL_AGGRO==true and not fe.RL_FLAGS.noaggro and not fe.RL_FLAGS.nogates and not fe.RL_FLAGS.nosafety,
+    'debugflags.txt or benchflags.txt read inside SBO')
+assert(fe.RL_GATES~=1 and not fe.RL_BENCH.nogates,'the gates removed inside SBO')
+local spm=fe.require('spmenu')
+spm.load()
+assert(spm.TEST_ALL==false and spm.TEST_UNLOCK==false and spm.BETA==false and spm.OPEN_MAX==6,
+    'open_tiers.txt or beta.txt read inside SBO')
+assert(spm.unlocked(2)==false,'tier 2 open without a clear of tier 1')
+for _,name in ipairs({'debugflags.txt','benchflags.txt','open_tiers.txt','beta.txt'}) do
+    local n=0
+    for _,l in ipairs(flag_logs) do if l=='legacy: '..name..' is not read inside SBO' then n=n+1 end end
+    assert(n==1,name..' logged '..n..' times: '..table.concat(flag_logs,' | '))
+end
+
 io.open,loadfile,math.randomseed=io_open,lua_loadfile,randomseed
 say('online.modes.sp.legacy.host_test ok')

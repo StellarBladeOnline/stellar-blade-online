@@ -449,6 +449,10 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
   With it on, or without a `Mods\RoguelikeMode` folder, nothing loads and `UE4SS.log` gets one line that says why.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
 - `coop off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
+- SP's test switch files in `Mods\RoguelikeMode` are not read inside SBO: `open_tiers.txt` (tiers and rewards open
+  without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.
+  They change play and a player edits them. The SBO server decides the play rules. `UE4SS.log` gets one line for each
+  such file found.
 - `spnet.lua` is not shipped. SP's `dofile` and `require` of it get a stand-in whose net is never available. With SBO
   installed SP's co-op then runs on `sbonet.lua`, whose files SBO's relay carries over the link.
 - A raise while SP loads stops the load there. `UE4SS.log` gets one line with the message.
