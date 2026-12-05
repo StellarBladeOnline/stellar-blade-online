@@ -339,7 +339,11 @@ slots, suit slots and the place. The file starts from a cleaned developer save o
 - The file is written through a name check of its own: only `StellarBladeOnln00.sav` and its `.coop-tmp`.
 - Until the title's Online entry exists, `coop saves online <map> <1-4>` tests the path with a sample instead of the
   server's data (see [usage.md](../usage.md)). Each step goes to `coop-link.log`, from `online shell:` to
-  `online pick released: a save loaded`.
+  `online pick armed`.
+- While the save name reads `StellarBladeOnln`, the game's newest-save pick always answers `StellarBladeOnln00.sav`.
+  At the title, Load Game, New Game and New Game+ load that file too.
+- An item the game makes achievements from (one of six gears) is left out of the file. The log line
+  `online shell written:` names it.
 - The status line reads `slot=online ... saves=online` while the Online save is loaded. Features that wait for
   `slot=coop` stay off there for now.
 

@@ -102,11 +102,12 @@ std::string saves_switch(bool coop);
 // own saves or the co-op copies (game/slot.h's Names::swap_online, the same compare-and-swap). Empty once switched,
 // else why not. On the pinned build, before coop off only; the caller checks the title first.
 std::string saves_online();
-// Worker thread: holds Continue's newest-slot pick on the Online save (online/saves/pick_game.inc's detour) from now on,
-// or releases it. Returns the line for the log.
+// Worker thread: holds SB's newest-slot pick on the Online save (online/saves/pick_game.inc's detour) from now on, or
+// releases it unless the save name reads StellarBladeOnln. Returns the line for the log.
 std::string online_pick(bool on);
-// Worker, every pass: the pick's detour wanted while an Online load is pending at the title; the pending load ended
-// once a save loads or coop goes off; a line when the detour answered SB's pick or its state changed.
+// Worker, every pass (online/saves/pick.h): the pick's detour wanted while held or while the save name reads
+// StellarBladeOnln, until coop off; the title guard on Load Game and New Game while the title is shown too; a line when
+// the detour answered SB's pick, the guard sent a load to the shell or their state changed.
 std::vector<std::string> online_pick_pass();
 // Worker thread, Phase 11's shared fight (fight/enemies/engine.h's Worker). A coop fight request (Command::fight): on,
 // probe, record or replay with the charIds it shares (fight_chars; none: every Monster), off, status or a probe's test;

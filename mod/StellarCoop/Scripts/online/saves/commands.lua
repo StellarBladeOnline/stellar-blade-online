@@ -65,9 +65,9 @@ function Save.new(o)
     -- coop saves online <map> <1-4> (online/saves/shell.h), the main session's test of Continue into the Online save
     -- before the title's Online entry exists: the sample above written as coop-online.txt, then that shortcut save
     -- (the template) read, the sample written into it as StellarBladeOnln00.sav, the save name switched to Onln and
-    -- Continue's pick held on it until a save loads; every step goes to coop-link.log. It needs shortcut_load=on like
-    -- coop shortcut load (the template is a developer save) and the same words twice within 10 s. Leaving Online needs
-    -- a game restart. coop saves online off releases the pick.
+    -- SB's newest-slot pick held on it while the name reads Onln; every step goes to coop-link.log. It needs
+    -- shortcut_load=on like coop shortcut load (the template is a developer save) and the same words twice within
+    -- 10 s. Leaving Online needs a game restart. coop saves online off drops a write not done yet.
     function self.online(map,n,extra)
         if map=='off' and n==nil then return ask('saves online off')() end
         if not SHORTCUT_MAPS_ONLINE[map] or not (n or ''):find('^[1-4]$') or extra~=nil then
