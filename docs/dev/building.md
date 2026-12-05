@@ -400,6 +400,8 @@ tools/
   mxiii_climb.py            places Matrix XIII's ladders on the editor's in data/mxiii-world.json, and checks them
   mxiii_rows.py             writes native/src/world/maps/matrix13/mxiii_rows.h and world/maps/matrix13/level/rows.lua
                             from data/mxiii-world.json
+  online_items.py           writes the server's items file of the Online save (SBO_ONLINE_ITEMS) from SB's own
+                            ItemTable in this PC's paks, to ~/.config/sbo/online-items.txt (never committed)
   port/                     addresses.py lists the game addresses native/src uses; make_signatures.py writes a
                             byte signature for each into signatures.json (one entry per address with what Ghidra
                             shows there) and for UE4SS's signature targets into ue4ss.json; find.py finds them in

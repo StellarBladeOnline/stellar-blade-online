@@ -278,6 +278,7 @@ private:
     case Command::weather:
     case Command::realm:
     case Command::gm:
+    case Command::entry:
     case Command::spectate:
     case Command::race:
       break;

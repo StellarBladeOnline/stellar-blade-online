@@ -3,7 +3,8 @@
 # SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 """pack.py - writes one archive with every Survival Protocol asset that SBO's online/modes/sp reads from the game
 folder: SP's game-table pak, the audio pak (tools/sp/audio/build.py), SP's music and outfit paks. It also holds the
-menu icons and backgrounds in ue4ss/Mods/RoguelikeMode. The repository holds none of these files.
+menu icons and backgrounds in ue4ss/Mods/RoguelikeMode. The repository keeps the packed files in assets/sp
+(assets/sp/README.md).
 
   python -I tools/sp/assets/pack.py --out <file> --version <text> [--game <Stellar Blade folder>] [--sevenzip <7z.exe>]
 
