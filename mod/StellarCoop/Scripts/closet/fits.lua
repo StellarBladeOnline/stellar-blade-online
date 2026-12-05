@@ -305,6 +305,33 @@ function Fits.word_of(piece) return piece.Key and piece.Slot .. '.' .. piece.Key
 -- The slot of a word ('Cape.static' -> 'Cape').
 function Fits.base(word) return (word:match('^[^.]*')) end
 
+-- The pieces a fit wears when worn whole: a sidecar fit (Role) keeps only a head's own piece, as before its sidecar
+-- (mix and match spec: the sidecar pieces apply only when worn as parts); any other fit all of its pieces.
+function Fits.whole_pieces(fit)
+    if not fit.Role then return fit.Pieces or {} end
+    return fit.Slot ~= nil and fit.Slot ~= 'FullOutfit' and {fit.Pieces[1]} or {}
+end
+
+-- The base body of a look's choices: the fit picked as BaseBody, else a Role body fit worn whole (Peak Form worn
+-- whole, Ruling 6 of the mix and match plan), else nil (EVE's own). get: the fit lookup (default Fits.get).
+function Fits.base_body(choices, get)
+    get = get or Fits.get
+    local whole
+    for _, choice in ipairs(choices) do
+        for _, s in ipairs(choice.slots or {}) do
+            if s == 'BaseBody' then return choice.fit end
+        end
+        if not choice.slots and not whole and (get(choice.fit) or {}).Role == 'body' then whole = choice.fit end
+    end
+    return whole
+end
+-- The body family of a look's choices: its base body's Body, eve (EVE's own) with none. One rule for
+-- closet/dress.lua's plan and closet/ui/model.lua's tiles.
+function Fits.family(choices, get)
+    local base = Fits.base_body(choices, get)
+    return base and ((get or Fits.get)(base) or {}).Body or 'eve'
+end
+
 -- The piece of a fit map for a word, or nil: 'Slot.Key' the piece with that Key, 'Slot' the first in the slot.
 function Fits.piece(fit_id, word)
     local fit = Fits.get(fit_id)

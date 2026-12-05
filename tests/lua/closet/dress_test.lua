@@ -1015,6 +1015,43 @@ local tests = {
                     [19] = 'Shoes', [20] = 'Shoes', [33] = 'Shoes', [35] = 'Shoes'}},
             head = {}, parts = 1, pieces = 5})
     end,
+    -- A pack worn whole dresses as on dev (mix and match spec: "Wearing a pack whole is unchanged"): its sidecar gives
+    -- it no pieces and no skin. The dev plan is the plan of the same packs with no sidecar. Peak Form worn whole stays
+    -- the body under Kunoichi gloves (no switch to the gloves' outfit); as the base body it sets the family
+    -- (Ruling 6), so the gloves are left out with a reason.
+    a_pack_worn_whole_dresses_as_on_dev = function()
+        local Dress = require('closet.dress')
+        local Fits = require('closet.fits')
+        local hat = pack_item('hat', '/Game/H/Hat')
+        hat.Slot = 'Headwear'
+        local function plans(closet)
+            local pf, bq = pack_item('pf', PF .. 'pf'), pack_item('bq', PF .. 'bq')
+            if closet then
+                pf.Closet = {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Pieces = {
+                    {Slot = 'NippleL', Key = 'hoops', Name = 'Hoops', Materials = {18}}}}
+                bq.Closet = {Body = 'peakform', Role = 'parts', Hide = {6, 8}, Pieces = {
+                    {Slot = 'Chest', Name = 'Top', Materials = {37, 6}}, {Slot = 'Headwear', Name = 'Crown',
+                        Materials = {40}}}}
+            end
+            Fits.use({pf = pf, bq = bq, hat = hat})
+            local a = assert(Dress.plan({{fit = 'pf'}, {fit = NINJA, slots = {'Gloves'}}}))
+            local b = assert(Dress.plan({{fit = 'bq'}, {fit = 'hat'}}))
+            Fits.use(nil)
+            -- The whole fit itself carries its sidecar fields: compared by id.
+            for _, plan in ipairs({a, b}) do
+                for _, x in ipairs({plan.body, table.unpack(plan.added)}) do x.whole = x.whole and x.fit end
+            end
+            return a, b
+        end
+        local dev_a, dev_b = plans(false)
+        local a, b = plans(true)
+        same(b, dev_b, 'Battle Queen whole and a pack hat: the dev plan')
+        eq(b.pieces, 1, 'the hat only') eq(#b.head, 1)
+        eq(dev_a.body.fit, 'pf', 'dev: Peak Form is the body')
+        same(a.body, dev_a.body, 'Peak Form whole is the body as on dev: no skin of its sidecar')
+        eq(a.switched, nil, 'not switched to the gloves')
+        eq(#a.added, 0) eq(a.unmatched[1].fit, NINJA, 'Ruling 6: the eve gloves are left out')
+    end,
     two_capes_clash = function()
         with_peakform(function()
             local Dress = require('closet.dress')
