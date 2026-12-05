@@ -633,7 +633,10 @@ return {
         refused_paused='Survival Protocol-menuen åbner ikke, mens spillet er sat på pause eller viser en menu.',
         refused_photo='Survival Protocol-menuen åbner ikke i fototilstand.',
         refused_cutscene='Survival Protocol-menuen åbner ikke under en mellemsekvens.',
-        refused_busy='Survival Protocol-menuen åbner ikke, mens en anden skærm holder inputtet.'},
+        refused_busy='Survival Protocol-menuen åbner ikke, mens en anden skærm holder inputtet.',
+        won_title='PROTOKOL FULDFØRT',won_raid='Raidboss besejret',won_waves='Overlevede bølger',
+        won_seeds='Optjente Beta Seeds',won_back='Tilbage til Stellar Blade Online',won_go='Tilbage',
+        won_new='Nyt i butikken: %s',won_timer='Tilbage til Stellar Blade Online om %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-vært · åben for deltagelse (%d/%d)'},start={pair_only='Survival Protocol er kun for 2 spillere indtil videre'}},
     tiers={save='Denne gemning',state='Tilstand',pay='Åbne drab',on='Til',off='Fra',

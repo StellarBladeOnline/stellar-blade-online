@@ -16,6 +16,7 @@ local Run={}
 Run.ANSWER=10  -- Seconds for the native part's answer to sprun back.
 Run.SAVE=60    -- Seconds for its answer to sprun start, which comes after SB's save is written (30 s at most there).
 Run.WAIT=3     -- Seconds from SP's result to sprun back.
+Run.HOLD=30    -- Seconds from a won run's result to sprun back while no one confirms the win screen.
 Run.RETRY=2    -- Seconds between two sprun back the native part refused.
 Run.RETURN=120 -- Seconds for SB's reload to bring EVE back to the co-op save.
 -- Seconds from returned=1 out of SBO Xion to SP's request and sprun start. returned=1 comes on the frame SB's map
@@ -98,6 +99,8 @@ function Run.new(o)
         local ok,run=o.economy.request(t.tier,t.role,t.kind,t.run)
         if not ok then return finish('the run did not start: '..tostring(run)) end
         t.run,drop=run,false
+        -- The shop's offers before the run: the win screen names what the run's seeds and clear add to it.
+        t.shelf=o.economy.shelf() or nil
         local asked,why=ask('sprun start '..t.tier..' '..t.stage,Run.SAVE)
         if not asked then return finish(why) end
         t.phase='start'
@@ -222,8 +225,26 @@ function Run.new(o)
         if not asked then return false,why end
         return true,'Survival Protocol: EVE leaves the run for the co-op save'
     end
-    -- The trip for the page: {phase, tier, run, why} (why: the last trip's end or refusal, nil after a way home).
-    function self.state() return {phase=t.phase,tier=t.tier,run=t.run,why=t.why} end
+    -- The win screen's confirm: the way back goes at the next tick (Run.WAIT s after the result at the earliest). True,
+    -- or false and why.
+    function self.confirm()
+        if t.phase~='run' or not t.won then return false,'no won run waits for a confirm' end
+        t.won.ok=true
+        return true
+    end
+    -- The trip for the page: {phase, tier, run, why, won} (why: the last trip's end or refusal, nil after a way home).
+    -- won while a won run waits for its confirm: {tier, name, waves, earned, kind, new, left (whole seconds to the way
+    -- back)}, else nil.
+    function self.state()
+        local w=t.won
+        if w and not w.ok and t.phase=='run' then
+            w={tier=w.tier,name=w.name,waves=w.waves,earned=w.earned,kind=w.kind,new=w.new,
+                left=math.ceil(Run.HOLD-(o.clock()-t.seen))}
+        else
+            w=nil
+        end
+        return {phase=t.phase,tier=t.tier,run=t.run,why=t.why,won=w}
+    end
     -- Our party id (Run.party_id of the shared run id) while the phase is run and coop is on, else 0.
     function self.party()
         local id=t.party or t.run
@@ -277,8 +298,14 @@ function Run.new(o)
             if not ended then return end
             t.seen,drop=o.clock(),true
             o.log('run '..t.run..': SP wrote its result ('..ended..'): the way back in '..Run.WAIT..' s')
+            -- A won run: the win screen (ui/menu.lua) shows until a confirm or Run.HOLD s. After a Lua reload t.shelf
+            -- is nil. shortcut: no shop line then; keep t.shelf on disk if reloads mid-run become common.
+            t.won=o.economy.won(t.run,t.shelf)
+            if t.won then o.log('run '..t.run..': won: the way back waits for a confirm or '..Run.HOLD..' s') end
         end
-        if o.clock()-t.seen<Run.WAIT then return end
+        local held=o.clock()-t.seen
+        if held<Run.WAIT then return end
+        if t.won and not t.won.ok and held<Run.HOLD then return end
         local asked,why=back_now()
         if not asked then finish(why) end
     end

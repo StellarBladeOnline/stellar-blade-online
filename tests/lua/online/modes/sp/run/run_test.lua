@@ -57,6 +57,13 @@ local function fake()
         end,
         requested=function() return f.request end,
         ended=function(run) return f.result and f.result.run==run and f.result.ended or nil end,
+        -- f.shelf: the shop's offers economy.shelf gives (f.shelved counts the calls). f.won: won's summary for the
+        -- run in f.result (nil: no win screen); f.won_before: the shelf won was given.
+        shelf=function() f.shelved=(f.shelved or 0)+1 return f.shelf end,
+        won=function(run,before)
+            f.won_before=before
+            if f.won and f.result and f.result.run==run then return f.won end
+        end,
         tick=function() f.ticks=f.ticks+1 end,
     }
     f.run=Run.new({status=function() return f.status end,
@@ -491,4 +498,65 @@ assert(#f.party==0)
 f.noask=false
 f.run.tick()
 assert(#f.party==1 and f.party[1]=='sprun party '..Run.party_id('run1'))
+
+-- a won run: the way back waits for the win screen's confirm or Run.HOLD s (never before Run.WAIT); the shelf taken
+-- after the request goes to won; a game that leaves the run or coop sp back during the wait end it as before
+local function won_trip()
+    local w=fake()
+    w.shelf={t1a={name='Open Acc',price=25}}
+    w.won={tier=2,name='Two',waves=20,earned=67,new={{name='Open Acc',price=25}}}
+    w.run.tick()
+    assert(w.run.start(2))
+    assert(w.shelved==1,'shelf taken '..tostring(w.shelved)..' times')
+    assert(w.run.confirm()==false,'confirm with no won run')
+    w.status=st({asks=1,tier='2',saved='1',start='1'})
+    w.run.tick()
+    w.now=10
+    w.result={run='run1',ended='clear'}
+    w.run.tick()
+    assert(w.won_before==w.shelf,'won was not given the shelf')
+    events(w,'request 2 solo','ask sprun start 2 Stage_b','unrequest')
+    return w
+end
+f=won_trip()
+local s=f.run.state().won
+assert(s and s.tier==2 and s.name=='Two' and s.waves==20 and s.earned==67 and s.new[1].price==25 and s.left==30,
+    'state().won')
+for _,now in ipairs({13,20,39.9}) do
+    f.now=now f.run.tick()
+    assert(#f.events==3 and phase(f)=='run','sprun back at '..now)
+    assert(f.run.state().won.left==math.ceil(30-(now-10)),'left at '..now..': '..f.run.state().won.left)
+end
+assert(f.run.state().won.left==1)
+f.now=40 f.run.tick()
+events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
+assert(phase(f)=='back' and f.run.state().won==nil)
+-- a confirm 5 s after the result: the way back at the next tick
+f=won_trip()
+f.now=15
+assert(f.run.confirm()==true)
+assert(f.run.state().won==nil,'the win screen stays after a confirm')
+f.run.tick()
+events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
+-- a confirm 1 s after the result: the way back at Run.WAIT
+f=won_trip()
+f.now=11
+assert(f.run.confirm())
+f.run.tick()
+f.now=12.9 f.run.tick()
+assert(#f.events==3)
+f.now=13 f.run.tick()
+events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
+-- the game leaves the run during the wait: the trip ends, no win screen
+f=won_trip()
+f.now=15
+f.status=st({asks=1,tier='2',saved='1',start='1',left='1'})
+f.run.tick()
+assert(phase(f)=='idle' and f.run.state().won==nil)
+-- coop sp back during the wait: the way back now
+f=won_trip()
+f.now=15
+assert(f.run.back())
+assert(phase(f)=='back' and f.run.state().won==nil)
+events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
 print('sp_run_test ok')

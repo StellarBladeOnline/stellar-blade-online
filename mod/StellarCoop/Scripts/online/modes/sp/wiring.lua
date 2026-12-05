@@ -11,6 +11,7 @@
 -- row closes the SBO menu and opens SP's own menu.
 -- SP's own menu (ui/menu.lua drawn by ui/menu_view.lua, export sp_menu): main/base.lua's open_screen hands it the keys
 -- and pad words while it is open. The spots, the clerk, the page's first row and coop sp menu open it.
+-- After a won run it opens itself as the win screen (run.state().won) until a confirm (run.confirm) or 30 s.
 -- The spots (xion/spots.lua, export sp_spots): the cabinet and vending kiosk in SBO Xion open SP's menu on its
 -- PROTOCOL or REWARDS tab (main/pass.lua shows their hint, main/keys.lua and main/input.lua take the press).
 -- The world export (sp_world): SP's world tier lines and their pay through this save's ledger, for fight.tiers.
@@ -118,6 +119,7 @@ local menu=require('online.modes.sp.ui.menu').new({
     words=M.words,
     list=economy.list,
     state=run.state,
+    confirm=run.confirm, -- The win screen's confirm: the way back after a won run.
     mode=function() return M.link and M.link.mode() end,
     who=function() return M.settings and M.settings.who_can_join end,
     run=function(...) return M.run(...) end,

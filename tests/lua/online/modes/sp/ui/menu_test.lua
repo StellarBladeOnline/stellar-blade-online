@@ -114,7 +114,8 @@ local function fake(opt)
             if f.nolist then return false,f.nolist end
             return true,f.view_state
         end,
-        state=function() return {phase=f.phase} end,
+        state=function() return {phase=f.phase,won=f.won} end,
+        confirm=function() f.confirms=(f.confirms or 0)+1; f.won=nil; return true end,
         mode=function() return f.mode end,
         who=function() return f.who end,
         run=function(...)
@@ -457,4 +458,77 @@ local said=0
 for _,l in ipairs(f.logs) do if l:find('jukebox broke') then said=said+1 end end
 nav(f,'up','down'); assert(said==1,'logged once')
 
+-- The win screen: run.state().won opens the menu by itself at the next SLOW read (no catalogue build); only Select
+-- (after ARM) or a click anywhere confirms and closes; back, menu and the tabs do nothing; won gone closes it; a pause
+-- closes it and the end of the pause opens it again; after stop() it never opens.
+local WON={tier=2,name='Bring It On',waves=20,earned=67,new={{name='Midnight Sapphire',price=22},{name='Respirator',price=37}},
+    left=27}
+f=fake()
+f.won=WON
+f.now=1 f.menu.tick(f.now)
+assert(f.menu.is_open() and f.shown.sp_menu==true,'the win screen did not open')
+assert(f.s.title==S.won_title and f.s.subtitle=='Bring It On' and #f.s.tabs==0 and #f.s.list==0 and f.s.wallet==nil)
+assert(labels(f)==S.tier:format(2)..'=Bring It On|'..S.won_waves..'=20 / 20|'..S.won_seeds..'=+67|'..S.won_back,labels(f))
+assert(f.s.row_at==4 and f.s.bg==2 and f.s.detail.art.tier==2)
+assert(f.s.detail.desc==S.won_new:format('Midnight Sapphire ('..S.price:format(22)..'), Respirator ('
+    ..S.price:format(37)..')'),f.s.detail.desc)
+assert(f.s.hints[1]==nil and f.s.hints[2][1]==S.won_go and f.s.hints[2][2]=='Positive' and f.s.hints[3]==nil)
+assert(f.s.status.text==S.won_timer:format(27) and f.s.status.tone=='teal')
+f.won=copy(WON) f.won.left=20
+f.now=1.25 f.menu.tick(f.now)
+assert(f.s.status.text==S.won_timer:format(20),'the countdown is not redrawn')
+nav(f,'select') -- before ARM: nothing
+assert(f.menu.is_open() and not f.confirms)
+f.now=1.4
+nav(f,'back','menu','tab_right','tab_left','up','down','left','right')
+assert(f.menu.is_open() and not f.confirms and f.s.title==S.won_title,'a word other than select left the win screen')
+nav(f,'select')
+assert(f.confirms==1 and not f.menu.is_open(),'select did not confirm')
+f.now=1.6 f.menu.tick(f.now)
+assert(not f.menu.is_open() and f.confirms==1,'reopened after the confirm')
+-- a click anywhere confirms
+f=fake()
+f.won=WON
+f.now=1 f.menu.tick(f.now)
+f.now=1.4
+nav(f,'click')
+assert(f.confirms==1 and not f.menu.is_open())
+-- a raid: its subtitle, no waves or seeds row, no shop line
+f=fake()
+f.won={tier=3,name='Three',waves=20,earned=0,kind='raid',new={},left=30}
+f.now=1 f.menu.tick(f.now)
+assert(f.s.subtitle==S.won_raid and labels(f)==S.tier:format(3)..'=Three|'..S.won_back and f.s.detail.desc=='',labels(f))
+-- won gone (the way back left): the screen closes
+f.won=nil
+f.now=1.3 f.menu.tick(f.now)
+assert(not f.menu.is_open(),'the win screen stayed after the run')
+-- an open menu switches in place; its Select waits ARM again
+f=fake()
+ready(f,'rewards')
+f.won=WON
+f.now=f.now+0.3 f.menu.tick(f.now)
+assert(f.menu.is_open() and f.s.title==S.won_title,'the open menu did not switch to the win screen')
+nav(f,'select')
+assert(not f.confirms,'Select confirmed before ARM after the switch')
+-- a pause closes it, the end of the pause opens it again; the refusal is logged once, never said
+f=fake()
+f.won=WON
+f.now=1 f.menu.tick(f.now)
+f.paused=true
+f.now=1.3 f.menu.tick(f.now)
+assert(not f.menu.is_open())
+f.now=1.6 f.menu.tick(f.now)
+f.now=1.9 f.menu.tick(f.now)
+local waits=0
+for _,l in ipairs(f.logs) do if l:find('win screen waits',1,true) then waits=waits+1 end end
+assert(waits==1,'refusal logged '..waits..' times')
+f.paused=false
+f.now=2.2 f.menu.tick(f.now)
+assert(f.menu.is_open() and f.s.title==S.won_title,'not reopened after the pause')
+-- coop off: stop() and it never opens
+f=fake()
+f.menu.stop()
+f.won=WON
+f.now=1 f.menu.tick(f.now)
+assert(not f.menu.is_open())
 print('sp_menu_test ok')

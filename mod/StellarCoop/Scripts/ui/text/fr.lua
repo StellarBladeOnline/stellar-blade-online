@@ -654,7 +654,10 @@ return {
         refused_paused='Le menu Survival Protocol ne s\'ouvre pas quand le jeu est en pause ou affiche un menu.',
         refused_photo='Le menu Survival Protocol ne s\'ouvre pas en mode photo.',
         refused_cutscene='Le menu Survival Protocol ne s\'ouvre pas pendant une cinématique.',
-        refused_busy='Le menu Survival Protocol ne s\'ouvre pas quand un autre écran tient les commandes.'},
+        refused_busy='Le menu Survival Protocol ne s\'ouvre pas quand un autre écran tient les commandes.',
+        won_title='PROTOCOLE TERMINÉ',won_raid='Boss de raid vaincu',won_waves='Vagues survécues',
+        won_seeds='Beta Seeds gagnés',won_back='Retour à Stellar Blade Online',won_go='Retour',
+        won_new='Nouveau dans la boutique : %s',won_timer='Retour à Stellar Blade Online dans %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='Hôte SP · ouvert aux joueurs (%d/%d)'},start={pair_only='Survival Protocol se joue à 2 joueurs pour l’instant'}},
     tiers={save='Cette sauvegarde',state='État',pay='Victimes à payer',on='Oui',off='Non',

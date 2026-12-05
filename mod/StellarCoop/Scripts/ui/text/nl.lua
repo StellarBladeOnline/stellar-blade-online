@@ -642,7 +642,10 @@ return {
         refused_paused='Het Survival Protocol-menu opent niet als het spel gepauzeerd is of een menu toont.',
         refused_photo='Het Survival Protocol-menu opent niet in de fotomodus.',
         refused_cutscene='Het Survival Protocol-menu opent niet tijdens een tussenfilmpje.',
-        refused_busy='Het Survival Protocol-menu opent niet terwijl een ander scherm de invoer vasthoudt.'},
+        refused_busy='Het Survival Protocol-menu opent niet terwijl een ander scherm de invoer vasthoudt.',
+        won_title='PROTOCOL VOLTOOID',won_raid='Raidbaas verslagen',won_waves='Golven overleefd',
+        won_seeds='Verdiende Beta Seeds',won_back='Terug naar Stellar Blade Online',won_go='Terug',
+        won_new='Nieuw in de winkel: %s',won_timer='Terug naar Stellar Blade Online over %d s'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-host · open voor deelname (%d/%d)'},start={pair_only='Survival Protocol is voorlopig voor 2 spelers'}},
     tiers={save='Deze save',state='Status',pay='Open kills',on='Aan',off='Uit',

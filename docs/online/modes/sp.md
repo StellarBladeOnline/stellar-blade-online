@@ -168,7 +168,8 @@ moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines 
    starts SP's stage through SB's Boss Challenge entry. The game's own Boss Challenge screen never shows. SP arms the
    run from the request.
 5. SP writes `sbo-result.txt` at the end: a clear, a death or its own leave (ESC or its EXIT row, `ended=quit`). 3 s
-   later SBO asks `sprun back`. SB reloads the co-op save as it was before the run. A way back that the game refuses
+   later SBO asks `sprun back`. After a won run SBO first shows the win screen (see [The win screen](#the-win-screen))
+   and asks `sprun back` on its confirm, 3 s after the result at the earliest, or 30 s after the result. SB reloads the co-op save as it was before the run. A way back that the game refuses
    for now (a cutscene, photo mode, the death screen past its prompt) is asked again every 2 s.
 6. The run's Beta Seeds are paid on that save once (see [Payout](#payout)).
 
@@ -181,6 +182,22 @@ tries again each tick until the file is gone, so a request left behind never arm
 A Lua reload during a run takes it up again from the native part's status line.
 
 The outcome of a run goes to `UE4SS.log` as `[StellarCoop][SP] run over: …`. No notice shows on screen.
+
+### The win screen
+
+After a won run (`ended=clear`, or `ended=host` with `final=1` for a guest whose host won) SP's own menu opens by
+itself in the arena as PROTOCOL COMPLETE, before SBO sends EVE home. It is drawn with Stellar Blade's widgets like the
+rest of SP's menu. Its rows: the tier and its name, Waves survived (`<waves> / 20`), Beta Seeds earned (`+<n>`, the
+payout's own figure from `economy/rules.lua`) and Return to Stellar Blade Online. The detail pane reads
+`New in the shop: <name> (<price> Beta Seeds), …` for each reward the shop sells now that it did not sell at the start
+of the run, counting the run's seeds. With none the line is empty. A raid shows "Raid boss defeated" and only the tier
+and Return rows. The status line counts the seconds to the way back.
+
+Select (A or Cross on a pad, Enter on a keyboard) or a mouse click anywhere confirms. Back, the menu key and the tabs
+do nothing there. Without a confirm the way back goes 30 s after the result. The screen opens with the menu's own
+guards: a pause or a cutscene closes it and it opens again after. `coop sp back`, the game leaving the run and
+`coop off` end it as before. Host and guest each see their own screen and leave on their own confirm. After a Lua
+reload mid-run the screen has no shop line.
 
 ### The native part's words
 
@@ -395,7 +412,10 @@ them except `spnet.lua`. Each copy has SBO's license lines and one line that nam
 `RL_ONELOOP` line is set to `true`. The other edits are marked `(SBO port)` and named in each copy's source line:
 `main.lua` loses its dead UE4SS 3.x timer branch and sends its zone events through one guarded call. One of its comments that named
 `SBBlueprintLibrary`'s `CreateSBZoneEvent` with a dot is reworded. `hazards.lua`'s
-Ctrl+I hi-res shot only logs a line.
+Ctrl+I hi-res shot only logs a line. `main.lua` logs its wave floor only while the floor is on (`nofloor` unset).
+With SBO installed `main.lua` leaves the title menu's `WB_Lobby_Menu_Btn_ShortCut` slot to SBO's `online/entry`: no
+hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only when it was bought (see
+[Prices](#prices)).
 
 - `legacy/host.lua` loads them when the module starts, in an environment of their own. SP's globals, its
   replacements of `RegisterHook`, `ExecuteWithDelay`, `print` and the other UE4SS functions and its timer queue stay
@@ -438,6 +458,8 @@ Ctrl+I hi-res shot only logs a line.
   constructions and runs them later on the game thread, so they reach SP.
 
 `tests/lua/online/modes/sp/legacy/host_test.lua` checks the host with the real copies and fake UE4SS functions.
+`title_test.lua` drives the title setup with fake widgets, `spmenu_shop_test.lua` the shop-only outfits and
+`floor_log_test.lua` reads the wave floor's log condition.
 
 ### The waiting notice
 
@@ -476,8 +498,9 @@ file.
 lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start.
 `tests/lua/online/modes/sp/run/run_test.lua` checks the run: each refusal with no file written, the way out of SBO
 Xion, the order of the request and `sprun start`, the result and the way back, the request's removal and a Lua
-reload mid-run.
+reload mid-run. It also checks the hold after a won run: the confirm, the 30 s timeout and the trip's ends during it.
 `tests/lua/online/modes/sp/ui/page_test.lua` checks the page's rows and selects.
+`tests/lua/online/modes/sp/ui/menu_test.lua` checks SP's menu and its win screen.
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).
 `tests/lua/online/modes/sp/economy/` checks earning and prices (`rules_test`), the file formats (`contract_test`),
 the ledger (`ledger_test`), the shop (`shop_test`) and the payout, the console words' bodies, the request, the file

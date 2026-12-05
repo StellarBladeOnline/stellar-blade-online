@@ -567,7 +567,10 @@ return {
         refused_paused='게임이 일시 정지되었거나 메뉴를 표시하는 중에는 Survival Protocol 메뉴가 열리지 않습니다.',
         refused_photo='사진 모드에서는 Survival Protocol 메뉴가 열리지 않습니다.',
         refused_cutscene='컷신 중에는 Survival Protocol 메뉴가 열리지 않습니다.',
-        refused_busy='다른 화면이 입력을 잡고 있는 동안에는 Survival Protocol 메뉴가 열리지 않습니다.'},
+        refused_busy='다른 화면이 입력을 잡고 있는 동안에는 Survival Protocol 메뉴가 열리지 않습니다.',
+        won_title='프로토콜 완료',won_raid='레이드 보스 처치',won_waves='생존한 웨이브',won_seeds='획득한 Beta Seeds',
+        won_back='Stellar Blade Online으로 돌아가기',won_go='돌아가기',won_new='상점 신규: %s',
+        won_timer='%d초 후 Stellar Blade Online으로 돌아갑니다'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP 호스트 · 참가 가능 (%d/%d)'},start={pair_only='Survival Protocol은 현재 2인 전용입니다'}},
     tiers={save='이 세이브',state='상태',pay='미지급 처치',on='켜기',off='끄기',

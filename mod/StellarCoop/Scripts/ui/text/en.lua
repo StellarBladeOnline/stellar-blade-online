@@ -761,6 +761,7 @@ return {
     -- vending: the menu's hint at SP's two spots in SBO Xion (online/modes/sp/xion/spots.lua). open_menu: the page's
     -- first row. From title on: SP's own menu (online/modes/sp/ui/menu.lua): its title and subtitle, its five tabs, its
     -- rows and values, the hint bar's verbs, the rows that say why a tab is empty, its refusals to open.
+    -- won_: its win screen after a won run (title, raid subtitle, rows, the Return hint, the shop line, the countdown).
     spmenu={jukebox='Jukebox',jukebox_why='Unlocks when you own every Survival Protocol reward. It plays every track anywhere.',
         runs='Runs',online='Online',shop='Shop',open='Open',locked='Locked',
         locked_why='This tier is locked: clear the one before it in Survival Protocol.',back='Leave the run',
@@ -783,7 +784,10 @@ return {
         refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
         refused_photo='The Survival Protocol menu does not open in photo mode.',
         refused_cutscene='The Survival Protocol menu does not open during a cutscene.',
-        refused_busy='The Survival Protocol menu does not open while another screen holds the input.'},
+        refused_busy='The Survival Protocol menu does not open while another screen holds the input.',
+        won_title='PROTOCOL COMPLETE',won_raid='Raid boss defeated',won_waves='Waves survived',
+        won_seeds='Beta Seeds earned',won_back='Return to Stellar Blade Online',won_go='Return',
+        won_new='New in the shop: %s',won_timer='Back to Stellar Blade Online in %d s'},
     -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
     -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
     -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.

@@ -598,7 +598,10 @@ return {
         refused_paused='เมนู Survival Protocol เปิดไม่ได้ขณะเกมหยุดชั่วคราวหรือแสดงเมนู',
         refused_photo='เมนู Survival Protocol เปิดไม่ได้ในโหมดถ่ายภาพ',
         refused_cutscene='เมนู Survival Protocol เปิดไม่ได้ระหว่างคัตซีน',
-        refused_busy='เมนู Survival Protocol เปิดไม่ได้ขณะหน้าจออื่นครองการป้อนข้อมูล'},
+        refused_busy='เมนู Survival Protocol เปิดไม่ได้ขณะหน้าจออื่นครองการป้อนข้อมูล',
+        won_title='โปรโตคอลสำเร็จ',won_raid='ปราบบอสเรดแล้ว',won_waves='คลื่นที่รอดมาได้',
+        won_seeds='Beta Seeds ที่ได้รับ',won_back='กลับสู่ Stellar Blade Online',won_go='กลับ',
+        won_new='ใหม่ในร้านค้า: %s',won_timer='กลับสู่ Stellar Blade Online ใน %d วิ'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='โฮสต์ SP · เปิดให้เข้าร่วม (%d/%d)'},start={pair_only='Survival Protocol รองรับผู้เล่น 2 คนในตอนนี้'}},
     tiers={save='เซฟนี้',state='สถานะ',pay='การฆ่าที่ยังไม่จ่าย',on='เปิด',off='ปิด',

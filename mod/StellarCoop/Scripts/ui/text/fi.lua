@@ -647,7 +647,10 @@ return {
         refused_paused='Survival Protocol -valikko ei avaudu, kun peli on tauolla tai näyttää valikkoa.',
         refused_photo='Survival Protocol -valikko ei avaudu kuvaustilassa.',
         refused_cutscene='Survival Protocol -valikko ei avaudu välianimaation aikana.',
-        refused_busy='Survival Protocol -valikko ei avaudu, kun toinen näkymä pitää syötteen.'},
+        refused_busy='Survival Protocol -valikko ei avaudu, kun toinen näkymä pitää syötteen.',
+        won_title='PROTOKOLLA SUORITETTU',won_raid='Raid-pomo kukistettu',won_waves='Selvityt aallot',
+        won_seeds='Ansaitut Beta Seeds',won_back='Palaa Stellar Blade Onlineen',won_go='Palaa',
+        won_new='Uutta kaupassa: %s',won_timer='Paluu Stellar Blade Onlineen %d s kuluttua'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP-isäntä · avoin liittyville (%d/%d)'},start={pair_only='Survival Protocol on toistaiseksi 2 pelaajalle'}},
     tiers={save='Tämä tallennus',state='Tila',pay='Maksamattomat kaadot',on='Päällä',off='Pois',

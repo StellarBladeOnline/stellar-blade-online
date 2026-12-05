@@ -19,6 +19,11 @@
 -- forced. The game's input comes back 0.15 s after a close. SP's scripts (o.legacy) give the record, owned counts,
 -- jukebox and audio; every call into them is in pcall: without them (or on an error, logged once) those rows fall back
 -- to the catalogue or to one row that says why.
+-- The win screen: while o.state().won is set (run/run.lua holds the way back after a won run) the menu opens itself
+-- (read every SLOW s, same guards; an open menu switches in place) on PROTOCOL COMPLETE: the tier, waves and Beta Seeds
+-- earned, a Return row, the offers the run made buyable in the detail and the seconds left on the status line. Only
+-- select and click (after ARM) do something there: o.confirm() and a close. back, menu and the tabs do nothing. won
+-- gone (the way back left, the run ended): the screen closes. A refusal is logged once a reason and never said.
 --
 -- The view (o.view(kit), made at the first tick that has the kit; ui/menu_view.lua) is called with:
 --   view.draw(s): the whole state, each nav and every 0.25 s while open (the view sets texts on change only), with
@@ -37,7 +42,7 @@
 -- o: kit() -> the kit or nil, view(kit) -> the view, words() -> ui/text words (w.spmenu, w.hint, w.row,
 --   w.confirm_leave), list (economy.list), state (run.state), mode() (the link's mode or nil), who() (Who can join),
 --   run (main.lua's M.run), legacy() -> SP's env (legacy/host.lua's legacy.env) or nil, world() (true in the game
---   world), photo(), cutscene() (optional), clock, log.
+--   world), photo(), cutscene() (optional), confirm (run.confirm), clock, log.
 local Shop=require('online.modes.sp.economy.shop')
 local Menu={}
 Menu.GROUP='sp_menu'
@@ -74,6 +79,7 @@ function Menu.new(o)
     local rows,list,cat,cat_why={},{},nil,nil -- The last build: rows, left list, the catalogue view or nil and why.
     local shown=nil -- {key, tab, at}: the last build's row ids and the focused row's id.
     local why_said=nil -- The catalogue's last refusal written to the log.
+    local won,won_on,won_at,won_why=nil,false,0,nil -- run.state().won, the win screen open, the next read, its refusal.
     local function kit() return o.kit() end
     local function words() return o.words() end
     local function sound(name) local k=kit(); if k then k.sound(name) end end
@@ -142,7 +148,7 @@ function Menu.new(o)
     -- The close: the track the menu started stops, the view drops its parts, the input comes back BACK s later.
     local function close(why)
         if not open then return end
-        open=false
+        open,won_on=false,false
         stop_track()
         asked,status=nil,nil
         if view and view.drop then try('view drop',view.drop) end
@@ -346,7 +352,28 @@ function Menu.new(o)
         if list[li] and (id=='protocol' or id=='rewards') then bg=list[li].tier end
         return w,s
     end
+    -- The win screen's state: no catalogue build.
+    local function won_state()
+        local w=words()
+        local s=w.spmenu
+        local raid=won.kind=='raid'
+        local rows={{kind='option',label=s.tier:format(won.tier),value=won.name or '',info=true}}
+        if not raid then
+            rows[#rows+1]={kind='option',label=s.won_waves,value=tostring(won.waves)..' / 20',info=true}
+            rows[#rows+1]={kind='option',label=s.won_seeds,value='+'..tostring(won.earned),info=true}
+        end
+        rows[#rows+1]={kind='option',label=s.won_back,value='',info=false}
+        local items={}
+        for i,it in ipairs(won.new or {}) do items[i]=it.name..' ('..s.price:format(it.price)..')' end
+        return {tab=1,tabs={},title=s.won_title,subtitle=raid and s.won_raid or won.name or '',list={},rows=rows,
+            focus='rows',row_at=#rows,bg=won.tier,
+            detail={title=won.name or '',desc=#items>0 and s.won_new:format(table.concat(items,', ')) or '',
+                art={kind='tier',tier=won.tier}},
+            status={text=s.won_timer:format(won.left or 0),tone='teal'},
+            hints={[2]={s.won_go,SELECT_ACTIONS[1]}}} -- Slot 2: SB's hint shows A/Cross or Enter by device.
+    end
     local function state()
+        if won_on and won then return won_state() end
         local w,s=build()
         local id=Menu.TABS[tab]
         local out={tab=tab,tabs={},title=s.title,subtitle=s.subtitle,list={},rows={},focus=focus,bg=bg}
@@ -469,6 +496,14 @@ function Menu.new(o)
         if not open then return end
         local k=kit()
         if not k or k.off() then return end -- Unseen: the next guard read closes it.
+        if won_on then -- The win screen: confirm (pad A/Cross, Enter, a click anywhere) or nothing.
+            if (word=='select' or word=='click') and o.clock()>=armed_at then
+                sound('select')
+                if o.confirm then try('confirm',o.confirm) end
+                close('confirmed')
+            end
+            return
+        end
         if word=='menu' then sound('back'); return close('menu') end
         local now=o.clock()
         if (word=='select' or word=='click') and now<armed_at then return end
@@ -534,6 +569,30 @@ function Menu.new(o)
             back_at=nil
             k.input(false,Menu.GROUP)
         end
+        if now>=won_at then
+            won_at=now+Menu.SLOW
+            local st=o.state and try('state',o.state)
+            local w=type(st)=='table' and st.won or nil
+            won=w
+            if w and not (open and won_on) then
+                if open then
+                    stop_track()
+                    won_on,asked,status,armed_at,slow_at=true,nil,nil,now+Menu.ARM,now+Menu.SLOW
+                    log('sp menu: win screen')
+                    draw()
+                else
+                    won_on=true
+                    local ok,why=self.open()
+                    if ok then won_why=nil; log('sp menu: win screen')
+                    else
+                        won_on=false
+                        if why~=won_why then won_why=why; log('sp menu: win screen waits: '..tostring(why)) end
+                    end
+                end
+            elseif not w and won_on then
+                close('run over')
+            end
+        end
         if not open then return end
         if view and view.frame then try('view frame',view.frame,now) end
         local dirty=false
@@ -544,7 +603,7 @@ function Menu.new(o)
             dirty=true
         end
         if status and now-status.at>=Menu.STATUS then status,dirty=nil,true end
-        if view and view.hovered and now>=hover_at then
+        if view and view.hovered and now>=hover_at and not won_on then -- The win screen has no focus to move.
             hover_at=now+Menu.HOVER
             local what,i=try('view hovered',view.hovered)
             local key=what and what..tostring(i) or nil

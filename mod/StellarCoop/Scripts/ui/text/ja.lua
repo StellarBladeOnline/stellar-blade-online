@@ -565,7 +565,10 @@ return {
         refused_world='Survival Protocolメニューはゲームワールドでのみ開きます。',
         refused_paused='ゲームが一時停止中またはメニュー表示中はSurvival Protocolメニューを開けません。',
         refused_photo='フォトモード中はSurvival Protocolメニューを開けません。',refused_cutscene='カットシーン中はSurvival Protocolメニューを開けません。',
-        refused_busy='別の画面が入力を使用中はSurvival Protocolメニューを開けません。'},
+        refused_busy='別の画面が入力を使用中はSurvival Protocolメニューを開けません。',
+        won_title='プロトコル完了',won_raid='レイドボス撃破',won_waves='生き残ったウェーブ',won_seeds='獲得したBeta Seeds',
+        won_back='Stellar Blade Onlineに戻る',won_go='戻る',won_new='ショップに新登場：%s',
+        won_timer='%d秒後にStellar Blade Onlineに戻ります'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SPホスト · 参加受付中 (%d/%d)'},start={pair_only='Survival Protocolは現在2人プレイのみです'}},
     tiers={save='このセーブ',state='状態',pay='未払いの撃破',on='オン',off='オフ',

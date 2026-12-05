@@ -717,6 +717,20 @@ for name in pairs(CULTURES) do
         fits(name..'.spmenu.'..k,sp[k],VALUE)
     end
     for _,k in ipairs({'verb_start','verb_buy','change','play','stop'}) do fits(name..'.spmenu.'..k,sp[k],HINT) end
+    -- Its win screen after a won run: the title and the raid subtitle, row labels, the Return hint, the shop line
+    -- (a 32-byte name) and the countdown on the status line.
+    for _,k in ipairs({'won_title','won_raid','won_waves','won_seeds','won_back'}) do
+        assert(type(sp[k])=='string',name..'.spmenu.'..k..' is missing')
+        fits(name..'.spmenu.'..k,sp[k],LABEL)
+    end
+    assert(type(sp.won_go)=='string',name..'.spmenu.won_go is missing')
+    fits(name..'.spmenu.won_go',sp.won_go,HINT)
+    for _,k in ipairs({'won_new','won_timer'}) do
+        assert(type(sp[k])=='string',name..'.spmenu.'..k..' is missing')
+        fits(name..'.spmenu.'..k,fill(sp[k]),78)
+    end
+    assert(select(2,sp.won_new:gsub('%%s',''))==1 and select(2,sp.won_timer:gsub('%%d',''))==1,
+        name..'.spmenu: won_new takes one %s, won_timer one %d')
     for _,k in ipairs({'refused_off','refused_world','refused_paused','refused_photo','refused_cutscene','refused_busy'}) do
         assert(Chat.clean(sp[k])==sp[k],name..'.spmenu.'..k..': over 200 bytes or a control')
     end

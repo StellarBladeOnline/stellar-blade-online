@@ -516,7 +516,9 @@ return {
         quieter='更小',normal='正常',louder='更大',change='變更',refused_off='Survival Protocol選單需要合作UI，但它已關閉（見UE4SS.log）。',
         refused_world='Survival Protocol選單只能在遊戲世界中開啟。',refused_paused='遊戲暫停或顯示選單時無法開啟Survival Protocol選單。',
         refused_photo='拍照模式下無法開啟Survival Protocol選單。',refused_cutscene='過場動畫期間無法開啟Survival Protocol選單。',
-        refused_busy='其他畫面佔用輸入時無法開啟Survival Protocol選單。'},
+        refused_busy='其他畫面佔用輸入時無法開啟Survival Protocol選單。',
+        won_title='協議完成',won_raid='已擊敗突襲首領',won_waves='存活波次',won_seeds='獲得的Beta Seeds',
+        won_back='返回Stellar Blade Online',won_go='返回',won_new='商店新品：%s',won_timer='%d秒後返回Stellar Blade Online'},
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers.
     sp={notice={open='SP 主機 · 可加入 (%d/%d)'},start={pair_only='Survival Protocol 目前僅支援 2 名玩家'}},
     tiers={save='此存檔',state='狀態',pay='未結算擊殺',on='開',off='關',
