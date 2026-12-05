@@ -4,7 +4,8 @@
 -- Survival Protocol's spmenu.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header,
 -- its comments (their version history, AI tool names and chat quotes removed), M.TITLE_FONT (Stellar Blade's area-banner face
 -- FRAHV_1_Font, as the announcer's headlines) and M.syncOutfits, which writes each version as OutfitDatas (mesh + materials from
--- online/modes/sp/outfits/variants.lua) for the rebuilt SurvivalProtocolOutfits_P that keeps one mesh per group of versions.
+-- online/modes/sp/outfits/variants.lua) for the rebuilt SurvivalProtocolOutfits_P that keeps one mesh per group of versions,
+-- and M.load's M.SHOP_ONLY: with SBO installed an outfit version is owned only when bought.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- The menu is built in stages over several frames. Switch back to a one-frame build: no_staged_menu.txt in the
 -- RoguelikeMode folder (M.STAGED = false).
@@ -127,6 +128,7 @@ end
 function M.load()
     readBeta(); readOpenMax()
     M.P = {}
+    M.SHOP_ONLY = M.sbo ~= nil and select(2, pcall(function() return M.sbo.installed() end)) == true   -- (SBO port) with SBO installed outfit versions are owned only when bought
     local okB, b = pcall(M.bought); boughtSet = okB and type(b) == "table" and b or {}   -- (lua486) SBO's bought list, read with the progress
     -- (lua486) an unreadable list counts as empty. Log it: the next DekCNS sync drops the bought versions (log is nil before M.init)
     if not okB and log then log("menu: bought list unreadable: " .. tostring(b))
@@ -174,12 +176,13 @@ local function ownTier(d, set)
             elseif n > 0 and (not ok or ok(k)) then set[id] = true; n = n - 1 end
         end
     end
-    give(math.min(nOut(d), get("subwins_" .. d)), "c", nOut(d))                    -- (v30) colourways: sub-boss wins
+    local earn = not M.SHOP_ONLY or M.TEST_ALL                                     -- (SBO port) in SBO no colourway or accessory is earned by a win
+    give(earn and math.min(nOut(d), get("subwins_" .. d)) or 0, "c", nOut(d))      -- (v30) colourways: sub-boss wins
     local oc = 0
     for k = 1, nOut(d) do if set["d" .. d .. "_c" .. k] then oc = oc + 1 end end
     local a = math.min(nAcc(d), finals(d))                                         -- (v30) accessory versions: final-boss wins
     if a <= nOut(d) then a = math.min(a, oc) elseif oc < nOut(d) then a = oc end
-    give(a, "a", nAcc(d), function(k) return k <= nOut(d) or oc >= nOut(d) end)    -- Omega Prime needs all 4 colourways
+    give(earn and a or 0, "a", nAcc(d), function(k) return k <= nOut(d) or oc >= nOut(d) end)    -- Omega Prime needs all 4 colourways
     give(math.min(M.MUSIC[d] or 0, finals(d)), "t", #(M.TRACKS[d] or {}))         -- (v30) final-boss wins
     return set
 end

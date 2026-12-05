@@ -291,6 +291,9 @@ An owned reward is never sold: owned in SP's catalogue or in SBO's bought list.
 A reward with `needs` ids is sold once all of them are owned. SP's catalogue says which ids a reward needs.
 SBO's repository holds no reward name: the names come from SP's catalogue.
 A bought outfit shows after a game restart.
+With SBO installed a won run unlocks no outfit version: SP owns a colour or accessory version only when it was bought
+here. Wins in SP alone (SP's `progress.txt`) no longer own versions inside SBO, so the shop sells them. SP's DekCNS list
+`survival_protocol_outfits.dekcns.json` names only the bought versions. Tracks are earned as before.
 
 `coop sp buy` takes the reward's number in `coop sp shop` or its id.
 An id is a word with an underscore, as `d1_c2`. A number is read first.
