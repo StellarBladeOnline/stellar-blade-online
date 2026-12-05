@@ -538,11 +538,6 @@ function PageModel.new(o)
             local tiles = o.model.tiles(slot, worn)
             -- BaseBody: its None, then a row per body family (base_rows) in place of a tile per base body.
             if slot == 'BaseBody' then tiles = {tiles[1], {bodies = base_rows(t, worn, nil, on, name)}} end
-            -- Game check of 54cc4a988 (Schizo 5 Dec 2026: the list buried the pieces that fit): a slot's pieces for the
-            -- worn base body first, its Needs body pieces after them, each in the model's order.
-            local fits, needs = {}, {}
-            for _, tile in ipairs(tiles) do table.insert(tile.unavailable and needs or fits, tile) end
-            tiles = table.move(needs, 1, #needs, #fits + 1, fits)
             for _, tile in ipairs(tiles) do
                 -- A piece's own Sub (its sidecar's) wins over its slot's when it is a sub of this region (Ruling 9);
                 -- None goes with the slot's.
@@ -567,6 +562,11 @@ function PageModel.new(o)
                 end
             end
         end
+        -- Game check of e5058733e (Schizo 5 Dec 2026: the list buried the pieces that fit): every row that can be worn
+        -- (the None rows, the pieces for the worn base body) first, the Needs body pieces after them, each in order.
+        local fits, needs = {}, {}
+        for _, r in ipairs(out) do table.insert(r.unavailable and needs or fits, r) end
+        out = table.move(needs, 1, #needs, #fits + 1, fits)
         if id ~= 'body' then return out end
         local body = base_body()
         local skin, shape = controls(body)

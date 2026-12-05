@@ -332,7 +332,7 @@ return run('page_model', {
             eq(top.line, T.en.closet.equip.needs_body:format(T.en.closet.families.eve))
             ok(top.line:find('EVE', 1, true), top.line)
             eq(bq.unavailable, nil) eq(bq.slot, 'Chest')
-            -- Game check of 54cc4a988: the slot's pieces that fit come before its Needs body pieces.
+            -- Game check of e5058733e: the rows that can be worn come before the Needs body pieces.
             local at = {}
             for i, r in ipairs(rows) do at[r.id] = i end
             ok(at['Chest:bq'] < at['Chest:top'] and at['Chest:bq'] < at['Chest:aaa'], table.concat(ids_of(rows), ' '))
