@@ -131,7 +131,7 @@ end
 function Fits.pack(item, v)
     local variant = item.Variants[v]
     if not variant then return nil end
-    local hand = Fits.BY_ID[item.UniqueFitID] or {}
+    local hand = Fits.BY_ID[item.UniqueFitID] or item.Closet or {}
     local controls = variant.UserConfigs or item.UserConfigs
     local parts = hair_parts(item, variant, controls)
     controls = parts or controls
@@ -143,6 +143,23 @@ function Fits.pack(item, v)
     -- Variants: the item's list (the options page's Variant row); Materials and Parameters: the variant's, which
     -- closet/dress.lua puts on the mesh it wears; Hints: the item's PieceHints (the options page's sections).
     local head = item.Slot ~= nil and item.Slot ~= 'FullOutfit'
+    local pieces = hand.Pieces or {}
+    if hand.Hide and #hand.Hide > 0 then -- Hide indexes (its own body copy) are never a piece's
+        local hide, out = {}, {}
+        for _, i in ipairs(hand.Hide) do hide[i] = true end
+        for n, piece in ipairs(pieces) do
+            local copy = {}
+            for k, x in pairs(piece) do copy[k] = x end
+            copy.Materials = {}
+            for _, i in ipairs(piece.Materials or {}) do
+                if not hide[i] then copy.Materials[#copy.Materials + 1] = i end
+            end
+            out[n] = copy
+        end
+        pieces = out
+    end
+    -- A head keeps its one piece in its slot, then its sidecar's (the Peak Form Head's piercings).
+    if head then pieces = {{Slot = item.Slot, Name = plain_name(item.DisplayName)}, table.unpack(pieces)} end
     return {Outfit = plain_name(item.DisplayName), Pack = hand.Pack or pack_name(item.File or item.Pack),
         Origin = item.Origin or 'custom', Slot = item.Slot, CharacterID = (item.CharacterID or 'EVE'):upper(),
         Description = item.Description or '', AnimationBP = item.AnimationBP,
@@ -152,8 +169,7 @@ function Fits.pack(item, v)
         Mesh = variant.Mesh, Image = item.Image or hand.Image, Variant = v, Hidden = variant.HiddenMats,
         Materials = variant.Materials, Parameters = variant.Parameters, Variants = item.Variants,
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,
-        Skin = hand.Skin, Pieces = head and {{Slot = item.Slot, Name = plain_name(item.DisplayName)}} or hand.Pieces or {},
-        Unknown = hand.Unknown}
+        Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide}
 end
 
 -- The variant chosen for an outfit (closet/options.lua's, Fits.choose), by UniqueFitID; left out: the first. Kept
@@ -284,11 +300,17 @@ function Fits.follows(hair, pony)
         and pony.Origin == 'original' and pony.Slot == 'Ponytail'
 end
 
--- The piece of a fit map in a slot, or nil.
-function Fits.piece(fit_id, slot)
+-- A piece's word in a look: 'Slot', or 'Slot.Key' for a sidecar piece with a Key (several pieces in one slot).
+function Fits.word_of(piece) return piece.Key and piece.Slot .. '.' .. piece.Key or piece.Slot end
+-- The slot of a word ('Cape.static' -> 'Cape').
+function Fits.base(word) return (word:match('^[^.]*')) end
+
+-- The piece of a fit map for a word, or nil: 'Slot.Key' the piece with that Key, 'Slot' the first in the slot.
+function Fits.piece(fit_id, word)
     local fit = Fits.get(fit_id)
+    local slot, key = Fits.base(word), word:match('%.(.*)$')
     for _, piece in ipairs(fit and fit.Pieces or {}) do
-        if piece.Slot == slot then return piece end
+        if piece.Slot == slot and (key == nil or piece.Key == key) then return piece end
     end
     return nil
 end
