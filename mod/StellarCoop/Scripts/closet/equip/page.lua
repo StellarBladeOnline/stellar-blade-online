@@ -1520,7 +1520,7 @@ function EquipPage.new(o)
         put_back(e)
         if #stack==0 then
             ended(e,true)
-            if e.region=='head' and cam.frame then cam.frame(false) end -- The framing from before the Head page.
+            if (e.region=='head' or e.mix) and cam.frame then cam.frame(false) end -- The framing from before the page.
             if e.region=='custom' then -- Back on the Custom sort: SB's own list close, else SB's list as SB sorted it.
                 local got,no=nil,'no list_close'
                 if o.list_close then got,no=o.list_close() end
@@ -1611,7 +1611,8 @@ function EquipPage.new(o)
         if grid then sb_event=nil; e.frame=true; pcall(sb_frame,true,id) end -- SB's events from before ours dropped.
         self.hold(1)
         -- Head frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
-        if id=='head' and cam.frame then cam.frame(true) end
+        -- The Body page frames each region (camera.lua Cam.REGIONS; Schizo 5 Dec 2026), SB's slot close-up gone.
+        if (id=='head' or tile) and cam.frame then cam.frame(tile and id or true) end
         -- Game check of 4 Dec 2026: the Presets page opened on a slot's close-up. SB's list camera set FUN_141dbeed0
         -- writes TargetSplineProgress and LastSplineProgress (+0x810, +0x814) to 0 or 1 by the slot and re-poses at
         -- once (FUN_1424c5380) [V Ghidra 4 Dec 2026]. A click opens the page with no focus change, so the tile's top
@@ -2168,7 +2169,7 @@ function EquipPage.new(o)
             local e=table.remove(stack)
             popped(e,cause)
             if e.region then pcall(region.close) end
-            if e.region=='head' and cam.frame then pcall(cam.frame,false) end
+            if (e.region=='head' or e.mix) and cam.frame then pcall(cam.frame,false) end
             put_back(e)
         end
         asked=0
@@ -2605,7 +2606,7 @@ function EquipPage.new(o)
         if i==0 and dir<0 then i=1 end -- Gone from the list: the step lands on its first or last.
         local to=list[(i-1+dir)%#list+1]
         if tab then
-            if cam.frame and (e.region=='head')~=(to=='head') then cam.frame(to=='head') end
+            if cam.frame then cam.frame(to) end
             e.region,e.subs=to,pm.subs(to)
             e.sub=e.subs[1]
         else e.sub=to end

@@ -1473,8 +1473,8 @@ return run('page', {
         eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'mix'})
     end,
     -- Task 9f (Schizo 5 Dec 2026, "Presets + Body, Head inside Body"): Head is the Body page's first region, before
-    -- Base Body. The first open is still on Base Body; LT from it reaches Head and its categories. Head frames her head
-    -- while it shows; a step off it, back and a reopen on it follow. Reopen lands on the last region and category.
+    -- Base Body. The first open is still on Base Body; LT from it reaches Head and its categories. Each region is framed
+    -- (cam.frame(region): Head her head); back takes the framing off. Reopen lands on the last region and category.
     head_is_the_body_pages_first_region = function()
         local c = fake_cam()
         c.frames = {}
@@ -1484,20 +1484,20 @@ return run('page', {
         s.pm.subs = function(id)
             return id == 'head' and {'face', 'accessories'} or id == 'torso' and {'clothing'} or {}
         end
-        p.pad('select') eq(R.opens[#R.opens], 'base', 'the first open: Base Body') same(c.frames, {})
+        p.pad('select') eq(R.opens[#R.opens], 'base', 'the first open: Base Body') same(c.frames, {'base'}, 'Base Body framed')
         p.pad('sub_left') eq(R.opens[#R.opens], 'head', 'LT: Head') eq(R.sub, 'face', 'its first category')
         eq(R.mix, true, 'the Body page') same(ids_of(R.rows), ids_of(s.pm.region_rows('head', 'face')))
-        same(c.frames, {true}, 'Head frames her head')
+        same(c.frames, {'base', 'head'}, 'Head frames her head')
         s.held = 0; p.tick() s.held = 3; p.tick() s.held = 0; p.tick() eq(R.sub, 'accessories', 'D-pad Right')
         eq(has_hint(s, 'tab'), true, 'the Region hint')
-        p.pad('sub_left') eq(R.opens[#R.opens], 'torso', 'LT wraps to the last region') same(c.frames, {true, false})
-        p.pad('sub_right') eq(R.opens[#R.opens], 'head') eq(R.sub, 'face') same(c.frames, {true, false, true})
+        p.pad('sub_left') eq(R.opens[#R.opens], 'torso', 'LT wraps to the last region') same(c.frames, {'base', 'head', 'torso'})
+        p.pad('sub_right') eq(R.opens[#R.opens], 'head') eq(R.sub, 'face') same(c.frames, {'base', 'head', 'torso', 'head'})
         s.held = 3; p.tick() s.held = 0; p.tick()
         eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'mix'}, 'the focus back on the Body tile')
-        same(c.frames, {true, false, true, false}, 'back takes the framing off')
+        same(c.frames, {'base', 'head', 'torso', 'head', false}, 'back takes the framing off')
         B.focus_id = 'mix'; p.tick()
         p.pad('select') eq(R.opens[#R.opens], 'head', 'the last region') eq(R.sub, 'accessories', 'the last category')
-        same(c.frames, {true, false, true, false, true}, 'a reopen on Head frames her head')
+        same(c.frames, {'base', 'head', 'torso', 'head', false, 'head'}, 'a reopen on Head frames her head')
     end,
     -- Review of task 9f: the last region gone (its pieces dropped), a reopen lands on Base Body, not on Head (the
     -- first region).

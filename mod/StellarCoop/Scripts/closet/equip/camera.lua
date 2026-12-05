@@ -153,6 +153,13 @@ Cam.TURN=90
 -- the detail text) [V camera.lua facts: TargetSplineProgress clamped 0..1, the zoom in is up]. shortcut: a value seen
 -- in game, to tune; frame() logs the camera's place.
 Cam.HEAD=0.85
+-- The Body page's framing of each region (Schizo 5 Dec 2026: 'the camera isn't following the region'): {zoom, height}
+-- on Spline_Eve, the zoom a TargetSplineProgress (0 her whole body, 0.2 knees up, 0.4 thighs up, 0.6 waist up, HEAD
+-- her head: measured in game on 5 Dec 2026), the height in cm on the carrier from its base (Hips
+-- 0.4 and -30 framed her hips, 0 and -40 her legs). A region not named: her whole body. shortcut: values seen with the
+-- keys in one game check, to tune.
+Cam.REGIONS={head={Cam.HEAD,0},torso={0.6,0},arms={0.4,0},hips={0.4,-30},intimate={0.5,-35},legs={0.1,-40},
+    base={0,0},body={0,0}}
 -- Game check of 43ebf5e7: on our Presets tile the camera showed SB's close-up of a slot (her chest, head cut
 -- off). SB's tile focus handler FUN_141dd1d00 is bound to its own 13 tiles only (FUN_141dd08a0 in FUN_141dcffd0). It
 -- writes the tile's SlotType (+0xb4) into the BP's SlotType, CurrSlotType (FUN_141dd2b30) and EnumSlotType
@@ -287,6 +294,7 @@ function Cam.new(o)
     local preset,factor='game',1
     local on=false -- The camera mode.
     local framed=nil -- The zoom before the Head page framed her head (frame), or nil.
+    local framed_h=0 -- The carrier height before the framing.
     -- While framed: {tsp, yaw} the last apply left. A change no input of ours made is put back (game check of
     -- 8ed5d184: the Head page's 'Face: None' row moved the framing). shortcut: who writes it is not read in Ghidra;
     -- the one-shot line names the values.
@@ -802,7 +810,8 @@ function Cam.new(o)
     -- idle on a region page, its pointer read each frame): top may be a function answering it, asked only when the
     -- left mouse button is held or the wheel turned.
     -- view: a region page: outside the camera mode the right stick's x turns (TURN) and LT and RT zoom (ZRATE); 'turn'
-    -- (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns, the triggers zoom nothing.
+    -- (a Mix and Match page with a sub row, where LT and RT step the sub): the stick turns (X) and zooms (Y, up in) as
+    -- in the camera mode (Schizo 5 Dec 2026: the camera could not be moved there), the triggers zoom nothing.
     local function truth(v) if type(v)=='function' then return v()==true end return v and true or false end
     function self.tick(dt,top,view)
         dt=clamp(tonumber(dt) or 0,0,0.1)
@@ -831,7 +840,7 @@ function Cam.new(o)
                 aiming=sx~=0 or sy~=0
             elseif pl then move(sx*Cam.SLIDE*dt,sy*Cam.SLIDE*dt) -- LT held: the right stick pans (X) and raises (Y).
             else turn(sx*Cam.TURN*dt,sy*Cam.ZRATE*dt) end -- The right stick alone: X turns, Y zooms (up in).
-        elseif view=='turn' then if sx~=0 then turn(sx*Cam.TURN*dt,0) end
+        elseif view=='turn' then if sx~=0 or sy~=0 then turn(sx*Cam.TURN*dt,sy*Cam.ZRATE*dt) end
         elseif view and (sx~=0 or r~=l) then turn(sx*Cam.TURN*dt,(r-l)*Cam.ZRATE*dt) end
         lt,rt=pl,pr
         local keys=o.held_keys and o.held_keys() or 0
@@ -939,6 +948,8 @@ function Cam.new(o)
     -- The Head page's framing: frame(true) zooms to HEAD and keeps the zoom from before (a second call keeps the
     -- first); frame(false) puts it back. Each logs the progress and the camera's place (shot), so a game check shows
     -- whether HEAD frames her head.
+    -- frame(true) her head, frame(region) that region's Cam.REGIONS framing (else her whole body), frame(false) the
+    -- zoom and height from before the first framing back.
     function self.frame(head)
         if not loaded then load() end
         local s=studio()
@@ -946,11 +957,14 @@ function Cam.new(o)
         local ran,why=pcall(function()
             local live=nudged and saved or s.a.TargetSplineProgress
             if head then
+                local g=head==true and Cam.REGIONS.head or Cam.REGIONS[head] or {Cam.TOP,0}
                 top_hold,top_at,top_moved=false,nil,false -- The Head page frames her head (Cam.TOP_HOLD's note).
-                if framed==nil then framed=live end
-                dzoom=Cam.HEAD-live
+                if framed==nil then framed,framed_h=live,height end
+                dzoom=g[1]-live
+                move(0,g[2]-height) -- Each region's own height, not the one the player left (Head framed her chest).
             elseif framed~=nil then
                 dzoom,framed=framed-live,nil
+                move(0,framed_h-height)
             else return end
             want={goal=live+dzoom,n=0,done=false}
             local c=self.shot()
