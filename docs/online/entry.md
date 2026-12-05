@@ -35,7 +35,9 @@ flow closes.
 2. Account ID. With no ID yet, one text box asks for it. The screen says that the ID is permanent. `PUT
    /v1/me/account` stores it; a taken or refused ID is said under the box.
 3. Slots. `GET /v1/me/characters` gives three slots, drawn in the layout of SB's Load Game list. A filled slot shows
-   the character's name and level, the character and the play time, the last place and the last login date. A deleted
+   the character's name and level, the character and the play time, the last place and the last login date. The server
+   sends the last place as the realm map hash in decimal; `online/entry/place.lua` names it by its region in
+   `core/regions.lua` (`entry.places` in the menu's words), else it shows `-`. A deleted
    slot shows its restore deadline. An empty slot says so.
    - A filled slot offers Play and Delete. Delete asks for the character's name typed again, then sends `DELETE
      /v1/me/characters/<id>`. The server keeps the character 7 days.

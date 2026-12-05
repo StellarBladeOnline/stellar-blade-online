@@ -4,7 +4,7 @@
 -- The Online flow's screens (online/entry/ui/screen.lua) over a fake kit and the real flow with a fake server: the
 -- three groups shown and hidden with the flow, the menu's input taken, given to the text box while the cursor is on it
 -- (typing()) and given back BACK s after the close; the slots drawn (name and level, character and play time, last
--- place, last login; Empty slot; the restore deadline); the rows in the flow's order with the cursor's focus; a click
+-- place (the server's map hash as its region's name), last login; Empty slot; the restore deadline); the rows in the flow's order with the cursor's focus; a click
 -- on a row or a slot picks it; in every language each row label within its column and each body within its five rows.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
@@ -94,7 +94,8 @@ s.nav('select')
 answer(200,{account_id='Lyra'})
 -- The slots.
 answer(200,{slots={
-    {slot=1,character={id='c1',name='Ana',model='raven',level=3,xp=0,play_seconds=7500,last_place='Xion',
+    {slot=1,character={id='c1',name='Ana',model='raven',level=3,xp=0,play_seconds=7500,
+        last_place='2009219326', -- The server's shape: the realm map hash of /game/sbo_world/xion_p in decimal.
         last_login='2026-12-04T20:00:00Z',deleted_at=Json.null,purge_at=Json.null}},
     {slot=2,character={id='c2',name='Bea',model='eve',level=1,xp=0,play_seconds=59,last_place=Json.null,
         last_login=Json.null,deleted_at='2026-12-05T10:00:00Z',purge_at='2026-12-12T10:00:00Z'}},

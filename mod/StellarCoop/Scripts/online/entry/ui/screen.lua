@@ -8,13 +8,14 @@
 -- - SLOTS: the three character slots in the layout of SB's Load Game list (WB_LoadGame in SB's paks of build 26123051:
 --   WB_LoadGame_Slot_C boxes 1888 by 290 units, 10 apart, its title TextLoadTitle in Bold 60 of the linear colour
 --   0.716, 0.246, 0.034; a slot's area line in Bold 42 and its other lines in Bold 36). A slot shows the character's
---   name and level, the character and the play time, the last place and the last login date, or Empty slot, or its
---   restore deadline;
+--   name and level, the character and the play time, the last place (online/entry/place.lua: the server's map hash
+--   as its region's name, else -) and the last login date, or Empty slot, or its restore deadline;
 -- - FIELD: the one text box (the account ID, the character's name, the name typed again to delete).
 -- Up and down move the cursor, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
 -- click picks the row or slot under the mouse. While the cursor is on the text box it has the keys (typing()). The
 -- game's input comes back BACK s after the flow closes, at the next 250 ms pass.
 local Chat=require('core.line')
+local Place=require('online.entry.place')
 local Screen={GROUP='entry',SLOTS='entry_slots',FIELD='entry_text',BACK=0.15}
 local ORANGE={R=0.715694,G=0.246201,B=0.03434,A=1} -- WB_LoadGame's TextLoadTitle colour (linear).
 local X,W=976,1888 -- WB_LoadGame's list: centred, 1888 wide.
@@ -69,7 +70,7 @@ function Screen.new(o)
             return c.name,'',{who,w.deleted:format(date(c.purge_at) or '?'),''}
         end
         return c.name,w.level:format(c.level),{who..'   '..w.play_time:format(h,m),
-            w.last_place:format(c.place or w.none),w.last_login:format(date(c.login) or w.none)}
+            w.last_place:format(Place.name(c.place,w.places) or w.none),w.last_login:format(date(c.login) or w.none)}
     end
     local LABELS={retry='retry',back='back',confirm='confirm',play='play',delete='delete',restore='restore',
         create='create',character='character'}
