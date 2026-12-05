@@ -863,7 +863,7 @@ return run('page', {
         s.now = s.now + require('closet.equip.list').QUIET; p.tick()
         eq(W.title.t, 'Presets') eq(W.desc.t, T.en.closet.equip.tiles.presets) eq(skill.vis, HIDDEN, 'SB lines hidden')
         B.focus_id = 'torso'; p.tick()
-        eq(W.title.t, 'Torso') eq(W.desc.t, T.en.closet.equip.tiles.coming)
+        eq(W.title.t, 'Torso') eq(W.desc.t, '', 'no coming line any more (Task 4 rewrites the tiles)')
         -- An SB tile focused: SB's texts and lines back.
         B.focus_id = nil; p.tick()
         eq(W.title.t, 'SB name') eq(W.desc.t, 'SB desc') eq(skill.vis, 0)
