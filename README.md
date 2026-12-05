@@ -5,13 +5,19 @@ up to 8 players.**
 
 <img align="right" width="200" src="mod/StellarCoop/Assets/MotherSphere.png" alt="Mother Sphere, illustration by timediffer24">
 
-Each player sees the other's EVE in their own world. Stellar Blade Online is a UE4SS mod made of Lua scripts and a
-native DLL. The link between the two games goes through the Steam client that the game already runs, so the mod needs
-no other program and no server of its own. It was called StellarCoop until October 2026: the mod's folder, its DLL, its
-`[StellarCoop]` log tags and its release zip keep that name, and its console commands still start with `coop`.
+Stellar Blade Online (SBO) is a UE4SS mod made of Lua scripts and a native DLL. It has two ways to play together:
+
+- Coop: two players play the story together on a coop save. The link goes through the Steam client that the game
+  already runs. The host's game decides the rules.
+- Online (in development): the Online entry of the title menu signs in to the SBO server. Each Steam account has one
+  SBO ID and up to 3 characters, each with its own Online save. The server decides every rule. The server is in the
+  private repository StellarBladeOnline/SBO-Server and runs on its owner's PC only for now.
+
+The mod was called StellarCoop until October 2026. Its folder, its DLL, its `[StellarCoop]` log tags and its release
+zip keep that name until the next rename. Its console commands still start with `coop`.
 
 [![License: SBO License 1.0](https://img.shields.io/badge/License-SBO%20License%201.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/MotherSphere/stellar-blade-coop?include_prereleases&label=release)](https://github.com/MotherSphere/stellar-blade-coop/releases)
+[![Latest release](https://img.shields.io/github/v/release/StellarBladeOnline/stellar-blade-online?include_prereleases&label=release)](https://github.com/StellarBladeOnline/stellar-blade-online/releases)
 [![Nexus Mods: Stellar Blade Online](https://img.shields.io/badge/Nexus%20Mods-Stellar%20Blade%20Online-d98f40)](https://www.nexusmods.com/stellarblade/mods/4011)
 [![Game: Stellar Blade on Steam (PC)](https://img.shields.io/badge/game-Stellar%20Blade%20%28Steam%2C%20PC%29-informational)](https://store.steampowered.com/app/3489700/)
 [![Platforms: Windows, Linux with Proton](https://img.shields.io/badge/platforms-windows%20%7C%20linux%20%28proton%29-lightgrey)](#requirements)
@@ -22,7 +28,7 @@ no other program and no server of its own. It was called StellarCoop until Octob
 
 1. Install UE4SS for Stellar Blade ("Stellar Blade UE4SS 1.3").
 2. Download `StellarCoop-<version>.zip` from the
-   [Releases](https://github.com/MotherSphere/stellar-blade-coop/releases) page and unzip it into the game folder. The
+   [Releases](https://github.com/StellarBladeOnline/stellar-blade-online/releases) page and unzip it into the game folder. The
    zip holds `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/`, so the mod lands in the Mods folder.
 3. Start the game. On the title screen the mod opens its guide, then asks whether to play on co-op saves. Choose
    Decide later until you have backed up your saves. Load a save and press F6. The screen shows
@@ -36,7 +42,7 @@ has the full guide.
 | --- | --- | --- |
 | Windows | The three steps above. If Windows Defender quarantines `StellarCoop.dll`, `UE4SS.log` says `Native part not loaded` and the keys do not work. | [Install](INSTALL.md#install), [Windows Defender and SmartScreen](INSTALL.md#windows-defender-and-smartscreen) |
 | Linux with Proton, Steam Deck | The same zip. If UE4SS never starts, set the game's Steam launch options to `WINEDLLOVERRIDES="dwmapi=n,b" %command%`. | [Linux and Steam Deck](INSTALL.md#linux-and-steam-deck) |
-| From source, on Linux | `python3 tools/install.py [--game <Stellar Blade folder>]` runs the tests, builds the DLL with clang-cl and copies the mod. It backs up the files it replaces into `~/StellarCoop-install-backups`. | [Building from source](docs/dev/building.md) |
+| From source, on Linux | Install Git LFS (`git lfs install`) before you clone: the paks under `assets/` are stored with it. `python3 tools/install.py [--game <Stellar Blade folder>]` runs the tests, builds the DLL with clang-cl and copies the mod. `--assets` also installs the paks. It backs up the files it replaces into `~/StellarCoop-install-backups`. | [Building from source](docs/dev/building.md) |
 
 ## Status
 
@@ -106,8 +112,8 @@ setting is now on by default, the experimental ones included; most of them have 
   EVE on a motorbike from the game's files, on any save. Your friend's ghost of you rides it too. See
   [The bike](docs/vehicles/bike.md).
 - Gun mode (experimental): F4 (`gun_key`) or a tap of D-pad Right gives EVE the NIKKE DLC's rifle outside its
-  missions, on any save, as a third-person shooter. It brings the rifle out only with the optional pak `zNGMSpike_P`,
-  which SBO does not ship. Without it the key shows the notice `Gun mode: rebuilding`. It has been played on one PC
+  missions, on any save, as a third-person shooter. It brings the rifle out with luke77's pak `zNGMSpike_P`, which the
+  release zip installs. Without it the key shows the notice `Gun mode: rebuilding`. It has been played on one PC
   only, not yet between two players. See [Gun mode](docs/fight/gunmode.md).
 - The emote wheel: hold F2, or D-pad Left for 0.3 s on a controller, point at an emote and let go. EVE plays it, as
   `coop emote <name>` does. Not tested in game yet. See [Emote wheel](docs/players/interface.md#emote-wheel).
@@ -123,7 +129,7 @@ setting is now on by default, the experimental ones included; most of them have 
   Shortcut saves and the developer menu. See [Cut enemies](docs/fight/bosses.md), [EVE's cut moves](docs/eve/eve.md),
   [Cut scenes](docs/story/scenes.md) and [Cut menus and the mailbox](docs/cutmenus/menus.md).
 - `coop mxiii` (experimental) travels to a camp in Matrix XIII, an area cut before release. It needs the zMXIII_P
-  test pak, which does not come with the mod. See [Matrix XIII](docs/world/matrix13.md).
+  test pak, which the repository keeps under `assets/` but the release zip leaves out. See [Matrix XIII](docs/world/matrix13.md).
 - Lily's signal adds two quests of the mod's own near the end of the story. The second leads through Matrix XIII and
   needs the same test pak. See [Lily's signal](docs/world/lily-signal.md).
 - Day and night: on the maps that can show it, the sun moves across the sky by one clock that every SBO player shares
@@ -136,6 +142,12 @@ setting is now on by default, the experimental ones included; most of them have 
 - The Xion lift (experimental test tool): `coop lift place` sets each end of a lift between Stellar Blade's Xion and
   SBO Xion where EVE stands, with Stellar Blade's own lift cabin. It needs a co-op save and the zSBO_Xion test pak. Its
   page records no game test. See [Xion lift](docs/world/xionlift.md).
+- Survival Protocol (SP) by SchizoEffective runs inside SBO: a roguelike wave mode in Stellar Blade's own menus, with
+  its own voice, music and outfits, world tiers and raid bosses. Its paks are in `assets/sp`. See
+  [Survival Protocol](docs/online/modes/sp.md), [World tiers](docs/fight/tiers.md) and [Raids](docs/world/raids.md).
+- The Online entry of the title menu (in development, local test server only): sign-in, your SBO ID, three character
+  slots and a character creator on the menu stage, then SBO Xion. In Online a player changes no setting. See
+  [Online entry](docs/online/entry.md).
 - Solo test tools run the whole ghost pipeline on one PC: a network loopback, and a recording with its replay. See
   [Keys and commands](docs/usage.md#solo-testing-loopback-record-replay).
 
@@ -150,7 +162,7 @@ features; Matrix XIII and Lily's signal have their own pages.
 | UE4SS | v3.0.1 Beta, as packaged in "Stellar Blade UE4SS 1.3". |
 | System | Windows, or Linux with Proton (Steam Deck included). |
 | Console | Optional: ConsoleEnablerMod (in that UE4SS package) for the `coop` console commands. The keys work without it. |
-| Playing together | The same game build and the same link protocol: 33 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
+| Playing together | The same game build and the same link protocol: 35 in this version, which does not link with 0.12.1 (protocol 29) or older versions. |
 
 ## Documentation
 
@@ -170,12 +182,11 @@ features; Matrix XIII and Lily's signal have their own pages.
 ## Disclaimer
 
 Stellar Blade Online is an unofficial fan mod. It is not affiliated with or endorsed by Shift Up or Sony Interactive
-Entertainment. Stellar Blade and its assets belong to their owners. This repository contains no game files; the mod
-runs on your own copy of the game.
+Entertainment. Stellar Blade and its assets belong to their owners. The mod runs on your own copy of the game.
 
 ## Credits
 
-Night Operation's run (`coop nightop`), the challenges (`coop challenge`, which run on the same code) and the friend's
+Survival Protocol inside SBO is SchizoEffective's work, merged from his pull requests. Night Operation's run (`coop nightop`), the challenges (`coop challenge`, which run on the same code) and the friend's
 revive adapt code from [Survival Protocol](https://www.nexusmods.com/stellarblade/mods/4009) by SchizoEffective (Nexus
 Mods, Stellar Blade mod 4009). The author gave permission, and the code is distributed here under the SBO License (see
 [NOTICE](NOTICE)). The challenge list follows Survival Protocol's graded stages: five difficulty stages picked from a
@@ -184,7 +195,9 @@ that mark them.
 
 The bike's riding model and its lean adapt code from [Eve On Wheels](https://www.nexusmods.com/stellarblade/mods/4165)
 by dCharisma1 (Nexus Mods, Stellar Blade mod 4165). With his written consent, the code is distributed here under the
-SBO License (see [NOTICE](NOTICE)). No asset, sound or animation of Eve On Wheels ships with the mod.
+SBO License (see [NOTICE](NOTICE)). The bike's sounds and its get-on and get-off animations come from Eve On Wheels
+2.5.0 in the pak `zSBO_BikeKit_P`: its own work, CC0 sounds and CC BY-SA 3.0 Stunt Rally sounds (NOTICE lists them).
+Nothing of its Batcycle model ships.
 
 The bike's riding rig (`bike_pose=rig`) adapts the puppet ride of Eve Hoverbike by kwisatz (GitHub sarojratul). With
 his written permission, the code is distributed here under the SBO License (see [NOTICE](NOTICE)). No file of Eve
@@ -193,6 +206,11 @@ Hoverbike ships with the mod.
 Mother Sphere illustration by timediffer24 (https://x.com/timediffer24), given to this project; not covered by the SBO
 License. It is `mod/StellarCoop/Assets/MotherSphere.png`, shown in the guide the mod opens at its first run. The release
 zip does not contain it.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Work on a branch made from `dev` and open a pull
+request into `dev`. `dev` and `main` take changes only through pull requests.
 
 ## License
 
