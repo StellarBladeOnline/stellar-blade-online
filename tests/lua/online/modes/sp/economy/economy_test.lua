@@ -316,7 +316,7 @@ f.files[R]=result()
 f.refuse,f.mark='the disk said no','unwritten'
 f.e.tick() f.now=2 f.e.tick()
 assert(f.wallet==50 and #f.told==1 and f.told[1]==T.spseeds.unpaid and logged('the disk said no')==1,#f.told)
-f.refuse,f.mark='not written, but no mark',nil
+f.refuse,f.mark='not written. But no mark',nil
 f.now=4 f.e.tick()
 assert(f.wallet==50 and #f.told==1)
 f.refuse=nil

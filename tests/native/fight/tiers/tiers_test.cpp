@@ -332,7 +332,7 @@ int main() {
   { // set: n outside 1-6 is refused.
     Tiers t;
     assert(!t.set(0, line(1, 1)) && !t.set(7, line(1, 1)) && t.set(6, line(1, 1)));
-    // rates outside 0-10, NaN or infinity, and negative effect ids are refused; 0 and 10 pass.
+    // rates outside 0-10, NaN or infinity and negative effect ids are refused; 0 and 10 pass.
     assert(t.set(1, line(0, 10)) && t.set(1, line(10, 0)));
     assert(!t.set(1, line(10.5f, 1)) && !t.set(1, line(1, -0.5f)));
     assert(!t.set(1, line(std::numeric_limits<float>::infinity(), 1)) && !t.set(1, line(1, std::numeric_limits<float>::quiet_NaN())));

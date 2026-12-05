@@ -15,7 +15,7 @@
 --   loops.lua, Music/<id> for a track played once, under /Game/Sound/SBO/SurvivalProtocol/; the jukebox's
 --   /Game/Sound/World/BGM/SurvivalProtocol/SP_<id> (looping, set when that pak was built).
 -- A looping run track starts with its intro and switches to its loop wave at the loop start (loops.lua). The timer runs
--- on the game thread, so the switch is late by up to a frame: the loop wave starts that much into itself, and the
+-- on the game thread, so the switch is late by up to a frame: the loop wave starts that much into itself. The
 -- intro, which holds loops.lua's TAIL seconds of the loop, fades out over SWITCH seconds under it.
 -- A sound that is not in the game (the pak missing) is skipped: logged once per path, the call answers false.
 local Player={}

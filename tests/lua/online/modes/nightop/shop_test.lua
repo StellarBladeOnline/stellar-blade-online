@@ -19,7 +19,7 @@
 -- and only a screen that opened for us closed; another save loaded before the open, which gets no seeds, no open and
 -- no removal; coop off, also before the added seeds read; the seeds taken back
 -- through EVE's controller read again; no console buy and no run while it runs; a screen an earlier Lua load left,
--- taken over, and its seeds left after a close taken out with the wallet kept. The seeds export (points and change):
+-- taken over and its seeds left after a close taken out with the wallet kept. The seeds export (points and change):
 -- the wallet read and changed, with one log line; refused below 0, while the screen runs, during a run, off a co-op
 -- save and when the write fails, with nothing written.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
@@ -647,7 +647,7 @@ assert(screen.busy())
 got,text=screen.change(1)
 assert(got==nil and text=='the Night Operation shop screen is open' and files[FILE]=='45\n',tostring(text))
 screen.stop()
--- During a run, and off a co-op save: refused.
+-- During a run and off a co-op save: refused.
 busy=true
 got,text=shop.change(1)
 assert(got==nil and text=='a Night Operation run is on' and files[FILE]=='45\n',tostring(text))

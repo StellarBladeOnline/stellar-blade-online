@@ -819,7 +819,7 @@ return {
     sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'}},
     -- Survival Protocol's own menu, HUD and banners (online/modes/sp/legacy/: spmenu.lua, announcer.lua, hazards.lua):
     -- the menu's header tag (an arena code, BETA in the beta), its panels, a tier's detail lines, the reward fanfare, the
-    -- invite popup's empty row, the Tachy partner's hint, the loading screen, the modifier and roster heads, and the
+    -- invite popup's empty row, the Tachy partner's hint, the loading screen, the modifier and roster heads and the
     -- hazard banners that ui/text names (by SP's slug; the others keep SP's English).
     splegacy={tag='EVE  //  COMBAT SIMULATION  //  %s',beta='%s  //  BETA',subtitle='20 waves.   One life.   No mercy.',
         audio='AUDIO',saved='SAVED AUTOMATICALLY',music_head='MUSIC',music='Music',soon='COMING IN A FUTURE UPDATE',

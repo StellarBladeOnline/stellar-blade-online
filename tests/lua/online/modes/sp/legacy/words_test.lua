@@ -51,4 +51,10 @@ for slug,said in pairs(T.en.splegacy.hazards) do
     assert(said.desc:format()~=nil and said.name~='',slug)
 end
 assert(T.en.splegacy.hazards.combat_stims.desc:format()=='You move 20% faster. It hurts')
+-- No text of SP's legacy files joins two clauses with ", and" or ", but" (AGENTS.md's Texts).
+for _,name in ipairs({'announcer.lua','coop.lua','coopmenu.lua','generated.lua','hazards.lua','host.lua','main.lua',
+    'sbo.lua','sbonet.lua','spaudio.lua','spmenu.lua'}) do
+    local text=read(name)
+    assert(not text:find(', and ',1,true) and not text:find(', but ',1,true),name..': ", and" or ", but"')
+end
 print('online/modes/sp/legacy/words_test ok')

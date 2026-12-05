@@ -258,7 +258,7 @@ local function buildHud()
     h.smallShadow = addText(tree, canvas, "RL_SmallShadow", 0.36 + 0.115, 44, 3)
     h.small     = addText(tree, canvas, "RL_Small", 0.36 + 0.115, 44, 3)
     -- (v22.1) moved to the bottom centre, between Eve's HP bars (bottom-left) and the skill wheel (bottom-right);
-    -- at the top it covered the game's item-pickup notices, and the top centre is kept for the hazard banner
+    -- at the top it covered the game's item-pickup notices and the top centre is kept for the hazard banner
     h.counter = addText(tree, canvas, "RL_Counter", 0.955, 30, 3, nil, "title")
     h.tachyTitle = addText(tree, canvas, "RL_TachyTitle", 0.36, 34, 2, nil, "title")
     h.tachyDetail = addText(tree, canvas, "RL_TachyDetail", 0.39, 24, 2)

@@ -12,7 +12,7 @@
 --[[
   Survival Protocol menu (v25): our own full-screen menu drawn OVER the game's Boss Challenge screen.
 
-  The game's list still does the real work underneath (it is the only thing that can start a run), but it is
+  The game's list still does the real work underneath (it is the only thing that can start a run). But it is
   covered: main.lua keeps the game's selection on one of our five rows and calls M.update() with it. This file
   only draws: title, the five difficulties (locked ones dimmed), a row of reward icons per difficulty (2 music
   tracks + 5 outfits, black until unlocked), a detail panel and key hints.
@@ -53,7 +53,7 @@ M.TRACKS = {
     { "omega_a" },                            -- (v27) unlocks with the OMEGA PROTOCOL clear (alongside the ???)
 }
 -- (v30) per outfit: 4 COLOURWAYS (Default, 2 colourways, the signature finish), one per SUB-BOSS
--- win, and the ACCESSORY version of each colourway (same order), one per FINAL-BOSS win - which also unlocks the row's
+-- win and the ACCESSORY version of each colourway (same order), one per FINAL-BOSS win - which also unlocks the row's
 -- next music track. Omega: its 5th final-boss win adds Omega Prime. DekCNS versions: v1-v4 colourways, v5-v8 (v9)
 -- accessory versions.
 M.COLOURS_PER_ROW = 4
@@ -64,7 +64,7 @@ local function nOut(d) return M.COLOURS_PER_ROW end
 local function nAcc(d) return M.ACC_ROW[d] or 4 end
 M.nOut, M.nAcc = nOut, nAcc
 M.VIDEO_DIFF = 3
-M.MYSTERY_DIFF = 6                           -- (v29) the Omega row: 5 Valkyrie versions, its track, title video 2, and the JUKEBOX
+M.MYSTERY_DIFF = 6                           -- (v29) the Omega row: 5 Valkyrie versions, its track, title video 2 and the JUKEBOX
                                              -- (the very last reward: unlocks once every other reward is collected)
 M.OMEGA_COL = { 1.0, 0.30, 0.62 }           -- (v29) Omega icons: crimson-magenta (the Omega arena light) instead of a tier colour
 M.MUSIC_PER_DIFF = 4
@@ -99,7 +99,7 @@ M.P = {}
 M.bought = function() return {} end
 local boughtSet = {}
 -- (v38) BETA build: Mods\RoguelikeMode\beta.txt (first line "beta") = only Difficulty 1 is playable;
--- rows 2-6 are shown as "full release" teasers, and only Difficulty 1 rewards exist
+-- rows 2-6 are shown as "full release" teasers and only Difficulty 1 rewards exist
 M.BETA = false
 M.BETA_MAX = 2          -- (lua281 menu, 10-23) the beta opens Difficulty 2 (Great Desert arena) too: rows above this are teasers
 -- (v46, Schizo 10-24) the release ships the WHOLE mod and gates the top four tiers (D3, D4, D5, Omega) here, beta.txt or not.
@@ -292,7 +292,7 @@ M.WORLD_BOSSES = { { hp = 0.25, atk = 0.1 }, { hp = 0.5, atk = 0.2 }, { hp = 0.7
 -- add>|<name> per tier in M.RAID_BOSSES ({char, hp, atk, name}). Open once the tier was cleared (SBO mode or standalone).
 -- Spawn key 0 0: SP spawns nothing from this line. A raid (lua491) fights the final boss rlChooseBosses drew for the
 -- tier, so the line only feeds SBO's catalogue. Empty: no tier's boss body has a CharacterTable id read from the game's
--- data yet, and SBO hides a tier with no raid= line. Schizo picks one body per tier.
+-- data yet and SBO hides a tier with no raid= line. Schizo picks one body per tier.
 -- (v75) sbo.arm plays kind=raid since lua491 (sbo v4). The lua490 rule 'keep it empty while sbo.arm refuses kind=raid'
 -- no longer holds it empty (catalogue_test checks the rule).
 M.RAID_BOSSES = {}
@@ -737,7 +737,7 @@ local function buildStages(D, TIERS)        -- (v60) the menu build split into s
     end
     local u = { w = w, rows = {}, tree = tree, canvas = canvas }   -- (v64) tree / canvas kept for the invite popup
     -- (v49, the SP menu looked translucent: Hard mode tints the
-    -- game's backdrop red, and it showed through on the right) our own opaque backdrop, back-most: nothing of the Boss
+    -- game's backdrop red and it showed through on the right) our own opaque backdrop, back-most: nothing of the Boss
     -- Challenge screen underneath shows any more
     u.base = fill(tree, canvas, "SP_Base")
     setImg(u.base, { 0.012, 0.016, 0.028 }, 1.0)
@@ -785,7 +785,7 @@ local function buildStages(D, TIERS)        -- (v60) the menu build split into s
         r.name:SetText(FText(D[d].name:upper()))
         r.sub = text(tree, canvas, "SP_RowSub" .. d, 142, y + 58, 17, 0, { spacing = 110, font = M.LIGHT_FONT })
         r.icons = {}
-        -- icon slots: the 5 outfit variants first, a gap, then the music tracks, and the "?" mystery
+        -- icon slots: the 5 outfit variants first, a gap, then the music tracks and the "?" mystery
         -- reward last on the far right. Columns line up across all rows.
         local slots = {}
         -- (v30) top line: the 4 colourways (the 4th = the signature finish: gold double frame + star), then music;
@@ -1251,7 +1251,7 @@ local function curtainFade(delayMs)
 end
 M.curtainUp = false
 -- (v33) TOP curtain: over everything (the game's popup / start animation sit above the normal curtain). Up from the
--- Survival Protocol press until our menu has been on screen for 0.3 s, and from the start popup until the map changes.
+-- Survival Protocol press until our menu has been on screen for 0.3 s and from the start popup until the map changes.
 local top = nil
 local topGen = 0
 local function topWidget()
@@ -1387,7 +1387,7 @@ function M.fanfare()
     setColor(ui.newBig, { 1.0, 0.85, 0.25 }); setColor(ui.newSmall, { 1, 1, 1 })
     for _, it in ipairs(items) do if it.ic then it.ic.revealing = true; iconLit(it.ic, false); setImg(it.ic.im, it.ic.sil and { 1, 1, 1 } or { 0.16, 0.17, 0.20 }, 0.95) end end
     local t0, gen = os.clock(), animGen
-    -- (v30) one icon at a time: each reveal finishes before the next starts, and the banner's
+    -- (v30) one icon at a time: each reveal finishes before the next starts and the banner's
     -- second line names the reward being revealed ("2 / 5  -  Outfit: ...")
     local STAGGER = #items <= 12 and 2.5 or math.max(1.2, 28.0 / #items)     -- (v32) slow enough to read each name
     local DUR, HOLD = math.min(0.9, STAGGER - 0.1), 3.0
@@ -1623,7 +1623,7 @@ function M.loading(on, info)
     if on then
         -- (v57, active test 10-26 crash UE4SS+0x71b7df at the arena load-in, last crumb "loading bg" inside ClientRestart): the
         -- loading screen's shade went through the icon cache, which still held "menu_shade_bottom.png" imported with the menu widget
-        -- (built 7 s earlier) as its outer; the map load freed it with the menu, and valid() read the freed texture. Start clean.
+        -- (built 7 s earlier) as its outer; the map load freed it with the menu and valid() read the freed texture. Start clean.
         tex = {}
         if ld and valid(ld.w) then pcall(function() ld.w:RemoveFromParent() end) end
         ld = nil

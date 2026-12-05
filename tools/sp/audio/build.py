@@ -14,14 +14,14 @@
 #   wav      ffmpeg writes 16-bit PCM WAVs under <work>/wav: the 120 pool lines mono 24 kHz (Voice/pool_<pool>_NN), the two
 #            test lines (Voice/voice_<name>), the effects SP plays (Sfx/<name>), each looping run track cut from its
 #            Music/<id>.mp3 at Music/loops.txt's points into Music/<id>_intro (0 to the loop start, plus TAIL seconds of
-#            the loop so the switch has audio under it) and Music/<id>_loop (the loop start to the jump point), and each
+#            the loop so the switch has audio under it) and Music/<id>_loop (the loop start to the jump point) and each
 #            one-shot track (win, fail) whole as Music/<id>. It writes the loop starts to <lua>/loops.lua.
 #   project  a cook-only UE 4.26 project under <work>/project: SB.uproject (ProjectName=SB, so the cook writes SB/Content)
 #            and its Config, with an empty Content folder.
 #   import   UE4Editor-Cmd runs ue_import.py, which imports every WAV, sets bLooping on the _loop waves and saves.
 #   cook     UE4Editor-Cmd -run=cook for WindowsNoEditor into <work>/cooked. The log must say 0 errors.
 #   pack     retoc to-zen --version UE4_26 of only SB/Content/Sound/SBO/SurvivalProtocol into <out>. retoc must list no
-#            other path, and retoc verify must pass.
+#            other path. retoc verify must pass.
 # --install copies the three files into SB/Content/Paks/~mods/SurvivalProtocolAudio and checks each sha256. It refuses
 # while SB-Win64-Shipping.exe runs. No step writes in the game folder but --install.
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time

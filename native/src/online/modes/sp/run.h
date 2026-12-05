@@ -92,7 +92,7 @@ constexpr uint64_t kSlotList = 0xa08;  // The title's slot list (0xa8-byte entri
 constexpr size_t kListStride = 0xa8, kListTimeA = 0x50, kListTimeB = 0x58, kListSlot = 0x48;
 constexpr int32_t kMaxListed = 64; // A longer list is not SB's (its slot files are 00 to 04).
 // ---- The UI manager: screen entries +0x10, count +0x18; an entry's controller +0x60, whose vtable slot +0x10 gives
-// its type (0x141fc93f0). The two controllers by vtable, and the state each keeps ----
+// its type (0x141fc93f0). The two controllers by vtable and the state each keeps ----
 constexpr size_t kUiList = 0x10, kUiCount = 0x18, kUiController = 0x60;
 constexpr uint64_t kDeathVtable = 0x145c341e0;   // Death screen controller (slot +0x10 = 0x141619b70: type 0x14).
 constexpr uint64_t kResultsVtable = 0x145c1fc98; // Result screen controller (slot +0x10 = 0x141d5fd40: type 0xef).
@@ -332,7 +332,7 @@ inline bool usable(uint64_t alias, int32_t rows, uint32_t none_index) {
   return !is_none(alias, none_index) || rows > 0;
 }
 
-// One set element of the stage map: its key, and whether it is usable.
+// One set element of the stage map: its key and whether it is usable.
 struct Stage {
   uint64_t key = 0;
   bool ok = false;

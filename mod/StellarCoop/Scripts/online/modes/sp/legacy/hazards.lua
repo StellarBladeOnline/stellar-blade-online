@@ -301,7 +301,7 @@ function H.tint(d)
     if H.ppRescan then pcall(H.ppRescan) end          -- (hz116) wave 1: the arena's volumes are loaded by now
     for _, t in ipairs(ppTargets()) do
         if t.s then
-            -- (v42) which post-process volumes carry the arena tint, and could another one out-prioritise them? once each
+            -- (v42) which post-process volumes carry the arena tint and could another one out-prioritise them? once each
             if not t.cam then pcall(function()
                 local nm = t.o:GetFName():ToString(); H.ppvLogged = H.ppvLogged or {}
                 if not H.ppvLogged[nm] then H.ppvLogged[nm] = true
@@ -532,7 +532,7 @@ local function arenaCenter()
 end
 -- (v38, laptop overnight 10-22: 2 of 13 launches froze at a wave start, both right inside the arrival burst - "spread big
 -- puff" followed by up to 7 NS_A_Missile_Explosion_01 spawns within 0.25 s at scale ~8.6; the 0.1.2 notes list it as
--- "possible Niagara hang at a wave start"). Explosion-type effects are capped: scale at most 3.0, and at most 4 of them
+-- "possible Niagara hang at a wave start"). Explosion-type effects are capped: scale at most 3.0 and at most 4 of them
 -- in any 0.5 s window (the rest of the burst is skipped and counted).
 local BOOM_CAP_SCALE, BOOM_CAP_N, BOOM_CAP_WIN = 3.0, 6, 0.5   -- (v45b) 4 -> 6: centre + up to 4 gates + 1 spare in one arrival (main PC never froze on these; laptop: benchflags noarrivalfx)
 local boomTimes, boomSkipped = {}, 0
@@ -588,7 +588,7 @@ local function killComp(c)
 end
 
 -- (v52 - the second-run crash) LEAKSCAN after a Matrix 11 run: the leaked arena world held only its
--- own skeleton plus 2 NiagaraComponents, and nothing outside pointed into it. Effects spawned at a location (outer = the world, auto-
+-- own skeleton plus 2 NiagaraComponents and nothing outside pointed into it. Effects spawned at a location (outer = the world, auto-
 -- destroy only when they FINISH) that never finish (looping shimmers / fires) outlive the map and keep the world alive. Before every
 -- map change main.lua calls this: each effect the mod spawned that still exists is deactivated and destroyed.
 function H.killAllFx(why)
@@ -1314,7 +1314,7 @@ end
 -- blends over, holds ~2.4 s, then blends back to Eve's own camera. Input stays live (the player is never stuck).
 H.BOSS_CAM = true
 -- (v35c, the boss camera drifts over to the boss instead of snapping there): a 1.8 s eased
--- glide from Eve's camera to the boss shot (was 0.55 s), the shot held a little longer to make room, and a 1.2 s glide back
+-- glide from Eve's camera to the boss shot (was 0.55 s), the shot held a little longer to make room and a 1.2 s glide back
 H.BOSS_CAM_BLEND, H.BOSS_CAM_BACK, H.BOSS_CAM_S = 0.6, 0.6, 2.5   -- (v37, the camera stayed on the boss too long): 5.0 -> 3.8 s
 H.BOSS_CAM_TRACK = true        -- (v48) true = the v47 per-frame rotation
 local camGen = 0
@@ -1393,9 +1393,9 @@ function H.bossCam(boss)
         local s2 = cc.PostProcessSettings
         cc.PostProcessBlendWeight = 1.0
         -- (v35, the boss camera was darker than the arena): the arena's own
-        -- post-process volume already carries the boss darkness, and the camera's override REPLACED its base exposure
+        -- post-process volume already carries the boss darkness and the camera's override REPLACED its base exposure
         -- with an absolute -1.8. The camera now uses the arena's darkened value (its base + the boss darkness) plus a
-        -- small lift so the boss reads clearly, and a lighter vignette.
+        -- small lift so the boss reads clearly and a lighter vignette.
         if mood then
             local base = 0
             for _, e in ipairs(mood.pp or {}) do if not e.cam then base = e.b or 0; break end end
@@ -1592,7 +1592,7 @@ H.LIST = {
     { slug = "earthquake", name = "EARTHQUAKE", desc = "Tremors knock you off balance",
       -- (v23, playtest: Earthquake did nothing): the shake never played (asset not loaded, fixed
       -- in v21) and a tremor came only every 11 s. Now: first tremor after 3 s, then every 7 s - three hard jolts, bursts
-      -- cracking the floor around Eve, the slow, and a small hit
+      -- cracking the floor around Eve, the slow and a small hit
       tick = function(st)
           if (st.t >= 3 and not st.first) or every(st, "quake", 7) then
               st.first = true; st.quake = st.t
@@ -1884,7 +1884,7 @@ end
 -- WAVE-START DISTORTION: a screen-space mask over the whole arrival (hide -> gate teleport -> reveal at 0.5 s and 1.5 s):
 -- flickering full-screen static (the Sensor Jam frames, own overlay slot) + strong colour fringing and film grain on the
 -- player camera. Nothing is spawned in the world (no Niagara: every laptop arrival freeze was a world effect).
--- A wave arriving while a mask runs extends it. Restored on end, on pause, and on map change.
+-- A wave arriving while a mask runs extends it. Restored on end, on pause and on map change.
 -------------------------------------------------------------------------------
 H.WARP_MASK = false          -- (v44c, the warp mask was not enough at wave start. The smoke puffs and boom worked better): off; gate smoke bursts instead (H.gatePuff)
 H.WARP_MS = 2100             -- ramp 0.12 s, hold, fade over the last 0.45 s

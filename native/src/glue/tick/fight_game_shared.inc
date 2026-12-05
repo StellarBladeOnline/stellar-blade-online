@@ -27,7 +27,7 @@ using SendJob = uint8_t (*)(void *, fight::Job *job, uint8_t unlocked_queue);
 using ApplyStat = void (*)(void *la, int32_t stat, uint64_t key, float delta, uint32_t, void *cause, uint32_t,
                            int32_t skill_guid, uint32_t, uint8_t notify, uint8_t ignore_nodamage);
 // The logic singleton, the target, the caster, the EffectTable ID, where (a zero vector: the target's place), 0 to
-// start it now, and the effect context: null (FUN_141bc6af0 then fills the effect's own with FUN_141acb6f0), or a
+// start it now and the effect context: null (FUN_141bc6af0 then fills the effect's own with FUN_141acb6f0), or a
 // block FUN_141acb6f0 filled, whose 0x9c bytes FUN_141bc6af0 copies to effect +0x68 (its first two ints also go to
 // FUN_141ad2320, 0 after the init). The effect started, or null when its row or the target refused it.
 using ApplyEffect = void *(*)(void *logic, void *target, void *caster, int32_t id, const float *at, uint8_t deferred,

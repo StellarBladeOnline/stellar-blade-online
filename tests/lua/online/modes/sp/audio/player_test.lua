@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- online/modes/sp/audio/player.lua with a fake engine: the asset paths of the helper's words, one voice at a time,
 -- effects that overlap, a looping run track from intro to loop wave (the switch late by a frame starts the loop that
--- far in), the crossfade and stop with the faded components destroyed, volume, and a missing pak logged once.
+-- far in), the crossfade and stop with the faded components destroyed, volume and a missing pak logged once.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Player=require('online.modes.sp.audio.player')
 local LOOPS=require('online.modes.sp.audio.loops')

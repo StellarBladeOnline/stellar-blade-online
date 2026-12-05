@@ -65,7 +65,7 @@ function M.init(L)
     local function inRun() return (rlRunActive or rlRunArmed) and true or false end
     local function wave() return L.wave() or 0 end
 
-    -- the host's two bosses on the guest: kept, and applied whenever bosses are (re)chosen before the sub-boss
+    -- the host's two bosses on the guest: kept and applied whenever bosses are (re)chosen before the sub-boss
     function rlCoopApplyBosses(why)
         local keys, GEN, BOSSES = rlCoopBossKeys, L.GEN(), L.BOSSES()
         if not (keys and rlBossPick and GEN and GEN.BOSSPOOL) then return false end
@@ -335,7 +335,7 @@ function M.init(L)
     end
 
     -- ---------- the game's screen ignores input while a popup is up ----------
-    -- Two locks: the Boss Challenge list and screen widgets are disabled (no D-pad moves, no Accept), and the HUD's input
+    -- Two locks: the Boss Challenge list and screen widgets are disabled (no D-pad moves, no Accept) and the HUD's input
     -- component goes on top of the controller's input stack, blocking (no Back / tabs / rewards buttons). The engine still
     -- records key states, so the pad poll below keeps working. The lock comes off only once every navigation button is up
     -- again, so the Circle / Esc that closed the popup can't also take the game's screen back a step.
