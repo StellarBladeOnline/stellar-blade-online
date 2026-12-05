@@ -51,7 +51,7 @@ bool sprun_fault_logged = false;
 // the tier in Request::number and the stage word in Request::stage), for the game thread's next frame. A request it
 // has not taken yet is replaced. Refused off the pinned build, after coop off and after the latch's fault: the answer
 // then reads off, build or fault with no call made. Another number than 1 to 3 is refused with verb, no call made.
-// The SP clerk's choice list (online/modes/sp/xion/clerk.lua): spclerk on or off (Request::sprun 4 or 5) at the first
+// The SP clerk's choice list (online/modes/sp/xion/clerk.lua): spclerk on or off (Request::sprun 5 or 6) at the first
 // frame the rows' gate holds. Refused off the pinned build, after coop off and after the clerk's or SP's run's fault.
 // online.modes.sp's copy of online/modes/nightop/nightop_worker.inc's ask_roxanne.
 std::string ask_spclerk(bool on) {
