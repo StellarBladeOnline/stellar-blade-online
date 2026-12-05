@@ -450,7 +450,7 @@ return {
     online_page={cat={sbo='SBO',session='Session',players='Spelare',world='Delad värld',combat='Strid',modes='Spellägen',
         controls='Kontroller',display='Visning',others='Andra spelare',photo='Fotoläge',saves='Sparfiler',help='Hjälp'},
         sec={play='Spela online',current='Denna session',hosting='Värd',members='Medlemmar',
-        sharing='Vad som delas',travel='Resor',rules='Regler',modes='Lägen',
+        sharing='Vad som delas',travel='Resor',difficulty='Svårighetsgrad',rules='Regler',modes='Lägen',
         keyboard='Tangentbord och mus',controller='Handkontroll',features='Funktioner',all='Alla tangenter',
         interface='Gränssnitt',names='Namn',sky='Himmel',look='Utseende',sound='Ljud',motion='Rörelse',chat='Chatt',
         photo='Fotoläge',saves='Sparfiler',help='Hjälp'}},

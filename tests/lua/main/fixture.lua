@@ -52,27 +52,12 @@ function pinned(text)
             text=text..((text=='' or text:sub(-1)=='\n') and '' or '\n')..key..'=off\n'
         end
     end
-    return text
-end
--- The play rules are no settings (core/link.lua's Link.PLAY_RULES): a case's rule lines leave the settings text and
--- stand for the server's answer (rules_of, the fake play_rules below).
-local function rule(line)
-    local name,value=line:match('^%s*([%w_]+)%s*=%s*(.-)%s*$')
-    for _,r in ipairs(Link.PLAY_RULES) do if name and name:lower()==r then return r,value end end
-end
-function without_rules(text)
-    local out={}
-    for line in (text..'\n'):gmatch('([^\n]*)\n') do if not rule(line) then out[#out+1]=line end end
-    return table.concat(out,'\n')
-end
--- scaling_online stays on unless a case names it: the fight cases check the two-player scale the host's line carries.
-function rules_of(text)
-    local values={scaling_online='on'}
-    for line in (text..'\n'):gmatch('([^\n]*)\n') do
-        local name,value=rule(line)
-        if name then values[name]=value end
+    -- scaling_online on unless a case names it (off by default, SP runs only): the fight and scaling cases check the
+    -- two-player scales the host's lines carry.
+    if not ('\n'..text):find('\n%s*scaling_online%s*=') then
+        text=text..((text=='' or text:sub(-1)=='\n') and '' or '\n')..'scaling_online=on\n'
     end
-    return values
+    return text
 end
 -- The last rules line main/rules.lua logged holds each name=value pair given.
 function ruled(...)
@@ -238,7 +223,7 @@ fake_link={
         settings_text=text
         return true
     end,
-    settings=function() return Link.parse_settings(without_rules(pinned(settings_text))) end,
+    settings=function() return Link.parse_settings(pinned(settings_text)) end,
     -- The real one writes on a change only (link_test): this one says each call.
     state=function(world,rate,photo,sync,max,title,cut,names,sounds,collide)
         photos[#photos+1]=string.format('%s %s %s',photo,sync,max)
@@ -388,19 +373,10 @@ package.loaded['core.link']={new=function() return fake_link end,parse_settings=
         return true
     end}}
 package.loaded['core.link'].solo=Link.solo -- The real rule: which zone types are solo areas.
--- The play rules (main/rules.lua): the real ones. The SBO server never answers here, so its fixed defaults stand for a
--- case's rule lines and the rules pinned() reads as off: a case names the rule it tests in its text as before.
+-- The play rules (main/rules.lua): the real ones, from a case's text in solo and Coop.
 package.loaded['core.link'].PLAY_RULES=Link.PLAY_RULES
 package.loaded['core.link'].read_play_rules=Link.read_play_rules
--- server_rules: a change of the server's answer at run time (main/rules.lua applies it at the next 250 ms pass).
-server_rules={}
-package.loaded['core.link'].play_rules=function(values)
-    if not values then
-        values=rules_of(pinned(settings_text))
-        for name,value in pairs(server_rules) do values[name]=value end
-    end
-    return Link.play_rules(values)
-end
+package.loaded['core.link'].play_rules=Link.play_rules
 said,said_en,notice_ticks,notice_result,notice_stops={},{},0,nil,0 -- said_en: the English given with each.
 package.loaded['ui.kit.notice']={new=function()
     the_notice={say=function(text,en) said[#said+1]=text; said_en[#said]=en end,stop=function() notice_stops=notice_stops+1 end,

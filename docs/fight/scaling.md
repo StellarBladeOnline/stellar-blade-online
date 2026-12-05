@@ -8,9 +8,9 @@ Enemies get tougher with each player. In a Survival Protocol run, the count is S
 is 2 while the pair of an online session is linked, else 1. `coop sp players <1-4>` sets a fake count for tests.
 
 Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
-Survival Protocol run and `scaling_online` (off by default) in the rest of online play. By default only SP runs scale
-(decision F5: no scaling in normal online play). Where a rule is off, n stays 1. The four scales are play rules too: the
-SBO server decides them. In an online session the host's rules count.
+Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale
+(decision F5). Where a rule is off, n stays 1. The four scales are play rules too. In solo and Coop they come from
+`coop-settings.txt`, the host's for both games of a Coop session. In Online the SBO server decides them.
 
 Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.

@@ -103,6 +103,16 @@ function M.coop_slot(what,online)
     return false,what..' runs only on a co-op save'..(online and ' or the Online save' or '')
         ..' (INSTALL.md: Co-op saves); now '..(line or 'no slot status')
 end
+-- Online, the MMO (her decision of 2026-12-05): the Online save loaded (slot=online) or its name in use (saves=online,
+-- until the game restarts), the title's Online flow open (online.entry's entry_flow) or the realm joined (online.mmo's
+-- realm). There only the SBO server's play rules count (main/rules.lua). Solo and Coop otherwise. An off module's
+-- stub answers nil.
+function M.online()
+    local line=M.slot_line()
+    if line and (line:find('^slot=online ') or line:find(' saves=online$')) then return true end
+    if M.entry_flow and M.entry_flow.is_open()==true then return true end
+    return M.realm~=nil and (M.realm.state() or {}).joined==true
+end
 function M.ui_log(m) print('[StellarCoop][UI] '..tostring(m)..'\n') end -- The UI kit's lines.
 -- The bike (vehicles/bike/ride.lua), built by vehicles/bike/wiring.lua: coop emote, the race, the races' driving, the
 -- hall seats and the Doro look read whether EVE rides through riding().

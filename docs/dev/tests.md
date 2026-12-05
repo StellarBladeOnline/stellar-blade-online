@@ -24,8 +24,9 @@ clone made before that file keeps its CRLF files. With no uncommitted changes, `
 
 ## Lua tests
 
-The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`, `others`, `paint`, `park`, `ride`,
-`rig`, `stand`; `core/`: `actors`, `actors_of`, `class_at`, `effect`, `enemy`, `items`, `keep`, `keybind`, `line`,
+The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`, `others`, `paint`,
+`park`, `ride`, `rig`, `stand`; `core/`: `actors`, `actors_of`, `class_at`, `effect`, `enemy`, `items`, `keep`,
+`keybind`, `line`,
 `link`, `mask`, `pak_gate`, `picks`, `player`, `regions`, `row_edit`, `settings_file`, `ue4ss_settings`, `unreal`,
 `where`, `worlds`; `fight/bosses/`: `enemy`, `gardener`, `leviathan`, `lion`, `off`, `tendril`; `eve/`: `chainspin`, `emote`,
 `flight`, `glide`, `off`, `wear`, `wiring`; `eve/ui/`: `tools`, `wheel`; `fight/bosses/ui/`: `viewer`;
@@ -38,8 +39,8 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/auth/`: `auth`, `off`; `online/mmo/`: `hash`, `mmo`, `off`; `online/mmo/bodies/`: `bodies`, `frame`, `load`, `outfit`, `ponytail`;
 `online/group/`: `group`, `off`, `region_tabs`, `travel`; `online/lobby/`: `arrival`, `commands`,
 `halls_rows`, `off`, `sbo`, `wiring`; `online/lobby/ui/`: `lobby`, `lobby_model`; `main/`: `bike`, `boot`, `collide`,
-`fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `match`, `menu`, `pass`, `photohunt`, `race_match`,
-`rules`, `scoreattack`, `session_ui`, `settings`, `shops`;
+`fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `match`, `menu`, `pass`, `photohunt`,
+`race_match`, `rules`, `scoreattack`, `session_ui`, `settings`, `shops`;
 `world/maps/matrix13/`:
 `off`, `words`;
 `world/maps/matrix13/quest/`: `on_time`, `subtitles`, `zone_talks`; `world/maps/matrix13/talks/`: `zones`;
@@ -64,8 +65,8 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `engine_fog`, `off`, `rain`, `rule`, `sand`, `storm`, `toxic`, `toxic_look`, `weather`, `wet`, `wind`, `wiring`;
 `story/together/`: `off`, `snapshot`, `wiring`, `wiring_dump`;
 `ui/`: `text`; `ui/kit/`: `friend_picker`, `guide`, `hub`, `hub_help`, `hub_model`, `hub_online`, `hub_settings`,
-`hub_shop`, `hub_view`, `hud_parts`, `kit`, `menu_hud`, `model`, `notice`, `online_model`, `online_page`, `pause_tab`,
-`rows`, `shop_model`, `wheel`; `ui/text/`: `culture`;
+`hub_shop`, `hub_view`, `hud_parts`, `kit`, `menu_hud`, `model`, `notice`, `online_model`, `online_page`,
+`pause_tab`, `rows`, `shop_model`, `wheel`; `ui/text/`: `culture`;
 `world/objects/`: `off`, `wiring`; `world/teamshop/`: `off`, `shop`; `world/xionlift/`: `lift`, `off`, `spot`, `wiring`,
 `xionlift`;
 `fight/gunmode/`: `aimrot`, `cost`, `dpad`, `engine`, `g1_gates`, `gunshot`, `helpers`, `ik_pin`, `input_memo`, `laser`, `morph`,
@@ -499,10 +500,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `.utoc` whose header does not read as one;
 - `fight/enemies/wiring_test` also covers `coop fight pilot` (its `test target` and boss tests included), `coop fight
   spawn probe`, the `spawn_filter` setting with the `filter` word it adds, and the `same_place`, `aggro`, `same_spawns`,
-  `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` play rules (a case's rule lines
-  stand for the server's answer: `tests/lua/main/fixture.lua`'s fake `play_rules`), the 100 sent for the pair scales
-  and the bosses while `scaling_online` is off; `main/menu_test` covers their changes at run time through the fake
-  server (`server_rules`) and that the menu has no row for them, with the `shared_quests`,
+  `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` play rules (in solo a case's lines,
+  as `coop-settings.txt` holds them; `tests/lua/main/fixture.lua` turns `scaling_online` on unless a case names it),
+  the 100 sent for the pair scales and the bosses while `scaling_online` is off; `main/menu_test` covers their rows,
+  with the `shared_quests`,
   `shared_world` and `shared_story` rows, and `coop pvp` (its words, the `pvp_spike` and `shared_enemies` refusals,
   status; `pvp_spike=off` ending an earlier load's PvP test at a reload). For phase 3 it covers `boss_finish=host`
   as `finish-host` right after the bosses percent, the `spectate` ask (at load only where the `engine=` line's word
@@ -679,18 +680,19 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the first second;
 - `main/collide_test` covers the ghost's collision through `main/pass.lua`: as `collide` says, never solid during an SBO
   session. The state's `collide` follows the same rule (`collide=0` stops the enemy contact);
-- `main/rules_test` covers `main/rules.lua`: the fixed defaults until the server answers, the server's rules in the
-  settings with a refused value at its fixed default, a value set by hand gone at the next change, the host's rules
-  line sent while a member is linked (again after 5 s or a change), a guest's server answer over a host line that
-  differs (logged once), a guest on her host's line without a server answer, a rules line from any other member
-  refused and logged once a sender, a new host's rules and none sent without the link.
+- `main/rules_test` covers `main/rules.lua`: in solo the file's values (a menu change kept, a server answer ignored),
+  the host's own values sent while a member is linked (again after 5 s or a change), his guest on his newest line, a
+  rules line from any other member refused and logged once a sender, the file's values back out of the session; in
+  Online the server's rules with a refused value at its fixed default, a value set by hand gone at the next pass, no
+  host line taken or sent, the fixed defaults without an answer, the file's values back out of Online.
   `online/entry/rules_test` covers `GET /v1/rules`: no call before the sign-in or while the flow may call, one at a
   time, the answer kept, asked again after 600 s, 60 s after a failure with the last answer kept, a refused call
   retried. `core/link_test` covers `Link.play_rules` (values from JSON, refusals, its text read back),
-  `Link.migrate_rules` (the last version's file, kept in `tests/lua/core/settings_before_rules.txt`, becomes
-  `Link.DEFAULT`; CRLF kept; a hand-written rule line; once through `settings()`), a rule line in the file ignored
-  and the server contract: `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults
-  (its `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
+  `Link.restore_rules` (a file an earlier build stripped of its rules, kept in `tests/lua/core/settings_stripped.txt`,
+  gets `Link.DEFAULT`'s rule lines back in place of its note, the player's other lines kept; CRLF kept; a
+  hand-written rule line kept; once through `settings()`), each rule's line in a new file and the server contract:
+  `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults (its
+  `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then

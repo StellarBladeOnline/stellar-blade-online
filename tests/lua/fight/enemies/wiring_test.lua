@@ -134,8 +134,7 @@ settings_text='shared_enemies=on\nfight_chars=15011001 2\n'
 status_text=plain
 load_main(true)
 local all=table.concat(printed,'|')
-assert(all:find('rules: the fixed defaults (no answer from the SBO server yet), version 0: shared_enemies=on;'
-    ..'fight_chars=15011001 2;',1,true) and all:find(';same_place=off;',1,true)
+assert(all:find('rules: coop-settings.txt (solo and Coop): shared_enemies=on;fight_chars=15011001 2;',1,true) and all:find(';same_place=off;',1,true)
     and logged('spawn filter: off (experimental)'),all)
 for _,waiting in ipairs({plain,with_slot('slot=unknown index=? marker=4\n'),
         with_slot('friend=1 0 slot=coop index=4 marker=4\n')}) do

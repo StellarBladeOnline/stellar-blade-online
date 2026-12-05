@@ -153,16 +153,16 @@ and key hints. `coop host` typed alone opens it too. Nothing is hosted until you
 | Who can join | Always | Public, Friends only, Invitation or Private (`who_can_join`, see [Settings](settings.md)) |
 | Friends join without asking | Under Public and Invitation | On lets your Steam friends in at once. Off makes them wait for your answer like other players (`friends_ask=on`). |
 | Players | Always | 2 to 4: the players the session holds, you included (`max_players`) |
-| Shared world, Story together, Shared quests | Always, under SESSION RULES | On or Off |
+| Shared enemies | Always, under SESSION RULES | [Shared enemies](../fight/enemies.md) on or off |
+| Same place, Same spawns, Extra enemies, Shared bosses, Enemy HP, Boss HP, Enemies attack | While Shared enemies is On | The same values as on the Settings tab |
+| Shared world, Story together, Shared quests, Friend can revive me | Always | On or Off |
 | Start | Always | Closes the screen and hosts with the Who can join value shown |
 | Back | Always | Closes the screen without hosting |
 
-Shared enemies, the scales, the bosses and the revive have no row: they are [play rules](settings.md#play-rules), which
-the SBO server decides. Each setting row is the Settings tab's own setting. A change rewrites that setting's line in
-`coop-settings.txt` and applies as it does from the Settings tab, so the screen opens on the values in effect and the
-Settings tab shows the same values. The right pane names the focused row. On Who can join it also says in one sentence
-who can join with that value. What each value does once you host is in [Playing with a
-friend](playing-with-a-friend.md).
+Each setting row is the Settings tab's own setting. A change rewrites that setting's line in `coop-settings.txt` and
+applies as it does from the Settings tab, so the screen opens on the values in effect and the Settings tab shows the
+same values. The right pane names the focused row. On Who can join it also says in one sentence who can join with that
+value. What each value does once you host is in [Playing with a friend](playing-with-a-friend.md).
 
 If `coop-settings.txt` cannot be read, every setting row shows the game's locked look and the right pane says
 `coop-settings.txt cannot be read: this setting cannot change now.` Start still hosts with the values in effect. A
@@ -381,26 +381,30 @@ row's description under them, in the layout of the game's Settings page. Select 
 rows. Back in the rows goes back to the sections. Back on the sections closes the menu.
 
 Each row of the Settings tab is a setting of [coop-settings.txt](settings.md#coop-settingstxt), except Reset all keys.
-The rows are in groups: Controls (the SBO menu and Online menu keys, the status, leave, travel and race checkpoint keys,
-the [bike](../vehicles/bike.md) on or off, its key and its riding pose test,
-[gun mode](../fight/gunmode.md) on or off and its key (read when the mod loads), the [emote wheel](#emote-wheel)'s key
-and its D-pad Left hold, the [Online tab in the pause menu](#pause-menu), then Reset all keys), Photo mode, Partner (the name tag and the [partner
-HUD](#partner-hud)), Ghost (the looks: cloth, dyes, effects, her drone, her sounds, her face and shape keys; the [solid
-partner](../online/partner.md#solid-partner-experimental) and the send rate), Session (who can join a session you host,
-whether your Steam friends join without asking, the players it holds (Players, 2 to 4), Watch a friend when I fall
-([spectate](../fight/enemies.md#down-in-a-boss-fight-spectate)), the [cutscene
-wait](playing-with-a-friend.md#cutscene-wait), [following the host](playing-with-a-friend.md#following-the-host), the
-[shared world](../world/objects.md), [story together](../story/together.md) and Hide popups online, which turns the
-game's tutorial and record popups off during online play), Modes ([score attack](../online/modes/scoreattack.md), the
-[fishing tournament](../online/modes/fishing.md), [Doro races in matches](../online/modes/race.md#races-in-a-match) and
-the [photo hunt](../online/modes/photohunt.md), each on or off), Saves (the [co-op
-saves](playing-with-a-friend.md#co-op-saves) at the title and [shared
-quests](playing-with-a-friend.md#shared-quests-experimental)), Display (the [status strip](#status-strip-above-the-card) above the partner card; the
-size, sounds and language of the menu, the chat and the partner HUD; the [day and night
-cycle](../world/daynight-internals.md)) and Chat. In a session, Chat ends with a row for each other member past the
-handshake, `Mute <name>` with On or Off: Enter runs `coop mute` or `coop unmute` for her, for the game run. The
-[play rules](settings.md#play-rules), such as shared enemies, the scales, kill credit, shared bosses and the revive, have
-no row: the SBO server decides them.
+The rows are in groups: Controls (the SBO menu and Online menu keys, the status, leave, travel and race checkpoint
+keys, the [bike](../vehicles/bike.md) on or
+off, its key and its riding pose test, [gun mode](../fight/gunmode.md) on or off and its key (read when the mod loads), the [emote wheel](#emote-wheel)'s
+key and its D-pad Left hold, the [Online tab in the pause menu](#pause-menu), then Reset all keys), Photo mode, Partner (the name
+tag and the [partner HUD](#partner-hud)), Ghost (the looks: cloth, dyes, effects, her drone, her sounds, her face and
+shape keys; the [solid partner](../online/partner.md#solid-partner-experimental) and the send rate), Session (who
+can join a session you host, whether your Steam friends join without asking, the
+players it holds (Players, 2 to 4), the [revive](playing-with-a-friend.md#revive-by-your-friend-experimental), Watch a
+friend when I fall ([spectate](../fight/enemies.md#down-in-a-boss-fight-spectate)), the
+[cutscene wait](playing-with-a-friend.md#cutscene-wait),
+[following the host](playing-with-a-friend.md#following-the-host), the [shared world](../world/objects.md),
+[story together](../story/together.md) and Hide popups online, which turns the game's tutorial and record popups off
+during online play), Modes ([score attack](../online/modes/scoreattack.md), the
+[fishing tournament](../online/modes/fishing.md),
+[Doro races in matches](../online/modes/race.md#races-in-a-match) and the [photo hunt](../online/modes/photohunt.md),
+each on or off), Saves (the [co-op saves](playing-with-a-friend.md#co-op-saves) at the title and
+[shared quests](playing-with-a-friend.md#shared-quests-experimental)), Combat (shared enemies, same place, shared
+flinches, stagger resistance, who same-place enemies attack, same spawns, extra enemies, shared bosses, the host's
+[boss finisher](../fight/enemies.md#the-finisher) rule (First press or The host only), the host's enemy and boss
+scaling and your kill rewards), Display (the [status strip](#status-strip-above-the-card)
+above the partner card; the size, sounds and
+language of the menu, the chat and the partner HUD; the [day and night cycle](../world/daynight-internals.md)) and Chat.
+In a session, Chat ends with a row for each other member past the handshake, `Mute <name>` with On or Off: Enter runs
+`coop mute` or `coop unmute` for her, for the game run.
 
 Left and right change a value, and Enter does the same as right. Each change rewrites only that setting's line in
 `coop-settings.txt`; comments and other lines stay as they are. Reset all keys rewrites the line of every key setting

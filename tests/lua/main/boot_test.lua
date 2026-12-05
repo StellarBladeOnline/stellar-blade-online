@@ -61,9 +61,9 @@ assert(said[#said]=='Kaanta is in b07, you are in e04.','No UI root yet: on the 
 assert(chat_new[1]==nil and chat_new[2]==true,'The chat on, as the settings say; 50 lines')
 for k,line in ipairs(printed) do
     if line:find('keys: menu=',1,true) then
-        -- The play rules in effect, at once (main/rules.lua): no server answer yet.
-        assert(printed[k+1]:find('^%[StellarCoop%] rules: the fixed defaults %(no answer from the SBO server yet%), '
-            ..'version 0: shared_enemies=on;'),printed[k+1])
+        -- The play rules in effect, at once (main/rules.lua): in solo, coop-settings.txt's.
+        assert(printed[k+1]:find('^%[StellarCoop%] rules: coop%-settings%.txt %(solo and Coop%): shared_enemies=on;'),
+            printed[k+1])
         assert(printed[k+2]=='[StellarCoop] look: cloth=on dyes=off effects=off drone=on sounds=on faces=on\n',
             'Right after the keys and the rules')
         assert(printed[k+3]=='[StellarCoop] spawn filter: off (experimental)\n',printed[k+3])

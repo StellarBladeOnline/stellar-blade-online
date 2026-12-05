@@ -372,7 +372,7 @@ return {
     online_page={cat={sbo='SBO',session='房间',players='玩家',world='共享世界',combat='战斗',modes='游戏模式',controls='按键',display='显示',
         others='其他玩家',photo='拍照模式',saves='存档',help='帮助'},
         sec={play='在线游戏',current='当前房间',hosting='房主设置',members='成员',sharing='共享内容',travel='移动',
-        rules='规则',modes='模式',keyboard='键盘和鼠标',controller='手柄',features='功能',all='全部按键',interface='界面',
+        difficulty='难度',rules='规则',modes='模式',keyboard='键盘和鼠标',controller='手柄',features='功能',all='全部按键',interface='界面',
         names='名字',sky='天空',look='外观',sound='声音',motion='动作',chat='聊天',photo='拍照模式',saves='存档',help='帮助'}},
     -- The emote wheel (ui/kit/wheel.lua, eve/ui/wheel.lua): its hints, the centre's word while nothing is pointed at
     -- (after StringTable_UI's UI_HUD_Gesture) and why it did not open.

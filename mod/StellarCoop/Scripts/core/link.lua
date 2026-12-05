@@ -18,28 +18,28 @@
 -- menu's Remove row); as a joiner, the seconds left of the host's answer (wait()); the session list's rows (list());
 -- in an online session, its host and pair (host()) and each member's vitals (vitals()). Lua tells the native part the
 -- host's place and rules for the list's rows with where() and rules(), each sent only when it changed.
--- The play rules (Link.PLAY_RULES) are no setting of the player's: the SBO server decides them (main/rules.lua puts
--- them in the settings table), coop-settings.txt holds none. shared_enemies, fight_chars, guest_kills, enemy_hp_scale,
--- enemy_balance_scale, kill_credit, same_place, aggro, same_spawns, enemy_extra, bosses, boss_hp_scale, boss_finish,
--- hit_reactions and stagger_resist (Phase 11, phases 3 and 8, experimental) are fight/enemies/commands.lua's coop
--- fight (main.lua's loop asks it on or off); enemy_damage_scale, scaling_sp and scaling_online are
--- fight/scaling/scaling.lua's, which also reads enemy_hp_scale, enemy_balance_scale and boss_hp_scale; revive is
--- online/group/group.lua's; pvp_spike fight/enemies/commands.lua's (coop pvp, the PvP test).
--- coop-settings.txt's spawn_filter is fight/enemies/commands.lua's too;
+-- coop-settings.txt's shared_enemies, fight_chars, guest_kills, enemy_hp_scale, enemy_balance_scale, kill_credit,
+-- same_place, aggro, same_spawns, enemy_extra, spawn_filter, bosses, boss_hp_scale, boss_finish, hit_reactions and
+-- stagger_resist (Phase 11, phases 3 and 8, experimental) are fight/enemies/commands.lua's coop fight (main.lua's loop
+-- asks it on or off); enemy_damage_scale, scaling_sp and scaling_online are fight/scaling/scaling.lua's, which also
+-- reads enemy_hp_scale, enemy_balance_scale and boss_hp_scale. These and revive and pvp_spike are the play rules
+-- (Link.PLAY_RULES): main/rules.lua puts in the settings the file's in solo, the host's on a guest of a Coop session
+-- and the SBO server's in Online (the file's then ignored);
 -- its photo_sync, photo_freeze_max, photo_ghost and photo_name_tag the synced photo mode's (main.lua, and the native
 -- part through coop-state.txt), photo_pause main.lua's own; its auto_coop_save the co-op saves'
 -- (online/saves/saves.lua), which also read saves() here; its shared_quests and quest_deny story/quests/commands.lua's
 -- coop quests (Phase 12, experimental); main.lua's loop, which asks it on or off, reads quests() and quest_notes()
 -- here; its shared_world world/objects/commands.lua's coop world (main.lua's loop asks it on or off and reads world()
 -- here); its shared_story story/together/commands.lua's coop scenes (main.lua's loop asks it on or off and reads
--- story() here); its cutscene_wait online/group/group.lua's (the wait during the host's cutscene); its follow_host
--- and follow_key online/group/travel.lua's and main.lua's (the guest's travel to the host), which reads camps() and
--- spots() here; its collide online/partner/puppet.lua's (the solid partner); its
+-- story() here); its revive and cutscene_wait online/group/group.lua's (the friend's revive, the wait during the host's
+-- cutscene); its follow_host and follow_key online/group/travel.lua's and main.lua's (the guest's travel to the
+-- host), which reads camps() and spots() here; its collide online/partner/puppet.lua's (the solid partner); its
 -- drift_keys the Doro races' driving (online/modes/race/drive.lua); its mod_names the native part's (through
 -- coop-state.txt: names=0 keeps the names of our .pak mods from the friend); its shortcut_load
--- online/saves/commands.lua's (coop shortcut load, a test tool with no menu row); its sbo_lobby
--- online/lobby/sbo.lua's (the SBO lobby in Xion, on by default, no menu row), which also reads sbo() here; its bike,
--- bike_pose and bike_key vehicles/bike/ride.lua's and main.lua's (the bike); its gun_mode,
+-- online/saves/commands.lua's (coop shortcut load, a test tool with no menu row); its pvp_spike
+-- fight/enemies/commands.lua's (coop pvp, the PvP test, a test tool with no menu row; main.lua's reload ends it when
+-- off); its sbo_lobby online/lobby/sbo.lua's (the SBO lobby in Xion, on by default, no menu row), which also reads
+-- sbo() here; its bike, bike_pose and bike_key vehicles/bike/ride.lua's and main.lua's (the bike); its gun_mode,
 -- gun_key and gun_ test lines fight/gunmode/mode.lua's (gun mode, which checks the test lines itself); its spectate
 -- fight/enemies/wiring.lua's (it asks the native part spectate on or off). The co-op menu
 -- (ui/kit/menu.lua) changes the file, one line at a time (D-UI4).
@@ -54,7 +54,8 @@ local Link={}
 Link.DEFAULT=[[
 # StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
 # changes them too, one line at a time, and keeps the file as it was as coop-settings.old.txt. Delete this file to get
-# the defaults back.
+# the defaults back. The play rules (shared enemies, bosses, enemy scaling, kill credit, revive and the PvP test) count
+# in solo and Coop. In Online the SBO server decides them, and the menus show no setting.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the
 # SBO menu on its Online tab, whose first row hosts; host_key hosts at once, or none. follow_key travels to the host
 # (follow_host below), or none. race_key drops a checkpoint while you record a race track (coop race record). bike_key
@@ -111,15 +112,63 @@ send_rate=60
 # sounds (her steps, voice, swings and hits) and faces (her eyes, face and shape keys). Each one but cloth also stops
 # sending yours when off.
 # For example: dyes=off
-# Play rules: shared enemies and their bosses, enemy scaling (damage, HP and balance), kill credit, same place,
-# same spawns, flinches, revive and the PvP test are the SBO server's to decide, not yours. This file holds none of
-# them: a rule written here is ignored. Without an answer from the server the mod uses its fixed defaults.
+# Shared enemies, experimental: on or off. On, the enemies you and your friend both fight share one HP bar and one
+# death, while both of you play a co-op save. fight_chars: auto (every common enemy, and with bosses=on the bosses
+# and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (coop fight probe logs them),
+# for example fight_chars=15011001.
+shared_enemies=on
+fight_chars=auto
+# guest_kills: when you are the guest, at_once (an enemy your hit kills dies at once on your screen) or confirmed (it
+# stays at 1 HP until the host's game agrees, about one ping later, so it never dies on your screen alone).
+guest_kills=at_once
+# Two-player scaling, the host's values for both games (the guest's are not used): enemy_damage_scale multiplies the
+# damage a shared enemy deals, 1.0 to 2.0; enemy_hp_scale its maximum HP, enemy_balance_scale its balance gauge, each
+# from 1.0 (no change) to 4.0. kill_credit, the host's too:
+# a shared enemy dies in your game, with its rewards, drops and achievements, only if you took part in its fight.
+# together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.
+enemy_hp_scale=1.35
+enemy_balance_scale=1.15
+enemy_damage_scale=1.0
+kill_credit=together
+# Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
+# co-op menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
+# shared enemy stands in the same place on both screens. aggro, the host's too: game (an enemy fights whoever hit it
+# last, or else the nearer player) or host (enemies fight the host only).
+same_place=on
+aggro=game
+# Same spawns, experimental, the host's for both games: on or off. On, while both players stand within 100 m of each
+# other in one zone, the guest's game adds the common enemies the host's game has there and removes those it lacks.
+# Bosses, quest and event enemies, and the enemies a save records, stay as they are.
+same_spawns=on
+# Extra enemies, experimental, the host's for both games, used only with same_spawns=on: enemy_extra adds 0 to 3 more
+# of each common enemy where both players stand within 100 m of each other in one zone, in both games. Each one stands
+# 2 to 4 m from its enemy and goes once both players are more than 120 m from it, or when shared enemies stop. Bosses,
+# Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
+enemy_extra=0
+# Enemy scaling by the player count, the host's for both games: on or off. scaling_sp in a Survival Protocol run,
+# scaling_online in the rest of play. Off, the enemies stay as one player meets them.
+scaling_sp=on
+scaling_online=off
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
 # default, not tested in game yet. On, the mod changes one pointer in the game's memory on your PC. An enemy your
 # game removed because the host's game no longer has it, or a shared enemy you fought that died in both games, then
 # stays away when your zone resets after your death or your camp rest, instead of appearing for a moment before it is
 # removed.
 spawn_filter=on
+# Shared bosses, experimental, the host's for both games: on or off. On, a boss or an Alpha Naytiba that both games
+# hold shares one HP bar and one death, as a common enemy does. With same_place=on, aggro decides whom it fights.
+# boss_hp_scale, the host's too, multiplies a shared boss's maximum HP in place of enemy_hp_scale, from 1.0 (no change)
+# to 4.0.
+bosses=on
+boss_hp_scale=2.0
+# boss_finish, the host's: first (the first finisher press on any screen counts) or host (the host's press only).
+boss_finish=first
+# Shared flinches and stagger resistance, experimental, the host's for every game: on or off, on by default, not
+# tested in game yet. hit_reactions: a light hit that makes a shared enemy flinch on one screen makes it flinch on the
+# other screens too. stagger_resist: after a shared enemy reacts to hits from two or more players, light hits stop
+# making it flinch for a short time. That time grows by 1.5 s for each extra player, 6 s at most.
+hit_reactions=on
+stagger_resist=on
 # Shared quests, experimental: on or off, on by default. On, while you and your friend both play a co-op save, a
 # quest step the host makes while you stand in the same zone, with that quest at the same point in your game, is made
 # in your game too (Epic, Sub and Request quests). A step made without you is never given to you. As the guest, a
@@ -142,6 +191,12 @@ shared_world=on
 # guest along. A scene the guest's game cannot play keeps the cutscene wait. Off, the host's scenes are not sent and
 # none plays in your game.
 shared_story=on
+# Revive, experimental: on or off, on by default. Yours, for your own EVE: on, while you are on the death screen and
+# your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with full health and your
+# recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on, on a co-op save), and
+# never happens during a boss fight on your side. In a co-op Night Operation run, on also turns your death into a 30 s
+# down: your friend revives you by holding the interact key next to your EVE, or you type coop nightop revive.
+revive=on
 # Spectate, yours: on or off. Down in a shared boss fight, you watch a friend until the boss falls or changes phase.
 spectate=on
 # Synced photo mode: while your friend is in photo mode, your game pauses. both: pause and be paused (both PCs need
@@ -205,6 +260,10 @@ weather=on
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
 shortcut_load=on
+# PvP test, a test tool: on or off, on by default. On, coop pvp on starts it while you and your friend both play a
+# co-op save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
+# take HP from your friend's EVE in their game, down to 1 HP.
+pvp_spike=on
 # SBO lobby: on or off, on by default. On, the recruiter's Join saves the co-op game and opens the PvP lobby in Xion,
 # and each co-op save is copied before the game rewrites it (the 10 newest kept per slot).
 sbo_lobby=on
@@ -441,10 +500,12 @@ function Link.read_play_rules(text)
     end
     return values
 end
--- coop-settings.txt from before the play rules came from the server: its text without the rules' lines, with the
--- note Link.DEFAULT has where the shared enemies' comment was (else at the end), then the rules it dropped; nil when
--- it has none. Each comment block that starts a run of rule lines goes with them: from its first line, as far as the
--- last rule line before a line that is neither a comment nor a rule.
+-- coop-settings.txt from a build that took the play rules out of it (they came from the SBO server alone then): that
+-- build left RULES_NOTE in place of the rule lines and their comments. Link.restore_rules writes Link.DEFAULT's rule
+-- lines, with the comment block that starts each run of them, back in place of the note, so the player sets them again
+-- in solo and Coop. A rule the file already names keeps its line; the player's other lines stay as they are. Its text
+-- and the rules written back, or nil for a file without the note. A comment block goes with its rules from its first
+-- line as far as the last rule line before a line that is neither a comment nor a rule.
 local RULES_NOTE={}
 for line in ([[
 # Play rules: shared enemies and their bosses, enemy scaling (damage, HP and balance), kill credit, same place,
@@ -453,43 +514,52 @@ for line in ([[
 ]]):gmatch('[^\n]+') do RULES_NOTE[#RULES_NOTE+1]=line end
 local RULE_BLOCKS={'# Shared enemies, experimental','# Shared bosses, experimental','# Revive, experimental',
     '# PvP test, a test tool'}
-function Link.migrate_rules(text)
-    local nl=text:find('\r\n',1,true) and '\r\n' or '\n'
+local function file_lines(text)
     local lines={}
     local plain=text:gsub('\r','')
     for line in (plain..'\n'):gmatch('([^\n]*)\n') do lines[#lines+1]=line end
     if plain:sub(-1)=='\n' then lines[#lines]=nil end -- The empty piece after the last newline.
-    local function rule(line)
-        local name=line:match('^%s*([%w_]+)%s*=')
-        return name and PLAY[name:lower()] and name:lower()
-    end
-    local cut,dropped,note={},{},nil
+    return lines
+end
+local function rule_of(line)
+    local name=line:match('^%s*([%w_]+)%s*=')
+    return name and PLAY[name:lower()] and name:lower()
+end
+local RULE_LINES={} -- Link.DEFAULT's rule lines and their comment blocks, in its order.
+do
+    local lines,cut=file_lines(Link.DEFAULT),{}
     for i,line in ipairs(lines) do
         for _,start in ipairs(RULE_BLOCKS) do
             if line:sub(1,#start)==start then
-                local last
                 for j=i,#lines do
-                    if rule(lines[j]) then last=j elseif not lines[j]:find('^%s*#') then break end
-                end
-                if last then
-                    for j=i,last do cut[j]=true end
-                    if start==RULE_BLOCKS[1] then note=i end
+                    if rule_of(lines[j]) then for k=i,j do cut[k]=true end
+                    elseif not lines[j]:find('^%s*#') then break end
                 end
             end
         end
-        if rule(line) then cut[i]=true end
     end
-    local out={}
+    for i,line in ipairs(lines) do if cut[i] then RULE_LINES[#RULE_LINES+1]=line end end
+end
+function Link.restore_rules(text)
+    local nl=text:find('\r\n',1,true) and '\r\n' or '\n'
+    local lines,at,named=file_lines(text),nil,{}
     for i,line in ipairs(lines) do
-        if i==note then for _,l in ipairs(RULES_NOTE) do out[#out+1]=l end end
-        if cut[i] then
-            local name=rule(line)
-            if name then dropped[#dropped+1]=name end
-        else out[#out+1]=line end
+        if line==RULES_NOTE[1] and not at then at=i end
+        local name=rule_of(line)
+        if name then named[name]=true end
     end
-    if not dropped[1] then return nil end
-    if not note then for _,l in ipairs(RULES_NOTE) do out[#out+1]=l end end
-    return table.concat(out,nl)..((text:sub(-1)=='\n' or not note) and nl or ''),dropped
+    if not at then return nil end
+    local out,back={},{}
+    for i,line in ipairs(lines) do
+        if i==at then
+            for _,l in ipairs(RULE_LINES) do
+                local name=rule_of(l)
+                if not (name and named[name]) then out[#out+1]=l end
+                if name and not named[name] then back[#back+1]=name end
+            end
+        elseif not (i>at and i<at+#RULES_NOTE and line==RULES_NOTE[i-at+1]) then out[#out+1]=line end
+    end
+    return table.concat(out,nl)..(text:sub(-1)=='\n' and nl or ''),back
 end
 -- send_rate=20 was the default up to 30 poses a second. A file from then (no RATE_NOTE, the comment Link.DEFAULT now
 -- has) that still says 20: its text with send_rate=60 and RATE_NOTE (in place of the old comment, else at the end), so
@@ -533,7 +603,7 @@ end
 -- refused when read, and nil, why when the line cannot be set.
 local OLD_CREDIT_NOTE={'(no change) to 4.0. kill_credit: all (every',
     '# shared enemy that dies gives you the kill rewards in your game) or fought (only those your EVE hit).'}
-local CREDIT_NOTE={'(no change) to 4.0. kill_credit is yours:',
+local CREDIT_NOTE={'(no change) to 4.0. kill_credit, the host\'s too:',
     '# a shared enemy dies in your game, with its rewards, drops and achievements, only if you took part in its fight.',
     '# together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.'}
 function Link.migrate_credit(text)
@@ -612,9 +682,6 @@ function Link.parse_settings(text)
             if key then named[key]=true end
             if not DEFAULTS[key] then
                 notes[#notes+1]=string.format("settings: line %d: unknown setting '%s', ignored",n,name or line:match('^%s*(.-)%s*$'))
-            elseif PLAY[key] then
-                notes[#notes+1]=string.format('settings: line %d: %s is a play rule of the SBO server, not a setting: '
-                    ..'ignored',n,key)
             else
                 local parsed,why=setting(key,value)
                 if why then
@@ -1575,13 +1642,13 @@ function Link.new(folder,fs)
             elseif why_off then
                 switched='settings: the old off defaults kept as they are: '..why_off
             end
-            local unruled,dropped=Link.migrate_rules(text) -- The play rules are the SBO server's now.
-            if unruled then
-                local ok,why_rules=self.write_settings(unruled)
-                text=unruled
-                ruled='settings: '..table.concat(dropped,', ')..(#dropped>1 and ' are play rules' or ' is a play rule')
-                    ..' of the SBO server now: '..(ok and 'removed from coop-settings.txt'
-                        or 'ignored (coop-settings.txt not rewritten: '..tostring(why_rules)..')')
+            local back,named=Link.restore_rules(text) -- A build that left the play rules to the SBO server alone.
+            if back then
+                local ok,why_back=self.write_settings(back)
+                text=back
+                ruled='settings: the play rules are set in coop-settings.txt again for solo and Coop: '
+                    ..(named[1] and table.concat(named,', ')..' at their defaults' or 'no line missing')
+                    ..(ok and ', written back' or ' (coop-settings.txt not rewritten: '..tostring(why_back)..')')
             end
         end
         local settings,notes=Link.parse_settings(text)

@@ -320,9 +320,9 @@ on his map nearest his EVE. F7 calls the game's own in-place respawn, as the rev
 with full health and your recovery items refilled. The zone does not reset. Once your EVE stands, your game puts her
 where your friend last stood on solid ground, as F7 does on one map. This has not been tested in game yet.
 
-- The offer needs your own `revive=on`, a co-op save, shared enemies running with no boss fight on your side, no Night
-  Operation run and no [solo area](#solo-areas) on either side. It comes once per death. While it shows, F7 is the way
-  back. At any other time F7 is the follow.
+- The offer needs `revive=on` in the [play rules](settings.md#play-rules) in effect, a co-op save, shared enemies
+  running with no boss fight on your side, no Night Operation run and no [solo area](#solo-areas) on either side. It
+  comes once per death. While it shows, F7 is the way back. At any other time F7 is the follow.
 - With `follow_host=always` it reads `Going back to <name> in 5 s. Press F7 to stay.` The way back then starts by
   itself 5 s later unless you press F7. With `follow_host=off` or `follow_key=none`, no notice shows (a log line only).
 - If your friend leaves, goes down or enters a solo area between your respawn and the warp, you stay up where you fell
@@ -338,7 +338,8 @@ where your friend last stood on solid ground, as F7 does on one map. This has no
 
 ## Revive by your friend (experimental)
 
-With the [play rule](settings.md#play-rules) `revive` on (on by default, not tested in game yet), your friend can
+With the [play rule](settings.md#play-rules) `revive` on (Options > Session > Friend can revive me in solo and Coop,
+the host's value for both games of a Coop session; on by default, not tested in game yet), your friend can
 revive you where you fell. On the death screen you see `<name> can revive you: wait, or respawn at a camp.` Your
 friend sees `<name> is down. Stand next to them for 3 s to revive them.` Once their EVE has stood within 2 m of yours
 across, and 1 m up or down, for 3 s in a row, your game calls the game's own in-place respawn on your EVE. You get up
@@ -416,8 +417,9 @@ no solo area, so no notice shows for her.
 
 ## Known limits
 
-- The friend's `<name> is down` notice does not know the downed player's `revive` setting, since no line carries it.
-  With `revive=off` on the downed side, standing next to them does nothing.
+- The friend's `<name> is down` notice does not read the `revive` rule of the downed side. In Coop both games play with
+  the host's value, so they agree once his rules line came. Before it, with `revive=off` on the downed side, standing
+  next to them does nothing.
 - On one map a shared enemy keeps one HP bar at any distance: the host's hits on an enemy 500 m from the guest lower
   her copy's HP too. Its death reaches her game only if she took part in its fight (`kill_credit`).
 - A boss fight that the guest starts alone can pair with the host's copy of that boss. Her boss then takes the HP of

@@ -466,7 +466,7 @@ return {
         modes='Modos de jogo',controls='Teclas',display='Tela',others='Outros jogadores',photo='Modo foto',
         saves='Jogos salvos',help='Ajuda'},
         sec={play='Jogar online',current='Esta sessão',hosting='Anfitrião',members='Membros',
-        sharing='O que é compartilhado',travel='Viagem',rules='Regras',modes='Modos',
+        sharing='O que é compartilhado',travel='Viagem',difficulty='Dificuldade',rules='Regras',modes='Modos',
         keyboard='Teclado e mouse',controller='Controle',features='Recursos',all='Todas as teclas',
         interface='Interface',names='Nomes',sky='Céu',look='Aparência',sound='Som',motion='Movimento',chat='Chat',
         photo='Modo de fotografia',saves='Jogos salvos',help='Ajuda'}},
