@@ -304,8 +304,8 @@ Rules:
   coop-settings.txt now read as this version writes them; no setting changed`.
 - A file written before the play rules came from the server holds their lines (`shared_enemies`, the scales,
   `kill_credit`, `revive`, `pvp_spike` and the others of [Play rules](#play-rules)). The mod removes those lines and
-  their comments once, writes a note on the play rules in their place, keeps the file as it was as
-  `coop-settings.old.txt`, and logs `[StellarCoop] settings: shared_enemies, fight_chars, ... are play rules of the SBO
+  their comments once, writes a note on the play rules in their place and keeps the file as it was as
+  `coop-settings.old.txt`. It logs `[StellarCoop] settings: shared_enemies, fight_chars, ... are play rules of the SBO
   server now: removed from coop-settings.txt`. A rule line written there later is ignored, with a `settings:` line.
 - The `[StellarCoop] keys:` line gives the keys in use, the name tag and the send rate, for example
   `keys: menu=F5 host=none status=F6 leave=F8 race=F9, name tag on, 60 poses a second`. Another line says when a mod
@@ -315,7 +315,7 @@ Rules:
 ## Play rules
 
 Players do not set what changes play. The SBO server decides the play rules below. `coop-settings.txt` holds none of
-them, and the SBO menu has no row for them.
+them. The SBO menu has no row for them.
 
 - The mod asks the server `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes. It asks only while the
   title's Online flow is closed and the title does not show. A failed call is tried again after 1 minute. The last
@@ -323,7 +323,7 @@ them, and the SBO menu has no row for them.
 - Until the server answers, the fixed defaults below hold.
 - In an online session the host's rules count for every game. The host sends the rules he plays with on the mode
   line every 5 seconds while a player is linked. A guest plays with them. A rules line from any other player is
-  refused, and `UE4SS.log` says so once for each player, for example
+  refused. `UE4SS.log` says so once for each player, for example
   `[StellarCoop] rules: a line from 7656... refused: only the host of the online session sends the rules`.
 - Each change of the rules in effect logs one line with where they come from, their version and every value, for
   example `[StellarCoop] rules: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...`.
@@ -350,7 +350,7 @@ them, and the SBO menu has no row for them.
 | `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a co-op Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive) | `on` |
 | `pvp_spike` | `on` or `off`: lets `coop pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies` off | `on` |
 | `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run | `on` |
-| `scaling_online` | `on` or `off`: enemy scaling by the player count in the rest of online play, and the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage | `off` |
+| `scaling_online` | `on` or `off`: enemy scaling by the player count in the rest of online play, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage | `off` |
 
 Enemy scaling by the player count runs in Survival Protocol runs only by default. The rest of online play has no
 scaling unless the server's rules turn `scaling_online` on.

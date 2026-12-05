@@ -682,7 +682,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/rules_test` covers `main/rules.lua`: the fixed defaults until the server answers, the server's rules in the
   settings with a refused value at its fixed default, a value set by hand gone at the next change, the host's rules
   line sent while a member is linked (again after 5 s or a change), a guest on her host's line, a rules line from any
-  other member refused and logged once a sender, a new host's rules, and none sent without the link.
+  other member refused and logged once a sender, a new host's rules and none sent without the link.
   `online/entry/rules_test` covers `GET /v1/rules`: no call before the sign-in or while the flow may call, one at a
   time, the answer kept, asked again after 600 s, 60 s after a failure with the last answer kept, a refused call
   retried. `core/link_test` covers `Link.play_rules` (values from JSON, refusals, its text read back),

@@ -64,7 +64,8 @@ function Fight.new(o)
     -- refuses). All but test carry fight_chars, none for auto (the native part's rule: every common enemy). Before
     -- them, in this order: guest_kills=confirmed and kill_credit=fought as one word each with on and replay (the modes
     -- that kill on the other side's word), and the host's scaling as "scale" and two whole percents with on and record
-    -- (the modes that can host; 100 each while fight.scaling raises or the play rule scaling_online is off), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
+    -- (the modes that can host; 100 each while fight.scaling raises or the play rule scaling_online is
+    -- off), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
     -- boss_hp_scale in whole percents after them (then boss_finish=host as "finish-host"; first, the default, adds
     -- nothing), hit_reactions=on as "reactions" and stagger_resist=on as "resist"
     -- after those, then with on only same_spawns=on as "spawns", and with it an

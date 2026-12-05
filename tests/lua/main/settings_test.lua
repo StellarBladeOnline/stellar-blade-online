@@ -22,7 +22,7 @@ loops[2].f(); assert(states[1]=='world=0 rate=25' and logged('state: world=0 rat
 press('F8'); flush(); assert(#asked==0 and not logged('key F8:'),'Plain F8 is not the leave key here')
 press('F8','CONTROL'); flush(); assert(asked[1]=='leave' and logged('key Ctrl+F8: leave'))
 -- The defaults as a new file has them, with the looks (comments only there) on as the code's defaults: every switch
--- named, so fixture.lua pins none of them (only the play rules, which the file no longer has), and the load logs them
+-- named, so fixture.lua pins none of them (only the play rules, which the file no longer has). The load logs them
 -- on.
 settings_text=Link.DEFAULT..'dyes=on\neffects=on\n'
 load_main(true)

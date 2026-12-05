@@ -149,8 +149,8 @@ How the two screens compare during slow motion has not been tested in game yet.
 It is on by default: the play rule `shared_enemies` is on unless the SBO server says off. The SBO menu has no row for
 it. It starts by itself once you are linked and both play a [co-op
 save](../players/playing-with-a-friend.md#co-op-saves), and changes no enemy on your own save. Enemies get linked only
-while you are on the same map. When the rules in effect turn it off, it stops at once, but not the solo test tools
-below.
+while you are on the same map. When the rules in effect turn it off, it stops at once. The solo test tools below
+keep running.
 
 In an online session of more than 2 players, shared enemies and every option on them (same place, same spawns, extra
 enemies, shared bosses) run between the host and the first guest only (the guest in ghost slot 0 on the host; when she
@@ -298,7 +298,7 @@ component back and points the enemy at its own EVE with the game's force target 
 - `aggro`, a play rule too, counts from the next start of shared enemies: `game` (both players) or `host` (the host
   only).
 - While shared enemies wait or run, rules that turn `same_place` off stop same place at once on your side (as host,
-  on both screens), and rules that turn it on start it again. Otherwise, as host, the next start of shared enemies
+  on both screens). Rules that turn it on start it again. Otherwise, as host, the next start of shared enemies
   takes the rule. As guest, the host's rule decides at every start.
 - `coop fight pilot off` stops it on your side until the next `coop fight on`. As host, the guest's copies go back
   too. `coop fight pilot on` starts it again (it needs `same_place` on). `coop fight off`, `shared_enemies` off and
@@ -487,8 +487,8 @@ while 16 common enemies stand within 120 m of either player, counting the extras
 extra goes once both players are more than 120 m from it, and every extra goes when shared enemies stop on either PC.
 Extras have not been tested in game yet, and the default is 0.
 
-- `enemy_extra` is a play rule: the host's rules count, from the next `coop fight on`, and only with `same_spawns`
-  on.
+- `enemy_extra` is a play rule: the host's rules count from the next `coop fight on`. It works only with
+  `same_spawns` on.
 - `coop-link.log` names each extra by its key: `3758096641:1` is the first enemy's first extra. In both games: `fight
   extra made <key>` and, at the end, `fight extra despawned <key> end`. On the host: `fight extra refused <key> <why>`
   (`full`: 48 extras already; `not made`: the game made none), `fight extra despawned <key> far` (both players more than

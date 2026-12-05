@@ -590,7 +590,7 @@ Do not start the game again. Turn Steam Cloud off for Stellar Blade first, then 
 
 ### Enemies are not shared
 
-Shared enemies are on by default. They are a [play rule](settings.md#play-rules): the SBO server decides, and in an
+Shared enemies are on by default. They are a [play rule](settings.md#play-rules): the SBO server decides. In an
 online session the host's rules count for both games. The `fight=` line of `coop status` says what is missing (see
 [fight/enemies.md: Shared enemies](../fight/enemies.md#shared-enemies-experimental)):
 
@@ -826,7 +826,7 @@ area, the respawn did not take, or you went down again before the warp.
 ### A revive is not offered
 
 The revive is experimental and on by default. The play rule `revive` decides (in an online session the host's rules
-count for both games), and your friend's `<name> is down` notice shows whatever it says. The downed player's `UE4SS.log`
+count for both games). Your friend's `<name> is down` notice shows whatever it says. The downed player's `UE4SS.log`
 has a `[StellarCoop][GR] revive waits: <why>` line each time the reason changes:
 
 - `revive=off`: the rules in effect have the revive off. Only the SBO server's rules can turn it on.

@@ -149,8 +149,8 @@ function M.values(s)
     end
     return values
 end
--- A setting row's value in w's words (a ui/text.lua table): a choice's word (<key>_<value> first: photo_pause_full), the
--- longest pause in minutes or seconds, the menu size in percent, any other number as it is.
+-- A setting row's value in w's words (a ui/text.lua table): a choice's word (<key>_<value> first:
+-- photo_pause_full), the longest pause in minutes or seconds, the menu size in percent, any other number as it is.
 function M.shown(w,row,v)
     if row.values then return w.value[row.key..'_'..v] or w.value[v] or v end
     local n=tonumber(v)

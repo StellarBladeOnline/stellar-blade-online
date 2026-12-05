@@ -404,7 +404,7 @@ assert(require('core.mask')('OK: asked the native part: join '..link.join_code('
 -- coop-settings.txt (N5): free keys, never F10 or ~ (the console on AZERTY); a bad value keeps its default, with a line.
 local Link=require('core.link')
 -- The play rules are the SBO server's (Link.play_rules), never read from coop-settings.txt: P reads name=value lines
--- as the file had them (a name in any case), for the checks of each rule's values, and gives the rules' settings and
+-- as the file had them (a name in any case), for the checks of each rule's values. It gives the rules' settings and
 -- the log lines of play_rules. A line that names no play rule is skipped.
 local RULE={}
 for _,name in ipairs(Link.PLAY_RULES) do RULE[name]=true end
@@ -828,14 +828,15 @@ for _,name in ipairs(Link.PLAY_RULES) do
     assert(not Link.DEFAULT:find('\n'..name..'=',1,true),name..' is a play rule: not in a new file')
 end
 assert(Link.DEFAULT:find("\n# For example: dyes=off\n# Play rules: shared enemies and their bosses, enemy scaling "
-    .."(damage, HP and balance), kill credit, same place,\n# same spawns, flinches, revive and the PvP test are the SBO "
-    .."server's to decide, not yours.",1,true))
+    .."(damage, HP and balance), kill credit, same place,\n# same spawns, flinches, revive and the PvP test are the "
+    .."SBO server's to decide, not yours.",1,true))
 s,notes=Link.parse_settings(Link.DEFAULT)
 assert(#notes==0 and s.shared_enemies==true and #s.fight_chars==0)
-s,notes=Link.parse_settings('menu_key=F5\nshared_enemies=off\nEnemy_HP_Scale=4\nkill_credit=fought\nscaling_online=on\n')
+s,notes=Link.parse_settings('menu_key=F5\nshared_enemies=off\nEnemy_HP_Scale=4\nkill_credit=fought\n'
+    ..'scaling_online=on\n')
 assert(#notes==4 and notes[1]=='settings: line 2: shared_enemies is a play rule of the SBO server, not a setting: '
-    ..'ignored' and notes[2]:find('line 3: enemy_hp_scale is a play rule',1,true) and notes[4]:find('scaling_online',1,true),
-    table.concat(notes,'|'))
+    ..'ignored' and notes[2]:find('line 3: enemy_hp_scale is a play rule',1,true)
+    and notes[4]:find('scaling_online',1,true),table.concat(notes,'|'))
 assert(s.shared_enemies==true and s.enemy_hp_scale==1.35 and s.kill_credit=='together' and s.scaling_online==false
     and s.scaling_sp==true)
 local older=Link.DEFAULT:gsub('# Play rules:.*$','')
@@ -2057,8 +2058,9 @@ print('link_test ok')
 -- Link.DEFAULT with the rules line last in its notes.
 local BEFORE=assert(io.open('tests/lua/core/settings_before_rules.txt','rb')):read('a')
 local RULED='settings: shared_enemies, fight_chars, guest_kills, enemy_hp_scale, enemy_balance_scale, '
-    ..'enemy_damage_scale, kill_credit, same_place, aggro, same_spawns, enemy_extra, bosses, boss_hp_scale, boss_finish, '
-    ..'hit_reactions, stagger_resist, revive, pvp_spike are play rules of the SBO server now: removed from coop-settings.txt'
+    ..'enemy_damage_scale, kill_credit, same_place, aggro, same_spawns, enemy_extra, bosses, boss_hp_scale, '
+    ..'boss_finish, hit_reactions, stagger_resist, revive, pvp_spike are play rules of the SBO server now: removed '
+    ..'from coop-settings.txt'
 -- migrate_rules: the last version's file loses every play rule line with the comment blocks around them, the note on
 -- the rules where the shared enemies' comment was: Link.DEFAULT, CRLF kept. A rule line written by hand elsewhere goes
 -- too (the note at the end then). A file with no rule line is left alone. Through settings(): rewritten once, one line.
@@ -2145,7 +2147,8 @@ do
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(s.kill_credit=='together' and files[SETTINGS]==Link.DEFAULT and files[OLD_FILE]==old)
     assert(#notes==2 and notes[1]=='settings: kill_credit=all is gone: coop-settings.txt now says kill_credit=together '
-        ..'(a shared enemy dies in your game only if you took part in its fight)' and notes[2]==RULED,table.concat(notes,"|"))
+        ..'(a shared enemy dies in your game only if you took part in its fight)' and notes[2]==RULED,
+        table.concat(notes,"|"))
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(s.kill_credit=='together' and #notes==0,'Once only')
     files[SETTINGS]=fought

@@ -757,8 +757,8 @@ end)()
     kit_ready=true; quarter()
     assert(cr.o.log and cr.o.words and cr.o.act and cr.o.view,'Built with its view and act')
     local v=cr.o.view()
-    assert(v.values.who_can_join=='friends' and v.values.max_players=='4' and v.values.shared_enemies==nil and v.readable
-        and v.role=='none')
+    assert(v.values.who_can_join=='friends' and v.values.max_players=='4' and v.values.shared_enemies==nil
+        and v.readable and v.role=='none')
     settings_text=nil
     assert(cr.o.view().readable==false,'coop-settings.txt cannot be read')
     settings_text='who_can_join=friends\n'

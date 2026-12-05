@@ -183,8 +183,8 @@ assert(sounds[2]=='move' and list():find('>Shared world (experimental)=On',1,tru
 screen.nav('left')
 assert(acts[8].set=='shared_world' and acts[8].value=='off')
 assert(list()=='#SESSION | Who can join=Public | Friends join without asking=Off | Players=4 | #SESSION RULES | '
-    ..'>Shared world (experimental)=Off | Story together (experimental)=On | Shared quests (experimental)=On | Start= | '
-    ..'Back=',list())
+    ..'>Shared world (experimental)=Off | Story together (experimental)=On | Shared quests (experimental)=On | '
+    ..'Start= | Back=',list())
 screen.nav('right')
 assert(input.values.shared_world=='on')
 
