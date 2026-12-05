@@ -419,8 +419,7 @@ local tests = {
         Fits.PACKS = packs
     end,
     -- Rulings 19 and 20 of the mix and match plan: on a Role body base body the rows are the names her body has (two
-    -- parts sharing one the body lacks keep their own values), and a row's MorphAlias names go on the parts that have
-    -- them.
+    -- parts sharing one the body lacks keep their own values). A row's MorphAlias names go on the parts that have them.
     a_role_body_base_shapes_only_its_own_names_and_their_aliases = function()
         local r = rig()
         local Fits = require('closet.fits')
