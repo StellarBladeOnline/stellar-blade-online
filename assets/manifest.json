@@ -14,6 +14,21 @@
     "size": 477,
     "version": "2026.12.05"
   },
+  "sbo/SB/Content/Paks/~mods/zSBO_BikeKit_P.pak": {
+    "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
+    "size": 347,
+    "version": "2026.12.05"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_BikeKit_P.ucas": {
+    "sha256": "19a350fe14cd0a59fdbb2fdba09efed43d095eac74a418eb9ce5652b1f069888",
+    "size": 634144,
+    "version": "2026.12.05"
+  },
+  "sbo/SB/Content/Paks/~mods/zSBO_BikeKit_P.utoc": {
+    "sha256": "d118fb303727f37e01632de5581ad821fd8bf3aa2b5b6d6141992ebb54fa12ba",
+    "size": 2423,
+    "version": "2026.12.05"
+  },
   "sbo/SB/Content/Paks/~mods/zSBO_Characters_P.pak": {
     "sha256": "75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd",
     "size": 347,

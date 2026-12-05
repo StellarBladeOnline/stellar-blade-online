@@ -98,8 +98,8 @@ these sounds, which he converted to the game's sound format:
 
 The kit pak holds nothing else of Eve On Wheels: no motorcycle model,
 texture or material, no riding pose, no outfit, no table data and no CPS
-plugin. tools/bike/kit_pak.py builds it into build/; it is not part of this
-repository yet.
+plugin. tools/bike/kit_pak.py builds it into build/. The repository keeps
+it in assets/sbo through Git LFS.
 
 EVE HOVERBIKE
 

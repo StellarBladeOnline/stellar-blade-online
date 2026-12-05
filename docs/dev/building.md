@@ -87,7 +87,7 @@ The paks that SBO ships are in `assets/`, stored by Git LFS (see Git LFS in [CON
 
 | Set | Paks |
 | --- | --- |
-| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P` |
+| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `zSBO_BikeKit_P` |
 | `assets/sp` | `SurvivalProtocolAudio/zSBO_SPAudio_P`, `SurvivalProtocolMusic/SurvivalProtocolMusic_P`, `SurvivalProtocolOutfits/SurvivalProtocolOutfits_P` |
 
 `assets/manifest.json` gives each file's sha256, size and version: the day of the build for SBO's paks, the SP assets
