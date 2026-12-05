@@ -244,6 +244,58 @@ return run('page_model', {
         eq(pm.categories({})[1].label, T.en.closet.options.shape)
         Fits.BY_ID, Fits.PACKS = {}, nil
     end,
+    -- The Body page of a base body (Peak Form): a Skin category with its skin controls (colours, numbers, finishes)
+    -- and a Shape category with its ShapeKeys (the options layer's rows, the pack's range), then closet/shape.lua's
+    -- rows. Labels are the pack's DisplayName. The Body region lists the Shape row while the base body has controls.
+    the_shape_page_lists_skin_and_shape_keys_of_the_base_body = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        Fits.BY_ID = {}
+        Fits.PACKS = {pf = {Outfit = 'Peak Form', Pack = 'FitBase', Origin = 'custom', Slot = 'FullOutfit',
+            Mesh = '/Game/PF', Whole = true, Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+            Pieces = {}, Variants = {{}}, Controls = {
+                VectorControls = {{DisplayName = 'Skin Tan', ParamName = 'Tan', MaterialIndex = 0,
+                    Value = {0.5, 0.5, 0.5, 1}}},
+                ScalarControls = {{DisplayName = 'Skin Oil', ParamName = 'Oil', MaterialIndex = 0, Value = 0,
+                    Min = 0, Max = 1}},
+                TextureOptions = {{DisplayName = 'Nipple Colour', ParamName = 'Nip', MaterialIndex = 0,
+                    OptionNames = {'Pink', 'Brown'}, Textures = {'/Game/A.A', '/Game/B.B'}, Value = 0}},
+                ShapeKeys = {{DisplayName = 'Breast Size', ShapeKeyName = 'FB_Breast', Min = -2, Max = 0, Step = 0.5,
+                    Value = 0}}}}}
+        local good, why = pcall(function()
+            local worn, steps, shows, morphs = {{fit = 'pf', slots = {'BaseBody'}}}, {}, 0, {}
+            local options = {variant = function() return 1 end,
+                get = function(_, _, key) return key == 'colour:1' and {R = 0.5, G = 0.5, B = 0.5, A = 1} or 0 end,
+                range = function(_, key) if key == 'shape:1' then return -2, 0, 0.5 end return 0, 1, 0.05 end,
+                choice = function() return 'pack' end,
+                step = function(_, _, key, dir) steps[#steps + 1] = key .. ' ' .. dir; return true end}
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local pm = PageModel.new({model = model, options = options, words = function() return T.en end,
+                shape = {rows = function() return morphs end, get = function() return 0 end,
+                    step = function() return true end},
+                dress = {choices = function() return worn end, plan = function() return {body = {fit = 'pf'}} end},
+                studio = {show = function() shows = shows + 1; return true end},
+                presets = {list = function() return {} end}})
+            ok(row_of(pm.region_rows('body'), 'shape'), 'the Shape row with no closet/shape.lua row')
+            morphs = {'Hips'}
+            pm.open_shape()
+            local cats = pm.categories({})
+            eq(#cats, 2, 'Skin and Shape')
+            eq(cats[1].label, T.en.closet.subs.skin) eq(cats[2].label, T.en.closet.options.shape)
+            local function texts(c)
+                local out = {}
+                for _, r in ipairs(c.sections[1].rows) do out[#out + 1] = r.text end
+                return out
+            end
+            same(texts(cats[1]), {'Nipple Colour', 'Skin Tan', 'Skin Oil'}, 'skin controls by DisplayName')
+            same(texts(cats[2]), {'Breast Size', 'Hips'}, 'the shape keys, then the shape rows')
+            local breast = row_of(cats[2].sections[1].rows, 'shape:1')
+            eq(breast.kind, 'slider') eq(breast.min, -2) eq(breast.max, 0) eq(breast.jump_step, 0.5)
+            eq(change(pm, 'shape:1', -1), 'set')
+            same(steps, {'shape:1 -1'}, 'written through the options layer') eq(shows, 1, 'the look on the studio')
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
+    end,
     -- Hair parts: the Parts section reads 'Parts' (closet.options.parts), its rows toggle each part.
     a_hair_parts_section_is_named_parts = function()
         OPTIONS.hp = {{header = 'HP'}, {section = 'Parts', toggles = {1}},

@@ -18,7 +18,9 @@
 --   open_confirm(what): Yes, No. what: 'reset' (every layer off; a dress.off that raises stops it with one line),
 --     'clear' (the preview pictures: its refusal logged, Busy told while pictures are made), {delete=n} (every page
 --     closes), {overwrite=n} (presets.overwrite, then back to the preset's page).
---   open_shape(): the Body region's Shape page: one slider per closet/shape.lua row (0-100 %), each change a
+--   open_shape(): the Body region's Shape page. With a base body on EVE (dress.plan's body, a fit of Role body): Skin
+--     (its colours, numbers and finishes) and Shape (its ShapeKeys, the options layer's rows in the pack's range), each
+--     row labelled by its DisplayName. Then one slider per closet/shape.lua row (0-100 %, under Shape), each change a
 --     shape.step then the worn look on the studio.
 -- region_rows(id): the rows of a region's page (closet/equip/region_list.lua, SB's list style), pure: per slot of the
 --   region (closet/equip/buttons.lua's Buttons.slots: Head without hair and earring) that slot's closet/ui/model.lua
@@ -27,7 +29,7 @@
 --   {id='<word>:<fit>', text, icon, slot=<word>, fit, worn, line='<slot name>: <pack>'} (word: the tile's, Slot.Key
 --   for a keyed piece); a piece of another body family than the worn base body's has no slot (no pick wears it),
 --   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name. Body ends with a
---   Shape row {id='shape', action='shape'} while shape.rows() is not empty: the
+--   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 --   region_rows('presets'): the Presets page, the only home of presets (closet/presets.lua): Save current look
 --   {id='save', action='save', glyph='presets', line=closet.equip.save_look_line} first, then one row per preset {id='preset:<n>', preset=n, text=its
@@ -40,7 +42,7 @@
 -- o: {model=closet/ui/model.lua's, options, colour, comrade_colours={[kind]=a comrade's own palette: get, turn, step,
 --     off; its page writes it, never colour} (lily_colour stands for comrade_colours.lily), shape (off, rows, get,
 --     step), presets (wear, overwrite, delete, rename, list),
---     thumbs (clear), dress=M.closet (off, choices), words=fn -> ui/text's words, studio (show, comrade, stock_tints),
+--     thumbs (clear), dress=M.closet (off, choices, plan), words=fn -> ui/text's words, studio (show, comrade, stock_tints),
 --     tell=fn(key: 'closet.reset_done'), log, cam=nil (Task 9: forget on reset)}
 local Fits = require('closet.fits')
 local Colour = require('closet.colour')
@@ -144,15 +146,23 @@ function PageModel.new(o)
         end
         return cat('global', t.closet.equip.global, global_rows(t, Colour.ROLES))
     end
-    -- The options rows of the outfit, as the closet's old menu (closet/ui/menu.lua, since removed) drew them.
-    local function outfit(t, out)
-        local fit, opt = page.fit, o.options
+    -- The base body on EVE now (the plan's body, a fit of Role body), or nil: the Body page lists its controls.
+    local function base_body()
+        local plan = o.dress and o.dress.plan and o.dress.plan()
+        local fit = plan and plan.body and plan.body.fit
+        if fit and (Fits.get(fit) or {}).Role == 'body' then return fit end
+    end
+    -- The options rows of the outfit, as the closet's old menu (closet/ui/menu.lua, since removed) drew them. body: the
+    -- base body's fit (the Body page): its controls only, Skin and Shape, each labelled by its DisplayName.
+    local function outfit(t, out, body)
+        local fit, opt = body or page.fit, o.options
         local v = opt.variant(fit)
         local f = Fits.get(fit) or {}
         local ctl = f.Controls or {}
         local to = t.closet.options
         local function kind_title(item, kind)
             local name = item.name
+            if body and name and name ~= '' then return name end
             if name and name ~= '' and name ~= item.of then return to.named:format(to.kinds[kind], name) end
             return to.kinds[kind]
         end
@@ -177,15 +187,18 @@ function PageModel.new(o)
         -- The slots the preview look wears of the fit (nil: worn whole, or not in the look).
         local worn
         for _, c in ipairs(page.look or {}) do if c.fit == fit then worn = c.slots end end
+        if body then worn = {'BaseBody'} end -- Worn as pieces: no toggle rows, every control a row of Other.
         for _, item in ipairs(o.model.options(fit, page.open, custom, worn)) do
-            if item.header then
+            if body and (item.header or item.reset_fit or item.variant) then -- The outfit page's rows.
+            elseif item.header then
                 cur = cat('outfit', item.header, {})
                 out[#out + 1] = cur
             elseif item.reset_fit then
                 out[#out + 1] = cat('reset_fit', to.reset, {option('reset_fit', to.reset,
                     function() return wrote(opt.reset(fit)) end)})
             elseif item.toggles then -- A section row (a piece names its section too).
-                local name = item.section == 'Shape' and to.shape or item.section == 'Parts' and to.parts
+                local name = item.section == 'Shape' and to.shape or body and t.closet.subs.skin
+                    or item.section == 'Parts' and to.parts
                     or t.closet.slots[item.section] or to.other
                 cur = cat('section:' .. item.section, name, {})
                 out[#out + 1] = cur
@@ -289,14 +302,20 @@ function PageModel.new(o)
                 option('rename', eq.rename, function() return 'closet', 'name', n end),
                 option('delete', eq.delete, function() return 'closet', 'confirm', {delete = n} end)})}
         elseif page.kind == 'shape' then
-            local list = {}
-            for _, name in ipairs(o.shape.rows() or {}) do
+            local out, list = {}, {}
+            local body = base_body()
+            if body then outfit(t, out, body) end
+            for _, name in ipairs(o.shape and o.shape.rows() or {}) do
                 local x = o.shape.get(name)
                 list[#list + 1] = slider('morph:' .. name, name, x, 0, 100, t.closet.shape.value:format(x),
                     function(dir, sel) if not sel then return wrote(o.shape.step(name, dir)) end end,
                     require('closet.shape').STEP)
             end
-            return {cat('shape', t.closet.options.shape, list)}
+            local last = out[#out]
+            if last and last.id == 'section:Shape' then -- After the base body's shape keys.
+                for _, r in ipairs(list) do table.insert(last.sections[1].rows, r) end
+            elseif #list > 0 or #out == 0 then out[#out + 1] = cat('shape', t.closet.options.shape, list) end
+            return out
         elseif page.kind == 'name' then
             local list, C = {}, PageModel.CHARS
             for i = 1, PageModel.PLACES do
@@ -430,7 +449,9 @@ function PageModel.new(o)
                 end
             end
         end
-        if id == 'body' and o.shape and #(o.shape.rows() or {}) > 0 then
+        local body = id == 'body' and base_body()
+        if id == 'body' and (o.shape and #(o.shape.rows() or {}) > 0
+            or body and #o.model.options(body, nil, nil, {'BaseBody'}) > 0) then
             out[#out + 1] = {id = 'shape', text = t.closet.options.shape, action = 'shape', line = region}
         end
         return out

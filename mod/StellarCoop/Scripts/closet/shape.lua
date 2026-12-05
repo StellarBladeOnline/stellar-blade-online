@@ -5,7 +5,8 @@
 -- pcall; a list that does not read counts as none).
 -- Stellar Closet's shape layer (coop closet shape, the menu's Body tab): the body shape by the morph targets of the
 -- worn meshes. Each worn mesh's morph names are read once per mesh path. A name is a row when her body's mesh has it
--- or two worn meshes share it; each row holds a value from 0 to 100% in steps of STEP. A value goes on her body with
+-- or two worn meshes share it, unless the options layer answers for it on a worn part (options.shaped: a pack
+-- ShapeKey, one writer per name); each row holds a value from 0 to 100% in steps of STEP. A value goes on her body with
 -- SetMorphTarget when her body has the name: every added piece whose mesh has it follows (the engine's follower
 -- merge, below). A name her body lacks goes on each added component that has it. A name no row lists is never set.
 -- tick (each frame, on the game thread, menu open or not) puts the shape on when dress.applied() changes (a new body
@@ -129,11 +130,16 @@ function Shape.new(o)
     -- painter's state ({set, listed}). Returns how many parts it shaped.
     local function paint_in(st,parts,again)
         local options=st.options or options
-        local has,count,order,body={},{},{},{}
+        local has,count,order,body,owned={},{},{},{},{}
+        for _,part in ipairs(parts) do -- One writer per name: the options layer's (a pack ShapeKey) is no row.
+            for _,name in ipairs(options and not part.head and morphs(part) or {}) do
+                owned[name]=owned[name] or options.shaped(part.c,name)~=nil
+            end
+        end
         for i,part in ipairs(parts) do
             has[i]={}
             for _,name in ipairs(part.head and {} or morphs(part)) do -- A head piece (hair) has no body shape.
-                if not has[i][name] then
+                if not has[i][name] and not owned[name] then
                     has[i][name]=true
                     if not count[name] then order[#order+1]=name end
                     count[name]=(count[name] or 0)+1
