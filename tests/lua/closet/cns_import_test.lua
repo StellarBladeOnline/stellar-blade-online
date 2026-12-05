@@ -243,6 +243,48 @@ local tests={
         same(items[1].Closet.Skin, {[0] = {'HeadNeck'}}, 'only the plain index')
         eq(#lines, 4, table.concat(lines, ' | '))
     end,
+    -- Rulings 17, 18 and 20 of the mix and match plan: a Variant pin (1-based, the pack's variant order), per-variant
+    -- Skin, Hide and Pieces (Variants), a piece's OnlyOn base bodies and a body's MorphAlias.
+    sidecar_reads_variant_pin_only_on_and_morph_alias = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A","/Game/M/B.B"]}]',
+            'pack').items
+        same(CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Body":"horsen","Role":"body","Variant":2,
+          "Skin":{"43":["TorsoUpper"]},"MorphAlias":{"Boobs_Body":["Boobs_Outfit","Boobs_Extra"]},
+          "Pieces":[{"Slot":"Cape","Name":"Skirt","Materials":[3],"OnlyOn":["Ayane"]}],
+          "Variants":{"2":{"Skin":{"40":["TorsoUpper"]},"Hide":[1],
+            "Pieces":[{"Slot":"Cape","Name":"Skirt B","Materials":[4],"OnlyOn":["Ayane"]}]}}}}}]=], 'side', items),
+            {}, 'no line')
+        local closet = items[1].Closet
+        eq(closet.Variant, 2) eq(math.type(closet.Variant), 'integer')
+        same(closet.MorphAlias, {Boobs_Body = {'Boobs_Outfit', 'Boobs_Extra'}})
+        same(closet.Pieces[1].OnlyOn, {'Ayane'})
+        local two = closet.Variants[2]
+        same(two.Skin, {[40] = {'TorsoUpper'}}) same(two.Hide, {1})
+        eq(two.Pieces[1].Name, 'Skirt B') same(two.Pieces[1].OnlyOn, {'Ayane'})
+    end,
+    sidecar_drops_a_bad_pin_alias_or_only_on = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A","/Game/M/B.B"]}]',
+            'pack').items
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Body":"horsen","Role":"parts",
+          "Variant":3,"MorphAlias":{"Boobs_Body":["Boobs_Outfit",4],"Hips":"x"},
+          "Pieces":[{"Slot":"Cape","Name":"Skirt","Materials":[3],"OnlyOn":["Ayane",""]},
+            {"Slot":"Chest","Name":"Top","Materials":[5],"OnlyOn":"Ayane"}],
+          "Variants":{"9":{"Hide":[1]},"x":{"Hide":[1]},"1":[1]}}}}]=], 'side', items)
+        local closet = items[1].Closet
+        eq(closet.Variant, nil, 'variant 3 of 2 dropped')
+        same(closet.MorphAlias, {Boobs_Body = {'Boobs_Outfit'}}, 'the bad names dropped')
+        same(closet.Pieces[1].OnlyOn, {'Ayane'}, 'an empty id dropped')
+        eq(#closet.Pieces, 1, 'a piece whose OnlyOn is not a list is dropped')
+        same(closet.Variants, {}, 'no good variant')
+        eq(#lines, 8, table.concat(lines, ' | '))
+        for _, line in ipairs(lines) do ok(line:match('^side: [^:]+: .+'), line) end
+        for _, v in ipairs({'"Variant":0', '"Variant":"2"', '"Variant":1.5'}) do
+            local again = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+            eq(#CnsImport.sidecar(('{"Format":1,"Entries":{"Ayane":{"Role":"parts",%s}}}'):format(v), 'side', again),
+                1, v)
+            eq(again[1].Closet.Variant, nil, v)
+        end
+    end,
     sidecar_not_an_object_is_ignored = function()
         local items = pack_items()
         for _, text in ipairs({'[1,2]', 'x', '', '{"Format":1,"Entries":[1]}'}) do
