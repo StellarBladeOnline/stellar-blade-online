@@ -47,6 +47,26 @@ function E.menu()
     end)
     return found
 end
+-- SB's Continue, as the title's own widget asks it: WB_Lobby_C (its parent SBUserWidget in SB's paks of build 26123051;
+-- its package holds the NotifyBlueprint call and the literal OnActionContinue) calls SBUserWidget::NotifyBlueprint
+-- (FString). Ghidra 26123051: the exec 0x1427e3920 calls 0x142537100, which runs the BP event ConsumeNotifyBlueprint
+-- and, when that does not consume it, the widget's virtual at +0x4b8, then queues the string to the UI manager. The
+-- lobby logic's handler 0x141eed4d0 (+0x4b8 of the vtable 0x145c3c118) turns it into an FName; on OnActionContinue
+-- (the FName 0x146f4f668 that 0x1407443d0 makes) it takes the slot 0x141cf3750 picks, stops with SB's popup when
+-- 0x14c2e4bd0 refuses that slot's entry, else sets the client's +0x868 (the slot) and +0x86c = 2 and fades out; it does
+-- nothing while a fade's handle is held. The live widget is the one whose full name holds the GameEngine outer, as
+-- menu() keeps. true, or false and why.
+E.LOBBY='WB_Lobby_C'
+function E.continue()
+    local found=nil
+    U.each(FindAllOf(E.LOBBY) or {},function(_,w)
+        w=not found and U.valid(w)
+        if w and U.text(w:GetFullName()):find('GameEngine',1,true) then found=w end
+    end)
+    if not found then return false,'no live '..E.LOBBY end
+    found:NotifyBlueprint('OnActionContinue')
+    return true
+end
 function E.object(ctx) return U.valid(ctx) end
 function E.button(set) return U.valid(set.WB_Lobby_Menu_Btn_ShortCut) end
 function E.name(w) return U.text(U.valid(w):GetFName()) end

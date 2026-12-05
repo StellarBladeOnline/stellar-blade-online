@@ -2,11 +2,18 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- The online entry's wiring (online/entry/): with the Steam link only, the Online entry on SB's title menu and its
--- probe (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; coop entry. main/pass.lua ticks it
--- each 250 ms while coop is on; main/commands.lua stops it at coop off. Its hooks stay registered while the module is
+-- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; coop entry. main/pass.lua ticks
+-- it each 250 ms while coop is on; main/commands.lua stops it at coop off. Its hooks stay registered while the module is
 -- off: each callback returns at once then.
+-- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
+-- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
+-- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, coop ui reset).
+-- Its late reads, each at call time: the characters' roster (M.character_roster, the character list of the create
+-- screen; EVE alone while the characters module is off), online.mmo's realm (the stored character, realm on) and SBO
+-- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 return {
-exports={'entry'},
+uses={'characters','online.mmo','world.maps.sboxion'},
+exports={'entry','entry_flow'},
 new=function(M)
 local log=function(m) M.print('[StellarCoop][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
@@ -24,7 +31,73 @@ M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('on
     end,
     status=function() return M.link.status() end,
     text=function() return M.words().entry.online end,
-    later=function() M.tell(function(w) return w.entry.later end) end})
+    later=function() M.tell(function(w) return w.entry.later end) end,
+    accept=function() return type(M.entry_flow)=='table' and M.entry_flow.open()==true end})
+if M.entry then
+    local tick,stop=M.entry.tick,M.entry.stop
+    function M.entry.tick()
+        tick()
+        if M.entry_flow then M.entry_flow.tick() end
+    end
+    function M.entry.stop()
+        if M.entry_flow then pcall(M.entry_flow.stop) end
+        return stop()
+    end
+end
 return require('online.entry.commands').new({entry=M.entry})
 end,
+build={
+flow=function(M,Ui)
+    if not M.link then return end
+    local log=function(m) M.print('[StellarCoop][EN] '..tostring(m)..'\n') end
+    local link=M.link
+    local function line(word)
+        local l=('\n'..(link.status() or '')):match('\n'..word..'=([^\r\n]*)')
+        return l and (l:match('^local (.*)$') or l)
+    end
+    -- The characters' roster, EVE first; EVE alone while the characters module is off.
+    local function roster() return M.character_roster() or {{id='eve',name='EVE'}} end
+    local flow=require('online.entry.flow').new({log=log,
+        api=require('online.entry.api').new({request=link.request,read=link.read_file,clock=os.clock,log=log}),
+        signin=function()
+            local s=(line('realm') or ''):match(' signin=(%d)')
+            if s then return s=='1' end
+        end,
+        ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
+        roster=roster,write=link.write_file,request=link.request,
+        saves=function() return (link.saves() or {}).saves end,
+        continue=function()
+            local ok,done,why=pcall(require('online.entry.engine').continue)
+            if not ok then return false,tostring(done) end
+            return done,why
+        end,
+        world=function()
+            local ok,world=pcall(require('core.where').world)
+            return ok and world==true
+        end,
+        title=function() return M.at_title==true end,
+        map=function()
+            local me=require('core.where').me()
+            return me and me.map
+        end,
+        xion=require('online.entry.entry').XION,
+        enter_xion=function()
+            local ok,why=M.sboxion.enter('city')
+            if ok==nil and why==nil then return false,'SBO Xion is off' end
+            return ok==true,why
+        end,
+        realm_on=function()
+            local ok,why=M.realm.command('on')
+            if ok==nil and why==nil then return false,'the shared world is off' end
+            return ok==true,why
+        end,
+        realm_character=function(id)
+            local ok,why=M.realm.character(id)
+            if ok==nil and why==nil then return false,'the shared world is off' end
+            return ok==true,why
+        end})
+    M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
+        roster=roster,log=log})
+end,
+},
 }

@@ -97,7 +97,7 @@ local function guards(M)
 end
 return {
 uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lobby'},
-exports={'characters','character_creator','character_look','character_block'},
+exports={'characters','character_creator','character_look','character_block','character_roster'},
 new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
@@ -115,6 +115,13 @@ local stage=Stage.new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)
     end,
     stuck=function() tell(M,'stuck') end,
     native=M.link and M.folder and function(name) return package.loadlib(M.folder..'\\StellarCoop.dll',name) end})
+-- The characters one may play as, EVE first, each {id=, name=} (characters/roster.lua's ids and names): the title's
+-- Online flow lists them on its create screen (online.entry).
+function M.character_roster()
+    local list={{id='eve',name='EVE'}}
+    for _,id in ipairs(Roster.list) do list[#list+1]={id=id,name=Roster.get(id).name} end
+    return list
+end
 -- The worn row's look for the realm wire, 0 for EVE.
 function M.character_look()
     local row=M.characters and Roster.get(M.characters.worn() or '')
