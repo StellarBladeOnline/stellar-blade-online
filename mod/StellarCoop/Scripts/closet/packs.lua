@@ -41,8 +41,9 @@
 -- A pack read in place also reads its sidecar beside it (<stem>.closet.json, the stem closet/fits.lua's pack_name
 -- strips: closet/cns_import.lua's CnsImport.sidecar), whose lines are said like the pack's. No sidecar: no line. A pack
 -- read from the DLL's copy reads none there. A pack with none beside it (or read from a copy) reads the closet's own,
--- env.compat's <same file name> (Scripts/closet/compat: the compatibility sidecars Stellar Closet ships for packs it did
--- not make, Ruling 16 of the mix and match plan), its lines named closet/compat/<file name>. One beside the pack wins.
+-- env.compat's <same file name> (Scripts/closet/compat: the compatibility sidecars Stellar Closet ships for packs it
+-- did not make, Ruling 16 of the mix and match plan), its lines named closet/compat/<file name>. One beside the pack
+-- wins.
 -- shortcut: a sidecar-only change keeps the pack's stamp, so it is read after coop closet rescan or a change to the
 -- .dekcns.json; stamp the sidecar too if players trip on it. A release that changes closet/compat raises FORMAT.
 local CnsImport = require('closet.cns_import')
