@@ -54,6 +54,21 @@ says to check the moderation log first.
 A staff route wants a token at most 15 minutes old. On 401 `fresh_token` the game signs in again with a new Steam
 ticket and sends the same request once more.
 
+## Developer test words in Online
+
+In Online the mod refuses its test words to every player (`main/lock.lua`'s `Lock.DEV`, listed in
+[Online locks the settings](../players/settings.md#online-locks-the-settings)). A staff member with the server's `dev`
+power can run them there. By default only an admin has it. The owner gives it to a moderator by making her an admin in
+the server's staff table: no new build is needed.
+
+With the `stf` claim, `main/commands.lua` hands a test word to this module (the `staff_dev` export) instead of refusing
+it. The native part posts `{"word":"<word with its arguments>"}` to sbo-api's `POST /v1/staff/dev`. The server writes
+a `dev_word` row into the moderation log, then answers yes. The word runs once, through the runtime's `M.run_dev`,
+when the answer names the same word within 30 s of the ask. Every other case leaves it refused: a refusal (her role
+has no `dev` power), no answer, an unknown result, another request running or a later answer. The settings words,
+`coop bike tune`, `coop scaling`, `coop tiers` and the rules never take this path. In solo and Coop the test words run
+at once, with no request.
+
 ## The staff block
 
 The Online page's SBO category shows a Staff section with the `stf` claim only: her role, the hidden watch (left or
@@ -64,7 +79,8 @@ profile. Select on the role asks `coop gm`. The page has no text box: actions wi
 
 | File | What it holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/online/staff/staff.lua` | `coop gm`'s words as gm lines, the confirmations, the notices, the staff block |
+| `mod/StellarCoop/Scripts/online/staff/staff.lua` | `coop gm`'s words as gm lines, the confirmations, the notices, the staff block, the test words' ask and run in Online |
+| `mod/StellarCoop/Scripts/main/lock.lua`, `main/commands.lua` | The test words (`Lock.DEV`) apart from the settings words; their path to `staff_dev` in Online and `M.run_dev` (shared pieces) |
 | `mod/StellarCoop/Scripts/online/staff/hash.lua` | online.staff's copy of `online/mmo/hash.lua`, to name a region |
 | `mod/StellarCoop/Scripts/online/group/travel.lua` | `travel.place`, the teleport's move (online.group owns it) |
 | `mod/StellarCoop/Scripts/online/staff/commands.lua` | `coop gm`; `coop staff` shows the `gm=` line |
@@ -86,5 +102,7 @@ status (`gm: http 200`). It never holds the token.
 
 `tests/native/online/staff/staff_test.cpp` checks every request against `docs/api.md`, the refusals before a request,
 every answer and the desk. `tests/lua/online/staff/staff_test.lua` checks the words, the confirmations, the notices,
-the teleport's answer and the block. `tests/lua/online/group/travel_test.lua` checks `travel.place`.
+the teleport's answer, the block and the test words' run on the server's yes alone. `tests/lua/main/lock_test.lua`
+checks the test words through `main.lua` in Online and in solo. `tests/lua/online/group/travel_test.lua` checks
+`travel.place`.
 `tests/lua/online/staff/off_test.lua` checks that a failure of this module at load turns this module off alone.

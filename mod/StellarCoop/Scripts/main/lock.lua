@@ -6,6 +6,9 @@
 -- log line; the same word runs in solo and Coop as before. Reads (status, list, probe of a state) stay open. The
 -- words that serve play stay open too: hosting, joining and leaving a group, chat, friends, the character, the modes'
 -- starts, the bike's ride, gun mode, emotes.
+-- The developer test words (Lock.DEV, her decision of 2026-12-06) take one more path in Online: main/commands.lua asks
+-- online.staff's staff_dev export, which runs the word only after the SBO server logs it for a staff member with the
+-- dev power. The settings words, coop bike tune and the rules (Lock.WORDS) never take it.
 local Lock={}
 -- Each locked word: true (every use refused), or the first words it still takes (nil, alone, is always taken).
 local function only(...)
@@ -25,6 +28,8 @@ Lock.WORDS={
     daynight=only('status'),weather=only('status','forecast'),
     -- The bike's riding values, the scaling and the world tiers.
     bike=never('tune'),scaling=only('status'),tiers=only('status'),
+}
+Lock.DEV={
     -- Debug, test and developer words that change play.
     fly=true,slowmo=true,glide=true,chainspin=true,devmenu=true,devinfo=true,shortcut=true,pvp=true,no=true,
     recruiter=true,revive=true,scene=true,lines=true,lily=true,mxiii=true,xion=only('status'),
@@ -45,10 +50,12 @@ Lock.WORDS={
         return false
     end,
 }
+local function hit(rule,...) return rule==true or type(rule)=='function' and rule(...) end
+-- Whether coop <name> <a> ... is a developer test word that the lock refuses (Lock.DEV).
+function Lock.dev(name,...) return hit(Lock.DEV[name or ''],...)==true end
 -- The reason coop <name> <a> ... is refused in Online, or nil when it runs.
 function Lock.refused(name,...)
-    local rule=Lock.WORDS[name or '']
-    if rule==true or type(rule)=='function' and rule(...) then
+    if hit(Lock.WORDS[name or ''],...) or Lock.dev(name,...) then
         return 'coop '..table.concat({name,...},' ')..' is refused in Online: the SBO server decides play there, '
             ..'no player changes a setting or a rule'
     end

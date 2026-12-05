@@ -10,14 +10,18 @@
 -- coop gm tp <slot|steamid> (G7, confirmed the same way): sbo-api answers the target's place on the map of her realm
 -- session (it moves her to the target's channel first when needed). That answer is acted on once: on the same map,
 -- within TP_FRESH s of the ask, through online.group's travel.place.
+-- A developer test word in Online (main/commands.lua's staff_dev path, her decision of 2026-12-06): the native part
+-- posts it to sbo-api's POST /v1/staff/dev. It runs through o.run once, when the server's yes names the same word
+-- within DEV_FRESH s of the ask. A refusal, no answer or any other note first leaves it refused.
 -- o: ask(line) -> ok, why; status() -> the native status text; tell(fn(words) -> text); now() -> seconds;
 -- log(text); place(x, y, z, yaw) -> ok, how or why, 'busy' when only the moment refuses; map() -> her realm map hash
--- (0 when off).
+-- (0 when off); run(name, ...) -> main/commands.lua's M.run_dev.
 local Hash=require('online.staff.hash')
 local Regions=require('core.regions')
 local Staff={}
 Staff.CONFIRM=10
 Staff.TP_FRESH=15 -- s: a teleport answer older than this after its ask moves nothing (the target moved on).
+Staff.DEV_FRESH=30 -- s: a developer word's yes older than this after its ask runs nothing.
 Staff.USE='Use: coop gm | gm who <slot> | gm kick <slot> <reason> | gm mute <slot> 24h|7d <rule> <reason> | '
     ..'gm ban <slot> 24h|3d|7d|30d|permanent <rule> <reason> | gm warn|note <slot> <rule> <reason> | '
     ..'gm unban <sanction id> <reason> | gm name reset <slot> <reason> | '
@@ -76,6 +80,7 @@ function Staff.new(o)
     local seen,last=nil,nil
     local pending,pending_at=nil,nil
     local tp=nil -- The last teleport asked: {at=, who=}.
+    local dev=nil -- The developer word that waits for the server: {line=, words=, at=}.
     -- A teleport's place, once: on her realm map, within TP_FRESH s of the ask, then online.group's travel.place.
     local function arrive(msg)
         local asked=tp
@@ -99,6 +104,15 @@ function Staff.new(o)
             return t and (ok and t.tp_go:format(asked.who) or kind=='busy' and t.tp_busy or t.tp_failed)
         end)
     end
+    -- The server's yes to a developer word: run once, the same word, in time.
+    local function run_dev(wait,msg)
+        if not wait or msg~=wait.line or o.now()-wait.at>Staff.DEV_FRESH then
+            return o.log('staff: a dev answer with no ask of that word in the last '..Staff.DEV_FRESH..' s: '
+                ..tostring(msg)..' did not run')
+        end
+        o.log('staff: the SBO server logged coop '..wait.line)
+        o.run(table.unpack(wait.words))
+    end
     function self.tick()
         last=Staff.read(o.status())
         if last and last.note~=seen then
@@ -106,6 +120,10 @@ function Staff.new(o)
             seen=last.note
             local info=last
             if first or not info.word or info.word=='-' then return end
+            local wait=dev
+            dev=nil -- Any answer ends the wait: a refusal of the native part or the server leaves the word refused.
+            if info.word=='dev' then return run_dev(wait,info.msg) end
+            if wait then o.log('staff: coop '..wait.line..' did not run: '..info.word) end
             if info.word=='tp' then return arrive(info.msg) end
             o.tell(function(w) return w.staff and Staff.text(w.staff,info) end)
         end
@@ -184,6 +202,24 @@ function Staff.new(o)
                 'weather '..region..' '..kind..' '..minutes..' min')
         end
         return false,Staff.USE
+    end
+    -- A developer test word in Online, its words as main/commands.lua's M.run got them: asked of the server with the
+    -- stf claim. nil without it or without the sign-in: main's lock refuses the word as for any player.
+    function self.dev(...)
+        local info=Staff.read(o.status())
+        if not (info and info.signin and info.role) then return nil end
+        local words={}
+        for i=1,select('#',...) do
+            local w=select(i,...)
+            if w==nil then break end
+            words[#words+1]=tostring(w)
+        end
+        local line=table.concat(words,' ')
+        local ok,why=o.ask('gm dev '..line)
+        if not ok then return false,why end
+        dev={line=line,words=words,at=o.now()}
+        return true,'coop '..line..' waits for the SBO server: it runs once the server logs it for staff with the dev '
+            ..'power'
     end
     -- The Online page's staff block in words w, nil without the stf claim: her role, the hidden watch (a press turns
     -- it on or off) and one row a player of her channel (a press asks that player's profile).

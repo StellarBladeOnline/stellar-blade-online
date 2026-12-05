@@ -24,7 +24,10 @@
 namespace coop::staff {
 
 constexpr char kMePath[] = "/v1/staff/me", kPlayersPath[] = "/v1/staff/players/", kActionsPath[] = "/v1/staff/actions",
-               kTeleportPath[] = "/v1/staff/teleport";
+               kTeleportPath[] = "/v1/staff/teleport", kDevPath[] = "/v1/staff/dev";
+// A developer test word with its arguments (POST /v1/staff/dev): 1 to kDevWords words of 1 to kDevPart bytes of
+// printable ASCII, one space between two, at most kMaxDev bytes.
+constexpr size_t kMaxDev = 128, kDevWords = 8, kDevPart = 32;
 // A reason of 1 to kMaxWhy bytes (the server takes 1000; Lua's request line holds 2048 bytes, the reason as hex). A
 // server message shown at most kMaxMessage bytes, a profile's sanctions kMaxList (ui/text's feed holds 200).
 constexpr size_t kMaxWhy = 400, kMaxMessage = 80, kMaxList = 64;
@@ -58,7 +61,8 @@ inline std::string role_of(std::string_view token) {
              : std::string();
 }
 
-// One staff request. what: me, who (a profile), act (POST /v1/staff/actions) or tp (POST /v1/staff/teleport).
+// One staff request. what: me, who (a profile), act (POST /v1/staff/actions), tp (POST /v1/staff/teleport) or dev
+// (POST /v1/staff/dev).
 struct Call {
   bool post = false;
   std::string path, body, what;
@@ -181,6 +185,7 @@ inline bool integer(const std::map<std::string, Value> &f, const char *key, int6
 //   unban <sanction id> <why>             weather_end <override id> <why>
 //   weather <region> <kind> <minutes 1-360> <peak 0-100, 0 for none> <why>
 //   tp <slot>|<steamid of 17 digits>       (G7: the staff's teleport to a player)
+//   dev <word> [<argument> ...]           (a developer test word in Online, logged before it runs)
 // <why>: the reason's bytes as lowercase hex. "" when out is set, else why not: usage, slot (no player in that slot)
 // or reason.
 inline std::string build(std::string_view line, const std::function<uint64_t(int)> &who, Call &out) {
@@ -222,6 +227,17 @@ inline std::string build(std::string_view line, const std::function<uint64_t(int
       return bad;
     }
     out.post = true, out.path = kTeleportPath, out.body = "{\"target\":\"" + id + "\"}", out.what = "tp";
+    return "";
+  }
+  if (verb == "dev") {
+    const std::string_view said = line.size() > 4 ? line.substr(4) : std::string_view();
+    if (n < 2 || n > kDevWords + 1 || said.size() > kMaxDev)
+      return "usage";
+    for (size_t i = 1; i < n; ++i)
+      if (w[i].empty() || w[i].size() > kDevPart ||
+          !std::all_of(w[i].begin(), w[i].end(), [](char c) { return c > 0x20 && c < 0x7f; }))
+        return "usage";
+    out.post = true, out.path = kDevPath, out.body = "{\"word\":" + quoted(said) + "}", out.what = "dev";
     return "";
   }
   const bool slotted = one_of(verb, {"kick", "name_reset", "warn", "note", "mute", "ban"});
@@ -266,9 +282,10 @@ inline std::string build(std::string_view line, const std::function<uint64_t(int
 }
 
 // An answer read: word (me, profile, done, refused, world, unknown, rate_limited, bad_request, not_staff,
-// unreachable; for tp also tp, absent, no_seat, no_place, elsewhere, move) and its message (the role, a profile as
-// name TAB sanctions, the server's lines or message; tp: <map hex8> <x> <y> <z> <yaw> <1 moved, else 0> <the target's
-// channel>; elsewhere: <region hex8> <channel>; move: the relay's why), cleaned.
+// unreachable; for tp also tp, absent, no_seat, no_place, elsewhere, move; dev, the server's yes to a developer word)
+// and its message (the role, a profile as name TAB sanctions, the server's lines or message; tp: <map hex8> <x> <y>
+// <z> <yaw> <1 moved, else 0> <the target's channel>; elsewhere: <region hex8> <channel>; move: the relay's why; dev:
+// the word the server logged), cleaned.
 struct Result {
   std::string word, message;
 };
@@ -316,6 +333,8 @@ inline Result read(const Call &c, int status, std::string_view body) {
       }
     return {"done", tidy(said.empty() ? std::string("ok") : said, kMaxMessage)};
   }
+  if (status == 200 && json && c.what == "dev" && f.count("ok") && f["ok"].kind == 'l' && f["ok"].text == "true")
+    return {"dev", tidy(text("word"), kMaxDev)};
   if (c.what == "tp") {
     using staff_detail::integer;
     int64_t map = 0, x = 0, y = 0, z = 0, yaw = 0, channel = 0;

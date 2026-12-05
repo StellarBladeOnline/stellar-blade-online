@@ -4,7 +4,9 @@
 -- online/staff/staff.lua and commands.lua on fakes: the gm= and gmr= lines read; coop gm's words as the native part's
 -- gm lines (the reason as hex), refused without the stf claim and in a build without the sign-in; an action on a
 -- player only when asked twice within 10 s, its first ask naming the player of that slot; each new answer said once in
--- the player's words, none from the line a new Lua load finds; the Online page's staff block; coop staff's status.
+-- the player's words, none from the line a new Lua load finds; the Online page's staff block; coop staff's status; a
+-- developer test word in Online asked of the server with the stf claim, run once on the server's yes to that word
+-- within 30 s of the ask and never on a refusal, another answer or a late yes.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Staff=require('online.staff.staff')
 local T=require('ui.text')
@@ -195,4 +197,43 @@ assert(told[3]==W.tp_move_cooldown)
 for _,bad in ipairs({'tp','tp x','tp 3 4'}) do assert(select(2,P.gm(bad))==Staff.USE,bad) end
 -- The block's player row names both commands.
 assert(s.block(T.en).rows[3].desc=="Type coop gm who 3 for this player's profile. Type coop gm tp 3 to teleport to them.")
+
+-- dev: the developer test words of main/commands.lua's Online path.
+local function hexed(t) return (t:gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
+local dlines,runs,dlogs,dnow={},{},{},5000
+local dstatus='realm=on watch=0 signin=1\ngm=- note=1:- msg=- busy=0\n'
+local d=Staff.new({ask=function(l) dlines[#dlines+1]=l return true,'asked' end,status=function() return dstatus end,
+    tell=function() end,now=function() return dnow end,log=function(t) dlogs[#dlogs+1]=t end,
+    run=function(...) runs[#runs+1]=table.concat({...},' ') end})
+local function answer(n,word,msg)
+    dstatus='realm=on watch=0 signin=1\ngm=admin note='..n..':'..word..' msg='..(msg and hexed(msg) or '-')..' busy=0\n'
+    d.tick()
+end
+d.tick()
+assert(d.dev('fly','on')==nil and #dlines==0) -- No stf claim: nil, main's lock refuses it.
+dstatus='realm=on watch=0 signin=0\ngm=admin note=1:- msg=- busy=0\n'
+assert(d.dev('fly','on')==nil and #dlines==0) -- No sign-in: the same.
+dstatus='realm=on watch=0 signin=1\ngm=admin note=1:- msg=- busy=0\n'
+local okd,said=d.dev('realm','probe','on',nil,'x')
+assert(okd and said:find('^coop realm probe on waits for the SBO server') and dlines[1]=='gm dev realm probe on',said)
+answer(2,'dev','realm probe on')
+assert(runs[1]=='realm probe on' and #runs==1)
+answer(3,'dev','realm probe on') -- No ask: nothing runs.
+assert(#runs==1)
+-- The yes 31 s after the ask runs nothing; 30 s is in time.
+d.dev('fly','on'); dnow=dnow+31; answer(4,'dev','fly on')
+assert(#runs==1 and dlogs[#dlogs]:find('fly on did not run'))
+d.dev('fly','on'); dnow=dnow+30; answer(5,'dev','fly on')
+assert(runs[2]=='fly on')
+-- A yes for another word, a refusal, no answer: nothing runs.
+for i,a in ipairs({{'dev','fly off'},{'refused','the moderator role has no dev power'},{'unreachable'},{'unknown'},
+        {'busy'},{'not_staff'}}) do
+    d.dev('fly','on'); answer(5+i,a[1],a[2])
+    assert(#runs==2,a[1])
+end
+-- A refused native ask: no wait.
+local e=Staff.new({ask=function() return false,'the staff tools need the native part' end,
+    status=function() return dstatus end,tell=function() end,now=function() return dnow end,log=function() end,
+    run=function() runs[#runs+1]='x' end})
+assert(select(2,e.dev('fly','on'))=='the staff tools need the native part')
 print('staff_test ok')
