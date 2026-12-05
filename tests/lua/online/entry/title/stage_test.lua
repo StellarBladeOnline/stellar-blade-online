@@ -1,0 +1,246 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- The title stage (online/entry/title/stage.lua) over a fake engine, native part and creator: the loading screen's
+-- lines (two lines in one rich text, put on again until a widget took them), its tips stopped and lifted; the stage
+-- package asked once, ready once both are loaded through (asked again once freed), its time and memory said; the
+-- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
+-- widgets collapsed, its native asks routed to coop_title_studio_*; the stage removed once the native part answers idle
+-- after the creator closed, or when the title is left, or at coop off (kept while the native part still holds it); the
+-- release handed back each time; the title menu collapsed and given back.
+package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+local Title=require('online.entry.title.stage')
+
+local function world()
+    local w={log={},calls={},native_calls={},answer={},tips=0,black=true,loaded={},at_title=true,t=0}
+    local function rec(s) w.calls[#w.calls+1]=s end
+    w.game={
+        black=function(hold,fade) rec('black '..hold..' '..fade); return w.black end,
+        tip=function(text) w.tip_text=text; return w.tips end,
+        hide_lobby=function() rec('hide lobby'); return {'kept'} end,
+        hide_menu=function() rec('hide menu'); return {'menu','logo'} end,
+        show_lobby=function(k) rec('show lobby '..tostring(k[1])) end,
+        load_async=function(path) rec('load '..path:match('[^/.]+$')) end,
+        loaded=function(path) return w.loaded[path] and {path=path} or nil end,
+        spawn=function(class,at) rec('spawn '..class.path:match('[^/.]+$')..' '..at.Z); return 'studio','S' end,
+        env=function(env,at,scale,priority,radius)
+            rec(('env %s %.1f %.1f %d %d'):format(env.path:match('[^/.]+$'),at.Z,scale,priority,radius))
+            return 'volume','V'
+        end,
+        destroy=function(_,full) rec('destroy '..full) end}
+    w.creator={
+        open=function(o)
+            rec('creator open '..o.slot..' '..tostring(o.first_time))
+            w.opened=o
+            if w.refuse then return false,w.refuse end
+            o.ask('enter')
+            return true
+        end,
+        close=function() rec('creator close'); local o=w.opened; w.opened=nil; if o then o.done(nil) end end,
+        release=function() rec('release') end}
+    w.title=Title.new({game=w.game,log=function(m) w.log[#w.log+1]=m end,clock=function() return w.t end,
+        title=function() return w.at_title end,creator=function() return w.creator end,
+        native=function(name)
+            local which=name:match('^coop_title_(.+)$')
+            return function(...)
+                assert(select('#',...)==8,name)
+                w.native_calls[#w.native_calls+1]=which
+                return table.unpack({...},1,w.answer[which] or 1)
+            end
+        end})
+    return w
+end
+local function joined(t) return table.concat(t,', ') end
+local function said(w,text)
+    for _,l in ipairs(w.log) do if l:find(text,1,true) then return true end end
+    return false
+end
+
+assert(Title.text('A','B')=='A\n<Test_Gray>B</>' and Title.text('A')=='A' and Title.text('A','')=='A')
+
+-- The loading screen: SB's black, the tips stopped, the two lines put on at each tick until a widget took them.
+local w=world()
+assert(w.title.loading.show('Connexion au serveur SBO...','Lecture de tes personnages'))
+assert(joined(w.calls)=='black 120 0.5' and joined(w.native_calls)=='loading_quiet',joined(w.native_calls))
+assert(w.tip_text=='Connexion au serveur SBO...\n<Test_Gray>Lecture de tes personnages</>')
+w.tip_text=nil
+w.title.tick()
+assert(w.tip_text,'No widget took the lines: put on again at the tick')
+w.tips,w.tip_text=1,nil
+w.title.tick()
+assert(w.tip_text,'Taken now')
+w.tip_text=nil
+w.title.tick()
+assert(w.tip_text==nil,'Not again once taken')
+w.native_calls={}
+assert(w.title.loading.hide() and joined(w.native_calls)=='loading_lift')
+assert(w.title.loading.hide() and #w.native_calls==1,'Lifted once')
+w.black=false
+local ok,why=w.title.loading.show('x')
+assert(not ok and why=='SB made no loading screen (no UI manager)')
+
+-- The package: asked once, ready once both are in, its time and memory in the log.
+w=world()
+assert(not w.title.stage.ready())
+ok,why=w.title.stage.open_creator(1,true,function() end)
+assert(not ok and why=='the stage package is not loaded yet')
+ok,why=w.title.stage.load()
+assert(ok and why=='loading' and joined(w.calls)=='load BP_Studio_GameMenu_C, load UIStudio_NEW_ENV',joined(w.calls))
+assert(w.title.stage.load() and #w.calls==2,'Asked once')
+assert(joined(w.native_calls)=='memory' and said(w,'stage package asked'))
+w.loaded[Title.STUDIO]=true
+w.t=61
+w.title.tick()
+assert(not w.title.stage.ready() and said(w,'stage package not in after 60 s'))
+w.loaded[Title.ENV]=true
+w.t=64.25
+w.title.tick()
+assert(w.title.stage.ready() and said(w,'stage package loaded in 64.2 s'),w.log[#w.log])
+assert(joined(w.native_calls)=='memory, memory')
+-- Freed by the collector after the load: not ready, asked again, ready once back in.
+w.loaded[Title.ENV]=nil
+w.calls={}
+assert(not w.title.stage.ready() and said(w,'the stage package was freed: asked again'))
+assert(joined(w.calls)=='load BP_Studio_GameMenu_C, load UIStudio_NEW_ENV',joined(w.calls))
+ok,why=w.title.stage.open_creator(1,true,function() end)
+assert(not ok and why=='the stage package is not loaded yet')
+w.loaded[Title.ENV]=true
+w.title.tick()
+assert(w.title.stage.ready())
+w.native_calls={}
+-- Already in memory: ready at once, no ask.
+local v=world()
+v.loaded[Title.STUDIO],v.loaded[Title.ENV]=true,true
+assert(select(2,v.title.stage.load())=='ready' and #v.calls==0)
+
+-- The creator: off the title, then open on the spawned stage, the title's widgets collapsed, its asks the title's.
+w.at_title=false
+ok,why=w.title.stage.open_creator(1,true,function() end)
+assert(not ok and why=='the title is not shown')
+w.at_title=true
+w.calls,w.native_calls={},{}
+local result='none'
+ok=w.title.stage.open_creator(2,true,function(r) result=r end)
+assert(ok)
+assert(joined(w.calls)=='spawn BP_Studio_GameMenu_C 0, env UIStudio_NEW_ENV 245.1 15.7 1000 5000, hide lobby, '
+    ..'creator open 2 true',joined(w.calls))
+assert(joined(w.native_calls)=='memory, studio_enter',joined(w.native_calls))
+ok,why=w.title.stage.open_creator(3,false,function() end)
+assert(not ok and why=='the creator is open')
+-- The creator hands its result: the stage stays until the native part answers idle.
+w.calls,w.native_calls={},{}
+w.opened.done({id='kaya',slot=2,name='Lin'})
+assert(result.id=='kaya')
+w.answer.studio_state=6 -- leaving
+w.title.tick()
+assert(#w.calls==0 and joined(w.native_calls)=='studio_state')
+w.answer.studio_state=8 -- idle
+w.title.tick()
+assert(joined(w.calls)=='destroy S, destroy V, show lobby kept, release',joined(w.calls))
+w.calls={}
+w.title.tick()
+assert(#w.calls==0,'Removed once')
+
+-- A refused creator open: the stage removed at once, the why given back.
+w.refuse='the character creator is open'
+w.calls={}
+ok,why=w.title.stage.open_creator(1,false,function() end)
+assert(not ok and why=='the character creator is open')
+assert(joined(w.calls):find('destroy S, destroy V, show lobby kept, release',1,true),joined(w.calls))
+w.refuse=nil
+
+-- The title left with the creator open: the creator closed (nil to done), nothing destroyed (the map took it).
+-- Released.
+w.calls={}
+result='none'
+assert(w.title.stage.open_creator(1,false,function(r) result=r end))
+w.calls={}
+w.at_title=false
+w.title.tick()
+assert(result==nil and joined(w.calls)=='creator close, release',joined(w.calls))
+w.at_title=true
+
+-- coop off with the creator open and the native part idle: closed, lifted, removed.
+w.calls,w.native_calls={},{}
+assert(w.title.stage.open_creator(1,false,function() end))
+assert(w.title.loading.show('a','b'))
+w.calls,w.native_calls={},{}
+w.title.stop()
+assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
+assert(joined(w.native_calls)=='loading_lift, studio_state',joined(w.native_calls))
+-- coop off while the native part still holds the stage (entering, on, leaving): the title's widgets back, the studio
+-- kept for SB's exit and its finalizer; dropped at the first tick that reads idle (after the next coop on).
+for _,held in ipairs({2,1,6}) do
+    w.calls={}
+    assert(w.title.stage.open_creator(1,false,function() end))
+    w.answer.studio_state=held
+    w.calls={}
+    w.title.stop()
+    assert(joined(w.calls)=='creator close, show lobby kept',held..': '..joined(w.calls))
+    assert(said(w,"stage kept until SB's exit ran"))
+    w.calls={}
+    w.title.stop()
+    assert(#w.calls==0,'Kept at a second stop')
+    w.title.tick()
+    assert(#w.calls==0,'Kept while the native part holds it')
+    ok,why=w.title.stage.open_creator(1,false,function() end)
+    assert(not ok and why=='the creator is open',why)
+    w.answer.studio_state=8
+    w.title.tick()
+    assert(joined(w.calls)=='destroy S, destroy V, release',joined(w.calls))
+end
+-- Kept at coop off, then the title left: nothing destroyed (the map took it), released.
+assert(w.title.stage.open_creator(1,false,function() end))
+w.answer.studio_state=1
+w.title.stop()
+w.calls={}
+w.at_title=false
+w.title.tick()
+assert(joined(w.calls)=='release',joined(w.calls))
+w.at_title,w.answer.studio_state=true,8
+-- stage.close() with the creator open: the creator closes; the stage goes at the native idle.
+w.calls={}
+assert(w.title.stage.open_creator(1,false,function() end))
+w.calls={}
+w.answer.studio_state=8
+assert(w.title.stage.close())
+w.title.tick()
+assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
+
+-- The title menu: collapsed once while the list shows, given back once; off the title nothing; given back at coop
+-- off; forgotten when the title is left (the widgets went with the map).
+w.calls,w.log={},{}
+w.title.menu(true)
+w.title.menu(true)
+assert(joined(w.calls)=='hide menu' and said(w,'title menu hidden (2 widgets)'),joined(w.calls))
+w.title.menu(false)
+w.title.menu(false)
+assert(joined(w.calls)=='hide menu, show lobby menu' and said(w,'title menu back'),joined(w.calls))
+w.calls,w.at_title={},false
+w.title.menu(true)
+assert(#w.calls==0,'Not off the title')
+w.at_title=true
+w.title.menu(true)
+w.calls={}
+w.title.stop()
+assert(joined(w.calls)=='show lobby menu',joined(w.calls))
+w.title.menu(true)
+w.at_title=false
+w.title.tick()
+w.at_title=true
+w.calls={}
+w.title.menu(false)
+assert(#w.calls==0,'Forgotten with the map')
+-- The characters module off: its stub answers nothing.
+w.creator={}
+ok,why=w.title.stage.open_creator(1,false,function() end)
+assert(not ok and why=='the characters module is off')
+-- No native part: logged once, the loading screen still shows.
+local n=world()
+n.title=Title.new({game=n.game,log=function(m) n.log[#n.log+1]=m end,title=function() return true end,
+    creator=function() return n.creator end})
+assert(n.title.loading.show('a') and n.title.loading.show('b'))
+local count=0
+for _,l in ipairs(n.log) do if l:find('has no coop_title_loading_quiet',1,true) then count=count+1 end end
+assert(count==1,count)
+print('online_entry_title_stage_test ok')

@@ -7,7 +7,8 @@
 -- file; a differing row written to the file and worn once; 428 name_required opens on Identity; an off module's entry
 -- never fires. A pick not on the server yet (the unsent mark) is sent again over a differing row, at once or at the next
 -- sign-in; the server's set answer or a row that holds it clears the mark. A renewal of the sign-in is no arrival. A
--- creator already open spends the arrival. A refused open goes to o.waits once per reason.
+-- creator already open spends the arrival. A refused open goes to o.waits once per reason. The Online flow's pick
+-- (take) is worn after a fresh GET of the server's row.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Arrival=require('characters.arrival')
 
@@ -305,4 +306,28 @@ check()
 status='auth=ok 76561198000000001'
 check()
 assert(joined()=='server get','A sign-out, then a sign-in: asked again')
+
+-- The Online flow's pick (take): the GET of the sign-in answered the old pick (tachy, worn). Play on the slot of kaya
+-- hands kaya over: the file takes it, the unsent mark goes, the server's row is asked again and kaya is worn once its
+-- answer holds kaya. Never the file's old pick sent to the server. An id this mod does not know is refused.
+fresh(); a=new({known=function(id) return id~='future' end})
+status='auth=ok 76561198000000001'
+check()
+assert(joined()=='server get')
+answer('set','tachy')
+check()
+assert(joined()=='file tachy, put tachy',table.concat(calls,', '))
+unsent='tachy'
+local ok,why=a.take('future')
+assert(not ok and why=='no character of this mod: future' and file=='tachy' and unsent=='tachy')
+assert(a.take('kaya')==true and file=='kaya' and unsent==nil and joined()=='file kaya')
+check()
+assert(joined()=='server get','The server\'s row asked again after the select')
+check(3)
+assert(joined()=='','Kaya waits for the answer')
+answer('set','kaya')
+check()
+assert(joined()=='put kaya',table.concat(calls,', '))
+check(3)
+assert(joined()=='','Worn once')
 print('arrival_test ok')

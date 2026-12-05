@@ -16,7 +16,8 @@ local M={}
 -- lobby too), code=our join code while we host with one (link.code), stranger=a player we let in who is not our Steam
 -- friend ({id=, name=}, link.stranger), values=the settings' values (M.read), for a row shown by another one's value,
 -- members=the online session's other players past the handshake (link.members()'s), for their mute rows,
--- pages=the modules' TEST TOOLS pages (see below) whose title in these words is not nil, words=the player's words}.
+-- modes=the modules' MODES pages and pages=their TEST TOOLS pages (see below), each listed while its title in these
+-- words is not nil, words=the player's words}.
 -- A module's page: {title=function(words) -> its name or nil (off: not listed), rows=function(words) -> its rows, made
 -- anew at each draw from the module's state: {id= (unique on the page: the cursor follows it), label=, value= ('' for
 -- a button), head=true (a heading: grey, the cursor skips it), select=function() -> ok, note (Enter, Space, A, a left
@@ -37,10 +38,12 @@ M.MAIN={
     {id='find',show=none}, -- Find a session: the Sessions screen (online/session/ui/sessions.lua).
     {id='join_code',show=none},
     {id='chat',show=function(c) return c.chat end},
+    {head='modes'},
+    {pages='modes'}, -- One row a module page (ctx.modes): Select opens it, Back comes back to its row.
     {head='settings'},
     {id='options'},
     {head='tools'},
-    {pages=true}, -- One row a module page (ctx.pages): Select opens it, Back comes back to its row.
+    {pages='pages'}, -- The same for ctx.pages.
     {head='help'},
     {id='guide'}, -- The first-launch guide (ui/kit/guide.lua); its word is ui/text/guide.lua's.
     {id='report'},
@@ -90,7 +93,6 @@ M.OPTIONS={
         return who=='public' or who=='invitation'
     end},
     range('max_players',2,4,1,4), -- At the next host: the players the session holds, the host included.
-    toggle('revive','on'), -- Yours, at once: the friend's revive of your EVE (online/group/group.lua).
     toggle('spectate','on'), -- Yours: watch a living member while you are down in a shared boss fight.
     toggle('cutscene_wait','on'), -- Yours as the guest, at once: the pause during the host's cutscene.
     -- Yours as the guest, at once: the travel to the camp nearest the host (online/group/travel.lua), offered (ask),
@@ -107,25 +109,8 @@ M.OPTIONS={
     {head='saves'},
     {key='auto_coop_save',values={'ask','always','off'},default='ask'}, -- At the next title.
     toggle('shared_quests','on'), -- At once: main.lua asks coop quests on or off.
-    {head='combat'},
-    toggle('shared_enemies','on'), -- At once: main.lua asks coop fight on or off.
-    -- The host's for both games: at once while shared enemies wait or run (main.lua asks coop fight pilot off or on),
-    -- else from their next start.
-    toggle('same_place','on'),
-    -- The host's for every game: at once while shared enemies wait or run (coop fight stagger), else from their next
-    -- start.
-    toggle('hit_reactions','on'),toggle('stagger_resist','on'),
-    -- The host's values for both games, and our own kill credit: each from the next start of shared enemies. aggro:
-    -- who a same-place enemy fights (game: whoever hit it last, or else the nearer player; host: the host only).
-    {key='aggro',values={'game','host'},default='game'},
-    -- Same spawns (stage 4): where both players stand within 100 m in one zone, the guest's game holds the host's
-    -- common enemies there. enemy_extra (stage 4b): that many more of each, used with same spawns only. bosses (stage
-    -- 5): bosses and Alpha Naytibas shared too, their maximum HP times boss_hp_scale. boss_finish: whose finisher
-    -- press counts on a shared boss (first: the first one on any screen; host: the host's only).
-    toggle('same_spawns','on'),range('enemy_extra',0,3,1,0),toggle('bosses','on'),
-    {key='boss_finish',values={'first','host'},default='first'},
-    range('enemy_hp_scale',1,4,0.05,1.35),range('enemy_balance_scale',1,4,0.05,1.15),range('boss_hp_scale',1,4,0.05,2),
-    {key='kill_credit',values={'together','fought'},default='together'},
+    -- No row for a play rule (core/link.lua's PLAY_RULES: shared enemies, same place, flinches, aggro, same spawns,
+    -- bosses, the scales, kill credit, revive): the SBO server decides them (main/rules.lua), no player.
     {head='display'},
     {key='status_overlay',values={'off','compact','detailed'},default='compact'}, -- At once: the HUD reads it each 250 ms.
     range('ui_scale',75,150,5,100),toggle('ui_sounds','on'),
@@ -164,16 +149,13 @@ function M.values(s)
     end
     return values
 end
--- A setting row's value in w's words (a ui/text.lua table): a choice's word (<key>_<value> first: aggro_game), the
--- longest pause in minutes or seconds, the scales and the menu size in percent, any other number as it is.
+-- A setting row's value in w's words (a ui/text.lua table): a choice's word (<key>_<value> first:
+-- photo_pause_full), the longest pause in minutes or seconds, the menu size in percent, any other number as it is.
 function M.shown(w,row,v)
     if row.values then return w.value[row.key..'_'..v] or w.value[v] or v end
     local n=tonumber(v)
     if row.key=='photo_freeze_max' then
         return n==0 and w.no_limit or (n%60==0 and w.minutes:format(n//60) or w.seconds:format(n))
-    end
-    if row.key=='enemy_hp_scale' or row.key=='enemy_balance_scale' or row.key=='boss_hp_scale' then -- 1.35: 135 %.
-        return w.percent:format(math.floor(n*100+0.5))
     end
     return row.key=='ui_scale' and w.percent:format(n) or v
 end
@@ -245,9 +227,9 @@ function M.new(start,confirm)
         for _,row in ipairs(page=='main' and M.MAIN or page=='line' and M.LINE or M.OPTIONS) do
             if row.head and rows[#rows] and rows[#rows].head then rows[#rows]=nil end
             if row.pages then
-                for n,p in ipairs(ctx.pages or {}) do
+                for n,p in ipairs(ctx[row.pages] or {}) do
                     local r=pages[p] or {id='page',page=p}
-                    r.n,pages[p]=n,r
+                    r.n,pages[p]=row.pages..n,r
                     rows[#rows+1]=r
                 end
             elseif not row.show or row.show(ctx) then rows[#rows+1]=row end

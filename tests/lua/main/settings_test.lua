@@ -22,13 +22,12 @@ loops[2].f(); assert(states[1]=='world=0 rate=25' and logged('state: world=0 rat
 press('F8'); flush(); assert(#asked==0 and not logged('key F8:'),'Plain F8 is not the leave key here')
 press('F8','CONTROL'); flush(); assert(asked[1]=='leave' and logged('key Ctrl+F8: leave'))
 -- The defaults as a new file has them, with the looks (comments only there) on as the code's defaults: every switch
--- named, so fixture.lua pins nothing, and the load logs them on.
+-- named, so fixture.lua pins none of them (only the play rules, which the file no longer has). The load logs them
+-- on.
 settings_text=Link.DEFAULT..'dyes=on\neffects=on\n'
 load_main(true)
 assert(logged('look: cloth=on dyes=on effects=on drone=on sounds=on faces=on')
-    and logged('shared enemies: on (experimental), fight_chars auto, '
-    ..'same place on (experimental), same spawns on (experimental), extra enemies 0, bosses on (experimental), boss HP '
-    ..'200 %, spawn filter on (experimental)')
+    and logged('spawn filter: on (experimental)')
     and logged('photo sync: both, longest pause 600 s, ghost in your photos on, its name tag on')
     and logged('shared quests: on (experimental)') and look.dyes==true and look.effects==true,table.concat(printed,'|'))
 settings_text=''

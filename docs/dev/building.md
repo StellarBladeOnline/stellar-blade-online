@@ -26,7 +26,7 @@ is no runtime DLL to ship.
 `<game>/SB/Binaries/Win64/ue4ss/Mods/StellarCoop`. It refuses while the game runs.
 
 ```
-python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--realm-pak <folder>]
+python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]]
 python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--pak <folder>]
 ```
 
@@ -39,6 +39,8 @@ python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run
 | `--uninstall` | Backs up the hall lobby pak files in `~mods`, the realm pak files in `~mods/SBORealm` and the installed folder, then removes them. No tests and no build; with `--dry-run` it changes nothing |
 | `--pak <folder>` | Installs the mod, then copies the hall lobby pak `zSBO_Lobby.pak`, `.ucas` and `.utoc` from the folder into `<game>/SB/Content/Paks/~mods`. With `--dry-run` it changes nothing |
 | `--realm-pak <folder>` | Installs the mod, then copies the realm pak `zSBO_Realm_P.pak`, `.ucas` and `.utoc` (built by `tools/realm/realm_pak_build.py`) from the folder into `<game>/SB/Content/Paks/~mods/SBORealm`. A folder without one of the three files is refused before the tests. With `--zip` the three files go into the zip at `SB/Content/Paks/~mods/SBORealm/` instead (`SHA256SUMS.txt` lists the mod folder's files only). Not with `--uninstall`. With `--dry-run` it changes nothing |
+| `--sp-assets <archive or folder>` | Installs the mod, then the Survival Protocol assets from the archive `tools/sp/assets/pack.py` writes or from a folder with the game's paths (see [Survival Protocol assets](#survival-protocol-assets)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing in the game folder |
+| `--sp-tables` | With `--sp-assets`, also copies SP's game tables pak `RoguelikeMode_P` from a folder that holds it. Left out by default |
 | `--auth-local` | Builds the owner's test DLL, whose SBO sign-in goes to `http://127.0.0.1:8787` (see [Local sign-in test build](#local-sign-in-test-build)). Not with `--zip` |
 | `--ue4ss` | Installs the mod, then SBO's UE4SS package for the game's build into `<game>/SB/Binaries/Win64` (see [UE4SS](#ue4ss)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 
@@ -74,6 +76,29 @@ its three files before the tests run. After the mod install, it backs up the `zS
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
 is read, backed up or removed, so the Matrix XIII pak `zMXIII_P` and other mods' files stay.
+
+### Survival Protocol assets
+
+The Survival Protocol assets (SP's audio, music and outfit paks, its menu icons and backgrounds) never go into git
+or into the release zip. `tools/sp/assets/pack.py` packs them from a local folder with the game's paths into
+`build/SBO-SP-Assets-<version>.7z` and its `.sha256`:
+
+```
+python3 -I tools/sp/assets/pack.py --version <assets version> --source <folder> [--out <file>]
+```
+
+`--source` is required: the folder stays outside the repository. A missing folder stops it with its path. The archive is
+the same bytes for the same files. It leaves out SP's game tables pak `RoguelikeMode_P`: its 14 full SB tables wait
+for their rework into runtime rows. [assets/sp/README.md](../../assets/sp/README.md) says what the archive holds and
+how a player installs it by hand.
+
+`--sp-assets` checks the source before the tests run. An archive is unpacked into `build/sp-assets` with 7-Zip first.
+Every file under `SB/` must be listed in the stamp `sbo-assets.lua` with its size and sha256. Every listed file must
+be there. It prints one line that `RoguelikeMode_P` is left out, unless `--sp-tables` is given. After the mod
+install it copies each file whose sha256 differs from the game folder's copy, backs up the files it replaces into
+`~/StellarCoop-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
+`survival_protocol_outfits.dekcns.json` is never in the source, so it stays. `--uninstall` leaves the SP assets: they
+share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
 `CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `coop-settings.txt`, and it leaves out
@@ -272,12 +297,18 @@ A release goes through these steps, in order:
    step would do and calls nothing. `--realm-pak <folder>` passes the realm pak's folder to the build, so the one zip
    (and Nexus) carries `zSBO_Realm_P` too. The script never contacts Nexus Mods. Notes written by hand can also go on the
    draft at this point, before the script publishes it: `gh release edit v0.8.0 --notes-file notes.md`.
+   Each release carries the SP assets archive too, so run `tools/release.py v0.8.0 --only build upload` instead. Pack
+   the archive again when the SP assets changed (see [Survival Protocol assets](#survival-protocol-assets)), else
+   take the last one. Put it on the draft with
+   `gh release upload v0.8.0 build/SBO-SP-Assets-<assets version>.7z build/SBO-SP-Assets-<assets version>.7z.sha256`.
+   Then run `tools/release.py v0.8.0 --only publish`.
 5. Publishing the release starts `.github/workflows/nexus-upload.yml`. It downloads `StellarCoop-<tag>.zip` from the
    release and sends it to Nexus Mods as a new version of the mod's main file: the release title becomes the file's
    name, the notes its changelog and the tag without its `v` the version. The previous version is archived and the
-   mod page takes the new version number. `tools/release.py` publishes with the `gh` login's own token, which is
-   what starts the workflow. A release published with the workflow's `GITHUB_TOKEN` starts no workflow, so Release
-   Please's own release in step 3 sends nothing.
+   mod page takes the new version number. The workflow sends the zip only. Upload the SP assets archive on Nexus
+   Mods by hand, as an optional file of the mod, when it changed. `tools/release.py` publishes with the `gh` login's
+   own token, which is what starts the workflow. A release published with the workflow's `GITHUB_TOKEN` starts no
+   workflow, so Release Please's own release in step 3 sends nothing.
 6. Merge `main` back into `dev`, so `dev` gets the new `version.txt`, `CHANGELOG.md` and manifest and has the tag in
    its history.
 
@@ -400,6 +431,8 @@ tools/
   mxiii_climb.py            places Matrix XIII's ladders on the editor's in data/mxiii-world.json, and checks them
   mxiii_rows.py             writes native/src/world/maps/matrix13/mxiii_rows.h and world/maps/matrix13/level/rows.lua
                             from data/mxiii-world.json
+  online_items.py           writes the server's items file of the Online save (SBO_ONLINE_ITEMS) from SB's own
+                            ItemTable in this PC's paks, to ~/.config/sbo/online-items.txt (never committed)
   port/                     addresses.py lists the game addresses native/src uses; make_signatures.py writes a
                             byte signature for each into signatures.json (one entry per address with what Ghidra
                             shows there) and for UE4SS's signature targets into ue4ss.json; find.py finds them in

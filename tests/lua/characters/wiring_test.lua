@@ -6,7 +6,7 @@
 -- DLL calls go through package.loadlib on the mod folder's StellarCoop.dll; a new Lua load whose first tick finds the
 -- stage still entered leaves it. The character creator's export, uses, guards and its place in the tick and the stop.
 -- Each part of the tick runs in its own M.guarded: an error in the stage's still runs the creator's. A refused open
--- from the Online page says its ui/text notice. A busy stage is asked again at each tick for Stage.WAIT s first.
+-- from the Online page says its ui/text notice.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local order={}
@@ -82,8 +82,24 @@ assert(table.concat(order,',')=='wear tick,state',table.concat(order,','))
 local W=require('characters.wiring')
 assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,online.mmo,online.lobby',
     table.concat(W.uses,','))
-assert(table.concat(W.exports,',')=='characters,character_creator,character_look,character_block',
+assert(table.concat(W.exports,',')
+    =='characters,character_creator,character_look,character_block,character_roster,character_take,character_title',
     table.concat(W.exports,','))
+-- character_take: the title's Online flow hands over the slot's character to the arrival (characters/arrival.lua's
+-- take): a roster id or eve is taken, any other id refused.
+do
+    local id=require('characters.roster').list[1]
+    local ok,why=M.character_take('no_such_row')
+    assert(ok==false and why=='no character of this mod: no_such_row',tostring(why))
+    assert(M.character_take(id)==true and M.character_take('eve')==true)
+end
+-- character_roster: EVE first, then each roster row's id and name, in the roster's order (online.entry's create
+-- screen lists them).
+do
+    local list,Roster=M.character_roster(),require('characters.roster')
+    assert(list[1].id=='eve' and list[1].name=='EVE' and #list==#Roster.list+1)
+    for i,id in ipairs(Roster.list) do assert(list[i+1].id==id and list[i+1].name==Roster.get(id).name) end
+end
 local U,Player=require('core.unreal'),require('core.player')
 local her,engaged_of,player_of=U.her,Player.engaged,package.loaded.UEHelpers.GetPlayer
 local eve={battle=false,seq=false}
@@ -98,7 +114,7 @@ M=wired()
 local status,match,photo,paused,screen,holder='',nil,'0',false,nil,nil
 local held,busy=false,{}
 local kit={add=function() end,view=function() end,off=function() return false end,ready=function() return true end,
-    show=function() end,sound=function() end,input=function(on,who) holder=on and who or nil end,
+    show=function() end,move=function() end,sound=function() end,input=function(on,who) holder=on and who or nil end,
     holding=function(who) return holder~=nil and (who==nil or holder==who) end,paused=function() return paused end}
 M.kit,M.hud_shown,M.photo_state=kit,true,function() return photo end
 M.link.status=function() return status end
@@ -144,6 +160,39 @@ holder='menu'; refused('another panel of ours has the game\'s input'); holder=ni
 local ok,line=C.open(2)
 assert(ok and C.is_open() and holder=='character_creator',tostring(line))
 M.off_modules['online.lobby']=nil; held=false
+-- The title's creator (online.entry's title stage): refused while the in-game one is open or off the title; open, its
+-- stage enter goes to the flow's ask, never to the DLL's stage; its close hands nil to done; release gives the stage
+-- back to the DLL's: the in-game creator enters through coop_stage_enter again.
+local T=M.character_title
+local asked,got={},'none'
+local function topen(at_title)
+    M.at_title=at_title
+    return T.open({slot=2,first_time=true,done=function(r) got=r or false end,
+        ask=function(which) asked[#asked+1]=which; return which=='enter' and 'entering' or which=='leave' and 'leaving'
+            or 'idle' end})
+end
+ok,line=topen(true)
+assert(not ok and line=='the character creator is open',tostring(line))
+C.close() -- Its leave answered wait: the title waits until the DLL's leave is through.
+ok,line=topen(true)
+assert(not ok and line=='the menu stage is still leaving' and #asked==0,tostring(line))
+answer.leave=6
+M.characters.tick()
+ok,line=topen(false)
+assert(not ok and line=='the title was left' and not T.is_open() and #asked==0,tostring(line))
+order={}
+ok,line=topen(true)
+assert(ok and T.is_open() and C.is_open(),tostring(line))
+assert(table.concat(asked,',')=='enter','The title stage entered through the flow: '..table.concat(asked,','))
+assert(not table.concat(order,','):find('enter'),'No DLL stage enter: '..table.concat(order,','))
+assert(not T.release(),'Not released while open')
+T.close()
+assert(got==false and not T.is_open() and not C.is_open())
+assert(asked[#asked]=='leave','The close leaves through the flow')
+assert(T.release())
+order={}
+ok,line=C.open(2)
+assert(ok and table.concat(order,','):find('enter'),'In game: coop_stage_enter again: '..table.concat(order,','))
 M.character_creator={tick=function() order[#order+1]='creator tick' end,
     stop=function() order[#order+1]='creator stop' end}
 order={}
@@ -219,53 +268,9 @@ Mc.hud_shown=true
 answer.enter=4 -- No menu stage in this map (Ending_P).
 run()
 assert(not C.is_open() and told[2]==t.no_stage,tostring(told[2]))
--- The menu stage busy (SB's own leave after its menu closed): no notice, asked again at each characters tick for
--- Stage.WAIT s; open once the DLL answers on. Still busy after Stage.WAIT s: the busy notice, no more asks.
-Mc.character_creator.tick=function() end
-local clock,real_clock=100,os.clock
-os.clock=function() return clock end
 answer.enter=3
 run()
-assert(not C.is_open() and #told==2,'Busy: no notice yet: '..tostring(told[3]))
-clock=100.25
-Mc.characters.tick()
-assert(not C.is_open() and #told==2 and #tabs==5,'Asked again at the tick: '..#tabs)
-answer.enter=1
-clock=100.5
-Mc.characters.tick()
-assert(C.is_open() and #told==2 and #tabs==6,'Open at the next ask')
-Mc.characters.tick()
-assert(#tabs==6,'Open: no more asks')
-C.stop()
-answer.enter=3
-run()
-clock=100.5+Stage.WAIT-0.01
-Mc.characters.tick()
-assert(not C.is_open() and #told==2 and #tabs==8)
-clock=100.5+Stage.WAIT
-Mc.characters.tick()
-assert(not C.is_open() and told[3]==t.busy and #tabs==9,tostring(told[3]))
-Mc.characters.tick()
-assert(#tabs==9,'Said busy: no more asks')
--- coop off while a busy stage is asked again: the ask goes with it, so nothing opens by itself after coop on. A press
--- after that asks again for the whole Stage.WAIT.
-answer.enter=3
-run()
-assert(#tabs==10 and #told==3)
-Mc.characters.stop()
-answer.enter=1
-clock=clock+0.25
-Mc.characters.tick()
-assert(not C.is_open() and #tabs==10,'coop off: the ask dropped: '..#tabs)
-answer.enter=3
-run()
-clock=clock+Stage.WAIT-0.01
-Mc.characters.tick()
-assert(not C.is_open() and #told==3 and #tabs==12,'A new press waits Stage.WAIT anew: '..tostring(told[4]))
-clock=clock+0.01
-Mc.characters.tick()
-assert(told[4]==t.busy and #tabs==13,tostring(told[4]))
-os.clock=real_clock
+assert(not C.is_open() and told[3]==t.busy,tostring(told[3]))
 answer.enter=1
 U.her,Player.engaged,package.loaded.UEHelpers.GetPlayer=her,engaged_of,player_of
 print('characters_wiring_test ok')

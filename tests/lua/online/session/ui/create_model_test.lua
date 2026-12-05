@@ -17,11 +17,13 @@ local function ids(rows)
 end
 local values=Options.read('')
 local rows=M.rows({values=values,readable=true})
--- The defaults: Public, so Friends join without asking; Players (max_players); Shared enemies on, so its seven sub-rows;
--- Shared story between Shared world and Shared quests.
-local ALL='#session who_can_join friends_ask max_players #rules shared_enemies same_place same_spawns enemy_extra bosses '
-    ..'enemy_hp_scale boss_hp_scale aggro shared_world shared_story shared_quests revive start back'
+-- The defaults: Public, so Friends join without asking; Players (max_players); Shared story between Shared world and
+-- Shared quests. No play rule (core/link.lua's PLAY_RULES) has a row: the SBO server decides them.
+local ALL='#session who_can_join friends_ask max_players #rules shared_world shared_story shared_quests start back'
 assert(ids(rows)==ALL,ids(rows))
+for _,name in ipairs(require('core.link').PLAY_RULES) do
+    assert(not (' '..ids(rows)..' '):find(' '..name..' ',1,true),name..' is a play rule: no row')
+end
 -- docs/players/interface.md's Create a session table names every setting row by its English label.
 local T=require('ui.text')
 local f=assert(io.open('docs/players/interface.md'))
@@ -43,21 +45,12 @@ for who,shows in pairs({public=true,friends=false,invitation=true,closed=false})
     assert((got:find(' friends_ask ',1,true)~=nil)==shows,who)
 end
 values.who_can_join='public'
--- Shared enemies off: its sub-rows go; the other rules stay.
-values.shared_enemies='off'
-assert(ids(M.rows({values=values,readable=true}))=='#session who_can_join friends_ask max_players #rules shared_enemies '
-    ..'shared_world shared_story shared_quests revive start back')
-values.shared_enemies='on'
 
 -- A change: the next value, Left and Right, a choice wrapping, a range held at its ends; none on a header or an action.
 local function at(key) for _,r in ipairs(M.rows({values=values,readable=true})) do if r.key==key then return r end end end
 local a=M.change(at('who_can_join'),1)
 assert(a.set=='who_can_join' and a.value=='friends' and M.change(at('who_can_join'),-1).value=='closed')
-assert(M.change(at('friends_ask'),1).value=='on' and M.change(at('aggro'),1).value=='host')
-assert(M.change(at('boss_hp_scale'),1).value=='2.05' and M.change(at('enemy_hp_scale'),-1).value=='1.3')
-values.enemy_extra='3'
-assert(M.change(at('enemy_extra'),1)==nil and M.change(at('enemy_extra'),-1).value=='2','A range held at its end')
-values.enemy_extra='0'
+assert(M.change(at('friends_ask'),1).value=='on' and M.change(at('shared_world'),1).value=='off')
 -- Players: 2 to 4, held at its ends.
 assert(M.change(at('max_players'),-1).value=='3' and M.change(at('max_players'),1)==nil)
 values.max_players='2'
@@ -65,15 +58,15 @@ assert(M.change(at('max_players'),-1)==nil and M.change(at('max_players'),1).val
 values.max_players='4'
 assert(M.change(rows[1],1)==nil and M.change(rows[#rows],1)==nil and M.change(nil,1)==nil)
 -- Written through settings_file.set as Options writes: the file's own line rewritten, read back as the new value.
-local file='# mine\nwho_can_join=public\nshared_enemies=on\n'
+local file='# mine\nwho_can_join=public\nshared_world=on\n'
 a=M.change(at('who_can_join'),1)
 file=SF.set(file,a.set,a.value)
-assert(file=='# mine\nwho_can_join=friends\nshared_enemies=on\n',file)
+assert(file=='# mine\nwho_can_join=friends\nshared_world=on\n',file)
 values=Options.read(file)
 assert(at('who_can_join').value=='friends' and not at('friends_ask'),'Friends only: the sub-row goes')
-a=M.change(at('shared_enemies'),1)
+a=M.change(at('shared_world'),1)
 values=Options.read(SF.set(file,a.set,a.value))
-assert(values.shared_enemies=='off' and not at('same_place') and not at('aggro'))
+assert(values.shared_world=='off' and at('shared_world').value=='off')
 values=Options.read('')
 
 -- Select: Start hosts with Who can join's value shown; Back closes; on a setting, its next value as Right.

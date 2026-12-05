@@ -61,13 +61,14 @@ assert(said[#said]=='Kaanta is in b07, you are in e04.','No UI root yet: on the 
 assert(chat_new[1]==nil and chat_new[2]==true,'The chat on, as the settings say; 50 lines')
 for k,line in ipairs(printed) do
     if line:find('keys: menu=',1,true) then
-        assert(printed[k+1]=='[StellarCoop] look: cloth=on dyes=off effects=off drone=on sounds=on faces=on\n',
-            'Right after the keys')
-        assert(printed[k+2]=='[StellarCoop] shared enemies: on (experimental), fight_chars auto, same place off '
-            ..'(experimental), same spawns off (experimental), extra enemies 0, bosses off (experimental), boss HP '
-            ..'200 %, spawn filter off (experimental)\n',printed[k+2])
-        assert(printed[k+3]=='[StellarCoop] photo sync: both, longest pause 600 s, ghost in your photos on, its name '
-            ..'tag off\n',printed[k+3])
+        -- The play rules in effect, at once (main/rules.lua): no server answer yet.
+        assert(printed[k+1]:find('^%[StellarCoop%] rules: the fixed defaults %(no answer from the SBO server yet%), '
+            ..'version 0: shared_enemies=on;'),printed[k+1])
+        assert(printed[k+2]=='[StellarCoop] look: cloth=on dyes=off effects=off drone=on sounds=on faces=on\n',
+            'Right after the keys and the rules')
+        assert(printed[k+3]=='[StellarCoop] spawn filter: off (experimental)\n',printed[k+3])
+        assert(printed[k+4]=='[StellarCoop] photo sync: both, longest pause 600 s, ghost in your photos on, its name '
+            ..'tag off\n',printed[k+4])
     end
 end
 assert(look.cloth==true and look.dyes==false and look.effects==false and look.drone==true and look.sounds==true
@@ -79,9 +80,10 @@ assert(logged('keys: F6 is also bound by a mod loaded earlier; both run') and no
 -- Every F-key but F10 bound once, with Shift, Ctrl, Alt, then alone (a modified press first); then Alt+Enter, Enter
 -- and the fifteen navigation keys (E for the tabs of the lobby's settings and of the Sessions screen, F for its
 -- Refresh, G for the closet's favourite on the Equipment page; Esc last of them, after the closet camera's sixteen keys: Shift+U and Shift+O before the plain U and O, P,
--- Page Up and Page Down, then N, Save preset, then X, Mix and Match's Colour key, last), Tab (the chat box's quick strip),
--- then the left mouse button (the co-op menu, the co-op saves' question) and the right one (the co-op menu).
-assert(#binds==44+2+15+16+1+2,#binds)
+-- Page Up and Page Down, then N, Save preset, then X, Mix and Match's Colour key, last), Delete (the title's Online flow),
+-- Tab (the chat box's quick strip), then the left mouse button (the co-op menu, the co-op saves' question) and the right
+-- one (the co-op menu).
+assert(#binds==44+2+15+16+1+1+2,#binds)
 assert(binds[1].key=='Key.F1' and binds[1].modifiers[1]==0x10 and binds[2].modifiers[1]==0x11
     and binds[3].modifiers[1]==0x12 and binds[4].key=='Key.F1' and not binds[4].modifiers and binds[44].key=='Key.F12')
 for _,b in ipairs(binds) do assert(b.key~='Key.F10','F10 opens the console') end
@@ -91,9 +93,10 @@ for i,k in ipairs({{'U',0x10},{'O',0x10},{'J'},{'L'},{'I'},{'K'},{'U'},{'O'},{'C
 end
 assert(binds[45].key=='Key.RETURN' and binds[45].modifiers[1]==0x12 and binds[46].key=='Key.RETURN'
     and not binds[46].modifiers and binds[58].key=='Key.E' and binds[59].key=='Key.F' and binds[60].key=='Key.G'
-    and binds[77].key=='Key.ESCAPE' and binds[78].key=='Key.TAB' and not binds[78].modifiers
-    and binds[79].key=='Key.LEFT_MOUSE_BUTTON' and binds[80].key=='Key.RIGHT_MOUSE_BUTTON' and not binds[79].modifiers
-    and not binds[80].modifiers)
+    and binds[77].key=='Key.ESCAPE' and binds[78].key=='Key.DEL' and not binds[78].modifiers
+    and binds[79].key=='Key.TAB' and not binds[79].modifiers
+    and binds[80].key=='Key.LEFT_MOUSE_BUTTON' and binds[81].key=='Key.RIGHT_MOUSE_BUTTON' and not binds[80].modifiers
+    and not binds[81].modifiers)
 local executed=executes
 press('F8'); assert(executes==executed+1 and #queued==1 and #asked==0,'Nothing runs before the flush')
 flush(); assert(executes==executed+1 and asked[1]=='leave' and printed[#printed-1]=='[StellarCoop] key F8: leave\n')
@@ -143,7 +146,7 @@ for _,bad in ipairs({{},{'COOP'},{'coop','now'},{'refresh'},{'refresh','5'},{'re
         {'export','01','2'},{'EXPORT','1','2'}}) do
     coop('saves',table.unpack(bad))
     assert(#asked==10 and last()=='[StellarCoop] STOP: Use: coop saves probe | convert | coop | main | refresh <0-4> | '
-        ..'export <0-4> <0-4>\n',last())
+        ..'export <0-4> <0-4> | online <map> <1-4> | online off\n',last())
 end
 -- coop saves refresh <0-4>: asked of the native part only when typed twice for the same slot within 10 s; the first
 -- says what it replaces.
@@ -1082,7 +1085,14 @@ status_text=COOP
 assert(gl.o.slot()==true)
 coop('glide','on')
 assert(gl.cmds[4][1]=='on' and last()=='[StellarCoop] OK: gl on\n',last())
+-- The Online save (slot=online) is no co-op save for coop glide: coop_slot lets it in only where asked (SBO Xion).
+status_text=with_slot('slot=online index=0 marker=? saves=online\n')
+assert(gl.o.slot()==false,'coop glide: not on the Online save')
+coop('xion','city')
+assert(not last():find('runs only on a co-op save',1,true),'coop xion: past the save check: '..last())
 status_text=plain
+coop('xion','city')
+assert(last():find('^%[StellarCoop%] STOP: coop xion runs only on a co%-op save or the Online save'),last())
 gl.r,gl.t,gl.says=gl.restores,gl.ticks,{false,'coop glide stopped: no velocity'}
 loops[1].f()
 assert(gl.restores==gl.r+1 and gl.ticks==gl.t+1 and last()=='[StellarCoop] STOP: coop glide stopped: no velocity\n',

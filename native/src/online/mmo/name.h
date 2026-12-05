@@ -121,6 +121,8 @@ public:
     if ((status == 403 || status == 409) &&
         (error == "name_reserved" || error == "name_blocked" || error == "name_sanction" || error == "name_taken"))
       return finish(error.c_str());
+    if (status == 409 && error == "account_id_locked")
+      return finish("account_id_locked"); // Her name is her permanent account ID: set once, then only staff change it.
     if (status == 429 && error == "too_soon") {
       int64_t until = 0;
       if (f.count("until") && integer(f["until"], until) && until > 0)
@@ -147,8 +149,8 @@ public:
 
   // name=<state> shown=<hex> next=<unix s> note=<n>:<word> why=<word> until=<unix s> busy=<0|1>: state none, set,
   // reset, sanctioned or - (not asked yet); shown her name as hex or -; the note's count and word (shown, set, free,
-  // name_invalid with why, name_reserved, name_blocked, name_sanction, name_taken, too_soon with until, rate_limited,
-  // refused, unreachable). No line end.
+  // name_invalid with why, name_reserved, name_blocked, name_sanction, name_taken, account_id_locked, too_soon with
+  // until, rate_limited, refused, unreachable). No line end.
   std::string status_line() const {
     return "name=" + state_ + " shown=" + hex_of(name_) + " next=" + std::to_string(next_) +
            " note=" + std::to_string(note_) + ":" + (word_.empty() ? "-" : word_) + " why=" + why_ +

@@ -297,6 +297,15 @@ for _=1,10 do
     look=d.tick()
 end
 assert(look.lean>0,'A right turn (the yaw growing) leans right: '..tostring(look.lean))
+assert(look.throttle>0 and look.v>0 and look.dt>0 and look.skid and look.air==false and look.squat,
+    'The sounds\' inputs')
+-- Idle (the get-on and get-off): the stick reads as released, so the throttle is shut.
+eve.time=eve.time+1/60
+look=d.tick(true)
+assert(look.throttle==0,'Idle: no throttle')
+-- A frame with no time: the last look again, with no time and no event.
+look.land=900
+assert(d.tick()==look and look.dt==0 and look.land==nil)
 for _,word in ipairs({'probe','off'}) do
     ok,message=d.command(word)
     assert(not ok and message=='EVE rides the bike: coop bike gets her off first' and d.why()=='bike')

@@ -1,0 +1,58 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- The Online state as coop-online.txt (online/entry/shell.lua): the version line first, the place of SB's Xion, the
+-- wallet as BetaCrystal before the inventory, the equip, quick and suit slots sorted and only for held items, end
+-- last; bad names, counts, slots, a second entry of an item in any case and a second word for one slot left out and
+-- counted; an empty or missing state gives the place alone. The server's camp is the place when its names pass and
+-- its spot is known.
+package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+local Shell=require('online.entry.shell')
+local Json=require('online.entry.json')
+
+local state=Json.decode([[{"version":37,"name":"Lyra","character":"raven","betacrystal":1250,
+ "inventory":[{"item":"Recovery_HP_Potion","count":4},{"item":"BetaCrystal","count":9},{"item":"Hair_000","count":1},
+  {"item":"bad name","count":1},{"item":"Zero","count":0},{"item":"recovery_hp_potion","count":2},
+  {"item":"Frac","count":1.5}],
+ "owned":["BS_Green_Suit"],
+ "equipped":{"suit_0":"Hair_000","equip_8":"Hair_000","quick_0":"Recovery_HP_Potion","equip_5":"BS_Green_Suit",
+  "quick_16":"Hair_000","head":"Hair_000","equip_64":"Hair_000","suit_1":null,"equip_08":"Recovery_HP_Potion"},
+ "progress":{},"last_seat":null,"camp":{"map":"/Game/Maps/Xion","alias":"Camp_Xion_01","at":1}}]])
+local text,skipped=Shell.text(state)
+assert(text==table.concat({'sbo-online 1','# GET /v1/me/online version 37','map E04','camp Xion_10_EnvS_060',
+    'at -4898.648 7474.126 689.19 150.967','item BetaCrystal 1250','item Recovery_HP_Potion 4','item Hair_000 1',
+    'equip 8 Recovery_HP_Potion','quick 0 Recovery_HP_Potion','suit 0 Hair_000','end',''},'\n'),text)
+-- Left out: BetaCrystal 9, bad name, Zero, recovery_hp_potion, Frac; equip_5 (not held), quick_16, head, equip_64,
+-- suit_1 (null), equip_8 (equip 8 again: equip_08 sorts first and holds it).
+assert(skipped==11,skipped)
+
+-- The place: the server's camp when its names pass and its spot is known, else E04's camp with why.
+local _,_,why=Shell.text(state)
+assert(why=='the server\'s camp is no name the shell takes',why)
+assert(select(2,Shell.place({}))=='the server names no camp')
+local place
+place,why=Shell.place({camp={map='E04',alias='Xion_10_EnvS_060',at=1}})
+assert(place.camp=='Xion_10_EnvS_060' and why=='the server\'s camp',why)
+place,why=Shell.place({camp={map='F02',alias='Camp_Eidos7_01',at=1}})
+assert(place==Shell.PLACE and why=='no spot known for the server\'s camp F02 Camp_Eidos7_01',why)
+Shell.CAMPS['F02 Camp_Eidos7_01']='1 2 3 90'
+text,_,why=Shell.text({camp={map='F02',alias='Camp_Eidos7_01',at=1}})
+assert(text:find('\nmap F02\ncamp Camp_Eidos7_01\nat 1 2 3 90\n',1,true) and why=='the server\'s camp',text)
+Shell.CAMPS['F02 Camp_Eidos7_01']=nil
+-- No wallet: an inventory BetaCrystal stands.
+text=Shell.text({betacrystal=0,inventory={{item='BetaCrystal',count=7}}})
+assert(text:find('\nitem BetaCrystal 7\n',1,true))
+-- An empty or missing state: the place alone.
+for _,s in ipairs({{},nil,'x'}) do
+    text,skipped=Shell.text(s)
+    assert(text=='sbo-online 1\n# GET /v1/me/online version ?\nmap E04\ncamp Xion_10_EnvS_060\n'
+        ..'at -4898.648 7474.126 689.19 150.967\nend\n' and skipped==0,text)
+end
+-- 4096 items at most; a wallet over the count limit is cut to it.
+local many={betacrystal=2000000000,inventory={}}
+for i=1,4100 do many.inventory[i]={item='I'..i,count=1} end
+text,skipped=Shell.text(many)
+local n=0
+for _ in text:gmatch('\nitem ') do n=n+1 end
+assert(n==4096 and skipped==5 and text:find('\nitem BetaCrystal 999999999\n',1,true))
+print('online.entry shell_test ok')

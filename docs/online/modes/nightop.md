@@ -378,8 +378,8 @@ the run is on. Her notice and her card name it in her menu's language: the card'
 
 ### Down and revive
 
-In a co-op run a death does not end the run at once when the dead player has the experimental `revive` setting on
-(Options > Session > Friend can revive me, or `revive=on` in `coop-settings.txt`; on by default): the dead EVE is down.
+In a co-op run a death does not end the run at once while the experimental
+[play rule](../players/settings.md#play-rules) `revive` is on (on by default): the dead EVE is down.
 She lies where she fell with the game's death screen up. The run goes on for her partner. The cut mode put a
 downed player in a coma that its rule set up; the rule table ships empty and the run starts no rule, so the mod keeps
 the game's death screen and revives with the game's in-place respawn. With `revive=off`, a death ends the run as it
@@ -504,7 +504,8 @@ permission (see [Credits](../../../README.md#credits) in the README). The adapte
 
 `mod/StellarCoop/Scripts/online/modes/nightop/run.lua`, `online/modes/nightop/waves.lua` and `core/unreal.lua` mark each
 adapted function. The death screen lookup is `U.death_screen()` in `core/unreal.lua`, used by the solo run and by the
-revive in `online/group/group.lua`. Stellar Blade Online contains no file from Survival Protocol.
+revive in `online/group/group.lua`. Survival Protocol's own scripts are in `mod/StellarCoop/Scripts/online/modes/sp/legacy/`
+(see [Survival Protocol](sp.md#legacy-scripts-port-phase-1)). The Night Operation code uses none of them.
 
 ## Sections that moved
 

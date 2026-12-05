@@ -316,4 +316,35 @@ do
     for _=1,600 do _,v=ride(s,v,{stick={x=1,y=0},yaw=0},DT,Q) end
     assert(close(v.x,556*(1-40/1150)^(2/3),1),v.x)
 end
+-- 11. Eve On Wheels 2.5.0's outputs for the sounds and the squat: the skid from the slip (full at 25 degrees) or a hard
+-- brake above 700 cm/s; a landing's fall from 250 cm/s down; a wall's loss and the share kept; the nose up under
+-- throttle and down under the brake, at most 6 degrees.
+do
+    local s,v={},{x=0,y=0,z=0}
+    local out
+    for _=1,60 do out,v=ride(s,v,{stick={x=1,y=0},yaw=0}) end
+    assert(out.squat>0 and out.squat<=6 and out.throttle==1 and out.skid==0 and out.air==false,out.squat)
+    assert(close(out.v,speed(v),1e-6))
+    s,v={},{x=1500,y=0,z=0}
+    for _=1,10 do out,v=ride(s,v,{stick={x=-1,y=0},yaw=0}) end
+    assert(out.skid==0.6 and out.squat<0,'A hard brake at speed skids')
+    s,v={},{x=1500,y=0,z=0}
+    for _=1,20 do out,v=ride(s,v,{stick=off(0,60),drift=true,yaw=0}) end
+    assert(out.skid>0 and out.skid<=1,out.skid)
+    s={}
+    B.step(s,{stick={x=1,y=0},falling=true,v={x=1000,y=0,z=-900},yaw=0},P,DT)
+    out=B.step(s,{stick={x=1,y=0},v={x=1000,y=0,z=0},yaw=0},P,DT)
+    assert(out.land==900,out.land)
+    s={}
+    B.step(s,{stick={x=1,y=0},falling=true,v={x=1000,y=0,z=-200},yaw=0},P,DT)
+    out=B.step(s,{stick={x=1,y=0},v={x=1000,y=0,z=0},yaw=0},P,DT)
+    assert(out.land==nil,'A soft landing reports nothing')
+    s,v={},{x=1500,y=0,z=0}
+    for _=1,30 do out,v=ride(s,v,{stick={x=1,y=0},yaw=0}) end
+    local asked=s.asked
+    out=B.step(s,{stick={x=1,y=0},v={x=300,y=0,z=0},yaw=0},P,DT)
+    assert(out.hit and close(out.hit.loss,asked-300,1e-6) and close(out.hit.kept,300/asked,1e-9),'A wall')
+    out=B.step(s,{stick={x=1,y=0},v={x=out.vx,y=0,z=0},yaw=0},P,DT)
+    assert(out.hit==nil,'No wall the next frame')
+end
 print('bike model_test ok')

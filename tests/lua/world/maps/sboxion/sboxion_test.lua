@@ -102,7 +102,9 @@ package.loaded['world.maps.sboxion.sboxion']={new=function(o)
 end}
 package.loaded['world.maps.sboxion.engine']={}
 local told={}
-local M={print=function() end,folder='C:/SB/Mods/StellarCoop',coop_slot=function() return true end,
+local slot_asked={}
+local M={print=function() end,folder='C:/SB/Mods/StellarCoop',
+    coop_slot=function(what,online) slot_asked={what,online}; return true end,
     photo_state=function() end,ask=function() return function() return true end end,
     tell=function(build) told[#told+1]=build(require('ui.text').fr) end,
     link={status=function() return '' end,mode=function() return 'none' end,
@@ -112,6 +114,8 @@ local wired=Wiring.new(M)
 assert(#names==2 and built.rooms_store==stores['coop-xion-rooms.txt'] and built.rooms_store
     and built.npcs_store==stores['coop-xion-npcs.txt'] and built.npcs_store and built.doors_store==nil
     and built.store==nil,'The rooms\' store and the NPCs\' store: '..table.concat(names,' '))
+-- Its save check is coop_slot with the Online save let in (the title's Online flow warps there).
+assert(built.slot('coop xion')==true and slot_asked[1]=='coop xion' and slot_asked[2]==true)
 -- An NPC's line is built from the menu's words: its name, then what it says.
 built.say('repairer')
 assert(#told==1 and told[1]:find('^Réparateur : Si ça bourdonne') ,told[1])

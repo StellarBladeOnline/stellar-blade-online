@@ -51,23 +51,55 @@ GPL-3.0 to a license that bans AyakaMods. The adapted code is licensed here
 under the SBO License, version 1.0 or any later version that the Licensor
 publishes, with the additional permission above. The adapted functions are
 marked in mod/StellarCoop/Scripts/online/modes/nightop/run.lua,
-online/modes/nightop/waves.lua and core/unreal.lua. Stellar Blade Online
-contains no file from Survival Protocol.
+online/modes/nightop/waves.lua and core/unreal.lua.
+
+Survival Protocol's scripts, by SchizoEffective, are in
+mod/StellarCoop/Scripts/online/modes/sp/legacy/. They are licensed there
+under the SBO License, version 1.0 or any later version that the Licensor
+publishes, with the additional permission above.
 
 EVE ON WHEELS
 
 The bike's riding model and its lean adapt code from Eve On Wheels 1.2.1 by
-dCharisma1 (Nexus Mods, Stellar Blade mod 4165,
+dCharisma1 (kwisatz, GitHub sarojratul) (Nexus Mods, Stellar Blade mod 4165,
 https://www.nexusmods.com/stellarblade/mods/4165), who is credited as the
-author of that code.
+author of that code. The bike's sounds (vehicles/bike/sound.lua), the skid,
+landing, wall and squat outputs of vehicles/bike/model.lua and the get-on and
+get-off clips played in vehicles/bike/ride.lua adapt Eve On Wheels 2.5.0 by
+the same author.
 
 dCharisma1 gave his written consent on 2026-11-16 to the use of his Eve On
 Wheels code in Stellar Blade Online under the SBO License, version 1.0 or
-any later version that the Licensor publishes. The adapted code is licensed
-here under those terms. The adapted functions are marked in
-mod/StellarCoop/Scripts/vehicles/bike/model.lua and vehicles/bike/ride.lua.
-Stellar Blade Online contains no file from Eve On Wheels: none of its
-assets, sounds or animations.
+any later version that the Licensor publishes. He later gave MotherSphere
+his permission to use his own work from Eve On Wheels in Stellar Blade
+Online: his Lua, his riding poses and animations and his plugins. The
+adapted code is licensed here under those terms. The adapted functions are
+marked in mod/StellarCoop/Scripts/vehicles/bike/model.lua,
+vehicles/bike/sound.lua and vehicles/bike/ride.lua.
+
+The bike kit pak (zSBO_BikeKit_P, built by tools/bike/kit_pak.py from the
+Eve On Wheels 2.5.0 archive) holds his four animations of EVE
+(Eve_BikeGetOn, Eve_BikeGetOff, Eve_BikeGetOnFlip, Eve_BikeGetOffFlip) and
+these sounds, which he converted to the game's sound format:
+
+- BC_Eng0 to BC_Eng5: "Racing car engine sound loops", CC0,
+  https://opengameart.org/content/racing-car-engine-sound-loops
+- BC_Start: "Car engine start 01", CC0,
+  https://opengameart.org/content/car-engine-start-01
+- BC_Hit: "Metal impact sounds", CC0,
+  https://opengameart.org/content/metal-impact-sounds
+- BC_Wind, BC_Skid, BC_Boost, BC_Crash1, BC_Crash2, BC_Crash3, BC_Scrape and
+  BC_Land: "Stunt Rally sounds" by various authors of the Stunt Rally
+  project, https://opengameart.org/content/stunt-rally-sounds, licensed
+  under the Creative Commons Attribution-ShareAlike 3.0 license
+  (CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/). These
+  sound files, as converted and shipped in the kit pak, are shared under the
+  same license. The SBO License does not apply to them.
+
+The kit pak holds nothing else of Eve On Wheels: no motorcycle model,
+texture or material, no riding pose, no outfit, no table data and no CPS
+plugin. tools/bike/kit_pak.py builds it into build/; it is not part of this
+repository yet.
 
 EVE HOVERBIKE
 

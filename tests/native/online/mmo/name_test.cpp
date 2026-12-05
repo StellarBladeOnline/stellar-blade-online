@@ -51,6 +51,7 @@ int main() {
       {403, R"({"error":"name_blocked"})", "name_blocked"},
       {403, R"({"error":"name_sanction"})", "name_sanction"},
       {409, R"({"error":"name_taken"})", "name_taken"},
+      {409, R"({"error":"account_id_locked"})", "account_id_locked"}, // Her name is her permanent account ID.
       {429, R"({"error":"too_soon","until":1797000000})", "too_soon"},
       {429, R"({"error":"rate_limited","retry_after":60})", "rate_limited"},
       {0, "", "unreachable"},

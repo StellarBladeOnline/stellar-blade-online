@@ -1,7 +1,8 @@
 # Shared enemies and bosses
 
-Shared enemies and every option that builds on them are experimental. Their settings are in
-[coop-settings.txt](../players/settings.md#coop-settingstxt), problems in
+Shared enemies and every option that builds on them are experimental. They are [play
+rules](../players/settings.md#play-rules): the SBO server decides them, never a player. In an online session the host's
+rules count for every game. Problems are in
 [players/troubleshooting.md](../players/troubleshooting.md#shared-enemies-and-group-play), and how each part works in
 [fight/enemies-internals.md](enemies-internals.md).
 
@@ -42,10 +43,9 @@ state ends, or after 6 seconds anyway. When the guest's hit is the kill, the hos
 
 ### Flinches and stagger resistance
 
-Shared flinches and stagger resistance are experimental, on by default and not tested in game yet. Two settings of
-the host turn them on or off for every game of the fight pair: `hit_reactions` (shared flinches) and `stagger_resist`
-(stagger resistance), in [coop-settings.txt](../players/settings.md#coop-settingstxt) and on two Settings rows of the
-[SBO menu](../players/interface.md#settings-tab) next to Same place. How they work is in
+Shared flinches and stagger resistance are experimental, on by default and not tested in game yet. Two play rules
+turn them on or off for every game of the fight pair: `hit_reactions` (shared flinches) and `stagger_resist`
+(stagger resistance). How they work is in
 [fight/enemies-internals.md](enemies-internals.md#flinches-and-stagger-resistance).
 
 The game that runs a copy decides each reaction with Stellar Blade's own rule: a hit staggers an enemy only when the
@@ -93,7 +93,9 @@ line comes, it reads both as off.
 Shared enemies get more HP and balance, since two players hit them. The host's `enemy_hp_scale` (default `1.35`)
 multiplies a shared enemy's maximum HP, and `enemy_balance_scale` (default `1.15`) its balance gauge, each from `1.0`
 (no change) to `4.0`. Both games use the host's values for the whole session; the guest's are not used, and the guest's
-`coop-link.log` says so once a run when they are not both `1.0`.
+`coop-link.log` says so once a run when they are not both `1.0`. Both are play rules. With `scaling_online` off (its
+fixed default: no scaling in normal online play), the host sends `100` for each, so shared enemies keep their own HP
+and balance. A Survival Protocol run scales through [enemy scaling](scaling.md) instead.
 
 An enemy gets them when it becomes shared, and its HP and balance rise in the same proportion, so an enemy at half HP
 stays at half. When it stops being shared, or shared enemies stop, it gets its own maximums back and keeps the same
@@ -110,7 +112,7 @@ game has changed in another way keeps its own (the stats line of `coop-fight.log
 
 ### Kill credit
 
-`kill_credit` is each player's own and decides when you took part in a shared enemy's fight. With `together`, the
+`kill_credit`, a play rule, decides when you took part in a shared enemy's fight. With `together`, the
 default, you took part when your EVE hit it, when it targeted your EVE, or when your EVE stands within 30 m of it as it
 dies. With `fought`, the distance does not count, and with either value it does not count while your EVE is down.
 Whether it targeted you or your hit landed comes from the game's record of the last player an enemy fought, the record
@@ -144,12 +146,11 @@ How the two screens compare during slow motion has not been tested in game yet.
 
 ### Turning it on and off
 
-It is on by default. Settings > Combat > Shared enemies (experimental) in the [SBO menu](../players/interface.md#settings-tab) shows On. A
-new [coop-settings.txt](../players/settings.md#coop-settingstxt) has `shared_enemies=on`; a file with no `shared_enemies` line counts as on
-too. A file from version 0.2 says `shared_enemies=off` and keeps it off until you turn the row on. It starts by itself
-once you are linked and both play a [co-op save](../players/playing-with-a-friend.md#co-op-saves), and changes no enemy on your own save. Enemies get
-linked only while you are on the same map. Turning the row off (`shared_enemies=off`) stops it at once, but not the
-solo test tools below.
+It is on by default: the play rule `shared_enemies` is on unless the SBO server says off. The SBO menu has no row for
+it. It starts by itself once you are linked and both play a [co-op
+save](../players/playing-with-a-friend.md#co-op-saves), and changes no enemy on your own save. Enemies get linked only
+while you are on the same map. When the rules in effect turn it off, it stops at once. The solo test tools below
+keep running.
 
 In an online session of more than 2 players, shared enemies and every option on them (same place, same spawns, extra
 enemies, shared bosses) run between the host and the first guest only (the guest in ghost slot 0 on the host; when she
@@ -223,11 +224,11 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
 
 ### Commands
 
-- `coop fight on` asks for it by hand (it needs `shared_enemies=on`) and `coop fight off` stops it until the mod reloads
-  or the row is turned off and on again. It waits for a linked friend, a loaded save and a co-op save, and pauses while
-  either player is in photo mode or has the game paused (the pause menu, a cutscene, the game window in the background).
-  Loading your own save pauses it until you load a co-op save again. Setting `shared_enemies=off` in the file and pressing Ctrl+R also stops it (the solo test
-  tools below keep running).
+- `coop fight on` asks for it by hand (it needs the play rule `shared_enemies` on) and `coop fight off` stops it until
+  the mod reloads or the rule turns off and on again. It waits for a linked friend, a loaded save and a co-op save, and
+  pauses while either player is in photo mode or has the game paused (the pause menu, a cutscene, the game window in the
+  background). Loading your own save pauses it until you load a co-op save again. Rules with `shared_enemies` off also
+  stop it (the solo test tools below keep running).
 - `coop fight status` prints the `fight=` line of `coop status`, for example
   `fight=on mode=on role=host enemies=3 ... her=on`. The guest's line has `unpaired=<n>` (the host's enemies it could
   not pair) and `maxhp=<n>` (those of them with another maximum HP), and the answer then lists up to 8 of them by spawn
@@ -261,11 +262,11 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
 
 ## Same place (experimental)
 
-With `same_place=on` in the host's game, each shared enemy stands in the same place on both screens. One game runs the
-enemy's AI, so the enemy moves there and attacks that game's EVE. In the other game the copy follows it about 200 ms
-late, the same delay as the ghost, and plays its attacks, reactions, sounds and effects with the game's own animation
-files. Hits land on either copy and count through shared enemies as before, and HP and death stay with the host's
-game.
+With the play rule `same_place` on (the host's rules), each shared enemy stands in the same place on both screens. One
+game runs the enemy's AI, so the enemy moves there and attacks that game's EVE. In the other game the copy follows it
+about 200 ms late, the same delay as the ghost, and plays its attacks, reactions, sounds and effects with the game's own
+animation files. Hits land on either copy and count through shared enemies as before, and HP and death stay with the
+host's game.
 
 The host's `aggro` setting decides which game runs an enemy's AI. With `aggro=game`, the default, an enemy goes to the
 player who hit it last. After 10 s without a hit, it goes to the other player once that player's EVE has stood at least
@@ -293,17 +294,15 @@ game's own rules until that ends. When an enemy changes hands, the game that tak
 component back and points the enemy at its own EVE with the game's force target function.
 [fight/enemies-internals.md](enemies-internals.md#same-place-enemies) has the details.
 
-- It needs shared enemies running, and only the host's value counts, as with the scaling: Options > Combat > Same
-  place (experimental) in the host's co-op menu, or `same_place=on` in its [coop-settings.txt](../players/settings.md#coop-settingstxt).
-- `aggro` is the host's too, and counts from the next start of shared enemies: Options > Combat > Enemies attack
-  (host's), Both players (`aggro=game`) or The host only (`aggro=host`).
-- While shared enemies wait or run, turning the row off stops same place at once on your side (as host, on both
-  screens), and turning it on starts it again. Otherwise, as host, the next start of shared enemies takes the row's
-  value. As guest, the host's value decides at every start.
+- It needs shared enemies running. `same_place` is a play rule: the host's rules count, as with the scaling.
+- `aggro`, a play rule too, counts from the next start of shared enemies: `game` (both players) or `host` (the host
+  only).
+- While shared enemies wait or run, rules that turn `same_place` off stop same place at once on your side (as host,
+  on both screens). Rules that turn it on start it again. Otherwise, as host, the next start of shared enemies
+  takes the rule. As guest, the host's rule decides at every start.
 - `coop fight pilot off` stops it on your side until the next `coop fight on`. As host, the guest's copies go back
-  too. `coop fight pilot on` starts it again (it needs `same_place=on`). `coop fight off`, `shared_enemies=off` and
-  `coop off` stop it with shared enemies. As host, a reload (Ctrl+R) with `same_place=off` in coop-settings.txt stops
-  it too while shared enemies run or wait. Each copy goes back to the game within a second and fights its own EVE
+  too. `coop fight pilot on` starts it again (it needs `same_place` on). `coop fight off`, `shared_enemies` off and
+  `coop off` stop it with shared enemies. Each copy goes back to the game within a second and fights its own EVE
   again.
 - `coop fight pilot status` prints the `pilot=` line of `coop status`: `pilot=on piloted=<n> owned=<n> drawn=<n>`
   (piloted: the enemies this game moves as host, or the copies it moves as guest; owned: the enemies whose AI runs in
@@ -373,7 +372,7 @@ groggy, `fight exec <key> hguid=<n> our takedown begins` and `our takedown ends`
 
 ## Same spawns (experimental)
 
-With `same_spawns=on` in the host's coop-settings.txt, the guest's game holds the same common enemies as the host's
+With the play rule `same_spawns` on (the host's rules), the guest's game holds the same common enemies as the host's
 game wherever both players stand within 100 m of each other in one zone. The guest's game creates the enemies it lacks
 where the host's stand, and removes the ones the host's game lacks without killing them, so they give no rewards.
 Bosses, Alpha Naytibas, quest and event enemies, and the enemies a save records (Save rows, and rows kept through a
@@ -385,9 +384,8 @@ changed. When she enters a zone, her game spawns its own enemies first, so an en
 a few seconds later. The same happens after each reset of her zone, unless she turns the
 [spawn filter](#spawn-filter-experimental) on.
 
-- It needs shared enemies running. Only the host's value counts, from the next `coop fight on`: Options > Combat >
-  Same spawns (experimental) in the host's co-op menu, or `same_spawns=on` in its
-  [coop-settings.txt](../players/settings.md#coop-settingstxt). Record, replay and the probe never use it.
+- It needs shared enemies running. `same_spawns` is a play rule: the host's rules count, from the next `coop fight
+  on`. Record, replay and the probe never use it.
 - A zone counts as shared from 3 s after either game entered it or reset its enemies (a camp rest, a death), so the
   game's own spawns come in first. Where the other player stands comes from the same-place code, so after its error
   on either PC (`pilot=stopped`) same spawns stop in both games until that PC's game restarts.
@@ -481,16 +479,16 @@ spawn requests it looked at and those it refused.
 
 ## Extra enemies (experimental)
 
-With `enemy_extra` at 1, 2 or 3 in the host's coop-settings.txt and same spawns on, each common enemy where both players
-stand within 100 m of each other in one zone gets that many more next to it, 2 to 4 m away, in both games. Bosses, Alpha
-Naytibas, Elites (the game ranks M_RoyalGuardFemale and its two variants Elite), quest and event enemies, and the
-enemies a save records get none, and so does an enemy more than 116 m from both players. No more extras come while 16
-common enemies stand within 120 m of either player, counting the extras: shared enemies pair 16 at most. An extra goes
-once both players are more than 120 m from it, and every extra goes when shared enemies stop on either PC. Extras have
-not been tested in game yet, and the default is 0.
+With the play rule `enemy_extra` at 1, 2 or 3 (the host's rules) and same spawns on, each common enemy where both
+players stand within 100 m of each other in one zone gets that many more next to it, 2 to 4 m away, in both games.
+Bosses, Alpha Naytibas, Elites (the game ranks M_RoyalGuardFemale and its two variants Elite), quest and event enemies,
+and the enemies a save records get none, and so does an enemy more than 116 m from both players. No more extras come
+while 16 common enemies stand within 120 m of either player, counting the extras: shared enemies pair 16 at most. An
+extra goes once both players are more than 120 m from it, and every extra goes when shared enemies stop on either PC.
+Extras have not been tested in game yet, and the default is 0.
 
-- Only the host's value counts, from the next `coop fight on`, and only with `same_spawns=on`: Options > Combat >
-  Extra enemies (host's) in the host's co-op menu, or `enemy_extra` in its [coop-settings.txt](../players/settings.md#coop-settingstxt).
+- `enemy_extra` is a play rule: the host's rules count from the next `coop fight on`. It works only with
+  `same_spawns` on.
 - `coop-link.log` names each extra by its key: `3758096641:1` is the first enemy's first extra. In both games: `fight
   extra made <key>` and, at the end, `fight extra despawned <key> end`. On the host: `fight extra refused <key> <why>`
   (`full`: 48 extras already; `not made`: the game made none), `fight extra despawned <key> far` (both players more than
@@ -506,7 +504,7 @@ not been tested in game yet, and the default is 0.
 
 ## Shared bosses (experimental)
 
-With `bosses=on` in the host's coop-settings.txt, shared enemies also share the bosses and Alpha Naytibas (the game's
+With the play rule `bosses` on (the host's rules), shared enemies also share the bosses and Alpha Naytibas (the game's
 BossMonster type) that both games hold: one HP bar, balance gauge and death, as for a common enemy. Shared bosses are on
 by default and have not been tested in game yet.
 
@@ -524,10 +522,8 @@ copy (the arena events) only while her EVE stands within 30 m of it or has hit i
 [How it works](enemies-internals.md#shared-bosses) has the details, and
 [troubleshooting](../players/troubleshooting.md#a-shared-boss-differs-between-the-two-games) the log lines.
 
-- Only the host's values count, from the next `coop fight on`: Options > Combat > Shared bosses (experimental), Boss
-  finisher (host's) and Boss HP (host's) in the host's co-op menu, or `bosses`, `boss_finish` and `boss_hp_scale` in
-  its [coop-settings.txt](../players/settings.md#coop-settingstxt). `coop fight record` keeps them in its file, and
-  `coop fight replay` uses the recorded ones.
+- `bosses`, `boss_finish` and `boss_hp_scale` are play rules: the host's rules count, from the next `coop fight on`.
+  `coop fight record` keeps them in its file, and `coop fight replay` uses the recorded ones.
 - `boss_hp_scale` (default `2.0`, from `1.0` to `4.0`) multiplies a shared boss's maximum HP in place of
   `enemy_hp_scale`, the Alpha Naytibas' too; `enemy_balance_scale` still sets its balance gauge. The mod does not adjust
   a boss's phase thresholds yet. The game sets each one (a minimum HP) as a share of the maximum HP the boss has when

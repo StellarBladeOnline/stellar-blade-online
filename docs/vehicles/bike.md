@@ -144,14 +144,42 @@ The left stick (or the keys that move EVE) points where you want to go, relative
 - Hold R2 or B (`drift_keys`, the Doro races' drift keys) above 5 m/s to drift: the bike slides, its nose at most 42
   degrees off its path.
 - Riding up a ramp faster than 7 m/s launches the bike off its lip.
-- EVE leans into turns, up to 38 degrees. The bike tilts with climbs and drops.
+- EVE leans into turns, up to 38 degrees. The bike tilts with climbs and drops. Its nose rises a little under
+  throttle and dips under the brake, at most 6 degrees.
 
 Walls, slopes, gravity and landings are the game's. The default values are the Eve On Wheels ones: a top speed of 83
 km/h (2306 cm/s), 11.5 m/s² of acceleration from standing, brake hardness 48 and a turning angle of 36 degrees. On flat
 ground the model reaches 90% of its top speed in about 3.9 s and stops from the top in about 15.8 m.
 
 The game has no riding pose for EVE. The mod plays `eve_bikeSleepPose`, EVE's pose asleep on the back of a bike in a
-story scene, looped, until a better pose exists. No animation or other game file ships with the mod.
+story scene, looped, until a better pose exists.
+
+With the bike kit pak installed (see [Sounds and the kit pak](#sounds-and-the-kit-pak)) and `bike_pose=rig`, EVE plays
+the get-on animation of Eve On Wheels when she mounts, then the riding pose. When she gets off with F3, the pad or
+`coop bike` at 150 cm/s or less on the ground, she plays its get-off animation first. While either plays the bike does
+not move and the stick does nothing. A second press ends it at once. Faster, in the air, on the hold way or without the
+pak, she gets on and off as before. The somersault and backflip versions of those animations are in the pak but are not
+played yet.
+
+## Sounds and the kit pak
+
+The bike's sounds and EVE's get-on and get-off animations come from Eve On Wheels 2.5.0 by dCharisma1. They are not in
+the repository. `tools/bike/kit_pak.py` builds them into a pak of their own, `zSBO_BikeKit_P` in `build/`, from his
+archive on Nexus Mods:
+
+```
+python3 -I tools/bike/kit_pak.py --zip "<Eve On Wheels 2.5.0 zip>" --retoc <retoc binary> --work <scratch folder> \
+    --out build
+```
+
+The pak holds his 16 sounds and four animations under `/Game/Mods/SBO_Bike/`. Nothing else of his mod goes in. It goes
+in `SB/Content/Paks/~mods` with the game closed. Without it the bike rides silent, with one line in `UE4SS.log`.
+
+While EVE rides, the engine's sound follows the speed through five gears. It is louder with the throttle open. In the
+air with the throttle open it climbs to full revs. Wind grows with the speed. The tyres skid in a drift and when she
+brakes hard above 7 m/s. A landing faster than 2.5 m/s down thuds. A wall that takes 2.5 m/s or more off the speed
+plays a scrape when the bike kept half its speed or more, else a hit or a crash, louder with the speed lost. The
+engine starts at the mount and every sound stops when she gets off.
 
 ## Riding pose
 
@@ -243,11 +271,20 @@ listed last are left out first. While you ride, the bike may be one of them.
 
 ## Credits
 
-The riding model (`vehicles/bike/model.lua`) and the lean adapt Eve On Wheels 1.2.1 by dCharisma1 ([Nexus Mods, Stellar
-Blade mod 4165](https://www.nexusmods.com/stellarblade/mods/4165)). dCharisma1 gave his written consent on 2026-11-16
-for his code to be used in Stellar Blade Online under the SBO License 1.0 or any later version (see
-[NOTICE](../../NOTICE)). No file of Eve On Wheels ships with Stellar Blade Online: none of its assets, sounds or
-animations.
+The riding model (`vehicles/bike/model.lua`) and the lean adapt Eve On Wheels 1.2.1 by dCharisma1 (kwisatz, GitHub
+sarojratul) ([Nexus Mods, Stellar Blade mod 4165](https://www.nexusmods.com/stellarblade/mods/4165)). The sounds
+(`vehicles/bike/sound.lua`), the skid, landing, wall and squat of the model and the get-on and get-off animations adapt
+Eve On Wheels 2.5.0 by the same author. dCharisma1 gave his written consent on 2026-11-16 for his code to be used in
+Stellar Blade Online under the SBO License 1.0 or any later version, then his permission to use his own work from Eve
+On Wheels: his Lua, riding poses, animations and plugins (see [NOTICE](../../NOTICE)).
+
+The kit pak's sounds come from OpenGameArt: the engine loops ("Racing car engine sound loops"), the engine start ("Car
+engine start 01") and the hit ("Metal impact sounds") are CC0. The wind, skid, boost, crash, scrape and landing sounds
+are "Stunt Rally sounds" by various authors of the Stunt Rally project
+(<https://opengameart.org/content/stunt-rally-sounds>), licensed under
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The kit pak shares those sound files under the same
+license. The links are in [NOTICE](../../NOTICE). The pak holds no motorcycle model, texture, riding pose, outfit or
+plugin of Eve On Wheels.
 
 The hidden copy of `bike_pose=rig` (`vehicles/bike/rig.lua`) adapts the puppet ride of Eve Hoverbike by kwisatz
 (GitHub sarojratul). He gave his written permission on 2026-11-20 to adapt that code into Stellar Blade Online under

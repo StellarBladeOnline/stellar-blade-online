@@ -39,7 +39,7 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/group/`: `group`, `off`, `region_tabs`, `travel`; `online/lobby/`: `arrival`, `commands`,
 `halls_rows`, `off`, `sbo`, `wiring`; `online/lobby/ui/`: `lobby`, `lobby_model`; `main/`: `bike`, `boot`, `collide`,
 `fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `match`, `menu`, `pass`, `photohunt`, `race_match`,
-`scoreattack`, `session_ui`, `settings`, `shops`;
+`rules`, `scoreattack`, `session_ui`, `settings`, `shops`;
 `world/maps/matrix13/`:
 `off`, `words`;
 `world/maps/matrix13/quest/`: `on_time`, `subtitles`, `zone_talks`; `world/maps/matrix13/talks/`: `zones`;
@@ -55,6 +55,9 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
+`online/entry/`: `entry`, `off`, `rules`;
+`online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
+`online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `spmenu_outfits`, `spmenu_shop`, `title`, `words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
 `wiring_cycle`, `wiring_dlc`; `online/session/chat/`: `keys`, `quick`; `online/session/ui/`: `create`, `create_model`, `sessions`, `sessions_model`;
 `world/daynight/`: `daynight`, `off`, `rule`, `wiring`; `world/weather/`: `aurora`, `clouds`, `commands`,
@@ -478,6 +481,16 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   then. A file whose screen no longer reads Hidden is removed and the screen left as it is. A file whose address is not
   SB's death screen's is removed and the widget that reads Hidden left as it is, with no session too. No file, or a
   file without both numbers, means no lookup. A file that cannot be written gives one log line;
+- `online/group/group_test` covers Survival Protocol runs (a fake `sp_party`): a member of our run revives us with
+  neither host nor pair, in a solo area with `boss=1`. Another run's member does not (`sp_run_member_revivable`);
+  her down notice with the seconds left; the wait notice with 20 s and the bleed-out's end 20 s after the down
+  (`bleedout_expires_at_20s`); no call and no return offer after it (`no_revive_after_bleedout`); the respawn call when
+  SP's wave seq rises while we are down, with no revived notice. None comes while we are up
+  (`respawn_on_next_wave_seq`). A teammate's revive in our run calls `sp_party.revived()`, none outside a run
+  (`sp_revive_counted`); `all_down(true)` on the host after 1 s with every player of the run down, then
+  `false`, never on a guest or with another run's member (`alldown_after_1s_host_only`). `online/partner/ghosts_test`
+  keeps a member's ghost in a solo area while her party id is ours (`ghost_kept_in_same_sp_run`) and hides another
+  run's (`other_run_still_hidden`). `online/modes/sp/coop_test` adds and drops ` fail=alldown` on the head line;
 - `core/mask_test` checks the masking of `UE4SS.log` on the cases `link_protocol_test` checks for the native part's;
 - `core/pak_gate_test` finds the hall lobby pak `zSBO_Lobby` in `~mods`, else `LogicMods`, over fake files, checks its
   version (the `.utoc` size and the `.ucas` size from the `.utoc`'s compression blocks, joined by `_`) and that each
@@ -486,8 +499,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `.utoc` whose header does not read as one;
 - `fight/enemies/wiring_test` also covers `coop fight pilot` (its `test target` and boss tests included), `coop fight
   spawn probe`, the `spawn_filter` setting with the `filter` word it adds, and the `same_place`, `aggro`, `same_spawns`,
-  `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` settings, whose rows `main/menu_test`
-  covers with the `shared_quests`,
+  `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` play rules (a case's rule lines
+  stand for the server's answer: `tests/lua/main/fixture.lua`'s fake `play_rules`), the 100 sent for the pair scales
+  and the bosses while `scaling_online` is off; `main/menu_test` covers their changes at run time through the fake
+  server (`server_rules`) and that the menu has no row for them, with the `shared_quests`,
   `shared_world` and `shared_story` rows, and `coop pvp` (its words, the `pvp_spike` and `shared_enemies` refusals,
   status; `pvp_spike=off` ending an earlier load's PvP test at a reload). For phase 3 it covers `boss_finish=host`
   as `finish-host` right after the bosses percent, the `spectate` ask (at load only where the `engine=` line's word
@@ -664,6 +679,18 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the first second;
 - `main/collide_test` covers the ghost's collision through `main/pass.lua`: as `collide` says, never solid during an SBO
   session. The state's `collide` follows the same rule (`collide=0` stops the enemy contact);
+- `main/rules_test` covers `main/rules.lua`: the fixed defaults until the server answers, the server's rules in the
+  settings with a refused value at its fixed default, a value set by hand gone at the next change, the host's rules
+  line sent while a member is linked (again after 5 s or a change), a guest's server answer over a host line that
+  differs (logged once), a guest on her host's line without a server answer, a rules line from any other member
+  refused and logged once a sender, a new host's rules and none sent without the link.
+  `online/entry/rules_test` covers `GET /v1/rules`: no call before the sign-in or while the flow may call, one at a
+  time, the answer kept, asked again after 600 s, 60 s after a failure with the last answer kept, a refused call
+  retried. `core/link_test` covers `Link.play_rules` (values from JSON, refusals, its text read back),
+  `Link.migrate_rules` (the last version's file, kept in `tests/lua/core/settings_before_rules.txt`, becomes
+  `Link.DEFAULT`; CRLF kept; a hand-written rule line; once through `settings()`), a rule line in the file ignored
+  and the server contract: `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults
+  (its `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
@@ -862,6 +889,24 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   each pass, hidden on the title screen), a valid photo in the engine line making the host's claim and board, the photo
   words after the selfie mode, a fault answer's notice, the `coop off` stop with no line and the ask taken back, the
   guard on the pass line, `photohunt=off` and a save that is not a co-op one refusing the start;
+- `online/modes/sp/coop_test` covers the relay of SP's lines on a fake link and in-memory files (the seq rules, the
+  lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start). `run/run_test`
+  covers a run from the co-op save (each Lua refusal with no file written, a native refusal removing the request on
+  the next tick, the way out of SBO Xion, the request right
+  before `sprun start`, the result and the way back, a Lua reload mid-run, the party id sent as `sprun party` while
+  the phase is `run` and `off` after it). `ui/page_test` covers SP's page and
+  `xion/spots_test` the SBO Xion spots.
+  `online/modes/sp/sp_test` covers `coop sp` including a public host with `friends_ask=on`. It also covers the four
+  Beta Seeds words, `buy` by number or by id included;
+- `online/modes/sp/economy/` covers Survival Protocol's Beta Seeds. `rules_test` checks the seeds a run earns per tier
+  and the prices. `contract_test` checks the file formats: SP's result and catalogue, the bought list, the run request
+  and the ledger lines with the count of lines that do not parse. `ledger_test` checks that a payout and a purchase
+  each happen once, crash or not: the pending line settled by the wallet, a busy ledger, a ledger with a line that
+  does not parse, a payout of 0 with no wallet change and the `unwritten` mark. `shop_test` checks the offers, their
+  order and each refusal, with neutral reward names. `economy_test` checks the payout from `sbo-result.txt` on its own
+  save, once, through fake files and a fake `seeds` export: the notices, the unpaid notice on the mark alone, a file
+  that cannot be opened (logged once, no raise), a failed rename that keeps the `.tmp`, `coop-sp-player.txt` written
+  once a Lua load, the console words' bodies and `request()` with its refusals;
 - `online/modes/nightop/recruiter_test` also covers the auto spawn at each Xion load (waits while the spawn point is not
   loaded or EVE is too far, one spawn a load, a guard kept after a Lua reload, none after `coop recruiter off`). It
   checks the arm call right after the spawn and at a guard already there, before any check. It runs the looks every 3 s
@@ -1229,7 +1274,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   lines (places within 10,000,000 cm, a yaw within 360, the six reasons) and the `rest` line (a zone alias, a SteamID
   other than 0) with a fuzz seed each, Lua's `spot?`, `spot`, `rest` and `travel spot` requests,
   `spectate on|off|status|test` and nothing else, a player's life from her vitals (life state 2 read as Coma before
-  the 0 HP rule), then protocol 34 refusing a protocol-29 to protocol-33 lobby and line;
+  the 0 HP rule), then protocol 35 refusing a protocol-29 to protocol-34 lobby and line;
 - `link_core_test`: the link against the shared fake Steam, and two links through it with the handshake both ways,
   channel 1 and channel 2 with their checks, the photo line, the chat and vitals lines, Night Operation's night line, a
   mode line before the handshake that never reaches Lua, an
@@ -1253,8 +1298,9 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   kept, ours sent once to each member past the handshake and once at each change, a send Steam refuses sent at the
   next pass, ours sent again after her hello and her return from lost, hers as her `bike_of=` line after the
   `member=` lines (the latest only), gone when she leaves the lobby. `solo_pair()`: our zone type or the pair's last
-  one in a solo area, hers kept through 4 s with no vit line, forgotten at the session's end. The spot lines belong to
-  one session: neither status shows one after a leave and a new join;
+  one in a solo area, hers kept through 4 s with no vit line, forgotten at the session's end; false while our party id
+  (`set_party()`) is not 0 and her last vit line carries the same one, true again with another id or none. The spot
+  lines belong to one session: neither status shows one after a leave and a new join;
 - `link_pose_cap_test`: the adaptive pose rate (`PoseCap` in `link/pose_cap.h`), one reading a second: a calm link and a
   lone bad reading never step; two readings in a row over the line (queue time or pending bytes) step down 60, 30, 20,
   to the first cap under the player's `send_rate`, never below 20; 10 calm readings step up one cap; a step up undone
@@ -1381,6 +1427,12 @@ stays in memory, never the server's. Run it again only to change a vector.
   [Local sign-in test build](building.md#local-sign-in-test-build)). Each checks `kEndpoint` (host, port, TLS, the
   `X-Forwarded-Proto` header, the proxy choice), the headers a request adds, the line `coop-link.log` gets at load and
   the status line's `local` word for its own build (`login.h`);
+
+### Online entry
+
+- `online_entry_newest_test`: the pick of `0x141cf3750` (the larger of each entry's two times, a later entry only when
+  strictly newer, the slot field and not the list index) and the `newestsave=` line over a fake memory image, with each
+  failed read and each implausible list (`native/src/online/entry/newest.h`).
 
 ### SBO shared world
 
@@ -2149,7 +2201,12 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `~mods/SBORealm` alone or beside `--pak`, the backup of the ones they replace, a folder without one of them refused
   before the tests, `--pak` that leaves the realm set alone, `--uninstall` refused with it, the zip that holds the
   three files at `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
-  `--uninstall` backs up and removes the realm set too. Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
+  `--uninstall` backs up and removes the realm set too. Its `--sp-assets` part: the SP assets of a folder checked
+  against the stamp `sbo-assets.lua` (a file it does not list, a listed file missing or one that differs refused),
+  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, the dry run, the backup of a replaced file, a
+  file with the same bytes left alone, the player's outfit list kept, `--zip` and `--uninstall` refused with it and
+  the assets kept by `--uninstall`. Where 7-Zip is installed, an archive unpacked into `build/sp-assets` (an earlier
+  unpack removed first, a damaged archive refused). Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
   signature scripts the package lacks and `Changelog.md` removed, the player's ConsoleEnablerMod replaced after its
   backup, the player's `mods.txt` and other mods kept), into
   a folder without UE4SS, the dry run, the refusal while the game runs. `install.py --help` runs under `python3 -I`,
@@ -2308,6 +2365,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `tools/install.py` faked;
 - `save_read_test.py`: `tools/save_read.py` on GVAS bodies built in the test (the header, values, containers, the EVAS
   wrapper's checks, the byte-or-name guess, value paths) and its commands on saves in a temporary folder;
+- `online_items_test.py`: `tools/online_items.py` on a fake ItemTable of four rows, no game data. Each row gives one
+  line, sorted by name, that sbo-api's parser of `SBO_ONLINE_ITEMS` takes. The file has mode 600, also over an old
+  file. A table without BetaCrystal, a bad row name and a MaxAmount of 0 are refused. A fake eve-extract checks that
+  the tool shows it the base containers of `--paks` only (no `~mods`, no `LogicMods`) and asks for ItemTable in json
+  mode;
 - `cns_coop_saves_test.py`: `tools/compat/cns_coop_saves.py` on a stand-in for CNS's `main.lua` written for the test,
   with its own hash and insertion lines. No line of CNS is needed. It covers the apply with its backup, a second apply
   that changes nothing, the remove back to the same bytes and the check of each state. A file of another hash is
@@ -2341,7 +2403,7 @@ outside the gate: `tools/install.py` does not run it.
 
 ## Grouped game test: travel, camp rests and solo areas
 
-These rows need the game on two or more PCs. Every PC runs this build (protocol 34). A PC on a protocol-33 build is
+These rows need the game on two or more PCs. Every PC runs this build (protocol 35). A PC on a protocol-34 build is
 refused at the hello. Read `UE4SS.log` and `coop-link.log` on every PC after each row. None of these rows has run yet.
 
 1. Same map, over 150 m apart: the offer shows. F7 puts the guest on the host's last ground point after the game's

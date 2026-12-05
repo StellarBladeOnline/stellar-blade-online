@@ -39,6 +39,7 @@ if M.link then
         M.took.slow,M.took.booth=0,0 -- Neither may run in this pass.
         if M.off and not M.blocked then M.blocked=M.native_off() end
         for _,line in ipairs(M.link.changes()) do log('link: '..line) end
+        M.guarded('rules',M.play_rules.tick) -- The play rules (main/boot.lua), before every module's pass reads them.
         M.guarded('keep',require('core.keep').slow) -- After coop off too: the status's coop_off turns it off.
         M.guarded('daynight',M.daynight.slow,M.off) -- After coop off too: it asks sky off once.
         -- After day/night, whose reason it reads; after coop off too: it asks none once.
@@ -89,6 +90,17 @@ if M.link then
         -- The photo hunt's round and photo checks, after the inbox, which keeps its mode lines apart: it logs its own
         -- lines.
         if not M.off then M.guarded('photohunt',M.photohunt.tick) end
+        -- Survival Protocol's relay (online/modes/sp/coop.lua), after the inbox keeps its mode lines apart.
+        -- It logs its own lines. After coop off it only tells SP that the session ended.
+        M.guarded('sp',M.sp.tick)
+        -- World tiers (fight/tiers/tiers.lua) and the raid flow (world/raids/raid.lua), after SP's relay: both read
+        -- its exports. Each handles coop off itself. The tiers still take the kills the native ring holds into this
+        -- save's journal. The raid finishes a money step that was under way.
+        M.guarded('tiers',M.tiers.tick)
+        M.guarded('raid',M.raid.tick)
+        -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
+        -- coop off.
+        M.guarded('scaling',M.scaling.tick)
         -- One of ours for the native part, two a second at most; never logged. Alone in the lobby it stays on our
         -- screen only, with one notice until someone is linked.
         local typed=M.guarded('chat',M.chat.take,M.chat_clock)
@@ -139,6 +151,8 @@ if M.link then
             -- Each title visit: the rows as shipped.
             if title==true and not M.at_title then M.guarded('sbo',M.sbo.title) end
             M.at_title=title==true
+            -- The Online entry on the title menu and its probe's lines: at the title and in SBO Xion only.
+            if M.entry then M.guarded('entry',M.entry.tick) end
             local asked,why=M.guarded('story',M.story.poll,world==true) -- coop-story.txt, in a loaded world only.
             if why then M.report(asked,why) end
             local photo=world and M.photo_state() or '0'
@@ -183,7 +197,8 @@ if M.link then
                 or M.guarded('join',M.code_box.is_open) or M.guarded('join',M.approval.is_open)
                 or M.guarded('saves',M.saves_ui.is_open) or M.open_screen())
                 and (M.guarded('booth',M.booth.near,require('core.where').me()) or M.guarded('sbo',M.seat_hint)
-                    or M.lift and M.guarded('lift',M.lift.hint))
+                    or M.lift and M.guarded('lift',M.lift.hint)
+                    or M.spot_hint()) -- The modules' spots (main/input.lua).
                 or nil)
             M.guarded('wheel',M.wheel.slow,shown)
             M.guarded('lobby',M.lobby.slow)

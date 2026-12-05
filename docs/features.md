@@ -31,7 +31,7 @@ to 0.10.0, use protocol 19, for Matrix XIII's world rows, and do not link with 0
 PvP test and the match lobbies. It does not link with 0.10.0 or older. 0.12.0 and 0.12.1 use protocol 29, for the
 shared world, story together, sessions of up to 4 players, the score attack, the travel to the host, the fishing
 tournament, Doro races in matches, the ghost's drone, sounds, effects and faces, then spectate, the first-press
-finisher and the QTE owner in boss fights. They do not link with 0.11.0 or older. This version uses protocol 34, for
+finisher and the QTE owner in boss fights. They do not link with 0.11.0 or older. This version uses protocol 35, for
 the weather calendar and the hour a private match pins, then ghosts of up to 32 parts and the SBO sign-in's proofs in
 Public lobbies. It does not link with 0.12.1 or older: every player has to update.
 
@@ -131,7 +131,8 @@ achievements, which cannot be taken back.
   a co-op save ran in the 2026-11-21 test: the count's first read came 0.37 s after the rifle out. Its page records no
   game test of the fixes the rounds got after that test (see
   [fight/gunmode.md](fight/gunmode.md#rounds)).
-- The function wheel: D-pad Right held 1 s, or F1 held: gun mode, bike, Warp to Xion, Warp to last camp.
+- The function wheel: D-pad Right held 1 s, or F1 held: gun mode, bike, Warp to Xion, Warp to last camp, Survival
+  Protocol (with SP's SBO mode installed).
 - Day and night: the sun moves across the sky on the maps that can show it, by one clock that every SBO player shares
   through UTC, so players on the same map see the same sky with no network message. One real hour is one game day; the
   night runs from about :52 to :12 past each hour. It runs in solo play, in online sessions, in the hall lobbies, in
@@ -247,8 +248,9 @@ achievements, which cannot be taken back.
   [docs/players/saves.md](players/saves.md)).
 
 The ghost is display only, and items are not shared, except the consumables sent with `coop gift`. The experimental
-Shared enemies option (co-op menu, Options, Combat) is on by default. It ran with same place on two PCs on 2026-10-21,
-with 0.4.0 (see [Status](#status)). It has not been tested in game on build 26123051. It shares common enemies only
+shared enemies, a [play rule](players/settings.md#play-rules) the SBO server decides, are on by default. They ran
+with same place on two PCs on 2026-10-21, with 0.4.0 (see [Status](#status)). They have not been tested in game on
+build 26123051. They share common enemies only
 while both players play a co-op save (see [fight/enemies.md](fight/enemies.md#shared-enemies-experimental)). Same place, same
 spawns, shared bosses, shared flinches and stagger resistance build on it. They are experimental and on by default too.
 A shared boss ends with the first finisher press on any screen (the host's `boss_finish`). With story together on, its
