@@ -357,6 +357,11 @@ int main() {
                                                     "equip Gear_HighHpDamageAdditiveRate_Common"}));
   assert(sh::written_line(done, d, save.size()).find("2 skipped (SB makes achievements from it): item gear_") !=
          std::string::npos);
+  // A dropped gear given a charge: one skipped entry for its item line, none for its charge.
+  assert(sh::parse("sbo-online 1\nitem Gear_HighHpDamageAdditiveRate_Common 3 2\nitem Hair_000 1\nend\n", d).empty());
+  why = sh::write(tmpl, d, save, done);
+  assert(why.empty() && coop::twins::game_save(save));
+  assert((done.skipped == std::vector<std::string>{"item Gear_HighHpDamageAdditiveRate_Common"}));
   // Only dropped gears sent: the server's sections still stand, so an empty inventory with no equips, quick or
   // suit slots, never the template's.
   assert(sh::parse("sbo-online 1\nitem Gear_HighHpDamageAdditiveRate_Common 1\n"

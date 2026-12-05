@@ -29,7 +29,8 @@
 // The template: one of coop shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
 // the six gears). write() edits its GVAS body and wraps it as the game's writer does (shortcut::wrap: EVAS, 1, three
 // zero bytes, the body, CRC-32 0x1428e15e0's zlib CRC). A new inventory entry is a copy of the template's first entry
-// with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made from the alias).
+// with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made
+// from the alias).
 // shortcut: one instance per item with ItemCount = count; gear held twice becomes one instance of count 2. Upgrade when
 // the server keeps instances.
 //
@@ -264,7 +265,7 @@ inline std::string item_of(const std::string &b, size_t at, size_t end) {
   return {};
 }
 // An item instance's list [at, end) with the fields given set: alias (empty: kept), count (< 0: kept), charge (< 0:
-// not given), equiped, and both Guids made from the alias when it changes. Empty on a parse failure.
+// not given) and equiped. Both Guids are made from the alias when it changes. Empty on a parse failure.
 inline std::string instance(const std::string &b, size_t at, size_t end, const std::string &alias, int32_t count,
                             int32_t charge, bool equiped) {
   std::string out;
@@ -280,8 +281,8 @@ inline std::string instance(const std::string &b, size_t at, size_t end, const s
       // ItemChargeCount UInt32 at +0x38 the part of it charged (the pouch: HP_Potion 101 held, 3 charged in her saves).
       // SB's removes (by GUID 0x141bdf9b0, by alias 0x141bdfb10) lower ItemCount and keep ItemChargeCount <= ItemCount.
       // The server's charge when it gives one (the item line's fourth word, 0 to count). Else a kept entry keeps its
-      // charge, held to the new count, and a new entry gets charge = count, as her saves hold for every item without
-      // a pouch limit (BetaCrystal 23221/23221). A pouch item (potion, grenade) is charged by the server's word: its
+      // charge, held to the new count. A new entry gets charge = count, as her saves hold for every item without a
+      // pouch limit (BetaCrystal 23221/23221). A pouch item (potion, grenade) is charged by the server's word: its
       // maximum is not a field of the save.
       uint32_t kept = 0;
       std::memcpy(&kept, b.data() + t.value, 4);
@@ -307,7 +308,8 @@ inline std::string instance(const std::string &b, size_t at, size_t end, const s
 struct Done {
   size_t items = 0, added = 0, removed = 0, equips = 0, cleared = 0;
   bool place = false;
-  std::vector<std::string> skipped; // The server's items SB makes achievements from, left out, and the slots naming them.
+  // The server's items SB makes achievements from (left out), then the slots naming them.
+  std::vector<std::string> skipped;
 };
 
 // The template's PlayerActor Equipment as (type, item), read only.
@@ -342,7 +344,7 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
   save.clear();
   done = Done();
   // A dropped gear (game/shortcut_load.h's kDropped) fails the shell's check: it and the slots naming it are left
-  // out, each said once in done.skipped, and the rest is written.
+  // out, each said once in done.skipped. Its charge goes with its item line, uncounted. The rest is written.
   // A section the server sent stays the server's when the drop empties it: no fall back to the template's.
   const bool sent_items = !given.items.empty(), sent_equips = !given.equips.empty();
   Data d = given;
@@ -356,7 +358,10 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
                list.end());
   };
   drop(d.items, [](const std::pair<std::string, int32_t> &e) { return e.first; }, "item ");
-  drop(d.charges, [](const std::pair<std::string, int32_t> &e) { return e.first; }, "charge ");
+  // A charge belongs to its item line, already counted: dropped with it, never said a second time.
+  d.charges.erase(std::remove_if(d.charges.begin(), d.charges.end(),
+                                 [](const std::pair<std::string, int32_t> &e) { return shortcut::dropped(e.first); }),
+                  d.charges.end());
   for (auto *slots : {&d.equips, &d.quick, &d.suit})
     drop(*slots, [](const std::pair<int32_t, std::string> &e) { return e.second; },
          slots == &d.equips ? "equip " : slots == &d.quick ? "quick " : "suit ");
