@@ -127,7 +127,13 @@ When you split work between subagents or run a workflow:
 ## Never commit
 
 - Notes, plans, reports, research logs, chat transcripts or prompts.
-- Game files (paks, assets, extracted tables), saves, secrets, tokens.
+- Game files (the game's own paks, assets, extracted tables), saves, secrets,
+  tokens.
+- A pak that was not validated in game. SBO's paks and Survival Protocol's
+  paks go under `assets/` through Git LFS once a game test passed (tries stay
+  in `build/`), each with its line in `assets/manifest.json`. SP's
+  `RoguelikeMode_P` (14 full SB tables) stays out until its rows are added at
+  run time. See the Git LFS section of CONTRIBUTING.md.
 - Code from another mod without its author's written permission.
 
 ## Safety
