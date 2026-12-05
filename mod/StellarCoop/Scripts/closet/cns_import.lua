@@ -306,10 +306,52 @@ local function known_words(v, known, where, bad)
 end
 local function is_region(w) return Slots.IS_REGION[w] == true end
 
--- A pack's sidecar (<stem>.closet.json, the OutfitGenerator closet step's): what each outfit offers to mix and match.
+-- A sidecar entry's Skin ({[index] = {regions}} or nil), Hide (indexes or nil) and Pieces (where: its place).
+local function parts_of(entry, where, bad)
+    local skin
+    if object(entry.Skin) then
+        skin = {}
+        for k, regions in pairs(entry.Skin) do
+            -- A plain decimal index only: tonumber also reads 0x1, 3.0, 1e0 and padded numbers.
+            local n = type(k) == 'string' and k:match('^%d+$') and math.tointeger(tonumber(k))
+            if n and n >= 0 then skin[n] = known_words(regions, is_region, where .. '.Skin.' .. k, bad)
+            else bad(where .. '.Skin', 'bad index ' .. tostring(k) .. ' dropped') end
+        end
+    end
+    local pieces, keys = {}, {}
+    for n, p in ipairs(is_array(entry.Pieces) and entry.Pieces or {}) do
+        local at = ('%s.Pieces[%d]'):format(where, n)
+        local slot = object(p) and text(p.Slot)
+        local key = slot and p.Key
+        if not slot or not Slots.known(slot) then
+            bad(at, 'unknown slot ' .. tostring(slot) .. ', dropped')
+        elseif key ~= nil and not (type(key) == 'string' and key:match('^[%w_%-]+$')) then
+            bad(at, 'bad Key ' .. tostring(key) .. ', dropped') -- a save word holds it after a dot
+        elseif key and keys[slot .. '.' .. key] then
+            bad(at, ('Key %s repeats in %s, dropped'):format(key, slot))
+        elseif p.OnlyOn ~= nil and not is_array(p.OnlyOn) then
+            bad(at, 'OnlyOn is not a list, dropped')
+        else
+            if key then keys[slot .. '.' .. key] = true end
+            pieces[#pieces + 1] = {Slot = slot, Key = key, Sub = text(p.Sub), Name = text(p.Name) or slot,
+                Materials = indexes(p.Materials, at .. '.Materials', bad), Off = p.Off == true or nil,
+                Occupies = p.Occupies and known_words(p.Occupies, Slots.known, at .. '.Occupies', bad),
+                Covers = p.Covers and known_words(p.Covers, is_region, at .. '.Covers', bad),
+                OnlyOn = p.OnlyOn and known_words(p.OnlyOn, function(w) return w ~= '' end, at .. '.OnlyOn', bad)}
+        end
+    end
+    return skin, entry.Hide and indexes(entry.Hide, where .. '.Hide', bad), pieces
+end
+
+-- A pack's sidecar (<stem>.closet.json, the OutfitGenerator closet step's, or closet/compat's for a pack whose folder
+-- has none): what each outfit offers to mix and match.
 -- Its Entries are merged by UniqueFitID into items (parse's): item.Closet = {Body, Role, Skin = {[index] = {regions}},
--- Hide = {indexes}, Pieces = {fit pieces with Key and Sub}}. A file that is not an object of Format 1 changes nothing.
--- A bad entry, piece or index is dropped alone. Each drop gives one 'source: where: why' line; it never raises.
+-- Hide = {indexes}, Pieces = {fit pieces with Key, Sub and OnlyOn = {base body UniqueFitIDs}}, Variant = the variant
+-- worn as parts or as the picked base body (1-based, at most the item's count), Variants = {[n] = {Skin, Hide,
+-- Pieces}}: what variant n wears instead, MorphAlias = {[base morph] = {names it also writes on parts}}} (Rulings
+-- 17, 18 and 20 of the mix and match plan). A file that is not an object of Format 1 changes nothing.
+-- A bad entry, piece, index, pin, variant or name is dropped alone. Each drop gives one 'source: where: why' line; it
+-- never raises.
 function CnsImport.sidecar(text_in, source, items)
     local lines = {}
     local function bad(where, why) lines[#lines + 1] = ('%s: %s: %s'):format(source, where, why) end
@@ -335,37 +377,44 @@ function CnsImport.sidecar(text_in, source, items)
         elseif entry.Role == 'body' and not object(entry.Skin) then
             bad(where, 'a body with no Skin, dropped')
         else
-            local skin
-            if object(entry.Skin) then
-                skin = {}
-                for k, regions in pairs(entry.Skin) do
-                    -- A plain decimal index only: tonumber also reads 0x1, 3.0, 1e0 and padded numbers.
-                    local n = type(k) == 'string' and k:match('^%d+$') and math.tointeger(tonumber(k))
-                    if n and n >= 0 then skin[n] = known_words(regions, is_region, where .. '.Skin.' .. k, bad)
-                    else bad(where .. '.Skin', 'bad index ' .. tostring(k) .. ' dropped') end
+            local count = #(item.Variants or {})
+            local function variant(v)
+                local n = type(v) == 'number' and math.tointeger(v)
+                return n and n >= 1 and n <= count and n or nil
+            end
+            local pin = entry.Variant ~= nil and variant(entry.Variant)
+            if entry.Variant ~= nil and not pin then
+                bad(where .. '.Variant', ('no variant %s of %d, dropped'):format(tostring(entry.Variant), count))
+            end
+            local variants
+            if entry.Variants ~= nil then
+                variants = {}
+                if not object(entry.Variants) then bad(where .. '.Variants', 'not an object, dropped') end
+                for k, v in pairs(object(entry.Variants) and entry.Variants or {}) do
+                    local n = type(k) == 'string' and k:match('^%d+$') and variant(math.tointeger(tonumber(k)))
+                    if not n then bad(where .. '.Variants', ('no variant %s of %d, dropped'):format(tostring(k), count))
+                    elseif not object(v) then bad(where .. '.Variants.' .. k, 'not an object, dropped')
+                    else
+                        local skin, hide, pieces = parts_of(v, where .. '.Variants.' .. k, bad)
+                        variants[n] = {Skin = skin, Hide = hide, Pieces = v.Pieces ~= nil and pieces or nil}
+                    end
                 end
             end
-            local pieces, keys = {}, {}
-            for n, p in ipairs(is_array(entry.Pieces) and entry.Pieces or {}) do
-                local at = ('%s.Pieces[%d]'):format(where, n)
-                local slot = object(p) and text(p.Slot)
-                local key = slot and p.Key
-                if not slot or not Slots.known(slot) then
-                    bad(at, 'unknown slot ' .. tostring(slot) .. ', dropped')
-                elseif key ~= nil and not (type(key) == 'string' and key:match('^[%w_%-]+$')) then
-                    bad(at, 'bad Key ' .. tostring(key) .. ', dropped') -- a save word holds it after a dot
-                elseif key and keys[slot .. '.' .. key] then
-                    bad(at, ('Key %s repeats in %s, dropped'):format(key, slot))
-                else
-                    if key then keys[slot .. '.' .. key] = true end
-                    pieces[#pieces + 1] = {Slot = slot, Key = key, Sub = text(p.Sub), Name = text(p.Name) or slot,
-                        Materials = indexes(p.Materials, at .. '.Materials', bad), Off = p.Off == true or nil,
-                        Occupies = p.Occupies and known_words(p.Occupies, Slots.known, at .. '.Occupies', bad),
-                        Covers = p.Covers and known_words(p.Covers, is_region, at .. '.Covers', bad)}
+            local alias
+            if entry.MorphAlias ~= nil then
+                alias = {}
+                if not object(entry.MorphAlias) then bad(where .. '.MorphAlias', 'not an object, dropped') end
+                for name, list in pairs(object(entry.MorphAlias) and entry.MorphAlias or {}) do
+                    if not is_array(list) then bad(where .. '.MorphAlias.' .. name, 'not a list, dropped')
+                    else
+                        alias[name] = known_words(list, function(w) return w ~= '' end,
+                            where .. '.MorphAlias.' .. name, bad)
+                    end
                 end
             end
-            item.Closet = {Body = text(entry.Body), Role = entry.Role, Skin = skin,
-                Hide = entry.Hide and indexes(entry.Hide, where .. '.Hide', bad), Pieces = pieces}
+            local skin, hide, pieces = parts_of(entry, where, bad)
+            item.Closet = {Body = text(entry.Body), Role = entry.Role, Skin = skin, Hide = hide, Pieces = pieces,
+                Variant = pin or nil, Variants = variants, MorphAlias = alias}
         end
     end
     return lines
