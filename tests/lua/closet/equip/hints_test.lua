@@ -597,6 +597,66 @@ return run('hints', {
     -- inside the shown SizeBox_1; icon_ps_3 holds a key texture too but its SizeBox_3 is collapsed. Only an Image
     -- whose boxes are all drawn counts. With the icon on it the label stands alone. One dump a Lua load names our
     -- hint's widgets and SB's 'View Stats' hint's.
+    -- Review of task 9b: the Region keys (Z C) and the Category keys (Left Right) were two hints each, which a long
+    -- line split across rows. One hint carries both keys (key, key2), as a pad hint carries two glyphs: it is two key
+    -- icons wide, so the layout keeps the pair together on one row (ru, the Mix and Match page's keyboard line).
+    two_keys_are_one_hint_in_the_layout = function()
+        local T = require('ui.text.ru').closet.equip
+        local h = T.hints
+        local width = function(x) return Hints.width(x, x.key ~= nil) end
+        local region = {h.tab, 'None', key = 'Z', key2 = 'C', id = 'tab'}
+        local category = {h.sub, 'None', key = 'Left', key2 = 'Right', id = 'sub'}
+        eq(Hints.width(region, true), Hints.PAD + 2 * Hints.GLYPH + utf8.len(h.tab) * Hints.COLUMN, 'two key icons wide')
+        eq(Hints.width(region, false), Hints.PAD + utf8.len('Z C  ' .. h.tab) * Hints.COLUMN, 'both keys as text')
+        local line = {{h.sort:format(T.sorts.custom), 'None'}, region, category, {h.camera, 'None', key = 'C'},
+            {h.colour, 'None', key = 'Right', short = h.colour_short}, {h.fav, 'None', key = 'G'},
+            {h.preview, 'None', key = 'P'}}
+        local at = Hints.layout(line, {width = width, bar = 0})
+        ok(at.rows >= 2, 'a long line: ' .. at.rows .. ' rows')
+        for i, x in ipairs(line) do
+            if x.key2 then
+                local a = at[i]
+                ok(a.x >= Hints.LEFT and a.x + width(x) <= Hints.RIGHT, x[1] .. ': both keys on one row')
+                eq(a.label, x[1])
+            end
+        end
+    end,
+    -- The second key's icon goes on SB's icon_ps_2 Image (the pad's second glyph), its box shown; no icon: both keys
+    -- as text before the label.
+    a_hint_draws_two_key_icons = function()
+        F.reset()
+        local p = F.page({})
+        local KEY_Z, KEY_C = F.obj('KeyIcon_KeyBoard_Z'), F.obj('KeyIcon_KeyBoard_C')
+        local function tree(w, res)
+            local root, box1, box2 = F.panel('Overlay'), F.panel('SizeBox_1'), F.panel('SizeBox_2')
+            box2.vis = 1 -- Collapsed: SB's second glyph off for the action 'None'.
+            local img, img2 = F.panel('Image_ps'), F.panel('Image_ps_2')
+            img.Brush = {ResourceObject = res or F.obj('btn_ps_00')}
+            img2.Brush = {ResourceObject = F.obj('btn_ps_00')}
+            function img:SetBrushFromTexture(t) self.tex = t end
+            function img2:SetBrushFromTexture(t) self.tex = t end
+            box1:AddChild(img) box2:AddChild(img2) root:AddChild(box1) root:AddChild(box2)
+            w.WidgetTree = F.obj('WidgetTree', {RootWidget = root})
+            w.key_img, w.icon_ps_2 = img, img2
+        end
+        local sb = F.panel('WB_Common_IndicatorBtnDefault')
+        local KEY_R = F.obj('KeyIcon_KeyBoard_R')
+        KEY_R.GetFullName = function() return 'Texture2D /Game/Art/UI/Texture/Interaction/PC/KeyIcon_KeyBoard_R' end
+        tree(sb, KEY_R)
+        local made = F.paths[Parts.CLASS.hint].make
+        F.paths[Parts.CLASS.hint].make = function() local w = made() tree(w) return w end
+        local icons = {Z = KEY_Z, C = KEY_C}
+        local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
+            sb_hints = function() return {sb} end, log = function() end,
+            key_texture = function(k) return icons[k] end})
+        h.show({{'Region', 'None', key = 'Z', key2 = 'C', id = 'tab'}})
+        local w = p.root.children[1]
+        eq(w.text, 'Region', 'the icons show the keys') ok(w.key_img.tex == KEY_Z, 'Z on icon_ps')
+        ok(w.icon_ps_2.tex == KEY_C, 'C on icon_ps_2') ok(w.icon_ps_2.parent.vis ~= 1, 'its box shown')
+        h.show({{'Category', 'None', key = 'Left', key2 = 'Right', id = 'sub'}})
+        eq(p.root.children[1].text, 'Left Right  Category', 'no icons: both keys as text')
+        F.paths[Parts.CLASS.hint].make = made
+    end,
     a_key_hint_draws_sbs_key_icon = function()
         F.reset()
         local p = F.page({})
