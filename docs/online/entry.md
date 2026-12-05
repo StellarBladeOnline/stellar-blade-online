@@ -65,9 +65,9 @@ until the game restarts.
 The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `coop-request.txt`. The
 native part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
 /v1/me/account`, `GET` and `POST /v1/me/characters`, `DELETE /v1/me/characters/<id>`, `POST
-/v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select` and `GET /v1/me/online?character=<id>`. It posts
-one call at a time with the API token. A first `401` asks one fresh sign-in, then the same call again. The answer goes
-to `coop-entry-api.txt`:
+/v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select`, `GET /v1/me/online?character=<id>` and `GET
+/v1/rules` (below). It posts one call at a time with the API token. A first `401` asks one fresh sign-in, then the same
+call again. The answer goes to `coop-entry-api.txt`:
 
 ```
 sbo-api <n> <status>
@@ -76,6 +76,16 @@ sbo-api <n> <status>
 
 Status 0 means no answer: no connection, a timeout or a failed sign-in. Lua counts a call with no answer in 60 s as
 status 0.
+
+### The play rules
+
+`online/entry/rules.lua` asks the SBO server's [play rules](../players/settings.md#play-rules) through the same client:
+`GET /v1/rules`, which answers `{"rules":{"<name>":<value>,...},"version":<n>}`. A value is a number, `true`, `false`
+or a text, as `coop-settings.txt` wrote it before. It asks once the sign-in holds (the `realm=` line says
+`signin=1`), then every 600 s, and 60 s after a failed call. It asks only while the Online flow is closed, no load
+runs and the title does not show, so its call never meets one of the flow's. The last good answer stays until the
+mod reloads, never in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it. Its lines in
+`UE4SS.log` start with `[StellarCoop][EN] entry: rules:`.
 
 ## The newest save in SBO Xion
 

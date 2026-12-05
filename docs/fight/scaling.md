@@ -7,6 +7,11 @@ Module `fight.scaling`. Untested in game.
 Enemies get tougher with each player. In a Survival Protocol run, the count is SP's player count. In the open world, it
 is 2 while the pair of an online session is linked, else 1. `coop sp players <1-4>` sets a fake count for tests.
 
+Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
+Survival Protocol run and `scaling_online` (off by default) in the rest of online play. By default only SP runs scale
+(decision F5: no scaling in normal online play). Where a rule is off, n stays 1. The four scales are play rules too: the
+SBO server decides them, and in an online session the host's rules count.
+
 Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.
 
@@ -17,7 +22,7 @@ scale is 1, so nothing changes.
 | 3 | 1.70 | 1.30 | 1.20 | 3.0 |
 | 4 | 2.05 | 1.45 | 1.30 | 4.0 |
 
-Until `fight.enemies` has the `enemy_damage_scale` setting, the module uses 1.10.
+A settings table without `enemy_damage_scale` gives 1.10, its fixed default.
 
 `coop scaling` (or `coop scaling status`) shows the native part's line: `scaling=<on|off> n=<n> seen=<n> raised=<n>
 why=<word>`. `why` is the hold while on (`none`, `load`, `net`, `theater`, `photo`) or why it is off (`none`, `off`
@@ -26,6 +31,7 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
 ## How it works
 
 - `mod/StellarCoop/Scripts/fight/scaling/scaling.lua` decides n every 250 ms (`main/pass.lua` ticks `M.scaling`).
+  - With `scaling_sp` off in an SP run, or `scaling_online` off out of one, n is 1.
   - In an SP run (`sp_party.in_run()`), n moves only when SP's wave seq (`sp_party.wave().seq`) rises. A joiner or a
     leaver counts from the next wave, so an enemy alive at the change keeps its raise.
   - Out of a run, n is `sp_party.n()`. While `online.modes.sp` is off, n is 2 while the pair is linked, else 1.
@@ -57,7 +63,8 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
 ## Tests
 
 - `tests/lua/fight/scaling/scaling_test.lua`: the formula against the table above, the line, n moved only at a wave
-  start in an SP run, off at one player, a refused ask asked again, nothing after coop off.
+  start in an SP run, off at one player, a refused ask asked again, nothing after coop off, n kept at 1 by the rules
+  per mode, a scale line from a member who is not the host refused.
 - `tests/lua/fight/scaling/commands_test.lua`: `coop scaling`.
 - `tests/lua/fight/scaling/wiring_test.lua`: the module loads through `main.lua` and ticks.
 - `tests/lua/fight/scaling/off_test.lua`: a failure of this module at load turns this module off alone.

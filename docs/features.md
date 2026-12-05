@@ -248,8 +248,9 @@ achievements, which cannot be taken back.
   [docs/players/saves.md](players/saves.md)).
 
 The ghost is display only, and items are not shared, except the consumables sent with `coop gift`. The experimental
-Shared enemies option (co-op menu, Options, Combat) is on by default. It ran with same place on two PCs on 2026-10-21,
-with 0.4.0 (see [Status](#status)). It has not been tested in game on build 26123051. It shares common enemies only
+shared enemies, a [play rule](players/settings.md#play-rules) the SBO server decides, are on by default. They ran
+with same place on two PCs on 2026-10-21, with 0.4.0 (see [Status](#status)). They have not been tested in game on
+build 26123051. They share common enemies only
 while both players play a co-op save (see [fight/enemies.md](fight/enemies.md#shared-enemies-experimental)). Same place, same
 spawns, shared bosses, shared flinches and stagger resistance build on it. They are experimental and on by default too.
 A shared boss ends with the first finisher press on any screen (the host's `boss_finish`). With story together on, its

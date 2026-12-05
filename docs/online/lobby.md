@@ -181,9 +181,9 @@ Built from source, `tools/install.py --pak <folder>` installs a pak kept on your
 ## The PvP test
 
 `coop pvp on` starts a test of PvP damage with the friend linked to you in an online session. Both of you type it.
-Both of you need a co-op save and the shared enemies off (co-op menu, Options, Combat, or `shared_enemies=off`), since
-both run on the same fight code; the shared enemies are on by default. `pvp_spike=on`, which lets the command run, is
-the default.
+Both of you need a co-op save and the shared enemies off, since both run on the same fight code. Both are
+[play rules](../players/settings.md#play-rules): the shared enemies are on by default, so only the SBO server's rules
+(`shared_enemies=off`) let the test run. `pvp_spike=on`, which lets the command run, is the default.
 
 In your game a stand-in enemy, `M_DummyA` from the game's character table, follows your friend's ghost with no HP bar
 and no AI.

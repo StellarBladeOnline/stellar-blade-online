@@ -39,7 +39,7 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/group/`: `group`, `off`, `region_tabs`, `travel`; `online/lobby/`: `arrival`, `commands`,
 `halls_rows`, `off`, `sbo`, `wiring`; `online/lobby/ui/`: `lobby`, `lobby_model`; `main/`: `bike`, `boot`, `collide`,
 `fishing`, `guide`, `gun`, `idle`, `input`, `keep`, `loader`, `match`, `menu`, `pass`, `photohunt`, `race_match`,
-`scoreattack`, `session_ui`, `settings`, `shops`;
+`rules`, `scoreattack`, `session_ui`, `settings`, `shops`;
 `world/maps/matrix13/`:
 `off`, `words`;
 `world/maps/matrix13/quest/`: `on_time`, `subtitles`, `zone_talks`; `world/maps/matrix13/talks/`: `zones`;
@@ -55,7 +55,7 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
-`online/entry/`: `entry`, `off`;
+`online/entry/`: `entry`, `off`, `rules`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `floor_log`, `fonts`, `host`, `spmenu_outfits`, `spmenu_shop`, `title`, `words`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
@@ -499,8 +499,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `.utoc` whose header does not read as one;
 - `fight/enemies/wiring_test` also covers `coop fight pilot` (its `test target` and boss tests included), `coop fight
   spawn probe`, the `spawn_filter` setting with the `filter` word it adds, and the `same_place`, `aggro`, `same_spawns`,
-  `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` settings, whose rows `main/menu_test`
-  covers with the `shared_quests`,
+  `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` play rules (a case's rule lines
+  stand for the server's answer: `tests/lua/main/fixture.lua`'s fake `play_rules`), the 100 sent for the pair scales
+  and the bosses while `scaling_online` is off; `main/menu_test` covers their changes at run time through the fake
+  server (`server_rules`) and that the menu has no row for them, with the `shared_quests`,
   `shared_world` and `shared_story` rows, and `coop pvp` (its words, the `pvp_spike` and `shared_enemies` refusals,
   status; `pvp_spike=off` ending an earlier load's PvP test at a reload). For phase 3 it covers `boss_finish=host`
   as `finish-host` right after the bosses percent, the `spectate` ask (at load only where the `engine=` line's word
@@ -677,6 +679,15 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the first second;
 - `main/collide_test` covers the ghost's collision through `main/pass.lua`: as `collide` says, never solid during an SBO
   session. The state's `collide` follows the same rule (`collide=0` stops the enemy contact);
+- `main/rules_test` covers `main/rules.lua`: the fixed defaults until the server answers, the server's rules in the
+  settings with a refused value at its fixed default, a value set by hand gone at the next change, the host's rules
+  line sent while a member is linked (again after 5 s or a change), a guest on her host's line, a rules line from any
+  other member refused and logged once a sender, a new host's rules, and none sent without the link.
+  `online/entry/rules_test` covers `GET /v1/rules`: no call before the sign-in or while the flow may call, one at a
+  time, the answer kept, asked again after 600 s, 60 s after a failure with the last answer kept, a refused call
+  retried. `core/link_test` covers `Link.play_rules` (values from JSON, refusals, its text read back),
+  `Link.migrate_rules` (the last version's file, kept in `tests/lua/core/settings_before_rules.txt`, becomes
+  `Link.DEFAULT`; CRLF kept; a hand-written rule line; once through `settings()`) and a rule line in the file ignored.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
