@@ -63,6 +63,13 @@ for name,t in pairs(T) do
     end
 end
 assert(T.fr and next(T.fr),'French stays complete')
+-- Every table names each body family a shipped sidecar uses (closet/compat, task 9c of the mix and match plan): a tile's
+-- "Needs body" line.
+for culture,t in pairs(T) do if type(t)=='table' and t.closet then
+    for _,family in ipairs({'eve','peakform','horsen','p_series','minervha','ripped','muse'}) do
+        assert(type(t.closet.families[family])=='string',culture..': closet.families.'..family)
+    end
+end end
 -- Every one of the 22 tables names the ghost's drone, sounds and faces rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.row and t.row.dyes then
     assert(type(t.row.drone)=='string' and type(t.row.sounds)=='string' and type(t.row.faces)=='string',culture) end end
