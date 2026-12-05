@@ -350,6 +350,43 @@ function Economy.new(o)
         end
         return shown[1],shown[2]
     end
+    -- The offers the shop sells now (Shop.check) with this save's Beta Seeds plus extra: id -> {name, price}. The
+    -- catalogue is read again: SP rewrites it in the frame it writes a result. No wallet: an empty map. Or nil or
+    -- false and why.
+    self.shelf=guard(function(extra)
+        local id,why=self.ids()
+        if not id then return nil,why end
+        cat=nil
+        local list,ow=offers(id)
+        if not list then return nil,ow end
+        local out,n={},points()
+        if not n then return out end
+        for _,of in ipairs(list) do
+            if Shop.check(of,n+(extra or 0)) then out[of.id]={name=of.name,price=of.price} end
+        end
+        return out
+    end)
+    -- The win screen's summary of run when sbo-result.txt holds it won (a clear, or a guest's host that won):
+    -- {tier, name, waves, kind, earned (Rules.earned, the figure the payout pays), new}, else nil. new: the offers
+    -- shelf() sells now that before (shelf() at the start) did not, {name, price} sorted by price then name; empty for
+    -- a raid or with no before. A run the ledger holds already has its seeds in the wallet: they are not added again.
+    function self.won(run,before)
+        local text=o.sp_folder and files.read(o.sp_folder..'\\sbo-result.txt')
+        local r=text and Contract.result(text)
+        if not (r and r.run==run and (r.ended=='clear' or (r.ended=='host' and r.final))) then return nil end
+        local earned,new=Rules.earned(r),{}
+        if r.kind~='raid' and before then
+            local id,index=self.ids()
+            local ok,paid=pcall(listed,id,index,run)
+            for key,it in pairs(self.shelf((ok and paid) and 0 or earned) or {}) do
+                if not before[key] then new[#new+1]=it end
+            end
+            table.sort(new,function(a,b) if a.price~=b.price then return a.price<b.price end return a.name<b.name end)
+        end
+        local name
+        for _,t in ipairs(self.tiers() or {}) do if t.tier==r.tier then name=t.name end end
+        return {tier=r.tier,name=name,waves=r.waves,kind=r.kind,earned=earned,new=new}
+    end
     -- coop sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with
     -- no price says not for sale in place of the price.
     self.shop=guard(function()

@@ -713,4 +713,58 @@ assert(f.wallet==50+34,f.wallet)
 f.files[R]=result({run='j2',tier='3',waves='12',subboss='1',final='0',ended='host',joined='1'})
 f.now=10 f.e.tick() f.now=20 f.e.tick()
 assert(f.wallet==50+34 and f.files[L]=='pay j2 34 50 done\n',f.files[L])
+
+-- shelf(extra): the offers Shop.check sells with the wallet plus extra, id -> {name, price}, from a fresh catalogue
+-- read. won(run, before): the win screen's summary of a won run, its Beta Seeds Rules.earned's figure; new = what the
+-- shop sells now (with the run's seeds) that before did not hold.
+local Rules=require('online.modes.sp.economy.rules')
+local SC='S\\sbo-catalogue.txt'
+local function shelf_cat(cleared2)
+    return 'version=1\nsbo=1\ntier=1|1|Stage_one|One\ntier=2|1|Stage_two|Two\ntier=6|1|Stage_six|Six\ncleared=1:1\n'
+        ..'cleared=2:'..cleared2..'\ncleared=6:1\nitem=t2c|2|colour|0|-|Two Colour\nitem=t1a|1|accessory|0|-|Open Acc\n'
+        ..'item=t1c|1|colour|1|-|Owned Colour\nitem=t1p|1|accessory|0|zz|Needs Acc\nitem=t6c|6|colour|0|-|Six Colour\n'
+end
+f=fake()
+f.wallet=10
+f.files[SC]=shelf_cat(0)
+local before=f.e.shelf()
+assert(type(before)=='table' and next(before)==nil,'something sold at 10 Beta Seeds')
+assert(f.e.shelf(15).t1a.price==25 and f.e.shelf(15).t1a.name=='Open Acc' and f.e.shelf(15).t2c==nil,'shelf(extra)')
+-- SP rewrites the catalogue in the frame it writes the result: within the 2 s cache the new one is read.
+f.e.tiers()
+f.now=1
+f.files[SC]=shelf_cat(1)
+f.files[R]=result({tier='1',waves='10',subboss='1',final='1'})
+local w=f.e.won('r1',before)
+assert(w and w.tier==1 and w.name=='One' and w.waves==10 and w.kind==nil,'won summary')
+assert(w.earned==Rules.earned(Contract.result(f.files[R])) and w.earned==30,'won earned '..tostring(w.earned))
+assert(#w.new==2 and w.new[1].name=='Two Colour' and w.new[1].price==22 and w.new[2].name=='Open Acc'
+    and w.new[2].price==25,'won new')
+assert(#f.e.won('r1',nil).new==0,'no shelf before the run: no shop line')
+-- the run already paid: its seeds are in the wallet once, not twice (Six Colour costs 60)
+f.files[L]='pay r1 30 10 done\n'
+f.wallet=40
+w=f.e.won('r1',before)
+assert(#w.new==2,'paid run counted twice: '..#w.new)
+f.files[L]=nil
+f.wallet=40
+assert(#f.e.won('r1',before).new==3,'an unpaid run adds its seeds')
+-- not a win, another run: nil
+for _,t in ipairs({{ended='fail'},{ended='quit'},{ended='host',final='0'},{ended='left'}}) do
+    f.files[R]=result(t)
+    assert(f.e.won('r1',before)==nil,'won on '..t.ended)
+end
+f.files[R]=result()
+assert(f.e.won('r2',before)==nil,'another run')
+-- a guest whose host won: ended=host and final=1
+f.files[R]=result({ended='host',final='1'})
+assert(f.e.won('r1',before),'host won')
+-- a raid: kind raid, 0 seeds here (world.raids pays it), no shop line
+f.files[R]=result({kind='raid'})
+w=f.e.won('r1',before)
+assert(w.kind=='raid' and w.earned==0 and #w.new==0,'raid won')
+-- no wallet: nothing is buyable
+f.export=nil
+before=f.e.shelf()
+assert(type(before)=='table' and next(before)==nil,'shelf without a wallet')
 print('economy_test ok')
