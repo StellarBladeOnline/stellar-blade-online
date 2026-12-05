@@ -6,8 +6,9 @@
 -- slots", the slots: name and level, character and play time; Empty slot; a deleted one in grey with its restore
 -- date; the focused one with its bar), the pane's rows for a filled and a deleted slot with its head and text moved
 -- under them, the key hints by slot; the delete screen's text box (typing()); a click on a slot picks it; the menu's
--- input taken, released while the creator is open, given back BACK s after the close; the message screen; in every
--- language the slot lines and the pane's rows within their columns.
+-- input taken, released while the creator is open, given back BACK s after the close; the title menu collapsed while
+-- the list shows, given back under SB's loading screen, while the creator is open and at coop off; the message
+-- screen; in every language the slot lines and the pane's rows within their columns.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
 local Flow=require('online.entry.flow')
@@ -87,8 +88,10 @@ local flow=Flow.new({api=api,log=function() end,signin=function() return true en
     now=function() return 1796515200 end}) -- 2026-12-06T00:00:00Z: slot 2 below is deleted, its purge_at not reached.
 local now=0
 local THEME={white='white',grey='grey',text='text',warn='warn',dim='dim'}
+local menu={}
 local s=Screen.new({kit=kit,flow=flow,theme=THEME,words=function() return lang end,
-    roster=function() return ROSTER end,log=function() end,clock=function() return now end})
+    roster=function() return ROSTER end,log=function() end,clock=function() return now end,
+    menu=function(hide) menu[#menu+1]=tostring(hide) end})
 assert(built.entry and built.entry_note and built.entry_text and built.entry.place.hit
     and not built.entry_note.place.hit)
 local v,nv,fv=built.entry.view,built.entry_note.view,built.entry_text.view
@@ -108,6 +111,7 @@ answer(200,{slots={
     {slot=3,character=Json.null}}})
 s.tick()
 assert(not black and shown.entry and shown.entry_note and not shown.entry_text and not s.typing())
+assert(table.concat(menu,',')=='true','The title menu collapsed once the list shows: '..table.concat(menu,','))
 assert(v.tab.s=='Personnages' and v.q.s=='Q' and v.e.s=='E' and v.head.s=='Personnages')
 assert(v.who.s=='ID SBO : MotherSphere \u{B7} 3 emplacements',v.who.s)
 local one,two,three=v.slots[1],v.slots[2],v.slots[3]
@@ -137,17 +141,21 @@ assert(v.title.s=='Emplacement vide' and v.rows[1][1].s=='' and nv.text.s==w.cre
 -- Enter on it opens the creator: nothing of ours shows, the creator takes the input; its close gives it back.
 s.nav('select')
 assert(flow.view().kind=='creator' and not shown.entry and not shown.entry_note)
+assert(table.concat(menu,',')=='true,false',table.concat(menu,','))
 kit.input(true,'character_creator') -- The creator holds it now.
 creator_done(nil)
 s.tick()
 assert(shown.entry and calls[#calls]=='input true entry',calls[#calls])
+assert(table.concat(menu,',')=='true,false,true',table.concat(menu,','))
 -- A click on slot 1: Play (the loading screen up, nothing of ours over it).
 one.zone.hover=true
 s.nav('click')
 one.zone.hover=false
 assert(black and not shown.entry and flow.view().kind=='wait')
+assert(table.concat(menu,',')=='true,false,true,false','Given back under the loading screen')
 s.nav('back')
 assert(not s.is_open() and not black and calls[#calls]=='sound close')
+assert(#menu==4,'Nothing more at the close: already given back')
 now=Screen.BACK/2
 s.tick()
 assert(inputting)
@@ -162,6 +170,7 @@ s.tick()
 s.nav('delete')
 assert(shown.entry_text and s.typing() and calls[#calls]=='input true entry_text' and fv.field.h=='Lin')
 assert(v.title.s=='Supprimer Lin' and nv.text.s==w.delete_about:format('Lin') and v.enter2[1].s=='Supprimer')
+assert(menu[#menu]=='true','Collapsed on the delete screen')
 field_text='Lim'
 s.nav('select')
 assert(fv.note.s==w.name_differs and v.note.s=='')
@@ -173,7 +182,14 @@ assert(s.open()); answer(0,nil)
 s.tick()
 assert(shown.entry and v.title.s=='En ligne' and nv.text.s==w.down and v.who.s=='' and v.slots[1].name.s==''
     and v.enter2[1].s=='Réessayer' and not nv.mark.on)
+assert(menu[#menu]=='true','Collapsed on the message screen')
 s.nav('back')
+-- coop off on the list: the title menu given back.
+assert(s.open()); answer(200,{account_id='MotherSphere'}); answer(200,{slots={}})
+s.tick()
+assert(menu[#menu]=='true')
+s.stop()
+assert(menu[#menu]=='false','Given back at coop off')
 
 -- Every language: the slot lines and the pane's rows within their columns (1120 and 1000 units: 30 and 26 columns of
 -- the item and body styles), the notes within three lines of 60 columns.

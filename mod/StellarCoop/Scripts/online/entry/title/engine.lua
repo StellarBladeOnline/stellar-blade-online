@@ -22,6 +22,7 @@ E.LIBRARY='/Script/SB.Default__SBBlueprintLibrary'
 E.KISMET='/Script/Engine.Default__KismetSystemLibrary'
 E.LOADING='WB_Loading_Basic_C'
 E.LOBBY={'WB_Lobby_C','WB_Lobby_Background_C'}
+E.MENU={'WB_Lobby_Menu_Set','Image_Eve_NewLogo','TextBlock_version','WB_Common_Indicator'}
 E.ENV_CLASS='/Script/SB.SBEnvControlVolume'
 local COLLAPSED=1 -- ESlateVisibility.
 local function live(w) return w and U.text(w:GetFullName()):find('GameEngine',1,true)~=nil end
@@ -46,17 +47,34 @@ function E.tip(text)
     end)
     return n
 end
--- The title's live widgets collapsed: what show() needs to give them back ({widget, full name, visibility}).
+local function collapse(w,kept)
+    kept[#kept+1]={w=w,full=U.text(w:GetFullName()),vis=U.value_of(w:GetVisibility())}
+    w:SetVisibility(COLLAPSED)
+end
+-- The title's live widgets collapsed: what show_lobby() needs to give them back ({widget, full name, visibility}).
 function E.hide_lobby()
     local kept={}
     for _,class in ipairs(E.LOBBY) do
         U.each(FindAllOf(class) or {},function(_,w)
             w=U.valid(w)
-            if not live(w) then return end
-            kept[#kept+1]={w=w,full=U.text(w:GetFullName()),vis=U.value_of(w:GetVisibility())}
-            w:SetVisibility(COLLAPSED)
+            if live(w) then collapse(w,kept) end
         end)
     end
+    return kept
+end
+-- The title menu's widgets in each live WB_Lobby_C collapsed (BinkMedia, the title movie, plays on): show_lobby() gives
+-- them back. Its variables WB_Lobby_Menu_Set (the menu), Image_Eve_NewLogo (the logo above it), TextBlock_version and
+-- WB_Common_Indicator (SB's key hints at the bottom right, under ours), read in WB_Lobby's class properties (pak data).
+function E.hide_menu()
+    local kept={}
+    U.each(FindAllOf(E.LOBBY[1]) or {},function(_,lobby)
+        lobby=U.valid(lobby)
+        if not live(lobby) then return end
+        for _,name in ipairs(E.MENU) do
+            local w=U.valid(lobby[name])
+            if w then collapse(w,kept) end
+        end
+    end)
     return kept
 end
 function E.show_lobby(kept)

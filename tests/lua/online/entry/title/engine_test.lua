@@ -3,7 +3,8 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- online/entry/title/engine.lua over fake UE4SS objects: SB's black with its arguments and its GUID read; the lines put
 -- only on live loading widgets in the viewport; the title's live widgets collapsed and given back as they were, never
--- on another object at a kept address; the loaded-through check; an actor destroyed only while it is the one made.
+-- on another object at a kept address; the title menu's widgets collapsed, the movie left; the loaded-through check;
+-- an actor destroyed only while it is the one made.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayerController=function() return nil end}
 local function obj(full,more)
@@ -57,6 +58,24 @@ assert(#kept==2 and menu.vis==1 and back.vis==1 and tpl.vis==0)
 back.full='Other /Engine/Transient.GameEngine_0:Something' -- Another object at the kept address.
 E.show_lobby(kept)
 assert(menu.vis==4 and back.vis==1,'Given back as it was; never on another object')
+
+-- The title menu: the four widgets of each live WB_Lobby_C collapsed (never the movie), given back as they were.
+local parts={}
+for _,name in ipairs({'WB_Lobby_Menu_Set','Image_Eve_NewLogo','TextBlock_version','WB_Common_Indicator','BinkMedia'}) do
+    parts[name]=lobby(menu.full..'.WidgetTree.'..name,4)
+    menu[name]=parts[name]
+end
+menu.vis=4
+local tpl_set=lobby(tpl.full..'.WidgetTree.WB_Lobby_Menu_Set',4)
+tpl.WB_Lobby_Menu_Set=tpl_set
+kept=E.hide_menu()
+assert(#kept==4 and parts.WB_Lobby_Menu_Set.vis==1 and parts.Image_Eve_NewLogo.vis==1
+    and parts.TextBlock_version.vis==1 and parts.WB_Common_Indicator.vis==1,#kept)
+assert(parts.BinkMedia.vis==4 and menu.vis==4 and tpl_set.vis==4,'The movie, the lobby and the template untouched')
+E.show_lobby(kept)
+assert(parts.WB_Lobby_Menu_Set.vis==4 and parts.WB_Common_Indicator.vis==4)
+lists.WB_Lobby_C=nil
+assert(#E.hide_menu()==0)
 
 EInternalObjectFlags,EObjectFlags={AsyncLoading=1},{RF_NeedLoad=2}
 local loading=true

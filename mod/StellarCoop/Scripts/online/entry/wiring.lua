@@ -105,7 +105,7 @@ flow=function(M,Ui)
             return ok==true,why
         end})
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
-        roster=roster,log=log})
+        roster=roster,log=log,menu=function(hide) if M.entry_title then M.entry_title.menu(hide) end end})
 end,
 },
 }

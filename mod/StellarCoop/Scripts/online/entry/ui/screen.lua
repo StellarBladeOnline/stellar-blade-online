@@ -13,8 +13,9 @@
 -- - NOTE: the pane's ":: " head and its text under the pane's rows, moved to follow them (kit.move);
 -- - FIELD: the delete screen's text box (the name typed again) in the pane, with its note.
 -- While SB's loading screen is up (the flow's black) and while the creator is open nothing shows: our root would draw
--- over SB's black. Up and down move the cursor, Enter picks, Delete asks to delete, Esc goes back, a left click picks
--- the slot under the mouse. On the delete screen the text box has the keys (typing()). The game's input comes back
+-- over SB's black. While the list shows the title menu is collapsed (o.menu): only the movie stays under the shade.
+-- Up and down move the cursor, Enter picks, Delete asks to delete, Esc goes back, a left click picks the slot under
+-- the mouse. On the delete screen the text box has the keys (typing()). The game's input comes back
 -- BACK s after the flow closes, at the next 250 ms pass.
 local Place=require('online.entry.place')
 local Screen={GROUP='entry',NOTE='entry_note',FIELD='entry_text',BACK=0.15}
@@ -43,7 +44,8 @@ function Screen.pane(c,w,model_name,places)
 end
 
 -- o: kit, flow (online/entry/flow.lua), theme (the kit's THEME), words() -> the menu's language table, roster() ->
--- {{id=, name=}, ...}, log(line), clock() -> s (os.clock by default).
+-- {{id=, name=}, ...}, log(line), clock() -> s (os.clock by default), menu(hide) (optional): the title menu collapsed
+-- while the list shows (hide true) and given back (false).
 function Screen.new(o)
     local kit,flow,theme=o.kit,o.flow,o.theme
     local clock=o.clock or os.clock
@@ -105,6 +107,12 @@ function Screen.new(o)
         if holder==who then return end
         holder=who
         kit.input(true,who)
+    end
+    local menu_hidden=false
+    local function menu(hide)
+        if menu_hidden==hide then return end
+        menu_hidden=hide
+        if o.menu then o.menu(hide) end
     end
     local function show_group(name,want)
         if on[name]==want then return end
@@ -196,6 +204,7 @@ function Screen.new(o)
                 shown=true
                 kit.sound('open')
             end
+            menu(list)
             show_group(Screen.GROUP,list)
             show_group(Screen.NOTE,list)
             show_group(Screen.FIELD,list and f.kind=='delete')
@@ -205,6 +214,7 @@ function Screen.new(o)
             if list then draw(f) end
         elseif shown and not open then
             shown,last_kind=false,nil
+            menu(false)
             for _,name in ipairs({Screen.GROUP,Screen.NOTE,Screen.FIELD}) do on[name]=nil; kit.show(name,false) end
             kit.sound('close')
             back_at=clock()+Screen.BACK
@@ -257,6 +267,7 @@ function Screen.new(o)
     end
     function self.stop()
         flow.stop()
+        menu(false)
         if holder then kit.input(false,holder) end
         holder=nil
     end

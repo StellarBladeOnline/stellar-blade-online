@@ -7,7 +7,7 @@
 -- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
 -- widgets collapsed, its native asks routed to coop_title_studio_*; the stage removed once the native part answers idle
 -- after the creator closed, or when the title is left, or at coop off (kept while the native part still holds it); the
--- release handed back each time.
+-- release handed back each time; the title menu collapsed and given back.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Title=require('online.entry.title.stage')
 
@@ -18,6 +18,7 @@ local function world()
         black=function(hold,fade) rec('black '..hold..' '..fade); return w.black end,
         tip=function(text) w.tip_text=text; return w.tips end,
         hide_lobby=function() rec('hide lobby'); return {'kept'} end,
+        hide_menu=function() rec('hide menu'); return {'menu','logo'} end,
         show_lobby=function(k) rec('show lobby '..tostring(k[1])) end,
         load_async=function(path) rec('load '..path:match('[^/.]+$')) end,
         loaded=function(path) return w.loaded[path] and {path=path} or nil end,
@@ -206,6 +207,30 @@ assert(w.title.stage.close())
 w.title.tick()
 assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
 
+-- The title menu: collapsed once while the list shows, given back once; off the title nothing; given back at coop
+-- off; forgotten when the title is left (the widgets went with the map).
+w.calls,w.log={},{}
+w.title.menu(true)
+w.title.menu(true)
+assert(joined(w.calls)=='hide menu' and said(w,'title menu hidden (2 widgets)'),joined(w.calls))
+w.title.menu(false)
+w.title.menu(false)
+assert(joined(w.calls)=='hide menu, show lobby menu' and said(w,'title menu back'),joined(w.calls))
+w.calls,w.at_title={},false
+w.title.menu(true)
+assert(#w.calls==0,'Not off the title')
+w.at_title=true
+w.title.menu(true)
+w.calls={}
+w.title.stop()
+assert(joined(w.calls)=='show lobby menu',joined(w.calls))
+w.title.menu(true)
+w.at_title=false
+w.title.tick()
+w.at_title=true
+w.calls={}
+w.title.menu(false)
+assert(#w.calls==0,'Forgotten with the map')
 -- The characters module off: its stub answers nothing.
 w.creator={}
 ok,why=w.title.stage.open_creator(1,false,function() end)
