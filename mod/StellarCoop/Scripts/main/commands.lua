@@ -162,6 +162,14 @@ end
 function M.report(ok,message) log((ok and 'OK: ' or 'STOP: ')..tostring(message)) end
 -- What online/partner/ghosts.lua's calls said: a list of {ok, message}.
 function M.report_each(said) for _,r in ipairs(said or {}) do M.report(r[1],r[2]) end end
+local Lock=require('main.lock')
+-- The command run past the lock: its result logged and returned.
+local function call(command,a,b,c,d,e,f)
+    local ran,ok,message=pcall(command,a,b,c,d,e,f)
+    if not ran then ok,message=false,ok end
+    M.report(ok,message)
+    return ok,message
+end
 -- A console command, a key or a menu row, on the game thread: logged, and its result returned.
 function M.run(name,a,b,c,d,e,f)
     local command=M.commands[name or '']
@@ -170,15 +178,33 @@ function M.run(name,a,b,c,d,e,f)
         M.report(false,M.OFF)
         return false,M.OFF
     end
-    -- In Online the words that change play, a setting or a rule are refused (main/lock.lua).
-    local locked=M.online() and require('main.lock').refused(name,a,b,c,d,e,f)
+    -- In Online the words that change play, a setting or a rule are refused (main/lock.lua). A developer test word of
+    -- a staff member goes to online.staff's staff_dev: the SBO server's yes runs it later through M.run_dev. nil from
+    -- staff_dev (not staff, or the module off) leaves the refusal.
+    if M.online() and Lock.dev(name,a,b,c,d,e,f) then
+        local ok,message=M.staff_dev(name,a,b,c,d,e,f)
+        if ok~=nil then
+            M.report(ok,message)
+            return ok,message
+        end
+    end
+    local locked=M.online() and Lock.refused(name,a,b,c,d,e,f)
     if locked then
         M.report(false,locked)
         return false,locked
     end
-    local ran,ok,message=pcall(command,a,b,c,d,e,f)
-    if not ran then ok,message=false,ok end
-    M.report(ok,message)
-    return ok,message
+    return call(command,a,b,c,d,e,f)
+end
+-- A developer test word that the SBO server logged for a staff member with the dev power (online/staff/staff.lua):
+-- run past the Online lock. Any other word is refused here, so the settings words and the rules stay locked.
+function M.run_dev(name,a,b,c,d,e,f)
+    local command=M.commands[name or '']
+    if not command or not Lock.dev(name,a,b,c,d,e,f) then
+        local why='coop '..tostring(name)..' is no developer test word: the staff path runs none other'
+        M.report(false,why)
+        return false,why
+    end
+    if M.off then M.report(false,M.OFF); return false,M.OFF end
+    return call(command,a,b,c,d,e,f)
 end
 end

@@ -4,10 +4,11 @@
 -- The staff tools' wiring (online/staff/): coop gm and coop staff, the answers said in the 250 ms loop (main/pass.lua
 -- calls staff_tick) and staff_block, the Online page's staff block (main/input.lua lists it). The requests are native
 -- (online/staff/staff.h, glue/realm.h). The teleport (G7) moves EVE through online.group's travel.place and checks
--- the answer's map against online.mmo's realm.
+-- the answer's map against online.mmo's realm. staff_dev: main/commands.lua's path of a developer test word in Online;
+-- the server's yes runs it through the runtime's M.run_dev.
 return {
 uses={'online.group','online.mmo'},
-exports={'staff_tick','staff_block'},
+exports={'staff_tick','staff_block','staff_dev'},
 new=function(M)
 local status=function() return M.link and M.link.status() end
 local Loader=require('main.loader')
@@ -27,9 +28,11 @@ local staff=require('online.staff.staff').new({
     map=function()
         local r=realm()
         return r and r.state().region or 0
-    end})
+    end,
+    run=function(...) return M.run_dev(...) end})
 M.staff_tick=staff.tick
 M.staff_block=staff.block
+M.staff_dev=staff.dev
 return require('online.staff.commands').new({staff=staff,status=status})
 end,
 }

@@ -442,6 +442,14 @@ name is in use (until the game restarts), while the title's Online flow is open 
   `coop record`, `coop replay`, `coop bench ghosts`, `coop realm with`, `probe`, `mirror` and `bench`. The `off` of
   these last eight stays open, so a test started before Online can still be stopped. Every other word runs as in solo.
 
+A staff member with the `dev` power of the SBO server (an admin by default) can still run the test words in Online. The
+settings words, `coop bike tune`, `coop scaling`, `coop tiers` and the rules stay refused for staff too. Her game asks
+sbo-api `POST /v1/staff/dev` with the word first. The server writes it into the moderation log. The word runs once the
+server's answer names it, at most 30 s after she typed it. Until then the console says `coop <word> waits for the SBO
+server`. A refusal, a server that does not answer or a lost answer leave the word refused. A player without the staff
+claim gets the same refusal as before, with no request. See
+[Staff tools](../online/staff.md#developer-test-words-in-online).
+
 `coop bike tune <name> <value>` changes a riding value in solo and on the host of a Coop session. The guest of a Coop
 session reads the values only.
 

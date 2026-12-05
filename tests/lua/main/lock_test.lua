@@ -6,6 +6,8 @@
 -- coop-settings.txt's; in Online (the Online save, its name in use, the title's Online flow, the realm) each word that
 -- changes play, a setting or a rule is refused with a log line, the reads stay open, the Settings and Help tabs are
 -- gone, a menu write is refused and the play rules are the fixed defaults (no SBO server here), whatever the file says.
+-- A developer test word of a staff member (the stf claim of the gm= line) goes to the SBO server first: it runs only
+-- after the server's yes names it (her decision of 2026-12-06); a refusal or no answer leaves it refused.
 dofile('tests/lua/main/fixture.lua')
 local Lock=require('main.lock')
 
@@ -67,10 +69,65 @@ coop('bike','status'); assert(last():find('^%[StellarCoop%] OK: bike: '),last())
 key('F5'); assert(tabs()=='Online*|Shop',tabs())
 key('ESCAPE')
 
+-- online_dev_words: the developer words split from the settings words; the settings words never take the staff path.
+assert(Lock.dev('slowmo','on') and Lock.dev('realm','probe','on') and Lock.dev('nightop','start','easy','noaggro'))
+for _,w in ipairs({{'bike','tune','top','1'},{'fight','on'},{'scaling','set'},{'tiers','force','2'},{'keys','reset'},
+        {'realm','on'},{'realm','probe','off'},{'bike'}}) do
+    assert(not Lock.dev(table.unpack(w)),table.concat(w,' '))
+end
+local function hex(t) return (t:gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
+local function gm(role,note,word,msg)
+    status_text=ONLINE..'gm='..role..' note='..note..':'..word..' msg='..(msg and hex(msg) or '-')..' busy=0\n'
+    quarter()
+end
+local function since(n) return table.concat(asked,'|',n+1) end
+-- A player (no stf claim): refused as before, nothing asked.
+gm('-',0,'-')
+n=#asked
+handler(nil,{'slowmo','on'}); flush()
+assert(last():find('^%[StellarCoop%] STOP: coop slowmo on is refused in Online'),last())
+assert(#asked==n,since(n))
+-- Staff: the word is asked of the server, not run.
+gm('admin',1,'me','admin')
+n=#asked
+handler(nil,{'realm','probe','on'}); flush()
+assert(since(n)=='gm dev realm probe on' and
+    last():find('^%[StellarCoop%] OK: coop realm probe on waits for the SBO server'),since(n)..last())
+-- The server logged it: it runs once.
+gm('admin',2,'dev','realm probe on')
+assert(since(n)=='gm dev realm probe on|realm probe on' and logged('staff: the SBO server logged coop realm probe on'),
+    since(n))
+gm('admin',3,'dev','realm probe on') -- The same yes again, with no ask: nothing runs.
+assert(since(n)=='gm dev realm probe on|realm probe on',since(n))
+-- A refusal (no dev power), no answer from the server, an unknown result or a yes for another word: nothing runs.
+for i,answer in ipairs({{'refused','the moderator role has no dev power'},{'unreachable'},{'unknown'},
+        {'dev','realm probe off'}}) do
+    n=#asked
+    handler(nil,{'realm','probe','on'}); flush()
+    assert(since(n)=='gm dev realm probe on',since(n))
+    gm('admin',3+i,answer[1],answer[2])
+    assert(since(n)=='gm dev realm probe on',answer[1]..': '..since(n))
+end
+-- The settings words, coop bike tune and the rules stay refused for staff, with nothing asked.
+n=#asked
+for _,w in ipairs({{'bike','tune','top','2000'},{'fight','on'},{'scaling','set'},{'keys','reset'}}) do
+    handler(nil,w); flush()
+    assert(last():find('is refused in Online'),last())
+end
+assert(#asked==n,since(n))
+status_text=ONLINE
+quarter()
+
 -- Back to the co-op save (a game restart in the game, a status change here): solo again, the file's values back.
 status_text=SOLO
 quarter()
 assert(ruled('enemy_hp_scale=2.0','revive=off','kill_credit=fought'),table.concat(printed,'|'))
 coop('bike','tune','top','2500')
 assert(last()=='[StellarCoop] OK: bk tune top\n',last())
+-- solo_dev_words: a developer word runs at once, even with the stf claim: nothing asked of the server.
+status_text=SOLO..'gm=admin note=9:- msg=- busy=0\n'
+quarter()
+n=#asked
+coop('slowmo','on')
+assert(since(n)=='slowmo on',since(n))
 print('lock_test ok')
