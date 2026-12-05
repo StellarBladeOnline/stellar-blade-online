@@ -1538,6 +1538,10 @@ return run('page', {
             B.focus_id = 'mix'; p.tick()
             p.pad('select') eq(R.opens[#R.opens], 'torso', 'the last region') eq(R.sub, 'tattoos', 'the last category')
             p.pad('back')
+            -- Review of task 9b: the last category gone while its region stays: the region's first category.
+            s.pm.subs = function(id) return id == 'torso' and {'clothing'} or {} end
+            p.pad('select') eq(R.opens[#R.opens], 'torso', 'the region kept') eq(R.sub, 'clothing', 'its first category')
+            p.pad('back')
             s.pm.regions = function() return {'base', 'arms'} end -- Torso has nothing left: the first region.
             p.pad('select') eq(R.opens[#R.opens], 'base')
         end)
