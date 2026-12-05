@@ -23,7 +23,7 @@ Fields, read on build 26123051 (SBItemTableProperty, FStructParams 0x146db2cb0: 
 - MaxAmount: int32 at +0x84, FPropertyParams 0x145e0f120. The game's max count (FUN_141be1440 returns row+0x84).
 - MaxAmountOverrideActorStat: byte enum at +0x88, FPropertyParams 0x145e0f020. When it is set and the item goes to
   the player's bucket, FUN_141be1440 returns that actor stat instead of MaxAmount. Seven rows set it (bullets and the
-  recovery potion). The file keeps their MaxAmount (999999 in build 26123051), a bound above the stat cap.
+  recovery potion). The file keeps their MaxAmount (999999 in build 26123051). The actor stat's value is not read.
 eve-extract names the fields from the usmap; the tool reads them by those names.
 """
 import argparse

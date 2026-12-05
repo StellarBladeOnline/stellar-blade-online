@@ -2314,6 +2314,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `tools/install.py` faked;
 - `save_read_test.py`: `tools/save_read.py` on GVAS bodies built in the test (the header, values, containers, the EVAS
   wrapper's checks, the byte-or-name guess, value paths) and its commands on saves in a temporary folder;
+- `online_items_test.py`: `tools/online_items.py` on a fake ItemTable of four rows, no game data. Each row gives one
+  line, sorted by name, that sbo-api's parser of `SBO_ONLINE_ITEMS` takes. The file has mode 600, also over an old
+  file. A table without BetaCrystal, a bad row name and a MaxAmount of 0 are refused. A fake eve-extract checks that
+  the tool shows it the base containers of `--paks` only (no `~mods`, no `LogicMods`) and asks for ItemTable in json
+  mode;
 - `cns_coop_saves_test.py`: `tools/compat/cns_coop_saves.py` on a stand-in for CNS's `main.lua` written for the test,
   with its own hash and insertion lines. No line of CNS is needed. It covers the apply with its backup, a second apply
   that changes nothing, the remove back to the same bytes and the check of each state. A file of another hash is
