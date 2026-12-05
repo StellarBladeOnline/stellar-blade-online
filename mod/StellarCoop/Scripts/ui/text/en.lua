@@ -661,7 +661,8 @@ return {
             BaseBody='Body',SkinSuit='Skin suit',SkinTone='Skin tone',TanLines='Tan lines',SkinShine='Skin shine',
             Dermal='Body glow',TattooFull='Full-body tattoo',Weapon='Weapon',FullOutfit='Full outfit',DecalChest='Chest decal',DecalButt='Buttocks decal',DecalPubic='Pubic decal',BridgePiercing='Bridge piercing'},
         -- The body families of base bodies and pieces (closet/fits.lua's Body; eve: EVE's own body).
-        families={eve='EVE',peakform='Peak Form'},
+        families={eve='EVE',peakform='Peak Form',horsen='Horsen',p_series='P Series',minervha='Minervha',
+            ripped='Ripped Shirt',muse='Muse'},
         subs={hair='Hair',face='Face & Makeup',eyes='Eyes',piercings='Piercings',accessories='Accessories',clothing='Clothing',tattoos='Tattoos & Decals',decals='Decals',skin='Skin',shape='Shape'},
         row={none='None'},
         -- The notice on a pack face not built on EVE's skeleton (closet/head/wear.lua).
