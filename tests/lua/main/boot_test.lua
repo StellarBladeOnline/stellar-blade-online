@@ -143,7 +143,7 @@ for _,bad in ipairs({{},{'COOP'},{'coop','now'},{'refresh'},{'refresh','5'},{'re
         {'export','01','2'},{'EXPORT','1','2'}}) do
     coop('saves',table.unpack(bad))
     assert(#asked==10 and last()=='[StellarCoop] STOP: Use: coop saves probe | convert | coop | main | refresh <0-4> | '
-        ..'export <0-4> <0-4>\n',last())
+        ..'export <0-4> <0-4> | online <map> <1-4> | online off\n',last())
 end
 -- coop saves refresh <0-4>: asked of the native part only when typed twice for the same slot within 10 s; the first
 -- says what it replaces.

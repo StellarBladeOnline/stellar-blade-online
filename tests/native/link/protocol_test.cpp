@@ -889,6 +889,14 @@ int main() {
   assert(parse_request("saves refresh 0").saves == SavesAsk::refresh && parse_request("saves refresh 0").slot == 0);
   assert(parse_request("saves refresh 4\r\n").command == Command::saves && parse_request("saves refresh 4").slot == 4);
   assert(parse_request("saves coop").slot == -1 && parse_request("saves refresh 2").target == -1);
+  // The Online save: a shortcut file as its template, by the same map words as shortcut load; off releases the pick.
+  assert(parse_request("saves online B07 1").saves == SavesAsk::online && parse_request("saves online B07 1").slot == 0);
+  assert(parse_request("saves online Matrix_XI 4\r\n").command == Command::saves &&
+         parse_request("saves online Matrix_XI 4").slot == 15 && parse_request("saves online F02 2").slot == 5);
+  assert(parse_request("saves online off").saves == SavesAsk::online_off);
+  for (const char *bad : {"saves online", "saves online B07", "saves online B07 5", "saves online E04 1",
+                          "saves online B07 1 2", "saves online of"})
+    assert(parse_request(bad).command == Command::none && parse_request(bad).saves == SavesAsk::none);
   // saves export <co-op slot> <slot>: both 0 to 4.
   const Request out = parse_request("saves export 0 4\r\n");
   assert(out.command == Command::saves && out.saves == SavesAsk::export_ && out.slot == 0 && out.target == 4);

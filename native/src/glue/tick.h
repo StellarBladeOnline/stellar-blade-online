@@ -98,6 +98,16 @@ int reloading(bool after_off = false);
 // compare-and-swap in the game's heap, under SEH). Empty once switched, else why not. On the pinned build, before coop
 // off only; the caller checks the title first.
 std::string saves_switch(bool coop);
+// Worker thread, the Online save (online/saves/shell.h): switches the save name to StellarBladeOnln from the player's
+// own saves or the co-op copies (game/slot.h's Names::swap_online, the same compare-and-swap). Empty once switched,
+// else why not. On the pinned build, before coop off only; the caller checks the title first.
+std::string saves_online();
+// Worker thread: holds Continue's newest-slot pick on the Online save (online/saves/pick_game.inc's detour) from now on,
+// or releases it. Returns the line for the log.
+std::string online_pick(bool on);
+// Worker, every pass: the pick's detour wanted while an Online load is pending at the title; the pending load ended
+// once a save loads or coop goes off; a line when the detour answered SB's pick or its state changed.
+std::vector<std::string> online_pick_pass();
 // Worker thread, Phase 11's shared fight (fight/enemies/engine.h's Worker). A coop fight request (Command::fight): on,
 // probe, record or replay with the charIds it shares (fight_chars; none: every Monster), off, status or a probe's test;
 // marker: the slot StellarCoopSlot.txt names. A mode starts only on the pinned build and before coop off, else is
