@@ -5,10 +5,12 @@
 -- pcall; a list that does not read counts as none).
 -- Stellar Closet's shape layer (coop closet shape, the menu's Body tab): the body shape by the morph targets of the
 -- worn meshes. Each worn mesh's morph names are read once per mesh path. A name is a row when her body's mesh has it
--- or two worn meshes share it, unless the options layer answers for it on a worn part of the base body's family
+-- or two worn meshes share it (two parts of a Role body base body's family do not count: Ruling 19 of the mix and
+-- match plan), unless the options layer answers for it on a worn part of the base body's family
 -- (options.shaped: a pack ShapeKey, one writer per name); each row holds a value from 0 to 100% in steps of STEP. A
 -- value goes on her body with SetMorphTarget when her body has the name: every added piece whose mesh has it follows
 -- (the engine's follower merge, below). A name her body lacks goes on each added component that has it. A name no row lists is never set.
+-- A row's MorphAlias names (the base body's sidecar, Ruling 20) go on each part of its family that has them.
 -- tick (each frame, on the game thread, menu open or not) puts the shape on when dress.applied() changes (a new body
 -- mesh clears her body's curves, the added components are new) and when a value changes. Once a second (CHECK) it reads
 -- the curves it set back (GetMorphTarget): another mesh put on a worn component and its own back in one frame (gun
@@ -137,24 +139,30 @@ function Shape.new(o)
         -- The family: the base body's (her body's part base, closet/dress.lua's parts) when of Role body, else eve; a
         -- part with no Body is eve.
         local base=Fits.get(parts[1] and parts[1].base or '') or {}
-        local family=base.Role=='body' and base.Body or 'eve'
+        local role=base.Role=='body'
+        local family=role and base.Body or 'eve'
+        local function of_family(part) return ((part.fit and Fits.get(part.fit) or {}).Body or 'eve')==family end
         for _,part in ipairs(parts) do
-            local mine=((part.fit and Fits.get(part.fit) or {}).Body or 'eve')==family
-            for _,name in ipairs(options and mine and not part.head and morphs(part) or {}) do
+            for _,name in ipairs(options and of_family(part) and not part.head and morphs(part) or {}) do
                 owned[name]=owned[name] or options.shaped(part.c,name)~=nil
             end
         end
+        -- A Role body base body's sliders write only names her body has: two parts of its family sharing another
+        -- keep their own values (Ruling 19 of the mix and match plan); parts of another family share as before.
         for i,part in ipairs(parts) do
             has[i]={}
+            local counts=not (role and i>1 and of_family(part))
             for _,name in ipairs(part.head and {} or morphs(part)) do -- A head piece (hair) has no body shape.
                 if not has[i][name] and not owned[name] then
                     has[i][name]=true
                     if not count[name] then order[#order+1]=name end
-                    count[name]=(count[name] or 0)+1
+                    count[name]=(count[name] or 0)+(counts and 1 or 0)
                     body[name]=body[name] or i==1
                 end
             end
         end
+        -- A row of her body's also goes under its MorphAlias names on the parts of its family that have them (Ruling
+        -- 20).
         local rows,want={},{}
         for _,name in ipairs(order) do
             if body[name] or count[name]>=2 then
@@ -162,6 +170,10 @@ function Shape.new(o)
                 for i,part in ipairs(parts) do
                     if values[name] and has[i][name] and (i==1 or not body[name]) then
                         want[i..':'..name]={c=part.c,name=name,v=values[name]}
+                    end
+                    local alias_of=values[name] and role and i>1 and of_family(part) and base.MorphAlias or {}
+                    for _,alias in ipairs(alias_of[name] or {}) do
+                        if has[i][alias] then want[i..':'..alias]={c=part.c,name=alias,v=values[name]} end
                     end
                 end
             end

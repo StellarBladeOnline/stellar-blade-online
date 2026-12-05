@@ -418,6 +418,27 @@ local tests = {
         eq(r.body.curves.Breasts, 0.3, 'the saved value on her body')
         Fits.PACKS = packs
     end,
+    -- Rulings 19 and 20 of the mix and match plan: on a Role body base body the rows are the names her body has (two
+    -- parts sharing one the body lacks keep their own values), and a row's MorphAlias names go on the parts that have
+    -- them.
+    a_role_body_base_shapes_only_its_own_names_and_their_aliases = function()
+        local r = rig()
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {base = {Body = 'horsen', Role = 'body', MorphAlias = {Butt = {'Hips'}}},
+            skirt = {Body = 'horsen'}, belt = {Body = 'horsen'}}
+        r.parts[1].fit, r.parts[1].base, r.parts[2].fit, r.parts[3].fit = 'base', 'base', 'skirt', 'belt'
+        local good, why = pcall(function()
+            r.s.set('Butt', 40) r.s.set('Hips', 30)
+            r.s.tick()
+            same(r.s.rows(), {'Breasts', 'Butt'}, 'Hips is no row: her body lacks it')
+            eq(r.body.curves.Butt, 0.4) eq(r.body.curves.Hips, nil)
+            eq(r.skirt.curves.Hips, 0.4, "Butt's alias on the skirt") eq(r.belt.curves.Hips, 0.4, 'and on the belt')
+            eq(r.skirt.curves.Butt, nil, 'Butt itself follows her body (the engine merge)')
+        end)
+        Fits.PACKS = packs
+        ok(good, why)
+    end,
 }
 -- Words and take (closet/presets.lua's snapshot): the values as words split by tabs, those words back (a name left out
 -- 0), kept in the file.
