@@ -357,6 +357,29 @@ int main() {
                                                     "equip Gear_HighHpDamageAdditiveRate_Common"}));
   assert(sh::written_line(done, d, save.size()).find("2 skipped (SB makes achievements from it): item gear_") !=
          std::string::npos);
+  // Only dropped gears sent: the server's sections still stand, so an empty inventory with no equips, quick or
+  // suit slots, never the template's.
+  assert(sh::parse("sbo-online 1\nitem Gear_HighHpDamageAdditiveRate_Common 1\n"
+                   "equip 9 Gear_HighHpDamageAdditiveRate_Common\nquick 0 Gear_HighHpDamageAdditiveRate_Common\n"
+                   "suit 0 Gear_HighHpDamageAdditiveRate_Common\nend\n",
+                   d)
+             .empty());
+  why = sh::write(tmpl, d, save, done);
+  assert(why.empty() && coop::twins::game_save(save));
+  r = read_back(save);
+  assert(r.counts.empty() && r.equips.empty() && done.items == 0 && done.equips == 0);
+  assert((r.quick == std::vector<std::string>{"None", "None", "None"}) && r.suit[0] == "None");
+  assert(done.skipped.size() == 4);
+  // Only dropped equip, quick and suit lines beside the template's items: no equips or slots, not the template's.
+  assert(sh::parse("sbo-online 1\nitem Hair_000 1\nitem Recovery_HP_Potion 1\nitem BS_Green_Suit 1\n"
+                   "equip 9 Gear_HighHpDamageAdditiveRate_Common\nquick 0 Gear_HighHpDamageAdditiveRate_Common\n"
+                   "suit 0 Gear_HighHpDamageAdditiveRate_Common\nend\n",
+                   d)
+             .empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.counts.size() == 3 && r.equips.empty() && done.equips == 0);
+  assert((r.quick == std::vector<std::string>{"None", "None", "None"}) && r.suit[0] == "None");
   // The server's charge: a new pouch item and a kept one charged as it says, never above the count.
   assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 9 5\nitem Grenade_A 4 2\nitem Hair_000 1\nend\n", d)
              .empty());

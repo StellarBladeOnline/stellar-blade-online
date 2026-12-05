@@ -21,8 +21,10 @@
 // Names are 1 to 64 characters of [A-Za-z0-9_]. A name or index given twice is refused. A section with no line keeps
 // the template's (a first connection with an empty server state gets the template as it is); a template equip, quick
 // or suit entry whose item is not in the new inventory is cleared. An item SB makes achievements from (one of
-// game/shortcut_load.h's six dropped gears) is skipped with the slots naming it, so the rest is still written. shortcut: no line says "no equips at all": an
-// account that unequips everything keeps the template's equips; add an "equip none" word when the server needs it.
+// game/shortcut_load.h's six dropped gears) is skipped with the slots naming it, so the rest is still written. A
+// section whose every line is skipped stays the server's (empty), never the template's. shortcut: no line says "no
+// equips at all": an account that unequips everything keeps the template's equips; add an "equip none" word when the
+// server needs it.
 //
 // The template: one of coop shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
 // the six gears). write() edits its GVAS body and wraps it as the game's writer does (shortcut::wrap: EVAS, 1, three
@@ -341,6 +343,8 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
   done = Done();
   // A dropped gear (game/shortcut_load.h's kDropped) fails the shell's check: it and the slots naming it are left
   // out, each said once in done.skipped, and the rest is written.
+  // A section the server sent stays the server's when the drop empties it: no fall back to the template's.
+  const bool sent_items = !given.items.empty(), sent_equips = !given.equips.empty();
   Data d = given;
   auto drop = [&](auto &list, auto name_of, const std::string &what) {
     list.erase(std::remove_if(list.begin(), list.end(), [&](const auto &e) {
@@ -387,7 +391,7 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
                     std::vector<std::pair<int32_t, std::string>> &out) {
     out.clear();
     for (const auto &g : given) {
-      if (!d.items.empty() && !held.count(lower(g.second))) {
+      if (sent_items && !held.count(lower(g.second))) {
         if (why.empty())
           why = std::string(what) + " " + std::to_string(g.first) + " names " + g.second +
                 ", which is not one of the items";
@@ -402,9 +406,9 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
   settle(d.suit, "suit", suit);
   if (!why.empty())
     return why;
-  if (d.equips.empty()) {
+  if (!sent_equips) {
     for (const auto &e : template_eq) {
-      if (d.items.empty() || held.count(lower(e.second)))
+      if (!sent_items || held.count(lower(e.second)))
         equips.push_back(e);
       else
         ++done.cleared;
@@ -474,7 +478,7 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
       for (const auto &[s, e] : elems) {
         const std::string item = item_of(b, s, e);
         const std::string key = lower(item);
-        if (!d.items.empty() && (!held.count(key) || placed.count(key))) {
+        if (sent_items && (!held.count(key) || placed.count(key))) {
           ++done.removed;
           continue;
         }
@@ -510,7 +514,7 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
   };
 
   // 4. DataMap_SBActor[PlayerActor]: place, Equipment, quick and suit slots.
-  auto names = [&](const Tag &t, const std::vector<std::pair<int32_t, std::string>> &given, std::string &o) {
+  auto names = [&](const Tag &t, const std::vector<std::pair<int32_t, std::string>> &given, bool sent, std::string &o) {
     int32_t count = 0;
     if (!shortcut::get32(b, t.value, t.end, count) || count < 0 || count > 64)
       return false;
@@ -522,8 +526,8 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
       slots.push_back(s);
     }
     for (std::string &s : slots)
-      if (!given.empty() || (s != "None" && !d.items.empty() && !held.count(lower(s)))) {
-        done.cleared += given.empty();
+      if (sent || (s != "None" && sent_items && !held.count(lower(s)))) {
+        done.cleared += !sent;
         s = "None";
       }
     for (const auto &g : given) {
@@ -560,9 +564,9 @@ inline std::string write(const std::string &tmpl, const Data &given, std::string
         return true;
       }
       if (t.name == "ItemQuickSlotArray" && t.inner == "NameProperty")
-        return names(t, quick, o);
+        return names(t, quick, !given.quick.empty(), o);
       if (t.name == "BodySuitSlotArray" && t.inner == "NameProperty")
-        return names(t, suit, o);
+        return names(t, suit, !given.suit.empty(), o);
       if (t.name == "Equipment" && t.type == "MapProperty") {
         std::string v = i32(0) + i32(int32_t(equips.size()));
         for (const auto &e : equips) {
