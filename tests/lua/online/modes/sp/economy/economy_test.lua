@@ -759,6 +759,9 @@ assert(f.e.won('r2',before)==nil,'another run')
 -- a guest whose host won: ended=host and final=1
 f.files[R]=result({ended='host',final='1'})
 assert(f.e.won('r1',before),'host won')
+-- a guest who joined at wave 8 of 10 survived 3 waves, the count Rules.earned pays
+f.files[R]=result({waves='10',joined='8'})
+assert(f.e.won('r1',before).waves==3,'late joiner waves '..tostring(f.e.won('r1',before).waves))
 -- a raid: kind raid, 0 seeds here (world.raids pays it), no shop line
 f.files[R]=result({kind='raid'})
 w=f.e.won('r1',before)

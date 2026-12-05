@@ -385,7 +385,8 @@ function Economy.new(o)
         end
         local name
         for _,t in ipairs(self.tiers() or {}) do if t.tier==r.tier then name=t.name end end
-        return {tier=r.tier,name=name,waves=r.waves,kind=r.kind,earned=earned,new=new}
+        -- The waves this player played, as Rules.earned counts them (a late joiner played fewer).
+        return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new}
     end
     -- coop sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with
     -- no price says not for sale in place of the price.
