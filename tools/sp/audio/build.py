@@ -38,7 +38,6 @@ RATE = 44100                                # every Music/<id>.mp3 is 44.1 kHz s
 TAIL = 0.25                                 # seconds of the loop kept at the intro's end
 GAME = r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade'
 UE = r'C:\Program Files\Epic Games\UE_4.26\Engine\Binaries\Win64\UE4Editor-Cmd.exe'
-RETOC = r'C:\Users\skyla\Downloads\Modding Tools\retoc_cli-x86_64-pc-windows-msvc\retoc.exe'
 HERE = os.path.dirname(os.path.abspath(__file__))
 LUA = os.path.join(HERE, '..', '..', '..', 'mod', 'StellarCoop', 'Scripts', 'online', 'modes', 'sp', 'audio')
 
@@ -223,7 +222,7 @@ def main(a):
         elif s == 'project': step_project(work)
         elif s == 'import': step_import(work, arg('--ue', UE))
         elif s == 'cook': step_cook(work, arg('--ue', UE))
-        elif s == 'pack': step_pack(work, out, arg('--retoc', RETOC))
+        elif s == 'pack': step_pack(work, out, arg('--retoc', shutil.which('retoc')))  # --retoc, else retoc on PATH
         else: sys.exit('unknown step ' + s)
     print('done in %.0f s' % (time.time() - t0))
 
