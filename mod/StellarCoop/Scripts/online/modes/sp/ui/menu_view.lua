@@ -186,8 +186,9 @@ function View.new(o)
                 P.call(rec,'tab focus',function(w) if i==s.tab then w:FocusTabButton() else w:DefocusTabButton() end end)
             end
         end
-        P.sync(keys,View.GROUP,{Parts.hint(TAB_X-120,TAB_Y,'','UI_LeftShoulder'),
-            Parts.hint(TAB_X+#labels*TAB_STEP,TAB_Y,'','UI_RightShoulder')},2)
+        -- No tabs (the win screen): no LB and RB glyphs that do nothing.
+        P.sync(keys,View.GROUP,#labels>0 and {Parts.hint(TAB_X-120,TAB_Y,'','UI_LeftShoulder'),
+            Parts.hint(TAB_X+#labels*TAB_STEP,TAB_Y,'','UI_RightShoulder')} or {},2)
     end
     local function draw_list(v,s)
         local list,specs,labels=s.list or {},{},{}

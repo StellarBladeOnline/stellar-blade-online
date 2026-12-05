@@ -330,6 +330,18 @@ slow=0
 for _,l in ipairs(logs5) do if l:find('a draw took',1,true) then slow=slow+1 end end
 assert(slow==2 and logs5[#logs5]:find('(tab 3)',1,true),'each draw over 50 ms logged with its tab')
 
+-- No tabs (the win screen): no LB and RB glyphs; tabs again: both back.
+local kit6=new_kit()
+local v6=View.new{kit=kit6,log=function() end,sp_folder=F,icons=new_icons({},{}),clock=function() return now end}
+local bare=state()
+bare.tabs={}
+v6.draw(bare)
+assert(not hint_with(kit6,'UI_LeftShoulder') and not hint_with(kit6,'UI_RightShoulder'),'shoulder glyphs with no tabs')
+v6.draw(state())
+assert(hint_with(kit6,'UI_LeftShoulder') and hint_with(kit6,'UI_RightShoulder'),'the glyphs did not come back')
+v6.draw(bare)
+assert(not hint_with(kit6,'UI_LeftShoulder') and not hint_with(kit6,'UI_RightShoulder'),'the glyphs stayed')
+
 -- drop: every part dropped; the next draw makes them again. A rebuilt root (a new view) draws all again.
 local before=#kit.dropped
 v.drop()
