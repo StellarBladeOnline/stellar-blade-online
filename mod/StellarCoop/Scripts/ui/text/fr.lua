@@ -516,6 +516,9 @@ return {
             load='Charger',overwrite='Remplacer par le look actuel',
             overwrite_ask='Remplacer %s par le look actuel ?',missing='Pièces manquantes',load_failed="Ce préréglage n'a pas été chargé. UE4SS.log indique pourquoi.",
             needs_body='Corps requis : %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d pièces',
+            part='%s · %d pièce',
             tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",head="Change le visage, les yeux, les piercings et les accessoires d'EVE sur n'importe quel corps.",mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
             hints={tab='Zone',sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
                 zoom='Zoom',rotate='Pivoter',bright_hold='Maintenir + gâchettes : Luminosité',move='Déplacer la lumière',

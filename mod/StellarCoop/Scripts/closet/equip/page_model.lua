@@ -33,6 +33,10 @@
 --   tile's unavailable). Body ends with a
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
+--   Base Body's BaseBody slot lists one row per body family in place of a tile per base body (Schizo 5 Dec 2026):
+--   {id='family:<family>', text='<Family> · N parts' (closet.equip.parts), family, bodies=its base body count,
+--   slot='BaseBody', fit=its Primary base body, else its first by pack}, most parts first.
+-- region_rows('base', family): that family's base bodies {id='BaseBody:<fit>', text='<Outfit> · N parts'}.
 -- region_rows(id, sub): the same, only the rows of subcategory sub (a piece's own Sub, else its slot's Slots.sub;
 --   a None row its slot's). Body's skin lists the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
 --   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
@@ -443,6 +447,78 @@ function PageModel.new(o)
         end
         return skin, shape
     end
+    -- The parts listed over base body fit base (every slot of the Body page's regions but BaseBody and the head's):
+    -- those it can wear, or with family those of that family (a piece only on another of its base bodies too).
+    -- Measured nowhere yet: a count reads every slot's tiles, so each is kept until the catalogue changes (Fits.PACKS,
+    -- Fits.REV).
+    local counted = {}
+    local function parts(base, family)
+        if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
+            counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
+        end
+        local key = tostring(family) .. '|' .. base -- A family id has no '|'.
+        if counted[key] then return counted[key] end
+        local n, look = 0, {{fit = base, slots = {'BaseBody'}}}
+        for _, m in ipairs(Slots.MENUS) do
+            for _, slot in ipairs(m.id ~= 'head' and Buttons.slots(m.id, Slots) or {}) do
+                for _, tile in ipairs(slot ~= 'BaseBody' and o.model.tiles(slot, look) or {}) do
+                    if not tile.none and (not tile.unavailable
+                        or family and ((Fits.get(tile.fit) or {}).Body or 'eve') == family) then n = n + 1 end
+                end
+            end
+        end
+        counted[key] = n
+        return n
+    end
+    -- Base Body's rows for its BaseBody slot (Schizo 5 Dec 2026: one row per family, sorted by parts): with no family
+    -- one row per body family with a base body, '<Family> · N parts', most parts first (then by name), wearing the
+    -- family's Primary base body (else its first by pack, then id); with family that family's base bodies by pack,
+    -- each '<Outfit> · N parts' over it. on: the worn base body.
+    local function base_rows(t, worn, family, on, name)
+        local bodies, by = {}, {}
+        for _, tile in ipairs(o.model.tiles('BaseBody', worn)) do
+            local f = not tile.none and Fits.get(tile.fit)
+            if f then
+                local fam = f.Body or 'eve'
+                if not by[fam] then by[fam] = {}; bodies[#bodies + 1] = fam end
+                table.insert(by[fam], tile)
+            end
+        end
+        local function count(n, what, base, fam)
+            n = parts(base, fam)
+            return (n == 1 and t.closet.equip.part or t.closet.equip.parts):format(what, n), n
+        end
+        local function line(tile) return t.closet.options.named:format(name, tile.pack or t.closet.tabs.base) end
+        for _, list in pairs(by) do
+            table.sort(list, function(a, b)
+                if (a.pack or '') ~= (b.pack or '') then return (a.pack or '') < (b.pack or '') end
+                return a.fit < b.fit
+            end)
+        end
+        local out = {}
+        if family then
+            for _, tile in ipairs(by[family] or {}) do
+                out[#out + 1] = {id = 'BaseBody:' .. tile.fit, text = count(nil, tile.name or tile.fit, tile.fit),
+                    icon = (Fits.get(tile.fit) or {}).Image, slot = 'BaseBody', fit = tile.fit,
+                    worn = on == tile.fit or nil, line = line(tile)}
+            end
+            return out
+        end
+        local worn_family = on and (Fits.get(on) or {}).Body or on and 'eve'
+        for _, fam in ipairs(bodies) do
+            local main = by[fam][1]
+            for _, tile in ipairs(by[fam]) do if Fits.get(tile.fit).Primary then main = tile; break end end
+            local text, n = count(nil, t.closet.families[fam] or fam, main.fit, fam)
+            out[#out + 1] = {id = 'family:' .. fam, text = text, n = n, family = fam, bodies = #by[fam],
+                icon = (Fits.get(main.fit) or {}).Image, slot = 'BaseBody', fit = main.fit,
+                worn = worn_family == fam or nil, line = line(main)}
+        end
+        table.sort(out, function(a, b)
+            if a.n ~= b.n then return a.n > b.n end
+            return a.text < b.text
+        end)
+        return out
+    end
     function self.region_rows(id, sub)
         local t = w()
         if id == 'presets' then return preset_rows(t) end
@@ -452,16 +528,24 @@ function PageModel.new(o)
         for _, m in ipairs(Slots.MENUS) do
             if m.id == id then for _, s in ipairs(m.subs or {}) do subs[s] = true end end
         end
+        -- Base Body has no subs: its sub is a body family, the list of that family's base bodies alone.
+        if id == 'base' and sub then
+            return base_rows(t, worn, sub, o.model.worn(worn, 'BaseBody'), t.closet.slots.BaseBody or 'BaseBody')
+        end
         for _, slot in ipairs(Buttons.slots(id, Slots)) do
             local name = t.closet.slots[slot] or slot
             local on, word = o.model.worn(worn, slot)
-            for _, tile in ipairs(o.model.tiles(slot, worn)) do
+            local tiles = o.model.tiles(slot, worn)
+            -- BaseBody: its None, then a row per body family (base_rows) in place of a tile per base body.
+            if slot == 'BaseBody' then tiles = {tiles[1], {bodies = base_rows(t, worn, nil, on, name)}} end
+            for _, tile in ipairs(tiles) do
                 -- A piece's own Sub (its sidecar's) wins over its slot's when it is a sub of this region (Ruling 9);
                 -- None goes with the slot's.
                 if sub == nil or (not tile.none and subs[tile.sub] and tile.sub or Slots.sub(slot)) == sub then
                     if tile.none then
                         local none = t.closet.options.named:format(name, t.closet.row.none)
                         out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
+                    elseif tile.bodies then table.move(tile.bodies, 1, #tile.bodies, #out + 1, out)
                     else
                         -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
                         local mine = on == tile.fit and (word == tile.slot

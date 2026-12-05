@@ -1526,6 +1526,43 @@ return run('page', {
             end
         end)
     end,
+    -- Schizo 5 Dec 2026: a Base Body family row wears the family's Primary base body and lists the family's base
+    -- bodies (Base Body's sub, the family); back lists the families again on that row, a second back closes the page.
+    -- A family of one base body wears it and stays on the families.
+    a_family_row_wears_its_primary_and_lists_its_base_bodies = function()
+        local packs = Fits.PACKS
+        local function body(name, closet)
+            local f = suit(name)
+            f.Body, f.Role, f.Skin = closet.Body, 'body', {[0] = {'TorsoUpper'}}
+            f.Primary, f.Pack = closet.Primary, closet.Pack
+            return f
+        end
+        Fits.PACKS = {h1 = body('Horsen nude', {Body = 'horsen', Primary = true, Pack = 'Horsen'}),
+            h0 = body('Ayane', {Body = 'horsen', Pack = 'Ayane'}), m = body('Muse', {Body = 'muse', Pack = 'Muse'})}
+        for k, v in pairs(packs) do Fits.PACKS[k] = v end
+        local good, why = pcall(function()
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            p.pad('select') eq(R.opens[#R.opens], 'base') eq(R.sub, nil)
+            local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
+            R.sel = row('family:horsen')
+            ok(R.sel, 'the Horsen row')
+            p.pad('select')
+            eq(s.worn[#s.worn].fit, 'h1', 'the Primary worn') same(s.worn[#s.worn].slots, {'BaseBody'})
+            eq(R.opens[#R.opens], 'base') eq(R.sub, 'horsen', "the family's base bodies")
+            ok(R.up and row('BaseBody:h0') and row('BaseBody:h1'), 'both listed')
+            eq(row('BaseBody:h1').worn, true, 'the worn body marked')
+            R.sel = row('BaseBody:h0')
+            p.pad('select') eq(s.worn[#s.worn].fit, 'h0') eq(R.sub, 'horsen', 'still the family')
+            p.pad('back')
+            eq(R.up, true, 'back: the families again') eq(R.sub, nil) eq(R.at, 'family:horsen', 'on its row')
+            eq(row('family:horsen').worn, true)
+            R.sel = row('family:muse')
+            p.pad('select') eq(s.worn[#s.worn].fit, 'm') eq(R.sub, nil, 'one base body: no list')
+            p.pad('back') eq(R.up, false, 'the page closed')
+        end)
+        Fits.PACKS = packs
+        if not good then error(why, 0) end
+    end,
     -- Schizo 5 Dec 2026: the Body page opens again on the last region and category used (this session).
     the_body_page_reopens_on_the_last_region_and_category = function()
         with_more(function()

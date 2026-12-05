@@ -483,6 +483,9 @@ return {
             load='تحميل',overwrite='استبدال بالمظهر الحالي',
             overwrite_ask='استبدال %s بالمظهر الحالي؟',missing='قطع مفقودة',load_failed='لم يتم تحميل هذا الإعداد المسبق. يوضح UE4SS.log السبب.',
             needs_body='يتطلب الجسم: %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · القطع: %d',
+            part='%s · القطع: %d',
             tiles={title='خزانة الملابس',presets='احفظ مظهر EVE الكامل وحمّله.',head='غيّر وجه EVE وعينيها وثقوبها وإكسسواراتها على أي جسم.',mix='ارتدِ قطعًا منفردة من أزياء مختلفة معًا. في المرحلة التجريبية.'},
             hints={tab='المنطقة',sub='الفئة',colour='اللون والخيارات',colour_short='تخصيص',camera='الكاميرا/الإضاءة',pan='تحريك/ارتفاع',light='الإضاءة',bright='السطوع',reset='إعادة الضبط',leave='خروج',sort='الفرز: %s',
                 zoom='تكبير',rotate='تدوير',bright_hold='اضغط مع الزنادين: السطوع',move='تحريك الإضاءة',

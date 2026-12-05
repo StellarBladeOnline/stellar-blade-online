@@ -443,6 +443,9 @@ return {
             load='불러오기',overwrite='현재 룩으로 덮어쓰기',
             overwrite_ask='%s을(를) 현재 룩으로 덮어쓸까요?',missing='없는 파츠',load_failed='이 프리셋을 불러오지 못했습니다. 이유는 UE4SS.log에 있습니다.',
             needs_body='필요한 바디: %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · 파츠 %d개',
+            part='%s · 파츠 %d개',
             tiles={title='옷장',presets='EVE의 전체 외형을 저장하고 불러옵니다.',head='어떤 몸에서도 EVE의 얼굴, 눈, 피어싱, 액세서리를 바꿉니다.',mix='다른 의상의 파츠를 함께 입습니다. 베타입니다.'},
             hints={tab='부위',sub='카테고리',colour='색상 및 옵션',colour_short='사용자 지정',camera='카메라/조명',pan='이동/높이',light='조명',bright='밝기',reset='초기화',leave='나가기',sort='정렬: %s',
                 zoom='줌',rotate='회전',bright_hold='누른 채 트리거: 밝기',move='조명 이동',

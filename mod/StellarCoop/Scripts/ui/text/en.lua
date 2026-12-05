@@ -619,6 +619,9 @@ return {
             -- A Mix and Match row of a piece another base body's family needs (closet/equip/page_model.lua): %s
             -- that family's name (families).
             needs_body='Needs body: %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d parts',
+            part='%s · %d part',
             -- Our three tiles (Presets, Head, Body) on the Equipment grid in SB's detail panel (closet/equip/page.lua):
             -- the line under each tile (mix: the Body tile's, the Mix and Match page); title their section's title
             -- above them (closet/equip/buttons.lua, Schizo 5 Dec 2026).

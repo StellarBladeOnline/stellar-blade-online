@@ -71,9 +71,9 @@ local Debug=require('closet.debug')
 local Fits=require('closet.fits')
 local RegionList={}
 -- A page's name from the closet's words w (ui/text's closet): 'Head · Face & Makeup'; the Mix and Match page itself
--- first (mix): 'Mix and Match (Beta) · Torso · Clothing'.
+-- first (mix): 'Mix and Match (Beta) · Torso · Clothing'. Base Body's sub is a body family: 'Base Body · Horsen'.
 function RegionList.title(w,id,sub,mix)
-    local t=sub and w.tabs[id]..' · '..w.subs[sub] or w.tabs[id]
+    local t=sub and w.tabs[id]..' · '..(id=='base' and w.families[sub] or w.subs[sub] or sub) or w.tabs[id]
     return mix and w.tabs.mix..' · '..t or t
 end
 

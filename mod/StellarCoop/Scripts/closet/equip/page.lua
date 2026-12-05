@@ -133,7 +133,9 @@
 --     top tabs, never read there. A region without subs ignores the D-pad and the arrows. Square (pad_bits 1, a press
 --     edge) and X are its Colour key (the Shape page off a pack piece on Body). Back from a page over it opens the same
 --     region, sub and row; back from it focuses our Mix and Match button. The Head framing follows the Head region. LT
---     and RT zoom nothing there (cam.tick's view 'turn').
+--     and RT zoom nothing there (cam.tick's view 'turn'). On Base Body a family row wears its main base body and, with
+--     more than one, lists the family's base bodies (its sub the family: region_rows('base', family)); back from that
+--     list lists the families again on the family's row.
 --   The Presets page (our Presets button, page_model.region_rows('presets')), the only home of presets: the row under
 --     the cursor shows on the studio (a preset: what wearing it puts on, presets.choices; Save current look: the worn
 --     look); select (pad A, Enter, Space, a left click) on Save current look saves EVE's whole look as a preset, then
@@ -1502,6 +1504,14 @@ function EquipPage.new(o)
     -- One level back: the entry's own hidden widgets back; the page under it again, or the page closed (hold 0, our
     -- rows filled again, the selection back on the row that opened it).
     local function back()
+        local top=stack[#stack]
+        if top and top.region=='base' and top.sub then -- A family's base bodies: the families again, on its row.
+            local family=top.sub
+            top.sub=nil
+            region.open(top.region,region_rows(top.region,top.sort,nil),menu(),sb_view(),'family:'..family,
+                region_label(top),nil,top.tile=='mix' or nil)
+            return true
+        end
         local e=table.remove(stack)
         if not e then return false end
         popped(e,'back')
@@ -2135,6 +2145,14 @@ function EquipPage.new(o)
         local c=region_look(row)
         if #c==0 then o.closet.off() else o.closet.wear(c) end
         if region.mark then region.mark(row.slot,row.fit) end -- Equiped on the slot's rows now.
+        -- A Base Body family row (Schizo 5 Dec 2026) wore its main base body: its family's base bodies are listed
+        -- (Base Body's sub is the family) when it has more than one. Back lists the families again.
+        local e=stack[#stack]
+        if row.family and (row.bodies or 0)>1 and e and e.region=='base' then
+            e.sub=row.family
+            region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),nil,region_label(e),e.sub,
+                e.tile=='mix' or nil)
+        end
         pace.rested(on_region(),row.id,nil)
         if custom_only() and row.fit then log('equip: wore custom '..tostring(row.fit)) end
         return true
