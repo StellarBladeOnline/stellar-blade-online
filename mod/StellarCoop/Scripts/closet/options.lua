@@ -28,7 +28,10 @@
 -- again. Once a second (CHECK) the shape keys written are read back (GetMorphTarget, as closet/shape.lua does): a worn
 -- mesh put on again (gun mode's rebuild of her body) empties the curves while applied() stays, so a gone one writes
 -- every shape key again. A shape key counts as gone only when it reads 0 for a value written away from 0: another value
--- is another writer's (the Body tab's shape on the same name, another mod) and is left alone.
+-- is another writer's (another mod) and is left alone. One writer per morph name: a base body of a family (her body's
+-- fit, parts()[1], with a Body) writes each of its shape keys on every non-head part of that family too (Battle
+-- Queen's component follows Peak Form's FB_Breast even if the engine's master-pose merge does not carry morphs); that
+-- part's own shape key of the same name is left out. closet/shape.lua leaves every name shaped answers for.
 -- holds(component, slot) says whether a worn pack outfit has a colour control on that slot; owns, whether that
 -- control is set away from the pack's colour: closet/colour.lua's palette leaves an owned slot alone and paints a held
 -- one on the same instance. After each pack scan it says once each kept value
@@ -682,6 +685,10 @@ function Options.new(o)
         local kept,mine_now,held_now,shaped=r.kept,r.mine,r.held,r.shaped
         local u,worked=0,false
         local hair_fit,hair=stock_hair(parts)
+        local base=parts[1] and Fits.PACKS[parts[1].fit] -- Her body's fit: the base body.
+        local family=base and base.Body -- A body with no family (EVE's, a pack's from before) shares no ShapeKey.
+        local base_keys=family and type(base.Controls)=='table' and type(base.Controls.ShapeKeys)=='table'
+            and base.Controls.ShapeKeys or {}
         for i,part in ipairs(parts) do
             local f=part.c and Fits.PACKS[part.fit]
             local cfg=f and f.Controls
@@ -731,15 +738,24 @@ function Options.new(o)
                         end
                     end
                 end
-                local list=type(cfg.ShapeKeys)=='table' and cfg.ShapeKeys or {}
-                for _,c in ipairs(list) do
+            end
+            -- One writer per morph name: a non-head part of the base body's family (parts[1]'s Body) takes the body's
+            -- ShapeKeys first; its own ShapeKey of a name the body wrote is left out.
+            local sources={{fit=part.fit,f=f,list=cfg and type(cfg.ShapeKeys)=='table' and cfg.ShapeKeys or {}}}
+            if family and i>1 and not part.head and f and f.Body==family then
+                table.insert(sources,1,{fit=parts[1].fit,f=base,list=base_keys})
+            end
+            local named={}
+            for _,src in ipairs(ok and sources or {}) do
+                for _,c in ipairs(src.list) do
                     local name=type(c)=='table' and (type(c.ShapeKeyName)=='string' and c.ShapeKeyName~='' and
                         c.ShapeKeyName or type(c.DisplayName)=='string' and c.DisplayName~='' and c.DisplayName)
-                    if name then u=u+1 end
+                    if named[name] then name=nil end
+                    if name then u,named[name]=u+1,true end
                     if name and u>r.done then
                         if worked and Pace.over() then return nil end
                         worked,r.done=true,u
-                        local value=value_of(part.fit,f.Variant,'shape',list,c)
+                        local value=value_of(src.fit,src.f.Variant,'shape',src.list,c)
                         local key=i..':'..name
                         local was=st.morphs[key]
                         shaped[key],r.hits[i]={c=part.c,name=name,v=value},true

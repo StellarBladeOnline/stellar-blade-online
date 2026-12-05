@@ -101,15 +101,19 @@ local tests = {
         paint({{c = studio, mesh = '/Game/Body', slots = {}}})
         eq(studio.curves.Breasts, nil, 'its own painter removes it') eq(studio.curves.Butt, 0.4)
     end,
-    -- painter(options): a name it lets go of gets the studio's options value back (closet/options.lua's painter
-    -- answers), never the pawn's. paint(parts, true) sets every value again (curves gone with a mesh put on again).
+    -- painter(options): it asks its own options answers (closet/options.lua's painter), never the pawn's. One writer
+    -- per name (Mix and Match: a base body's ShapeKey goes on every part of its family through the options layer): a
+    -- name the studio's options layer answers for is no row, so a name the shape set before gets the studio's options
+    -- value back. paint(parts, true) sets every value again (curves gone with a mesh put on again).
     a_painter_asks_its_own_options_answers = function()
-        local pawn = 0
+        local pawn, owns = 0, false
         local r = rig(nil, {shaped = function() pawn = pawn + 1; return 0.9 end})
         r.s.set('Breasts', 50)
         local studio = component('StudioBody', r.body_mesh)
         local parts = {{c = studio, mesh = '/Game/Body', slots = {}}}
-        local paint = r.s.painter({shaped = function(c, name) return c == studio and name == 'Breasts' and 0.2 or nil end})
+        local paint = r.s.painter({shaped = function(c, name)
+            return owns and c == studio and name == 'Breasts' and 0.2 or nil
+        end})
         paint(parts)
         eq(studio.curves.Breasts, 0.5)
         studio.curves = {} -- The studio body put on again: its curves went with the mesh.
@@ -117,9 +121,9 @@ local tests = {
         eq(studio.curves.Breasts, nil, 'the same state: nothing set')
         paint(parts, true)
         eq(studio.curves.Breasts, 0.5, 'again: set again')
-        r.s.set('Breasts', 0)
+        owns = true -- The studio's options layer now writes a pack ShapeKey of that name.
         paint(parts)
-        eq(studio.curves.Breasts, 0.2, 'let go: the studio options value back')
+        eq(studio.curves.Breasts, 0.2, 'its name now: the studio options value back')
         eq(pawn, 0, 'the pawn options never asked')
     end,
     -- Gun mode's rebuild (SetSkeletalMesh with another body, then hers, in one frame) empties her body's curves while
@@ -363,21 +367,24 @@ local tests = {
             ok(not good and line == r.Shape.USE, table.concat(words, ' ') .. ': ' .. tostring(line))
         end
     end,
-    -- A name the options layer wrote on the same component (a pack ShapeKey) gets its pack value back, not removal.
-    a_pack_shape_key_comes_back_when_its_row_goes_to_0 = function()
-        local options = {}
+    -- A name the shape set that the options layer then writes on the same component (a pack ShapeKey of a base body
+    -- put on later) is no longer a row (one writer per name): it gets its pack value back, not removal.
+    a_pack_shape_key_comes_back_when_the_options_layer_takes_its_name = function()
+        local options, owns = {}, false
         local r = rig(nil, options)
-        function options.shaped(c, name) if c == r.body and name == 'Breasts' then return 0.5 end end
+        function options.shaped(c, name) if owns and c == r.body and name == 'Breasts' then return 0.5 end end
         r.s.set('Breasts', 30) r.s.set('Butt', 40)
         r.s.tick()
         eq(r.body.curves.Breasts, 0.3, 'the row on her body')
-        r.s.set('Breasts', 0) r.s.set('Butt', 0)
+        owns = true
+        r.s.set('Butt', 0)
         r.s.tick()
         local back = {}
         for _, call in ipairs(r.body.calls) do back[call[1]] = call end
         eq(back.Breasts[2], 0.5, 'the pack value written back') eq(back.Breasts[3], true)
         eq(r.body.curves.Breasts, 0.5, 'the pack shape key stays')
         eq(r.body.curves.Butt, nil, 'a name options does not hold is removed')
+        same(r.s.rows(), {'Butt', 'Hips'}, 'Breasts is no row')
     end,
 }
 -- Words and take (closet/presets.lua's snapshot): the values as words split by tabs, those words back (a name left out

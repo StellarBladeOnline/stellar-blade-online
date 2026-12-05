@@ -157,6 +157,35 @@ local function dyed_rig(f)
     Fits.CHOSEN = {}
     ok(good, why)
 end
+-- f(r) with Peak Form's body pf (the dyed suit, family peakform: FB_Breast -2..0) worn as her body, Battle Queen bq
+-- (family peakform, its own FB_Breast) and a suit e of family eve as added parts. The Peak Form Head (face, family
+-- peakform, no ShapeKeys) is a head part.
+local function family_rig(f)
+    local pf, bq, e, face = dyed('pf'), suit('bq'), suit('e'), suit('face')
+    face.Slot, face.Closet = 'Face', {Body = 'peakform', Role = 'parts', Pieces = {}}
+    pf.Closet = {Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}}
+    bq.Closet = {Body = 'peakform', Role = 'parts', Pieces = {}}
+    bq.UserConfigs.ShapeKeys = {{DisplayName = 'Breast', ShapeKeyName = 'FB_Breast', Min = -2, Max = 0, Value = 0}}
+    e.UserConfigs.ShapeKeys = {{DisplayName = 'Other', ShapeKeyName = 'FB_Other', Min = 0, Max = 1, Value = 0}}
+    Fits.use({pf = pf, bq = bq, e = e, face = face})
+    textures = {}
+    texture('/Game/P/T0.T0')
+    local good, why = pcall(function()
+        local r = rig()
+        r.body, r.bq, r.eve, r.head = component('Body', {3, 4, 5}), component('BQ', {}), component('Eve', {}),
+            component('Head', {})
+        r.parts = {{c = r.body, fit = 'pf', mesh = '/Game/P/V1.V1', slots = {}},
+            {c = r.bq, fit = 'bq', mesh = '/Game/P/V1.V1', slots = {}},
+            {c = r.eve, fit = 'e', mesh = '/Game/P/V1.V1', slots = {}},
+            {c = r.head, fit = 'face', mesh = '/Game/P/V1.V1', slots = {}, head = true}}
+        r.dress.applied = function() return 1 end
+        r.dress.parts = function() return r.parts end
+        f(r)
+    end)
+    Fits.use(nil)
+    Fits.CHOSEN = {}
+    ok(good, why)
+end
 local function near(got, want, what)
     for _, k in ipairs({'R', 'G', 'B', 'A'}) do
         ok(got and math.abs(got[k] - want[k]) < 1e-6, ('%s: %s %s, want %s'):format(what, k,
@@ -801,10 +830,11 @@ local tests = {
             eq(r.body.morphs.FB_Breast, 0.5, 'set again') has(r.log, 'a curve set is gone', 'the shape said it')
         end)
     end,
-    -- The same two writers with the pack's shape key set away from 0 on the options page: after her body is rebuilt the
-    -- options layer writes its value first. The shape reads that value as the pack's (not its own) and puts its value
-    -- back. Then neither reads the other's value as gone.
-    the_shape_wins_again_over_a_pack_value_after_a_rebuild = function()
+    -- The Body tab's shape given the options layer (as closet/wiring.lua gives it) leaves FB_Breast to the pack's
+    -- shape key: one writer per name (Mix and Match writes a base body's ShapeKey on every part of its family through
+    -- the options layer, so two writers would take turns on those parts). After her body is rebuilt the options layer
+    -- writes its value back alone; the shape never writes the name.
+    the_shape_leaves_a_pack_shape_key_to_the_options_layer = function()
         dyed_rig(function(r)
             package.loaded['closet.shape'] = nil
             local Shape = require('closet.shape')
@@ -822,18 +852,40 @@ local tests = {
             ok(o.step('s', 1, 'shape:1', -1)) -- The pack's FB_Breast at -0.5.
             s.set('FB_Breast', 50)
             o.tick() s.tick()
-            eq(r.body.morphs.FB_Breast, 0.5, 'the shape written last')
-            r.body.morphs = {} -- Her body rebuilt: both find their curve gone.
+            eq(r.body.morphs.FB_Breast, -0.5, 'the pack value: the shape does not write it')
+            same(s.rows(), {}, 'no shape row for it')
+            r.body.morphs = {} -- Her body rebuilt: the options layer finds its curve gone.
             now = now + 1.01
-            o.tick() s.tick() -- The options layer writes -0.5 back first: the shape reads it as the pack's.
-            eq(r.body.morphs.FB_Breast, 0.5, 'set again') has(r.log, 'a curve set is gone', 'the shape said it')
+            o.tick() s.tick()
+            eq(r.body.morphs.FB_Breast, -0.5, 'written again by the options layer')
             local calls, lines = r.body.morph_calls, #r.log
             for _ = 1, 600 do -- 10 s at 60 frames a second.
                 now = now + 1 / 60
                 o.tick() s.tick()
             end
             eq(r.body.morph_calls, calls, 'nothing written again') eq(#r.log, lines, 'nothing said again')
-            eq(r.body.morphs.FB_Breast, 0.5, 'the shape\'s value stays')
+            eq(r.body.morphs.FB_Breast, -0.5, 'the pack value stays')
+        end)
+    end,
+    -- One writer per morph name (Mix and Match): a ShapeKey of the base body (Peak Form, family peakform) is written
+    -- on her body and on every added part of the same family (Battle Queen's component), so its pieces follow even if
+    -- the engine's master-pose merge does not carry morphs. The part's own ShapeKey of that name takes the body's value.
+    a_shape_key_reaches_every_part_of_its_family = function()
+        family_rig(function(r)
+            ok(r.o.step('pf', 1, 'shape:1', -1)) -- FB_Breast -0.5 on the base body.
+            r.o.tick()
+            eq(r.body.morphs.FB_Breast, -0.5, 'the body')
+            eq(r.bq.morphs.FB_Breast, -0.5, 'the Battle Queen component: the body\'s value, not its own 0')
+            eq(r.o.shaped(r.bq, 'FB_Breast'), -0.5, 'shaped answers on the part too')
+            eq(r.head.morphs.FB_Breast, nil, 'a head part has no body shape')
+        end)
+    end,
+    not_a_part_of_another_family = function()
+        family_rig(function(r)
+            ok(r.o.step('pf', 1, 'shape:1', -1))
+            r.o.tick()
+            eq(r.eve.morphs.FB_Breast, nil, 'a part of family eve: not the peakform body\'s shape key')
+            eq(r.o.shaped(r.eve, 'FB_Breast'), nil)
         end)
     end,
     values_apply_again_after_applied_changes = function()
