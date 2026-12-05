@@ -49,7 +49,9 @@ flow closes.
    (`NotifyBlueprint("OnActionContinue")`, as the Continue button does). After the load it asks SBO Xion's enter warp
    (`coop xion city`), then `realm on` once EVE stands in SBO Xion.
 
-Back before Continue calls the load off and asks `saves online off`. A save name already switched to `Onln` stays so
+Back before Continue calls the load off and asks `saves online off`. So does a load that stops: no `saves=online`
+in 30 s, or the title still shown 60 s after Continue (SB refused it). The title then shows the failed message with
+Try again. A save name already switched to `Onln` stays so
 until the game restarts.
 
 ### Server calls

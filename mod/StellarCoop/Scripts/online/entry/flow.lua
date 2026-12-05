@@ -24,8 +24,9 @@ local Flow={}
 -- picks for the Online world once she has picked it.
 Flow.TEMPLATE='B07 1'
 Flow.ONLINE_FILE='coop-online.txt' -- online/saves/shell.h's kInput.
--- 250 ms passes: the shell's write and switch at most; the world settled before the warp; the warp at most.
-Flow.SAVES_WAIT,Flow.SETTLE,Flow.XION_WAIT=120,8,240
+-- 250 ms passes: the shell's write and switch at most; the world settled before the warp; the warp at most; the title
+-- still shown with no world after Continue (SB refused it: its slot popup, a fade held, the early map exit).
+Flow.SAVES_WAIT,Flow.SETTLE,Flow.XION_WAIT,Flow.TITLE_WAIT=120,8,240,240
 Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
 
@@ -169,9 +170,13 @@ function Flow.new(o)
             failed(status,v)
         end)
     end
-    -- The load's steps after the select (see the top).
+    -- The load's steps after the select (see the top). A load stopped after "saves online" releases the pick.
     local function stop_load(why)
         log('entry: flow: load stopped: '..why)
+        if load and (load.step=='shell' or load.step=='world') then
+            local _,off=o.request('saves online off')
+            log('entry: flow: saves online off: '..tostring(off))
+        end
         load=nil
         show('message',1,{'failed'})
     end
@@ -282,13 +287,20 @@ function Flow.new(o)
                 local ok,why=o.continue()
                 if not ok then return stop_load('Continue: '..tostring(why)) end
                 log('entry: flow: the shell is in (saves=online); Continue asked')
-                load.step,load.passes='world',0
+                load.step,load.passes,load.idle='world',0,0
                 self.close()
             elseif load.passes>=Flow.SAVES_WAIT then
                 stop_load('the save name did not switch to online in '..(Flow.SAVES_WAIT//4)..' s (coop-link.log says why)')
             end
         elseif load.step=='world' then
-            if o.world()~=true or o.title() then load.passes=0; return end
+            local title=o.title()
+            if title and o.world()~=true then
+                load.idle=load.idle+1
+                if load.idle>=Flow.TITLE_WAIT then
+                    return stop_load('the title still shows '..(Flow.TITLE_WAIT//4)..' s after Continue (SB refused it)')
+                end
+            else load.idle=0 end
+            if o.world()~=true or title then load.passes=0; return end
             if load.passes<Flow.SETTLE then return end
             local ok,why=o.enter_xion()
             log('entry: flow: SBO Xion warp: '..tostring(why))

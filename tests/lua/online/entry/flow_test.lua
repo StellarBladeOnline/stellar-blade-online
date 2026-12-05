@@ -228,6 +228,20 @@ f.nav('select'); f.nav('select')
 answer(200,{character_id='c1'}); answer(200,STATE)
 for _=1,Flow.SAVES_WAIT do f.tick() end
 assert(kind()=='message' and f.view().body[1]=='failed' and not f.loading() and env.continued==1)
+assert(asked[#asked]=='saves online off','the shell timeout releases the pick')
+-- Continue asked but SB stays on the title: the load stops, the pick is released, the entry opens again.
+f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.nav('select'); f.nav('select')
+answer(200,{character_id='c1'}); answer(200,STATE)
+env.saves='online'
+f.tick()
+assert(env.continued==2 and not f.is_open() and f.loading())
+env.saves='main'
+for _=1,Flow.TITLE_WAIT-1 do f.tick() end
+assert(f.loading() and not f.is_open() and asked[#asked]=='saves online B07 1')
+f.tick()
+assert(not f.loading() and kind()=='message' and f.view().body[1]=='failed' and asked[#asked]=='saves online off')
+assert(has('the title still shows 60 s after Continue'))
 -- A deleted character's select: back to the slots.
 f.nav('select'); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
 f.nav('select'); f.nav('select')
