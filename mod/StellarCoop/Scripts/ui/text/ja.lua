@@ -522,6 +522,7 @@ return {
         id_taken='このIDは他のプレイヤーが使用しています。',id_bad='このIDは使用できません。',
         name_sanction='このアカウントは名前の制裁中です。スタッフが解除するまでSBO IDを選べません。',slots_title='キャラクター',empty='空きスロット',level='レベル %d',
         play_time='%d時間%02d分',last_place='最後の場所：%s',last_login='最終ログイン：%s',none='-',deleted='削除済み。%sまでに復元できます。',
+        purging='完全に削除されます。もう復元できません。',
         slot_taken='このスロットにはすでにキャラクターがいます。',purged='このキャラクターは完全に削除されました。',create_title='新しいキャラクター',
         create_about='名前とキャラクターを選んでください。名前は頭上に表示され、他のプレイヤーに見えます。',name_hint='キャラクター名',bad_name='この名前は使用できません。',
         bad_model='このキャラクターは使用できません。',delete_title='%sを削除',delete_about='このキャラクターを削除するには名前「%s」を入力してください。7日間は復元できます。',

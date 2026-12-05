@@ -42,7 +42,8 @@ flow closes.
    slot shows its restore deadline. An empty slot says so.
    - A filled slot offers Play and Delete. Delete asks for the character's name typed again, then sends `DELETE
      /v1/me/characters/<id>`. The server keeps the character 7 days.
-   - A deleted slot offers Restore (`POST /v1/me/characters/<id>/restore`).
+   - A deleted slot offers Restore (`POST /v1/me/characters/<id>/restore`). Past its `purge_at` the server answers
+     `410` until it purges the character: the slot then says that it is being deleted and offers Back alone.
    - An empty slot opens the create screen: the character's name (free, not unique) and the character from the
      characters module's roster (EVE first). `POST /v1/me/characters` creates it.
 4. Play. The flow sends `POST /v1/me/characters/<id>/select`, then reads `GET /v1/me/online?character=<id>` and writes `coop-online.txt`

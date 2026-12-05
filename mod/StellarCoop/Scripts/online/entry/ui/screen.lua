@@ -9,7 +9,8 @@
 --   WB_LoadGame_Slot_C boxes 1888 by 290 units, 10 apart, its title TextLoadTitle in Bold 60 of the linear colour
 --   0.716, 0.246, 0.034; a slot's area line in Bold 42 and its other lines in Bold 36). A slot shows the character's
 --   name and level, the character and the play time, the last place (online/entry/place.lua: the server's map hash
---   as its region's name, else -) and the last login date, or Empty slot, or its restore deadline;
+--   as its region's name, else -) and the last login date, or Empty slot, or its restore deadline, or past it that it
+--   is being deleted;
 -- - FIELD: the one text box (the account ID, the character's name, the name typed again to delete).
 -- Up and down move the cursor, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
 -- click picks the row or slot under the mouse. While the cursor is on the text box it has the keys (typing()). The
@@ -66,6 +67,7 @@ function Screen.new(o)
         local h,m=c.play//3600,(c.play%3600)//60
         local who=c.model
         for _,r in ipairs(o.roster()) do if r.id==c.model then who=r.name end end
+        if c.purging then return c.name,'',{who,w.purging,''} end
         if c.deleted_at then
             return c.name,'',{who,w.deleted:format(date(c.purge_at) or '?'),''}
         end

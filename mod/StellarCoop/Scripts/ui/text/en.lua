@@ -726,6 +726,7 @@ return {
         name_sanction='A name sanction holds on this account: you cannot choose an SBO ID until staff lift it.',
         slots_title='Characters',empty='Empty slot',level='Level %d',play_time='%d h %02d min',
         last_place='Last place: %s',last_login='Last login: %s',none='-',deleted='Deleted. Restore before %s.',
+        purging='Being deleted for good: it can no longer be restored.',
         slot_taken='This slot already holds a character.',purged='This character is deleted for good.',
         create_title='New character',
         create_about='Choose a name and a character. Other players see the name above your head.',

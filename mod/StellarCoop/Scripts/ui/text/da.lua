@@ -588,6 +588,7 @@ return {
         name_sanction='En navnesanktion gælder for denne konto: du kan ikke vælge et SBO-ID, før holdet ophæver den.',
         slots_title='Figurer',empty='Tom plads',level='Niveau %d',play_time='%d t %02d min',
         last_place='Sidste sted: %s',last_login='Sidste login: %s',none='-',deleted='Slettet. Gendan før %s.',
+        purging='Slettes for altid: den kan ikke længere gendannes.',
         slot_taken='Denne plads har allerede en figur.',purged='Denne figur er slettet for altid.',
         create_title='Ny figur',create_about='Vælg et navn og en figur. Andre spillere ser navnet over dit hoved.',
         name_hint='Figurens navn',bad_name='Dette navn er ikke tilladt.',bad_model='Denne figur er ikke tilgængelig.',

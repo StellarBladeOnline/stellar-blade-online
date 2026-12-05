@@ -8,8 +8,9 @@
 --    Solo play stays open.
 -- 2. No account ID: the ID screen (one text field, the warning that the ID is permanent, the server's taken or bad).
 --    A name sanction is a message on the title: staff lift it.
--- 3. The slot screen: GET /v1/me/characters, three slots. A filled slot offers Play and Delete, a deleted one Restore,
---    an empty one opens the create screen. Back closes the flow.
+-- 3. The slot screen: GET /v1/me/characters, three slots. A filled slot offers Play and Delete, a deleted one Restore
+--    until its purge_at (then Back alone: it is being deleted), an empty one opens the create screen. Back closes the
+--    flow.
 -- 4. Create: the character's name (free, not unique) and the character from the roster, POST, back to the slots.
 -- 5. Delete: the character's name typed again, DELETE (the server keeps it 7 days), back to the slots.
 -- 6. Play: POST select (the server's selected character: the realm join and the stored pick read it), never the slot-1
@@ -37,9 +38,9 @@ local function text_of(v) return type(v)=='string' and v or nil end
 -- ban() -> the auth line's ban reason or nil, roster() -> {{id=,name=},...}, write(name, text) -> ok, why,
 -- request(line) -> ok, why, wear(id) -> true, false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok, why, world() -> a save is
 -- loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why, realm_on() -> ok, why,
--- title() -> the title screen shows.
+-- title() -> the title screen shows, now() -> Unix s (os.time by default).
 function Flow.new(o)
-    local api,log=o.api,o.log
+    local api,log,now=o.api,o.log,o.now or os.time
     local self={}
     local screen='closed' -- closed, wait, message, account, slots, choose, create, delete.
     local cursor,body,note=1,nil,nil -- body: {key, arg}; note: {key, arg} under the field.
@@ -57,6 +58,7 @@ function Flow.new(o)
         if screen=='slots' then return {{id='slot',n=1},{id='slot',n=2},{id='slot',n=3},{id='back'}} end
         if screen=='choose' then
             local c=slots[slot]
+            if c and c.purging then return {{id='back'}} end -- Past purge_at: the server answers 410.
             if c and c.deleted_at then return {{id='restore'},{id='back'}} end
             return {{id='play'},{id='delete'},{id='back'}}
         end
@@ -101,6 +103,9 @@ function Flow.new(o)
                         level=math.tointeger(c.level) or 1,xp=math.tointeger(c.xp) or 0,
                         play=math.tointeger(c.play_seconds) or 0,place=text_of(c.last_place),
                         login=text_of(c.last_login),deleted_at=text_of(c.deleted_at),purge_at=text_of(c.purge_at)}
+                    local purge=slots[i].deleted_at and slots[i].purge_at
+                    -- ISO 8601 UTC, compared on its first 19 characters (the server may add milliseconds).
+                    slots[i].purging=purge and purge:sub(1,19)<=os.date('!%Y-%m-%dT%H:%M:%S',now()) or nil
                 end
             end
             show('slots',math.min(slot,Flow.SLOTS),nil,n)

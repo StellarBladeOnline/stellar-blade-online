@@ -66,10 +66,12 @@ local api={call=function(_,_,_,done) pending=done; return true end,tick=function
 local function answer(status,v) local d=pending; pending=nil; d(status,v) end
 local ROSTER={{id='eve',name='EVE'},{id='raven',name='Raven'}}
 local lang=T.en
+local flow_now=1796515200 -- 2026-12-06T00:00:00Z: slot 2 below is deleted, its purge_at not reached.
 local flow=Flow.new({api=api,log=function() end,signin=function() return true end,ban=function() end,
     roster=function() return ROSTER end,write=function() return true end,request=function() return true end,
     saves=function() end,continue=function() return true end,world=function() return false end,
-    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end})
+    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end,
+    now=function() return flow_now end})
 local now=0
 local s=Screen.new({kit=kit,flow=flow,theme={shade=1,warn=2,grey=3},words=function() return lang end,
     roster=function() return ROSTER end,log=function() end,clock=function() return now end})
@@ -130,6 +132,18 @@ assert(inputting)
 now=Screen.BACK
 s.tick()
 assert(not inputting and calls[#calls]=='input false entry')
+-- Past its purge_at (the server not purged yet): the slot says it is being deleted.
+flow_now=1797120000 -- 2026-12-13T00:00:00Z.
+assert(s.open())
+answer(200,{account_id='Lyra'})
+answer(200,{slots={{slot=1,character=Json.null},
+    {slot=2,character={id='c2',name='Bea',model='eve',level=1,xp=0,play_seconds=59,last_place=Json.null,
+        last_login=Json.null,deleted_at='2026-12-05T10:00:00Z',purge_at='2026-12-12T10:00:00Z'}},
+    {slot=3,character=Json.null}}})
+s.tick()
+assert(slots[2].row.l=='Bea' and slots[2].lines[2].s=='Being deleted for good: it can no longer be restored.',
+    slots[2].lines[2].s)
+s.nav('back')
 
 -- Every language: row labels within 24 columns, each body within its five rows of 96 columns.
 for name,t in pairs(T) do
@@ -140,7 +154,7 @@ for name,t in pairs(T) do
         end
         for _,k in ipairs({'down','world_closed','update','server_error','local_only','failed','account_about',
                 'create_about','connecting','slot_taken','purged','id_taken','id_bad','bad_name','bad_model',
-                'name_differs'}) do
+                'name_differs','name_sanction','purging'}) do
             assert(#Chat.wrap(w[k],96)<=5,name..' '..k)
         end
         assert(#Chat.wrap(w.delete_about:format(string.rep('W',48)),96)<=5,name..' delete_about')

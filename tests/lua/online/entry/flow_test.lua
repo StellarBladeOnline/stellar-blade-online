@@ -22,9 +22,9 @@ function api.tick() end
 function api.forget() end
 local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
-local env={wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,xion=0,realm=0,chr=nil}
+local env={now=1796515200,wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,xion=0,realm=0,chr=nil}
 local ROSTER={{id='eve',name='EVE'},{id='tachy',name='Tachy'},{id='raven',name='Raven'}}
-local f=Flow.new({api=api,log=function(l) logs[#logs+1]=l end,
+local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs[#logs+1]=l end,
     signin=function() return env.signin end,ban=function() return env.ban end,roster=function() return ROSTER end,
     write=function(name,text) wrote[name]=text; return true end,
     request=function(line) asked[#asked+1]=line; return true,'asked' end,
@@ -181,6 +181,17 @@ f.nav('select'); f.nav('select')
 answer(200,{character={id='c2'}})
 assert(has('slot 2 restored'))
 answer(200,SLOTS)
+-- Past purge_at, not purged yet: no Restore (the server answers 410), Back alone.
+assert(not f.view().slots[2].purging)
+env.now=1797120000 -- 2026-12-13T00:00:00Z, after the purge_at of slot 2.
+f.nav('back'); assert(f.open())
+answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+assert(f.view().slots[2].purging and not f.view().slots[1].purging)
+f.nav('select') -- The cursor stays on slot 2.
+assert(kind()=='choose' and ids()=='back')
+f.nav('select')
+assert(kind()=='slots' and f.view().cursor==2)
+env.now=1796515200
 
 -- Play slot 1, step by step.
 f.nav('up'); f.nav('select'); f.nav('select')
