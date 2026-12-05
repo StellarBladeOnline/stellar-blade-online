@@ -23,7 +23,7 @@ The keys work with or without the console. They need the native part (`StellarCo
 | F8 | Leave the session | `coop leave` |
 | F9 | While you record a [Doro race](online/modes/race.md) track, set a checkpoint where EVE stands; nothing otherwise | `coop race cp` |
 | F3 | Put EVE on the [bike](vehicles/bike.md) or take her off it; a refusal shows its reason on screen | `coop bike` |
-| D-pad Right held 1 s, on a controller | Open the [function wheel](players/interface.md#function-wheel) (gun mode, bike, Warp to Xion, Warp to last camp, Chat), in a world with none of the mod's screens or the game's menus open | (none) |
+| D-pad Right held 1 s, on a controller | Open the [function wheel](players/interface.md#function-wheel) (gun mode, bike, Warp to Xion, Warp to last camp, Chat, Survival Protocol with SP's SBO mode installed), in a world with none of the mod's screens or the game's menus open | (none) |
 | F4 | Bring the NIKKE rifle out or put it away ([gun mode](fight/gunmode.md), experimental; without the optional `zNGMSpike_P` pak it shows only the notice "Gun mode: rebuilding"). `gun_key` in `coop-settings.txt` sets the key. G is left to Stellar Blade, which binds it to a menu action | `coop gun` |
 | A tap of D-pad Right (released within 0.4 s), on a controller | The same as F4, except while you watch a friend after a fall (spectate): that tap then switches the member you watch | `coop gun` |
 | F2, held | Open the [emote wheel](players/interface.md#emote-wheel). Point at an emote with the mouse and release F2 to play it | `coop emote <name>` |

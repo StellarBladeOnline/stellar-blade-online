@@ -131,7 +131,8 @@ achievements, which cannot be taken back.
   a co-op save ran in the 2026-11-21 test: the count's first read came 0.37 s after the rifle out. Its page records no
   game test of the fixes the rounds got after that test (see
   [fight/gunmode.md](fight/gunmode.md#rounds)).
-- The function wheel: D-pad Right held 1 s, or F1 held: gun mode, bike, Warp to Xion, Warp to last camp.
+- The function wheel: D-pad Right held 1 s, or F1 held: gun mode, bike, Warp to Xion, Warp to last camp, Survival
+  Protocol (with SP's SBO mode installed).
 - Day and night: the sun moves across the sky on the maps that can show it, by one clock that every SBO player shares
   through UTC, so players on the same map see the same sky with no network message. One real hour is one game day; the
   night runs from about :52 to :12 past each hour. It runs in solo play, in online sessions, in the hall lobbies, in
