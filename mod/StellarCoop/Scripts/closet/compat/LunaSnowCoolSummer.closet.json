@@ -1,0 +1,65 @@
+{
+ "Format": 1,
+ "Entries": {
+  "LunaSnow_P": {
+   "Body": "p_series",
+   "Role": "parts",
+   "Variant": 2,
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "UndergarmentTop",
+     "Occupies": [
+      "UndergarmentBottom",
+      "Gloves",
+      "AnkletL",
+      "AnkletR"
+     ],
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Swimsuit",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Heels",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Stockings",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Headwear",
+     "Name": "Headset",
+     "Materials": [
+      4,
+      5
+     ]
+    }
+   ]
+  }
+ }
+}

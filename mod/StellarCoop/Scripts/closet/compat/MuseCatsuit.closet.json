@@ -1,0 +1,241 @@
+{
+ "Format": 1,
+ "Entries": {
+  "MuseCatsuit_muse_catsuit": {
+   "Body": "muse",
+   "Role": "parts",
+   "Hide": [
+    1
+   ],
+   "Pieces": [
+    {
+     "Slot": "SkinSuit",
+     "Covers": [
+      "HeadNeck",
+      "TorsoUpper",
+      "TorsoLower",
+      "Pelvis",
+      "ArmUpper",
+      "Forearm",
+      "Hand",
+      "Thigh",
+      "Calf",
+      "Foot"
+     ],
+     "Name": "Latex Catsuit with Cutout Trims",
+     "Materials": [
+      2,
+      0,
+      14,
+      27
+     ]
+    },
+    {
+     "Slot": "Collar",
+     "Name": "Gorget",
+     "Materials": [
+      3,
+      18
+     ]
+    },
+    {
+     "Slot": "Outerwear",
+     "Name": "Pauldrons",
+     "Materials": [
+      4,
+      19
+     ]
+    },
+    {
+     "Slot": "ChestHardware",
+     "Name": "Spine Rail",
+     "Materials": [
+      5,
+      20
+     ]
+    },
+    {
+     "Slot": "Armbands",
+     "Name": "Rerebraces",
+     "Materials": [
+      17,
+      26
+     ]
+    },
+    {
+     "Slot": "BraceletL",
+     "Name": "Left Bracer",
+     "Materials": [
+      15,
+      29
+     ]
+    },
+    {
+     "Slot": "BraceletR",
+     "Name": "Right Forearm Guard",
+     "Materials": [
+      6,
+      30
+     ]
+    },
+    {
+     "Slot": "Gloves",
+     "Name": "Gauntlets",
+     "Materials": [
+      7,
+      21,
+      8,
+      22
+     ]
+    },
+    {
+     "Slot": "Belt",
+     "Name": "Belt and Power Module",
+     "Materials": [
+      9,
+      23
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Hip Shields",
+     "Materials": [
+      10,
+      24
+     ]
+    },
+    {
+     "Slot": "ClitPiercing",
+     "Key": "hex",
+     "Name": "Crotch Guard: Hex Shield",
+     "Materials": [
+      33,
+      34
+     ]
+    },
+    {
+     "Slot": "ClitPiercing",
+     "Key": "chevron",
+     "Off": true,
+     "Name": "Crotch Guard: Chevron Crest",
+     "Materials": [
+      35,
+      36
+     ]
+    },
+    {
+     "Slot": "ClitPiercing",
+     "Key": "diamond",
+     "Off": true,
+     "Name": "Crotch Guard: Diamond Frame",
+     "Materials": [
+      37,
+      38
+     ]
+    },
+    {
+     "Slot": "ThighStraps",
+     "Name": "Thigh Plates",
+     "Materials": [
+      11,
+      31
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "Name": "Knee Guards",
+     "Materials": [
+      12,
+      32
+     ]
+    },
+    {
+     "Slot": "AnkletL",
+     "Occupies": [
+      "AnkletR"
+     ],
+     "Name": "Shin Guards",
+     "Materials": [
+      16,
+      28
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Stiletto Sock Boots",
+     "Materials": [
+      13,
+      25
+     ]
+    },
+    {
+     "Slot": "NippleL",
+     "Key": "reactor",
+     "Occupies": [
+      "NippleR"
+     ],
+     "Name": "Reactor",
+     "Materials": [
+      39,
+      40
+     ]
+    },
+    {
+     "Slot": "NippleL",
+     "Key": "wingblade",
+     "Occupies": [
+      "NippleR"
+     ],
+     "Off": true,
+     "Name": "Wingblade",
+     "Materials": [
+      41,
+      42
+     ]
+    },
+    {
+     "Slot": "NippleL",
+     "Key": "crown",
+     "Occupies": [
+      "NippleR"
+     ],
+     "Off": true,
+     "Name": "Crown",
+     "Materials": [
+      43,
+      44
+     ]
+    },
+    {
+     "Slot": "Navel",
+     "Key": "core",
+     "Name": "Core Pendant",
+     "Materials": [
+      45,
+      46
+     ]
+    },
+    {
+     "Slot": "Navel",
+     "Key": "sunburst",
+     "Off": true,
+     "Name": "Sunburst",
+     "Materials": [
+      47,
+      48
+     ]
+    },
+    {
+     "Slot": "Navel",
+     "Key": "chevron",
+     "Off": true,
+     "Name": "Chevron Cascade",
+     "Materials": [
+      49,
+      50
+     ]
+    }
+   ]
+  }
+ }
+}

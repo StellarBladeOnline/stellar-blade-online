@@ -1,0 +1,65 @@
+{
+ "Format": 1,
+ "Entries": {
+  "EmaFrostX-Revolution_P": {
+   "Body": "p_series",
+   "Role": "parts",
+   "Variant": 2,
+   "Hide": [
+    2,
+    7
+   ],
+   "Pieces": [
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Inner Top",
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "ChestHardware",
+     "Name": "Accessories",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Belt",
+     "Name": "Chain Belt",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Armbands",
+     "Name": "Back and Arm Gems",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "ThighStraps",
+     "Name": "Leg Gems",
+     "Materials": [
+      5
+     ]
+    },
+    {
+     "Slot": "Outerwear",
+     "Occupies": [
+      "Gloves",
+      "Sleeves"
+     ],
+     "Covers": [
+      "Hand"
+     ],
+     "Name": "Jacket",
+     "Materials": [
+      6
+     ]
+    }
+   ]
+  }
+ }
+}

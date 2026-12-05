@@ -1,0 +1,46 @@
+{
+ "Format": 1,
+ "Entries": {
+  "odin_cns_605": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Necklace",
+     "Name": "Necklace",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Name": "Top",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Belt",
+     "Name": "Belt",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "SkinSuit",
+     "Name": "Bodywear",
+     "Materials": [
+      4
+     ],
+     "Occupies": [
+      "Legs"
+     ]
+    }
+   ],
+   "Variant": 1
+  }
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "Format": 1,
+ "Entries": {
+  "SharenOasisParty_P": {
+   "Body": "p_series",
+   "Role": "body",
+   "Variant": 1,
+   "Skin": {
+    "2": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ],
+    "3": [
+     "Hand"
+    ],
+    "5": [
+     "Foot"
+    ]
+   },
+   "Hide": [
+    2,
+    3,
+    5
+   ],
+   "Pieces": [
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Bottom",
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "BraceletL",
+     "Occupies": [
+      "BraceletR"
+     ],
+     "Name": "Bracelets",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "OnlyOn": [
+      "SerenaSwimsuit_P",
+      "SharenOasisParty_P"
+     ],
+     "Name": "Sandals",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Name": "Top",
+     "Materials": [
+      6
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_Home_520": {
+   "Body": "minervha",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "Sleeves"
+     ],
+     "Name": "Top",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Skirt",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "Name": "Socks",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Panties",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "High Heels",
+     "Materials": [
+      5
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "Format": 1,
+ "Entries": {
+  "NellDreamRascal_P": {
+   "Body": "p_series",
+   "Role": "body",
+   "Variant": 1,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Headwear",
+     "Name": "Horns",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Cape",
+     "Name": "Wings",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Occupies": [
+      "Shoes"
+     ],
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Lower",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Legs",
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Glass Layer",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "BraceletL",
+      "BraceletR",
+      "AnkletL",
+      "AnkletR"
+     ],
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Bra, Cuffs and Anklets",
+     "Materials": [
+      5
+     ]
+    }
+   ]
+  }
+ }
+}

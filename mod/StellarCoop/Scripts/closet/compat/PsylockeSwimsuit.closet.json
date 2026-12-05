@@ -1,0 +1,65 @@
+{
+ "Format": 1,
+ "Entries": {
+  "PsylockeSwimsuit_P": {
+   "Body": "p_series",
+   "Role": "body",
+   "Variant": 2,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Cape",
+     "Name": "Sword",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Outerwear",
+     "Name": "Shirt",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Occupies": [
+      "UndergarmentBottom",
+      "Legs",
+      "Shoes"
+     ],
+     "OnlyOn": [
+      "PsylockeSwimsuit_P"
+     ],
+     "Name": "Swimsuit",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Necklace",
+     "Name": "Chest Flower",
+     "Materials": [
+      4
+     ]
+    }
+   ]
+  }
+ }
+}

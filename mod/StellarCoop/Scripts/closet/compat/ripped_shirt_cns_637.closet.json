@@ -1,0 +1,54 @@
+{
+ "Format": 1,
+ "Entries": {
+  "ripped_shirt_cns_637": {
+   "Body": "ripped",
+   "Role": "body",
+   "Skin": {
+    "4": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Shirt",
+     "Materials": [
+      0
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Bikini Top",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Bikini Bottom",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Shoes",
+     "Materials": [
+      3
+     ]
+    }
+   ],
+   "Variant": 1
+  }
+ }
+}

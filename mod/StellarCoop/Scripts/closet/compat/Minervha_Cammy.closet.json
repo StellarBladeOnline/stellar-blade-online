@@ -1,0 +1,26 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_Cammy_515": {
+   "Body": "minervha",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Occupies": [
+      "Gloves",
+      "Sleeves",
+      "Shoes"
+     ],
+     "Name": "Cammy Suit",
+     "Materials": [
+      1
+     ]
+    }
+   ]
+  }
+ }
+}
