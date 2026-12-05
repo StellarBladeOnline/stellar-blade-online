@@ -40,9 +40,11 @@
 -- (a new closet export, registered in the shared glue/) would add it at the next save load.
 -- A pack read in place also reads its sidecar beside it (<stem>.closet.json, the stem closet/fits.lua's pack_name
 -- strips: closet/cns_import.lua's CnsImport.sidecar), whose lines are said like the pack's. No sidecar: no line. A pack
--- read from the DLL's copy reads none.
+-- read from the DLL's copy reads none there. A pack with none beside it (or read from a copy) reads the closet's own,
+-- env.compat's <same file name> (Scripts/closet/compat: the compatibility sidecars Stellar Closet ships for packs it did
+-- not make, Ruling 16 of the mix and match plan), its lines named closet/compat/<file name>. One beside the pack wins.
 -- shortcut: a sidecar-only change keeps the pack's stamp, so it is read after coop closet rescan or a change to the
--- .dekcns.json; stamp the sidecar too if players trip on it.
+-- .dekcns.json; stamp the sidecar too if players trip on it. A release that changes closet/compat raises FORMAT.
 local CnsImport = require('closet.cns_import')
 local Json = require('closet.json')
 
@@ -53,8 +55,9 @@ Packs.MAX_BYTES = 1 << 20 -- the DLL's kMaxCnsBytes (link/pak_list.h): a longer 
 -- parsed again in passes of 16 to 51 ms): the format of what a pack's read gives (closet/json.lua's values,
 -- closet/cns_import.lua's items, this file's {items, why}), the version closet/wiring.lua keys the index by. Raise it
 -- with any change of that output: every pack is then parsed again once.
-Packs.FORMAT = 3 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
--- their sidecar's Closet
+Packs.FORMAT = 4 -- 2: closet/cns_import.lua's piece_slot reads the words outside brackets first; 3: items carry
+-- their sidecar's Closet; 4: the closet's own sidecars (closet/compat), a Closet's Variant, Variants, MorphAlias and
+-- OnlyOn
 -- Measured in game ('packs' passes of 16-67 ms for about 3 s after an install): every pack file to
 -- parse starts a step (113 KB took 8.6 ms), so no step parses two. A step goes on with packs kept or in the index
 -- while under its budget.
@@ -111,11 +114,16 @@ function Packs.new(env)
             say(stamp .. ' ' .. entry.path, entry.path .. ': ' .. why)
             return {rec = {stamp = stamp, items = {}, why = why, unread = not text or nil}}
         end
-        -- Its sidecar (a failed open: none, no line): {side = text, side_path = its path from Content\Paks}.
+        -- Its sidecar (a failed open: none, no line): {side = text, side_path = from Content\Paks or closet/compat}.
         local side_path, ends = entry.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$', '.closet.json')
-        if entry.copy or ends == 0 then side_path = nil end -- Another ending: no sidecar, never the pack itself.
-        local side = side_path and env.read(env.paks .. '\\' .. side_path, Packs.MAX_BYTES + 1)
-        return {text = text, decode = Json.steps(text), side = side, side_path = side_path}
+        if ends == 0 then return {text = text, decode = Json.steps(text)} end -- Another ending: never the pack itself.
+        local side = not entry.copy and env.read(env.paks .. '\\' .. side_path, Packs.MAX_BYTES + 1)
+        -- None beside it: the closet's own for that file name (Ruling 16 of the mix and match plan).
+        local name = side_path:match('([^\\/]*)$')
+        if not side and env.compat then
+            side, side_path = env.read(env.compat .. '\\' .. name, Packs.MAX_BYTES + 1), 'closet/compat/' .. name
+        end
+        return {text = text, decode = Json.steps(text), side = side or nil, side_path = side_path}
     end
 
     local clock = env.clock or os.clock

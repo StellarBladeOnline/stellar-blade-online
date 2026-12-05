@@ -195,6 +195,9 @@ with tempfile.TemporaryDirectory() as tmp:
     docs = {'INSTALL.md', 'LICENSE', 'NOTICE', 'EXCLUDED-PARTIES.md', 'CHANGELOG.md', 'SHA256SUMS.txt'}
     shipped = {'enabled.txt', 'StellarCoop.dll', *docs,
                'Assets/MotherSphere.png', 'Scripts/online/modes/race/match/tracks/xion_eight.txt',
+               # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
+               *(f'Scripts/closet/compat/{p.name}'
+                 for p in (install.ROOT / 'mod/StellarCoop/Scripts/closet/compat').glob('*.closet.json')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',

@@ -390,9 +390,11 @@ local tests = {
         local made
         package.loaded['closet.cache.index'] = {new = function(o) made = o; return {} end, write_file = function() end}
         local good, why = pcall(function()
-            wire({}, nil, {folder = 'MOD', VERSION = '9.9.9'})
+            local _, _, _, given = wire({}, nil, {folder = 'MOD', VERSION = '9.9.9'})
             ok(made, 'an index with a folder')
             eq(made.version, 'parser 7', "the stub's Packs.FORMAT")
+            -- The closet's own sidecars ship in its Scripts (Ruling 16 of the mix and match plan).
+            eq(given.packs.compat, 'MOD\\Scripts\\closet\\compat', 'the compat folder')
         end)
         package.loaded['closet.cache.index'] = was
         ok(good, why)

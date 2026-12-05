@@ -23,7 +23,7 @@ local function fake(list,files,copies,more)
     local env={list_text=list,files=files,copies=copies or {},logs={},reads={}}
     more=more or {}
     env.loader=Packs.new({paks=PAKS,list=LIST,log=function(m) env.logs[#env.logs+1]=m end,
-        index=more.index,size=more.size,clock=more.clock,
+        index=more.index,size=more.size,clock=more.clock,compat=more.compat,
         read=function(path,limit)
             env.reads[path]=(env.reads[path] or 0)+1
             if path==LIST then
@@ -476,6 +476,27 @@ local tests={
         local env=fake('5 6 '..U..'\tcoop-cns-pack-1.json\n',{[U]=false},{['coop-cns-pack-1.json']=pack('e','Robe')})
         eq(env.loader.scan().e.DisplayName,'Robe')
         for path in pairs(env.reads) do ok(not path:find('closet.json',1,true),path) end
+    end,
+    -- Ruling 16 of the mix and match plan: a pack whose folder has no sidecar takes the closet's own
+    -- (closet/compat/<its file name less .dekcns.json>.closet.json); a sidecar in the pack folder wins.
+    a_pack_with_no_sidecar_takes_the_closets_own=function()
+        local COMPAT=DIR..'\\Scripts\\closet\\compat'
+        local mine='{"Format":1,"Entries":{"a.suit":{"Body":"horsen","Role":"parts"}}}'
+        local env=fake('1 1 '..A..'\n',{[A]=pack('a.suit','A')},{['Scripts\\closet\\compat\\a.closet.json']=mine},
+            {compat=COMPAT})
+        eq(env.loader.scan()['a.suit'].Closet.Body,'horsen','the closet folder read')
+        env=fake('1 1 '..A..'\n',{[A]=pack('a.suit','A'),['~mods\\A\\a.closet.json']=
+            '{"Format":1,"Entries":{"a.suit":{"Body":"peakform","Role":"parts"}}}'},
+            {['Scripts\\closet\\compat\\a.closet.json']=mine},{compat=COMPAT})
+        eq(env.loader.scan()['a.suit'].Closet.Body,'peakform','the pack folder wins')
+        eq(env.reads[COMPAT..'\\a.closet.json'],nil,'never read then')
+        local U='~mods\\Robe\\robe.dekcns.json'
+        env=fake('5 6 '..U..'\tcoop-cns-pack-1.json\n',{[U]=false},{['coop-cns-pack-1.json']=pack('e','Robe'),
+            ['Scripts\\closet\\compat\\robe.closet.json']='{"Format":2}'},{compat=COMPAT})
+        eq(env.loader.scan().e.DisplayName,'Robe')
+        eq(env.reads[COMPAT..'\\robe.closet.json'],1,"a copied pack takes the closet's too")
+        eq(count(env.logs,'closet/compat/robe.closet.json: Format'),1,'its line names the closet folder: '
+            ..table.concat(env.logs,' | '))
     end,
     sidecar_lines_are_said_once=function()
         local env=fake('1 1 '..A..'\n',{[A]=pack('a','A'),['~mods\\A\\a.closet.json']='{"Format":2}'})
