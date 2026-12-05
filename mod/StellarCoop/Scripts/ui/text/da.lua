@@ -499,6 +499,9 @@ return {
             load='Indlæs',overwrite='Overskriv med nuværende look',
             overwrite_ask='Overskriv %s med det nuværende look?',missing='Manglende dele',load_failed='Denne forudindstilling blev ikke indlæst. UE4SS.log siger hvorfor.',
             needs_body='Kræver krop: %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d dele',
+            part='%s · %d del',
             tiles={title='Garderobe',presets='Gem og indlæs hele EVEs udseende.',head='Skift EVEs ansigt, øjne, piercinger og tilbehør på enhver krop.',mix='Bær enkelte dele fra forskellige outfits sammen. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Farve og indstillinger',colour_short='Tilpas',camera='Kamera/lys',pan='Panorer/højde',light='Lys',bright='Lysstyrke',reset='Nulstil',leave='Forlad',sort='Sortering: %s',
                 zoom='Zoom',rotate='Drej',bright_hold='Hold + udløsere: Lysstyrke',move='Flyt lys',

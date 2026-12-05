@@ -511,6 +511,9 @@ return {
             load='Carregar',overwrite='Substituir pelo visual atual',
             overwrite_ask='Substituir %s pelo visual atual?',missing='Peças em falta',load_failed='Esta predefinição não foi carregada. O UE4SS.log indica porquê.',
             needs_body='Requer o corpo: %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d peças',
+            part='%s · %d peça',
             tiles={title='Guarda-roupa',presets='Guarda e carrega o visual completo de EVE.',head='Muda o rosto, os olhos, os piercings e os acessórios de EVE em qualquer corpo.',mix='Combina peças soltas de roupas diferentes. Em beta.'},
             hints={tab='Região',sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmara/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Repor',leave='Sair',sort='Ordem: %s',
                 zoom='Zoom',rotate='Rodar',bright_hold='Manter + gatilhos: Brilho',move='Mover luz',

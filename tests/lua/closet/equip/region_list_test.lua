@@ -49,6 +49,7 @@ return run('region_list', {
         eq(RegionList.title(w, 'torso', 'clothing', true), w.tabs.mix .. ' · Torso · Clothing')
         eq(RegionList.title(w, 'arms', nil, true), w.tabs.mix .. ' · Arms')
         eq(RegionList.title(w, 'head', 'face', nil), 'Head · Face & Makeup')
+        eq(RegionList.title(w, 'base', 'horsen', true), w.tabs.mix .. ' · Base Body · Horsen', "Base Body's family")
     end,
     open_adds_header_and_tile_rows = function()
         F.reset()

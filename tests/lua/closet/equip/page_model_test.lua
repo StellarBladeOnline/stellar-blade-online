@@ -186,7 +186,7 @@ return run('page_model', {
             same(ids_of(pm.region_rows('torso', 'piercings')), {'none:NippleL', 'none:NippleR', 'none:Navel'},
                 'a sub with no piece: its None rows only')
             eq(#pm.region_rows('torso'), #clothing + 3 + 5, 'no sub: every slot as before')
-            ok(row_of(pm.region_rows('base'), 'BaseBody:pf'), 'the base body tile under Base Body')
+            ok(row_of(pm.region_rows('base'), 'family:peakform'), "the base body's family under Base Body")
             eq(row_of(pm.region_rows('base'), 'shape'), nil, 'the Shape row under Body only')
         end)
         local by_id, packs = Fits.BY_ID, Fits.PACKS
@@ -213,6 +213,56 @@ return run('page_model', {
             -- The base body is Fits.base_body's (revised Ruling 6): Peak Form worn as a part with no BaseBody is none.
             worn = {{fit = 'pf', slots = {'NippleL'}}}
             eq(row_of(pm.region_rows('body', 'skin'), 'skin'), nil, 'no base body: no Skin row')
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
+    end,
+    -- Schizo 5 Dec 2026: Base Body lists one row per body family '<Family> · N parts' (the parts of that family, a
+    -- piece only on one of its bodies too), most parts first; a family with no base body is not listed. Its row wears
+    -- the family's Primary base body (else its first by pack). region_rows('base', family) lists the family's base
+    -- bodies, each with its own count. The worn base body is marked on both.
+    base_body_lists_one_row_per_family_by_parts = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        local function suit(name, pack, closet)
+            local fit = {Outfit = name, Pack = pack, Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/' .. name,
+                Whole = true, Image = '/Game/I/' .. name}
+            for k, v in pairs(closet) do fit[k] = v end
+            return fit
+        end
+        local SKIN = {[0] = {'TorsoUpper'}}
+        Fits.BY_ID = {top = suit('Top', 'Pk', {Pieces = {{Slot = 'Chest', Name = 'Top'}}})}
+        Fits.PACKS = {
+            pf2 = suit('Skin Suit', 'FitBase', {Body = 'peakform', Role = 'body', Skin = SKIN, Pieces = {}}),
+            pf = suit('Peak Form', 'FitBase', {Body = 'peakform', Role = 'body', Skin = SKIN, Pieces = {}}),
+            bq = suit('Battle Queen', 'StageFighter', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'BQ top'}, {Slot = 'Cape', Key = 'cloth', Name = 'Cape (cloth)'},
+                {Slot = 'Cape', Key = 'static', Name = 'Cape (static)'}, {Slot = 'Headwear', Name = 'Crown'}}}),
+            h1 = suit('Horsen nude', 'Horsen', {Body = 'horsen', Role = 'body', Primary = true, Skin = SKIN,
+                Pieces = {{Slot = 'Shoes', Name = 'Heels'}}}),
+            h0 = suit('Ayane', 'Ayane', {Body = 'horsen', Role = 'body', Skin = SKIN, Hide = {1},
+                Pieces = {{Slot = 'Cape', Name = 'Skirt', OnlyOn = {'h0'}}}})}
+        local worn = {{fit = 'h0', slots = {'BaseBody'}}}
+        local good, why = pcall(function()
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local pm = PageModel.new({model = model, words = function() return T.en end,
+                dress = {choices = function() return worn end}, studio = {show = function() return true end},
+                presets = {list = function() return {} end}})
+            local rows = pm.region_rows('base')
+            same(ids_of(rows), {'none:BaseBody', 'family:peakform', 'family:horsen', 'none:SkinSuit'},
+                'most parts first; eve has no base body')
+            local pf, h = row_of(rows, 'family:peakform'), row_of(rows, 'family:horsen')
+            eq(pf.text, T.en.closet.equip.parts:format('Peak Form', 3), 'its family name: Crown is a head piece')
+            eq(h.text, T.en.closet.equip.parts:format('Horsen', 2), "the skirt only on Ayane counts")
+            eq(pf.fit, 'pf', 'no Primary: the first by pack') eq(h.fit, 'h1', 'the Primary')
+            eq(pf.slot, 'BaseBody') eq(h.family, 'horsen') eq(h.bodies, 2) eq(pf.icon, '/Game/I/Peak Form')
+            eq(h.worn, true, 'Ayane worn: its family') eq(pf.worn, nil)
+            local list = pm.region_rows('base', 'horsen')
+            same(ids_of(list), {'BaseBody:h0', 'BaseBody:h1'}, "the family's base bodies by pack")
+            eq(list[1].text, T.en.closet.equip.part:format('Ayane', 1)) eq(list[1].worn, true) eq(list[2].worn, nil)
+            eq(list[2].text, T.en.closet.equip.part:format('Horsen nude', 1)) eq(list[2].slot, 'BaseBody')
+            worn = {{fit = 'top'}}
+            eq(row_of(pm.region_rows('base'), 'family:horsen').worn, nil, 'no base body')
+            same(pm.regions(), {'base', 'torso', 'legs'}, 'the heels under Legs')
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)

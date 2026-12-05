@@ -524,6 +524,9 @@ return {
             load='Laden',overwrite='Mit aktuellem Look überschreiben',
             overwrite_ask='%s mit dem aktuellen Look überschreiben?',missing='Fehlende Teile',load_failed='Diese Vorlage wurde nicht geladen. UE4SS.log nennt den Grund.',
             needs_body='Benötigt Körper: %s',
+            -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
+            parts='%s · %d Teile',
+            part='%s · %d Teil',
             tiles={title='Garderobe',presets='Speichere und lade EVEs gesamten Look.',head='Ändere EVEs Gesicht, Augen, Piercings und Accessoires auf jedem Körper.',mix='Trage einzelne Teile verschiedener Outfits zusammen. In der Beta.'},
             hints={tab='Bereich',sub='Kategorie',colour='Farbe und Optionen',colour_short='Anpassen',camera='Kamera/Licht',pan='Schwenken/Höhe',light='Licht',bright='Helligkeit',reset='Zurücksetzen',leave='Verlassen',sort='Sortierung: %s',
                 zoom='Zoom',rotate='Drehen',bright_hold='Halten + Trigger: Helligkeit',move='Licht bewegen',
