@@ -33,6 +33,8 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
     sends a line only when it changes. A refused ask is asked again at the next tick. The native part starts off, so
     a first `scaling off` is sent only while its line says on (a Lua load after an earlier one).
   - It asks nothing after `coop off`.
+  - On a guest, the four scales and n come from the host's line on mode word `scale`. A line from any other member is
+    refused and its sender's first one logged.
 - `native/src/fight/scaling/scaling.h` holds the decisions: the census, the raise of each stat, the line checks and the
   status line. It is a copy of `fight/tiers`' census and raise and of its job beat (`fight/tiers/beat.h`).
 - `native/src/fight/scaling/scaling_game.inc` runs a job on SB's logic thread, as world tiers do. Every 15 logic turns

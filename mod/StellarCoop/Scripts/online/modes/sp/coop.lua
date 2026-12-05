@@ -18,7 +18,9 @@
 -- Both files are rewritten whole through a .tmp, a remove and a rename. A reader takes the .tmp while the file is
 -- missing.
 -- SBO's own start goes on mode word spstart: the host's run sends "<tier> <run>" once SB's entry returned 1. The
--- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP).
+-- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP). A spstart line
+-- or an SP line that speaks as host (h first) is taken only from the host of the online session (link.host()): any
+-- other member's is refused and logged once.
 -- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (coop host or coop sp host).
 -- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
 -- Game calls are passed in (link, files, run), so tests run with plain Lua.
@@ -91,6 +93,7 @@ function C.new(o)
     local pending=nil -- The host's tier, sent to the guest once SB's entry returned 1.
     local told={} -- The run's start line: run=its id, then each guest SteamID it went to.
     local held={} -- The run's guests who joined while another guest was in it (stage 1 is pair-only): logged once.
+    local refused={} -- A member's start or h line refused, by kind and SteamID: logged once.
 
     -- A file's text, or its .tmp's while the file is missing; nil when neither is there.
     local function read(p)
@@ -219,8 +222,23 @@ function C.new(o)
         self.status=C.fromLink(link)
         local s=self.status
         if link and link.take_mode then
-            for _,m in ipairs(link.take_mode(C.MODE_WORD) or {}) do incoming[#incoming+1]=m.text end
-            for _,m in ipairs(link.take_mode(C.START_WORD) or {}) do starts[#starts+1]=m.text end
+            -- Only the host's lines start a run or speak as SP's host (h): a member's is refused, logged once.
+            local h=link.host and link.host()
+            local function host(m,what)
+                if h and m.from==h.id then return true end
+                local key=what..' '..tostring(m.from)
+                if not refused[key] then
+                    refused[key]=true
+                    log('SP '..what..' line from '..tostring(m.from)..' refused: only the host of the online session '
+                        ..'sends it')
+                end
+            end
+            for _,m in ipairs(link.take_mode(C.MODE_WORD) or {}) do
+                if not tostring(m.text):find('^h ') or host(m,'host') then incoming[#incoming+1]=m.text end
+            end
+            for _,m in ipairs(link.take_mode(C.START_WORD) or {}) do
+                if host(m,'start') then starts[#starts+1]=m.text end
+            end
         end
         if s.mode~=was.mode or s.linked~=was.linked then
             log(string.format('SP link: %s%s%s',s.mode,s.linked and ' linked' or '',

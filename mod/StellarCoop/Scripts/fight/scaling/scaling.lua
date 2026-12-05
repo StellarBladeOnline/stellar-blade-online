@@ -9,7 +9,7 @@
 -- The four settings and n are the host's for both games: the host sends them on mode word scale ("<hp> <balance>
 -- <attack> <boss> <n>") while the pair is linked, at once, at a change and every 5 s. A guest scales with the newest
 -- good line, with the defaults (core/link.lua's) until one comes. She uses the host's n while linked. A 4-number line
--- (an older host) keeps her own n.
+-- (an older host) keeps her own n. A line from any member but the host of the online session is refused, logged once.
 -- DAMAGE: enemy_damage_scale's default (core/link.lua's) for a settings table without the line.
 local Scaling={DAMAGE=1.10,WORD='scale',EVERY=5}
 local KEYS={'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}
@@ -27,7 +27,8 @@ end
 -- online.modes.sp's sp_party view (n(), in_run(), wave() as {seq, ...} or nil), nil while that module is off; pair()
 -- true while the online session's pair is linked; ask(line) true, or false and why; off() true after coop off;
 -- status() the native part's status text; log(m). Optional: mode() the link's mode ('host', 'guest', ...), send(text)
--- mode word scale's line out (true when asked), take() its lines in ({from, text} each), clock() in seconds.
+-- mode word scale's line out (true when asked), take() its lines in ({from, text} each), host() the online session's
+-- host's SteamID (nil outside one: every line is refused), clock() in seconds.
 function Scaling.new(o)
     local self={}
     local host -- On a guest: the host's four settings from mode word scale, nil until a good line came.
@@ -37,6 +38,7 @@ function Scaling.new(o)
     local sent -- The last line the native part took.
     local run_n,run_seq -- In an SP run: the n of the current wave and SP's wave seq it started at.
     local said -- The last refused ask's why, logged once.
+    local refused={} -- A scale line refused, by its sender's SteamID: logged once.
 
     -- The open world's n: online.modes.sp's (2 linked, its fake count, else 1), else 2 while the pair is linked.
     local function world_n(p)
@@ -90,9 +92,14 @@ function Scaling.new(o)
     -- Mode word scale: a guest keeps the host's newest good line; the host sends his own while the pair is linked.
     local function share()
         local mode=o.mode and o.mode()
+        local from=o.host and o.host()
         for _,l in ipairs(o.take and o.take() or {}) do
             local t,n
-            if mode=='guest' then t,n=read(l.text) end
+            if mode=='guest' and from and l.from==from then t,n=read(l.text)
+            elseif not refused[tostring(l.from)] then -- Only the host's line scales: a member's is refused.
+                refused[tostring(l.from)]=true
+                o.log('a scale line from '..tostring(l.from)..' refused: only the host of the online session sends it')
+            end
             if t then host,host_n=t,n end
         end
         if mode~='guest' then host,host_n=nil,nil end

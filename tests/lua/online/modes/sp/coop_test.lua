@@ -35,6 +35,10 @@ local L={_mode='none',_linked=false,_reqs={},_sent={},_inbox={},_refuse=false}
 function L.mode() return L._mode end
 function L.friend() return L._linked and 'Ada' or nil,L._linked end
 function L.loopback() return false end
+-- The online session's host: '7' on a guest (every heard line comes from '7'), us ('1') on the host.
+function L.host()
+    if L._mode=='guest' then return {id=L._host or '7'} elseif L._mode=='host' then return {id='1'} end
+end
 function L.members() return L._members or {} end
 function L.changes() return {} end
 function L.request(word) L._reqs[#L._reqs+1]=word return true end
@@ -179,7 +183,19 @@ hear('spstart','7 R7'); hear('spstart','x'); R.tick()
 assert(#starts==n and has('not read'))
 L._mode='host'
 hear('spstart','2 R2'); R.tick()
-assert(#starts==n and has('not a guest'))
+assert(#starts==n and has('SP start line from 7 refused: only the host'),table.concat(logs,'\n'))
+-- host_only_start: on a guest, a start or an h line from a member who is not her host is refused and logged once; a g
+-- line from that member still goes to SP.
+L._mode,L._linked,L._host='guest',true,'9'
+hear('spstart','3 R3'); hear('spstart','3 R3'); hear('sp','h sp forged'); hear('sp','g sp fine'); R.tick()
+assert(#starts==n and has('SP start line from 7 refused')==1 and has('SP host line from 7 refused')==1,
+    table.concat(logs,'\n'))
+assert(not disk[IN]:find('forged') and disk[IN]:find('g sp fine',1,true),disk[IN])
+L._host=nil
+hear('spstart','3 R3'); R.tick()
+assert(starts[#starts]=='3 guest R3',tostring(starts[#starts]))
+n=#starts
+L._mode='host'
 
 -- start_from_normal_session: a host session opened by the normal session path (coop host's line), one guest linked:
 -- the start sends spstart once SB's entry returned 1. In a match lobby (link.match()) the start is refused.

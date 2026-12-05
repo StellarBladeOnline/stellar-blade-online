@@ -167,19 +167,25 @@ end
 -- linked: at once, at a change and again every 5 s.
 do
     local f=world()
-    local sent,inbox,mode,t={},{},'guest',0
+    local sent,inbox,mode,t,logs={},{},'guest',0,{}
     f.s=Scaling.new({settings={enemy_hp_scale=2.0,enemy_balance_scale=2.0,enemy_damage_scale=2.0,boss_hp_scale=4.0},
         party=function() return nil end,pair=function() return f.pair end,
         ask=function(line) f.asked[#f.asked+1]=line return true end,
-        off=function() return false end,status=function() return nil end,log=function() end,
+        off=function() return false end,status=function() return nil end,
         mode=function() return mode end,
         send=function(text) sent[#sent+1]=text return true end,
         take=function() local l=inbox; inbox={} return l end,
-        clock=function() return t end})
+        host=function() return '1' end,
+        clock=function() return t end,log=function(m) logs[#logs+1]=m end})
     f.pair=true
     f.s.tick()
     assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
     assert(#sent==0,'A guest sends no values')
+    -- host_only_scale: a line from a member who is not the host of the online session is refused, logged once.
+    inbox={{from='5',text='4 4 2 4 4'},{from='5',text='4 4 2 4 4'}}
+    f.s.tick()
+    assert(last(f)=='scaling set 2 1.35 1.15 1.1 2',tostring(last(f)))
+    assert(#logs==1 and logs[1]:find('from 5 refused',1,true),table.concat(logs,'\n'))
     inbox={{from='1',text='1.5 1.2 1.3 3'},{from='1',text='9 1 1 1'},{from='1',text='x'}}
     f.s.tick()
     assert(last(f)=='scaling set 2 1.5 1.2 1.3 3',tostring(last(f)))

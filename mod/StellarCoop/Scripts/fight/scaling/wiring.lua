@@ -30,6 +30,10 @@ M.scaling=Scaling.new({
     mode=function() return M.link and M.link.mode() end,
     send=function(text) return M.link~=nil and M.link.mode_line(Scaling.WORD,text)==true end,
     take=function() return M.link and M.link.take_mode(Scaling.WORD) or {} end,
+    host=function()
+        local h=M.link and M.link.host()
+        return h and h.id
+    end,
     clock=os.clock,
 })
 M.scaling_on=function() return M.scaling.on() end

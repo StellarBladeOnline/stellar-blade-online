@@ -253,6 +253,8 @@ menu's Host a session or `coop sp host`). A match lobby does not carry SP's line
   while another guest is in the run gets no `spstart`: she stays in the open world. The host's `UE4SS.log` says so.
 - The guest's SBO then starts its own run of that tier with role `guest`. SP decides whether the tier is open for the
   guest. A refused guest start shows only in the guest's `UE4SS.log`.
+- Only the host of the online session starts a run. An `spstart` line from any other member is refused. So is an SP
+  line that speaks as the host (`h` first). Each sender's first refusal is logged.
 - SP's own lines go through SBO as they are. SBO never reads them.
 
 The relay's files:
