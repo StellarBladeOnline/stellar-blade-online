@@ -46,6 +46,10 @@ template <class Change> Why leave_with(Change change, uint64_t asked = kZone) {
 } // namespace
 
 int main() {
+  // The save files SBO Xion takes: the co-op ones and the Online save, never the player's own or unread ones.
+  assert(save_files(coop::slot::Saves::coop) && save_files(coop::slot::Saves::online));
+  assert(!save_files(coop::slot::Saves::main) && !save_files(coop::slot::Saves::off) &&
+         !save_files(coop::slot::Saves::unread));
   // coop xion: every guard passes, then each guard alone.
   assert(enter_guard(outside(), found()) == Why::none);
   assert(enter_with([](Reads &r, Target &) { r.ready = false; }) == Why::client);

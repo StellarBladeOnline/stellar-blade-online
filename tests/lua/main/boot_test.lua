@@ -1082,7 +1082,14 @@ status_text=COOP
 assert(gl.o.slot()==true)
 coop('glide','on')
 assert(gl.cmds[4][1]=='on' and last()=='[StellarCoop] OK: gl on\n',last())
+-- The Online save (slot=online) is no co-op save for coop glide: coop_slot lets it in only where asked (SBO Xion).
+status_text=with_slot('slot=online index=0 marker=? saves=online\n')
+assert(gl.o.slot()==false,'coop glide: not on the Online save')
+coop('xion','city')
+assert(not last():find('runs only on a co-op save',1,true),'coop xion: past the save check: '..last())
 status_text=plain
+coop('xion','city')
+assert(last():find('^%[StellarCoop%] STOP: coop xion runs only on a co%-op save or the Online save'),last())
 gl.r,gl.t,gl.says=gl.restores,gl.ticks,{false,'coop glide stopped: no velocity'}
 loops[1].f()
 assert(gl.restores==gl.r+1 and gl.ticks==gl.t+1 and last()=='[StellarCoop] STOP: coop glide stopped: no velocity\n',

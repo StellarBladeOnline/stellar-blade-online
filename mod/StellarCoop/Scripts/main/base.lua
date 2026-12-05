@@ -92,12 +92,15 @@ end
 -- viewer commands,
 -- and a scene of coop scene run only on a co-op save (D2, N9): the native part's slot=coop, from the start of its own
 -- line (a Steam name never starts one), for a co-op copy (saves=coop) or the manual co-op slot that StellarCoopSlot.txt
--- names. The ghost, the Steam link and every other command are never locked to it.
+-- names. The ghost, the Steam link and every other command are never locked to it. online true lets the Online save
+-- in too (slot=online: StellarBladeOnln, written again from the SBO server at each connection), for SBO Xion where the
+-- title's Online flow warps: the player's own saves (slot=main) stay out.
 function M.slot_line() return ('\n'..(M.link and M.link.status() or '')):match('\n(slot=[^\r\n]*)') end
-function M.coop_slot(what)
+function M.coop_slot(what,online)
     local line=M.slot_line()
-    if line and line:find('^slot=coop ') then return true end
-    return false,what..' runs only on a co-op save (INSTALL.md: Co-op saves); now '..(line or 'no slot status')
+    if line and (line:find('^slot=coop ') or online and line:find('^slot=online ')) then return true end
+    return false,what..' runs only on a co-op save'..(online and ' or the Online save' or '')
+        ..' (INSTALL.md: Co-op saves); now '..(line or 'no slot status')
 end
 function M.ui_log(m) print('[StellarCoop][UI] '..tostring(m)..'\n') end -- The UI kit's lines.
 -- The bike (vehicles/bike/ride.lua), built by vehicles/bike/wiring.lua: coop emote, the race, the races' driving, the

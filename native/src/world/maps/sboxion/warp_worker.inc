@@ -33,7 +33,7 @@ std::string ask_sboxion(const coop::Request &request) {
     sboxion_logged = a.asks;
     return head + ": refused " + sboxion::why_word(a.why);
   }
-  ask.coop = saves_now() == slot::Saves::coop;
+  ask.coop = sboxion::save_files(saves_now());
   {
     std::lock_guard<std::mutex> lock(sboxion_m);
     sboxion_ask = ask;
