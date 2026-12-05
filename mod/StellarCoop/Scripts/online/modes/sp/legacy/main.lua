@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- Survival Protocol's main.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the RL_ONELOOP line and the edits marked (SBO port): the UE4SS 3.x timer branch removed, zone events sent through RL_ZONE.allowed and one guarded zone_event, SP's comment that named the blueprint library's zone event function with a dot reworded, the wave floor's log skipped while nofloor is set.
+-- Survival Protocol's main.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header, its comments (their version history, AI tool names and chat quotes removed), the RL_ONELOOP line and the edits marked (SBO port): the UE4SS 3.x timer branch removed, zone events sent through RL_ZONE.allowed and one guarded zone_event, SP's comment that named the blueprint library's zone event function with a dot reworded, the wave floor's log skipped while nofloor is set, the title menu's ShortCut slot left to SBO.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 --[[
   RoguelikeMode  -  v20.0 "wave manager" (+ menu recon for the title-menu entry)
@@ -8838,7 +8838,7 @@ local function hookLobby()
     -- supported UE4SS, the Build 6 family where this hook ran through 0.1.1) the hook is ON again; the poll stays as a
     -- fallback (openRoguelike ignores a second trigger within 2 s). Off on 2952, or with debugflag "noslothook".
     local wantSlotHook = (RL_FLAGS and RL_FLAGS.slothook) or not (RL_FLAGS and RL_FLAGS.noslothook)   -- (lua382) 1.3 too: pad X needs it
-    if wantSlotHook then
+    if wantSlotHook and not rlSboInstalled() then   -- (SBO port) with SBO installed the ShortCut slot is SBO's: no PressAccept hook
         ok1, e1 = hookOnce(SLOT_BP .. ":EventNotification", function(self, inEvent)
             local ev = try(function() return inEvent:get():ToString() end)
             if ev ~= "PressAccept" then return end
@@ -8905,15 +8905,16 @@ setupTitleEntry = function()
     if old and try(function() return old:GetVisibility() end) ~= 1 then old:SetVisibility(1); changed = true end   -- keep the dev Test Map button hidden
     -- (lua486) with SBO installed SP's title entry stays hidden (1) with no button to press: runs start from SBO's
     -- cabinet or Online menu. The rest of the title setup (the Boss Challenge list filter) still runs.
+    -- (SBO port) SP no longer hides, names or hooks that slot with SBO installed: SBO's online/entry shows it as "Online".
     local sboOn = rlSboInstalled()   -- (lua486) read once per map load, shared with rlSboTitleOff
-    if try(function() return slot:GetVisibility() end) ~= (sboOn and 1 or 4) then slot:SetVisibility(sboOn and 1 or 4); changed = true end
+    if not sboOn and try(function() return slot:GetVisibility() end) ~= 4 then slot:SetVisibility(4); changed = true end   -- (SBO port) with SBO installed the slot is SBO's: not hidden or shown here
     rlEntryButton = not sboOn and (try(function() local b = slot.Button_Action; if valid(b) then return b end end) or slot) or nil
     for _, t in ipairs(TC.tb) do
-        if t and valid(t) and try(function() return t:GetText():ToString() end) ~= MODE_NAME then
+        if not sboOn and t and valid(t) and try(function() return t:GetText():ToString() end) ~= MODE_NAME then   -- (SBO port) not renamed with SBO installed
             safe("set text", function() t:SetText(FText(MODE_NAME)) end); changed = true
         end
     end
-    if changed then log("title entry: '" .. MODE_NAME .. "' " .. (sboOn and "hidden (SBO installed)" or "shown")); rlTitleChangedAt = os.clock() end   -- (lua486) hidden with SBO
+    if changed then if not sboOn then log("title entry: '" .. MODE_NAME .. "' shown") end; rlTitleChangedAt = os.clock() end   -- (SBO port) no title entry line with SBO installed
     if rlTitleReadyLoad ~= (rlLoadCount or 0) then rlTitleReadyLoad = rlLoadCount or 0; log("title entry ready (no more title scans on this map)")
         if not rlAiProbed7 and not (RL_FLAGS and RL_FLAGS.noprobe7) then rlAiProbed7 = true; ExecuteWithDelay(3000, function() ExecuteInGameThread(function() if RL_FLAGS and RL_FLAGS.diag then pcall(rlAiProbe7) end end) end) end
     end
