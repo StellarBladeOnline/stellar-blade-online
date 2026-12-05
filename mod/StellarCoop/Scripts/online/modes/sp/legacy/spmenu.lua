@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- Survival Protocol's spmenu.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header,
 -- its comments (their version history, AI tool names and chat quotes removed), M.TITLE_FONT (Stellar Blade's area-banner face
--- FRAHV_1_Font, as the announcer's headlines) and M.syncOutfits, which writes each version as OutfitDatas (mesh + materials from
--- online/modes/sp/outfits/variants.lua) for the rebuilt SurvivalProtocolOutfits_P that keeps one mesh per group of versions,
--- and M.load's M.SHOP_ONLY: with SBO installed an outfit version is owned only when bought.
+-- FRAHV_1_Font, as the announcer's headlines), M.syncOutfits (it writes each version as OutfitDatas, mesh + materials from
+-- online/modes/sp/outfits/variants.lua, for the rebuilt SurvivalProtocolOutfits_P that keeps one mesh per group of versions)
+-- and ownTier with M.load's M.SHOP_ONLY (SBO port): with SBO installed an outfit version is owned only when bought.
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- The menu is built in stages over several frames. Switch back to a one-frame build: no_staged_menu.txt in the
 -- RoguelikeMode folder (M.STAGED = false).
@@ -177,12 +177,12 @@ local function ownTier(d, set)
         end
     end
     local earn = not M.SHOP_ONLY or M.TEST_ALL                                     -- (SBO port) in SBO no colourway or accessory is earned by a win
-    give(earn and math.min(nOut(d), get("subwins_" .. d)) or 0, "c", nOut(d))      -- (v30) colourways: sub-boss wins
+    give(earn and math.min(nOut(d), get("subwins_" .. d)) or 0, "c", nOut(d))      -- (SBO port) earned count 0 in SBO; (v30) colourways: sub-boss wins
     local oc = 0
     for k = 1, nOut(d) do if set["d" .. d .. "_c" .. k] then oc = oc + 1 end end
     local a = math.min(nAcc(d), finals(d))                                         -- (v30) accessory versions: final-boss wins
     if a <= nOut(d) then a = math.min(a, oc) elseif oc < nOut(d) then a = oc end
-    give(earn and a or 0, "a", nAcc(d), function(k) return k <= nOut(d) or oc >= nOut(d) end)    -- Omega Prime needs all 4 colourways
+    give(earn and a or 0, "a", nAcc(d), function(k) return k <= nOut(d) or oc >= nOut(d) end)    -- (SBO port) earned count 0 in SBO; Omega Prime needs all 4 colourways
     give(math.min(M.MUSIC[d] or 0, finals(d)), "t", #(M.TRACKS[d] or {}))         -- (v30) final-boss wins
     return set
 end

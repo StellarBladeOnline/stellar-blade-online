@@ -8903,8 +8903,8 @@ setupTitleEntry = function()
     local changed = false
     local old = TC.old
     if old and try(function() return old:GetVisibility() end) ~= 1 then old:SetVisibility(1); changed = true end   -- keep the dev Test Map button hidden
-    -- (lua486) with SBO installed SP's title entry stays hidden (1) with no button to press: runs start from SBO's
-    -- cabinet or Online menu. The rest of the title setup (the Boss Challenge list filter) still runs.
+    -- (lua486) with SBO installed SP's title entry has no button to press: runs start from SBO's cabinet or Online
+    -- menu. The rest of the title setup (the Boss Challenge list filter) still runs.
     -- (SBO port) SP no longer hides, names or hooks that slot with SBO installed: SBO's online/entry shows it as "Online".
     local sboOn = rlSboInstalled()   -- (lua486) read once per map load, shared with rlSboTitleOff
     if not sboOn and try(function() return slot:GetVisibility() end) ~= 4 then slot:SetVisibility(4); changed = true end   -- (SBO port) with SBO installed the slot is SBO's: not hidden or shown here
