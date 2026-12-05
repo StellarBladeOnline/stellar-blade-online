@@ -5,10 +5,10 @@
 -- pcall; a list that does not read counts as none).
 -- Stellar Closet's shape layer (coop closet shape, the menu's Body tab): the body shape by the morph targets of the
 -- worn meshes. Each worn mesh's morph names are read once per mesh path. A name is a row when her body's mesh has it
--- or two worn meshes share it, unless the options layer answers for it on a worn part (options.shaped: a pack
--- ShapeKey, one writer per name); each row holds a value from 0 to 100% in steps of STEP. A value goes on her body with
--- SetMorphTarget when her body has the name: every added piece whose mesh has it follows (the engine's follower
--- merge, below). A name her body lacks goes on each added component that has it. A name no row lists is never set.
+-- or two worn meshes share it, unless the options layer answers for it on a worn part of the base body's family
+-- (options.shaped: a pack ShapeKey, one writer per name); each row holds a value from 0 to 100% in steps of STEP. A
+-- value goes on her body with SetMorphTarget when her body has the name: every added piece whose mesh has it follows
+-- (the engine's follower merge, below). A name her body lacks goes on each added component that has it. A name no row lists is never set.
 -- tick (each frame, on the game thread, menu open or not) puts the shape on when dress.applied() changes (a new body
 -- mesh clears her body's curves, the added components are new) and when a value changes. Once a second (CHECK) it reads
 -- the curves it set back (GetMorphTarget): another mesh put on a worn component and its own back in one frame (gun
@@ -44,6 +44,7 @@
 --   USkeletalMeshComponent.GetMorphTarget(MorphTargetName FName) -> float: native entry 0x146659830 (name 0x1466546c0),
 --     exec 0x14491efb0 finds the name in the TMap at +0xec8 (FUN_140e6c8e0) and answers its value, else 0.
 local U=require('core.unreal')
+local Fits=require('closet.fits')
 local Shape={}
 Shape.FILE='coop-closet-shape.txt'
 Shape.STEP=10 -- %: a row's step.
@@ -131,8 +132,12 @@ function Shape.new(o)
     local function paint_in(st,parts,again)
         local options=st.options or options
         local has,count,order,body,owned={},{},{},{},{}
-        for _,part in ipairs(parts) do -- One writer per name: the options layer's (a pack ShapeKey) is no row.
-            for _,name in ipairs(options and not part.head and morphs(part) or {}) do
+        -- One writer per name: the options layer's (a ShapeKey of a pack of the base body's family, Ruling 5 of the
+        -- mix and match plan) is no row. Another pack's ShapeKey and the row both write that name, as before.
+        local family=parts[1] and parts[1].fit and (Fits.get(parts[1].fit) or {}).Body
+        for _,part in ipairs(parts) do
+            local mine=family and part.fit and (Fits.get(part.fit) or {}).Body==family
+            for _,name in ipairs(options and mine and not part.head and morphs(part) or {}) do
                 owned[name]=owned[name] or options.shaped(part.c,name)~=nil
             end
         end
