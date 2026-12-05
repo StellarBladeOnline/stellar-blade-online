@@ -250,6 +250,8 @@ return run('page_model', {
             local rows = pm.region_rows('base')
             same(ids_of(rows), {'none:BaseBody', 'family:peakform', 'family:horsen', 'none:SkinSuit'},
                 'most parts first; eve has no base body')
+            -- Task 9e: its first row takes the base body off; marked while none is picked.
+            eq(rows[1].text, T.en.closet.equip.no_base) eq(rows[1].slot, 'BaseBody') eq(rows[1].worn, nil)
             local pf, h = row_of(rows, 'family:peakform'), row_of(rows, 'family:horsen')
             eq(pf.text, T.en.closet.equip.parts:format('Peak Form', 3), 'its family name: Crown is a head piece')
             eq(h.text, T.en.closet.equip.parts:format('Horsen', 2), "the skirt only on Ayane counts")
@@ -262,6 +264,7 @@ return run('page_model', {
             eq(list[2].text, T.en.closet.equip.part:format('Horsen nude', 1)) eq(list[2].slot, 'BaseBody')
             worn = {{fit = 'top'}}
             eq(row_of(pm.region_rows('base'), 'family:horsen').worn, nil, 'no base body')
+            eq(row_of(pm.region_rows('base'), 'none:BaseBody').worn, true, 'No base body marked')
             same(pm.regions(), {'base', 'torso', 'legs'}, 'the heels under Legs')
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs

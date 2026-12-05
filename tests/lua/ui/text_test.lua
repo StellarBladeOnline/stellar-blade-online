@@ -595,6 +595,8 @@ for name in pairs(CULTURES) do
         name..'.closet.equip.tiles: presets, head and mix only')
     -- Our tiles' section title (closet/equip/buttons.lua's copy of SB's Comrades title): one line, as SB's titles.
     fits(name..'.closet.equip.tiles.title',eq.tiles.title,LABEL)
+    -- Task 9e: Base Body's first row, which takes the base body off.
+    fits(name..'.closet.equip.no_base',eq.no_base,LABEL)
     assert(w.closet.tabs.colour==nil and w.closet.tabs.weapon==nil and w.closet.tabs.full==nil,name..'.closet.tabs: regions, presets, mix')
 end
 -- Stellar Closet's names: a slot name for each Slots.LIST id, a region page label for each Slots.MENUS id, and no

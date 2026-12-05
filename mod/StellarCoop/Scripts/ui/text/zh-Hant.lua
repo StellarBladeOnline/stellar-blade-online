@@ -410,6 +410,7 @@ return {
             -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d 個部件',
             part='%s · %d 個部件',
+            no_base='無基礎身體',
             tiles={title='衣櫥',presets='儲存並讀取 EVE 的完整造型。',head='在任何身體上更換 EVE 的臉部、眼睛、穿孔和配飾。',mix='把不同服裝的單件搭配在一起。測試版。'},
             hints={tab='部位',sub='類別',colour='顏色與選項',colour_short='自訂',camera='相機/燈光',pan='平移/高度',light='燈光',bright='亮度',reset='重設',leave='退出',sort='排序：%s',
                 zoom='縮放',rotate='旋轉',bright_hold='按住＋扳機鍵：亮度',move='移動燈光',

@@ -622,6 +622,8 @@ return {
             -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d parts',
             part='%s · %d part',
+            -- Base Body's first row: the base body off, the look worn on EVE's own body.
+            no_base='No base body',
             -- Our three tiles (Presets, Head, Body) on the Equipment grid in SB's detail panel (closet/equip/page.lua):
             -- the line under each tile (mix: the Body tile's, the Mix and Match page); title their section's title
             -- above them (closet/equip/buttons.lua, Schizo 5 Dec 2026).

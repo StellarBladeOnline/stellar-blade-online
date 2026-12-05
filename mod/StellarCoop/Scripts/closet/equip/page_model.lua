@@ -543,7 +543,9 @@ function PageModel.new(o)
                 -- None goes with the slot's.
                 if sub == nil or (not tile.none and subs[tile.sub] and tile.sub or Slots.sub(slot)) == sub then
                     if tile.none then
-                        local none = t.closet.options.named:format(name, t.closet.row.none)
+                        -- Base Body's None: No base body (task 9e), the look worn on EVE's own body.
+                        local none = slot == 'BaseBody' and t.closet.equip.no_base
+                            or t.closet.options.named:format(name, t.closet.row.none)
                         out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
                     elseif tile.bodies then table.move(tile.bodies, 1, #tile.bodies, #out + 1, out)
                     else

@@ -515,6 +515,7 @@ return {
             -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d peças',
             part='%s · %d peça',
+            no_base='Sem corpo base',
             tiles={title='Guarda-roupa',presets='Salve e carregue o visual completo de EVE.',head='Mude o rosto, os olhos, os piercings e os acessórios de EVE em qualquer corpo.',mix='Combine peças soltas de roupas diferentes. Em beta.'},
             hints={tab='Região',sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmera/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Redefinir',leave='Sair',sort='Ordem: %s',
                 zoom='Zoom',rotate='Girar',bright_hold='Segure + gatilhos: Brilho',move='Mover luz',
