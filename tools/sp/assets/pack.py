@@ -1,12 +1,17 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""pack.py - writes one archive with every Survival Protocol asset that SBO's online/modes/sp reads from the game
-folder: SP's game-table pak, the audio pak (tools/sp/audio/build.py), SP's music and outfit paks. It also holds the
-menu icons and backgrounds in ue4ss/Mods/RoguelikeMode. The repository keeps the packed files in assets/sp
-(assets/sp/README.md).
+"""pack.py - writes one archive with the Survival Protocol assets that SBO's online/modes/sp reads from the game
+folder: the audio pak (tools/sp/audio/build.py), SP's music and outfit paks, the menu icons and backgrounds in
+ue4ss/Mods/RoguelikeMode. The archive is attached to each release (and Nexus) beside the mod's zip. tools/install.py
+--sp-assets installs it. The paks are never committed: the source is a local folder with the game's own paths (SB/...),
+such as an assets folder or a game folder (assets/sp/README.md).
 
-  python -I tools/sp/assets/pack.py --out <file> --version <text> [--game <Stellar Blade folder>] [--sevenzip <7z.exe>]
+  python3 -I tools/sp/assets/pack.py --version <text> [--source <folder>] [--out <file>] [--sevenzip <7z>]
+
+The default source is the PR 28 review worktree's assets/sp beside this checkout (SOURCE). The default archive is
+build/SBO-SP-Assets-<version>.7z. SP's game tables pak RoguelikeMode_P stays out (PENDING): its 14 full SB tables wait
+for their rework into runtime rows. Without it Survival Protocol runs and raids do not start. The stamp says so.
 
 The archive holds the game's own paths (SB/...), like tools/install.py's release zip: unzipped into the game folder,
 every file lands where SBO reads it. It also holds SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/sbo-assets.lua, which
@@ -16,7 +21,7 @@ folder: then its UE4SS Combo installer copies every file to its own path. The .l
 installer, so the icons and backgrounds are installed too.
 The archive is 7z, LZMA2 at the highest level, solid, without file times: the same files give the same bytes. The
 archive's sha256 goes into <file>.sha256. 7-Zip tests the archive and its list must be the expected files.
-It reads the game folder and never writes in it. A missing pak part, or a pattern that matches no file, stops it.
+It reads the source folder and never writes in it. A missing pak part, or a pattern that matches no file, stops it.
 Only the icons and backgrounds that SBO loads go in (MEDIA_FILES). With SBO installed, SP's own menu never opens
 (legacy/main.lua rlSboTitleOff): its key and pad glyphs and its shades are left out. The title video icons are left
 out (the title videos are dropped from SP). So is reward_outfit_acc (the new menu shows the accessory versions in the
@@ -28,20 +33,24 @@ runs its own copy of SP's scripts) and Announcer and Music (the audio pak plays 
 import argparse
 import fnmatch
 import hashlib
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-GAME = r'C:\Program Files (x86)\Steam\steamapps\common\StellarBlade'
-SEVENZIP = r'C:\Program Files\7-Zip\7z.exe'
+ROOT = Path(__file__).resolve().parents[3]
+SOURCE = ROOT.parent / 'sbo-pr28-review/assets/sp'  # PR 28's packed assets, kept out of git.
+SEVENZIP = shutil.which('7z') or shutil.which('7zz') or r'C:\Program Files\7-Zip\7z.exe'
 MODS = 'SB/Content/Paks/~mods'
 MEDIA = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode'
 STAMP = f'{MEDIA}/sbo-assets.lua'
 PAK = ('.pak', '.ucas', '.utoc')
 # Each pak's three IO Store files.
+# SP's game tables (arena waves, items, strings): 14 full SB tables that must not ship as they are. They wait for their
+# rework into runtime rows. Never packed; tools/install.py --sp-tables copies a local copy for tests.
+PENDING = f'{MODS}/RoguelikeMode_P'
 PAKS = (
-    f'{MODS}/RoguelikeMode_P',                                # SP's game tables (waves in the arena, items, strings)
     f'{MODS}/SurvivalProtocolAudio/zSBO_SPAudio_P',           # voice, effects, run music (audio/player.lua)
     f'{MODS}/SurvivalProtocolMusic/SurvivalProtocolMusic_P',  # the camp jukebox's full tracks
     f'{MODS}/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P',  # SP's reward outfits, every version
@@ -96,6 +105,8 @@ def sha256(path):
 def stamp(game, files, version):
     """sbo-assets.lua: the version and each file's size and sha256."""
     lines = [f'-- Survival Protocol assets for Stellar Blade Online, version {version}. Written by tools/sp/assets/pack.py.',
+             '-- RoguelikeMode_P is not in this archive: SP\'s game tables wait for their rework into runtime rows.',
+             '-- Without them Survival Protocol runs and raids do not start (SBO logs it at each start).',
              f'return {{version = {version!r}, files = {{']
     for rel in files:
         path = Path(game) / rel
@@ -143,12 +154,15 @@ def pack(game, out, version, sevenzip=SEVENZIP, runner=run):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--out', required=True, type=Path, help='the archive to write (.7z)')
-    parser.add_argument('--game', type=Path, default=GAME, help='Stellar Blade folder (default: %(default)s)')
     parser.add_argument('--version', required=True, help='the assets version written into sbo-assets.lua')
-    parser.add_argument('--sevenzip', type=Path, default=SEVENZIP, help='7z.exe (default: %(default)s)')
+    parser.add_argument('--source', type=Path, default=SOURCE,
+                        help='a folder with the game\'s paths (SB/...): assets or a game folder (default: %(default)s)')
+    parser.add_argument('--out', type=Path, help='the archive to write (default: build/SBO-SP-Assets-<version>.7z)')
+    parser.add_argument('--sevenzip', type=Path, default=SEVENZIP, help='7-Zip (default: %(default)s)')
     args = parser.parse_args(argv)
-    files, digest = pack(args.game, args.out, args.version, args.sevenzip)
+    args.out = args.out or ROOT / 'build' / f'SBO-SP-Assets-{args.version}.7z'
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    files, digest = pack(args.source, args.out, args.version, args.sevenzip)
     print(f'{args.out}: {len(files) + 1} files, {args.out.stat().st_size} bytes, sha256 {digest}')
 
 

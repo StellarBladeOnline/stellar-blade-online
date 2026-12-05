@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'sp' / 'assets'))
 import pack  # noqa: E402
 
-PAKS = ['SB/Content/Paks/~mods/RoguelikeMode_P', 'SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P',
+PAKS = ['SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P',
         'SB/Content/Paks/~mods/SurvivalProtocolMusic/SurvivalProtocolMusic_P',
         'SB/Content/Paks/~mods/SurvivalProtocolOutfits/SurvivalProtocolOutfits_P']
 ICONS = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/'
@@ -28,6 +28,8 @@ FILES = sorted([p + ext for p in PAKS for ext in pack.PAK] + LOOSE)
 # Files next to the assets that the archive leaves out: the player's outfit list, SP's switches, other mods' paks,
 # SP's scripts, state and old helper.
 OTHER = ['SB/Content/Paks/~mods/SurvivalProtocolOutfits/survival_protocol_outfits.dekcns.json',  # player state
+         # SP's game tables: pending their rework into runtime rows, never packed.
+         *(pack.PENDING + ext for ext in pack.PAK),
          'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/enabled.txt', 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/beta.txt',
          'SB/Content/Paks/~mods/zSBO_Lobby.pak', 'SB/Content/Paks/~mods/FitBase/FitBase_P.ucas',
          'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Scripts/main.lua',
@@ -87,8 +89,11 @@ class Fake7z:
 
 with tempfile.TemporaryDirectory() as tmp:
     game = game_folder(Path(tmp) / 'game')
-    # The files of ENTRIES, sorted; nothing else from the game folder.
+    # The files of ENTRIES, sorted; nothing else from the game folder. RoguelikeMode_P stays out.
     assert pack.collect(game) == FILES, pack.collect(game)
+    assert not [f for f in pack.collect(game) if 'RoguelikeMode_P' in f]
+    # The default source is PR 28's review worktree beside the checkout, never a folder of the repository.
+    assert pack.SOURCE == pack.ROOT.parent / 'sbo-pr28-review/assets/sp'
 
     # A full run: two adds (the files from the game folder, then the stamp), a test, a list check, the .sha256.
     fake, out = Fake7z(), Path(tmp) / 'out' / 'SBO-SP-Assets.7z'
@@ -109,6 +114,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # The stamp: a .lua (Vortex's UE4SS Combo installer needs one) with the version and each file's size and sha256.
     assert pack.STAMP.endswith('.lua') and pack.STAMP.startswith('SB/')
     assert "version = '2026.12.05'" in fake.stamp
+    assert 'RoguelikeMode_P is not in this archive' in fake.stamp and 'RoguelikeMode_P.' not in fake.stamp
     for rel in FILES:
         data = (game / rel).read_bytes()
         assert f"[{rel!r}] = {{size = {len(data)}, sha256 = {hashlib.sha256(data).hexdigest()!r}}}," in fake.stamp, rel
