@@ -546,7 +546,7 @@ return {
             SkinShine='Brillance de la peau',Dermal='Lueur du corps',TattooFull='Tatouage intégral',Weapon='Arme',
             FullOutfit='Tenue complète',DecalChest='Décalque poitrine',DecalButt='Décalque fessier',DecalPubic='Décalque pubien',BridgePiercing='Piercing du pont'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Cheveux',face='Visage',eyes='Yeux',piercings='Piercings',accessories='Accessoires',clothing='Vêtements',tattoos='Tatouages',decals='Décalques',base='Corps de base',skin='Peau',shape='Forme'},
+        subs={hair='Cheveux',face='Visage & make-up',eyes='Yeux',piercings='Piercings',accessories='Accessoires',clothing='Vêtements',tattoos='Tatouages/décals',decals='Décalques',base='Corps de base',skin='Peau',shape='Forme'},
         row={none='Aucun'},
         head={face_rig="Ce visage n'est pas fait pour le squelette d'EVE, il risque donc de ne pas bouger."},
         presets={name='Préréglage %d'},

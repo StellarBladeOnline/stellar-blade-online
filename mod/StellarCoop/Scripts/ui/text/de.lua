@@ -553,7 +553,7 @@ return {
             BaseBody='Körper',SkinSuit='Hautanzug',SkinTone='Hautton',TanLines='Bräunungsstreifen',SkinShine='Hautglanz',
             Dermal='Körperleuchten',TattooFull='Ganzkörpertattoo',Weapon='Waffe',FullOutfit='Ganzes Outfit',DecalChest='Brust-Decal',DecalButt='Gesäß-Decal',DecalPubic='Scham-Decal',BridgePiercing='Nasenrücken-Piercing'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Haare',face='Gesicht',eyes='Augen',piercings='Piercings',accessories='Accessoires',clothing='Kleidung',tattoos='Tattoos & Decals',decals='Decals',base='Basiskörper',skin='Haut',shape='Form'},
+        subs={hair='Haare',face='Gesicht & Makeup',eyes='Augen',piercings='Piercings',accessories='Accessoires',clothing='Kleidung',tattoos='Tattoos & Decals',decals='Decals',base='Basiskörper',skin='Haut',shape='Form'},
         row={none='Nichts'},
         head={face_rig='Dieses Gesicht ist nicht für EVEs Skelett gebaut, daher bewegt es sich vielleicht nicht.'},
         presets={name='Vorlage %d'},

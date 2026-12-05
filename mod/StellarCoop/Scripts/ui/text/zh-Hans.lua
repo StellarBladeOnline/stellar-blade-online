@@ -432,7 +432,7 @@ return {
             BaseBody='身体',SkinSuit='紧身衣',SkinTone='肤色',TanLines='晒痕',SkinShine='皮肤光泽',Dermal='身体光效',
             TattooFull='全身纹身',Weapon='武器',FullOutfit='整套服装',DecalChest='胸部贴花',DecalButt='臀部贴花',DecalPubic='私处贴花',BridgePiercing='鼻梁穿孔'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='头发',face='脸部',eyes='眼睛',piercings='穿孔',accessories='配饰',clothing='服装',tattoos='纹身',decals='贴花',base='基础身体',skin='皮肤',shape='体型'},
+        subs={hair='头发',face='脸部与妆容',eyes='眼睛',piercings='穿孔',accessories='配饰',clothing='服装',tattoos='纹身与贴花',decals='贴花',base='基础身体',skin='皮肤',shape='体型'},
         row={none='无'},
         head={face_rig='这张脸不是基于 EVE 的骨骼制作的，因此可能不会动。'},
         presets={name='预设 %d'},

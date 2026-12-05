@@ -532,7 +532,7 @@ return {
             SkinShine='Połysk skóry',Dermal='Poświata ciała',TattooFull='Tatuaż na całym ciele',Weapon='Broń',
             FullOutfit='Cały strój',DecalChest='Naklejka na piersi',DecalButt='Naklejka na pośladki',DecalPubic='Naklejka łonowa',BridgePiercing='Kolczyk w grzbiecie nosa'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Włosy',face='Twarz',eyes='Oczy',piercings='Piercing',accessories='Akcesoria',clothing='Odzież',tattoos='Tatuaże',decals='Naklejki',base='Ciało bazowe',skin='Skóra',shape='Kształt'},
+        subs={hair='Włosy',face='Twarz i makijaż',eyes='Oczy',piercings='Piercing',accessories='Akcesoria',clothing='Odzież',tattoos='Tatuaże/naklejki',decals='Naklejki',base='Ciało bazowe',skin='Skóra',shape='Kształt'},
         row={none='Brak'},
         head={face_rig='Ta twarz nie jest zbudowana na szkielecie EVE, więc może się nie ruszać.'},
         presets={name='Preset %d'},

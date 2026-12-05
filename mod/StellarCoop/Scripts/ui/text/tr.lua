@@ -538,7 +538,7 @@ return {
             SkinShine='Ten parlaklığı',Dermal='Vücut ışıltısı',TattooFull='Tüm vücut dövmesi',Weapon='Silah',
             FullOutfit='Tüm kıyafet',DecalChest='Göğüs çıkartması',DecalButt='Kalça çıkartması',DecalPubic='Kasık çıkartması',BridgePiercing='Burun köprüsü piercingi'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Saç',face='Yüz',eyes='Gözler',piercings='Piercingler',accessories='Aksesuarlar',clothing='Giysiler',tattoos='Dövmeler',decals='Çıkartmalar',base='Temel vücut',skin='Cilt',shape='Biçim'},
+        subs={hair='Saç',face='Yüz ve makyaj',eyes='Gözler',piercings='Piercingler',accessories='Aksesuarlar',clothing='Giysiler',tattoos='Dövme/çıkartma',decals='Çıkartmalar',base='Temel vücut',skin='Cilt',shape='Biçim'},
         row={none='Hiçbiri'},
         head={face_rig="Bu yüz EVE'in iskeletine göre yapılmadı, bu yüzden hareket etmeyebilir."},
         presets={name='Hazır ayar %d'},

@@ -543,7 +543,7 @@ return {
             SkinShine='Brillo de la piel',Dermal='Brillo corporal',TattooFull='Tatuaje de cuerpo entero',Weapon='Arma',
             FullOutfit='Traje completo',DecalChest='Calcomanía de pecho',DecalButt='Calcomanía de glúteos',DecalPubic='Calcomanía púbica',BridgePiercing='Piercing de puente'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Pelo',face='Rostro',eyes='Ojos',piercings='Piercings',accessories='Accesorios',clothing='Ropa',tattoos='Tatuajes',decals='Calcomanías',base='Cuerpo base',skin='Piel',shape='Forma'},
+        subs={hair='Pelo',face='Cara/maquillaje',eyes='Ojos',piercings='Piercings',accessories='Accesorios',clothing='Ropa',tattoos='Tatuajes/calcos',decals='Calcomanías',base='Cuerpo base',skin='Piel',shape='Forma'},
         row={none='Nada'},
         head={face_rig='Esta cara no está hecha sobre el esqueleto de EVE, así que puede que no se mueva.'},
         presets={name='Preajuste %d'},

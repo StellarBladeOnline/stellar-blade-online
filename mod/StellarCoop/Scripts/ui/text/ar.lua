@@ -514,7 +514,7 @@ return {
             SkinShine='لمعان البشرة',Dermal='توهج الجسم',TattooFull='وشم كامل الجسم',Weapon='السلاح',
             FullOutfit='الزي كاملًا',DecalChest='ملصق الصدر',DecalButt='ملصق الأرداف',DecalPubic='ملصق المنطقة الحميمة',BridgePiercing='ثقب جسر الأنف'},
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='الشعر',face='الوجه',eyes='العينان',piercings='الثقوب',accessories='الإكسسوارات',clothing='الملابس',tattoos='الوشوم',decals='الملصقات',base='الجسم الأساسي',skin='البشرة',shape='الشكل'},
+        subs={hair='الشعر',face='الوجه والمكياج',eyes='العينان',piercings='الثقوب',accessories='الإكسسوارات',clothing='الملابس',tattoos='الوشوم والملصقات',decals='الملصقات',base='الجسم الأساسي',skin='البشرة',shape='الشكل'},
         row={none='لا شيء'},
         head={face_rig='هذا الوجه غير مبني على هيكل EVE، لذا قد لا يتحرك.'},
         presets={name='إعداد مسبق %d'},
