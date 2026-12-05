@@ -1622,7 +1622,7 @@ function EquipPage.new(o)
         if id=='presets' and cam.top_view then
             cam.top_view()
             if cam.probe then pcall(cam.probe,'presets open') end
-        elseif cam.top_view then cam.top_view(false) end
+        elseif cam.top_view and not tile then cam.top_view(false) end -- The Body page's whole-body regions hold it.
         return true
     end
     local function on_region() local top=stack[#stack]; return top and top.region or nil end
