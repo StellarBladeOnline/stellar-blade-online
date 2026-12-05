@@ -1575,6 +1575,11 @@ function EquipPage.new(o)
     end
     -- A region's page: the first entry (SB's list hidden), our region list with its rows (default
     -- page_model.region_rows); hold 1. The Custom sort opens through it too.
+    -- The Body page's region opens on its worn row (game check of a8ce90d99: Base Body opened on No base body, whose
+    -- hover took her worn Peak Form off the studio), else on its first.
+    function pace.worn_at(rows)
+        for _,r in ipairs(rows or EMPTY) do if r.worn then return r.id end end
+    end
     local function open_region(id,rows)
         if #stack>0 then return false end
         -- The Body tile (mix) opens the Mix and Match page on the last region and category used this session, else on
@@ -1601,7 +1606,9 @@ function EquipPage.new(o)
         if not first(e) then return false end
         cam_said=nil -- The camera's refusal is logged again on this page.
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
-        if not region.open(id,rows or region_rows(id,nil,sub),m,sb_view(m),nil,region_label(e),sub,tile=='mix' or nil) then
+        rows=rows or region_rows(id,nil,sub)
+        local at=tile and pace.worn_at(rows) or nil
+        if not region.open(id,rows,m,sb_view(m),at,region_label(e),sub,tile=='mix' or nil) then
             put_back(e)
             shown_sig=nil
             return false
@@ -2618,8 +2625,8 @@ function EquipPage.new(o)
         else e.sub=to end
         pace.mix_last={region=e.region,sub=e.sub}
         log('equip: Mix and Match on '..e.region..' / '..tostring(e.sub or '-'))
-        region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),nil,region_label(e),e.sub,
-            e.tile=='mix' or nil)
+        local rows=region_rows(e.region,e.sort,e.sub)
+        region.open(e.region,rows,menu(),sb_view(),pace.worn_at(rows),region_label(e),e.sub,e.tile=='mix' or nil)
         return true
     end
     -- The Mix and Match page's Colour key (Square, X): the Shape page on Base Body or off a pack piece on Body, else
@@ -2844,7 +2851,7 @@ function EquipPage.new(o)
         return nil
     end
     function pace.hovered()
-        local h=hints.hovered and hints.hovered()
+        local h=hints.hovered and hints.hovered(pace.pointer())
         if h or not custom_only() or cam_on then return h end
         local ok,id=pcall(pace.sb_fav_hovered)
         if not ok then why('sb_fav_hover',"SB's Favorite hint's hover: "..tostring(id)) end
@@ -3699,7 +3706,8 @@ function EquipPage.new(o)
                 for _=1,c or 0 do -- A click that closed the pages, opened a region page or another page ends the clicks.
                     if #stack==0 or on_region() or custom_only() then break end
                     clicks_at=clock()
-                    local hh=hints.hovered and hints.hovered()
+                    local okp,px,py=pcall(pace.pointer) -- A pointer read that fails leaves the hover to IsHovered.
+                    local hh=hints.hovered and hints.hovered(okp and px or nil,okp and py or nil)
                     -- Only a click on no page hint presses the row (a refused Back or Select presses nothing).
                     if not hh or page_hint(hh,'left',true)==nil then page_click() end
                     if stack[#stack]~=top0 then break end -- The rest would press the new page (Yes on Delete).

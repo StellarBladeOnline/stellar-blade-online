@@ -376,6 +376,21 @@ return run('hints', {
         kids[2].hover = true eq(h.hovered(), 'colour')
         h.show(nil) eq(h.hovered(), nil, 'gone with the line')
     end,
+    -- Game check of a8ce90d99: IsHovered never read true on the Body page's Camera/Lighting hint. With the pointer, a
+    -- hint with an id inside its place (its x, y, width, one ROW high) is hovered.
+    a_hint_is_hovered_by_the_pointer_place = function()
+        local h, p = make()
+        h.show({{'C  Camera', 'None'}, {'Right arrow  Colour & options', 'None', id = 'colour'}})
+        local at = p.root.children[2].slot.SetPosition_v
+        local x, y = at.X, at.Y
+        eq(h.hovered(x + 5, y + 5), 'colour', 'inside its place')
+        eq(h.hovered(x - 5, y + 5), nil, 'left of it')
+        eq(h.hovered(x + 5, y + Hints.ROW + 1), nil, 'under it')
+        local c = p.root.children[1].slot.SetPosition_v
+        eq(h.hovered(c.X + 5, c.Y + 5), nil, 'a hint without an id')
+        eq(h.hovered(), nil, 'no pointer: IsHovered only')
+        h.show(nil) eq(h.hovered(x + 5, y + 5), nil, 'gone with the line')
+    end,
     a_long_label_keeps_its_neighbour_clear = function()
         local list = {{'C  Leave', 'None'}, {'Shift+I J K L  Pan/Height', 'None'}}
         local at = Hints.layout(list)

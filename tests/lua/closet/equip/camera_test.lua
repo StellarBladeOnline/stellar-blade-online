@@ -1334,4 +1334,19 @@ return run('camera', {
         cam.frame('legs') cam.frame('nowhere') cam.tick(0.2, false) cam.tick(0.2, false)
         near(zoom(s), Cam.TOP, 'the top view') near(height(s), 0, 'the height from before')
     end,
+    -- Game check of a8ce90d99: Backspace on the Body page's Head region gave her whole body. A reset while a region
+    -- frames goes back to that region's framing; its close still gives the zoom from before.
+    a_reset_while_framed_goes_back_to_the_region = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress = 0.3
+        cam.frame('hips') cam.tick(0.2, false) cam.tick(0.2, false)
+        cam.word('cam_out') cam.tick(0.2, false) cam.word('cam_up') cam.tick(0.2, false)
+        cam.reset() cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.hips[1], 'the hips zoom again') near(height(s), Cam.REGIONS.hips[2])
+        cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0.3, 'the zoom from before') near(height(s), 0, 'the height from before')
+        -- Not framed: pose 0 as before.
+        cam.word('cam_in') cam.tick(0.2, false) cam.reset() cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0, 'no framing: pose 0')
+    end,
 })

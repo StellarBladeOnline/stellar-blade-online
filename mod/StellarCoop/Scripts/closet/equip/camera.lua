@@ -295,6 +295,7 @@ function Cam.new(o)
     local on=false -- The camera mode.
     local framed=nil -- The zoom before the Head page framed her head (frame), or nil.
     local framed_h=0 -- The carrier height before the framing.
+    local framed_at=nil -- The region framed now (frame's argument), for a reset while framed.
     -- While framed: {tsp, yaw} the last apply left. A change no input of ours made is put back (game check of
     -- 8ed5d184: the Head page's 'Face: None' row moved the framing). shortcut: who writes it is not read in Ghidra;
     -- the one-shot line names the values.
@@ -918,6 +919,9 @@ function Cam.new(o)
             log("camera: lighting reset to SB's own")
         end
         apply()
+        -- Game check of a8ce90d99: Backspace on the Body page's Head region gave her whole body. While a region
+        -- frames, the reset goes back to its framing (frame keeps the zoom from before).
+        if framed~=nil and framed_at~=nil then self.frame(framed_at) end
     end
     function self.shot()
         local ran,got=pcall(function()
@@ -964,6 +968,7 @@ function Cam.new(o)
                 local g=head==true and Cam.REGIONS.head or Cam.REGIONS[head] or {Cam.TOP,0}
                 top_hold,top_at,top_moved=false,nil,false -- The Head page frames her head (Cam.TOP_HOLD's note).
                 if framed==nil then framed,framed_h=live,height end
+                framed_at=head
                 dzoom=g[1]-live
                 move(0,g[2]-height) -- Each region's own height, not the one the player left (Head framed her chest).
                 -- Game check of 3921093b6: Base Body at 0 with SB's progress at 0 counted as reached and SB's slot
@@ -976,7 +981,7 @@ function Cam.new(o)
                 local tag=a.LastSplineComponentTag and U.text(a.LastSplineComponentTag)
                 if tag==nil or tag=='' or tag=='None' then a.LastSplineComponentTag=FName(Cam.SPLINE) end
             elseif framed~=nil then
-                dzoom,framed=framed-live,nil
+                dzoom,framed,framed_at=framed-live,nil,nil
                 move(0,framed_h-height)
             else return end
             want={goal=live+dzoom,n=0,done=false}
@@ -1083,7 +1088,7 @@ function Cam.new(o)
         if at then carrier,lit=true,true; apply(true); unrig(at) end
         pan,height=0,0
         carrier,nudged,saved=false,false,nil
-        framed,hold,want,kept=nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
+        framed,framed_at,hold,want,kept=nil,nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
         carrier_said,probe_t=false,nil
         top_hold,top_at,top_moved=false,nil,false
         at=nil -- Read again next time: SB's values are back.

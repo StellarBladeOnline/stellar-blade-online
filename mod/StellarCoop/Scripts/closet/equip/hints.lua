@@ -677,7 +677,8 @@ function Hints.new(o)
                     local spec=Parts.hint(at[i].x,at[i].y,spoken or label,h[2],h[3])
                     local w=assert(U.valid(U.find(WIDGETS):Create(pc,cls,pc)),'Create gave no hint')
                     local one=setmetatable({[1]=label},{__index=h})
-                    kept[#kept+1]={w=w,full=full(w),at=id_of(w),named=clock()+Hints.NAMED,id=h.id,sig=hsig(h,label),label=label,est=width(one),raw=raw(one)}
+                    kept[#kept+1]={w=w,full=full(w),at=id_of(w),named=clock()+Hints.NAMED,id=h.id,sig=hsig(h,label),label=label,est=width(one),raw=raw(one),
+                        x=spec.x,y=spec.y,lw=at[i].w}
                     local slot=assert(U.valid(root:AddChildToCanvas(w)),'the root took no hint')
                     slot:SetPosition({X=spec.x,Y=spec.y})
                     slot:SetAutoSize(true)
@@ -742,12 +743,24 @@ function Hints.new(o)
         if not said then said=true; log('equip hints: '..tostring(why)) end
     end
     function self.shown() return now end
-    function self.hovered()
+    -- Game check of a8ce90d99: a click on Camera/Lighting on the Body page did nothing: IsHovered never read true
+    -- there. With the pointer (px, py, closet/equip/page.lua's pace.pointer) a hint also counts as hovered when the
+    -- pointer is inside its place: x, y from its layout, its measured width (else the layout's), one ROW high.
+    -- shortcut: pointer units taken as the root canvas's (both 3840 by 2160 in the log of a8ce90d99: a click at
+    -- 118,592 of a 1456 by 819 screenshot read 311,1562); scale by the viewport if a log shows other units.
+    function self.hovered(px,py)
         for _,k in ipairs(kept) do
             local id=k.id
             if id then
                 local ok,on=pcall(function() return alive(k) and k.w:IsHovered() end)
                 if ok and on then return id end
+            end
+        end
+        if not (px and py) then return nil end
+        for _,k in ipairs(kept) do
+            if k.id and k.x and alive(k) then
+                local w=measured[k.sig] or k.lw or 0
+                if px>=k.x and px<k.x+w and py>=k.y and py<k.y+Hints.ROW then return k.id end
             end
         end
         return nil
