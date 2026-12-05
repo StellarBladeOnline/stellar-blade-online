@@ -132,11 +132,14 @@ function Shape.new(o)
     local function paint_in(st,parts,again)
         local options=st.options or options
         local has,count,order,body,owned={},{},{},{},{}
-        -- One writer per name: the options layer's (a ShapeKey of a pack of the base body's family, Ruling 5 of the
-        -- mix and match plan) is no row. Another pack's ShapeKey and the row both write that name, as before.
-        local family=parts[1] and parts[1].fit and (Fits.get(parts[1].fit) or {}).Body
+        -- One writer per name: the options layer's (a ShapeKey of a pack of the base body's family, revised Ruling 5
+        -- of the mix and match plan) is no row. Another pack's ShapeKey and the row both write that name, as before.
+        -- The family: the base body's (her body's part base, closet/dress.lua's parts) when of Role body, else eve; a
+        -- part with no Body is eve.
+        local base=Fits.get(parts[1] and parts[1].base or '') or {}
+        local family=base.Role=='body' and base.Body or 'eve'
         for _,part in ipairs(parts) do
-            local mine=family and part.fit and (Fits.get(part.fit) or {}).Body==family
+            local mine=((part.fit and Fits.get(part.fit) or {}).Body or 'eve')==family
             for _,name in ipairs(options and mine and not part.head and morphs(part) or {}) do
                 owned[name]=owned[name] or options.shaped(part.c,name)~=nil
             end

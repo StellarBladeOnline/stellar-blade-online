@@ -1558,7 +1558,7 @@ function Dress.new(o)
     -- The worn components with their outfits, mesh paths, shown material slots and the closet slot each belongs to
     -- (closet/colour.lua, closet/shape.lua; a pack suit worn whole: FullOutfit for a section no piece or hint maps):
     -- {{c=<component, nil when gone>, fit=<UniqueFitID>, mesh=<path>,
-    -- slots={[index]=<Slot id>}}},
+    -- slots={[index]=<Slot id>}, base=<the look's base body, Fits.base_body: her body's part only>?},
     -- her body first (slots={} with a head-only look), then the added meshes in the plan's order, then the head part's
     -- (head=true). {} with no look mixed; nil while the mix is paused or stopped, or EVE is not there.
     function self.parts()
@@ -1575,6 +1575,7 @@ function Dress.new(o)
             out[#out+1]={c=c,fit=a.fit,mesh=a.mesh,slots=slots}
         end
         add(body_of(eve),state.plan.body or {mesh=state.own,slots={},show={}}) -- A head-only look: her body, no slot.
+        out[1].base=Fits.base_body(state.choices,fits.get,state.plan.body and state.plan.body.fit)
         for i,a in ipairs(state.plan.added) do add(state.added[i] and state.added[i].c,a) end
         for _,p in ipairs(head.parts()) do out[#out+1]=p end
         return out
