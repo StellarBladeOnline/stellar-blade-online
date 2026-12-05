@@ -12,8 +12,8 @@
 --   the buttons' visibility: the hook shows ShortCut again after it), on the Slot's EventNotification (each event on
 --   each slot, with whether SB's last input was a gamepad) and on the Slot's EventWidgetFocusActive (each slot that
 --   takes the focus);
--- - once a title visit, the menu looked up once a second (TRIES at most) and ShortCut shown at once, since SB may have
---   run RefreshMenuItem before the hooks were on.
+-- - once a title visit, the menu looked up once a second (TRIES at most) until ShortCut shows, since SB may have run
+--   RefreshMenuItem before the hooks were on.
 -- Leaving the title logs the visit's counts. Away from the title nothing is touched. In SBO Xion (a type-5 zone, where
 -- SB builds EVE again from the newest save of its list) it logs the native part's newestsave= status line once a
 -- stay. stop (coop off) collapses ShortCut again if it shows it. The hooks stay registered: each asks off() first.
@@ -40,11 +40,12 @@ function Entry.new(o)
     reset_counts()
     local function show(set,why)
         local b=E.button(set)
-        if not b then log('entry: '..why..': the menu has no '..Entry.BUTTON); return end
+        if not b then log('entry: '..why..': the menu has no '..Entry.BUTTON); return false end
         local was=E.visibility(b)
         E.show(b,o.text())
         touched=b
         log(('entry: %s: ShortCut shown as "%s" (its visibility was %s)'):format(why,o.text(),tostring(was)))
+        return true
     end
     local function gamepad()
         local ok,yes=pcall(E.gamepad)
@@ -115,10 +116,14 @@ function Entry.new(o)
             tries=tries+1
             local ok,set=pcall(E.menu)
             if ok and set then
-                found=true
-                guard('title menu',show,set,'title menu found')
-            elseif tries==Entry.TRIES then
-                log('entry: no title menu found in '..Entry.TRIES..' looks'..(ok and '' or ': '..tostring(set)))
+                -- Found only once ShortCut shows: a menu without it or a failing show is looked up again.
+                local fine,shown=pcall(show,set,'title menu found')
+                if not fine then log('entry: title menu: '..tostring(shown)) end
+                found=fine and shown==true
+            end
+            if not found and tries==Entry.TRIES then
+                log('entry: ShortCut not shown in '..Entry.TRIES..' looks: '..(not ok and tostring(set)
+                    or set and 'the last look found the menu' or 'no title menu found'))
             end
         end
     end

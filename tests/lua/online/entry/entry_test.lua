@@ -134,7 +134,27 @@ assert(button.vis==0 and env.menus==3,'Shown again at the first look of the visi
 st.title=false; passes(1); st.title=true
 env.menu=nil
 passes(60)
-assert(env.menus==13 and has('entry: no title menu found in 10 looks'),env.menus)
+assert(env.menus==13 and has('entry: ShortCut not shown in 10 looks: no title menu found'),env.menus)
+-- A menu without ShortCut, then a failing show: not found, looked up again; then the real menu shows it.
+st.title=false; passes(1); st.title=true
+button.vis=1
+env.menu={name='no ShortCut'}
+passes(4)
+assert(env.menus==14 and has('entry: title menu found: the menu has no WB_Lobby_Menu_Btn_ShortCut'))
+env.menu,env.raise=set,'show'
+passes(4)
+assert(env.menus==15 and has('entry: title menu: ') and button.vis==1)
+env.raise=nil
+passes(4)
+assert(env.menus==16 and button.vis==0,'Shown at the third look')
+passes(40)
+assert(env.menus==16,'No look once shown')
+-- A menu found that never shows ShortCut: the last line says so.
+st.title=false; passes(1); st.title=true
+env.menu={name='no ShortCut'}
+passes(40)
+assert(env.menus==26 and has('entry: ShortCut not shown in 10 looks: the last look found the menu'),env.menus)
+env.menu=set
 
 -- SBO Xion: the newestsave= line once a stay, after a map change again.
 st.title,st.map=false,Entry.XION
@@ -177,7 +197,7 @@ local f=Entry.new({log=function(l) lines2[#lines2+1]=l end,engine=E,hook=functio
 for _=1,12 do f.tick() end
 local tries=0
 for _,l in ipairs(lines2) do if l:find('hooks not on',1,true) then tries=tries+1 end end
-assert(tries==1 and env.menus==13,'Not retried; no menu look without hooks')
+assert(tries==1 and env.menus==26,'Not retried; no menu look without hooks')
 local why=false
 for _,l in ipairs(lines2) do why=why or l:find('^entry: hooks not on until the mod reloads: .*no such function')~=nil end
 assert(why,table.concat(lines2,'|'))
