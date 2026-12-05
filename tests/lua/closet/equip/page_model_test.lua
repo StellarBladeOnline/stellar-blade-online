@@ -199,17 +199,20 @@ return run('page_model', {
                 ShapeKeys = {{DisplayName = 'Breast Size', ShapeKeyName = 'FB_Breast', Min = -2, Max = 0, Step = 0.5,
                     Value = 0}}}}}
         local good, why = pcall(function()
+            local worn = {{fit = 'pf', slots = {'BaseBody'}}}
             local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
             local pm = PageModel.new({model = model, words = function() return T.en end,
                 shape = {rows = function() return {} end},
-                dress = {choices = function() return {{fit = 'pf', slots = {'BaseBody'}}} end,
-                    plan = function() return {body = {fit = 'pf'}} end},
+                dress = {choices = function() return worn end, plan = function() return {body = {fit = 'pf'}} end},
                 presets = {list = function() return {} end}})
             local skin = pm.region_rows('body', 'skin')
             local r = row_of(skin, 'skin')
             ok(r, 'the Skin row') eq(r.action, 'shape') eq(r.text, T.en.closet.subs.skin)
             same(ids_of(pm.region_rows('body', 'shape')), {'shape'}, 'Shape: the Shape row')
             same(pm.subs('body'), {'base', 'skin', 'shape'})
+            -- The base body is Fits.base_body's (revised Ruling 6): Peak Form worn as a part with no BaseBody is none.
+            worn = {{fit = 'pf', slots = {'NippleL'}}}
+            eq(row_of(pm.region_rows('body', 'skin'), 'skin'), nil, 'no base body: no Skin row')
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)

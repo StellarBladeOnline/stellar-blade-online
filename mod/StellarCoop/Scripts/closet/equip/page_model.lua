@@ -153,10 +153,12 @@ function PageModel.new(o)
         end
         return cat('global', t.closet.equip.global, global_rows(t, Colour.ROLES))
     end
-    -- The base body on EVE now (the plan's body, a fit of Role body), or nil: the Body page lists its controls.
+    -- The base body on EVE now (Fits.base_body of the worn look and its plan's body, a fit of Role body), or nil: the
+    -- Body page lists its controls.
     local function base_body()
         local plan = o.dress and o.dress.plan and o.dress.plan()
-        local fit = plan and plan.body and plan.body.fit
+        local worn = o.dress and o.dress.choices and o.dress.choices() or {}
+        local fit = Fits.base_body(worn, nil, plan and plan.body and plan.body.fit)
         if fit and (Fits.get(fit) or {}).Role == 'body' then return fit end
     end
     -- The options rows of the outfit, as the closet's old menu (closet/ui/menu.lua, since removed) drew them. body: the

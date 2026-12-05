@@ -312,21 +312,45 @@ function Fits.whole_pieces(fit)
     return fit.Slot ~= nil and fit.Slot ~= 'FullOutfit' and {fit.Pieces[1]} or {}
 end
 
--- The base body of a look's choices: the fit picked as BaseBody, else a Role body fit worn whole (Peak Form worn
--- whole, Ruling 6 of the mix and match plan), else nil (EVE's own). get: the fit lookup (default Fits.get).
-function Fits.base_body(choices, get)
+-- The base body of a look's choices: the fit picked as BaseBody, else the plan body when it is a Role body fit worn
+-- whole (Peak Form worn whole, revised Ruling 6 of the mix and match plan), else nil (EVE's own). One rule for
+-- closet/dress.lua, closet/ui/model.lua, closet/equip/page_model.lua and closet/shape.lua. get: the fit lookup
+-- (default Fits.get). body: the plan body's fit; nil gives Dress.plan's body choice (the Shoes' outfit, else the first
+-- outfit off the head: a Role fit worn whole has no skin, so the auto rule never switches to or from it).
+-- shortcut: with no body given the 'first' mode or a forced body is not mirrored, pass the plan's body where one exists.
+function Fits.base_body(choices, get, body)
     get = get or Fits.get
-    local whole
+    local first, shoes
     for _, choice in ipairs(choices) do
         for _, s in ipairs(choice.slots or {}) do
             if s == 'BaseBody' then return choice.fit end
         end
-        if not choice.slots and not whole and (get(choice.fit) or {}).Role == 'body' then whole = choice.fit end
+        local fit = get(choice.fit) or {}
+        local heads = choice.slots or {fit.Slot}
+        if not (#heads > 0 and (fit.Role == 'head' or Slots.group(fit.Slot) == 'head')) then
+            first = first or choice.fit
+            local pieces = {}
+            if choice.slots then
+                for _, word in ipairs(choice.slots) do pieces[#pieces + 1] = Fits.piece_in(fit, word) end
+            else
+                for _, piece in ipairs(Fits.whole_pieces(fit)) do
+                    if not piece.Off then pieces[#pieces + 1] = piece end
+                end
+            end
+            for _, piece in ipairs(pieces) do
+                for _, slot in ipairs({piece.Slot, table.unpack(piece.Occupies or {})}) do
+                    if slot == 'Shoes' then shoes = shoes or choice.fit end
+                end
+            end
+        end
     end
-    return whole
+    body = body or shoes or first
+    for _, choice in ipairs(choices) do
+        if choice.fit == body and not choice.slots and (get(body) or {}).Role == 'body' then return body end
+    end
+    return nil
 end
--- The body family of a look's choices: its base body's Body, eve (EVE's own) with none. One rule for
--- closet/dress.lua's plan and closet/ui/model.lua's tiles.
+-- The body family of a look's choices: its base body's Body, eve (EVE's own) with none.
 function Fits.family(choices, get)
     local base = Fits.base_body(choices, get)
     return base and ((get or Fits.get)(base) or {}).Body or 'eve'
