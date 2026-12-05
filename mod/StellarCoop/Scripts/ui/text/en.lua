@@ -619,9 +619,9 @@ return {
             -- A Mix and Match row of a piece another base body's family needs (closet/equip/page_model.lua): %s
             -- that family's name (families).
             needs_body='Needs body: %s',
-            -- Our two tiles on the Equipment grid in SB's detail panel (closet/equip/page.lua): the line under the
-            -- Presets tile and the one under the Mix and Match tile; title their section's title above them
-            -- (closet/equip/buttons.lua, Schizo 5 Dec 2026).
+            -- Our three tiles (Presets, Head, Body) on the Equipment grid in SB's detail panel (closet/equip/page.lua):
+            -- the line under each tile (mix: the Body tile's, the Mix and Match page); title their section's title
+            -- above them (closet/equip/buttons.lua, Schizo 5 Dec 2026).
             tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
