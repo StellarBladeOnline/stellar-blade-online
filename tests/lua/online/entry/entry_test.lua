@@ -4,7 +4,8 @@
 -- The online entry (online/entry/entry.lua) over a fake engine: nothing away from the title; at the title the classes
 -- once a visit (waiting for a pawn), the hooks once a Lua load once the classes are in memory (every 4th pass), the
 -- menu looked up once a second until found (10 looks at most) and ShortCut shown; RefreshMenuItem shows it again;
--- each event and focus logged with the gamepad answer, an accept on ShortCut logged with the later notice and nothing
+-- each event and focus logged with the gamepad answer, an accept on ShortCut opening the Online flow (o.accept) or,
+-- without one, logged with the later notice and nothing
 -- else; the visit's counts at its end; off() and stop() silence the hooks and the tick; stop collapses ShortCut it
 -- showed; the newestsave= line once a stay in SBO Xion, or the older-DLL line after WAIT passes; a raising engine
 -- call costs one log line and never raises out.
@@ -202,6 +203,26 @@ local why=false
 for _,l in ipairs(lines2) do why=why or l:find('^entry: hooks not on until the mod reloads: .*no such function')~=nil end
 assert(why,table.concat(lines2,'|'))
 env.raise=nil
+
+-- With the Online flow (accept): an accept on ShortCut opens it, with its line and no notice; a flow that does not open
+-- (no kit, already open) gives the notice's line instead.
+do
+    local l4,h4,opened,ans,said4={},{},0,true,0
+    env.raise,env.ready,env.menu=nil,true,set
+    local g=Entry.new({log=function(l) l4[#l4+1]=l end,engine=E,hook=function(p,cb) h4[p]=cb end,
+        title=function() return true end,map=function() end,status=function() return '' end,
+        off=function() return false end,text=function() return 'Online' end,later=function() said4=said4+1 end,
+        accept=function() opened=opened+1; return ans end})
+    for _=1,5 do g.tick() end
+    h4.event(button,'PressAccept')
+    assert(opened==1 and said4==0 and l4[#l4]=='entry: Online accepted: the Online flow opens',l4[#l4])
+    assert(l4[#l4-1]=='entry: event PressAccept on WB_Lobby_Menu_Btn_ShortCut (the Online entry) (last input gamepad: no)')
+    ans=false
+    h4.event(button,'PressAccept')
+    assert(opened==2 and said4==1 and l4[#l4]=='entry: Online accepted; it opens in a later build (no action)')
+    h4.event(other,'PressAccept')
+    assert(opened==2)
+end
 
 -- coop off: ShortCut collapsed again; nothing after.
 st.title,st.map=true,nil

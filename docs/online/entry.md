@@ -1,9 +1,11 @@
 # Online entry
 
-The module `online.entry` puts an Online entry on SB's title menu. In this build it is a probe for one game test: the
-entry shows and logs what reaches it. Choosing it starts nothing. A notice says that Online opens in a later build.
+The module `online.entry` puts an Online entry on SB's title menu. Choosing it opens the Online flow: the sign-in with
+the SBO server, the account ID, the three character slots, then the load into SBO Xion. The entry also logs what
+reaches it, for the game test of the title menu.
 
-It needs the Steam link and the native part. `coop off` collapses the entry again.
+It needs the Steam link and the native part. The flow needs the SBO sign-in, which only the owner's local test build
+has (`tools/install.py --auth-local`). `coop off` collapses the entry again.
 
 ## What it does on the title menu
 
@@ -20,6 +22,57 @@ Two more post-hooks log what reaches the menu's slots: `EventNotification` (`Pre
 Once a title visit it also logs the classes of the player controller, the pawn and the game mode. The same line says
 whether the controller is an `SBPlayerController`.
 
+## The Online flow
+
+The flow opens over the title menu, on SBO's kit (`online/entry/flow.lua` holds the logic, `online/entry/ui/screen.lua`
+draws it). Up and down move, left and right change the character, Enter, Space or A picks, Esc or B goes back, a left
+click picks a row or a slot. While the cursor is on the text box it takes the keys. The game's input comes back once the
+flow closes.
+
+1. Connect. The flow asks `GET /v1/me/account`. The native part signs in first when no sign-in holds. A build without
+   the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
+   or a server error each show a message with Try again and Back. Solo play stays open.
+2. Account ID. With no ID yet, one text box asks for it. The screen says that the ID is permanent. `PUT
+   /v1/me/account` stores it; a taken or refused ID is said under the box.
+3. Slots. `GET /v1/me/characters` gives three slots, drawn in the layout of SB's Load Game list. A filled slot shows
+   the character's name and level, the character and the play time, the last place and the last login date. The server
+   sends the last place as the realm map hash in decimal; `online/entry/place.lua` names it by its region in
+   `core/regions.lua` (`entry.places` in the menu's words), else it shows `-`. A deleted
+   slot shows its restore deadline. An empty slot says so.
+   - A filled slot offers Play and Delete. Delete asks for the character's name typed again, then sends `DELETE
+     /v1/me/characters/<id>`. The server keeps the character 7 days.
+   - A deleted slot offers Restore (`POST /v1/me/characters/<id>/restore`).
+   - An empty slot opens the create screen: the character's name (free, not unique) and the character from the
+     characters module's roster (EVE first). `POST /v1/me/characters` creates it.
+4. Play. The flow sends `POST /v1/me/characters/<id>/select`, then reads `GET /v1/me/online?character=<id>` and writes `coop-online.txt`
+   from it (`online/entry/shell.lua`, in the format of `native/src/online/saves/shell.h`). It asks `saves online B07 1`
+   (online.saves: the shell built from that shortcut save, the save name switched to `Onln`, Continue's pick held on
+   the shell). Once the slot line says `saves=online` it calls SB's own Continue on the title widget
+   (`NotifyBlueprint("OnActionContinue")`, as the Continue button does). After the load it asks SBO Xion's enter warp
+   (`coop xion city`), then `realm on` once EVE stands in SBO Xion.
+
+Back before Continue calls the load off and asks `saves online off`. So does a load that stops: no `saves=online`
+in 30 s, or the title still shown 60 s after Continue (SB refused it). The title then shows the failed message with
+Try again. A save name already switched to `Onln` stays so
+until the game restarts.
+
+### Server calls
+
+The API token never reaches Lua. Lua asks `entry api <n> <verb> <path> [<body as hex>]` in `coop-request.txt`. The
+native part (`native/src/online/entry/api.h`, posted by `glue/realm.h`) takes only the flow's routes: `GET` and `PUT
+/v1/me/account`, `GET` and `POST /v1/me/characters`, `DELETE /v1/me/characters/<id>`, `POST
+/v1/me/characters/<id>/restore`, `POST /v1/me/characters/<id>/select` and `GET /v1/me/online?character=<id>`. It posts
+one call at a time with the API token. A first `401` asks one fresh sign-in, then the same call again. The answer goes
+to `coop-entry-api.txt`:
+
+```
+sbo-api <n> <status>
+<body>
+```
+
+Status 0 means no answer: no connection, a timeout or a failed sign-in. Lua counts a call with no answer in 60 s as
+status 0.
+
 ## The newest save in SBO Xion
 
 In a zone of type 5 SB builds EVE again from the save it takes as the newest of its slot list (`0x141cf3750`), not
@@ -34,7 +87,8 @@ read failed. Once a stay in SBO Xion the module copies that line to the log.
 
 ## Log lines
 
-Every line is in `UE4SS.log` under `[StellarCoop][EN]` and starts with `entry:`.
+Every line is in `UE4SS.log` under `[StellarCoop][EN]` and starts with `entry:`. The native part logs each server call
+in `coop-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its body.
 
 | Line | When |
 | --- | --- |
@@ -45,7 +99,13 @@ Every line is in `UE4SS.log` under `[StellarCoop][EN]` and starts with `entry:`.
 | `entry: RefreshMenuItem: ShortCut shown as "<text>" (its visibility was <n>)` | Each time SB refreshes the menu |
 | `entry: event <event> on <slot> [(the Online entry)] (last input gamepad: yes\|no\|?)` | Each event on a slot |
 | `entry: focus on <slot> [(the Online entry)] (last input gamepad: yes\|no\|?)` | Each slot that takes the focus |
-| `entry: Online accepted; it opens in a later build (no action)` | `PressAccept` on the Online entry |
+| `entry: Online accepted: the Online flow opens` | `PressAccept` on the Online entry |
+| `entry: Online accepted; it opens in a later build (no action)` | `PressAccept` while the flow cannot open (no kit, or already open) |
+| `entry: flow: open`, `entry: flow: closed` | The flow opens or closes |
+| `entry: flow: screen <screen> [(<message>)] [note <note>]` | Each screen the flow shows |
+| `entry: flow: call <n>: <verb> <path>`, `entry: flow: answer <n>: http <status>` | Each server call and its answer |
+| `entry: flow: play slot <n> (<model>)` and the load's steps | Play: the select, `coop-online.txt`, `saves online`, Continue, the warp, `realm on` |
+| `entry: flow: load stopped: <why>` | A load step failed: the title shows the message |
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 

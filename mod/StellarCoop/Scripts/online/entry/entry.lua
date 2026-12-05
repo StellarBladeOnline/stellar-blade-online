@@ -1,9 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The Online entry on SB's title menu, first as a probe for one game test (online/entry/engine.lua makes the game
--- calls). It shows SB's hidden ShortCut slot with the text Online and logs what reaches it. It starts nothing: an
--- accept logs a line and says that Online opens in a later build. Every line starts with "entry:" under the [EN] tag.
+-- The Online entry on SB's title menu (online/entry/engine.lua makes the game calls). It shows SB's hidden ShortCut slot
+-- with the text Online and logs what reaches it. An accept opens the Online flow (o.accept, online/entry/flow.lua);
+-- without one (no kit) it logs a line and says that Online opens in a later build. Every line starts with "entry:"
+-- under the [EN] tag.
 -- Each 250 ms pass (tick), at the title only:
 -- - once a title visit, the classes of the player controller, the pawn and the game mode, with whether the controller
 --   is an SBPlayerController (the creator's view switch needs one);
@@ -27,7 +28,8 @@ function Entry.newest(status) return ('\n'..(status or '')):match('\n(newestsave
 
 -- o: log(line), engine (online/entry/engine.lua), hook(path, callback) (RegisterHook with the off check),
 -- title() (the title shown), map() (EVE's map or nil), status() (the status text), off() (coop off or the module off),
--- text() (Online in the menu's words), later() (the notice that Online opens in a later build).
+-- text() (Online in the menu's words), later() (the notice that Online opens in a later build), accept() (the Online
+-- flow opened: true; optional).
 function Entry.new(o)
     local E,log=o.engine,o.log
     local hooked=nil -- nil: not tried this Lua load; true; or why not.
@@ -70,8 +72,11 @@ function Entry.new(o)
                 mine and ' (the Online entry)' or '',gamepad()))
             if mine and text==Entry.ACCEPT then
                 counts.accepts=counts.accepts+1
-                log('entry: Online accepted; it opens in a later build (no action)')
-                o.later()
+                if o.accept and o.accept() then log('entry: Online accepted: the Online flow opens')
+                else
+                    log('entry: Online accepted; it opens in a later build (no action)')
+                    o.later()
+                end
             end
         end)
     end

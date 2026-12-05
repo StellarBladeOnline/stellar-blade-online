@@ -1026,6 +1026,9 @@ void realm_pass(uint64_t now_ms) {
       [](const std::string &line) { event(line); });
   if (ask.renew)
     login.lapse(); // A 401: the next auth_pass signs in again.
+  if (std::string answer; realm_link.take_entry(answer)) // The Online flow's answer, for online/entry/api.lua.
+    if (!write_text(folder + L"coop-entry-api.txt", answer))
+      event("entry api: coop-entry-api.txt could not be written");
   if (int64_t measured = 0; realm_link.clock(measured)) // The relay's clock replaces Steam's (game/worldclock.h).
     if (const std::string said = coop::pose::clock_measure_realm(measured); !said.empty())
       event(said);
@@ -1220,6 +1223,10 @@ bool step() {
     }
     case coop::Command::gm: // The staff tools (online/staff/): the worker's own, through the realm's glue.
       event(realm_link.gm(coop::parse_request(request).text, GetTickCount64()));
+      request.clear();
+      break;
+    case coop::Command::entry: // The title's Online flow (online/entry/api.h): through the realm's glue.
+      event(realm_link.entry(coop::parse_request(request).text));
       request.clear();
       break;
     case coop::Command::weather: // The weather: the worker's own; each change of state is logged.

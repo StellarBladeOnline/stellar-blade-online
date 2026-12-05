@@ -82,8 +82,15 @@ assert(table.concat(order,',')=='wear tick,state',table.concat(order,','))
 local W=require('characters.wiring')
 assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,online.mmo,online.lobby',
     table.concat(W.uses,','))
-assert(table.concat(W.exports,',')=='characters,character_creator,character_look,character_block',
+assert(table.concat(W.exports,',')=='characters,character_creator,character_look,character_block,character_roster',
     table.concat(W.exports,','))
+-- character_roster: EVE first, then each roster row's id and name, in the roster's order (online.entry's create
+-- screen lists them).
+do
+    local list,Roster=M.character_roster(),require('characters.roster')
+    assert(list[1].id=='eve' and list[1].name=='EVE' and #list==#Roster.list+1)
+    for i,id in ipairs(Roster.list) do assert(list[i+1].id==id and list[i+1].name==Roster.get(id).name) end
+end
 local U,Player=require('core.unreal'),require('core.player')
 local her,engaged_of,player_of=U.her,Player.engaged,package.loaded.UEHelpers.GetPlayer
 local eve={battle=false,seq=false}

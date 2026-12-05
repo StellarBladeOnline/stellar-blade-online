@@ -179,6 +179,8 @@ if M.settings then
     end}))
     require('main.loader').build(M,'characters','creator',Ui) -- The character creator, under the host's question.
     require('main.loader').build(M,'online.session','create',Ui)
+    -- The title's Online flow, over the title menu; the co-op saves' question over it.
+    require('main.loader').build(M,'online.entry','flow',Ui)
     require('main.loader').build(M,'online.saves','saves',Ui)
     require('main.loader').build(M,'online.lobby','screens',Ui)
 end
