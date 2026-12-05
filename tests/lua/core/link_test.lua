@@ -825,7 +825,6 @@ assert(#notes==1 and notes[1]=="rules: 'yes' is not allowed for shared_enemies (
 -- server_rules_contract: PLAY_RULES holds the 20 names of the SBO server's GET /v1/rules (SBO-Server
 -- api/src/rules.ts RULES, migration 0015's defaults; its api/test/gameplay.test.ts pins the same list) with the same
 -- fixed defaults. A rule added on one side only fails one of the two tests.
--- shortcut: enemy_damage_scale differs (mod 1.10, server 1.0) until she picks one value; then drop the exception.
 local SERVER={aggro='game',boss_finish='first',boss_hp_scale='2.0',bosses='on',enemy_balance_scale='1.15',
     enemy_damage_scale='1.0',enemy_extra='0',enemy_hp_scale='1.35',fight_chars='auto',guest_kills='at_once',
     hit_reactions='on',kill_credit='together',pvp_spike='on',revive='on',same_place='on',same_spawns='on',
@@ -838,7 +837,7 @@ end
 for name,value in pairs(SERVER) do
     count=count+1
     assert(fixed[name]~=nil,name..' is a server rule, not in Link.PLAY_RULES')
-    assert(name=='enemy_damage_scale' or fixed[name]==value,name..': mod '..tostring(fixed[name])..', server '..value)
+    assert(fixed[name]==value,name..': mod '..tostring(fixed[name])..', server '..value)
 end
 assert(#Link.PLAY_RULES==count,#Link.PLAY_RULES..' play rules in the mod, '..count..' on the server')
 -- rules_not_from_settings: a new file names no play rule, only the note on them; the settings read every rule at its
@@ -889,10 +888,10 @@ for _,bad in ipairs({'0.99','4.01','1,35','x','-1.2','1e0','0x1','','1.2.3','.5'
     assert(#notes==1 and notes[1]=="rules: '"..bad.."' is not allowed for enemy_balance_scale (use 1.0 to "
         .."4.0); enemy_balance_scale stays 1.15" and s.enemy_balance_scale==1.15,bad..': '..tostring(notes[1]))
 end
--- damage_setting_default_and_range: enemy_damage_scale, the host's two-player damage multiplier: 1.10 by default,
--- written in a new file right after enemy_balance_scale, 1.0 to 2.0; a bad value keeps 1.1, with a line.
+-- damage_setting_default_and_range: enemy_damage_scale, the host's two-player damage multiplier: 1.0 by default,
+-- written in a new file right after enemy_balance_scale, 1.0 to 2.0; a bad value keeps 1.0, with a line.
 s,notes=Link.parse_settings(older)
-assert(#notes==0 and s.enemy_damage_scale==1.1,'An old file reads the default')
+assert(#notes==0 and s.enemy_damage_scale==1.0,'An old file reads the default')
 for _,ok in ipairs({'1','1.0','1.5','2','2.0'}) do
     s,notes=P('enemy_damage_scale='..ok)
     assert(#notes==0 and s.enemy_damage_scale==tonumber(ok),ok)
@@ -900,7 +899,7 @@ end
 for _,bad in ipairs({'0.99','2.01','4','x','','1,5'}) do
     s,notes=P('enemy_damage_scale='..bad)
     assert(#notes==1 and notes[1]=="rules: '"..bad.."' is not allowed for enemy_damage_scale (use 1.0 to "
-        .."2.0); enemy_damage_scale stays 1.10" and s.enemy_damage_scale==1.1,bad..': '..tostring(notes[1]))
+        .."2.0); enemy_damage_scale stays 1.0" and s.enemy_damage_scale==1.0,bad..': '..tostring(notes[1]))
 end
 for _,bad in ipairs({'mine','all','ALL'}) do
     s,notes=P('kill_credit='..bad)

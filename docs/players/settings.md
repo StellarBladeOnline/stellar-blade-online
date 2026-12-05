@@ -339,7 +339,7 @@ them. The SBO menu has no row for them.
 | `kill_credit` | `together` or `fought`: when a shared enemy dies in your game, with its rewards and achievements: you hit it, it targeted you, or (`together` only) you stood within 30 m when it died (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `together` |
 | `enemy_hp_scale` | `1.0` to `4.0`: the multiplier for a shared enemy's maximum HP | `1.35` |
 | `enemy_balance_scale` | `1.0` to `4.0`: the multiplier for a shared enemy's balance gauge | `1.15` |
-| `enemy_damage_scale` | `1.0` to `2.0`: the multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.10` |
+| `enemy_damage_scale` | `1.0` to `2.0`: the multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.0` |
 | `boss_hp_scale` | `1.0` to `4.0`: the multiplier for a shared boss's maximum HP | `2.0` |
 | `same_place` | `on` or `off`: [same place](../fight/enemies.md#same-place-experimental), experimental | `on` |
 | `aggro` | `game` or `host`: with same place, whether each enemy fights the player who hit it last (or else the nearer one) or the host only | `game` |

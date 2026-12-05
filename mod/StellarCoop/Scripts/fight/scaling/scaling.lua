@@ -12,7 +12,7 @@
 -- good line, with the defaults (core/link.lua's) until one comes. She uses the host's n while linked. A 4-number line
 -- (an older host) keeps her own n. A line from any member but the host of the online session is refused, logged once.
 -- DAMAGE: enemy_damage_scale's default (core/link.lua's) for a settings table without the line.
-local Scaling={DAMAGE=1.10,WORD='scale',EVERY=5}
+local Scaling={DAMAGE=1.0,WORD='scale',EVERY=5}
 local KEYS={'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}
 local TOP={4,4,2,4} -- Each setting's highest value (core/link.lua's checks); the lowest is 1.
 
