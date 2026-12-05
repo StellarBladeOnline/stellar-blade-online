@@ -24,6 +24,9 @@ int main() {
   assert(!api_route("DELETE", "/v1/me/characters/" + std::string(65, 'a')));
   assert(api_route("GET", "/v1/me/online?character=c1") && !api_route("GET", "/v1/me/online?character="));
   assert(!api_route("GET", "/v1/me/online?character=c1&x=1") && !api_route("GET", "/v1/me/online"));
+  // The play rules (online/entry/rules.lua): GET only, the exact path.
+  assert(api_route("GET", "/v1/rules") && !api_route("PUT", "/v1/rules") && !api_route("POST", "/v1/rules"));
+  assert(!api_route("GET", "/v1/rules/1") && !api_route("GET", "/v1/rules?x=1"));
   assert(!api_route("GET", "/v1/me/name") && !api_route("GET", "/v1/staff/me") && !api_route("POST", "/v1/login"));
 
   Api api;

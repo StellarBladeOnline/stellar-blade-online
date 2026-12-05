@@ -3,7 +3,8 @@
 // SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 // The title's Online flow calls the SBO server through this: one call at a time, with the API token of the SBO sign-in,
 // which never reaches Lua. Lua asks "entry api <seq> <verb> <path> [<body as hex>]"; only the routes of the Online flow
-// pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state). The glue posts the call
+// pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state, the play rules that
+// online/entry/rules.lua reads with GET /v1/rules). The glue posts the call
 // (glue/realm.h) and writes the answer to coop-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
@@ -33,6 +34,8 @@ inline bool api_route(std::string_view verb, std::string_view path) {
   constexpr std::string_view kChars = "/v1/me/characters", kOnline = "/v1/me/online?character=";
   if (path == "/v1/me/account")
     return verb == "GET" || verb == "PUT";
+  if (path == "/v1/rules")
+    return verb == "GET";
   if (path == kChars)
     return verb == "GET" || verb == "POST";
   if (path.substr(0, kOnline.size()) == kOnline)

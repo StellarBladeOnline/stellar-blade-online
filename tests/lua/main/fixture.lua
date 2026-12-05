@@ -54,6 +54,37 @@ function pinned(text)
     end
     return text
 end
+-- The play rules are no settings (core/link.lua's Link.PLAY_RULES): a case's rule lines leave the settings text and
+-- stand for the server's answer (rules_of, the fake play_rules below).
+local function rule(line)
+    local name,value=line:match('^%s*([%w_]+)%s*=%s*(.-)%s*$')
+    for _,r in ipairs(Link.PLAY_RULES) do if name and name:lower()==r then return r,value end end
+end
+function without_rules(text)
+    local out={}
+    for line in (text..'\n'):gmatch('([^\n]*)\n') do if not rule(line) then out[#out+1]=line end end
+    return table.concat(out,'\n')
+end
+-- scaling_online stays on unless a case names it: the fight cases check the two-player scale the host's line carries.
+function rules_of(text)
+    local values={scaling_online='on'}
+    for line in (text..'\n'):gmatch('([^\n]*)\n') do
+        local name,value=rule(line)
+        if name then values[name]=value end
+    end
+    return values
+end
+-- The last rules line main/rules.lua logged holds each name=value pair given.
+function ruled(...)
+    local line
+    for _,l in ipairs(printed) do line=l:match('^%[StellarCoop%] rules: [^:]*: (.*)\n$') or line end
+    if not line then return false end
+    line=';'..line..';'
+    for _,pair in ipairs({...}) do
+        if not line:find(';'..pair..';',1,true) then return false end
+    end
+    return true
+end
 -- SB's photo-mode getters on the library's default object (main.lua's photo poll), as UE4SS calls them.
 photo_mode,selfie_mode,photo_error,photo_reads=false,false,nil,0
 -- The engine's library default object (main.lua's photo pause): SB.PhotoMode.PauseMethod (cv.value) read and set
@@ -207,7 +238,7 @@ fake_link={
         settings_text=text
         return true
     end,
-    settings=function() return Link.parse_settings(pinned(settings_text)) end,
+    settings=function() return Link.parse_settings(without_rules(pinned(settings_text))) end,
     -- The real one writes on a change only (link_test): this one says each call.
     state=function(world,rate,photo,sync,max,title,cut,names,sounds,collide)
         photos[#photos+1]=string.format('%s %s %s',photo,sync,max)
@@ -357,6 +388,19 @@ package.loaded['core.link']={new=function() return fake_link end,parse_settings=
         return true
     end}}
 package.loaded['core.link'].solo=Link.solo -- The real rule: which zone types are solo areas.
+-- The play rules (main/rules.lua): the real ones. The SBO server never answers here, so its fixed defaults stand for a
+-- case's rule lines and the rules pinned() reads as off: a case names the rule it tests in its text as before.
+package.loaded['core.link'].PLAY_RULES=Link.PLAY_RULES
+package.loaded['core.link'].read_play_rules=Link.read_play_rules
+-- server_rules: a change of the server's answer at run time (main/rules.lua applies it at the next 250 ms pass).
+server_rules={}
+package.loaded['core.link'].play_rules=function(values)
+    if not values then
+        values=rules_of(pinned(settings_text))
+        for name,value in pairs(server_rules) do values[name]=value end
+    end
+    return Link.play_rules(values)
+end
 said,said_en,notice_ticks,notice_result,notice_stops={},{},0,nil,0 -- said_en: the English given with each.
 package.loaded['ui.kit.notice']={new=function()
     the_notice={say=function(text,en) said[#said+1]=text; said_en[#said]=en end,stop=function() notice_stops=notice_stops+1 end,
@@ -441,6 +485,7 @@ package.loaded['online.modes.nightop.run']={new=function(o)
     return {command=function(sub,a,b,c) nr.runs[#nr.runs+1]={sub,a,b,c}; return true,'nightop '..tostring(sub) end,
         challenge=function(sub,extra) nr.chs[#nr.chs+1]={sub,extra}; return true,'challenge '..tostring(sub) end,
         running=function() return nr.running==true end,phase=function() return nr.phase end,
+        seeds=function() return {points=function() end,change=function() end} end,
         tick=function() nr.ticks=nr.ticks+1 end,hud=function(h) nr.hud=h end,
         stop=function(reason)
             nr.stops[#nr.stops+1]=reason
@@ -1156,6 +1201,8 @@ USAGE='Use: coop puppet | host [public|friends|invitation|closed] | invite | lis
     ..'scoreattack [status|pick <challenge>] | '
     ..'fish [status|start [<minutes>]|stop] | '
     ..'photohunt [start [<minutes>]|stop|try [<row> ...]|status] | '
+    ..'sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|seeds|shop|buy <n|id>|pay] | '
+    ..'tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | '
     ..'recruiter [off] | '
     ..'gift [send <item> [count]|take [n]] | '
     ..'race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | '

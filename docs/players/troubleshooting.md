@@ -590,12 +590,12 @@ Do not start the game again. Turn Steam Cloud off for Stellar Blade first, then 
 
 ### Enemies are not shared
 
-Shared enemies are on by default. Both players need Options > Combat > Shared enemies (experimental) set to On in the
-co-op menu. The `fight=` line of `coop status` says what is missing (see
+Shared enemies are on by default. They are a [play rule](settings.md#play-rules): the SBO server decides. In an
+online session the host's rules count for both games. The `fight=` line of `coop status` says what is missing (see
 [fight/enemies.md: Shared enemies](../fight/enemies.md#shared-enemies-experimental)):
 
-- `fight=off` with no `why=`, and `shared enemies: off (experimental)` in `UE4SS.log` at load: shared enemies are off
-  in your game. A `coop-settings.txt` from version 0.2 says `shared_enemies=off`.
+- `fight=off` with no `why=`: the rules in effect say `shared_enemies=off`. The last `[StellarCoop] rules:` line of
+  `UE4SS.log` gives them and says where they come from.
 - `fight=waiting mode=on ... why=not on a co-op save`: you play your own save. Quit to the title screen and choose
   Convert and play co-op (Play co-op once you have co-op copies), then load the same slot number.
 - `her=own-save`, `her=off` or `her=stopped`: your friend plays their own save, has shared enemies off, or theirs
@@ -622,8 +622,8 @@ co-op menu. The `fight=` line of `coop status` says what is missing (see
 - `fight=stopped why=<why>`: shared enemies stopped for this run, and the ghost and the link go on. A reason that
   starts with `implausible` means a value in the game's memory did not look as expected on this game build.
 - `fight desync guest-dead` in the guest's `coop-link.log`: an enemy died on the guest's screen and lives on in the
-  host's game, whose copy had more HP left. If it happens often, the guest can set `guest_kills=confirmed` in
-  `coop-settings.txt`: the guest's copies then keep 1 HP until the host's game kills its own.
+  host's game, whose copy had more HP left. The play rule `guest_kills=confirmed` makes the guest's copies keep 1 HP
+  until the host's game kills its own. Only the SBO server's rules can set it.
 
 ### Quests are not shared
 
@@ -661,9 +661,8 @@ the `pilot=` line of `coop status` (see [fight/enemies.md: Same place](../fight/
 
 - `pilot=refused why=...`: another game build, or `coop off`.
 - `pilot=off why=fight`: shared enemies are not running. See [Enemies are not shared](#enemies-are-not-shared).
-- `pilot=off why=setting`: you host and your `same_place` is off. Turn on Options > Combat > Same place (experimental)
-  in the co-op menu.
-- `pilot=off why=host`: you are the guest, and the host's game has it off: its row is off, it typed
+- `pilot=off why=setting`: you host and the play rule `same_place` is off in the rules in effect.
+- `pilot=off why=host`: you are the guest, and the host's game has it off: its rules say `same_place=off`, it typed
   `coop fight pilot off`, or an error stopped it there.
 - `pilot=off why=asked`: `coop fight pilot off` on this PC. `coop fight pilot on` or the next `coop fight on` lifts it.
 - `pilot=stopped`: an error stopped it until the game restarts, and `coop-link.log` has a `same-place enemies fault`
@@ -684,7 +683,7 @@ the `pilot=` line of `coop status` (see [fight/enemies.md: Same place](../fight/
   point it at its EVE. The reason is `not net mode 0`, `a logic task in flight` or `copy not found` (each after 250 ms
   of waiting), `a game singleton not made yet`, `no EVE of ours` or `no AI on the copy`. As guest, the enemy goes back
   to the host (`fight own-no hguid=<n> target`), which keeps it for 30 s.
-- Enemies never fight the guest: the host's `aggro` is `host` (Options > Combat > Enemies attack (host's)), or her
+- Enemies never fight the guest: the play rule `aggro` is `host` in the host's rules, or her
   side answers each hand-over with `fight own-no` (its reason follows the GUID in her `coop-link.log`).
 - A takedown shows only on the screen of the player who does it: compare the `fight exec` lines of both
   `coop-link.log` files. No `fight exec` line on the guest's side: same place is off there, or the host's `aggro` is
@@ -826,11 +825,11 @@ area, the respawn did not take, or you went down again before the warp.
 
 ### A revive is not offered
 
-The revive is experimental and on by default. Each player's own `revive` setting decides for their own EVE, and your
-friend's `<name> is down` notice shows whatever that setting says. The downed player's `UE4SS.log` has a
-`[StellarCoop][GR] revive waits: <why>` line each time the reason changes:
+The revive is experimental and on by default. The play rule `revive` decides (in an online session the host's rules
+count for both games). Your friend's `<name> is down` notice shows whatever it says. The downed player's `UE4SS.log`
+has a `[StellarCoop][GR] revive waits: <why>` line each time the reason changes:
 
-- `revive=off`: turn on Options > Session > Friend can revive me before the fight.
+- `revive=off`: the rules in effect have the revive off. Only the SBO server's rules can turn it on.
 - `friend not alive`, `friend on another map` or `friend far`: your friend's EVE must stand within 2 m of yours across,
   and 1 m up or down, for 3 s with no gap. A body that fell into a pit or below the map cannot be reached.
 - `boss fight`: no revive during a boss fight on your side, nor in the 10 s after the host's last boss start.
@@ -879,8 +878,8 @@ the guest's game creates the common enemies it lacks where the host's stand and 
 through the game's own spawn function and despawn job. On her screen an enemy can therefore appear out of nowhere, or
 vanish without dying and without rewards. Both happen only where the two players stand within 100 m of each other in
 one zone, and only to enemies of rows the zone resets anyway (bosses, quest and event enemies and the enemies a save
-records are never touched). To go back, turn off Options > Combat > Same spawns (experimental) in the host's menu, then
-turn Shared enemies off and on again or restart the game: the setting counts from the next start of shared enemies.
+records are never touched). The play rule `same_spawns` decides, from the next start of shared enemies: only the SBO
+server's rules turn it off.
 [fight/enemies.md](../fight/enemies.md#same-spawns-experimental) has the details.
 
 Read the `spawns=` part of the `fight=` line in `coop status` on both PCs:

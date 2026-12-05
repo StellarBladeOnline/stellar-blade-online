@@ -123,6 +123,12 @@ if M.link then
     log(string.format('keys: menu=%s host=%s status=%s leave=%s race=%s, name tag %s, %d poses a second',
         M.settings.menu_key.name,M.settings.host_key.name,M.settings.status_key.name,M.settings.leave_key.name,
         M.settings.race_key.name,M.settings.name_tag and 'on' or 'off',M.settings.send_rate))
+    -- The play rules in M.settings (main/rules.lua): the SBO server's (online.entry's entry_rules), else the host's on
+    -- a guest, else the fixed defaults. Put in once now, before the modules load, then at each 250 ms pass
+    -- (main/pass.lua) before every module's pass reads them.
+    M.play_rules=require('main.rules').new({settings=M.settings,link=M.link,clock=os.clock,log=log,
+        server=function() return M.entry_rules and M.entry_rules() end})
+    M.play_rules.tick()
 end
 -- What the ghost shows: the settings', changed by coop look until the mod reloads (game start or Ctrl+R: the settings
 -- again). The ghost holds this same table.
@@ -136,13 +142,8 @@ function M.looks()
 end
 if M.settings then
     log(M.looks())
-    log('shared enemies: '..(M.settings.shared_enemies and 'on' or 'off')..' (experimental), fight_chars '
-        ..(#M.settings.fight_chars>0 and table.concat(M.settings.fight_chars,' ') or 'auto')..', same place '
-        ..(M.settings.same_place and 'on' or 'off')..' (experimental), same spawns '
-        ..(M.settings.same_spawns and 'on' or 'off')..' (experimental), extra enemies '..M.settings.enemy_extra
-        ..', bosses '..(M.settings.bosses and 'on' or 'off')..' (experimental), boss HP '
-        ..math.floor(M.settings.boss_hp_scale*100+0.5)..' %, spawn filter '..(M.settings.spawn_filter and 'on' or 'off')
-        ..' (experimental)')
+    -- The play rules (shared enemies, bosses, the scales) are logged by main/rules.lua, at each change of their source.
+    log('spawn filter: '..(M.settings.spawn_filter and 'on' or 'off')..' (experimental)')
     log(string.format('photo sync: %s, longest pause %s, ghost in your photos %s, its name tag %s',
         M.settings.photo_sync,M.settings.photo_freeze_max>0 and M.settings.photo_freeze_max..' s' or 'no limit',
         M.settings.photo_ghost and 'on' or 'off',M.settings.photo_name_tag and 'on' or 'off'))
