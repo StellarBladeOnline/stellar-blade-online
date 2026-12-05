@@ -23,7 +23,7 @@
 --
 -- o: {master=fn -> the pause menu|nil, class=fn -> the class of SB's live WB_Equip_Inven, make_row=List.make_row,
 --     row_class=fn -> SB's row class (list.row_class), icon=fn(row) -> IconAssetPath|nil, controller=fn (default
---     core/unreal.lua's), title=fn(region, sub, mix) -> the page's name (TITLE, RegionList.title; none: SB's texts
+--     core/unreal.lua's), title=fn(region, sub) -> the page's name (TITLE, RegionList.title; none: SB's texts
 --     are left as they are),
 --     message=fn(region, rows) -> Text_Message or nil (nil: blank, as before), room=fn -> bool (the closet pass so far
 --     leaves room for an icon read; none: always), log}
@@ -70,11 +70,16 @@ local Detail=require('closet.equip.detail')
 local Debug=require('closet.debug')
 local Fits=require('closet.fits')
 local RegionList={}
--- A page's name from the closet's words w (ui/text's closet): 'Head · Face & Makeup'; the Mix and Match page itself
--- first (mix): 'Mix and Match (Beta) · Torso · Clothing'. Base Body's sub is a body family: 'Base Body · Horsen'.
-function RegionList.title(w,id,sub,mix)
+-- A page's name from the closet's words w (ui/text's closet): 'Head · Face & Makeup', 'Torso · Clothing'. Base
+-- Body's sub is a body family: 'Base Body · Horsen'. No Mix and Match in front (task 9e: Schizo's screenshot of 5 Dec
+-- 2026 showed 'Mix and Match (Beta) · Base Body · Peak Form' running into SB's Equipped tag on the right); a name
+-- past TITLE_CHARS characters is cut, '...' its last three.
+-- shortcut: a character count, not the drawn width (a CJK character draws wider); measure SB's header at a game check.
+RegionList.TITLE_CHARS=30
+function RegionList.title(w,id,sub)
     local t=sub and w.tabs[id]..' · '..(id=='base' and w.families[sub] or w.subs[sub] or sub) or w.tabs[id]
-    return mix and w.tabs.mix..' · '..t or t
+    if (utf8.len(t) or 0)<=RegionList.TITLE_CHARS then return t end
+    return t:sub(1,utf8.offset(t,RegionList.TITLE_CHARS-2)-1)..'...'
 end
 
 -- In the pause menu's root canvas units (3840 by 2160): left of the studio EVE, where SB's list draws, from below the
