@@ -40,9 +40,9 @@ local function fake()
             f.n=f.n+1
             return 'run'..f.n
         end,
-        request=function(tier,role,kind,run)
+        request=function(tier,role,kind,run,party)
             if f.refuse then return false,f.refuse end
-            f.request={run=run,tier=tier,role=role,kind=kind}
+            f.request={run=run,tier=tier,role=role,kind=kind,party=party}
             event('request '..tier..' '..role..(kind and ' '..kind or ''))
             return true,run
         end,
@@ -67,7 +67,8 @@ local function fake()
         end,
         tick=function() f.ticks=f.ticks+1 end,
     }
-    f.run=Run.new({status=function() return f.status end,
+    -- A Run on f, also after a Lua reload (f.make() again: only what is on disk and in the status line stays).
+    f.make=function() return Run.new({status=function() return f.status end,
         ask=function(line)
             if f.noask then return false,'no link' end
             if line:find('^sprun party ') then f.party[#f.party+1]=line return true end -- f.party, out of f.events
@@ -79,7 +80,8 @@ local function fake()
             return false,what..' runs only on a co-op save'
         end,
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
-        economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end})
+        economy=f.economy,log=function(m) f.logs[#f.logs+1]=m end,clock=function() return f.now end}) end
+    f.run=f.make()
     return f
 end
 local function events(f,...)
@@ -486,9 +488,14 @@ assert(f.run.start(1,'guest',nil,'host-run-7'))
 f.status=st({asks=1,start='1'})
 f.run.tick()
 assert(f.party[1]=='sprun party '..Run.party_id('host-run-7') and f.run.state().run=='run1')
+-- A Lua reload during the run keeps the host's party (the request on disk names it), not our own run id.
+f.run=f.make()
+f.run.tick()
+assert(phase(f)=='run' and f.run.state().run=='run1' and f.run.party()==Run.party_id('host-run-7'))
+assert(f.party[2]=='sprun party '..Run.party_id('host-run-7')) -- the new load tells the native part again
 f.off=true
 f.run.tick()
-assert(f.run.party()==0 and f.party[2]=='sprun party off')
+assert(f.run.party()==0 and f.party[3]=='sprun party off')
 f=fake()
 f.run.tick()
 assert(f.run.start(1))

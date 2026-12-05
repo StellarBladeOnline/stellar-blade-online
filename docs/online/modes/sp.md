@@ -371,7 +371,7 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 | `coop-night-<steamid>-<index>.txt` | `Mods\StellarCoop` | Night Operation | The wallet: one line, the count |
 | `coop-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarCoop` | SBO | The ledger lines of this co-op save |
 | `coop-sp-bought-<steamid>.txt` | `Mods\StellarCoop` | SBO | The reward ids bought, one a line, for every save |
-| `coop-sp-request.txt` | `Mods\StellarCoop` | SBO | The run request: run id, SteamID, slot, tier, role. Removed after the run |
+| `coop-sp-request.txt` | `Mods\StellarCoop` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
 | `coop-sp-player.txt` | `Mods\StellarCoop` | SBO | This player's SteamID: its digits only, no line end |
 | `sbo-result.txt` | `Mods\RoguelikeMode` | SP | The last run's result. A request SP refused gives `ended=quit` and `why=<word>` |
 | `sbo-catalogue.txt` | `Mods\RoguelikeMode` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |

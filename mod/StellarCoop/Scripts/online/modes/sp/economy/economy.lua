@@ -462,16 +462,17 @@ function Economy.new(o)
         return string.format('%s-%s-%d-%d',id,index,os.time(),counter)
     end
     -- SP's run request for this save (tier 1 to 6; role solo, host or guest; kind nil or raid; run: run_id()'s, or nil
-    -- for a new one): true and its run id, or false and why. Refused while sbo-result.txt holds a run of this save or
+    -- for a new one; party: nil, or the party's run id when it is not run): true and its run id, or false and why. Refused while sbo-result.txt holds a run of this save or
     -- of another save of this SteamID that the save's ledger does not hold yet, or cannot be read or parsed, so SP
     -- never writes a new result over an unpaid one.
-    self.request=guard(function(tier,role,kind,run)
+    self.request=guard(function(tier,role,kind,run,party)
         shown=nil
         if kind~=nil and kind~='raid' then return false,'the kind is raid or none' end
         local id,index=ready(tier,role)
         if not id then return false,index end
         run=run or self.run_id()
-        local text=Contract.request_text({run=run,steamid=id,slot=tonumber(index),tier=tier,role=role,kind=kind})
+        local text=Contract.request_text({run=run,steamid=id,slot=tonumber(index),tier=tier,role=role,kind=kind,
+            party=party~=run and party or nil})
         if not write('coop-sp-request.txt',text) then return false,'coop-sp-request.txt not written' end
         o.log(string.format('request: run %s, tier %d, %s%s',run,tier,role,kind and ', '..kind or ''))
         return true,run

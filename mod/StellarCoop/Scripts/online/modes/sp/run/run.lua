@@ -96,7 +96,7 @@ function Run.new(o)
     end
     -- SP's request, then sprun start. A refusal ends the trip.
     local function start_now()
-        local ok,run=o.economy.request(t.tier,t.role,t.kind,t.run)
+        local ok,run=o.economy.request(t.tier,t.role,t.kind,t.run,t.party)
         if not ok then return finish('the run did not start: '..tostring(run)) end
         t.run,drop=run,false
         -- The shop's offers before the run: the win screen names what the run's seeds and clear add to it.
@@ -114,7 +114,8 @@ function Run.new(o)
         return asked,why
     end
     -- A trip the native part has that this Lua load does not know (a Lua reload, a start answered after its time):
-    -- watched again. A run's id comes from the request on disk. Without one SP has no request to answer: EVE goes back.
+    -- watched again. A run's id and its party's (a guest's: the host's run id) come from the request on disk. Without one
+    -- SP has no request to answer: EVE goes back.
     local function take_up(n,s)
         if n=='back' then
             t={phase='back',due=o.clock()+Run.RETURN}
@@ -122,7 +123,8 @@ function Run.new(o)
             return
         end
         local r=o.economy.requested()
-        t={phase='run',tier=r and r.tier or tonumber(s.tier),role=r and r.role,run=r and r.run,kind=r and r.kind}
+        t={phase='run',tier=r and r.tier or tonumber(s.tier),role=r and r.role,run=r and r.run,kind=r and r.kind,
+            party=r and r.party}
         if r then drop=false else t.seen=o.clock() end
         o.log('a run is on: watched again ('..(r and 'run '..r.run or 'no request on disk: EVE goes back')..')')
     end

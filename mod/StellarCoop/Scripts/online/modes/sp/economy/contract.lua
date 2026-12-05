@@ -213,12 +213,13 @@ function Contract.ledger_text(entries)
     return table.concat(out)
 end
 
--- r.kind: nil, or raid for a kind=raid line.
+-- r.kind: nil, or raid for a kind=raid line. r.party: nil, or the run id of the party the run plays in when it is not
+-- r.run (a guest's: the host's), so run/run.lua keeps it over a Lua reload. SP reads neither line it does not know.
 function Contract.request_text(r)
-    return string.format('version=1\nrun=%s\nsteamid=%s\nslot=%d\ntier=%d\nrole=%s\n%s',r.run,r.steamid,r.slot,r.tier,
-        r.role,r.kind and 'kind='..r.kind..'\n' or '')
+    return string.format('version=1\nrun=%s\nsteamid=%s\nslot=%d\ntier=%d\nrole=%s\n%s%s',r.run,r.steamid,r.slot,r.tier,
+        r.role,r.kind and 'kind='..r.kind..'\n' or '',r.party and 'party='..r.party..'\n' or '')
 end
--- request_text's file read back: {run, steamid, slot, tier, role, kind}, or nil and why.
+-- request_text's file read back: {run, steamid, slot, tier, role, kind, party}, or nil and why.
 function Contract.request(text)
     local ls,why=lines(text)
     if not ls then return nil,why end
@@ -231,6 +232,8 @@ function Contract.request(text)
     end
     local kw=kind(kv,r)
     if kw then return nil,kw end
+    r.party=word(kv.party)
+    if kv.party~=nil and r.party==nil then return nil,'missing or bad party' end
     return r
 end
 
