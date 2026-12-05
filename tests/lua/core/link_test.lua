@@ -2036,6 +2036,16 @@ if full then
     assert(real.write('/dev/full','menu_key=F5\n')==false,'A full disk was reported as written')
 end
 
+-- The header names each coop-settings.txt line Enemy scaling reads (fight/scaling/scaling.lua's four settings).
+do
+    local f=assert(io.open('mod/StellarCoop/Scripts/core/link.lua','r'))
+    local head=f:read('a'):match('^(.-)\nlocal ')
+    f:close()
+    for _,name in ipairs({'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}) do
+        assert(head:find(name,1,true),'core/link.lua\'s header does not name '..name)
+    end
+    assert(head:find('fight/scaling/scaling.lua',1,true))
+end
 print('link_test ok')
 
 -- A file from a build before 0.4.0-beta.1 (its same spawns comment says "off until it has been tested in game") gets
@@ -2289,3 +2299,4 @@ for _,bad in ipairs({'ee200','be200','x200','ebwqr099','ebwqr401','ebwqr2000','E
     assert(Link.read_rules(bad)==nil,bad)
 end
 assert(Link.read_rules(nil)==nil)
+
