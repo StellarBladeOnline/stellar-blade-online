@@ -243,8 +243,8 @@ local drive={
         return 'drive off ('..why..')'
     end,
     active=function() return dv.on~=false end,why=function() return dv.on or nil end,
-    tick=function()
-        dv.ticks=dv.ticks+1
+    tick=function(idle)
+        dv.ticks,dv.idle=dv.ticks+1,idle
         if dv.error then error(dv.error,0) end
         if dv.gone then dv.on=false return nil end
         return dv.look
@@ -340,6 +340,11 @@ package.loaded['vehicles.bike.rig']={
         return 2,rig_state.failed or 0
     end,
     hooked=function() return rig_state.hooked end,
+    play=function(d,c,loop)
+        d.played=d.played or {}
+        d.played[#d.played+1]={c=c,loop=loop}
+        event('rig play')
+    end,
     remove=function(d)
         d.actor.gone=true
         event('rig gone')
@@ -376,8 +381,8 @@ function fetch.step(t)
     fetch.result,fetch.running=nil,false
     return table.unpack(r)
 end
-local function new()
-    return Ride.new({log=log,ask=ask,status=status,store=store,stand_store=stand_store,drive=drive,settings=settings,
+local function new(extra)
+    local opts={log=log,ask=ask,status=status,store=store,stand_store=stand_store,drive=drive,settings=settings,
         paused=function() return world.paused end,photo=function() return world.photo end,
         frozen=function() return world.frozen end,life=function() return world.life end,
         armed=function() return world.armed end,busy=function() return world.busy end,
@@ -390,7 +395,9 @@ local function new()
             assert(w=='Xion' and m==10,'Xion within 10 m')
             camp_asks=camp_asks+1
             return camp
-        end,fetch=fetch})
+        end,fetch=fetch}
+    for k,v in pairs(extra or {}) do opts[k]=v end
+    return Ride.new(opts)
 end
 local R=new()
 local CLIP='/Game/Art/Character/PC/CH_P_EVE_01/Animation/event/G03/MV_SD20_AfterBruteBattle_Main/eve/'
@@ -1474,4 +1481,57 @@ assert(R.pose_source(eve:GetAddress())==rig.mesh,'Still her pose source in photo
 world.photo='0'
 R.toggle()
 assert(rig.actor.gone and not R.riding())
+-- 28. The kit pak (tools/bike/kit_pak.py): its get-on clip played once on the rig at the mount, the drive idle
+-- meanwhile, then the riding clip looped; the get-off clip at a dismount by the key at 150 cm/s or less, the drive
+-- idle, then the dismount; faster, or a second press, gets her off at once. The sound player starts at the mount, takes
+-- each frame's look and stops at the dismount. Without the pak nothing is played.
+do
+    local GET_ON=uobj({GetPlayLength=function() return 1.5 end})
+    local GET_OFF=uobj({GetPlayLength=function() return 1.2 end})
+    local sounds,looks={},{}
+    local player={start=function() sounds[#sounds+1]='start'; return 5 end,
+        frame=function(l) looks[#looks+1]=l end,stop=function() sounds[#sounds+1]='stop' end}
+    local pak=true
+    R=new({sound=player,clip=function(p)
+        if not pak then return nil end
+        return p==Ride.GET_ON and GET_ON or p==Ride.GET_OFF and GET_OFF or nil
+    end})
+    eve=make_eve('EVE_K'); settle()
+    rig=on_rig()
+    assert(rig.played[1].c==GET_ON and rig.played[1].loop==false,'The get-on clip once')
+    assert(find('^bike get%-on clip plays %(1%.50 s%)$') and sounds[1]=='start' and find('^bike sound: 5 loop%(s%)$'))
+    R.steer()
+    assert(dv.idle==true and looks[#looks]==dv.look,'Idle during the get-on; the look to the sound')
+    clock=clock+1.5; R.steer()
+    assert(#rig.played==2 and rig.played[2].c==clip and rig.played[2].loop==true,'Then the riding clip')
+    assert(last()=='bike get-on clip done: the riding clip',last())
+    R.steer()
+    assert(dv.idle==false,'Riding: the stick reads')
+    dv.look.v=100
+    ok=R.toggle()
+    assert(ok and R.riding() and rig.played[3].c==GET_OFF and rig.played[3].loop==false,'The get-off clip once')
+    R.steer()
+    assert(dv.idle==true and R.riding())
+    clock=clock+1.2; R.steer()
+    assert(not R.riding() and rig.actor.gone and sounds[#sounds]=='stop' and find('^bike off %(coop bike%)'))
+    -- Faster than 150 cm/s: off at once.
+    rig=on_rig(); clock=clock+1.5; R.steer()
+    dv.look.v=2000
+    R.toggle()
+    assert(not R.riding() and #rig.played==2,'Fast: no get-off clip')
+    -- A second press during the get-off: off at once.
+    dv.look.v=0
+    rig=on_rig(); clock=clock+1.5; R.steer()
+    R.toggle()
+    assert(R.riding())
+    R.toggle()
+    assert(not R.riding() and rig.actor.gone)
+    -- Without the pak: the riding clip alone, no idle frame.
+    pak=false
+    rig=on_rig(); R.steer()
+    assert(rig.played==nil and dv.idle==false)
+    R.toggle()
+    assert(not R.riding() and rig.played==nil)
+    dv.look.v=nil
+end
 print('ride_test ok')

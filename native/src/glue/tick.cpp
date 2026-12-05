@@ -350,6 +350,7 @@
 #include "game/memory.h"
 #include "online/session/options.h"
 #include "online/entry/newest.h"
+#include "online/entry/title.h"
 #include "ui/pad.h"
 #include "ui/pause_tab.h"
 #include "online/photo/photo_freeze.h"
@@ -460,6 +461,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "ui/pause_tab_game.inc" // After debug_game_shared.inc: its UI calls and ui_reads.
 #include "closet/pause_open_game.inc" // After the pause tab's part: pause_tab_menu, ui_reads.
 #include "characters/stage_game.inc" // After freeze_game_shared.inc: its MakeName.
+#include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
 #include "world/teamshop/teamshop_game.inc" // After debug_game_shared.inc and rows_game.inc: its UI calls and names.
 // After debug_game_shared.inc and fight_game_shared.inc: its UI finder and game_function.
@@ -549,6 +551,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/lobby/loading_worker.inc" // Likewise.
 #include "world/daynight/sky_worker.inc" // Likewise.
 #include "characters/stage_worker.inc" // Likewise.
+#include "online/entry/title_worker.inc" // Likewise.
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
 #include "world/weather/weather_game.inc" // After weather_worker.inc and theater_game.inc: their handover fields.
 #include "online/session/options_worker.inc" // After options_game.inc and world_worker_shared.inc: its flags and hex.
@@ -817,6 +820,44 @@ extern "C" __declspec(dllexport) int coop_stage_dress(void *) noexcept {
   return int(game_pinned ? stage_call(StageOp::dress) : coop::stage::Answer::off);
 }
 
+// The Online flow's title stage (online/entry/title.h), each called by Lua on the game thread
+// (package.loadlib(dll, "coop_title_studio_enter") and so on) in lua_CFunction's shape, the Lua state ignored. Lua
+// passes 8 arguments and gets back online/entry/title.h's Answer as the result count. Off on another build and after
+// the title stage's fault. Never throw, never wait.
+// coop_title_loading_quiet: the game tips of each tag-Load black's widget stopped; on, missing, or off (also after
+// coop off).
+extern "C" __declspec(dllexport) int coop_title_loading_quiet(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned && !blocked ? title_call(TitleOp::quiet) : coop::title::Answer::off);
+}
+// coop_title_loading_lift: the tips given back, then each tag-Load black ends at SB's next tick; on, idle, or off.
+// After coop off too.
+extern "C" __declspec(dllexport) int coop_title_loading_lift(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::lift) : coop::title::Answer::off);
+}
+// coop_title_studio_enter: the studio's own enter at state 2; on, entering, busy, missing, or off (also after coop
+// off).
+extern "C" __declspec(dllexport) int coop_title_studio_enter(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::enter) : coop::title::Answer::off);
+}
+// coop_title_studio_leave: the studio's own exit once the view switch is done; leaving, wait, idle, or off.
+extern "C" __declspec(dllexport) int coop_title_studio_leave(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::leave) : coop::title::Answer::off);
+}
+// coop_title_studio_state: idle, entering, on, leaving, missing, or off.
+extern "C" __declspec(dllexport) int coop_title_studio_state(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::state) : coop::title::Answer::off);
+}
+// coop_title_memory: the process's working set and private bytes read now, said by the worker; on, or off.
+extern "C" __declspec(dllexport) int coop_title_memory(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::memory) : coop::title::Answer::off);
+}
+
 // Called by Lua once per frame (package.loadlib(dll, "coop_tick")), in lua_CFunction's shape: the Lua state is
 // ignored and nothing is returned to Lua. Never throws, never waits.
 extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
@@ -891,6 +932,10 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // coop off only while it holds it, to send SB's leave once the view switch is done.
   if (game_pinned && !stage_faulted && (!blocked || stage_holding()))
     stage_tick();
+  // The Online flow's title stage, its own latch: a pass each 100 ms while it is entered (the repair after a map
+  // change); after coop off only while it is entered, to send the studio's exit once the view switch is done.
+  if (game_pinned && !title_faulted && (!blocked || title_holding()))
+    title_tick();
   // Enemies we run out of a shown ghost, their own latch: a pass each frame while collide is on, none after coop off or
   // their first fault.
   if (game_pinned && !push_faulted && !blocked)

@@ -210,7 +210,7 @@ with tempfile.TemporaryDirectory() as tmp:
                *(f'Scripts/{name}.lua'
                  for name in ('vehicles/bike/fetch', 'vehicles/bike/model', 'vehicles/bike/others',
                               'vehicles/bike/paint', 'vehicles/bike/park', 'vehicles/bike/ride',
-                              'vehicles/bike/rig', 'vehicles/bike/stand',
+                              'vehicles/bike/rig', 'vehicles/bike/sound', 'vehicles/bike/stand',
                               'online/session/commands', 'online/lobby/commands', 'online/group/commands',
                               'online/saves/commands',
                               'online/partner/commands', 'online/photo/commands', 'online/modes/nightop/commands',
@@ -378,7 +378,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
                               'online/entry/flow', 'online/entry/json', 'online/entry/place', 'online/entry/rules',
                               'online/entry/shell',
-                              'online/entry/ui/screen',
+                              'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',

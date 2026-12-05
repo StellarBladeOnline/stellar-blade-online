@@ -1,27 +1,30 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The title's Online flow, the logic (online/entry/ui/screen.lua draws it on the kit). Accept on the title's Online entry
--- opens it:
--- 1. Connect: the sign-in and GET /v1/me/account (online/entry/api.lua). A build without the SBO sign-in, a server that
---    does not answer, a closed world, a ban or an error each show a message on the title with Try again and Back.
---    Solo play stays open.
--- 2. No account ID: the ID screen (one text field, the warning that the ID is permanent, the server's taken or bad).
---    A name sanction is a message on the title: staff lift it.
--- 3. The slot screen: GET /v1/me/characters, three slots. A filled slot offers Play and Delete, a deleted one Restore
---    until its purge_at (then Back alone: it is being deleted), an empty one opens the create screen. Back closes the
---    flow.
--- 4. Create: the character's name (free, not unique) and the character from the roster, POST, back to the slots.
--- 5. Delete: the character's name typed again, DELETE (the server keeps it 7 days), back to the slots.
--- 6. Play: POST select (the server's selected character: the realm join and the stored pick read it), never the slot-1
---    route PUT /v1/me/character; GET /v1/me/online?character=<id>, coop-online.txt written (online/entry/shell.lua),
+-- The title's Online flow, the logic (online/entry/ui/screen.lua draws it on the kit). Accept on the title's Online
+-- entry opens it:
+-- 1. Connect: SB's loading screen with "Connecting to the SBO server..." over "Reading your characters" (o.stage's
+--    loading, online/entry/title/stage.lua) and the menu stage's package asked (its stage.load) at once. Then the
+--    sign-in, GET /v1/me/account and GET /v1/me/characters (online/entry/api.lua). The loading screen goes once the
+--    list is read. A build without the SBO sign-in, a server that does not answer, a closed world, a ban or an error
+--    each show a message on the title with Try again and Back. Solo play stays open.
+-- 2. The list: three slots. Enter plays a filled slot, restores a deleted one until its purge_at (past it, nothing:
+--    it is being deleted) and opens the character creator on an empty one. Delete on a filled slot asks for its name
+--    typed again. Back closes the flow.
+-- 3. Create: the creator on the title stage (o.stage's stage.open_creator; once the stage package is in). Its Identity
+--    tab asks the account ID the first time (no account ID yet) and the character's name. Its result: PUT
+--    /v1/me/account the first time, POST /v1/me/characters, then Play on that slot. Closed with nothing: the list.
+-- 4. Delete: the character's name typed again, DELETE (the server keeps it 7 days), the list again.
+-- 5. Play: SB's loading screen with "Loading SBO Xion..." over "<name> · Level <n>" until the world shows. POST select
+--    (the server's selected character: the realm join and the stored pick read it), never the slot-1 route PUT
+--    /v1/me/character; GET /v1/me/online?character=<id>, coop-online.txt written (online/entry/shell.lua),
 --    "saves online <TEMPLATE>" asked (online.saves' native word: the shell written from the template, the save name
---    switched to Onln, Continue's pick held on the shell). The Online state's character goes to the characters module
---    (o.wear: worn after the load, as the GET of the sign-in was sent before the select). Then once the slot line
---    says saves=online SB's Continue
---    (online/entry/engine.lua's continue). After the load: SBO Xion's enter warp (world.maps.sboxion), then once EVE
---    stands in SBO Xion realm on (online.mmo). Every step logs one "entry: flow:" line.
--- view() gives the screen to draw: its kind, the words' keys and the focusable items with the cursor.
+--    switched to Onln, Continue's pick held on the shell). The Online state's character goes to the characters
+--    module (o.wear: worn after the load, as the GET of the sign-in was sent before the select). Then once the slot
+--    line says saves=online SB's Continue (online/entry/engine.lua's continue). After the load: SBO Xion's enter warp
+--    (world.maps.sboxion), then once EVE stands in SBO Xion realm on (online.mmo). Every step logs one "entry: flow:"
+--    line.
+-- view() gives the screen to draw: its kind, the words' keys, the slots and the cursor.
 local Shell=require('online.entry.shell')
 local Flow={}
 -- The template of the shell (a shortcut save: online/saves/shell.h). shortcut: one fixed template; take the one she
@@ -35,40 +38,43 @@ Flow.SLOTS=3
 local function text_of(v) return type(v)=='string' and v or nil end
 
 -- o: api (online/entry/api.lua), log(line), signin() -> true, false (a build without the sign-in) or nil (unread),
--- ban() -> the auth line's ban reason or nil, roster() -> {{id=,name=},...}, write(name, text) -> ok, why,
--- request(line) -> ok, why, wear(id) -> true, false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok, why, world() -> a save is
--- loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why, realm_on() -> ok, why,
--- title() -> the title screen shows, now() -> Unix s (os.time by default).
+-- ban() -> the auth line's ban reason or nil, write(name, text) -> ok, why, request(line) -> ok, why, wear(id) -> true,
+-- false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok,
+-- why, world() -> a save is loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why,
+-- realm_on() -> ok, why, title() -> the title screen shows, stage() -> the title stage (M.entry_title) or nil,
+-- words() -> ui/text's entry words, now() -> Unix s (os.time by default).
 function Flow.new(o)
     local api,log,now=o.api,o.log,o.now or os.time
     local self={}
-    local screen='closed' -- closed, wait, message, account, slots, choose, create, delete.
-    local cursor,body,note=1,nil,nil -- body: {key, arg}; note: {key, arg} under the field.
+    local screen='closed' -- closed, wait, message, slots, delete, creator.
+    local cursor,body,note=1,nil,nil -- body: {key, arg} of a message; note: {key, arg} under the list or the field.
     local slots={} -- The server's three entries: nil (empty) or the character.
-    local slot=1 -- The slot the choose, create and delete screens are about.
-    local model=1 -- The create screen's roster index.
+    local account=nil -- The account ID; nil before it is chosen (the creator asks it then).
+    local listed=false -- The slots were read once since the open: a call's wait keeps the list on screen.
     local gen=0 -- Raised at each close: an answer of an older generation is dropped.
     local load=nil -- The load after Play: {step=, char=, passes=}.
     local typed='' -- The field's text as the view last gave it.
+    local black=false -- SB's loading screen is up with our lines.
+    local waiting=nil -- An empty slot whose creator waits for the stage package.
 
-    local function items()
-        if screen=='wait' then return {{id='back'}} end
-        if screen=='message' then return {{id='retry'},{id='back'}} end
-        if screen=='account' then return {{id='field'},{id='confirm'},{id='back'}} end
-        if screen=='slots' then return {{id='slot',n=1},{id='slot',n=2},{id='slot',n=3},{id='back'}} end
-        if screen=='choose' then
-            local c=slots[slot]
-            if c and c.purging then return {{id='back'}} end -- Past purge_at: the server answers 410.
-            if c and c.deleted_at then return {{id='restore'},{id='back'}} end
-            return {{id='play'},{id='delete'},{id='back'}}
-        end
-        if screen=='create' then return {{id='field'},{id='character'},{id='create'},{id='back'}} end
-        if screen=='delete' then return {{id='field'},{id='delete'},{id='back'}} end
-        return {}
-    end
-    local function show(kind,c,b,n)
-        screen,cursor,body,note=kind,c or 1,b,n
+    local function words() return o.words() end
+    local function stage() return o.stage and o.stage() or nil end
+    local function show(kind,b,n)
+        screen,body,note=kind,b,n
         log('entry: flow: screen '..kind..(b and ' ('..b[1]..')' or '')..(n and ' note '..n[1] or ''))
+    end
+    local function up(line1,line2)
+        local st=stage()
+        if not st then return log('entry: flow: no loading screen: the title stage is off') end
+        local ok,why=st.loading.show(line1,line2)
+        black=ok==true
+        if not black then log('entry: flow: no loading screen: '..tostring(why)) end
+    end
+    local function down()
+        if not black then return end
+        black=false
+        local st=stage()
+        if st then st.loading.hide() end
     end
     -- A failed call as the title's message.
     local function failed(status,v)
@@ -79,7 +85,8 @@ function Flow.new(o)
         elseif status==403 and err=='banned' then key='banned'
         elseif status==426 or status==403 and err and err:find('version') then key='update' end
         local arg=key=='banned' and (text_of(v.reason) or o.ban()) or nil
-        show('message',1,{key,arg})
+        down()
+        show('message',{key,arg})
     end
     -- call(verb, path, body, on(status, value)): on runs only while this generation stands.
     local function call(verb,path,b,on)
@@ -90,11 +97,17 @@ function Flow.new(o)
             failed(0,nil)
         end
     end
-    local function load_slots(n)
+    -- The list, its note n; then(): run once the list is in instead of showing it (Play after a create).
+    local function load_slots(n,then_)
+        if not account then -- No account ID: no character yet.
+            slots,listed=({}),true
+            down()
+            return show('slots',nil,n)
+        end
         call('GET','/v1/me/characters',nil,function(status,v)
             local list=status==200 and type(v)=='table' and type(v.slots)=='table' and v.slots or nil
             if not list then return failed(status,v) end
-            slots={}
+            slots,listed={},true
             for _,e in ipairs(list) do
                 local i=type(e)=='table' and math.tointeger(e.slot)
                 if i and i>=1 and i<=Flow.SLOTS and type(e.character)=='table' and text_of(e.character.id) then
@@ -108,72 +121,100 @@ function Flow.new(o)
                     slots[i].purging=purge and purge:sub(1,19)<=os.date('!%Y-%m-%dT%H:%M:%S',now()) or nil
                 end
             end
-            show('slots',math.min(slot,Flow.SLOTS),nil,n)
+            if then_ then return then_() end
+            down()
+            show('slots',nil,n)
         end)
     end
     local function connect()
-        if o.signin()==false then return show('message',1,{'local_only'}) end
-        show('wait',1,{'connecting'})
+        if o.signin()==false then return show('message',{'local_only'}) end
+        local w=words()
+        show('wait')
+        up(w.connecting,w.connect_sub)
+        local st=stage()
+        if st then
+            local ok,why=st.stage.load()
+            log('entry: flow: stage package: '..tostring(ok and why or 'not asked: '..tostring(why)))
+        end
         call('GET','/v1/me/account',nil,function(status,v)
             if status~=200 or type(v)~='table' then return failed(status,v) end
-            if text_of(v.account_id) then
-                log('entry: flow: account ID set')
-                return load_slots()
-            end
-            show('account')
+            account=text_of(v.account_id)
+            log('entry: flow: account ID '..(account and 'set' or 'not chosen yet: the creator asks it'))
+            load_slots()
         end)
     end
-    local function set_account(id)
-        id=id:match('^%s*(.-)%s*$')
-        if id=='' then return show('account',1,nil,{'id_bad'}) end
-        show('wait',1,{'connecting'})
-        call('PUT','/v1/me/account',{account_id=id},function(status,v)
-            local err=type(v)=='table' and v.error
-            if status==200 or status==409 and err=='account_id_locked' then return load_slots() end
-            if status==409 and err=='account_id_taken' then return show('account',1,nil,{'id_taken'}) end
-            if status==400 and err=='bad_account_id' then return show('account',1,nil,{'id_bad'}) end
-            -- A name sanction with no account ID yet: only staff lift it.
-            if status==403 and err=='name_sanction' then return show('message',1,{'name_sanction'}) end
-            failed(status,v)
-        end)
-    end
-    local function create(name)
-        name=name:match('^%s*(.-)%s*$')
-        if name=='' then return show('create',1,nil,{'bad_name'}) end
-        local pick=o.roster()[model]
-        if not pick then return show('create',2,nil,{'bad_model'}) end
-        show('wait',1,{'connecting'})
-        call('POST','/v1/me/characters',{slot=slot,name=name,model=pick.id},function(status,v)
+    local play
+    -- The creator's result: the account ID the first time, then the character, then Play.
+    local function post(r)
+        call('POST','/v1/me/characters',{slot=r.slot,name=r.name,model=r.id},function(status,v)
             local err=type(v)=='table' and v.error
             if status==201 or status==200 then
-                log('entry: flow: character created in slot '..slot..' as '..pick.id)
-                return load_slots()
+                log('entry: flow: character created in slot '..r.slot..' as '..r.id)
+                return load_slots(nil,function() play() end)
             end
             if status==409 and err=='slot_taken' then return load_slots({'slot_taken'}) end
-            if status==409 and err=='account_id_required' then return show('account') end
-            if status==400 and err=='bad_name' then return show('create',1,nil,{'bad_name'}) end
-            if status==400 and err=='bad_model' then return show('create',2,nil,{'bad_model'}) end
+            if status==400 and err=='bad_name' then return load_slots({'bad_name'}) end
+            if status==400 and err=='bad_model' then return load_slots({'bad_model'}) end
             failed(status,v)
         end)
     end
+    local function created(r)
+        cursor=r.slot
+        show('wait')
+        if not r.sbo_id then return post(r) end
+        call('PUT','/v1/me/account',{account_id=r.sbo_id},function(status,v)
+            local err=type(v)=='table' and v.error
+            if status==200 or status==409 and err=='account_id_locked' then
+                account=type(v)=='table' and text_of(v.account_id) or r.sbo_id
+                log('entry: flow: account ID set')
+                return post(r)
+            end
+            if status==409 and err=='account_id_taken' then return show('slots',nil,{'id_taken'}) end
+            if status==400 and err=='bad_account_id' then return show('slots',nil,{'id_bad'}) end
+            -- A name sanction with no account ID yet: only staff lift it.
+            if status==403 and err=='name_sanction' then return show('message',{'name_sanction'}) end
+            failed(status,v)
+        end)
+    end
+    local function creator(n)
+        local st=stage()
+        if not st then return show('slots',nil,{'creator_off'}) end
+        if not st.stage.ready() then
+            if waiting~=n then log('entry: flow: slot '..n..': the creator waits for the stage package') end
+            waiting=n
+            return show('slots',nil,{'creator_wait'})
+        end
+        waiting=nil
+        local g=gen
+        local ok,why=st.stage.open_creator(n,account==nil,function(r)
+            if g~=gen or screen~='creator' then return end
+            if r then return created(r) end
+            show('slots')
+        end)
+        if not ok then
+            log('entry: flow: the creator did not open: '..tostring(why))
+            return show('slots',nil,{'creator_off'})
+        end
+        show('creator')
+    end
     local function delete(typed_name)
-        local c=slots[slot]
+        local c=slots[cursor]
         if not c then return load_slots() end
-        if typed_name~=c.name then return show('delete',1,nil,{'name_differs'}) end
-        show('wait',1,{'connecting'})
+        if typed_name~=c.name then return show('delete',nil,{'name_differs'}) end
+        show('wait')
         call('DELETE','/v1/me/characters/'..c.id,nil,function(status,v)
             if status~=200 then return failed(status,v) end
-            log('entry: flow: character in slot '..slot..' deleted (restorable for 7 days)')
+            log('entry: flow: character in slot '..cursor..' deleted (restorable for 7 days)')
             load_slots()
         end)
     end
     local function restore()
-        local c=slots[slot]
+        local c=slots[cursor]
         if not c then return load_slots() end
-        show('wait',1,{'connecting'})
+        show('wait')
         call('POST','/v1/me/characters/'..c.id..'/restore',nil,function(status,v)
             if status==200 then
-                log('entry: flow: character in slot '..slot..' restored')
+                log('entry: flow: character in slot '..cursor..' restored')
                 return load_slots()
             end
             if status==410 then return load_slots({'purged'}) end
@@ -188,13 +229,16 @@ function Flow.new(o)
             log('entry: flow: saves online off: '..tostring(off))
         end
         load=nil
-        show('message',1,{'failed'})
+        down()
+        show('message',{'failed'})
     end
-    local function play()
-        local c=slots[slot]
+    function play()
+        local c=slots[cursor]
         if not c or c.deleted_at then return load_slots() end
-        show('wait',1,{'loading',c.name})
-        log('entry: flow: play slot '..slot..' ('..c.model..')')
+        local w=words()
+        show('wait')
+        up(w.loading:format('SBO Xion'),c.name..' \u{B7} '..w.level:format(c.level))
+        log('entry: flow: play slot '..cursor..' ('..c.model..')')
         call('POST','/v1/me/characters/'..c.id..'/select',nil,function(status,v)
             local err=type(v)=='table' and v.error
             if status==409 and err=='character_deleted' then return load_slots() end
@@ -228,74 +272,76 @@ function Flow.new(o)
             return false
         end
         log('entry: flow: open')
+        cursor,listed,account,slots,waiting=1,false,nil,{},nil
         connect()
         return true
     end
     -- Closed by Back, Esc, coop ui reset or the load's Continue. Before Continue a load is called off: the pick is
-    -- released ("saves online off"); a save name already switched stays so until the game restarts.
+    -- released ("saves online off"); a save name already switched stays so until the game restarts. An open creator
+    -- closes with nothing saved. SB's loading screen stays only for a load past Continue.
     function self.close()
         if load and load.step=='shell' then
             load=nil
             local _,why=o.request('saves online off')
             log('entry: flow: load called off before Continue: '..tostring(why))
         end
+        if not load then down() end
         if screen=='closed' then return end
-        gen=gen+1
+        local st=screen=='creator' and stage()
+        gen,waiting=gen+1,nil
+        if st then st.stage.close() end
         api.forget()
         log('entry: flow: closed')
         screen,body,note=('closed'),nil,nil
     end
-    -- The screen to draw: {kind=, body={key, arg}, note={key, arg}, items=, cursor=, slots=, slot=, model= (the roster
-    -- row), field (true when the cursor is on the field)}.
+    -- The screen to draw: {kind=, body={key, arg} (a message), note={key, arg}, cursor= (the slot), slots=, account=
+    -- (nil before it is chosen), listed (the slots were read: a wait keeps them on screen), black (SB's loading screen
+    -- is up), field (the delete screen's text box has the keys)}.
     function self.view()
-        local list=items()
-        return {kind=screen,body=body,note=note,items=list,cursor=cursor,slots=slots,slot=slot,
-            model=o.roster()[model],field=list[cursor] and list[cursor].id=='field'}
+        return {kind=screen,body=body,note=note,cursor=cursor,slots=slots,account=account,listed=listed,black=black,
+            field=screen=='delete'}
     end
-    -- The field's text as the view reads it, given at each select.
-    -- what: up, down, left, right, select, back; pick (an item chosen by the mouse: n its index); text: the field's.
+    -- what: up, down, select, back, delete; pick (the slot n chosen by the mouse); text: the field's.
     function self.nav(what,text,n)
         if text then typed=text end
-        local list=items()
+        if what=='back' then
+            if screen=='delete' then return show('slots') end
+            if screen=='creator' then return end -- The creator has the keys: its own Retour.
+            return self.close()
+        end
+        if screen=='message' then
+            if what=='select' then return connect() end
+            return
+        end
+        if screen=='delete' then
+            if what=='select' then return delete(typed) end
+            return
+        end
+        if screen~='slots' then return end
         if what=='pick' then
-            if not list[n] then return end
+            if not (n and n>=1 and n<=Flow.SLOTS) then return end
             cursor,what=n,'select'
         end
         if what=='up' or what=='down' then
-            if #list>0 then cursor=(cursor-1+(what=='up' and -1 or 1))%#list+1 end
+            cursor=(cursor-1+(what=='up' and -1 or 1))%Flow.SLOTS+1
+            note,waiting=nil,nil
             return
         end
-        local item=list[cursor]
-        if (what=='left' or what=='right') and item and item.id=='character' then
-            local n_rows=#o.roster()
-            if n_rows>0 then model=(model-1+(what=='left' and -1 or 1))%n_rows+1 end
+        local c=slots[cursor]
+        if what=='delete' then
+            if c and not c.deleted_at then typed=''; return show('delete') end
             return
         end
-        if what=='back' then
-            if screen=='choose' or screen=='create' or screen=='delete' then return show('slots',slot) end
-            return self.close()
-        end
-        if what~='select' or not item then return end
-        local id=item.id
-        if id=='back' then return self.nav('back') end
-        if screen=='message' and id=='retry' then return connect() end
-        if screen=='account' then return set_account(typed) end
-        if screen=='slots' then
-            slot=item.n
-            if slots[slot] then return show('choose') end
-            model,typed=1,''
-            return show('create')
-        end
-        if id=='play' then return play() end
-        if id=='delete' and screen=='choose' then typed=''; return show('delete') end
-        if screen=='delete' then return delete(typed) end
-        if id=='restore' then return restore() end
-        if id=='character' then return self.nav('right') end
-        if screen=='create' then return create(typed) end
+        if what~='select' then return end
+        if not c then return creator(cursor) end
+        if c.purging then return end -- Past purge_at: the server answers 410.
+        if c.deleted_at then return restore() end
+        play()
     end
     -- Each 250 ms: the call's answer, then the load's steps.
     function self.tick()
         api.tick()
+        if waiting and screen=='slots' and stage() and stage().stage.ready() then creator(waiting) end
         if not load then return end
         load.passes=load.passes+1
         if load.step=='shell' then
@@ -317,6 +363,10 @@ function Flow.new(o)
                 end
             else load.idle=0 end
             if o.world()~=true or title then load.passes=0; return end
+            if black then
+                log('entry: flow: the world shows: the loading screen goes')
+                down()
+            end
             if load.passes<Flow.SETTLE then return end
             local ok,why=o.enter_xion()
             log('entry: flow: SBO Xion warp: '..tostring(why))
@@ -337,6 +387,7 @@ function Flow.new(o)
     function self.stop()
         self.close()
         load=nil
+        down()
     end
     return self
 end

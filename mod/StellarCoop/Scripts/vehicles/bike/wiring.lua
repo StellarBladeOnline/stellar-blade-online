@@ -9,6 +9,40 @@ exports={'bike','others','bike_wheel'},
 new=function(M)
 local print,log=M.print,M.log
 local U=require('core.unreal')
+local Keep=require('core.keep')
+local Sound=require('vehicles.bike.sound')
+local Ride=require('vehicles.bike.ride')
+-- The kit pak's sounds and get-on and get-off clips (tools/bike/kit_pak.py) go through the keep: loaded off the frame
+-- by SB's async loader, held for the game run, nil while not served or missing on this PC (the pak not installed).
+Keep.want(Sound.paths())
+Keep.want({Ride.GET_ON,Ride.GET_OFF})
+local function kept(p) return Keep.serves(p) and Keep.get(p) or nil end
+local function eve() return U.valid(require('UEHelpers').GetPlayer()) end
+local STATICS='/Script/Engine.Default__GameplayStatics'
+-- The bike's sounds (vehicles/bike/sound.lua), logging [BK] lines. Read on build 26123051:
+-- UGameplayStatics.SpawnSound2D (natives entry 0x14655a980, exec 0x144769050): world context, sound, volume, pitch,
+-- start time, concurrency, persist across a level change, auto destroy; it sets the volume and pitch through the same
+-- calls as below, then plays from the start time, and returns the audio component. A loop is not destroyed when it
+-- ends, a one-shot is. UAudioComponent: SetVolumeMultiplier (entry 0x1464fac80, exec 0x1446ee970 calling
+-- 0x144094850), SetPitchMultiplier (0x1464fac20, exec 0x1446ee8a0 calling 0x144094900), SetPaused (0x1464fac10, exec
+-- 0x1446ef280 calling 0x144093960, which flips bit 7 of +0x283) and Stop (0x1464faca0, exec 0x1446ef430: its virtual
+-- at +0x580); then K2_DestroyComponent, as world/weather/wiring.lua frees its sounds.
+local function audio(w,vol,pitch,auto)
+    return U.valid(U.find(STATICS):SpawnSound2D(eve(),w,vol,pitch,0,nil,false,auto))
+end
+local sound=Sound.new({log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,asset=kept,
+    loop=function(w) return audio(w,0.01,1,false) end,
+    shot=function(w,vol,pitch) audio(w,vol,pitch,true) end,
+    set=function(c,vol,pitch)
+        c=assert(U.valid(c),'the sound is gone')
+        c:SetVolumeMultiplier(vol)
+        c:SetPitchMultiplier(pitch)
+    end,
+    pause=function(c,on) assert(U.valid(c),'the sound is gone'):SetPaused(on) end,
+    stop=function(c)
+        c=U.valid(c)
+        if c then c:Stop(); c:K2_DestroyComponent(c) end
+    end})
 -- The bike (vehicles/bike/ride.lua), logging [BK] lines: SB's own bike as a part on EVE and her ride on it with
 -- vehicles/bike/model.lua through its own copy of the races' driving (vehicles/bike/drive.lua; drove: whether the
 -- races' drive runs), on any save.
@@ -20,7 +54,7 @@ local U=require('core.unreal')
 -- At an activated Xion camp (camp: the follow's camp_near) its paid fetch spends betacrystal through
 -- vehicles/bike/fetch.lua (fetch, with the Steam link only), as coop gift spends items: the same FName and pause rules.
 -- Its lines name the money with SB's word (game_text).
-M.bike=require('vehicles.bike.ride').new({log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
+M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
     ask=function(line) return M.ask(line)() end,status=function() return M.link and M.link.status() end,
     words=M.words,tell=M.tell,game_text=M.game_words,worlds=require('core.worlds'),
     file=M.link and {read=M.link.read_file,write=M.link.write_file},
