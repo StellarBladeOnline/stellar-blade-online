@@ -134,6 +134,33 @@ local tests = {
         Fits.use(nil) Fits.CHOSEN = {}
         ok(good, why)
     end,
+    -- Ruling 22: Expect is the mesh a sidecar entry was made for, per variant it names (the pin, else variant 1, and
+    -- each of its Variants). A mesh that differs drops the sidecar: the fit is made again as with none.
+    expect_is_the_named_variants_and_a_changed_mesh_drops_the_sidecar = function()
+        local closet = {Body = 'horsen', Role = 'body', Primary = true, Skin = {[0] = {'TorsoUpper'}},
+            Expect = {Sections = 2, Materials = {'Skin', 'Heels'}},
+            Pieces = {{Slot = 'Shoes', Name = 'Heels', Materials = {1}}}}
+        local one, two = Fits.pack(item('h', {Closet = closet}), 1), Fits.pack(item('h', {Closet = closet}), 2)
+        eq(one.Primary, true) same(one.Expect, {Sections = 2, Materials = {'Skin', 'Heels'}})
+        eq(two.Expect, nil, 'variant 2 is not named: nothing to check')
+        closet.Variants = {[2] = {Expect = {Materials = {'Skin'}}}}
+        same(Fits.pack(item('h', {Closet = closet}), 2).Expect, {Materials = {'Skin'}}, "variant 2's own")
+        eq(Fits.mismatch(one.Expect, {'Skin', 'Heels'}), nil, 'the same mesh')
+        ok(Fits.mismatch(one.Expect, {'Skin', 'Heels', 'Bag'}):find('3 material slots', 1, true), 'a slot more')
+        ok(Fits.mismatch(one.Expect, {'Skin', 'Boots'}):find('Boots', 1, true), 'a slot renamed')
+        eq(Fits.mismatch(nil, {'X'}), nil, 'no Expect')
+        Fits.use({h = item('h', {Closet = closet})})
+        local good, why = pcall(function()
+            eq(Fits.get('h').Role, 'body')
+            Fits.drop('h')
+            local f = Fits.get('h')
+            eq(f.Role, nil) eq(f.Skin, nil) same(f.Pieces, {}) eq(f.Expect, nil)
+            Fits.use({h = item('h', {Closet = closet})})
+            eq(Fits.get('h').Role, nil, 'still dropped after a scan')
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
     a_hand_map_wins_over_a_sidecar = function()
         local fit = Fits.pack(item('AiK_CH27_14595', {Closet = {Body = 'peakform', Role = 'parts', Hide = {1},
             Pieces = {{Slot = 'Chest', Name = 'X', Materials = {1}}}}}), 1)

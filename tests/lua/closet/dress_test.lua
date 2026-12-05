@@ -984,6 +984,32 @@ local tests = {
         Fits.use(nil)
         ok(good, why)
     end,
+    -- Ruling 22: a sidecar whose Expect names other material slots than the loaded mesh's (the author updated the
+    -- pack) is dropped with one line: its outfit is worn whole, as with no sidecar.
+    a_sidecar_made_for_another_mesh_is_dropped = function()
+        local Fits = require('closet.fits')
+        local w = world()
+        local named = mesh(PF .. 'bq', 3)
+        for i, n in ipairs({'Skin', 'Top', 'Bag'}) do named.Materials[i].MaterialSlotName = n end
+        w.assets[PF .. 'bq'], w.assets[PF .. 'ok'] = named, named
+        local expect = {Sections = 2, Materials = {'Skin', 'Top'}}
+        Fits.use({bq = sidecar_item('bq', {Body = 'eve', Role = 'parts', Expect = expect,
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {1}}}}),
+            ok = sidecar_item('ok', {Body = 'eve', Role = 'parts', Expect = {Materials = {'Skin', 'Top', 'Bag'}},
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {1}}}})})
+        local good, why = pcall(function()
+            ok(w.d.wear({{fit = 'ok', slots = {'Chest'}}}))
+            eq(Fits.get('ok').Role, 'parts', 'the same mesh: kept') eq(w.d.choices()[1].slots[1], 'Chest')
+            ok(w.d.wear({{fit = 'bq', slots = {'Chest'}}}))
+            eq(Fits.get('bq').Role, nil, 'its sidecar dropped')
+            same(w.d.choices(), {{fit = 'bq'}}, 'worn whole')
+            eq(count_of(w, 'bq: its sidecar was made for another mesh'), 1, table.concat(w.log, '\n'))
+            ok(w.d.wear({{fit = 'bq', slots = {'Chest'}}}))
+            eq(count_of(w, 'bq: its sidecar was made for another mesh'), 1, 'one line')
+        end)
+        Fits.use(nil) Fits.DROPPED = {}
+        ok(good, why)
+    end,
     a_base_body_wears_parts_of_its_family = function()
         with_peakform(function()
             local Dress = require('closet.dress')

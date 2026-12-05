@@ -24,7 +24,8 @@
 --   Unknown  {indexes}: slots whose piece and place are not known yet (no toggle name says it); they stay hidden
 --            when the outfit is worn as pieces
 -- A pack fit with a sidecar (closet/cns_import.lua's CnsImport.sidecar) also has Body, Role, Hide, Pin (the variant
--- worn as parts: Fits.pinned) and MorphAlias ({[base morph] = {names}}: closet/options.lua writes them on parts). A
+-- worn as parts: Fits.pinned), MorphAlias ({[base morph] = {names}}: closet/options.lua writes them on parts), Primary
+-- (its family's main base body) and Expect (the mesh it was made for: Fits.mismatch). A
 -- piece may carry OnlyOn = {base body UniqueFitIDs}: the base bodies it sits on.
 local Slots = require('closet.slots')
 local Fits = {}
@@ -131,10 +132,14 @@ local function hair_parts(item, variant, controls)
     return out
 end
 
+-- The UniqueFitIDs whose sidecar this Lua load dropped (Fits.drop): made as with none, whatever a scan reads.
+Fits.DROPPED = {}
+
 function Fits.pack(item, v)
     local variant = item.Variants[v]
     if not variant then return nil end
-    local hand = Fits.BY_ID[item.UniqueFitID] or item.Closet or {}
+    local entry = Fits.BY_ID[item.UniqueFitID] or not Fits.DROPPED[item.UniqueFitID] and item.Closet or {}
+    local hand = entry
     local own = hand.Variants and hand.Variants[v]
     if own then -- This variant's sections differ (its sidecar's Variants): its Skin, Hide and Pieces win.
         local copy = {}
@@ -180,7 +185,30 @@ function Fits.pack(item, v)
         Materials = variant.Materials, Parameters = variant.Parameters, Variants = item.Variants,
         Toggles = toggles, Controls = controls, Hints = item.PieceHints, Whole = true,
         Skin = hand.Skin, Pieces = pieces, Unknown = hand.Unknown, Body = hand.Body, Role = hand.Role, Hide = hand.Hide,
-        Pin = hand.Variant, MorphAlias = hand.MorphAlias}
+        Pin = hand.Variant, MorphAlias = hand.MorphAlias, Primary = hand.Primary,
+        -- The entry's own Expect is its pinned variant's (variant 1 with no pin); another variant's is its Variants'.
+        Expect = own and own.Expect or v == (entry.Variant or 1) and entry.Expect or nil}
+end
+
+-- Why a loaded mesh is not the one a sidecar's Expect names (Ruling 22: the author updated the pack), or nil when it
+-- is or there is nothing to check. names: the mesh's material slot names in order (USkeletalMesh.Materials'
+-- MaterialSlotName). Expect.Sections is not checked: the LOD's render sections do not reach Lua.
+function Fits.mismatch(expect, names)
+    local want = expect and expect.Materials
+    if not want then return nil end
+    if #names ~= #want then return ('%d material slots, the sidecar was made for %d'):format(#names, #want) end
+    for i, name in ipairs(want) do
+        if names[i] ~= name then
+            return ('material slot %d is %s, the sidecar was made for %s'):format(i - 1, names[i], name)
+        end
+    end
+    return nil
+end
+
+-- Drop fit_id's sidecar for this Lua load (Ruling 22): its fit is made again as with none (worn whole only).
+function Fits.drop(fit_id)
+    Fits.DROPPED[fit_id] = true
+    if Fits.ITEMS[fit_id] then Fits.choose(fit_id, Fits.CHOSEN[fit_id] or 1) end
 end
 
 -- The fit an outfit wears as parts or as the picked base body: its sidecar's pinned variant (Pin, Ruling 17 of the mix

@@ -285,6 +285,31 @@ local tests={
             eq(again[1].Closet.Variant, nil, v)
         end
     end,
+    sidecar_reads_primary_and_expect = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A","/Game/M/B.B"]}]',
+            'pack').items
+        same(CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Body":"horsen","Role":"body","Primary":true,
+          "Skin":{"0":["TorsoUpper"]},"Expect":{"Sections":2,"Materials":["Skin","Heels"]},
+          "Variants":{"2":{"Expect":{"Sections":3,"Materials":["Skin","Heels",""]}}}}}}]=], 'side', items),
+            {}, 'no line')
+        local closet = items[1].Closet
+        eq(closet.Primary, true)
+        same(closet.Expect, {Sections = 2, Materials = {'Skin', 'Heels'}})
+        eq(math.type(closet.Expect.Sections), 'integer')
+        same(closet.Variants[2].Expect, {Sections = 3, Materials = {'Skin', 'Heels', ''}})
+    end,
+    sidecar_drops_a_bad_expect_or_primary = function()
+        local items = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{"Ayane":{"Role":"parts","Primary":"yes",
+          "Expect":{"Sections":-1,"Materials":["Skin",3]}}}}]=], 'side', items)
+        local closet = items[1].Closet
+        eq(closet.Primary, nil, 'a Primary that is not true')
+        same(closet.Expect, {Materials = {'Skin'}}, 'a bad count and a bad name dropped')
+        eq(#lines, 3, table.concat(lines, ' | '))
+        local again = CnsImport.parse('[{"UniqueFitID":"Ayane","OutfitPaths":["/Game/M/A.A"]}]', 'pack').items
+        eq(#CnsImport.sidecar('{"Format":1,"Entries":{"Ayane":{"Role":"parts","Expect":[1]}}}', 'side', again), 1)
+        eq(again[1].Closet.Expect, nil, 'an Expect that is not an object')
+    end,
     sidecar_not_an_object_is_ignored = function()
         local items = pack_items()
         for _, text in ipairs({'[1,2]', 'x', '', '{"Format":1,"Entries":[1]}'}) do

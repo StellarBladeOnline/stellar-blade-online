@@ -343,13 +343,33 @@ local function parts_of(entry, where, bad)
     return skin, entry.Hide and indexes(entry.Hide, where .. '.Hide', bad), pieces
 end
 
+-- A sidecar entry's or variant's Expect (Ruling 22: the mesh its sidecar was made for): {Sections = a count,
+-- Materials = {slot names in order}}, either one dropped alone when bad; nil when absent or not an object.
+local function expect_of(entry, where, bad)
+    local e = entry.Expect
+    if e == nil then return nil end
+    if not object(e) then bad(where .. '.Expect', 'not an object, dropped') return nil end
+    local n = type(e.Sections) == 'number' and math.tointeger(e.Sections)
+    if e.Sections ~= nil and not (n and n >= 0) then
+        bad(where .. '.Expect.Sections', 'not a count, dropped')
+        n = nil
+    end
+    local names
+    if e.Materials ~= nil and not is_array(e.Materials) then bad(where .. '.Expect.Materials', 'not a list, dropped')
+    elseif e.Materials ~= nil then
+        names = known_words(e.Materials, function() return true end, where .. '.Expect.Materials', bad)
+    end
+    return {Sections = n or nil, Materials = names}
+end
+
 -- A pack's sidecar (<stem>.closet.json, the OutfitGenerator closet step's, or closet/compat's for a pack whose folder
 -- has none): what each outfit offers to mix and match.
 -- Its Entries are merged by UniqueFitID into items (parse's): item.Closet = {Body, Role, Skin = {[index] = {regions}},
 -- Hide = {indexes}, Pieces = {fit pieces with Key, Sub and OnlyOn = {base body UniqueFitIDs}}, Variant = the variant
 -- worn as parts or as the picked base body (1-based, at most the item's count), Variants = {[n] = {Skin, Hide,
--- Pieces}}: what variant n wears instead, MorphAlias = {[base morph] = {names it also writes on parts}}} (Rulings
--- 17, 18 and 20 of the mix and match plan). A file that is not an object of Format 1 changes nothing.
+-- Pieces, Expect}}: what variant n wears instead, MorphAlias = {[base morph] = {names it also writes on parts}},
+-- Primary = true for its family's main base body, Expect = {Sections, Materials = {slot names}}: the mesh of the
+-- variant worn as parts it was made for} (Rulings 17, 18, 20 and 22 of the mix and match plan). A file that is not an object of Format 1 changes nothing.
 -- A bad entry, piece, index, pin, variant or name is dropped alone. Each drop gives one 'source: where: why' line; it
 -- never raises.
 function CnsImport.sidecar(text_in, source, items)
@@ -396,7 +416,8 @@ function CnsImport.sidecar(text_in, source, items)
                     elseif not object(v) then bad(where .. '.Variants.' .. k, 'not an object, dropped')
                     else
                         local skin, hide, pieces = parts_of(v, where .. '.Variants.' .. k, bad)
-                        variants[n] = {Skin = skin, Hide = hide, Pieces = v.Pieces ~= nil and pieces or nil}
+                        variants[n] = {Skin = skin, Hide = hide, Pieces = v.Pieces ~= nil and pieces or nil,
+                            Expect = expect_of(v, where .. '.Variants.' .. k, bad)}
                     end
                 end
             end
@@ -412,9 +433,11 @@ function CnsImport.sidecar(text_in, source, items)
                     end
                 end
             end
+            if entry.Primary ~= nil and entry.Primary ~= true then bad(where .. '.Primary', 'not true, dropped') end
             local skin, hide, pieces = parts_of(entry, where, bad)
             item.Closet = {Body = text(entry.Body), Role = entry.Role, Skin = skin, Hide = hide, Pieces = pieces,
-                Variant = pin or nil, Variants = variants, MorphAlias = alias}
+                Variant = pin or nil, Variants = variants, MorphAlias = alias, Primary = entry.Primary == true or nil,
+                Expect = expect_of(entry, where, bad)}
         end
     end
     return lines

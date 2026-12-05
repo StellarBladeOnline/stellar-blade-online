@@ -999,6 +999,37 @@ function Dress.new(o)
         if o.busy then key,why=o.busy() end
         return key and 'closet: not while '..tostring(why or key) or nil
     end
+    -- Ruling 22 (library guard): a choice worn as parts or as the picked base body whose sidecar names an Expect is
+    -- checked once a Lua load against its loaded mesh's material slot names (USkeletalMesh.Materials'
+    -- MaterialSlotName, as closet/head/parts.lua reads them; the section count does not reach Lua and is not
+    -- checked). Another mesh (the author updated the pack) drops the sidecar (Fits.drop) with one line: the choice is
+    -- worn whole. A mesh not in memory yet is checked at a later wear.
+    local guarded={}
+    local function guard(choices)
+        local out
+        for i,c in ipairs(choices) do
+            local f=c.slots and not Fits.DROPPED[c.fit] and Fits.pinned(c.fit,fits.get)
+            if f and f.Expect and f.Expect.Materials and not guarded[c.fit] then
+                local mesh=f.Mesh and usable(f.Mesh)
+                if mesh then
+                    guarded[c.fit]=true
+                    local names={}
+                    pcall(each,mesh.Materials,function(_,m) names[#names+1]=text(U.value_of(m).MaterialSlotName) or '' end)
+                    local why=Fits.mismatch(f.Expect,names)
+                    if why then
+                        Fits.drop(c.fit)
+                        log(('closet: %s: its sidecar was made for another mesh (%s): worn whole until the sidecar is '..
+                            'updated; section counts are not read in game'):format(c.fit,why))
+                    end
+                end
+            end
+            if c.slots and Fits.DROPPED[c.fit] and not (fits.get(c.fit) or {}).Role then
+                out=out or {table.unpack(choices)}
+                out[i]={fit=c.fit}
+            end
+        end
+        return out or choices
+    end
     -- coop closet wear: the plan for choices, put on now.
     function self.wear(choices)
         local busy=held()
@@ -1006,6 +1037,7 @@ function Dress.new(o)
         self.restore()
         settle()
         fights={}
+        choices=guard(choices)
         local plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         if not plan then return false,why end
         local ok,e=apply(plan,choices,nil)
@@ -1333,7 +1365,7 @@ function Dress.new(o)
             -- Only gone pieces: the file stays for a later Lua load (their pack back).
             if (heads or missing) and #rest==0 then return done(false,'nothing of '..kept..' can be worn now') end
             if not (missing and unread) then all=nil end
-            choices,bare=rest,bare or not heads -- bare: a later refusal is not a head's.
+            choices,bare=guard(rest),bare or not heads -- bare: a later refusal is not a head's.
             plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         end
         if not plan then return done(true,'could not wear '..kept..' again: '..tostring(why)) end
