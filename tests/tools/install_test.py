@@ -431,13 +431,14 @@ with tempfile.TemporaryDirectory() as tmp:
             assert archive.read(f'{top}{name}') == (install.ROOT / name).read_bytes(), name
         assert b'SBO License' in archive.read(top + 'LICENSE')
 
-    # 12b. test_zip_with_realm_pak_holds_three_files: write_zip with the realm pak adds its three files at the game's
-    # own path SB/Content/Paks/~mods/SBORealm/, with the same time and mode; the mod's entries do not change.
+    # 12b. test_zip_with_paks_at_game_paths: write_zip with paks (assets/sbo's) adds each one at its path under the
+    # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay.
     paks_src = tmp / 'zip-realm'
     paks_src.mkdir()
     for name in install.REALM_PAK: (paks_src / name).write_bytes(f'{name} data'.encode())
     with_pak = tmp / 'c/realm.zip'
-    install.write_zip(with_pak, files, '# changes\n', when, [paks_src / name for name in install.REALM_PAK])
+    install.write_zip(with_pak, files, '# changes\n', when,
+                      {f'SB/Content/Paks/~mods/SBORealm/{name}': paks_src / name for name in install.REALM_PAK})
     with zipfile.ZipFile(with_pak) as archive, zipfile.ZipFile(zips[0]) as plain:
         realm = [e for e in archive.infolist() if not e.filename.startswith(top)]
         assert [e.filename for e in realm] == [f'SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.{ext}'
@@ -570,7 +571,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 19b. --realm-pak: the realm pak's three files go into ~mods/SBORealm, alone (no lobby pak in its folder) or
     # beside --pak, backed up when replaced. A folder without one of them stops it before the tests and names the
     # file. --pak copies the lobby set only, even from a folder that holds the realm set too. --uninstall backs up and
-    # removes the realm set as well. Never with --uninstall; with --zip it goes into the zip (12b).
+    # removes the realm set as well. Never with --uninstall or --zip: the zip takes assets/sbo's paks (12b).
     realm1, realm2 = ({name: f'{name} {n}'.encode() for name in install.REALM_PAK} for n in (1, 2))
     rsrc, realm_dir = tmp / 'realm', lobby2 / install.REALM_DIR
     put(rsrc, realm1)
@@ -585,6 +586,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert main2('--realm-pak', str(rsrc)) == (f'No zSBO_Realm_P.utoc in {rsrc}', '')
         (tmp / 'aside.utoc').rename(rsrc / 'zSBO_Realm_P.utoc')
         assert main2('--realm-pak', str(rsrc), '--uninstall')[0] == 2
+        assert main2('--realm-pak', str(rsrc), '--zip')[0] == 2
         assert not realm_dir.exists()
         install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
         install.sanitizers, install.version = (lambda: []), (lambda: 'v')

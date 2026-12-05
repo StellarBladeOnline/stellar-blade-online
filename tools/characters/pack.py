@@ -14,7 +14,8 @@
 #   python3 -I pack.py --install --out <folder> [--game <Stellar Blade folder>]
 #
 # copies the three files of --out into SB/Content/Paks/~mods and checks each copy's sha256. It refuses while a
-# SB-Win64 process runs. tools/install.py --pak copies only the hall lobby pak, so this pak goes in here.
+# SB-Win64 process runs. It is for tries: a pak that passed its game test goes into assets/sbo (Git LFS), which
+# tools/install.py --assets installs.
 import hashlib, os, sys, shutil, subprocess, tempfile
 
 NAME = 'zSBO_Characters_P'

@@ -157,7 +157,8 @@ def driver():
     engine, skeleton, retoc, kawaii = arg('--engine', '~/UE_4.26'), arg('--skeleton'), arg('--retoc'), arg('--kawaii')
     out = os.environ.get('SBO_REALM_OUT') or sys.exit('set SBO_REALM_OUT to a folder outside the repository')
     out = os.path.abspath(os.path.expanduser(out))
-    if (out + '/').startswith(REPO + '/'): sys.exit('SBO_REALM_OUT is inside the repository: the pak is never committed')
+    if (out + '/').startswith(REPO + '/'):
+        sys.exit('SBO_REALM_OUT is inside the repository: build outside it (assets/ takes validated paks)')
     missing = [f for f in STANDINS if not os.path.isfile(os.path.join(skeleton, f))]
     if missing:
         sys.exit('no %s in %s' % (', '.join(missing), skeleton))

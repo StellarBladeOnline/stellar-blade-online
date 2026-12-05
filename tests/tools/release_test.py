@@ -164,19 +164,15 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run(release.main, [TAG, '--only', 'upload', '--zip', str(missing)])[0] == (
         f'No {missing}: build it first (--only build) or pass --zip')
 
-    # 9. test_release_build_passes_realm_pak: --realm-pak DIR goes to install.py --zip as an absolute path, so the
-    # zip carries the realm pak; the dry run names it. A missing folder stops before any command.
-    pak_dir = tmp / 'realm-pak'
-    pak_dir.mkdir()
+    # 9. test_release_build_takes_assets: the build runs install.py --zip alone, whose zip takes SBO's paks from the
+    # tag's assets/sbo (Git LFS); the dry run says so. The old --realm-pak DIR is refused before any command.
     commands = fake()
-    code, out = run(release.main, [TAG, '--dry-run', '--only', 'build', '--realm-pak', str(pak_dir)])
-    assert code is None and f'tools/install.py --zip --realm-pak {pak_dir} there' in out, out
-    code, out = run(release.main, [TAG, '--only', 'build', '--realm-pak', str(pak_dir)])
-    assert code is None and commands.install_args == ['--realm-pak', str(pak_dir)], (code, commands.install_args)
+    code, out = run(release.main, [TAG, '--dry-run', '--only', 'build'])
+    assert code is None and 'tools/install.py --zip there (with the paks of assets/sbo)' in out, out
     code, out = run(release.main, [TAG, '--only', 'build'])
-    assert code is None and commands.install_args == []
+    assert code is None and commands.install_args == [], (code, commands.install_args)
     commands = fake()
-    assert run(release.main, [TAG, '--realm-pak', str(tmp / 'none')])[0] == f'No folder {tmp / "none"}'
+    assert run(release.main, [TAG, '--realm-pak', str(tmp)])[0] == 2
     assert commands.calls == []
 
 print('release_test: ok')

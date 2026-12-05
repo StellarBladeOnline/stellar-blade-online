@@ -2199,8 +2199,8 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   uninstall without and with the mod folder (the pak first, each into its own backup folder), all of them leaving the
   rest of `~mods` and `LogicMods` alone. Its `--realm-pak` part: the three `zSBO_Realm_P` files into
   `~mods/SBORealm` alone or beside `--pak`, the backup of the ones they replace, a folder without one of them refused
-  before the tests, `--pak` that leaves the realm set alone, `--uninstall` refused with it, the zip that holds the
-  three files at `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
+  before the tests, `--pak` that leaves the realm set alone, `--uninstall` and `--zip` refused with it, the zip that
+  holds paks at their game paths such as `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
   `--uninstall` backs up and removes the realm set too. Its `--sp-assets` part: the SP assets of a folder checked
   against the stamp `sbo-assets.lua` (a file it does not list, a listed file missing or one that differs refused),
   `RoguelikeMode_P` left out with its log line unless `--sp-tables`, the dry run, the backup of a replaced file, a
@@ -2362,7 +2362,14 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `.github/`, a file under `tools/` other than `install.py` or a file at the repository's root names `auth-local`,
   `auth_local` or `SBO_AUTH_LOCAL`, in any case. It first runs on a planted tree with a bad file and a good one;
 - `release_test.py`: `tools/release.py`'s build, upload and publish steps and its refusals, with git, gh and
-  `tools/install.py` faked;
+  `tools/install.py` faked. The build runs `install.py --zip` alone: the zip takes its paks from `assets/sbo`;
+- `assets_test.py`: the paks of `assets/` against `assets/manifest.json`. Every pak has its line and no line lacks
+  its file. A pulled pak matches its sha256 and size; a Git LFS pointer names the same oid and size. Every listed
+  path is under `assets/sbo/SB/` or `assets/sp/SB/`, has a version and goes through Git LFS. `RoguelikeMode_P` is
+  never listed. Then, on fake assets: `install.py`'s check of a pak, a Git LFS pointer refused with
+  `run git lfs install then git lfs pull`, a pak that differs or is missing refused, `--assets` refused with `--zip`
+  or `--uninstall` and stopped by a pointer before the tests, its dry run, its install of both sets at their game
+  paths and a second run that finds them there. Last, `--uninstall` removes SBO's paks and leaves SP's;
 - `save_read_test.py`: `tools/save_read.py` on GVAS bodies built in the test (the header, values, containers, the EVAS
   wrapper's checks, the byte-or-name guess, value paths) and its commands on saves in a temporary folder;
 - `online_items_test.py`: `tools/online_items.py` on a fake ItemTable of four rows, no game data. Each row gives one

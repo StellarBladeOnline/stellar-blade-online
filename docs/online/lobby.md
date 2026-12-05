@@ -166,8 +166,8 @@ At the title the mod checks the co-op save and puts the save from Join back if t
 
 Five hall lobbies made for SBO, the Hotel, the Station, the Cloister, the Terrace and the Foyer, take the place of
 Xion's training room when the hall lobby pak `zSBO_Lobby` is installed in `SB/Content/Paks/~mods`. The code for them is
-in this version. The pak is not published yet and is not in the release zip, so every player lands in Xion's training
-room, and `UE4SS.log` has one line that says why.
+in this version. The pak is in the repository (`assets/sbo`). It goes into the release zip from the next release
+on. Until then every player lands in Xion's training room. `UE4SS.log` has one line that says why.
 
 With the pak, Join draws one of the five halls. A guest warps once to the hall of the match lobby she joined, and the
 host of a private match picks the hall. Players with and without the pak never meet in a match: Search keeps them
@@ -175,8 +175,8 @@ apart, and a join by code to a hall you lack ends with
 `Left the match: its lobby map is missing or a different version here.` Each hall has seats: at each arrival the mod
 places Stellar Blade's own chairs on them, so the game's Rest prompt (F or the right trigger) seats EVE as on Xion's
 chairs. On a seat whose chair the game did not bind, and on the Cloister's two camp seats, F5 within 1.5 m seats her.
-Built from source, `tools/install.py --pak <folder>` installs a pak kept on your PC (see
-[Building](../dev/building.md#toolsinstallpy)).
+Built from source, `tools/install.py --assets` installs the repository's pak. `--pak <folder>` installs a pak built
+on your PC (see [Building](../dev/building.md#toolsinstallpy)).
 
 ## The PvP test
 

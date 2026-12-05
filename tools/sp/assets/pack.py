@@ -4,8 +4,9 @@
 """pack.py - writes one archive with the Survival Protocol assets that SBO's online/modes/sp reads from the game
 folder: the audio pak (tools/sp/audio/build.py), SP's music and outfit paks, the menu icons and backgrounds in
 ue4ss/Mods/RoguelikeMode. The archive is attached to each release (and Nexus) beside the mod's zip. tools/install.py
---sp-assets installs it. The paks are never committed: the source is a local folder with the game's own paths (SB/...),
-such as an assets folder or a game folder (assets/sp/README.md).
+--sp-assets installs it. The SP paks are also in assets/sp through Git LFS. The archive serves players and people
+without Git LFS. The source is a local folder with the game's own paths (SB/...), such as an assets folder or a game
+folder (assets/sp/README.md).
 
   python3 -I tools/sp/assets/pack.py --version <text> --source <folder> [--out <file>] [--sevenzip <7z>]
 
