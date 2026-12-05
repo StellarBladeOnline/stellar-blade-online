@@ -23,6 +23,9 @@
 --            fit id of the ponytail it brings) as its item has them; its one piece is {Slot, Name = Outfit}
 --   Unknown  {indexes}: slots whose piece and place are not known yet (no toggle name says it); they stay hidden
 --            when the outfit is worn as pieces
+-- A pack fit with a sidecar (closet/cns_import.lua's CnsImport.sidecar) also has Body, Role, Hide, Pin (the variant
+-- worn as parts: Fits.pinned) and MorphAlias ({[base morph] = {names}}: closet/options.lua writes them on parts). A
+-- piece may carry OnlyOn = {base body UniqueFitIDs}: the base bodies it sits on.
 local Slots = require('closet.slots')
 local Fits = {}
 
@@ -346,7 +349,7 @@ function Fits.base_body(choices, get, body)
         for _, s in ipairs(choice.slots or {}) do
             if s == 'BaseBody' then return choice.fit end
         end
-        local fit = get(choice.fit) or {}
+        local fit = (choice.slots and Fits.pinned(choice.fit, get) or get(choice.fit)) or {}
         local heads = choice.slots or {fit.Slot}
         if not (#heads > 0 and (fit.Role == 'head' or Slots.group(fit.Slot) == 'head')) then
             first = first or choice.fit

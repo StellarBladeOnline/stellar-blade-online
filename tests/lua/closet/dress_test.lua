@@ -940,6 +940,50 @@ local tests = {
             :find('Shoes is worn twice'))
         ok(why({{fit = 'AiK_CH27_14595'}, {fit = 'AiK_CH27_14595'}}):find('named twice'))
     end,
+    -- Ruling 17 of the mix and match plan: a pinned variant (the sidecar's Variant) is the mesh and pieces of a fit worn
+    -- as parts or as the picked base body, whatever the chosen variant; worn whole it keeps the chosen one.
+    a_pinned_variant_is_worn_as_parts = function()
+        local Fits = require('closet.fits')
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Variant = 2,
+                Variants = {[2] = {Skin = {[5] = {'TorsoUpper'}}}}}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Variant = 2,
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {37}}},
+                Variants = {[2] = {Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {50}}}}}})})
+        local good, why = pcall(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}))
+            eq(plan.body.mesh, PV2, "the body's pinned variant") same(plan.body.show, {[5] = true})
+            eq(plan.added[1].mesh, PV2) same(plan.added[1].show, {[50] = true}, "variant 2's Top")
+            plan = assert(Dress.plan({{fit = 'bq'}}))
+            eq(plan.body.mesh, PF .. 'bq', 'worn whole: the chosen variant')
+            eq(Fits.base_body({{fit = 'bq', slots = {'Chest'}}}, nil, nil), nil)
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
+    -- Ruling 18: a piece with OnlyOn sits only on those base bodies; on another it is left out with a reason.
+    a_piece_only_on_another_base_body_is_left_out = function()
+        local Fits = require('closet.fits')
+        Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Pieces = {
+                {Slot = 'Chest', Name = 'Top', Materials = {37}},
+                {Slot = 'Shoes', Name = 'Heels', Materials = {38}, OnlyOn = {'pf'}}}})})
+        local good, why = pcall(function()
+            local Dress = require('closet.dress')
+            local look = {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest', 'Shoes'}}}
+            local plan = assert(Dress.plan(look))
+            same(plan.added[1].show, {[37] = true, [38] = true}, 'on its own base body') eq(plan.unmatched, nil)
+            look[1].fit = 'suit'
+            plan = assert(Dress.plan(look))
+            same(plan.added[1].show, {[37] = true}, 'the heels left out') eq(plan.unmatched[1].fit, 'bq')
+            ok(plan.unmatched[1].why:find('pf', 1, true), plan.unmatched[1].why)
+            plan = assert(Dress.plan({{fit = 'suit', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Shoes'}}}))
+            eq(#plan.added, 0, 'nothing else of it: no component') eq(plan.unmatched[1].fit, 'bq')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     a_base_body_wears_parts_of_its_family = function()
         with_peakform(function()
             local Dress = require('closet.dress')
