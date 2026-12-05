@@ -34,13 +34,18 @@ function E.hook(hook,refresh,event,focus)
     hook(E.SLOT..':EventNotification',event)
     hook(E.SLOT..':EventWidgetFocusActive',focus)
 end
--- The title's menu, or nil. FindAllOf walks every object (25 to 80 ms): entry.lua calls it once a second at most and
--- stops once found.
+-- The title's live menu, or nil. FindAllOf also gives the class default object and the widget-tree template (the
+-- WB_Lobby_Menu_Set archetype inside WB_Lobby_C's WidgetTree, loaded with the package): only a widget built in the game
+-- instance, whose full name holds the transient GameEngine outer, is kept (core/unreal.lua's death_screen keeps the
+-- live HUD the same way). FindAllOf walks every object (25 to 80 ms): entry.lua calls it once a second at most and
+-- stops once ShortCut shows.
 function E.menu()
-    for _,w in ipairs(FindAllOf('WB_Lobby_Menu_Set_C') or {}) do
-        w=U.valid(w)
-        if w and not U.text(w:GetFName()):find('^Default__') then return w end
-    end
+    local found=nil
+    U.each(FindAllOf('WB_Lobby_Menu_Set_C') or {},function(_,w)
+        w=not found and U.valid(w)
+        if w and U.text(w:GetFullName()):find('GameEngine',1,true) then found=w end
+    end)
+    return found
 end
 function E.object(ctx) return U.valid(ctx) end
 function E.button(set) return U.valid(set.WB_Lobby_Menu_Btn_ShortCut) end
