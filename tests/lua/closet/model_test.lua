@@ -394,6 +394,25 @@ local tests = {
         Fits.use(nil)
         ok(good, why)
     end,
+    -- Ruling 18: Ayane is a Role body (it can be the base body) whose pieces are also parts over Horsen. A Role body
+    -- with Hide (its own skin, hidden when worn as parts) lists its pieces over another base body of its family; one
+    -- without (Peak Form: its pieces are sections of its body) only as the base body (Ruling 7).
+    a_role_body_with_hide_lists_its_pieces_over_another_base = function()
+        Fits.use({hb = sidecar_item('hb', {Body = 'horsen', Role = 'body', Skin = PF_SKIN}),
+            ayane = sidecar_item('ayane', {Body = 'horsen', Role = 'body', Skin = {[43] = {'TorsoUpper'}}, Hide = {43},
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {3}}}})})
+        local good, why = pcall(function()
+            local m = new()
+            same(fits_of(m.tiles('Chest', {{fit = 'hb', slots = {'BaseBody'}}})), {'none', CH27 .. ' Chest',
+                CH46 .. ' Chest', 'ayane Chest'}, 'Ayane Top over Horsen')
+            local look = m.choose({{fit = 'hb', slots = {'BaseBody'}}}, 'Chest', 'ayane')
+            same(look, {{fit = 'hb', slots = {'BaseBody'}}, {fit = 'ayane', slots = {'Chest'}}})
+            local plan = assert(Dress.plan(look))
+            eq(plan.body.fit, 'hb') same(plan.added[1].show, {[3] = true}, 'its skin stays hidden')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- Schizo 5 Dec 2026: the Head page works on any base body. A suit's piece in a head slot (Battle Queen's Crown)
     -- is never unavailable for its body family.
     head_pieces_fit_any_base_body = function()

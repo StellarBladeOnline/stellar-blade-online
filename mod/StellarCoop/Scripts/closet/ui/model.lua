@@ -249,7 +249,7 @@ function Model.new(o)
     -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
     -- unavailable=<the family it needs>, or for a piece whose OnlyOn does not list the base body the Outfit name of the
     -- first base body it lists (Ruling 18 of the mix and match plan); a base body tile never has. A sidecar fit's pieces
-    -- are its pinned variant's (Fits.pinned, Ruling 17). A Role body fit's pieces are listed only when it
+    -- are its pinned variant's (Fits.pinned, Ruling 17). A Role body fit with Hide is listed as parts too. A Role body fit's pieces are listed only when it
     -- is the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7).
     function m.tiles(slot, choices)
         local out = {{none = true}}
@@ -296,7 +296,8 @@ function Model.new(o)
             local pieces = {}
             if slot == 'BaseBody' then pieces[1] = m.piece(id, slot)
             else
-                local other = fit.Role == 'body' and id ~= base
+                -- A Role body with Hide (Ayane: its skin hidden when worn as parts) is parts over another base body.
+                local other = fit.Role == 'body' and id ~= base and #(fit.Hide or {}) == 0
                 for _, piece in ipairs(fit.Pieces or {}) do
                     local word = Fits.word_of(piece)
                     if piece.Slot == slot and not (other and (role_base or seen[word])) then
