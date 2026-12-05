@@ -366,6 +366,34 @@ local tests = {
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
         end)
     end,
+    -- Ruling 18 of the mix and match plan: a piece with OnlyOn is unavailable on another base body, named by the
+    -- outfit of the first base body it lists ("Needs body: <base name>"). Ruling 17: the tiles list the pieces of the
+    -- pinned variant, the one worn as parts.
+    a_piece_only_on_another_base_body_is_unavailable = function()
+        local items = {
+            pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            suit = sidecar_item('suit', {Body = 'peakform', Role = 'body', Skin = PF_SKIN}),
+            bq = sidecar_item('bq', {Body = 'peakform', Role = 'parts', Variant = 2,
+                Pieces = {{Slot = 'Chest', Name = 'Top', Materials = {37}}},
+                Variants = {[2] = {Pieces = {{Slot = 'Chest', Name = 'Top B', Materials = {37}, OnlyOn = {'pf'}}}}}})}
+        items.pf.DisplayName = 'Peak Form'
+        items.bq.Variants[2] = {Mesh = '/Game/PF/bq2', HiddenMats = {}}
+        Fits.use(items)
+        local good, why = pcall(function()
+            local m = new()
+            local function top(choices)
+                for _, t in ipairs(m.tiles('Chest', choices)) do if t.fit == 'bq' then return t end end
+            end
+            eq(top({{fit = 'pf', slots = {'BaseBody'}}}).name, 'Top B', "the pinned variant's piece")
+            eq(top({{fit = 'pf', slots = {'BaseBody'}}}).unavailable, nil, 'on its base body')
+            eq(top({{fit = 'suit', slots = {'BaseBody'}}}).unavailable, 'Peak Form', "another: its base body's name")
+            eq(m.piece('bq', 'Chest').Name, 'Top B', 'a pick wears the pinned piece')
+            same(m.choose({{fit = 'pf', slots = {'BaseBody'}}}, 'Chest', 'bq'),
+                {{fit = 'pf', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}})
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     -- Schizo 5 Dec 2026: the Head page works on any base body. A suit's piece in a head slot (Battle Queen's Crown)
     -- is never unavailable for its body family.
     head_pieces_fit_any_base_body = function()

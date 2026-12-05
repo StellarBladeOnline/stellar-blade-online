@@ -247,7 +247,9 @@ function Model.new(o)
     -- ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
     -- piercings, always: Ruling 4 of the mix and match plan), then the suits' pieces in it (Battle Queen's Crown).
     -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
-    -- unavailable=<the family it needs>; a base body tile never has. A Role body fit's pieces are listed only when it
+    -- unavailable=<the family it needs>, or for a piece whose OnlyOn does not list the base body the Outfit name of the
+    -- first base body it lists (Ruling 18 of the mix and match plan); a base body tile never has. A sidecar fit's pieces
+    -- are its pinned variant's (Fits.pinned, Ruling 17). A Role body fit's pieces are listed only when it
     -- is the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7).
     function m.tiles(slot, choices)
         local out = {{none = true}}
@@ -290,7 +292,7 @@ function Model.new(o)
         local role_base = base ~= nil and (Fits.get(base) or {}).Role == 'body'
         local seen = {} -- The words of Role body pieces listed with no Role body as the base body.
         for _, id in ipairs(sorted_fits(Fits, true)) do
-            local fit = Fits.get(id)
+            local fit = Fits.pinned(id) -- Its pieces as worn as parts: the pinned variant's (Ruling 17).
             local pieces = {}
             if slot == 'BaseBody' then pieces[1] = m.piece(id, slot)
             else
@@ -306,8 +308,11 @@ function Model.new(o)
             local need = fit.Body or 'eve'
             for _, piece in ipairs(pieces) do
                 -- A head slot's piece fits any base body (the Head page, Schizo 5 Dec 2026).
-                out[#out + 1] = piece_tile(id, fit, piece,
-                    family and slot ~= 'BaseBody' and not is_head(slot) and need ~= family and need or nil)
+                local body = family and slot ~= 'BaseBody' and not is_head(slot)
+                local only = body and piece.OnlyOn and #piece.OnlyOn > 0
+                for _, on in ipairs(only and piece.OnlyOn or {}) do only = only and on ~= base end
+                out[#out + 1] = piece_tile(id, fit, piece, body and need ~= family and need
+                    or only and ((Fits.get(piece.OnlyOn[1]) or {}).Outfit or piece.OnlyOn[1]) or nil)
             end
         end
         return out
