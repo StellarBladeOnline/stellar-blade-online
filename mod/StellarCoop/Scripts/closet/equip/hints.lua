@@ -144,7 +144,7 @@ local IMAGE='/Script/UMG.Image'
 function Hints.key_path(k) return Hints.KEY..k..'.KeyIcon_KeyBoard_'..k end
 -- The keys our lines draw (closet/equip/page.lua's key= hints), preloaded one a frame (preload_next):'s first
 -- show spent about 55 of its 66 ms of hints in one LoadAsset of KeyIcon_KeyBoard_C.
-Hints.KEYS={'C','V','BackSpace','F','Right','G','N','P','Enter','Escape'}
+Hints.KEYS={'C','V','BackSpace','F','Right','X','G','N','P','Enter','Escape'}
 -- Copy of closet/equip/icons.lua's holder: RF_Public; EInternalObjectFlags::RootSet [R ui/kit/pause_tab.lua:51].
 local PUBLIC,ROOT_SET=0x1,0x40000000
 -- A root-set UImage whose brush references t, so the collector keeps the key icon while no hint of ours draws it.
