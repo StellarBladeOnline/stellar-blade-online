@@ -132,8 +132,11 @@ a second row shows the outfit with `k / 7`. The outfit is the text between paren
 `lily` row shows "Default outfit".
 
 Left and right change the entry, or the outfit while the outfit row has the focus. Up and down move between the two
-rows. A mouse click on a list entry or an arrow does the same. The right pane reads the row: the size (her own or
-EVE's), the animated face, the hair (physics or part of the body) and the number of outfits.
+rows. A mouse click on a list entry or an arrow does the same. The right pane reads the row: the height in metres and
+the number of outfits. The height is the row's `height_cm` in `characters/roster.lua`, written with each language's
+decimal separator (`1.70 m`, `1,70 m`). A row shown at EVE's size has EVE's height of 170 cm. A row with no `height_cm`
+shows `?`. `tools/characters/height.py` measured each height from the meshes in the paks: the top of the head above the
+lowest foot vertex in the body's bind pose, hair left out.
 
 ### Confirm
 
@@ -203,7 +206,7 @@ The pick reaches other players in two ways:
 | `mod/StellarCoop/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
 | `mod/StellarCoop/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
 | `mod/StellarCoop/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarCoop/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look` and `character_block`, the tick and stop |
+| `mod/StellarCoop/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block` and `character_roster` (EVE and the roster's ids and names, for the title's Online flow), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |

@@ -150,6 +150,8 @@ if M.link then
             -- Each title visit: the rows as shipped.
             if title==true and not M.at_title then M.guarded('sbo',M.sbo.title) end
             M.at_title=title==true
+            -- The Online entry on the title menu and its probe's lines: at the title and in SBO Xion only.
+            if M.entry then M.guarded('entry',M.entry.tick) end
             local asked,why=M.guarded('story',M.story.poll,world==true) -- coop-story.txt, in a loaded world only.
             if why then M.report(asked,why) end
             local photo=world and M.photo_state() or '0'

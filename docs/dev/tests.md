@@ -55,6 +55,7 @@ The Lua tests (`vehicles/bike/`: `drive`, `drive_model`, `fetch`, `model`, `off`
 `online/modes/race/ui/`: `hud`; `online/modes/scoreattack/`: `board`, `challenges`, `game`, `model`, `off`, `round`,
 `run`, `scoreattack`, `waves`; `online/modes/fishing/`: `board`, `fishing`, `game`, `model`, `off`, `records`, `round`;
 `online/modes/photohunt/`: `board`, `game`, `model`, `off`, `photohunt`, `records`, `round`, `targets`;
+`online/entry/`: `entry`, `off`;
 `online/modes/sp/`: `coop`, `off`, `sp`; `online/modes/sp/economy/`: `contract`, `economy`, `ledger`, `rules`, `shop`;
 `online/modes/sp/legacy/`: `host`;
 `online/saves/`: `off`, `saves`; `online/session/`: `booth`, `chat`, `commands`, `join`, `off`,
@@ -1412,6 +1413,12 @@ stays in memory, never the server's. Run it again only to change a vector.
   [Local sign-in test build](building.md#local-sign-in-test-build)). Each checks `kEndpoint` (host, port, TLS, the
   `X-Forwarded-Proto` header, the proxy choice), the headers a request adds, the line `coop-link.log` gets at load and
   the status line's `local` word for its own build (`login.h`);
+
+### Online entry
+
+- `online_entry_newest_test`: the pick of `0x141cf3750` (the larger of each entry's two times, a later entry only when
+  strictly newer, the slot field and not the list index) and the `newestsave=` line over a fake memory image, with each
+  failed read and each implausible list (`native/src/online/entry/newest.h`).
 
 ### SBO shared world
 
