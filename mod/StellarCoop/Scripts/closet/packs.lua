@@ -112,8 +112,8 @@ function Packs.new(env)
             return {rec = {stamp = stamp, items = {}, why = why, unread = not text or nil}}
         end
         -- Its sidecar (a failed open: none, no line): {side = text, side_path = its path from Content\Paks}.
-        local side_path = not entry.copy and entry.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$',
-            '.closet.json') or nil
+        local side_path, ends = entry.path:gsub('%.?[Dd][Ee][Kk][Cc][Nn][Ss]%.[Jj][Ss][Oo][Nn]$', '.closet.json')
+        if entry.copy or ends == 0 then side_path = nil end -- Another ending: no sidecar, never the pack itself.
         local side = side_path and env.read(env.paks .. '\\' .. side_path, Packs.MAX_BYTES + 1)
         return {text = text, decode = Json.steps(text), side = side, side_path = side_path}
     end
