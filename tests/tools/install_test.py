@@ -201,7 +201,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'cape', 'collar', 'curl', 'custom', 'earring', 'ears', 'eyes', 'face', 'full_outfit',
                               'glasses', 'gloves', 'glow', 'hair', 'hair_accessory', 'harness', 'headwear', 'jacket',
                               'jewel', 'legwear', 'light_cool', 'light_game', 'light_rim', 'light_studio', 'light_warm',
-                              'makeup', 'mask', 'nails', 'necklace', 'none', 'original', 'piercing', 'ponytail',
+                              'makeup', 'mask', 'mix', 'nails', 'necklace', 'none', 'original', 'piercing', 'ponytail',
                               'ponytail_long', 'ponytail_none', 'ponytail_short', 'ring',
                               'shine', 'shoes', 'skin_suit', 'skin_tone', 'sleeves', 'tan_lines', 'tattoo', 'top',
                               'underwear', 'weapon', 'head', 'torso', 'arms', 'hips', 'legs', 'presets')),
