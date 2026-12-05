@@ -520,7 +520,7 @@ return {
             parts='%s · %d pezzi',
             part='%s · %d pezzo',
             no_base='Nessun corpo base',
-            tiles={title='Guardaroba',presets="Salva e carica l'intero aspetto di EVE.",head='Cambia viso, occhi, piercing e accessori di EVE su qualsiasi corpo.',mix='Combina pezzi di outfit diversi. In beta.'},
+            tiles={title='Guardaroba',presets="Salva e carica l'intero aspetto di EVE.",mix='Combina pezzi di outfit diversi. In beta.'},
             hints={tab='Zona',sub='Categoria',colour='Colore e opzioni',colour_short='Personalizza',camera='Telecamera/Illuminazione',pan='Sposta/Altezza',light='Luce',bright='Luminosità',reset='Ripristina',leave='Esci',sort='Ordine: %s',
                 zoom='Zoom',rotate='Ruota',bright_hold='Tieni + grilletti: Luminosità',move='Sposta luce',
                 save_preset='Salva preset',preset_saved='%s salvato',

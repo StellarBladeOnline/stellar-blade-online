@@ -624,10 +624,10 @@ return {
             part='%s · %d part',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
-            -- Our three tiles (Presets, Head, Body) on the Equipment grid in SB's detail panel (closet/equip/page.lua):
+            -- Our two tiles (Presets, Body) on the Equipment grid in SB's detail panel (closet/equip/page.lua):
             -- the line under each tile (mix: the Body tile's, the Mix and Match page); title their section's title
             -- above them (closet/equip/buttons.lua, Schizo 5 Dec 2026).
-            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",mix='Wear single pieces of different outfits together. In beta.'},
+            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
             -- the D-pad Right or Right arrow hint on a highlighted suit row or salon tile (its Colour and options page);

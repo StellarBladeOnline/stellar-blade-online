@@ -499,7 +499,7 @@ return {
             parts='%s · %d delar',
             part='%s · %d del',
             no_base='Ingen baskropp',
-            tiles={title='Garderob',presets='Spara och läs in hela EVEs utseende.',head='Byt EVEs ansikte, ögon, piercingar och accessoarer på vilken kropp som helst.',mix='Bär enskilda plagg från olika outfits ihop. I beta.'},
+            tiles={title='Garderob',presets='Spara och läs in hela EVEs utseende.',mix='Bär enskilda plagg från olika outfits ihop. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Färg och alternativ',colour_short='Anpassa',camera='Kamera/Ljus',pan='Panorera/Höjd',light='Ljus',bright='Ljusstyrka',reset='Återställ',leave='Lämna',sort='Sortering: %s',
                 zoom='Zoom',rotate='Rotera',bright_hold='Håll + avtryckare: Ljusstyrka',move='Flytta ljus',
                 save_preset='Spara förval',preset_saved='%s sparat',

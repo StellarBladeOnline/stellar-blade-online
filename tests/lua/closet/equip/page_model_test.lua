@@ -265,7 +265,7 @@ return run('page_model', {
             worn = {{fit = 'top'}}
             eq(row_of(pm.region_rows('base'), 'family:horsen').worn, nil, 'no base body')
             eq(row_of(pm.region_rows('base'), 'none:BaseBody').worn, true, 'No base body marked')
-            same(pm.regions(), {'base', 'torso', 'legs'}, 'the heels under Legs')
+            same(pm.regions(), {'head', 'base', 'torso', 'legs'}, 'the Crown under Head, the heels under Legs')
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
@@ -281,13 +281,13 @@ return run('page_model', {
             same(pm.regions(), {'base', 'torso'}, 'Base Body first')
         end)
     end,
-    -- Schizo 5 Dec 2026: Head is a page of its own (its tile), never a region of the Body page (Mix and Match).
-    head_is_no_body_page_region = function()
+    -- Task 9f (Schizo 5 Dec 2026): Head is the Body page's first region (no Head tile); its pieces need no base body.
+    head_is_the_body_pages_first_region = function()
         with_parts(function(pm)
             Fits.PACKS.fbface = {Outfit = 'PF Head', Pack = 'Pk', Origin = 'custom', Slot = 'Face', Mesh = '/Game/F',
                 Whole = true, Body = 'peakform', Role = 'head', Pieces = {{Slot = 'Face', Name = 'PF Head'}}}
-            same(pm.subs('head'), {'face'}, 'the Head page has its face')
-            same(pm.regions(), {'base', 'torso'}, 'no head region')
+            same(pm.subs('head'), {'face'}, 'Head has its face')
+            same(pm.regions(), {'head', 'base', 'torso'}, 'Head first')
         end)
     end,
     -- The Peak Form Head's piercings are rows under Head > Piercings (Ruling 4), each by its word; a piece's own Sub
