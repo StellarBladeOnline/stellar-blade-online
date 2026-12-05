@@ -13,7 +13,8 @@
 -- stage.open_creator(slot, first_time, done): the stage spawned at AT with its light volume, the title's widgets
 -- collapsed, then the characters module's creator (M.character_title) opened on it through the native title stage.
 -- done(result or nil) gets the creator's result. The creator then leaves the stage. Once the native part answers idle
--- the stage and its volume go and the title's widgets come back (also after stage.close() and at coop off).
+-- the stage and its volume go and the title's widgets come back (also after stage.close(); at coop off once the native
+-- part holds the stage no more).
 -- Leaving the title drops it all: the actors went with the map.
 local Title={}
 Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
@@ -186,13 +187,24 @@ function Title.new(o)
             if a=='idle' or a=='missing' or a=='off' or a==nil then drop('creator left') end
         end
     end
-    -- coop off: the creator closed, the black lifted; the stage goes at once (the native part, still entered, sees it
-    -- gone and repairs as after a map change).
+    -- coop off: the creator closed, the black lifted, the title's widgets given back. The stage goes at once only
+    -- when the native part holds it no more. Else it stays: coop_tick's title pass sends SB's exit after coop off and
+    -- SB's finalizer (0x1424c6880, at the studio's next Tick) ends the exit's black, gives the view back and puts the
+    -- world flags back. A destroyed studio skips all of it. The tick after the next coop on (or the title left) drops
+    -- it; until then the title's movie covers it.
     function self.stop()
         local c=o.creator()
         if opened and c and c.close then pcall(c.close) end
         self.loading.hide()
-        if studio or lobby then drop('coop off') end
+        if not (studio or lobby) then return end
+        local a=studio and ask('studio_state')
+        if studio and not (a=='idle' or a=='missing' or a=='off' or a==nil) then
+            if lobby then pcall(G.show_lobby,lobby) end
+            lobby,opened,leaving=nil,false,true
+            log('title: stage kept until SB\'s exit ran ('..a..')')
+            return
+        end
+        drop('coop off')
     end
     return self
 end
