@@ -8745,6 +8745,9 @@ do
         if load ~= (rlLoadCount or 0) then load, on = rlLoadCount or 0, RL_SBO.installed() end
         return on
     end
+    -- (SBO port) The title menu's ShortCut slot is SBO's (online/entry's "Online"): always inside SBO (legacy/host.lua
+    -- sets RL_IN_SBO), else while SBO is installed. SP never hides, names or hooks it then.
+    function rlSlotIsSbo() return RL_IN_SBO == true or rlSboInstalled() end
     function rlSboTitleOff()
         if AUTOTEST or not rlSboInstalled() then return false end
         if logged ~= load then logged = load; log("SBO mode: title entry off (SBO installed)") end
@@ -8838,7 +8841,7 @@ local function hookLobby()
     -- supported UE4SS, the Build 6 family where this hook ran through 0.1.1) the hook is ON again; the poll stays as a
     -- fallback (openRoguelike ignores a second trigger within 2 s). Off on 2952, or with debugflag "noslothook".
     local wantSlotHook = (RL_FLAGS and RL_FLAGS.slothook) or not (RL_FLAGS and RL_FLAGS.noslothook)   -- (lua382) 1.3 too: pad X needs it
-    if wantSlotHook and not rlSboInstalled() then   -- (SBO port) with SBO installed the ShortCut slot is SBO's: no PressAccept hook
+    if wantSlotHook and not rlSlotIsSbo() then   -- (SBO port) with SBO installed the ShortCut slot is SBO's: no PressAccept hook
         ok1, e1 = hookOnce(SLOT_BP .. ":EventNotification", function(self, inEvent)
             local ev = try(function() return inEvent:get():ToString() end)
             if ev ~= "PressAccept" then return end
@@ -8906,7 +8909,7 @@ setupTitleEntry = function()
     -- (lua486) with SBO installed SP's title entry has no button to press: runs start from SBO's cabinet or Online
     -- menu. The rest of the title setup (the Boss Challenge list filter) still runs.
     -- (SBO port) SP no longer hides, names or hooks that slot with SBO installed: SBO's online/entry shows it as "Online".
-    local sboOn = rlSboInstalled()   -- (lua486) read once per map load, shared with rlSboTitleOff
+    local sboOn = rlSlotIsSbo()   -- (lua486) read once per map load, shared with rlSboTitleOff; (SBO port) always inside SBO
     if not sboOn and try(function() return slot:GetVisibility() end) ~= 4 then slot:SetVisibility(4); changed = true end   -- (SBO port) with SBO installed the slot is SBO's: not hidden or shown here
     rlEntryButton = not sboOn and (try(function() local b = slot.Button_Action; if valid(b) then return b end end) or slot) or nil
     for _, t in ipairs(TC.tb) do

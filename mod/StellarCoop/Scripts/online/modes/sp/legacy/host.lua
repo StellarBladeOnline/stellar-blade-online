@@ -61,6 +61,9 @@ function Host.start(o)
     env._G=env
     -- SP's on-screen words in the player's language: ui/text's table (its splegacy words), read at each use.
     env.SBO_WORDS=o.words
+    -- Inside SBO: the title menu's ShortCut slot is online/entry's, whatever SP's own SBO check reads (main.lua's
+    -- rlSlotIsSbo).
+    env.RL_IN_SBO=true
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})

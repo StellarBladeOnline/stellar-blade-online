@@ -4,7 +4,8 @@
 -- online/modes/sp/legacy/main.lua's title setup with the real legacy files and fake UE4SS functions (host_test's
 -- loader): with SBO installed SP leaves the title menu's WB_Lobby_Menu_Btn_ShortCut slot alone (SBO's online/entry
 -- uses it): no SetVisibility, no SetText, no PressAccept hook on WB_Lobby_Menu_Slot_C:EventNotification. The dev Test
--- Map slot is still hidden. Alone, SP still shows and names its entry and hooks the slot.
+-- Map slot is still hidden. Loaded by SBO's legacy/host.lua the slot is SBO's whatever SP's own check of SBO's install
+-- reads (StellarCoop.dll, StellarCoop : 1 in mods.txt): SP never writes or hooks it there either.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local say=print
 local SEP=package.config:sub(1,1)
@@ -95,12 +96,12 @@ local function title(sbo)
     return slot,tb,old,hooked
 end
 
--- a. SP alone: the title path ran (it shows and names its entry and hooks the slot).
+-- a. Inside SBO while SP's check reads SBO as not installed: the ShortCut slot is still SBO's.
 local slot,tb,old,hooked=title(false)
-assert(table.concat(slot.calls,' | ')=='SetVisibility 4','alone, slot: '..table.concat(slot.calls,' | '))
-assert(tb.calls[1]=='SetText Survival Protocol','alone, text: '..table.concat(tb.calls,' | '))
-assert(hooked,'alone: no PressAccept hook')
-assert(old.vis==1,'alone: Test Map shown')
+assert(#slot.calls==0,'SBO unread, slot written: '..table.concat(slot.calls,' | '))
+assert(#tb.calls==0,'SBO unread, text written: '..table.concat(tb.calls,' | '))
+assert(not hooked,'SBO unread: SP hooked the slot\'s EventNotification')
+assert(old.vis==1,'SBO unread: Test Map shown')
 
 -- b. With SBO installed: the ShortCut slot is SBO's.
 slot,tb,old,hooked=title(true)
