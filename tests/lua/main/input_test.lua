@@ -1116,6 +1116,12 @@ end)()
     key('Q'); key('E'); key('Z') -- C is the camera's cam_mode, which the page reads as the next sub on a sub row.
     assert(table.concat(ce.keys,' ',6)=='tab_left tab_right sub_left' and #pt.navs==0,table.concat(ce.keys,' '))
     for _=1,3 do table.remove(ce.keys) end
+    -- On an AZERTY keyboard (as lobby_key reads it) A is the left tab and W the sub back: the same places.
+    link_uidev=2
+    key('A'); key('W')
+    assert(table.concat(ce.keys,' ',6)=='tab_left sub_left',table.concat(ce.keys,' '))
+    for _=1,2 do table.remove(ce.keys) end
+    link_uidev=nil
     key('D')
     assert(#ce.keys==5 and table.concat(pt.navs,' ')=='right','D is not for the page')
     key('LEFT_MOUSE_BUTTON'); key('RIGHT_MOUSE_BUTTON')

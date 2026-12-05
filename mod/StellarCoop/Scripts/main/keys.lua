@@ -152,14 +152,20 @@ if M.settings then
     -- The navigation keys the Equipment page takes, each with its word there. Its favourite is G, SB's own Favorite key
     -- (its hint reads 'G Favorite'); F is SB's sort key on the Nano Suit list and stays SB's there. In the Hair Salon
     -- F is Colour & options (the same UI_FaceButton_Top action as Y / refresh on a pad), so Right can move the grid.
-    -- Q and E step Mix and Match's region, Z its subcategory back (C, the camera's key, steps it on: page.key).
+    -- Q and E step Mix and Match's region, Z its subcategory back (C, the camera's key, steps it on: page.key). On an
+    -- AZERTY keyboard A is the left tab and W the sub back (the same places, as lobby_key reads it).
     local EQUIP={UP_ARROW='up',DOWN_ARROW='down',LEFT_ARROW='left',RIGHT_ARROW='right',SPACE='select',G='fav',
-        Q='tab_left',E='tab_right',Z='sub_left'}
+        E='tab_right'}
+    local function equip_word(key)
+        local azerty=M.kit and M.kit.azerty()
+        return EQUIP[key] or key==(azerty and 'A' or 'Q') and 'tab_left' or key==(azerty and 'W' or 'Z') and 'sub_left'
+            or nil
+    end
     for _,nav in ipairs({{'UP_ARROW','up'},{'W','up'},{'Z','up'},{'DOWN_ARROW','down'},{'S','down'},
             {'LEFT_ARROW','left'},{'A','left'},{'Q','left'},{'RIGHT_ARROW','right'},{'D','right'},
             {'SPACE','select'},{'E'},{'F'},{'G'}}) do
-        local equip=EQUIP[nav[1]]
         bind(nav[1],nil,function()
+            local equip=M.closet_equip.shown() and equip_word(nav[1])
             -- F is SB's Nano Suit sort. In the Hair Salon it is Colour & options, on a region page with a sort its
             -- Default and Favorites sort (page.key 'refresh').
             if nav[1]=='F' and M.closet_equip.shown() and (M.closet_equip.in_salon and M.closet_equip.in_salon()
