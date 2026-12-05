@@ -395,7 +395,7 @@ local function make(w, real, opts)
         pause_hold = function(n) s.holds[#s.holds + 1] = n; return s.hold_answer or 'set' end,
         clock = function() return s.now end, page_model = pm, online_page = online_page,
         room = function() return s.room ~= false end, -- The closet pass so far left room (s.room false: none).
-        buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
+        buttons = B, regions = function() return s.regions or {'head', 'body'} end, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
         lap = opts and opts.lap,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
@@ -862,8 +862,8 @@ return run('page', {
         -- The panel of the same tile is written again once a List.QUIET s.
         s.now = s.now + require('closet.equip.list').QUIET; p.tick()
         eq(W.title.t, 'Presets') eq(W.desc.t, T.en.closet.equip.tiles.presets) eq(skill.vis, HIDDEN, 'SB lines hidden')
-        B.focus_id = 'torso'; p.tick()
-        eq(W.title.t, 'Torso') eq(W.desc.t, '', 'no coming line any more (Task 4 rewrites the tiles)')
+        B.focus_id = 'mix'; p.tick()
+        eq(W.title.t, T.en.closet.tabs.mix) eq(W.desc.t, T.en.closet.equip.tiles.mix)
         -- An SB tile focused: SB's texts and lines back.
         B.focus_id = nil; p.tick()
         eq(W.title.t, 'SB name') eq(W.desc.t, 'SB desc') eq(skill.vis, 0)
@@ -1296,17 +1296,16 @@ return run('page', {
         p.tick()
         eq(s.W.inven.vis, 4) eq(p.pad('back'), true) eq(s.W.inven.vis, 1)
     end,
-    -- Torso, Arms, Hips, Legs and Body are not built yet: the list frame opens with no item rows.
-    unfinished_region_tiles_open_an_empty_list = function()
-        for _, id in ipairs({'torso', 'arms', 'hips', 'legs', 'body'}) do
-            local p, s, _, _, _, _, R = on_button({}, id)
-            eq(p.pad('select'), true, id)
-            same(R.opens, {id}, id) same(R.rows, {}, id .. ': no item rows')
-            eq(s.W.inven.vis, 4, id) eq(p.pad('back'), true, id)
-        end
-        local p, s, _, _, _, _, R = on_button({}, 'head')
+    -- Mix and Match (beta 1) has no page of its own yet: its tile opens the first region with pieces, a built page.
+    the_mix_tile_opens_the_first_region = function()
+        local p, s, _, _, _, _, R = on_button({}, 'mix')
+        s.regions = {'torso', 'body'}
         eq(p.pad('select'), true)
-        eq(#R.rows > 0, true, 'Head still lists its pieces')
+        same(R.opens, {'torso'}) eq(#R.rows > 0, true, 'a built page')
+        eq(s.W.inven.vis, 4) eq(p.pad('back'), true)
+        local q, t, _, _, _, _, R2 = on_button({}, 'mix')
+        t.regions = {}
+        q.pad('select') same(R2.opens, {}, 'no region: nothing opens')
     end,
     -- Measured in game (region 6.0 KB a pass idle): the region page's tick is still once no input came for
     -- EquipPage.SENSE s with the pointer and the wheel still; a key, a pointer move or a wheel notch ends it.

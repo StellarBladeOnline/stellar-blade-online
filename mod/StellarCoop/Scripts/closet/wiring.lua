@@ -331,22 +331,23 @@ local function frame_icons()
     frame_one()
     icons.pass()
 end
--- Our Exterior buttons (closet/equip/buttons.lua) under SB's seven: Presets, then the regions with pieces, each with
--- its glyph (closet/ui/icons/<id>.png). The regions are read again only when the catalogue (Fits.use
+-- Our Exterior buttons (closet/equip/buttons.lua) under SB's seven: Presets, then Mix and Match while a region has
+-- pieces, each with its glyph (closet/ui/icons/<id>.png). The regions are read again only when the catalogue (Fits.use
 -- makes a new Fits.PACKS) or the count of shape rows changed, not each second (closet/ui/model.lua's tiles walk every fit).
 local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
-local shown_packs,shown_by,shown_n,shown_ids=nil,nil,nil,{}
-local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
-    pass=function() return in_pass and pass_n or nil end,shown=function()
+local shown_packs,shown_by,shown_n,shown_ids,shown_regions=nil,nil,nil,{},{}
+local function shown_read()
     local r=shape.rows()
     local n=r and #r or 0
     if equip_fits.PACKS~=shown_packs or equip_fits.BY_ID~=shown_by or n~=shown_n then
         shown_packs,shown_by,shown_n=equip_fits.PACKS,equip_fits.BY_ID,n
-        shown_ids=Buttons.shown(model,require('closet.slots'),shape)
+        local slots=require('closet.slots')
+        shown_ids,shown_regions=Buttons.shown(model,slots,shape),Buttons.regions(model,slots,shape)
     end
-    return shown_ids
-end})
+end
+local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
+    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end})
 -- A region's page (closet/equip/region_list.lua): our instance of SB's live list class with copies of SB's row (the
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).
@@ -354,10 +355,9 @@ local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
 local region_list=require('closet.equip.region_list').new({log=log,master=menu_up,icon=icons.row,
     placeholder=icons.placeholder,room=room,
     title=function(id) return words().tabs[id] end,
-    -- A coming soon page's line; a built page with no row (its Favorites sort with no favourite) says so.
+    -- A built page with no row (its Favorites sort with no favourite) says so.
     message=function(id,rows)
         local e=words().equip
-        if require('closet.equip.page').COMING[id] then return e and e.tiles and e.tiles.coming end
         if rows and #rows==0 then return e and e.no_favs end
     end,
     make_row=require('closet.equip.list').make_row,
@@ -387,7 +387,7 @@ end},{__index=list})
 -- Until main/ui.lua's step equip builds the page (with the native part loaded, M.link): every field does nothing.
 M.closet_equip=setmetatable({},{__index=function() return function() end end})
 equip={list=paced,salon=salon,studio=studio,comrade_colours=comrade_colours,read_parts=read_parts,
-    sb_equip=function(kind) local w=comrade_worlds[kind]; if w then w.seek() end end,model=model,rows=Rows,log=log,master=menu_up,buttons=buttons,icons=icons,
+    sb_equip=function(kind) local w=comrade_worlds[kind]; if w then w.seek() end end,model=model,rows=Rows,log=log,master=menu_up,buttons=buttons,regions=function() shown_read(); return shown_regions end,icons=icons,
     -- The Custom sort's rows by the sorted list's kind: the CNS earrings on SB's Earring list, else EVE's outfits.
     custom_rows=function(kind) return rows_of(kind=='earring' and 'earring' or 'suit',{},'custom') end,
     region_list=region_list,words=all_words,
@@ -926,7 +926,7 @@ equip=function(M,Ui)
         end})
     M.closet_equip=require('closet.equip.page').new({list=equip.list,salon=equip.salon,studio=equip.studio,
         model=equip.model,rows=equip.rows,closet=M.closet,presets=M.closet_presets,thumbs=M.closet_thumbs,
-        buttons=equip.buttons,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,
+        buttons=equip.buttons,regions=equip.regions,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,
         hints=equip.hints,
         custom_rows=equip.custom_rows,sb_equip=equip.sb_equip,
         pause_top=function(on) if M.pause_top then return M.pause_top(on) end end,

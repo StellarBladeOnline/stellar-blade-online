@@ -1,17 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- Stellar Closet inside SB's Equipment page: our Exterior buttons Presets (always), then Head, Torso, Arms, Hips, Legs
--- and Body (each only with pieces) under SB's Exterior section, in SB's style. Each tick on the live pause menu it adds
+-- Stellar Closet inside SB's Equipment page: our Exterior buttons Presets (always) and Mix and Match (with a region that
+-- has pieces) under SB's Exterior section, in SB's style. Each tick on the live pause menu it adds
 -- a copy of SB's own WB_Equip_LookButton_C per id between SB's last Exterior row (Earring, Hair) and its Comrades title
 -- in WB_Equip_MainTab's VerticalBox_0: the Comrades title and rows are taken out and added again after ours
 -- (UPanelWidget has no insert Lua can call), each with its slot's padding, alignments and size; our rows and buttons
 -- take the slot values of SB's LookButton3 row and button. SB's own buttons keep their rows.
--- Compact tiles (Schizo: the Comrades row with Adam was cut off at the bottom): four of ours to a row at half SB's tile
--- width. Each copy sits directly in our row (no box of ours around it) and its own SizeBox_0 takes w = (W - p) / 2 by
--- h = w * H / W, where W and H are the overrides of SB's LookButton3's SizeBox_0 and p its slot's Left + Right padding:
--- a row of four is as wide as SB's row of two, so SB's column keeps its width. SB's SizeBox_0 without both overrides:
--- no size is guessed, our copies stay SB's size two to a row as before, logged once.
+-- Two tiles, Presets and Mix and Match (beta 1), at SB's own size, two to a row as SB's Exterior rows.
 -- No SizeBox > ScaleBox of ours around a copy (7e5e472c): in the game checks of b2183eca and c5d4a015 the arrows could
 -- not move from Earring or Hair into a wrapped tile and the mouse hover read nothing on it. The copies placed directly
 -- in our rows (fix 4 and fix 5 checks) took both. The size goes on the copy's own SizeBox_0 after the copy is in the
@@ -45,7 +41,7 @@
 --     .../WB_Equip_LookButton1/SizeBox_0/Overlay_37). Its overrides read 140x140, padding 0 [V game logs 2026-11-30].
 --   Why the wrap lost navigation and hover is not proven.
 --
--- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets' and region ids), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
+-- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
 --     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log}
 -- Buttons.new(o) -> {tick(), focused() -> region|nil, focus_seen(prev) -> region|nil, hovered() -> region|nil, under(x, y) -> region|nil, line,
@@ -66,7 +62,7 @@ Buttons.NAMED=1
 local EMPTY={} -- Never written: an empty list to walk with no table made.
 Buttons.FIRST=2 -- Steps of a spread build's first tick: the finds and our rows.
 
-Buttons.REGIONS={'head','torso','arms','hips','legs','body'}
+Buttons.MIX='mix' -- The Mix and Match button: shown while a region has pieces; it opens the first region's page.
 Buttons.PRESETS='presets' -- The Presets button: always shown, first (a fixed place under Earring).
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local HBOX='/Script/UMG.HorizontalBox'
@@ -91,7 +87,6 @@ local WANT={VerticalBox_0=true,[TITLE]=true}
 for _,name in ipairs(LOOK) do WANT[name]=true end
 local COLLECTED=' collected' -- The key in found once the walk ran (no widget name starts with a space).
 local PER_ROW=2 -- Buttons in one of SB's Exterior rows (measured in game: HorizontalBox_3, HorizontalBox_4).
-local SMALL_ROW=4 -- Our half-width tiles in one row: as wide as SB's row of two.
 -- Our tiles' cells on screen in the kit pointer's units (GetMousePositionOnViewport, the units of EquipPage.AT), for a
 -- click hit test with no geometry read (P11: GetCachedGeometry reads 0 while paused). x, y: the top left of our first
 -- row's first cell; w: one row's width (SB's two cells of 148, [P4 log mouse]: SB's tiles at x 166, 314 and y 1170,
@@ -105,6 +100,7 @@ local SMALL_ROW=4 -- Our half-width tiles in one row: as wide as SB's row of two
 -- base of the numbers and the size taken when the viewport reads nothing.
 -- shortcut: y and w follow the height as UMG's DPI scale does; check a 21:9 screen at its first game check.
 Buttons.VIEW={w=3881,h=2160}
+-- shortcut: AT measured for seven small tiles, re-measure in game (Task 9).
 Buttons.AT={x=92/3881,y=1455/2160,w=296/2160}
 -- EHorizontalAlignment::HAlign_Left [V Ghidra 26123051: enumerator table 0x145fe1450: HAlign_Fill (name 0x145fd8bf8)
 -- 0, HAlign_Left (name 0x145fd8be8) 1]. Our rows sit left in the column as SB's rows do: a row of two small tiles
@@ -291,23 +287,6 @@ local function default_controller(m)
     return pc
 end
 local MISS_EVERY=1 -- s between two looks for a missing piece (each may walk).
--- Our tile's size {w, h, W, H, p} from SB's LookButton3's SizeBox_0 (box: its overrides W and H) and slot (its
--- padding p); nil and why when an override is off or reads no positive number.
-function Buttons.tile(box,slot)
-    local ok,v=pcall(function()
-        if not (box.bOverride_WidthOverride and box.bOverride_HeightOverride) then return nil end
-        return {W=tonumber(box.WidthOverride),H=tonumber(box.HeightOverride)}
-    end)
-    if not (ok and v and v.W and v.H and v.W>0 and v.H>0) then
-        return nil,"SB's SizeBox_0 in WB_Equip_LookButton3 has no width and height override"
-    end
-    local pad=slot and slot.pad or {}
-    local p=(tonumber(pad.Left) or 0)+(tonumber(pad.Right) or 0)
-    local w=(v.W-p)/2
-    if w<=0 then return nil,'padding '..p..' leaves no width in '..v.W end
-    return {w=w,h=w*v.H/v.W,W=v.W,H=v.H,p=p}
-end
-
 -- The slots a region's page lists (slots: closet/slots.lua). Head has no hair (SB's Hair Salon holds hairs and
 -- ponytails) and no earring (SB's Earring list holds it).
 function Buttons.slots(id,slots)
@@ -319,15 +298,21 @@ function Buttons.slots(id,slots)
     for _,s in ipairs(slots.in_menu(id)) do if not skip[s] then out[#out+1]=s end end
     return out
 end
--- The ids with a button: Presets first (always: the home of presets), then the regions in REGIONS order whose slots
--- have a tile past 'none' (model: closet/ui/model.lua's tiles); Body always while shape.rows() is not empty.
+-- The regions to list, in Slots.MENUS order: one whose slots have a tile past 'none' (model: closet/ui/model.lua's
+-- tiles); Body also while shape.rows() is not empty.
+function Buttons.regions(model,slots,shape)
+    local out={}
+    for _,m in ipairs(slots.MENUS) do
+        local has=m.id=='body' and #(shape.rows() or {})>0
+        for _,s in ipairs(Buttons.slots(m.id,slots)) do has=has or #model.tiles(s)>1 end
+        if has then out[#out+1]=m.id end
+    end
+    return out
+end
+-- The ids with a button: Presets first (always: the home of presets), then Mix and Match while a region has pieces.
 function Buttons.shown(model,slots,shape)
     local out={Buttons.PRESETS}
-    for _,id in ipairs(Buttons.REGIONS) do
-        local has=id=='body' and #(shape.rows() or {})>0
-        for _,s in ipairs(Buttons.slots(id,slots)) do has=has or #model.tiles(s)>1 end
-        if has then out[#out+1]=id end
-    end
+    if #Buttons.regions(model,slots,shape)>0 then out[#out+1]=Buttons.MIX end
     return out
 end
 
@@ -712,17 +697,8 @@ function Buttons.new(o)
     end
 
     local self={}
-    -- The running build, or nil: {ids, step, plan, main, vb, lb, lb3, pc, bslot, size, per, boxes, name, ...}.
+    -- The running build, or nil: {ids, step, plan, main, vb, lb, lb3, pc, bslot, per, boxes, name, ...}.
     local build=nil
-    -- The copy's own SizeBox_0 sized to the tile (one line when it has none or a setter fails).
-    local function shrink(btn,size)
-        local ok,e=pcall(function()
-            local sb=assert(find(btn,'SizeBox_0'),'no SizeBox_0 in the copy')
-            sb:SetWidthOverride(size.w)
-            sb:SetHeightOverride(size.h)
-        end)
-        if not ok then once('equip buttons: no small tile: '..tostring(e)) end
-    end
     -- Measured in game ('build of 6 tiles in 33 steps, 93.0 ms, first tick 17.0 ms, slowest step tile 1 glyph
     -- 13.0 ms'; the second launch: SB's moves above 11.0 ms): the build is a plan of steps {fn(b, k), what, k}, one a
     -- tick. The first tick holds the finds and our rows. SB's seven tiles are unlocked one a step after the icon
@@ -748,12 +724,7 @@ function Buttons.new(o)
             return
         end
         b.bslot=slot_of(b.lb3)
-        local size,why=Buttons.tile(find(b.lb3,'SizeBox_0'),b.bslot)
-        if size then
-            once(('equip buttons: SB tile %gx%g, padding %g: ours %gx%g, %d to a row'):format(size.W,size.H,
-                size.p,size.w,size.h,SMALL_ROW))
-        else once('equip buttons: '..tostring(why)..": ours at SB's size, "..PER_ROW..' to a row') end
-        b.size,b.per=size,size and SMALL_ROW or PER_ROW
+        b.per=PER_ROW
         per_row=b.per
     end
     local function our_rows(b)
@@ -781,7 +752,6 @@ function Buttons.new(o)
         b.made=btn
         if btn then
             put_slot(hb:AddChild(btn),b.bslot)
-            if b.size then shrink(btn,b.size) end
         else once('equip buttons: Create gave no button') end
     end
     -- The glyph's texture alone (no icon Image told apart: none asked).

@@ -219,9 +219,6 @@ EquipPage.REMOUNT=3
 EquipPage.CLICK_HINT=0.3
 EquipPage.DROP=0.25 -- s after a D-pad Right open in which the same press's pad word right is dropped.
 EquipPage.SAVED=2 -- s the Save preset hint reads '<preset> saved' after a save.
--- Region tiles whose page is not built yet (Schizo 2026-11-30): Torso, Arms, Hips, Legs and Body
--- show a coming soon message instead of a list of pieces.
-EquipPage.COMING={torso=true,arms=true,hips=true,legs=true,body=true}
 -- s before a look the studio did not show is asked again (a failed wear was tried again at each pass).
 EquipPage.RETRY=1
 -- Frames a first show of the page is spread over (869 ms in one frame in): frame 1 SB's list, the
@@ -1352,8 +1349,7 @@ function EquipPage.new(o)
             if not d then return end
             lay.want(d,'InfoDetail','our tile '..id)
             local lines=t.closet.equip and t.closet.equip.tiles or {}
-            local kind=id=='presets' and 'presets' or EquipPage.COMING[id] and 'coming' or 'region'
-            local n=List.detail(d,tile_detail,{text=title,line=lines[kind] or ''},
+            local n=List.detail(d,tile_detail,{text=title,line=lines[id] or ''},
                 function(vis) tile_hid=tile_hid or {d=d,full=full(d),vis=vis} end,'tile',log)
             -- SB's empty-slot message was over our tile's texts (List.empty_off), one line a tile.
             if n>0 and not lay.said[id] then
@@ -1472,8 +1468,8 @@ function EquipPage.new(o)
         shown_sig=nil
         self.hold(0)
     end
-    -- A region page with a sort (Schizo 1 Dec 2026): a built page of pieces, not Presets, Custom or a coming soon one.
-    local function sortable(id) return id~=nil and id~='presets' and id~='custom' and not EquipPage.COMING[id] end
+    -- A region page with a sort (Schizo 1 Dec 2026): a built page of pieces, not Presets or Custom.
+    local function sortable(id) return id~=nil and id~='presets' and id~='custom' end
     -- Its rows: page_model.region_rows with each piece's favourite (fav: presets.is_fav, the Nano Suit list's); in
     -- the Favorites sort ('fav') the favourite pieces only.
     local function region_rows(id,sort)
@@ -1557,6 +1553,8 @@ function EquipPage.new(o)
     -- page_model.region_rows); hold 1. The Custom sort opens through it too.
     local function open_region(id,rows)
         if #stack>0 then return false end
+        -- The Mix and Match tile opens the first region with pieces (its own page is Task 8's).
+        if id=='mix' then id=(o.regions and o.regions() or {})[1]; if not id then return false end end
         local m=menu()
         if not m then log('equip: no pause menu for the region page'); return false end
         local e={region=id,same=true,rows=rows}
@@ -1564,9 +1562,6 @@ function EquipPage.new(o)
         if not first(e) then return false end
         cam_said=nil -- The camera's refusal is logged again on this page.
         -- Our list stands in for SB's ListView (closet/equip/region_list.lua INTO, TITLE).
-        -- Coming soon pages (Torso, Arms, Hips, Legs, Body) open the same list frame with no
-        -- item rows: Text_Message carries the coming soon line (SB's empty-list pattern).
-        if EquipPage.COMING[id] then rows={} end
         if not region.open(id,rows or region_rows(id),m,sb_view(m),nil,region_label(e)) then
             put_back(e)
             shown_sig=nil
