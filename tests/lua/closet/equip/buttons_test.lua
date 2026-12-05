@@ -367,6 +367,29 @@ return run('buttons', {
         same(names(vb), {'HB_Look_Title', 'HorizontalBox_3', 'HorizontalBox_4', 'HB_Patrner_Title', 'HorizontalBox_6',
             'HorizontalBox_7'}, 'stop takes our title away too')
     end,
+    -- A user widget leaf copied from SB's as template holds SB's own WidgetTree (a transient copied) until UMG's
+    -- Initialize: our title text goes on no TextBlock of SB's tree.
+    a_shared_widget_tree_keeps_sbs_text = function()
+        F.reset()
+        local p = F.page({})
+        local sb_text = F.text('Text_Inner', 'Comrades')
+        local leaf = F.panel('WB_TitleText')
+        leaf.WidgetTree = F.obj('WidgetTree', {RootWidget = sb_text, GetOuter = function() return leaf end})
+        leaf.GetClass = function()
+            return F.obj('WB_TitleText', {make = function()
+                local c = F.panel('WB_TitleTextCopy')
+                c.WidgetTree = leaf.WidgetTree -- SB's tree, its outer SB's leaf.
+                return c
+            end})
+        end
+        p.comrades.GetClass = function() return F.class('HB_TitleCopy') end
+        p.comrades.children = {leaf}
+        leaf.parent = p.comrades
+        local b = make(p, {'presets', 'mix'}, function() return 'Wardrobe' end)
+        b.tick()
+        eq(sb_text.t, 'Comrades', "SB's TextBlock keeps its text")
+        b.stop()
+    end,
     tick_adds_each_button_once = function()
         F.reset()
         local p = F.page({})

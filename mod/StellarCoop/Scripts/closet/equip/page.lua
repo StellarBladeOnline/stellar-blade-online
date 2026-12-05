@@ -3525,7 +3525,7 @@ function EquipPage.new(o)
                         'UI_RightTrigger') or pace.hint('tab',pace.fmt('tab','Z C  %s',h.tab),'None','tab'))
                     if #me.subs>0 then
                         table.insert(line,2,pad and pace.hint('sub',h.sub,'UI_DPad_Left','sub',nil,nil,nil,nil,
-                            'UI_DPad_Right') or pace.hint('sub',pace.fmt('sub','← →  %s',h.sub),'None','sub'))
+                            'UI_DPad_Right') or pace.hint('sub',pace.fmt('sub','Left Right  %s',h.sub),'None','sub'))
                     end
                 end
             end

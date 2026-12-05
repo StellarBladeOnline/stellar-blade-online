@@ -305,8 +305,12 @@ local function set_texts(w,text)
         pcall(function() w:SetText(FText(text)) end)
         got=1
     end
+    -- Only w's own tree: a copy from a template holds SB's WidgetTree (a transient) until UMG's Initialize.
     local tree=nil
-    pcall(function() tree=U.valid(w.WidgetTree) end)
+    pcall(function()
+        local t=U.valid(w.WidgetTree)
+        if t and U.address(t:GetOuter())==U.address(w) then tree=t end
+    end)
     if tree then got=got+set_texts(tree.RootWidget,text) end
     local n=0
     pcall(function() n=tonumber(w:GetChildrenCount()) or 0 end)
