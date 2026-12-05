@@ -2198,7 +2198,12 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `~mods/SBORealm` alone or beside `--pak`, the backup of the ones they replace, a folder without one of them refused
   before the tests, `--pak` that leaves the realm set alone, `--uninstall` refused with it, the zip that holds the
   three files at `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
-  `--uninstall` backs up and removes the realm set too. Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
+  `--uninstall` backs up and removes the realm set too. Its `--sp-assets` part: the SP assets of a folder checked
+  against the stamp `sbo-assets.lua` (a file it does not list, a listed file missing or one that differs refused),
+  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, the dry run, the backup of a replaced file, a
+  file with the same bytes left alone, the player's outfit list kept, `--zip` and `--uninstall` refused with it and
+  the assets kept by `--uninstall`. Where 7-Zip is installed, an archive unpacked into `build/sp-assets` (an earlier
+  unpack removed first, a damaged archive refused). Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
   signature scripts the package lacks and `Changelog.md` removed, the player's ConsoleEnablerMod replaced after its
   backup, the player's `mods.txt` and other mods kept), into
   a folder without UE4SS, the dry run, the refusal while the game runs. `install.py --help` runs under `python3 -I`,
