@@ -201,7 +201,8 @@ and Return rows. The status line counts the seconds to the way back.
 
 Select (A or Cross on a pad, Enter on a keyboard) or a mouse click anywhere confirms. Back, the menu key and the tabs
 do nothing there. Without a confirm the way back goes 30 s after the result. The screen opens with the menu's own
-guards: a pause or a cutscene closes it and it opens again after. `coop sp back`, the game leaving the run and
+guards: a pause closes it and it opens again after. A cutscene or a missing game world that lasts over 3 s skips the
+screen, and Eve goes home. `coop sp back`, the game leaving the run and
 `coop off` end it as before. Host and guest each see their own screen and leave on their own confirm. After a Lua
 reload mid-run the screen has no shop line.
 
