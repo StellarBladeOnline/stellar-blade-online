@@ -3,11 +3,11 @@
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- The title stage (online/entry/title/stage.lua) over a fake engine, native part and creator: the loading screen's
 -- lines (two lines in one rich text, put on again until a widget took them), its tips stopped and lifted; the stage
--- package asked once, ready once both are loaded through, its time and memory said; the creator refused before the
--- load and off the title, then opened on a spawned stage with its volume and the title's widgets collapsed, its
--- native asks routed to coop_title_studio_*; the stage removed once the native part answers idle after the creator
--- closed, or when the title is left, or at coop off (kept while the native part still holds it); the release handed
--- back each time.
+-- package asked once, ready once both are loaded through (asked again once freed), its time and memory said; the
+-- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
+-- widgets collapsed, its native asks routed to coop_title_studio_*; the stage removed once the native part answers idle
+-- after the creator closed, or when the title is left, or at coop off (kept while the native part still holds it); the
+-- release handed back each time.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Title=require('online.entry.title.stage')
 
@@ -96,6 +96,17 @@ w.t=64.25
 w.title.tick()
 assert(w.title.stage.ready() and said(w,'stage package loaded in 64.2 s'),w.log[#w.log])
 assert(joined(w.native_calls)=='memory, memory')
+-- Freed by the collector after the load: not ready, asked again, ready once back in.
+w.loaded[Title.ENV]=nil
+w.calls={}
+assert(not w.title.stage.ready() and said(w,'the stage package was freed: asked again'))
+assert(joined(w.calls)=='load BP_Studio_GameMenu_C, load UIStudio_NEW_ENV',joined(w.calls))
+ok,why=w.title.stage.open_creator(1,true,function() end)
+assert(not ok and why=='the stage package is not loaded yet')
+w.loaded[Title.ENV]=true
+w.title.tick()
+assert(w.title.stage.ready())
+w.native_calls={}
 -- Already in memory: ready at once, no ask.
 local v=world()
 v.loaded[Title.STUDIO],v.loaded[Title.ENV]=true,true

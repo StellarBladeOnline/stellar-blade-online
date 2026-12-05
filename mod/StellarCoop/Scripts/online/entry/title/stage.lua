@@ -9,7 +9,8 @@
 -- lines go on again at each tick until a widget took them (SB makes the widget at its next UI tick).
 -- loading.hide(): the tips given back, SB's own end fade at its next tick (coop_title_loading_lift).
 -- stage.load(): SB's async load of the stage class and of its light setting (LoadAsset), once; its time and the
--- process memory before and after it in the log (coop_title_memory). stage.ready(): both loaded through.
+-- process memory before and after it in the log (coop_title_memory). stage.ready(): both loaded through and still in
+-- memory (asked again once freed).
 -- stage.open_creator(slot, first_time, done): the stage spawned at AT with its light volume, the title's widgets
 -- collapsed, then the characters module's creator (M.character_title) opened on it through the native title stage.
 -- done(result or nil) gets the creator's result. The creator then leaves the stage. Once the native part answers idle
@@ -102,7 +103,16 @@ function Title.new(o)
         load,load_at,late_said='loading',clock(),false
         return true,load
     end
-    function self.stage.ready() return load=='ready' end
+    -- Read live: nothing holds the two objects once the load is done, so the collector may free them. Freed: asked
+    -- again.
+    function self.stage.ready()
+        if load~='ready' then return false end
+        if G.loaded(Title.STUDIO) and G.loaded(Title.ENV) then return true end
+        load=nil
+        log('title: the stage package was freed: asked again')
+        self.stage.load()
+        return false
+    end
     -- The stage on the title: its actors, the widgets kept collapsed, the creator's open.
     local studio,env,lobby,opened,leaving=nil,nil,nil,false,false
     local function drop(why)
@@ -125,7 +135,7 @@ function Title.new(o)
     end
     function self.stage.open_creator(slot,first_time,done)
         if not o.title() then return false,'the title is not shown' end
-        if load~='ready' then return false,'the stage package is not loaded yet' end
+        if not self.stage.ready() then return false,'the stage package is not loaded yet' end
         if opened or leaving then return false,'the creator is open' end
         local c=o.creator()
         if not (c and c.open) then return false,'the characters module is off' end
