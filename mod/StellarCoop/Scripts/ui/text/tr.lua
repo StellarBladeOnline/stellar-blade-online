@@ -463,7 +463,7 @@ return {
         controls='Kontroller',display='Görüntü',others='Diğer oyuncular',photo='Fotoğraf modu',saves='Kayıtlar',
         help='Yardım'},
         sec={play='Çevrim içi oyna',current='Bu oturum',hosting='Ev sahipliği',members='Üyeler',
-        sharing='Paylaşılanlar',travel='Seyahat',rules='Kurallar',modes='Modlar',
+        sharing='Paylaşılanlar',travel='Seyahat',difficulty='Zorluk',rules='Kurallar',modes='Modlar',
         keyboard='Klavye ve fare',controller='Oyun kumandası',features='Özellikler',all='Tüm tuşlar',interface='Arayüz',
         names='İsimler',sky='Gökyüzü',look='Görünüm',sound='Ses',motion='Hareket',chat='Sohbet',photo='Fotoğraf modu',
         saves='Kayıtlar',help='Yardım'}},

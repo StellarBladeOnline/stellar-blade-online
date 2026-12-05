@@ -379,7 +379,8 @@ the run is on. Her notice and her card name it in her menu's language: the card'
 ### Down and revive
 
 In a co-op run a death does not end the run at once while the experimental
-[play rule](../players/settings.md#play-rules) `revive` is on (on by default): the dead EVE is down.
+[play rule](../../players/settings.md#play-rules) `revive` is on (Options > Session > Friend can revive me, or
+`revive=on` in `coop-settings.txt`, the host's value for both games; on by default): the dead EVE is down.
 She lies where she fell with the game's death screen up. The run goes on for her partner. The cut mode put a
 downed player in a coma that its rule set up; the rule table ships empty and the run starts no rule, so the mod keeps
 the game's death screen and revives with the game's in-place respawn. With `revive=off`, a death ends the run as it

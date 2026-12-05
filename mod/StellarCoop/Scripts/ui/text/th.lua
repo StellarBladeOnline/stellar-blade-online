@@ -422,7 +422,7 @@ return {
     online_page={cat={sbo='SBO',session='เซสชัน',players='ผู้เล่น',world='โลกที่แชร์',combat='การต่อสู้',modes='โหมดเกม',
         controls='การควบคุม',display='การแสดงผล',others='ผู้เล่นอื่น',photo='โหมดถ่ายภาพ',saves='เซฟ',help='ช่วยเหลือ'},
         sec={play='เล่นออนไลน์',current='เซสชันนี้',hosting='การโฮสต์',members='สมาชิก',
-        sharing='สิ่งที่แชร์',travel='การเดินทาง',rules='กฎ',modes='โหมด',
+        sharing='สิ่งที่แชร์',travel='การเดินทาง',difficulty='ความยาก',rules='กฎ',modes='โหมด',
         keyboard='คีย์บอร์ดและเมาส์',controller='คอนโทรลเลอร์',features='ฟีเจอร์',all='ปุ่มทั้งหมด',
         interface='อินเทอร์เฟซ',names='ชื่อ',sky='ท้องฟ้า',look='รูปลักษณ์',sound='เสียง',motion='การเคลื่อนไหว',
         chat='แชท',photo='โหมดถ่ายภาพ',saves='เซฟ',help='ช่วยเหลือ'}},

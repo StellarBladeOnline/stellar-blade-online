@@ -405,7 +405,7 @@ return {
     online_page={cat={sbo='SBO',session='セッション',players='プレイヤー',world='共有ワールド',combat='戦闘',modes='ゲームモード',controls='操作',
         display='ディスプレイ',others='他のプレイヤー',photo='フォトモード',saves='セーブ',help='ヘルプ'},
         sec={play='オンラインでプレイ',current='このセッション',hosting='ホスト',members='メンバー',sharing='共有する内容',
-        travel='移動',rules='ルール',modes='モード',keyboard='キーボードとマウス',controller='コントローラー',features='機能',
+        travel='移動',difficulty='難易度',rules='ルール',modes='モード',keyboard='キーボードとマウス',controller='コントローラー',features='機能',
         all='すべてのキー',interface='インターフェース',names='名前',sky='空',look='外見',sound='サウンド',motion='動き',chat='チャット',
         photo='フォトモード',saves='セーブ',help='ヘルプ'}},
     -- The emote wheel (ui/kit/wheel.lua, eve/ui/wheel.lua): its hints, the centre's word while nothing is pointed at

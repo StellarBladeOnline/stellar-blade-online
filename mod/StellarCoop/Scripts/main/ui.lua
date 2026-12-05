@@ -47,7 +47,7 @@ if M.settings then
     function M.menu_pages() return exported({'eve_page','devmenu_page','viewer_page'}) end
     -- The SBO menu's actions (ui/kit/menu.lua): a setting written, a row run in place or once the menu closed, a key
     -- taken. While the online sessions are off, Find a session's open refuses: the log says why.
-    local actions=require('ui.kit.menu').new({kit=M.kit,link=M.link,settings=M.settings,look=M.look,
+    local actions=require('ui.kit.menu').new({kit=M.kit,link=M.link,settings=M.settings,look=M.look,online=M.online,
         puppet=require('main.loader').view(M,'puppet'),run=M.run,log=log,
         chat=require('main.loader').view(M,'box'),code=require('main.loader').view(M,'code_box'),guide=M.guide,
         sessions=setmetatable({open=function(...)
@@ -112,13 +112,15 @@ if M.settings then
         coop_slot=function(what) return M.coop_slot(what) end,held=function() return M.kit.holding('sbo_menu') end,
         say=function(text) M.say(text) end})
     -- The SBO menu's tabs in order. Stellar Closet has a row on the Online tab, no tab. Modes shows only while one of
-    -- its pages has a title.
+    -- its pages has a title. In Online (M.online) no Settings tab and no Help tab with its test tools (main/lock.lua).
     function M.hub_tabs()
         local tabs={online}
         tabs[#tabs+1]=shop
         tabs[#tabs+1]=modes
-        tabs[#tabs+1]=settings
-        tabs[#tabs+1]=help
+        if not M.online() then
+            tabs[#tabs+1]=settings
+            tabs[#tabs+1]=help
+        end
         return tabs
     end
     -- The kit's wheel (ui/kit/wheel.lua), over the menu: the emote wheel (eve/ui/wheel.lua) opens it. Built behind a

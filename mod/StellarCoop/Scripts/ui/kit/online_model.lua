@@ -41,13 +41,18 @@ M.CATEGORIES={
         section('hosting',opt('who_can_join'),opt('friends_ask'),opt('max_players'))),
     -- No blocked section: no row blocks a player today. Players only in an online session: its rows are the
     -- session's players. Shared world, Combat and Game modes show in solo too, as the co-op menu's Options page shows
-    -- them. The play rules (shared enemies, the scales, kill credit, bosses, revive) have no row: the SBO server
-    -- decides them (main/rules.lua).
+    -- them: a host sets her rules before she hosts.
     category('players',SESSION,section('members',M.MUTES,main('remove'))),
     category('world',BOTH,
-        section('sharing',opt('shared_quests'),opt('shared_world'),opt('shared_story'),opt('cutscene_wait')),
+        -- Same place, same spawns and bosses: what shared enemies share.
+        section('sharing',opt('shared_enemies'),opt('same_place'),opt('same_spawns'),opt('bosses'),
+            opt('shared_quests'),opt('shared_world'),opt('shared_story'),opt('cutscene_wait')),
         section('travel',opt('follow_host'))),
-    category('combat',BOTH,section('rules',opt('spectate'))),
+    category('combat',BOTH,
+        section('difficulty',opt('enemy_hp_scale'),opt('enemy_balance_scale'),opt('enemy_damage_scale'),opt('boss_hp_scale'),
+            opt('enemy_extra')),
+        section('rules',opt('aggro'),opt('boss_finish'),opt('kill_credit'),opt('hit_reactions'),
+            opt('stagger_resist'),opt('revive'),opt('spectate'))),
     category('modes',BOTH,
         section('modes',opt('scoreattack'),opt('fishing'),opt('race_match'),opt('photohunt'))),
     category('controls',BOTH,
@@ -73,6 +78,10 @@ M.CATEGORIES={
     category('saves',BOTH,section('saves',opt('auto_coop_save'))),
     category('help',BOTH,section('help',main('guide'),main('report'),M.VERSION)),
 }
+-- In Online (ctx.online, her decision of 2026-12-05) the page shows only what serves play: the session's rows to play
+-- in a group with friends (host, find, join, invite, chat, leave), its players and the modules' blocks (the character,
+-- the SBO name). No setting row: the SBO server decides play there.
+M.ONLINE={session=true,players=true}
 -- The category of the modules' blocks (ui/kit/online_page.lua's Page.with_blocks): SBO's account, the staff tools.
 M.BLOCKS='sbo'
 -- Today's rows the page leaves out, each with why.
@@ -84,7 +93,7 @@ M.LEFT_OUT={
 }
 -- The page's categories now: {{id=, sections={{id=, rows={row, ...}}, ...}}, ...}. A section with no row shown and a
 -- category with no section left are dropped. ctx: model.lua's (mode, chat, code, stranger, values, members), lobby
--- (true in the SBO lobby's world) and version (our version, or nil).
+-- (true in the SBO lobby's world), version (our version, or nil) and online (true in Online: M.ONLINE above).
 function M.new()
     -- model.lua's Options page makes the mute rows, the same table for each at every call. The page asks twice for
     -- Host a session, as for Leave (the user's decision of stage 3). The co-op menu's model hosts at once.
@@ -93,12 +102,13 @@ function M.new()
         local state,out,made=M.state(ctx),{},{[M.MUTES]={}}
         for _,row in ipairs(options_page.rows(ctx)) do if row.member then table.insert(made[M.MUTES],row) end end
         for _,cat in ipairs(M.CATEGORIES) do
-            if cat.states[state] then
+            if cat.states[state] and (not ctx.online or M.ONLINE[cat.id]) then
                 local sections={}
                 for _,sec in ipairs(cat.sections) do
                     local rows={}
                     for _,row in ipairs(sec.rows) do
                         if made[row] then for _,r in ipairs(made[row]) do rows[#rows+1]=r end
+                        elseif ctx.online and OPT[row.key or row.id]==row then -- No setting row in Online.
                         elseif not row.show or row.show(ctx) then rows[#rows+1]=row end
                     end
                     if #rows>0 then sections[#sections+1]={id=sec.id,rows=rows} end

@@ -17,13 +17,14 @@ function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.
     or M.character_creator.is_open() and M.character_creator or M.sp_menu.is_open() and M.sp_menu
     or M.entry_flow.is_open() and M.entry_flow or nil end
 -- The context the SBO menu's Online and Settings tabs and the pause menu's Online page read at each call (the fields
--- their row models read): the link's state, the chat box and the values of coop-settings.txt.
+-- their row models read): the link's state, the chat box, the values of coop-settings.txt and online (M.online(): no
+-- setting row shows then).
 function M.online_ctx()
     local link=M.link
     local values=require('ui.kit.model').read(link and link.settings_text() or '')
-    if not link then return {values=values} end
+    if not link then return {values=values,online=M.online()} end
     return {mode=link.mode(),chat=M.box~=nil and M.box.can()==true,code=link.code(),stranger=link.stranger(),
-        values=values,members=link.members(),words=M.words()}
+        values=values,members=link.members(),words=M.words(),online=M.online()}
 end
 -- coop ui reset and the focus watchdog: the menu, the chat's box, the code box, the Sessions and Create a session
 -- screens and the lobby's screens closed, an open host's question denied, the co-op saves' question closed as Decide
@@ -102,6 +103,16 @@ function M.coop_slot(what,online)
     if line and (line:find('^slot=coop ') or online and line:find('^slot=online ')) then return true end
     return false,what..' runs only on a co-op save'..(online and ' or the Online save' or '')
         ..' (INSTALL.md: Co-op saves); now '..(line or 'no slot status')
+end
+-- Online, the MMO (her decision of 2026-12-05): the Online save loaded (slot=online) or its name in use (saves=online,
+-- until the game restarts), the title's Online flow open (online.entry's entry_flow) or the realm joined (online.mmo's
+-- realm). There only the SBO server's play rules count (main/rules.lua), no settings page shows and the console
+-- refuses the words that change play (main/lock.lua). Solo and Coop otherwise. An off module's stub answers nil.
+function M.online()
+    local line=M.slot_line()
+    if line and (line:find('^slot=online ') or line:find(' saves=online$')) then return true end
+    if M.entry_flow and M.entry_flow.is_open()==true then return true end
+    return M.realm~=nil and (M.realm.state() or {}).joined==true
 end
 function M.ui_log(m) print('[StellarCoop][UI] '..tostring(m)..'\n') end -- The UI kit's lines.
 -- The bike (vehicles/bike/ride.lua), built by vehicles/bike/wiring.lua: coop emote, the race, the races' driving, the

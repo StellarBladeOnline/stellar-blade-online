@@ -84,8 +84,8 @@ status 0.
 a text, as `coop-settings.txt` wrote it before. It asks once the sign-in holds (the `realm=` line says `signin=1`), then
 every 600 s. A failed call is tried again 60 s later. It asks only while the Online flow is closed, no load runs and the
 title does not show, so its call never meets one of the flow's. The last good answer stays until the mod reloads, never
-in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it. Its lines in `UE4SS.log` start with
-`[StellarCoop][EN] entry: rules:`.
+in a file. The module exports it as `entry_rules`; `main/rules.lua` applies it in Online only. In solo and Coop the
+play rules come from `coop-settings.txt`. Its lines in `UE4SS.log` start with `[StellarCoop][EN] entry: rules:`.
 
 ## The newest save in SBO Xion
 

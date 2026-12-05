@@ -39,6 +39,9 @@ local function run(off)
     load_main(true)
     for k in pairs(asked) do asked[k]=nil end
     for _=1,4 do quarter() end
+    -- The test words run with the realm left: joined, Online refuses them (main/lock.lua).
+    status_text=status_text:gsub(' joined=1 ',' joined=0 ')
+    quarter()
     coop('realm','probe','on')
     coop('realm','mirror','0')
     coop('realm','bench','32','mix')

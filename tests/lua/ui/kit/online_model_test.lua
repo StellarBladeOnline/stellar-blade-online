@@ -77,6 +77,16 @@ got=ids(page.categories(hosting()))
 assert(got=='session players world combat modes controls display others photo saves help',got)
 assert(O.OPEN_MENU==nil,'No Open the co-op menu row')
 assert(ids(page.categories(hosting({mode='guest'})))==got,'A guest sees the same categories')
+-- online_play_only: in Online only the session and its players, with no setting row (Who can join, Players, ...).
+got=ids(page.categories(hosting({online=true})))
+assert(got=='session players',got)
+for _,cat in ipairs(page.categories(hosting({online=true}))) do
+    for _,sec in ipairs(cat.sections) do
+        assert(sec.id~='hosting','No hosting section in Online')
+        for _,row in ipairs(sec.rows) do assert(not row.key,'A setting row in Online: '..tostring(row.key)) end
+    end
+end
+assert(ids(page.categories(SOLO))=='session world combat modes controls display others photo saves help')
 
 -- Each category's sections and rows with every row shown.
 local BOTH={
@@ -90,11 +100,12 @@ local BOTH={
     'saves(saves:auto_coop_save)',
     'help(help:guide report)',
 }
--- Shared world, Combat and Game modes in both states. No play rule has a row (shared enemies, the scales, kill credit,
--- bosses, revive): the SBO server decides them.
+-- Shared world, Combat and Game modes in both states: a host sets her rules before she hosts.
 local RULES={
-    'world(sharing:shared_quests shared_world shared_story cutscene_wait|travel:follow_host)',
-    'combat(rules:spectate)',
+    'world(sharing:shared_enemies same_place same_spawns bosses shared_quests shared_world shared_story cutscene_wait'
+        ..'|travel:follow_host)',
+    'combat(difficulty:enemy_hp_scale enemy_balance_scale enemy_damage_scale boss_hp_scale enemy_extra'
+        ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
     'modes(modes:scoreattack fishing race_match photohunt)',
 }
 local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players)'}

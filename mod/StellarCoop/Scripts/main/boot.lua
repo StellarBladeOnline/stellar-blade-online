@@ -123,10 +123,13 @@ if M.link then
     log(string.format('keys: menu=%s host=%s status=%s leave=%s race=%s, name tag %s, %d poses a second',
         M.settings.menu_key.name,M.settings.host_key.name,M.settings.status_key.name,M.settings.leave_key.name,
         M.settings.race_key.name,M.settings.name_tag and 'on' or 'off',M.settings.send_rate))
-    -- The play rules in M.settings (main/rules.lua): the SBO server's (online.entry's entry_rules), else the host's on
-    -- a guest, else the fixed defaults. Put in once now, before the modules load, then at each 250 ms pass
-    -- (main/pass.lua) before every module's pass reads them.
+    -- The play rules in M.settings (main/rules.lua): in Online (M.online) the SBO server's (online.entry's
+    -- entry_rules) or the fixed defaults; on a guest of a Coop session her host's; else coop-settings.txt's. Put in
+    -- once now, before the modules load, then at each 250 ms pass (main/pass.lua) before every module's pass reads
+    -- them.
     M.play_rules=require('main.rules').new({settings=M.settings,link=M.link,clock=os.clock,log=log,
+        online=function() return M.online~=nil and M.online() end, -- main/base.lua's, from the first pass on.
+        own=function() return (M.link.settings()) end, -- The file read again: its migrations ran once at load.
         server=function() return M.entry_rules and M.entry_rules() end})
     M.play_rules.tick()
 end

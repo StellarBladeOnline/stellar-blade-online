@@ -454,7 +454,7 @@ return {
         controls='Kontroller',display='Skjerm',others='Andre spillere',photo='Fotomodus',saves='Lagringer',
         help='Hjelp'},
         sec={play='Spill på nett',current='Denne økten',hosting='Vert',members='Medlemmer',
-        sharing='Hva som deles',travel='Reise',rules='Regler',modes='Moduser',
+        sharing='Hva som deles',travel='Reise',difficulty='Vanskelighetsgrad',rules='Regler',modes='Moduser',
         keyboard='Tastatur og mus',controller='Kontroller',features='Funksjoner',all='Alle taster',
         interface='Grensesnitt',names='Navn',sky='Himmel',look='Utseende',sound='Lyd',motion='Bevegelse',chat='Chat',
         photo='Fotomodus',saves='Lagringer',help='Hjelp'}},

@@ -478,7 +478,7 @@ return {
         controls='Steuerung',display='Bildschirm',others='Andere Spieler',photo='Fotomodus',saves='Speicherstände',
         help='Hilfe'},
         sec={play='Online spielen',current='Diese Sitzung',hosting='Hosten',members='Mitglieder',
-        sharing='Was geteilt wird',travel='Reisen',rules='Regeln',modes='Modi',
+        sharing='Was geteilt wird',travel='Reisen',difficulty='Schwierigkeitsstufe',rules='Regeln',modes='Modi',
         keyboard='Tastatur und Maus',controller='Controller',features='Funktionen',all='Alle Tasten',
         interface='Oberfläche',names='Namen',sky='Himmel',look='Aussehen',sound='Ton',motion='Bewegung',chat='Chat',
         photo='Fotomodus',saves='Speicherstände',help='Hilfe'}},

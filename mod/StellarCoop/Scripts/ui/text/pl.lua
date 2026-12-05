@@ -456,7 +456,7 @@ return {
         controls='Sterowanie',display='Wyświetlanie',others='Inni gracze',photo='Tryb zdjęć',saves='Zapisy',
         help='Pomoc'},
         sec={play='Graj online',current='Ta sesja',hosting='Hostowanie',members='Członkowie',
-        sharing='Co jest wspólne',travel='Podróż',rules='Zasady',modes='Tryby',
+        sharing='Co jest wspólne',travel='Podróż',difficulty='Poziom trudności',rules='Zasady',modes='Tryby',
         keyboard='Klawiatura i mysz',controller='Kontroler',features='Funkcje',all='Wszystkie klawisze',
         interface='Interfejs',names='Nazwy',sky='Niebo',look='Wygląd',sound='Dźwięk',motion='Ruch',chat='Czat',
         photo='Tryb fotograficzny',saves='Zapisy',help='Pomoc'}},

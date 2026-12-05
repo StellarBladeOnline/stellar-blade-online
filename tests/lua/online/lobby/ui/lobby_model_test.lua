@@ -235,4 +235,14 @@ for _,row in ipairs(sbo) do assert(not row.locked) end
 in_o.settings=nil
 sbo=M.settings(M.view(in_o),'sbo',in_o)
 assert(sbo[2].value=='on' and sbo[8].value=='game' and sbo[9].value=='on')
+-- online_no_setting_rows: in Online no setting row (chat, display), the mute rows and the report stay; with nobody to
+-- mute no chat header either.
+in_o.online=true
+sbo=M.settings(M.view(in_o),'sbo',in_o)
+assert(keys(sbo)=='head:chat,mute,mute,mute,mute,head:help,report',keys(sbo))
+local members=in_o.members
+in_o.members={members[5]}
+sbo=M.settings(M.view(in_o),'sbo',in_o)
+assert(keys(sbo)=='head:help,report',keys(sbo))
+in_o.members,in_o.online=members,nil
 print('lobby_model_test ok')

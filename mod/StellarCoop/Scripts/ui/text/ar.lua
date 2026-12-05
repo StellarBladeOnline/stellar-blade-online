@@ -438,7 +438,7 @@ return {
         controls='عناصر التحكم',display='العرض',others='اللاعبون الآخرون',photo='وضع الصور',saves='ملفات الحفظ',
         help='المساعدة'},
         sec={play='اللعب عبر الإنترنت',current='هذه الجلسة',hosting='الاستضافة',
-        members='الأعضاء',sharing='ما تتم مشاركته',travel='التنقل',rules='القواعد',modes='الأوضاع',
+        members='الأعضاء',sharing='ما تتم مشاركته',travel='التنقل',difficulty='الصعوبة',rules='القواعد',modes='الأوضاع',
         keyboard='لوحة المفاتيح والفأرة',controller='وحدة التحكم',features='الميزات',all='كل المفاتيح',
         interface='الواجهة',names='الأسماء',sky='السماء',look='المظهر',sound='الصوت',motion='الحركة',chat='الدردشة',
         photo='وضع الصور',saves='ملفات الحفظ',help='المساعدة'}},

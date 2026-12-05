@@ -97,6 +97,7 @@ M.others=M.link and require('vehicles.bike.others').new({
     store=M.link.store('coop-bike-copies.txt')})
 -- The function wheel's entry (main/functions.lua gathers it): the summon, run as coop bike.
 M.bike_wheel=require('vehicles.bike.ui.wheel').new({run=function(...) return M.run(...) end})
-return require('vehicles.bike.commands').new({bike=M.bike})
+return require('vehicles.bike.commands').new({bike=M.bike,
+    guest=function() return M.link~=nil and M.link.mode()=='guest' end})
 end,
 }
