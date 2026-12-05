@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/park.lua with lua5.4 alone: the reach of a mount, where the bike is from her camera, the seat a mount
 -- lands her on, the spot a dismount parks at, the clearance from her capsule to the bike's, the open-then-solid rule
 -- and a map's name; the record per account and save (its file, its line, read back); the link's line, read back.

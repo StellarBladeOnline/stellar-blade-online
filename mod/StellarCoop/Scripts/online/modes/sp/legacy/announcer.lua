@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's announcer.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header,
 -- its comments (their version history, AI tool names and chat quotes removed), its fonts (Stellar Blade's own HUD faces: Bold for text,
 -- the area banner's FRAHV_1_Font for headlines) and its sound: the voice, effects and music play inside the game through

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike through main.lua (fixture.lua's fake vehicles/bike/ride.lua; vehicles/bike/ride_test tests the ride): the
 -- load log line, what the ride is built with (its native asks, coop-bike.txt, the races' driving, the settings, the
 -- checks it reads), coop bike and its words, bike_key (F3) with a refusal on screen, the pad's D-pad Right held 1 s

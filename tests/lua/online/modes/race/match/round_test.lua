@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A Doro race round on a fake link and clock (online/modes/race/match/round.lua): the host's draw, its track lines one
 -- a pass, its checks, rank and match end; a guest's track read before its start line, its rank and a void; a track
 -- that does not come whole; who may send which line; a round that ends early, one replaced by the next, one found

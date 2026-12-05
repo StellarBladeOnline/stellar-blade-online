@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The lobby screens' model (design-lobby 4.3 to 4.5), no engine call: the lobby menu's rows by state, what Select on a
 -- row asks for, its status line and members box, a cursor that wraps and visits locked rows, the settings screen's
 -- rows of both tabs, and the countdown's local clock. Rows, statuses and values are ids or keys of ui/text.lua's

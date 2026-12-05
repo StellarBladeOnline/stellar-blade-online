@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Equipment page's hint line (closet/equip/hints.lua) over fakes of the pause menu: SB's key hints in its root
 -- canvas at fixed numbers, label and glyphs set, never clickable; drawn again only when the list or the menu changes;
 -- gone on nil and stop; a long label never runs under its neighbour.

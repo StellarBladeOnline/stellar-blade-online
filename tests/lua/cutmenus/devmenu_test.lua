@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop devmenu (cutmenus/devmenu.lua) over fakes: the game's EffectTable (FindRow by name, an ID field, a raising
 -- lookup), the native status text, EVE and the player controller (core/player.lua's her and controller, through the
 -- real core/effect.lua) and the controller's Cheat request, recorded or raising. Covered: the rows' names are

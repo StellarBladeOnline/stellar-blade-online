@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's rules, with no engine call (tests/lua/world/weather/rule_test.lua). Lua never computes the weather: the
 -- native part prints it (wx=, wxf=) from the shared calendar (native/src/game/worldclock.h), the same on every PC.
 local Rule={}

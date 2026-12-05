@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/bench.h: the bench's n bodies from slot 192 on, nothing below it; one ring of the ring setting's
 // radius around her, evenly spaced; acts a second per body, none at 0; the settings' words and bench off's reset.
 #include "online/mmo/bodies/bench.h"

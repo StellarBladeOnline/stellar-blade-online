@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO peer proofs in the link against the shared fake Steam (fake_steam.h), several Links through its Mesh: the
 // host of a Public online session or a Public match lobby writes her proof in sbo_proof, a joiner checks it before her
 // first hello and sends her own in that hello, the host refuses a joiner whose proof fails and leaves a hello whose

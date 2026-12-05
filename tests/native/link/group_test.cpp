@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Online sessions of 3 and 4 players (phase 7b1) against the shared fake Steam (fake_steam.h), several Links through
 // its Mesh: the host's let line and the pair, the host in slot 0 on every guest, a joiner every guest holds until the
 // host lets her in, refused and removed members, the host's questions one at a time with each joiner's wait line, the

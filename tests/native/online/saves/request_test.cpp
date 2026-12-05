@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online request's sequence (online/saves/request.h) on a fake worker view: the refusals of the ask, the template
 // asked, then the shell written, put, the name switched and the pick held in that order; a refusal at each later step
 // stops the ones after it; "saves online off" drops a write not done yet.

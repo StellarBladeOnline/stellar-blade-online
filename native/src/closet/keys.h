@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The closet's native reads as glue/tick.cpp's exports hand them to Lua, free of Windows: the keyboard keys and mouse
 // buttons held now (coop_keys), the keys that walk the menu's rows (coop_nav) and their presses (coop_navpress), the
 // mouse wheel's notches (coop_wheel) with the game window's subclass that gets the presses and the notches (WheelHook)

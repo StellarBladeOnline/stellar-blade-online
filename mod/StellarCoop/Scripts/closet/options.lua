@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies closet/colour.lua's dynamic instance code (instance, put, mine and the paint loop over dress.parts(); the tick
 -- that paints again when dress.applied() or the values change), without its values from before: this layer always
 -- writes the pack value or the kept one.

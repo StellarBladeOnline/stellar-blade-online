@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's copy of online/modes/nightop/run.lua (2026-11-20), with the heal of online/modes/nightop/probe.lua
 -- and the in-place respawn of online/group/group.lua: scoreattack owns it; a fix here does not reach theirs. One
 -- challenge run of a match round, on the game thread: EVE goes to the point the round gives her (her lobby spot,

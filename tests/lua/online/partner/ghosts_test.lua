@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- One ghost per remote member of a match lobby, slots 1 to 6: made the first time her slot shows, toggled on once, fed
 -- her slot's remote table every 250 ms, ticked and placed each frame, toggled off at coop off. Slot 0 is main.lua's.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The options layer (closet/options.lua) over a fake dress and a fake store: piece toggles per outfit and variant
 -- (followers copy their leader), the chosen variant, values kept only where they differ from the pack, saved values
 -- of a gone outfit, variant or slot ignored and said once, the tick that shows a change on the worn look, a shape key

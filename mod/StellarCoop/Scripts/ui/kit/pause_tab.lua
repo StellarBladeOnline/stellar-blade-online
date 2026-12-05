@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The pause menu's Online and Shop tabs and their pages. SB's pause menu (WB_GameMenu_Master) has 8 tabs; this adds a
 -- 9th button (Online) after them and a 10th (Shop, o.shop_word). A Shop button that cannot be made is left out with one
 -- line: the Online tab works on. SB's GameMenu logic maps tabs 1 to 8 to its own pages in code, so the Online page and

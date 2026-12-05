@@ -289,5 +289,5 @@ plugin of Eve On Wheels.
 The hidden copy of `bike_pose=rig` (`vehicles/bike/rig.lua`) adapts the puppet ride of Eve Hoverbike by kwisatz
 (GitHub sarojratul). He gave his written permission on 2026-11-20 to adapt that code into Stellar Blade Online under
 the SBO License 1.0 or any later version
-([his comment on pull request 11](https://github.com/MotherSphere/stellar-blade-coop/pull/11#issuecomment-7047471384)).
+([his comment on pull request 11](https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384)).
 No file of Eve Hoverbike ships with Stellar Blade Online.

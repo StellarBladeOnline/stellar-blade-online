@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop closet thumbs (closet/thumbs.lua) on a fake game: the cache folder and file names, the capture queue (every
 -- installed fit's pieces and full, cached ones skipped unless redo, a changed stamp captured again), one capture a
 -- frame after the textures' wait, the sections shown per picture, the rig's settings, the rig removed on each end path

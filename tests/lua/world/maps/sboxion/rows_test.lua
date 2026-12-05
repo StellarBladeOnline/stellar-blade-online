@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's rows (world/maps/sboxion/data.lua) against native/src/world/maps/sboxion/sboxion_rows.h's kSboxionRecipe
 -- and kSboxionPatches: names, templates, IDs, each patched field's kind and value, no field more. The IDs are 7131
 -- and 1000131, outside the blocks the hall lobbies' generator gives its maps. No name ends in _<digits>: the warp

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/online_items.py on a fake ItemTable of four rows (no game data): one line per row sorted by name, each line
 passes sbo-api's parser of SBO_ONLINE_ITEMS, the file has mode 600 even over an old file, a table without BetaCrystal,
 a bad row name and a MaxAmount of 0 are refused. A fake eve-extract checks that the tool shows it the base containers

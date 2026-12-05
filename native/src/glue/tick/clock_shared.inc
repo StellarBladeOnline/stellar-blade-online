@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). The world clock every native part reads
 // (game/worldclock.h): the PC's UTC plus the offset in use. glue/steam.cpp measures Steam's server time every 60 s on
 // the link worker (clock_measure); the game thread slews the offset in use toward it at most 250 ms a real second

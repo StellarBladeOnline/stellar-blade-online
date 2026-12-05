@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/rig.lua with fake UE4SS objects, built as vehicles/bike/stand_test.lua builds them: the follower rule
 -- (hung on her main mesh, no socket, no anim instance of its own, a mesh; the bike part left out by its address; a
 -- part with no mesh never called; a part whose read raises left alone; her main mesh never read; address order); the

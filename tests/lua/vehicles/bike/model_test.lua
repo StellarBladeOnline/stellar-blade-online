@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/model.lua with lua5.4 alone: a bike ridden on flat open ground by the model's own velocity (the
 -- read-back is the velocity it asked for, as EVE's movement gives it with its acceleration fields at 0). The numbers of
 -- Eve On Wheels' default values: 90% of the top speed after 3.9 s, a real top about 2252 cm/s, 15.8 m of braking from

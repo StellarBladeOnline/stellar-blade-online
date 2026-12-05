@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's copy of C.best, C.better and C.write in online/modes/scoreattack/challenges.lua (2026-11-21):
 -- photohunt owns it; a fix here does not reach score attack's. Our best photo hunt of each world in coop-records.txt,
 -- one line best_photohunt_<world>=<points> <seconds> read and rewritten through core/settings_file.lua. <world> is the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- main/rules.lua over a fake link, file and server: in solo the player's coop-settings.txt values, a menu change kept;
 -- in Coop the host sends his own values while a member is linked, again every 5 s; his guest takes his newest line and
 -- refuses any other member's line, logged once a sender; in Online only the SBO server's rules count (the fixed

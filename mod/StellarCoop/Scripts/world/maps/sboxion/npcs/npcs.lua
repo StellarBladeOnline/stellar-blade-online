@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's NPCs (world/maps/sboxion/sboxion.lua starts this part at each arrival and ticks it each 250 ms pass while
 -- EVE's map is SBO Xion, after the rooms). Experimental: none of the underground district's NPCs has run in game.
 -- An NPC of LIST is a display body in a room or on the underground district's plate, as

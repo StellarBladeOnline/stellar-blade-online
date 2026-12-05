@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/bosses/tendril.lua (and the parts of fight/bosses/enemy.lua the other specs never reach) with fake UE4SS
 -- objects.
 -- Its 107 rows are R.TENDRIL (tests/lua/fight/bosses/lion_test.lua checks them against lion_rows.h's kTendrilRecipe):

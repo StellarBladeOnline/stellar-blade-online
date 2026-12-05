@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The day/night cycle's light, free of Windows, tested by tests/native/world/daynight/sky_test.cpp. The clock is the
 // shared game/worldclock.h's: one real hour is one game day, hour = 24 * (((t - 120 s) mod 3600 s) / 3600 s), so
 // midnight falls at :02 past each real hour, sunrise (04:00) at :12, noon at :32 and sunset (20:00) at :52. The sun

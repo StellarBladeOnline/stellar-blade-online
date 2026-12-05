@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/sp/audio/build.py names no folder of one person's PC: retoc comes from --retoc or the PATH. The pack step
 without either stops with 'missing --retoc' before it reads anything. Nothing runs retoc.
 Run: python3 tests/tools/sp_audio_build_test.py"""

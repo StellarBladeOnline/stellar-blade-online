@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's copy of online/modes/nightop/challenges.lua (2026-11-20): scoreattack owns it; a fix here does not
 -- reach coop challenge's. The five definitions online/modes/scoreattack/waves.lua runs (the fields are listed above
 -- W.most there), the lookup by id or number, the console list line, and each one's best match run in

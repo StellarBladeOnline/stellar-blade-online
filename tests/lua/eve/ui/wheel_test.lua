@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- eve/ui/wheel.lua on a fake kit wheel: 8 pages of 5, 5, 4, 5, 6, 5, 3 and 6 slots holding coop emote's 39 ids once
 -- each; the game's word for a slot, a page and the centre where it has one, SBO's else (the Cut clips always); the
 -- two waves with their side; a refusal for a busy EVE and each of the kit's, in the player's words with English for

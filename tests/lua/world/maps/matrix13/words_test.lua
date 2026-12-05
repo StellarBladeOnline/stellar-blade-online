@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/words.lua: every game culture but English and French has its generated file with exactly the ids
 -- the code reads (derived here from the hand-written sources), each a line; each talk line carries its id; line() picks
 -- French and English as given (the Gardener's French is SB's La guivre).

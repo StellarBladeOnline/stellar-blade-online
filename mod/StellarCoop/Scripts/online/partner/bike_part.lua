@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The partner's copy of vehicles/bike/ride.lua's find_part with Ride.MESH and Ride.TAG (November 2026 restructure):
 -- while the bike module is off, the bike part an earlier Lua load left on EVE stays out of the ghost's capture.
 local UE=require('UEHelpers')

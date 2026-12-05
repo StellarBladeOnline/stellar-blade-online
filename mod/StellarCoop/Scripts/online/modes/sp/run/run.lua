@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/run/run.lua: a Survival Protocol run started from the co-op save (coop sp start <tier>, coop sp
 -- back). The native part (native/src/online/modes/sp/run.h) saves, starts SP's stage and reloads the co-op save after
 -- the run. This file checks first, asks it and follows its sprun line in coop-status.txt and SP's sbo-result.txt.

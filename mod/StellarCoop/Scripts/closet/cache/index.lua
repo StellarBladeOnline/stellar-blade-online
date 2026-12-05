@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's cache index across game sessions (Schizo 1 Dec 2026: "after the first time the user's list is
 -- populated it caches the findings for future sessions"): each pack's parsed outfits (closet/cns_import.lua's items:
 -- names, slot and kind, character, meshes, images, variants and options) and why it gave none, keyed by the pack's

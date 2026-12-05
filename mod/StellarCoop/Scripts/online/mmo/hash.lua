@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The map hash of the SBO shared world: FNV-1a 32 of a map's world package path, lowercased, as core/unreal.lua's
 -- map_of gives it. A realm region is one map: the join's region, the presence's map, the pose header's map field and
 -- the regions line of the server's world.conf all use this number (SBO-Server docs/relay.md "Map hash", with the same

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The partner's copy of online/modes/race/doro.lua's pick and tilted (November 2026 restructure): the ghost's Doro mode
 -- picks its clip, blend space input, play rate and tilt here. partner owns it; a fix here does not reach the race's.
 local Doro={}

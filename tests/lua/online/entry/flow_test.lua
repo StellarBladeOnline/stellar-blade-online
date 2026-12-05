@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The title's Online flow (online/entry/flow.lua) over a fake server, a fake title stage and fake game calls: a build
 -- without the sign-in; SB's loading screen at the accept with the stage package asked, lifted at a message (server
 -- down, closed world, ban, then Try again) or once the list is read; no account ID: three empty slots, no list call;

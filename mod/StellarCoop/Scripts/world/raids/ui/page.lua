@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/ui/page.lua: the raid page (export raid_page), opened from the kiosk, from coop raid and during a raid
 -- by menu_key or View held anywhere. One row per SP raid in tier order under its map's heading: its state (price,
 -- back in mm:ss, locked, arena, not available now). Select asks, a second Select of the same row within 3 s starts the

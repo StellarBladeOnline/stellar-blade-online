@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The assets her ghost's events name (the ghost's fidelity, phase 5 Task 10), one loader for every ghost slot. The
 -- native part appends each name a member's game sent to the slot's coop-names file ('name <k> <kind> <asset> <a> <b>
 -- [<params>]'); this loader reads the new lines of each watched slot at most each 0.25 s, loads one path each 0.25 s

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Comrades of SB's Equipment page (Lily, Adam, the Drone): pure data, no engine call. Each one's list kind on SB's
 -- Equipment page, the CNS CharacterID of its packs, its studio body component and its own files (its closet choice,
 -- its own palette and, for Adam and the Drone, the costumes closet/comrade_world.lua learnt off the studio). EVE is

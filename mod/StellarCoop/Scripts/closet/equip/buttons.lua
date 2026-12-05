@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: our Exterior buttons Presets (always), then Head, Torso, Arms, Hips, Legs
 -- and Body (each only with pieces) under SB's Exterior section, in SB's style. Each tick on the live pause menu it adds
 -- a copy of SB's own WB_Equip_LookButton_C per id between SB's last Exterior row (Earring, Hair) and its Comrades title

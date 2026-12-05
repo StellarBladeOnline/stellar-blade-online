@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's riding without a game call: dCharisma1's motorcycle model from Eve On Wheels in
 -- vehicles/bike/drive_model.lua's table shape, so vehicles/bike/drive.lua can feed it the same input (EVE's stick, the
 -- drift keys and her velocity) and gives her what it returns (a velocity or a launch, then her yaw).

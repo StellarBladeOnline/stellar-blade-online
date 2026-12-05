@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's calls to the SBO server, one at a time, through the native part (native/src/online/entry/api.h):
 -- "entry api <n> <verb> <path> [<body as hex>]" in coop-request.txt; the answer comes in coop-entry-api.txt as
 -- "sbo-api <n> <status>\n<body>" (status 0: no answer). The API token stays in the native part. A call with no answer

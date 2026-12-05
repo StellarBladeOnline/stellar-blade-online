@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_online.lua over fakes: the row list by state, the focus (first selectable row, header skip, wrap, clamp),
 -- the select paths (away, in place with a confirm and lobby menu), the friend picker of Invite (pad, keys, mouse,
 -- friends stop on every way out, the overlay row), the status and detail lines, the mouse

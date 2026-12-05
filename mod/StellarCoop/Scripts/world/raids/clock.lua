@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/clock.lua: the raid's ledger keys and what they say. The ledger is the raid state: a warp is spent as
 -- raidwarp<tier>#<unix>, its refund paid as raidback<tier>#<unix>, a kill paid as raid<tier>@<YYYY-MM-DD>#<kill id>.
 -- The kill id is a unix time (open-world kill) or an arena run id <steamid>-<index>-<time>-<counter>. The lines are

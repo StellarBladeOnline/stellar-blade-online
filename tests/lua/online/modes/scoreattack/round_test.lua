@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A score attack round on a fake link and clock (online/modes/scoreattack/round.lua): the host's draw, go, checks,
 -- rank and match end; a guest's go read before its start line, its rank and a void; who may send which line; the now
 -- lines' pace; a round that ends early, one replaced by the next, one found playing at a Lua reload; a room that

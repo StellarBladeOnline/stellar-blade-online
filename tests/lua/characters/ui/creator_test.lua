@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The character creator's model (characters/ui/creator.lua) over fakes: 13 entries with EVE first in the mock's order,
 -- the count n / 13, the outfit row k / 7 for Lily only with its labels, left and right, up and down, a click on the
 -- list, the list scroll, Retour on each tab, Keep this choice?, the order Valider runs at Confirm, the Identity tab's

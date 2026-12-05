@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Matrix XIII's 25 records, the words game/camp_text.h adds to SB's live StringTable_Records: each record's title
 // and text in the game's 23 text cultures, in the order of camp_text.h's kCultures. English and French come from
 // the lore bible (v3) and its story file as before, line breaks kept, with the Yohan and Noa canon edits on

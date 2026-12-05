@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Thicker fog on engine maps (tests/lua/world/weather/engine_fog_test.lua): SBO's halls and Matrix XIII have no SB env
 -- settings for the day/night writer, so rain scales their ExponentialHeightFogComponent's density by (1 + 1.5 a), as
 -- the writer does in SB's env elements (DESIGN-A 4.1). SetFogDensity writes component +0x260 and marks the render state

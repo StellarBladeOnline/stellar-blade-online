@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The play rules in effect (core/link.lua's Link.PLAY_RULES), put in the settings table at load and each 250 ms pass
 -- (main/pass.lua). Their source, first that holds (her decisions of 2026-12-05):
 -- 1. Online (online() true: main/base.lua's M.online): the SBO server's (online.entry's entry_rules: GET /v1/rules, its

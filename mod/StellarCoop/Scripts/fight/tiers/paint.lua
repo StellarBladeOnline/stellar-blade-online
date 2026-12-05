@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies Survival Protocol's tier tint (SurvivalProtocol ue4ss_RoguelikeMode/Scripts/main.lua lua491: TIERS colours,
 -- BASE_TINT/GLOW_*, BASE_TINT_BOOST, hasBaseTint and applyTier's tint block). Schizo allowed the copy; it falls under
 -- the SBO License.

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Equipment page's studio camera and lights, driven by closet/equip/page.lua on SB's Equipment page (SB's studio
 -- moves its zoom and yaw only on a list). It writes SB's studio actor and adds its own point lights to it.
 --   Zoom: TargetSplineProgress (0..1), yaw: TargetCameraRotationYaw (degrees); the studio damps both.

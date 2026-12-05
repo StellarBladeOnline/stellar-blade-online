@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The bike's native side (vehicles/bike/ride.lua), free of Windows: the preload of the bike's mesh and the riding clip;
 // SB's own per-action switch turned off while EVE rides. vehicles/bike/bike_game.inc makes the calls on the game
 // thread; tests/native/game/bike_test.cpp checks this file on the build machine.

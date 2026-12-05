@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Sessions screen's model (Find a session), no engine call: a tab's rows from the native part's list, the status
 -- line's key, what Refresh and Select ask for, the cursor and the StringTable_UI keys a row's region and camp read.
 -- One search at a time, M.GAP s apart at least, none while a match search runs; Refresh while our own search runs stops

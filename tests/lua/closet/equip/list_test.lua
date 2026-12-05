@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Our rows in SB's Nano Suit and Earring lists (closet/equip/list.lua) over fakes of the Equipment page
 -- (tests/lua/closet/equip/fakes.lua): they go after SB's rows once, come back once after a rebuild, are never added
 -- off a list or on the Hair Salon. A freed list is never read. Indices are the engine's (0-based).

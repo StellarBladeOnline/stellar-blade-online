@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world: the doors, levers, lifts and other envs one player changes through the game's own interaction,
 // changed the same way in the other player's world, as pure logic. A root is a change made by an interaction graph:
 // a ChangeEnvState action (s), a SetEnvActive action (a), a ZoneEvent action that runs an env control row (e) or a

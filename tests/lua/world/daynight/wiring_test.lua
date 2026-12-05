@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle through main.lua (fixture.lua's fake world/daynight/daynight.lua; world/daynight/daynight_test
 -- tests the module): what it is built with (the native asks and status, the setting, SB's state it reads, the plugin's
 -- path, the star material from the keep), its 250 ms pass with coop off, coop daynight and its words.

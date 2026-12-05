@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/commands.lua's coop look over a fake ghost: each of the six looks (cloth, dyes, effects, drone, sounds,
 -- faces) changes in the table the ghost holds and builds the ghost again; any other word gets the usage with nothing
 -- changed; no argument prints the looks with the help that names the six. Then coop bench over a fake bench.

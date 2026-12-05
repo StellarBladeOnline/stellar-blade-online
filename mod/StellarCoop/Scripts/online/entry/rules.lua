@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO server's play rules: GET /v1/rules (SBO-Server docs/api.md) answers {"rules":{<name>:<value>,...},
 -- "version":<n>}, through the Online flow's API client (online/entry/api.lua: one call at a time, the API token stays
 -- in the native part). Asked once the sign-in holds, again every REFRESH s, RETRY s after a failure. A call waits

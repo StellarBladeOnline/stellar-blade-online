@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A region's page in SB's list style (closet/equip/region_list.lua) over fakes of the Equipment page
 -- (tests/lua/closet/equip/fakes.lua): our list in the pause menu's root canvas with a header row per slot and its
 -- tiles (DataIndex -1, made by List.make_row), the row under the cursor in SB's detail panel, close and stop take it

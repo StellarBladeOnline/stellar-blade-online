@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.mmo's copy of the play calls of online/partner/play_game.inc (December 2026), with the footstep cap of
 // online/partner/sound.h's viewer (32 a second for all): its own from then on, in coop::mmo::bodies.
 // A realm body's footsteps (DESIGN 10.10). SB's footstep notify needs an SBCharacter owner, so the gate (notify.h)

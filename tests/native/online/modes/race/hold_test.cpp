@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/modes/race/hold.h on the build machine, over a fake memory of two movement components and two meshes: the
 // four fields kept and set to 0 while the hold is asked, one the game writes again set to 0 and counted, the kept
 // values back at the ask's end; the tick option the same way, its re-sets counted; neither applied without EVE or

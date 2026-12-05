@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.mmo's copy of the ponytail physics piece of closet/head/wear.lua (named_physics and body_collision, December
 -- 2026), taken from a body mesh's path in place of EVE: its own from then on. SB's equip step FUN_1424c12e0 (Ghidra,
 -- build 26123051, closet/head/wear.lua's header) names a mesh's physics asset "{0}/{1}_PhysicsAsset.{2}_PhysicsAsset"

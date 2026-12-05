@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.nightop's copy of online/modes/nightop/shop_ui.h, cut to the open ask.
 // The team shop in SB's own shop screen (coop teamshop, world/teamshop/shop.lua): the vending machine's screen
 // (ESBUILogicType_Shop, 171) opened on the ShopTable row the teamshop rows batch adds (world/teamshop/teamshop_rows.h's

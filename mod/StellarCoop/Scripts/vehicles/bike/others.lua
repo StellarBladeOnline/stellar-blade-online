@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Other players' parked bikes on our screen: each member's bike line (link.bikes, vehicles/bike/park.lua's from_wire)
 -- drawn as a copy (vehicles/bike/stand.lua, culled at 200 m) while it parks on the map our EVE stands on. Every 250 ms
 -- (self.slow): no copy before our EVE has been in the world 2 s, at most one made a pass, a copy moved when its place

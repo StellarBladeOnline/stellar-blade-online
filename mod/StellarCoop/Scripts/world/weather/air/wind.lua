@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Wind on foliage and grass (tests/lua/world/weather/wind_test.lua). world/weather/weather.lua calls pass(s) each
 -- 250 ms pass with s={wind (0 to 1), stopped, world (EVE's address: new in a new world or after a respawn)} and off()
 -- at coop off.

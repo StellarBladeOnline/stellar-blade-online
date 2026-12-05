@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The load-failure test each module's tests/lua/<module>/off_test.lua runs with its name (not a test file itself):
 -- with the main tests' fixture, the module's require, the start of its new, the end of its new and each step of its
 -- build raise in turn. Each time main.lua loads; the console handler, both loops and the key binds are registered;

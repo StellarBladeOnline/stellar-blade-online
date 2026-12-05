@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop character (characters/commands.lua): a roster id and off go to the wear, the word alone and status to its
 -- status line; list names the roster (characters/roster.lua) with or without the wear; another word or one too many
 -- is refused with the use line; without the wear (no Steam link) every word but list says so. The roster's rows carry

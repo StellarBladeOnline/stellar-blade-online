@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/pay.lua: world tiers' per-save file. It holds the setting, the journal of kills, the first-kill set and
 -- the hourly cap on respawn kills. Each kill pays once: it is written here before anything else. Each batch gets a
 -- ledger key wt-<n> written here before the ledger call. Pure: no game call.

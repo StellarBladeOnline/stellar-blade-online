@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/staff/staff.h against SBO-Server docs/api.md "Staff routes": the stf claim, each coop gm request with its
 // path and body, every refusal before a request, every answer of the table as its word, one fresh sign-in after a 401,
 // a POST with no answer never sent again, one request at a time, the status line; G7's teleport (tp) and its answers;

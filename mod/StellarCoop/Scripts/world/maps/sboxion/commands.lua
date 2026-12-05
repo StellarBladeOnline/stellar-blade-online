@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop xion (a test tool left out of the usage line, needing the zSBO_Xion test pak): SB's URL warp into SBO Xion at
 -- the city point, coop xion gate at the gate point, coop xion leave its way out, coop xion status its status line,
 -- coop xion recover [on|death|off] the mode of its recovery after a fall or a death, coop xion rooms [on|off] SB's

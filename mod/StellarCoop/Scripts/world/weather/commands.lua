@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop weather: alone or status, the weather here; forecast, the coming spells; set <kind> [game hours] and clear, a
 -- test spell for this region, solo only, never saved; aurora, a test aurora here, solo only, never saved; bench, the
 -- frame time of each kind, solo only.

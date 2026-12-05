@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/ue4ss_build.py without network, git or the toolchain: the patch files it applies, the commit checks, the
 variables of git am, the clone, configure and build command lines, the variables that keep local paths out of the DLL,
 the refusals that come before any clone and a whole run over a fake subprocess.run. Its default output is where

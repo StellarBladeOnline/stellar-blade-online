@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm's bodies feed (DESIGN 10.1), on glue/steam.cpp's worker in realm_pass: who per slot (counted up when the
 // slot's SteamID changes, so Lua frees the old body and builds a new one), coop-realm-bodies.txt for Lua's body pass
 // and the mirror slot (coop realm mirror <0-18>: her own sender drawn 3 m to her right, no wire). The file:

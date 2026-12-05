@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's targets without a game call: which PhotoChallengeTable rows lead to a map (from a walk of SB's
 -- tables that the game side, game.lua, reads at run time and passes in) and a row's name on screen. The repository
 -- holds no row list. tests/lua/online/modes/photohunt/targets_test.lua covers it with lua5.4 alone.

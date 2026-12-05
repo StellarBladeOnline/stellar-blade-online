@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The ghost bench (coop bench, a developer command): up to 64 local ghosts on rings around EVE that replay her own pose
 -- with no Steam link. UE4SS.log gets one line a second: the frame time, the native tick's own time, Lua's time in the
 -- bench ghosts, how many are drawn and rendered. It measures what a ghost of each tier costs (design A10, 5.8).

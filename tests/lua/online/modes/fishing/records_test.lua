@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fishing tournament's copy of the records part of tests/lua/online/modes/scoreattack/challenges_test.lua
 -- (2026-11-21), for its copy in online/modes/fishing/records.lua: the best tournament of each length in
 -- coop-records.txt (read, compared, rewritten) under its own key, beside the challenges' and score attack's bests.

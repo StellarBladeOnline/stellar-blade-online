@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/xion/spots.lua: the cabinet and vending spots in SBO Xion over a fake EVE, a fake install check and
 -- a fake menu. The shipped spots carry the coordinates read in game, apart by more than both radii. The list
 -- further down is made up for this test only. Within a spot's radius (3D) on SBO Xion's map the hint gives that spot's word

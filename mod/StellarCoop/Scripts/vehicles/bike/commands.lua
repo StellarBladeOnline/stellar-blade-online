@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop bike: EVE on the bike or off it, as bike_key does; coop bike status: the preload, the part, the ride, the riding
 -- values and where her bike is parked; coop bike tune [<name> <value>]: those values, or one changed for the next rides
 -- of this Lua load (vehicles/bike/model.lua's names and bounds). On any save. In a Coop session only its host changes

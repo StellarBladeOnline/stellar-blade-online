@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.staff's copy of online/auth/json.h (December 2026), for the staff routes' answers: online.auth owns its own;
 // a fix here does not reach it.
 // The small JSON reader (RFC 8259) and base64url (RFC 4648 section 5) of the SBO login: the server's answers, its

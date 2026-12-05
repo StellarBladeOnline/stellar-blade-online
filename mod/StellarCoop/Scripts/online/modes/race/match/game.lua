@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a Doro race round, between the round on the link (online/modes/race/match/round.lua) and our race
 -- (online/modes/race/run.lua's match role). Once the round's track is known our race starts on our grid slot, then the
 -- ready line goes; each split and our end go to the round as cp and done; a finish faster than our best on that track

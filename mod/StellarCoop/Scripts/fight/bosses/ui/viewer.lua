@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The cut models' page of the co-op menu's TEST TOOLS (ui/kit/model.lua says a page's shape): the viewer of coop
 -- leviathan, coop gardener, coop tendril, coop mann, coop nier, coop orcal and coop enya (fight/bosses/leviathan.lua).
 -- Model and Part pick what Show shows (no command); Skin asks coop <model> skin <word> (kept for the next show when

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/daynight/daynight.lua over a fake engine: one request per change, the map read once per EVE, the menu's
 -- setting, the rules' cases (photo mode, Night Operation, the SBO lobby, Xion's story night read every 2 s),
 -- the command's words, a fixed map and the title, the status with an older DLL, coop off, a refused ask, the

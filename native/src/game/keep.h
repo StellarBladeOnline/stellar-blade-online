@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The keep, free of Windows: the object paths Lua asks to keep (core/keep.lua writes them all to coop-keep.txt), each
 // once, handed in batches to SB's own async loader by glue/tick/keep_game.inc, whose handles hold the assets for the
 // game run, as the bike's preload does (game/bike.h). So no asset SBO uses at a talk, an arrival or a screen is

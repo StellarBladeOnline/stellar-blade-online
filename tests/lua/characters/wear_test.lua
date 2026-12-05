@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop character's wear (characters/wear.lua) over fake UE4SS objects: an EVE with Mesh, Mesh_Face, SBHair, SBPonytail
 -- and SBPonytailShort. put loads the row's meshes. It refuses with a line, EVE untouched, when one is missing, a closet
 -- mix or a coop wear suit is on, or no EVE is in the world; it keeps her look and the hidden state of her hair

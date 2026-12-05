@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's paid fetch at a Xion camp (vehicles/bike/ride.lua): PRICE betacrystal, the money of SB's shops, spent the
 -- way the shops spend it. Read in Ghidra on build 26123051: SB's buy (FSBActorLogicObject::BuyItem, FUN_141bbe480)
 -- checks the count of each MoneyItemAlias in bucket type 1 of the buyer (FUN_141be1580), then takes the price out with

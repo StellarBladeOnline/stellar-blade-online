@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO menu's Shop tab: SB's shop screens of the team shop and Night Operation, opened from rows.
 -- Select on a row closes the menu. Its shop's open() runs at the first tick after the menu gave the game's input back:
 -- SB's shop screen never opens under the menu's input mode. A refusal is said on screen. Outside a co-op save the

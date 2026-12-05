@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Survival Protocol's run started from the co-op save (coop sp start, online/modes/sp/run/run.lua), the native half,
 // free of Windows: the guards, the stage map's walk and the pick by the stage word, the newest slot of the title's
 // list, the death and result screens, the trip's states, the answer word, coop-status.txt's sprun line and the log

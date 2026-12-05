@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's manifest (world/weather/wiring.lua): what it reads late, what it exports, its words; built with
 -- world/weather/weather.lua stubbed (weather_test tests it), day/night's reason read late through M; the members'
 -- regions from their ghosts' maps (online/partner's exports); the forecast export's block from the wxf= line.

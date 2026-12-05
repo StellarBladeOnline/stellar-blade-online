@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After pose_game_shared.inc (base, objects,
 // fault_filter, Live) and before pose_game.inc, which drains the rings this part fills.
 // Her sounds, the sender's hooks (online/partner/sound.h): the context wrappers set a mark while SB runs one of its

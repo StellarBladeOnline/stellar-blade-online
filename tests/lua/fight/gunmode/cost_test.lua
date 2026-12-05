@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- What gun mode looks up, over a fake UE4SS (fake.lua) that counts its engine calls: UE4SS 3.0.1's StaticFindObject
 -- and FindAllOf walk the object array, FindFirstOf too. Each case counts the finds of one walk that luke's gun mode
 -- made each frame, each round or at each rifle out. It fails when that walk comes back.

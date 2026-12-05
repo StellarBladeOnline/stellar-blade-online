@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's Esc-menu stage (the studio actor of tag UIStudioGameMenuTag, BP_Studio_GameMenu_C) entered and left the way
 // SB's menu does it, for the character creator (characters/stage.lua). SB's four enter callers and four leave callers
 // build the tag with kTag and pass it with the studio registry singleton to the enter wrapper kEnter or the leave

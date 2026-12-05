@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The realm bodies' frame work (DESIGN 10.7), from main/frame.lua's loop through online.mmo's export realm_frame: each
 -- name tag turned to her camera. The tags exist only on full bodies under 30 m from her camera that are drawn:
 -- online/mmo/bodies/bodies.lua's 250 ms pass adds and removes them by Frame.near, so this loop turns a handful. Her gun

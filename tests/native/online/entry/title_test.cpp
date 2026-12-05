@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online flow's title stage (online/entry/title.h) on the build machine: the tag-Load blacks of a fake auto list
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
 // the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map

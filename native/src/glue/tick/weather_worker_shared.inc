@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). What the day/night writer (world/daynight/
 // sky_game.inc) reads of the weather's worker part (world/weather/weather_worker.inc): the one table of weather
 // overrides (game/worldclock.h's Overrides: the test spells, the SBO relay's from weather_world). Only the worker

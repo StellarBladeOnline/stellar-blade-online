@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies online/partner/capture.lua's morphs_of (a mesh's MorphTargets, each named by its GetFName, read once in a
 -- pcall; a list that does not read counts as none).
 -- Stellar Closet's shape layer (coop closet shape, the menu's Body tab): the body shape by the morph targets of the

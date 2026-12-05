@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop fish: alone or with status, the tournament's state line (online/modes/fishing/round.lua's status: our last
 -- tournament, its clock, the board and the ranking); start [<minutes>] starts one on the host (10 minutes without a
 -- number, 1 to 60); stop cancels it on the host. The word is fish, as the players' rule writes it, not the module's

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion (a test tool, experimental, left out of the usage line): a world of SBO's own whose persistent level
 -- /Game/SBO_World/Xion_P streams sublevels of SB's Xion from the player's own game files: the look-only ones. With
 -- the full test pak of 2026-11-24 it streams the level-design ones too, as SB ships them. The level is in the

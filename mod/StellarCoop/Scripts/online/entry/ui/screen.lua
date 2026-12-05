@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The title's Online flow on the Uplink kit (ui/kit/kit.lua): online/entry/flow.lua's character list drawn over the
 -- title in SB's menu look, as the character creator draws its tabs (characters/ui/creator_view.lua): the approved mock
 -- (1920x1080 px) doubled to the kit's 3840x2160 units. The title's own picture plays on behind a dark shade; nothing

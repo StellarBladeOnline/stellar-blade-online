@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The world lines of realm wire 2 (SBO-Server's docs/relay.md 'world'), the game's side: each weather line becomes an
 // override of game/worldclock.h's table with src=server, which the weather and the sky draw over the calendar.
 //   wx <weather region> <from_ms> <to_ms> <kind> <peak 1..100> <ramp_s 1..600>

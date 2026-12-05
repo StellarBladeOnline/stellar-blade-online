@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The session's console commands: coop host (as who_can_join says, or by its word), invite, join, list, leave, status,
 -- report, copy, mark, allow, deny and remove, block, unblock and blocked, mute and unmute. online/session/wiring.lua
 -- builds them with new(o) at each Lua load and main/loader.lua merges them into the command table, whose run()

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Score attack's screens on the Uplink kit (ui/kit/kit.lua), at the top centre where Night Operation's card goes: the
 -- card (the challenge's name over its countdown, wave, time left and score, as online/modes/nightop/run.lua's card
 -- shows a challenge), the in-round board under it (one row per round player, best score first, ours in teal) and, in

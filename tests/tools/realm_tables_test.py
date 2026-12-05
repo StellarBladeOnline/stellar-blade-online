@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/realm_tables.py on the trimmed listing of realm_tables_fixture/ (three NIKKE clips of DLC_2, two shows: the
 NIKKE shot with an anim, a sound and a Niagara key plus a vibration key, a conditional sound, an anim key that needs a
 show key tag, an other-actor effect and a voice key that must stay out; a sword attack with a trail key). Ids run from 16 with no gap, names are unique, a run

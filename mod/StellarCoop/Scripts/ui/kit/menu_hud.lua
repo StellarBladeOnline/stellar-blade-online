@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copied from closet/ui/hud.lua (November 2026), the SBO menu's entry: the chat glyph (icons/chat.png), then the
 -- buttons that open the chat.
 -- The SBO menu's entry in the HUD's item column, where gun mode's entry would start (gun mode's moves right of it by

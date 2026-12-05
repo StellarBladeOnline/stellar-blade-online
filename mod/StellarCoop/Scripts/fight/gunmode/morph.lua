@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The rifle's arrival and departure: a black cube appears in her right hand, spins, and folds into the NIKKE rifle (in),
 -- or the rifle folds back into the cube, which shrinks away (out). Pure timing: Morph.at gives the cube's and the
 -- rifle's scale, the spin and the one-off events for a moment of the morph; fight/gunmode/mode.lua applies them.

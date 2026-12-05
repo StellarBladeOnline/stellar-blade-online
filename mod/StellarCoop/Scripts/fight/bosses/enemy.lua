@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The cut enemies' copy of core/enemy.lua (November 2026): its own from then on.
 -- A cut monster spawned as a real enemy to fight, on the game thread: the flow coop lion (fight/bosses/lion.lua), coop
 -- gardener fight (fight/bosses/gardener.lua) and coop tendril fight (fight/bosses/tendril.lua) share, each giving its

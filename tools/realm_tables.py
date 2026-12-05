@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """realm_tables.py - writes the clip and show tables of the realm bodies from an eve-extract listing of this PC's paks:
 mod/StellarCoop/Scripts/online/mmo/bodies/clips.lua and shows.lua, native/src/online/mmo/bodies/clips_table.h and
 shows_table.h.
@@ -49,7 +49,8 @@ EQUIP = {'EquipmentType_SecondaryWeapon': 8, 'EquipmentType_Accessory3': 16}
 PLAIN = re.compile(r"[\x20-\x7e]*")
 HEAD = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
         'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-        'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.',
+        'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+        'NOTICE adds a permission.',
         'Written by tools/realm_tables.py from an eve-extract listing of the paks of build 26123051. Do not edit by hand.')
 # lua5.4 loads a generated file and prints it as JSON: its strings are plain ASCII without quote or backslash.
 DUMP = r"""

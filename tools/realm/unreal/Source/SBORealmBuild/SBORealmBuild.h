@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What Python cannot do in Unreal 4.26: place AnimGraph nodes, link their pins and set a factory's skeleton.
 // tools/realm/realm_pak_build.py calls it as unreal.SBORealmBuildLibrary inside the headless editor.
 #pragma once

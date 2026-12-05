@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A score attack round on the Steam link: the score lines this game sends and reads, and the host's arbitration. A
 -- round is the link's start line of the scoreattack mode with our SteamID in it (link.round()). The host draws the
 -- challenge, sends go, checks every done line against the challenge's limits (model.lua's host) and sends rank, then

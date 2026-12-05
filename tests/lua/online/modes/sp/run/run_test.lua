@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/run/run.lua: coop sp start <tier> and coop sp back over a fake native part, a fake economy and a
 -- fake clock. Refusals ask and write nothing. SP's request is written right before sprun start, after the way out of
 -- SBO Xion. It goes after a refusal, a result or the game leaving the run. The economy ticks only with no trip on. A

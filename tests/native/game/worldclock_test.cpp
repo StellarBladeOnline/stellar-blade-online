@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/worldclock.h on the build machine: the clock, the region table, the calendar's rates, ramps and overlays, the
 // bolts, the overrides, the forecast, the offset rules, the offset itself and 20 pinned spells.
 #include "game/worldclock.h"

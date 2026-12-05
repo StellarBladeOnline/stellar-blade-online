@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather regions of the maps, for every module to read (the precedent: core/worlds.lua). A region's index is its
 -- row in native/src/game/worldclock.h's kRegionTable, the number the sky and weather requests carry;
 -- tests/tools/regions_test.py checks both lists name the same regions in the same order. A map with no row (the Nest,

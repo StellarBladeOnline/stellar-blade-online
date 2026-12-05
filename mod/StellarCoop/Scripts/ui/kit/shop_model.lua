@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The pause menu's Shop page arrangement (tab 10), no engine call: one Shop category with one row a shop of
 -- main/ui.lua's M.shops (the team shop, Night Operation's shop; an off module's left out). ui/kit/online_page.lua draws
 -- it as it draws the Online page. Select on a row answers 'shop_team' or 'shop_night': the page answers 'away' (AWAY),

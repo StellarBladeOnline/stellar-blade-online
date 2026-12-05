@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/commands.lua: coop tiers [status|on|off|pay|force <1-3|boss>]. status: the flow's line. on and off: the
 -- setting of this co-op save. pay: the open kills now. force: the next eligible spawn gets that tier (a test word).
 -- o: tiers (fight/tiers/tiers.lua's).

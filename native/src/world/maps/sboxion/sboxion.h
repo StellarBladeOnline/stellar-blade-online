@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SBO Xion's warp and its way out (coop xion, world/maps/sboxion/sboxion.lua), the native half, free of Windows: the
 // guards over the reads the game thread makes in the frame of the call, the answer word, coop-status.txt's
 // sboxionwarp line and the log lines. world/maps/sboxion/warp_game.inc makes the reads and the calls on the game

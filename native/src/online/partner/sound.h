@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her sounds, the sender's side (the ghost's fidelity, phase 5 Task 9). Context hooks in the vtable slots of SB's
 // footstep, character sound and sound notifies and of its show sound updaters set a mark while SB runs one of them for
 // her. A sink in the audio component's start slot records the sound SB picked, with its class, attenuation, volume,

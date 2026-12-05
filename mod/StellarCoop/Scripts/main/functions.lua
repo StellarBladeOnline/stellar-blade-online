@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The function wheel: one page of SLOTS slots on the kit's wheel (ui/kit/wheel.lua, the runtime's M.wheel), held open
 -- by D-pad Right (main/input.lua) or closet_key (main/keys.lua). Each slot is a module's entry (M.gunmode_wheel,
 -- M.bike_wheel, M.sboxion_wheel, M.camp_wheel, M.chat_wheel, M.sp_wheel: {title=function(words) -> its name or nil,

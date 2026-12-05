@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/unreal.lua's kind: the UE4SS type name of a typed object, nil for an object whose __index raises (a stale
 -- one), a table with no type, a number or nil; a wrapped parameter opened by value_of and valid; text nil for a value
 -- whose ToString is not callable; no garbage per call.

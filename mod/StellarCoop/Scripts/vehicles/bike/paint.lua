@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's paint for the outfit EVE wears. Paint.BY_MESH, written by hand, maps EVE's body mesh (the SkeletalMesh of
 -- her main mesh, which eve/wear.lua sets for coop wear) to vector parameter values per material slot of SB's bike mesh
 -- Adam_Vehicle_02. Its four slots and their material instances, read in the game's paks on build 26123051:

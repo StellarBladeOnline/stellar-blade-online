@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight.scaling's copy of fight/tiers/tiers_game.inc's hold, arm and job, without the spawn rows, the kill watch and the
 // colours. It has no hold for the zone's type: the SP arena counts too.
 // Part of glue/tick.cpp, one translation unit with it (see there).

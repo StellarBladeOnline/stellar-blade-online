@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- Adapted from kwisatz's puppet ride in Eve Hoverbike, with his written permission: https://github.com/MotherSphere/stellar-blade-coop/pull/11#issuecomment-7047471384
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- Adapted from kwisatz's puppet ride in Eve Hoverbike, with his written permission: https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384
 -- The rig: a hidden actor that plays the riding clip while EVE's body and outfit parts copy its bones
 -- (SetMasterPoseComponent). No custom animation slot of hers is used, so SB's own plays into slot 0 never end a ride.
 -- It is core/actors.lua's spawn (a plain Actor, one SkeletalMeshComponent with her body mesh, collision off), hidden,

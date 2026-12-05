@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The decision-9 copies' rules (game/rotation.h), on the build machine: the rotation folder's names, a free name on a
 // clash, the keep-10 drop that spares the open session's copies and never touches another name, the queue-fall watch,
 // the rewrite test and the copy kept before a restore's put.

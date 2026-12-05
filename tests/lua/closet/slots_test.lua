@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The slot taxonomy (closet/slots.lua): unique ids, apply order by layer, each slot's kind and menu, the ghost-part
 -- rule, the adult menu, the menu lists, the pairs of left and right slots and each slot's glyph PNG.
 local run = dofile('tests/lua/closet/run.lua')

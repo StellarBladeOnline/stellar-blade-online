@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/new_module.py on a copy of the trees it reads and edits, in a temporary directory: each refusal exits with 2
 and changes nothing, --dry-run changes nothing, then a Lua module (world/nm_lanterns) and a native one in a nested
 category (online/modes/nm_duel) are made with every file and every registration in place, the tool's own checks pass

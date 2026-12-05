@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/raid.lua: the raid flow, one state table ticked every 250 ms. go(tier) checks in order and writes
 -- nothing on a refusal. Open world: leave SBO Xion (sp_raid.leave_xion), travel to the spot, 5 s on its map, spend 10
 -- seeds, raid spawn to the native part, watch its raid line, pay a kill by EVE. Arena: spend, SP's raid trip, pay its

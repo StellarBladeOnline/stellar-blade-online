@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/scaling/scaling.lua over a fake party, pair and ask: the formula against the design's table (6.6), the line it
 -- sends, n changed only at a wave start in an SP run, at each change in the open world, scaling off at one player, a
 -- refused ask tried again, nothing after coop off.

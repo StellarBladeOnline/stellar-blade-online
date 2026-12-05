@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- EVE's cut moves' console commands: coop wear, coop emote, coop fly, coop slowmo, coop glide and coop chainspin.
 -- eve/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the command table. o:
 -- coop_slot, wear (eve/wear.lua's), flight (eve/flight.lua's keys for coop fly), chainspin

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/modes/nightop/guard_text.h on the build machine: the Xion guard's 12 keys and the 23 cultures, a guardtext
 // request's lines into UTF-16 and its refusals, what the game thread writes before and after coop off, and the
 // guardtext= line.

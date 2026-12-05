@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Create a session screen's model (Host a session), no engine call: its rows from the settings' values, what Left,
 -- Right and Select on a row ask for and the cursor. Its setting rows are Options' own (ui/kit/model.lua's OPTIONS:
 -- their values, ranges and defaults) and change the same coop-settings.txt keys; a key OPTIONS does not define has no

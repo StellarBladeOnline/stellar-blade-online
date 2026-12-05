@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/rows.lua on a fake kit: a header, an option, a rolling and a slider row each draw an SB part (or the kit row
 -- while no part is alive), the focus, the empty slots, the detail and status lines, the hover and the drop.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

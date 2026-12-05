@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/kiosk.lua over a fake EVE, a fake SP check, a fake raid state and a fake menu. At the kiosk spot (3D,
 -- within its radius, on its map) with SP's raid lines: the hint gives the raid word and the press opens the raid page
 -- on its raid rows, during a raid on Leave the raid. Away from the kiosk the press is never the kiosk's, during a raid

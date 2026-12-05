@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Strip and shade copied from closet/ui/view.lua (November 2026), the tab buttons, their keys' icons and the hover read.
 -- The SBO menu's frame (ui/kit/hub_model.lua lists its tabs): two kit groups.
 -- sbo_menu_body: the whole screen, a hit group (its shade and rows take the mouse). The left shade (x 0 to EDGE) with

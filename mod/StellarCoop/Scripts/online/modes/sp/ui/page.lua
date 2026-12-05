@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's page on the SBO menu's Modes tab (ui/kit/model.lua says a module page's shape): Open Survival
 -- Protocol (closes the SBO menu, then opens SP's own menu, ui/menu.lua), SP's tiers
 -- (Select starts an open one through coop sp start), Leave the run while a trip is on, the online rows (host, join,

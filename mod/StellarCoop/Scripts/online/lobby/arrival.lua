@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hold at an SBO lobby arrival (a hall or Xion's room): from the new world's player controller after the warp's map
 -- load (PlayerController:ClientRestart) until the lobby is ready, SB's own black covers the screen and the kit's root
 -- stays collapsed; then the black fades out the game's way, onto the lobby menu. SB hides its travel screen at the end

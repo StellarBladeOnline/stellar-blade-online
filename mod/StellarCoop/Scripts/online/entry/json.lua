@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.entry's copy of closet/json.lua (December 2026), for the SBO server's answers (online/entry/api.lua): the
 -- closet owns its own; a fix here does not reach it.
 -- Stellar Closet: a small JSON decoder written for this mod. Pure Lua 5.4.

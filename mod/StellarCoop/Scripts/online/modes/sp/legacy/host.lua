@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's own scripts (the copies in this folder) inside SBO's Lua state, in a private environment: SP's
 -- globals, its replacements of the UE4SS functions, its timer queue and its print stay in that env, so _G and every
 -- other module see no change. Each copy is loaded as Mods\RoguelikeMode\Scripts\<file>.lua by its chunk name, so SP's

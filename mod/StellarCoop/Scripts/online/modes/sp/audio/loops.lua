@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Written by tools/sp/audio/build.py from SP's Music/loops.txt: each looping run track's loop start and length in
 -- seconds. zSBO_SPAudio_P holds the track as <id>_intro (0 to start, plus 0.25 s of the loop) and <id>_loop.
 return {

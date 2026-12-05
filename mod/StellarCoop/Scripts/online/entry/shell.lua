@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The chosen character's Online state (the SBO server's GET /v1/me/online?character=<id> answer, decoded) as the text
 -- of coop-online.txt, in the format native/src/online/saves/shell.h defines (its parse() is the reference): the
 -- version line, the place, one item line a held item, the equip, quick and suit lines, then end.

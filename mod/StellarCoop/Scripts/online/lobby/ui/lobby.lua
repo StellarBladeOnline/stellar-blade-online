@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO lobby's screens on Stellar Blade's own widget parts (design-lobby 4.3 to 4.5, L4-menus-b-c 2 and 3): the
 -- lobby menu B (SB's title-menu rows under its logo, the status beside Search or Cancel, the members box, the key
 -- hints), the settings C (SB's option rows and headers in two tabs, the members and the mode on the right), the leave

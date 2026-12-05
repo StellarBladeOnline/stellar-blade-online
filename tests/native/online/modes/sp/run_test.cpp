@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // coop sp start's native half (online/modes/sp/run.h): the guards (one case each: reads that pass every guard, with
 // that guard's field changed), the back's plan in each trip state, the trip's steps, the stage map walk and the pick
 // by word, the title list's newest slot, the screens, the answer word, the status line and the log lines. The walk,

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's own entry points of StellarCoop.dll (native/src/closet), bound once by closet/wiring.lua's new and set
 -- on M as the closet's exports. main/boot.lua keeps the ones other modules read (the emote wheel's reads, the mouse
 -- wheel). M.folder unknown or the DLL not loaded: each export below stays as the comments say for an older DLL.

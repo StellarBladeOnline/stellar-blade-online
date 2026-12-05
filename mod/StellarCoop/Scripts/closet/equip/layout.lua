@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: the layout of SB's detail panel (WB_DetailSelect) under our tiles and
 -- rows (). SB draws the panel's layout by EventNotification on it [V Ghidra 26123051: FUN_141db7710, SB's grid
 -- tile, queues 'ShowDetail', 'HideDetail' or 'CollapseDetail', then 'UnEquipedDetail' (its second argument 0: an empty

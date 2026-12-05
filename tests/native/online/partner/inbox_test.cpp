@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The game thread's pose inbox (kInbox in game/core.h) in a match lobby, in simulated time: kMaxRemote members each
 // send 60 or 30 poses a second, a keyframe every kKeyEveryUs and deltas on it. Each pose arrives 40 ms after it was
 // sent; the worker puts it in the inbox at its next 5 ms pass, or drops it when the inbox is full (glue/tick/worker.inc

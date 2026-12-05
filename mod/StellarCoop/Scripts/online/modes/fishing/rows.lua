@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The 40 rows of SB's /Game/Local/Data/ItemFishTable by name, in the table's order: the 34 rows Fish_GoldFish to
 -- Fish_Box4, then the six NIKKE fish. ItemTable has a row of each name. Names only: each game reads a row's ItemTable
 -- ID and its points (RewardItemCount) at run time, so the repo holds no value of SB's tables. Read in the 12 base

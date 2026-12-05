@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/commands.lua: coop raid [status|list|go <tier>|leave|spot]. status: the flow's state and the native
 -- status words, then each tier's state. list: one line per SP raid. go <tier>: as the page's row, with no confirm.
 -- leave: as the page's Leave the raid. spot: EVE's map and place now, for filling spots.lua.

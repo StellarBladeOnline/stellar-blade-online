@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/auth/login.h: the server's answers, the gated and dropping requests, the login's states, renewal and retry
 // waits, a ban, a PC clock hours off, the held public ask, its release, the guest who gives up, the wait for an unknown
 // kid and the status line. u0 is a local time 400 s behind the server.

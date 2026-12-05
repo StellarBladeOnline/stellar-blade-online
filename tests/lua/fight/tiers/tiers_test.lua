@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/tiers.lua: on, off and held by the rules of the design's 5.5, the tiers set group, the kill intake by
 -- run id and seq, the 30 s batches and the notices. Fake status lines, a fake sp_world and in-memory files; neutral
 -- numbers and names only.

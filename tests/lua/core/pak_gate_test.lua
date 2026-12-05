@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/pak_gate.lua over fake files (core/link.lua's files.read: at most limit bytes, nil when the file cannot be
 -- opened): the hall lobby pak zSBO_Lobby found in ~mods, else LogicMods, its .utoc naming each map's folder and .umap
 -- in its directory index, its .pak and .ucas beside it, each read bounded; its version from the .utoc's size and the

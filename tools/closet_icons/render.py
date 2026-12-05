@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Renders Stellar Closet's glyphs: each SVG of tools/closet_icons/svg/ (or the names given) to
 mod/StellarCoop/Scripts/closet/ui/icons/<name>.png and the kit's glyphs of tools/closet_icons/kit/ to
 mod/StellarCoop/Scripts/ui/kit/icons/, transparent 8-bit RGBA, with a headless Chromium browser: Microsoft

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The parked bike as an actor: core/actors.lua's spawn (a plain Actor, one SkeletalMeshComponent with the bike's mesh
 -- at scale 1, its reference pose) whose component blocks as WorldDynamic, so EVE and enemies stop at it while the
 -- camera passes. Its body is the mesh's own physics asset; no capsule is added. Made hidden and closed, placed by a

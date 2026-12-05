@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Words for SB's raw item name keys on screen. SB's own rows read wrapped keys such as <Item_BS_Bayonetta_01_Name>
 -- and <Item_FaceAccessory_Bayonetta_001_Name> (game checks of 1 Dec 2026: the Nano Suit list, the face accessory
 -- list). A key gets its string table entry, else its words (closet/head/stock.lua's plain_name). Display only: SB's

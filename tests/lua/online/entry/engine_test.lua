@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/entry/engine.lua's E.menu over a fake FindAllOf: the class default object and the widget-tree template come
 -- before the live menu in the object array; only the live one (its full name holds the GameEngine outer) is kept. No
 -- live menu gives nil; invalid objects and an empty walk give nil. E.continue: NotifyBlueprint('OnActionContinue') on

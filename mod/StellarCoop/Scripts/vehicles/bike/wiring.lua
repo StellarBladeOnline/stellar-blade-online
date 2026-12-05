@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's wiring (vehicles/bike/): the ride with its own drive and paid fetch, the other players' parked bikes.
 return {
 uses={'online.lobby','online.group','online.modes.race','eve','online.modes.nightop','online.session','online.saves',

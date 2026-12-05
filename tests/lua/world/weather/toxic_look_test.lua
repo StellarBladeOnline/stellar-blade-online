@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/air/toxic_look.lua over fake UE calls: the gas loop in a toxic storm, the poison step once when EVE
 -- walks out from cover into it, the screen grain (NoiseMult = a, VignetteBlend = 0.5a) on a change of 0.05 or more
 -- while she is exposed, off() puts the collection's defaults back and stops the loop.

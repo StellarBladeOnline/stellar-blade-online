@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/partner/drone.h on the build machine: the drone nearest her within 30 m; the guard SB's companion lookup runs
 // behind (both of SB's tables there, the world's actor manager and the character map found, game calls allowed).
 #include "online/partner/drone.h"

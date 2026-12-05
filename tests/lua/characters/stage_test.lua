@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A roster row on SB's menu stage (characters/stage.lua) over a fake BP_Studio_GameMenu_C: each row puts its body,
 -- face, hair and hidden parts on the stage EVE's components, a row's hair without the hair materials SB's dressing put
 -- on EVE's fringe; EVE's entry and off give back exactly what the stage had;

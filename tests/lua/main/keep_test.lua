@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The keep (core/keep.lua; core/keep_test tests it) through main.lua: set up once the link exists, coop-keep.txt
 -- written through link.write_file by the 250 ms pass, which runs it after coop off too, so the status line's
 -- reason=coop_off turns it off and a talk asked then never waits for good.

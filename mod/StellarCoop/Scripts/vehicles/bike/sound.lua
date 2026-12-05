@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's sounds while EVE rides: the engine, the wind and the tyre skid as loops whose volume and pitch follow the
 -- ride, and one-shots for the start, a landing and a hit. The sounds are the kit pak's (tools/bike/kit_pak.py:
 -- zSBO_BikeKit_P, /Game/Mods/SBO_Bike/Sound/), from Eve On Wheels 2.5.0. Without that pak the bike rides silent and

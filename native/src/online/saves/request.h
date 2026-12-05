@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online request's sequence on the worker, free of Windows (glue/steam.cpp drives it,
 // tests/native/online/saves/request_test.cpp checks it): "saves online <map> <n>" checks the title and reads
 // coop-online.txt, then asks the game thread for that shortcut save; when the template comes back the server's data is

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Lets the Custom Nanosuit System (CNS, DekitaRPG's mod) see the outfits unlocked on SBO's co-op saves.
 CNS reads StellarBladeSave00.sav by name for its unlock check. This tool inserts two blocks of SBO's code into CNS's
 ue4ss/Mods/DekCNS/Scripts/main.lua. The first falls back to StellarBladeCoop00.sav when there is no solo save. The

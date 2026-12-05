@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: the page's controller over the wiring's list (closet/equip/list.lua),
 -- salon (closet/equip/salon.lua) and studio (closet/equip/studio.lua). It ticks and stops all three. Display only:
 -- the look goes on the real EVE through M.closet (coop-closet.txt), never into SB's equipment, inventory or save.

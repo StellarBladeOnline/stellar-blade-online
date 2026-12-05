@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Wine test of the realm wire's Windows side, built and run by tools/wine_realm.py. glue/realm_crypt.h's CNG
 // AES-128-GCM against SBO-Server docs/relay.md's two test vectors (seal the game's ping, open the relay's pong), a
 // flipped tag bit, another session and a datagram out of size refused; then glue/realm.h's UDP socket: two sockets on

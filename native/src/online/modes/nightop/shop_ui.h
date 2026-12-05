@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Night Operation shop in SB's own shop screen (coop nightop shop, online/modes/nightop/shop.lua): the vending
 // machine's screen (ESBUILogicType_Shop, 171) opened on one of the two ShopTable rows the shop rows batch adds
 // (online/modes/nightop/shop_rows.h's kShop: Shop_NightOperation_Coop, or Shop_NightOperation_CoopBolt once the Shock

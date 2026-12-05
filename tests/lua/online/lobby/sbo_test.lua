@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/lobby/sbo.lua's data and pure rules: the spots, the fence, the row sets, the notices and the entry checks;
 -- then Sbo.new over a fake world (the native part's sbo line as link.sbo() gives it, a player controller that counts
 -- its move-input holds as UE does, the rows of the set test, the requests asked and the notice keys said): the gate,

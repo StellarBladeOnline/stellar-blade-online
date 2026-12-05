@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/bodies/bodies.lua with build.lua, load.lua and outfit.lua on a fake UE: a look to its roster row, an
 -- unknown look and a mesh with no Skeleton as EVE's base suit (one line a look), the keeper holding each clip, the
 -- reload sweep, the display file's lines, the real-size claim, a slot reused by another player, a new EVE, no

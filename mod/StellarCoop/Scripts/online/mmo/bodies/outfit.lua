@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A stranger's EVE from her outfit record (DESIGN 8.1, 10.2), the way SB builds EVE from equipment, from SB's tables
 -- in the viewer's own game (nothing shipped by SBO): each part's ItemTable row by Id, its EquipmentAlias (the hair's
 -- EquipmentAlias2 for the ponytail) to an EquipmentTable row. The suit gives the body mesh: MountingResourcePath, or

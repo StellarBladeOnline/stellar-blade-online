@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle's engine side (tests/lua/world/daynight/daynight_test.lua). main.lua's 250 ms loop calls
 -- slow(off): it reads the map when EVE's address changes (a new world), decides the native part's request with
 -- world/daynight/rule.lua and sends it only when it changes. One log line per change of the request or its reason. coop

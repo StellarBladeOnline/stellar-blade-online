@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Raid bosses' native half, free of Windows: the parse of `raid spawn`'s fields, the spawn guards, the states, the
 // death rule, the killer match and coop-status.txt's raid line (world/raids/raid.lua reads it). The logic job on SB's
 // logic thread fills Env and Seen each turn, asks turn() what to do, makes the call and reports back with spawned()

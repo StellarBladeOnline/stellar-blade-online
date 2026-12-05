@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The emote wheel: coop emote's clips (eve/emote.lua's CATEGORIES) on the kit's wheel (ui/kit/wheel.lua, the runtime's
 -- M.wheel), a page a category and Pose's 11 on two, each named in the game's own words where it has them
 -- (StringTable_UI's UI_PhotoMode_Pose_<clip>; the waves' UI_PhotoMode_Pose_Hello_Selfie with their side; the pages'

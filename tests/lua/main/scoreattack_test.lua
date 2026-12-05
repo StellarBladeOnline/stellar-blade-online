@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's two runtime lines through main.lua: the 250 ms loop reads its score lines once a pass and plays
 -- its round (a guest who is not in the lobby room sits out the host's go with one [SA] line); coop off ends the round
 -- for it. No pass reads its lines after that. Then its wiring on a fake run: scoreattack=off, the bike, a Night

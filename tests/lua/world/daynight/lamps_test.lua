@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/daynight/lamps.lua over fake streaming levels: nothing written by day while SB's look is the day side; the
 -- night side written once at dusk and the day side at dawn; SB's own write put back within 2 s; the day side given back
 -- at an off (a level SB changed meanwhile left to it); nothing written during Xion's story night or while its power

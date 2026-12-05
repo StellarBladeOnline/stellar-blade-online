@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/weather.lua over a fake engine: the want asked on change only, the map read once per EVE, the state
 -- from the setting, solo and day/night's reason, the sky bits, coop off.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

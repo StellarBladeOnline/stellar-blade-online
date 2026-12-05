@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world.xionlift's copy of vehicles/bike/park.lua's key, number and read: the bike owns its own; a fix here does not
 -- reach it.
 -- The lift's record per Steam account and co-op save, no engine call: coop-lift-<steamid>-<saves><index>.txt beside

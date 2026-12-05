@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Lily's signal (experimental; in game on 2026-11-18, build v0.11.0-277-gd9bb23bf, its rows and words went in at the
 -- title, the prologue talk played, On Time started, the travel arrived in Matrix XIII and the arrival talk started;
 -- no record shows a step of M01 to M06 done or the end talk): on a co-op save, solo,

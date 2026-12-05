@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet's stock suits: the game's NanoSuit item rows (read live by closet/head/stock.lua's Stock.read) as
 -- pack-shaped Full outfit items (closet/cns_import.lua's item shape), listed under Original. Pure: no engine calls.
 --

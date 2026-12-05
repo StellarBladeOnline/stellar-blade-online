@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/host.lua with the real legacy main.lua and fake UE4SS functions, in a temporary Mods folder:
 -- _G keeps its keys and UE4SS functions; SP's folder is RoguelikeMode; SP's files come from legacy/ and never from
 -- RoguelikeMode\Scripts; SP's timer runs from frame() and not while off; every callback handed to UE4SS through the

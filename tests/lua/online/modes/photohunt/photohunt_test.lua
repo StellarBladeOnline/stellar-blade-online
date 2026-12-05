@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop photohunt (online/modes/photohunt/commands.lua): alone and with status it answers the round's state line; start
 -- starts one on the host or says why not in words (each refusal of the design's section 1); stop cancels it on the
 -- host only; try hands up to 3 rows to the game side or says why not; status adds the photo checks' state and our

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: Make preview's guide (closet/equip/page.lua's framing mode). A square of
 -- thin lines (its four edges and a 3 by 3 grid) in a CanvasPanel of ours added to the master's root canvas
 -- (WidgetTree's RootWidget, as ui/kit/online_page.lua's build), HitTestInvisible: the mouse passes it to the camera.

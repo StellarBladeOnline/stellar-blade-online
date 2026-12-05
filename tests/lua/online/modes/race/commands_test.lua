@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/race/commands.lua: coop race look on is refused while EVE rides the bike, with nothing asked of the Doro
 -- look; once she is off, the look starts. coop race match, alone or with status, says race_match, the count of
 -- official tracks (online/modes/race/match/tracks.lua) and the round's state line; pick sets the round's pick and

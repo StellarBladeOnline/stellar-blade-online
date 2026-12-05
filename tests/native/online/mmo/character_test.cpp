@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/character.h against SBO-Server's GET and PUT /v1/me/character: the ids, the PUT body, the read, the
 // change, every answer of the PUT as its word, one fresh sign-in after a 401, a 404 as unreachable with its log line,
 // one call at a time, the status line.

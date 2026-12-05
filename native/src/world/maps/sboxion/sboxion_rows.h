@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by hand: two rows need no generator and no data file.
 // SBO Xion's batch (kSboxionRecipe; world/maps/sboxion/data.lua lists the same rows for the read-back) holds one
 // WorldTable row and one type-5 ZoneTable row, so SB's URL warp reaches /Game/SBO_World/Xion_P, the persistent level

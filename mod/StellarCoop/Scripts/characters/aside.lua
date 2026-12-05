@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A Stellar Closet look set aside while a character is worn (characters/front.lua calls it). take() reads the
 -- closet's worn choices through its exports (choices(), off()), keeps them in coop-character-closet.txt and takes the
 -- look off; give() wears them again (wear(choices)) and clears the file once the closet wears them. The file outlives

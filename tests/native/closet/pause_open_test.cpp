@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The pause menu's open on its Equipment page (closet/pause_open.h), checked on the build machine (no Windows): the
 // answer codes Lua reads, the plan for each state of the game and the pinned addresses of build 26123051.
 #include "closet/pause_open.h"

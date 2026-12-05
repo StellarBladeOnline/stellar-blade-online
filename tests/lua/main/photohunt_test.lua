@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's wiring through main.lua: its round on the link, with os.time as its clock, [PH] log lines, coop
 -- photohunt on the round, and its records file. coop-records.txt in the mod folder is read and written through
 -- core/link.lua's files: no file, the .tmp write, a round that beats the best or not, a failed write, a refused

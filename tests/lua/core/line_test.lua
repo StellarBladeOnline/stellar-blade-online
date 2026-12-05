@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/line.lua: a chat line cleaned, wrapped and measured, a Steam name for the screen, a feed line in SB's words and
 -- an FName's number, one case each from the tests of online/session/chat.lua, online/session/join.lua and
 -- online/group/travel.lua.

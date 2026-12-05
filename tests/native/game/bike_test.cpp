@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/bike.h on the build machine: the preload path rule, the gated names, the gate over a fake action map (each state
 // kept and put back, an absent name back as on, a name SB changed during the ride left as SB set it, a name the game
 // never made skipped, a controller gone, a fault in the middle of on, a fault), the words packed for the worker and the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/economy/ledger.lua: pays a run and sells a reward exactly once, crash or not. Each wallet change
 -- has a ledger line (pay <run id>, buy <item id> or spend <key>, the amount, the wallet count before, the state). The line is
 -- written pending before the change and done after it. settle() decides a pending line by the wallet alone.

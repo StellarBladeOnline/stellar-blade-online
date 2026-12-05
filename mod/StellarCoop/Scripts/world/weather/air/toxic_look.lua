@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The toxic storm's sound and screen grain (tests/lua/world/weather/toxic_look_test.lua). world/weather/weather.lua
 -- calls pass(s) each 250 ms pass with s={toxic (0 to 1), covered, stopped, world (EVE's address)} and off() at coop off.
 -- Its green light is the day/night writer's (world/daynight/weather_light.h).

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The outfit variants of SurvivalProtocolOutfits_P from the Survival Protocol 0.1.8 release, rebuilt without duplicate
 -- meshes and textures: in each outfit versions 1-4 share the mesh SK_<key>_v1 and versions 5-8 share SK_<key>_v5
 -- (d6_valkyrie's version 9 has its own). A version is a mesh plus a material list. BASE[key] lists each mesh's first

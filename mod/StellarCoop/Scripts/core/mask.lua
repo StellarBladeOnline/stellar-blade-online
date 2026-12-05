@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A line as UE4SS.log keeps it (main.lua's print), since players post it in public with their bug reports: the same
 -- rule as link/protocol.h's masked() for coop-link.log and coop-report.txt. A SteamID (a run of 17 or 18 digits with
 -- universe 1 and an individual or chat account type) becomes *** and its last 4 digits. A join code as the native part

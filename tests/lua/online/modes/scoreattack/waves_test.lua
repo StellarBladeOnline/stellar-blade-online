@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's copy of tests/lua/online/modes/nightop/waves_test.lua (2026-11-20), for its copy of the run in
 -- online/modes/scoreattack/waves.lua: the monster pool, the wave keys, the run byte, the seeded gate order and the gate
 -- spots, a spot settled on a fake navmesh, the bodies paired with slots by place, the timer list, the score and the

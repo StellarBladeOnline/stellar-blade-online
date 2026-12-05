@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO menu's Help tab (the TAB CONTRACT of ui/kit/hub.lua): the first-launch guide (the menu closes, then the guide
 -- opens through actions.away), Write a bug report (runs in place, its note in the detail line), then one row per
 -- test-tool page that has a title (o.pages). A page row opens the page: its rows run select (and step on left and

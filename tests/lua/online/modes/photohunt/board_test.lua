@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's screens (online/modes/photohunt/ui/board.lua): the card's title line from the countdown to Time up
 -- (also at a full board), its target rows (open, you, the taker's name) and its last line (our points and place, as
 -- the host ranks); the world's words; the result panel's line, notes and ranking with each last point's time. Then on

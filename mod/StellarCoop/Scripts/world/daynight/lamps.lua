@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Xion's night lamps on the clock (tests/lua/world/daynight/lamps_test.lua). SB keeps its lamp levels dark by day
 -- through level visibility: its Xion01 light sequences call GameplayStatics LoadStreamLevel and UnloadStreamLevel once
 -- when they play, which on these always-loaded entries only sets or clears ShouldBeVisible (weather/ghidra/env.md,

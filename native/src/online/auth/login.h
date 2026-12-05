@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO login's state and the gate on Lua's public requests: the server's answer read, when a login is due (first
 // sign-in, renewal 30 min before the proof's exp, retry after a failure), the state the status line shows and which
 // requests wait for the login. Time on the proof is server time: our clock plus the offset from our proof's iat. The

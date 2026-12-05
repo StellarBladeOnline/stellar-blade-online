@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet's hair parts (Schizo 1 Dec 2026: the headphones of SB's Poppin Twin Tails, the hat of k7_ScarletHair):
 -- the material slot names of a hair fit's mesh, read once a mesh into closet/fits.lua's Fits.SLOT_NAMES. A hair with
 -- no part toggles of its own then gets one toggle per slot (Fits.pack's hair_parts), so its Colour and options page

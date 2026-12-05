@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A realm body in the world (DESIGN 10.2): a plain /Script/Engine.Actor at her place, tagged SBORealmBody, collision
 -- off, its root a SceneComponent the native part places (the capsule centre the wire carries). Under it the body mesh
 -- with her own Mesh's relative place (the offset from her capsule centre to her feet), collision profile NoCollision,

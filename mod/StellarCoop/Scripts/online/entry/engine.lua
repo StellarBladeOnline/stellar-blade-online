@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The online entry's calls into the game (online/entry/entry.lua holds the logic; tests/lua/online/entry/entry_test.lua
 -- gives it a fake of this file). Every name here was read in SB's paks of build 26123051 (2026-12-05):
 -- WB_Lobby_Menu_Set (WidgetBlueprintGeneratedClass WB_Lobby_Menu_Set_C) holds 14 WB_Lobby_Menu_Slot_C buttons as

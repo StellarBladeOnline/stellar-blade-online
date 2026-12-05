@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The one owner of EVE's skeleton retargeting bytes. Modules claim the real size by name (characters for a worn roster
 -- row with resize=true, online.mmo for a drawn body with it). While any claim is held the body bones of EVE's skeleton
 -- have TranslationRetargetingMode AnimationScaled (2), so her clips scale each bone's move to the worn mesh's bone

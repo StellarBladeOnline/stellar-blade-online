@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's plain values (world/xionlift/lift.lua and engine.lua read them). Every value of the game is read in
 -- SB's cooked data of build 26123051 (CUE4Parse dumps of the paks, 2026-11-30) or in Ghidra, as each comment says.
 -- Units: cm, degrees, seconds. UE's yaw grows from +X toward +Y.

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A fishing tournament on the Steam link: the fish texts of the mode line this game sends and reads. The host
 -- arbitrates. Its coop fish start sends go to every member past the handshake. Each game counts its 5 s down
 -- from the go line's arrival. The host checks each catch (model.lua's host), sends the board when it changed and sends

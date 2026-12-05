@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: the model of its sub-pages for ui/kit/online_page.lua (o.model). Pure Lua,
 -- no engine call. One page at a time, opened by closet/equip/page.lua (its stack):
 --   open_outfit(fit, look): Global colours (each role of closet/colour.lua a rolling On/Off row, then its R, G and B

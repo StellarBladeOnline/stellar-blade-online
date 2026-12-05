@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a score attack round, between the round on the link (online/modes/scoreattack/round.lua) and our
 -- run (online/modes/scoreattack/run.lua). At the round's challenge our run starts at our lobby spot, facing the ring
 -- centre, then the ready line goes. While it plays, its score and wave go as now lines; at its end, its result goes as

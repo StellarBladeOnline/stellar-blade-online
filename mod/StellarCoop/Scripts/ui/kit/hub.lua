@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The line_hint group and slow's world flag, booth hint and late input give-back copied from ui/kit/menu.lua.
 -- The SBO menu's frame controller: ui/kit/hub_model.lua lists the tabs, ui/kit/hub_view.lua draws the strip, each tab
 -- (the TAB CONTRACT) draws its own rows. It opens in a world only: never with the kit off, while a map loads, while the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wheel: a ring of slots around the screen's centre, held open by a key or a pad button and played on its release,
 -- drawn with Stellar Blade's own item wheel (WB_MainHUD_ItemEquip's slot pieces for 3, 4, 5 and 6 slots, its lit look,
 -- its centre's soft disc, dotted circle and pointer arc, its open and focus sounds) at 80 % of the game's size, over a

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop saves online (online/saves/commands.lua): refused without shortcut_load=on and for words that are not a
 -- shortcut map and file; the first typing only says what it does; the second within 10 s writes the sample as
 -- coop-online.txt, then asks "saves online <map> <n>"; a failed write asks nothing; off asks "saves online off" at once.

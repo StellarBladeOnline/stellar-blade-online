@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The character creator's screen (coop character pick): characters/ui/creator.lua's model drawn with ui/kit parts over
 -- SB's menu stage, in the layout of the approved mock (1920x1080 px), doubled to the kit's 3840x2160 units. Kit group
 -- GROUP holds the tabs between Q and E, the "Username:" line under them, the list of Creator.SHOWN rows from y 452 at

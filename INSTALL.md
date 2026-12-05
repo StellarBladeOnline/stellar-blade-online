@@ -4,7 +4,7 @@ Stellar Blade Online is an experimental online mod for Stellar Blade on PC. Up t
 session linked through Steam. A test lobby runs matches of up to 8 players. Its folder, its DLL and its zip keep its
 first name, StellarCoop. It runs inside UE4SS. These steps cover Windows and Linux with Proton; a Windows PC and a
 Linux PC have played together. The rest of the documentation is in
-[docs/](https://github.com/MotherSphere/stellar-blade-coop/tree/main/docs) in the repository.
+[docs/](https://github.com/StellarBladeOnline/stellar-blade-online/tree/main/docs) in the repository.
 
 **Close the game before you copy, change or delete any mod file.**
 

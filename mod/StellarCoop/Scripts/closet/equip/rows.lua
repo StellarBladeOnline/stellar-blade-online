@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: the rows we add after SB's own rows in its Nano Suit, Hair and Earring
 -- lists and on a comrade's Clothes list (Lily's, Adam's, the Drone's: closet/equip/comrades.lua). Pure Lua, no engine calls: closet/ui/model.lua's rows and tiles, in SB's
 -- order, with their text.

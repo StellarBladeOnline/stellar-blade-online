@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' decisions: which new enemy of the logic actor map rolls a tier, which boss is swapped, the stat raise of
 // each, the kept actors and their kills. Pure: no Windows type, no game call. The job on SB's logic thread reads each
 // actor into Actor (its spawn row through row_of()), asks census() what to raise, makes the calls each Raise lists,

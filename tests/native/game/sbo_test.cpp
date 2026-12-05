@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/sbo.h on the build machine: the Join slot's addresses, the Join match on the action's alias, the record states
 // and why words by name, the status line and coop sbo seq's pick; with game/sbo_record.h's loaded_action (C2), which
 // reads a record.

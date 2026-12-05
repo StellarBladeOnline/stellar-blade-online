@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Equipment page's studio EVE: the pause menu's studio actor (BP_Studio_GameMenu_C) dressed with the closet's
 -- choices, display only. It holds its own closet/dress.lua and closet/head/wear.lua built on the studio: its body
 -- MeshBody and its head components by their studio names. No file is kept, no watchdog runs (watch=false) and no

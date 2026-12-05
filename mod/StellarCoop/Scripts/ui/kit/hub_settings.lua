@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO menu's Settings tab (the TAB CONTRACT of ui/kit/hub.lua): ui/kit/online_model.lua's categories with the rows
 -- that hold a setting (a key, a player's mute, Reset all keys), in the layout of SB's Settings page: the sections on
 -- the left (o.list), the focused section's rows on the right (o.rows), its description under them. Two focus levels:

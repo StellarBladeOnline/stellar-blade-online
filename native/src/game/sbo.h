@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO lobby (design-lobby 3), the native half, free of Windows: the recruiter's Join seen through its action's
 // vtable slot, the session record's states, the why words and coop-status.txt's sbo line. online/lobby/sbo_game.inc and
 // sbo_worker.inc make the swap and the asks; tests/native/game/sbo_test.cpp checks this file on the build machine.

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/main.lua's title setup with the real legacy files and fake UE4SS functions (host_test's
 -- loader): with SBO installed SP leaves the title menu's WB_Lobby_Menu_Btn_ShortCut slot alone (SBO's online/entry
 -- uses it): no SetVisibility, no SetText, no PressAccept hook on WB_Lobby_Menu_Slot_C:EventNotification. The dev Test

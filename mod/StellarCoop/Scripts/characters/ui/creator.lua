@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The character creator's model: tabs Identity (1), Character (2) and Confirm (3). The list holds EVE first, then the
 -- characters in the order of the approved mock. Lily's seven roster rows (of='lily') are one entry: its outfit row
 -- k / 7 walks them, each labelled with the text between parentheses in the row's name, the plain row with the word

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's cache index (closet/cache/index.lua): literals that come back equal, the stamp and version checks, a
 -- bad line read as missing, a save that keeps only the listed packs, and the temporary file renamed over the old one.
 local run=dofile('tests/lua/closet/run.lua')

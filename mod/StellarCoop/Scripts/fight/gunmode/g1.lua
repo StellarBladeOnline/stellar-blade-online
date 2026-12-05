@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- (dev only, setting gun_g1=on) Gate G1 of the v3 plan, standing aim. 1.5 s into an aim it waits for the camera to
 -- hold within 3 deg of -40, then 0, then +40 for 1 s ("g1 pitch wait" log lines guide the mouse), once per pitch per
 -- load; at each:

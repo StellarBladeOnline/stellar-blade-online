@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a Doro race round (online/modes/race/match/game.lua) on fakes of our race, the round, the lobby and
 -- the records file: each sit-out with its notice and nothing sent (race_match=off, the bike, a Night Operation run,
 -- not a co-op save, out of the lobby room, the track on another map, the track outside the room's fence, SB's own

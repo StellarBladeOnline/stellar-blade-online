@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/skeleton_size.lua over a fake BoneTree: claims by module name. The first claim writes AnimationScaled (2) on the
 -- table's slots, a later claim writes nothing, a release keeps the bytes while another claim is held and the last
 -- release puts the old bytes back. A refused claim holds nothing. A release with no claim writes nothing while every

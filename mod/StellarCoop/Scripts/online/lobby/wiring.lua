@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO lobby's wiring (online/lobby/): the lobby, its hall rows, its arrivals, its passes and its screens. The lobby
 -- menu's score attack rows read online.modes.scoreattack's round (its pick and cycle) while that module is on, its Doro
 -- race rows online.modes.race's match round the same way.

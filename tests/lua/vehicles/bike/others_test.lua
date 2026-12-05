@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/others.lua over a fake vehicles/bike/stand.lua and a fake EVE: other players' parked bikes as copies on
 -- our map, only once our EVE stood 2 s, one spawn a pass, moved in place, removed with their reason, never ours, none
 -- with bike=off or the mesh not ready, hidden in a cutscene, solid against our EVE once she is clear; their paths kept

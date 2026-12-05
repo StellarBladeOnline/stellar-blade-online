@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Warp to Xion's entry in the function wheel (main/functions.lua gathers it through M.sboxion_wheel): coop xion, the
 -- city arrival. o: {run=function(name) -> ok, message (main/commands.lua's M.run), gate=function() -> pak version or
 -- nil, why (sboxion.lua's gate), words=function() -> the player's words}. Without the zSBO_Xion pak it asks nothing.

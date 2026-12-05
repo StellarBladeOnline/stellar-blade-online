@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/rules.lua: what a raid costs and pays. A warp costs 10 Beta Seeds. A kill pays 25 x tier on the first
 -- kill of that tier on a day, else 5 x tier. The boss is down for 3600 s of real time after a kill. Pure.
 local Rules={PRICE=10,RESPAWN=3600,FIRST=25,LATER=5}

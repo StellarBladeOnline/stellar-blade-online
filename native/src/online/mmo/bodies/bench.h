@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm body bench (DESIGN 13, coop realm bench): up to 64 fake bodies in slots 192 to 255 of the 256-slot table,
 // filled on glue/steam.cpp's worker in realm_pass with the session's slots, so the game thread draws them on the real
 // viewer path with no server. A port of online/partner/bench.lua's ring placement (Bench.ring): body j at the angle

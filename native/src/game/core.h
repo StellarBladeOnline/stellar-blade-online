@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The native pose path's shared pieces, free of Windows: its limits, one skeletal mesh component as Lua names it, one
 // effect slot, one free part's block, the hex addresses Lua writes, the ghost slots' file names and the native tick's
 // gap line. The component table is in game/table.h, engine memory access in game/partner/engine.h.

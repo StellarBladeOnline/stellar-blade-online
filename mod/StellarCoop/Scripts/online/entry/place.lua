@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.entry's copy of online/mmo/hash.lua's Hash.of (December 2026), to name a slot's last place: online.mmo owns
 -- its own; a fix here does not reach it.
 -- A slot's last_place as the server sends it: the realm map hash of the character's last presence in decimal

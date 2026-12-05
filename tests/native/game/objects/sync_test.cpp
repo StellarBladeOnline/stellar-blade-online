@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world's pure logic on the build machine: every line kind through format() and parse() and back, the largest
 // legal line, malformed lines and fuzzed junk; the ring's capacity and wrap; and two players' sides wired to each
 // other over the parser with a fake engine: the on and off lines and the answer to an on, a rejoin one side did not

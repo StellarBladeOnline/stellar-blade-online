@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // When the ghost's features may call the game; the events a pose carries (what her game played: a sound, an effect,
 // a trail) and the sender's side of them: the Outbox that puts them in the pose's event slots and the asset keys their
 // names travel under; the SBA lines that carry those names on channel 2, the book a later member reads them from, the

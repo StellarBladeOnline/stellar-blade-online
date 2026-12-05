@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hold at an SBO lobby arrival (online/lobby/arrival.lua) over fakes: the clock, SB's black (fade: counted, or a
 -- raise), its end fade (lift: the requests, or a refusal), the kit's veil and the log. Covered: no hold without a lobby
 -- warp, nor before its new controller; the black up and the kit veiled at the pass after ClientRestart; held until

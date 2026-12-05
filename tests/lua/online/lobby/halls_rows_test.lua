@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hall lobbies' world, zone and seat rows (online/lobby/halls_rows.lua) over fakes: the status text (its halls=
 -- line as the native part writes it), ZoneEnvSpawnTable, WorldTable and ZoneTable with the rows as the native part
 -- writes them, the lobby pak gate and the clock. Covered: its 181 rows against online/lobby/halls_rows.h's kHallsRecipe

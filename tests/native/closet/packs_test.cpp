@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The CNS pack list for closet/packs.lua (closet/packs.h, coop-cns-packs.txt) on the build machine: only CNS packs,
 // "<size> <time> <path>" in decimal, sorted by path, the path last with its spaces and '\\' kept; empty text without
 // packs; kMaxCnsPacks lines at most; a path with a byte outside ASCII copied (a tab and the copy's name at the end of

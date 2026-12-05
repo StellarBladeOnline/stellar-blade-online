@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Equipment page's controller (closet/equip/page.lua) over a fake list, salon, studio, dress and presets, the real
 -- model, rows and fits: hover previews on the studio, select wears by pad, key and click, R3 and G mark a favourite,
 -- an SB equip drops only that list's closet choice, a rebuild or sort is not an SB equip, the page ticks and stops the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's title stage: SB's own loading screen with our two lines. SB's menu stage on the title map for the
 -- character creator. online/entry/title/engine.lua makes the game calls; native/src/online/entry/title.h holds
 -- the native part (coop_title_*). Every log line starts with "title:" under the [EN] tag.

@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # build.py - builds zSBO_SPAudio_P, the IO Store container with Survival Protocol's announcer voice, effects and run
 # music as cooked SoundWaves under /Game/Sound/SBO/SurvivalProtocol/. online/modes/sp/audio/player.lua plays them in
 # the game, so SP needs no outside helper. The camp jukebox plays the 20 full tracks of SP's own music pak
@@ -65,7 +65,8 @@ def loops_lua(loops):
     return '\n'.join([
         '-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
         '-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-        '-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.',
+        '-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+        'NOTICE adds a permission.',
         '-- Written by tools/sp/audio/build.py from SP\'s Music/loops.txt: each looping run track\'s loop start and length in',
         '-- seconds. zSBO_SPAudio_P holds the track as <id>_intro (0 to start, plus %.2f s of the loop) and <id>_loop.' % TAIL,
         'return {', 'TAIL=%.2f,' % TAIL, 'tracks={', *rows, '}}', ''])

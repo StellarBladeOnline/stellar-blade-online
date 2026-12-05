@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/events.h on the build machine: when a feature may call the game (game_calls_ok); an event slot's 19 bytes
 // (game/codec.h's put_event and get_event, fuzzed); the sender's Outbox with its waits, its holds and a member on the
 // lowest pose cap; the asset keys; the SBA line (fuzzed), its paths and the name book a later member reads from; the

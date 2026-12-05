@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The tint parameters of SB's own materials: which vector parameter Global colours write on each material slot of a
 -- stock look (SB's Nano Suit, Lily's costume). The Equipment page's studio (closet/equip/studio.lua) and the world EVE
 -- (Tints.world below) read them. A slot whose material names none is left out of a stock paint (strict).

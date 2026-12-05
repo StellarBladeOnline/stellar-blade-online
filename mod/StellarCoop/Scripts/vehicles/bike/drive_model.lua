@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's copy of online/modes/race/drive_model.lua (November 2026): its own from then on.
 -- Doro races' driving without a game call: an arcade car model, and the host's values that both players drive with.
 -- vehicles/bike/drive.lua reads EVE's stick, the drift key and her velocity each frame and gives her movement the

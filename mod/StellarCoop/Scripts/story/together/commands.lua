@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop scenes (story together, experimental): on and off change it until the mod reloads, whatever shared_story says
 -- (the native part then waits for a friend and a co-op save). status answers with the story= line and its counters (the
 -- native part's answer follows in the log). story/together/wiring.lua builds it with new(o) at each Lua load and

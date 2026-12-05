@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Matrix XIII's words in the game's 21 cultures past English and French, by source id (quest.<key>, talk.<scene>.NN,
 -- speaker.<name>, boss.<name>), from the generated world/maps/matrix13/text/<culture>.lua. English and French stay
 -- hand-written in world/maps/matrix13/quest/text.lua, world/maps/matrix13/talks/ and the native headers.

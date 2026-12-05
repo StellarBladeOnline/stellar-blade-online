@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- characters/aside.lua with a fake closet export (worn, choices, off, wear) and a fake store: the closet's choices
 -- as one line and back (a fit id with any byte, slots as words); take() with no closet look, with one it names, with
 -- one it does not name yet, with a store that cannot write and with an off that raises; give() with nothing kept,

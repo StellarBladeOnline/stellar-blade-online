@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The photo hunt's photo check (online/modes/photohunt/game.lua, coop photohunt): at each photo SB's selfie mode takes,
 // SB's own check of a photo challenge row, FUN_141f0d7a0, for the rows Lua armed. Lua makes the rows' FNames with
 // FNAME_Find and asks "photohunt <ask> <index> <number> ..." (1 to 3 rows) or "photohunt off" (link/protocol.h). Each

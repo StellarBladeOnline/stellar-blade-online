@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After theater_game.inc (theater_was),
 // freeze_game_shared.inc (kController), anim_game_shared.inc and fight_worker_shared.inc (swap_slot).
 // The realm sender (online/mmo/acts/, DESIGN 6): once a frame while the realm is on or its probe runs, her EVE's custom

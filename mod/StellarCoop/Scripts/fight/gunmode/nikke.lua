@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The rifle's rounds as a real item: SB's own ItemTable row Bullet_Nikke, the round of the NIKKE stage. Its batch
 -- (fight/gunmode/rows.lua, the native part's nikke batch: 8 drop rows, the camp vending machines' shop item and the
 -- three camp shops that list it) is asked once a co-op save has loaded (the slot line reads slot=coop on the co-op save

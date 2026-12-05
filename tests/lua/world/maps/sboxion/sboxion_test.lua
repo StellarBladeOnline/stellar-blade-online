@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop xion (world/maps/sboxion/commands.lua): alone and with city it asks the warp to the city point, with gate to
 -- the gate point; leave and status go to their own calls; recover goes to its call alone or with on, death or off;
 -- rooms goes to its call alone or with on or off; tetrapod goes to its call alone, with in or out, or with probe

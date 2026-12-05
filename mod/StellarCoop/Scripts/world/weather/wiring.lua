@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's wiring (world/weather/): the state for the native part's weather and the region and weather flag
 -- day/night's sky ask carries. Day/night's reason is read late through M (its export's reason()). The rain part's
 -- assets go through the keep; its engine calls (UNiagaraFunctionLibrary.SpawnSystemAttached as fight/gunmode does,

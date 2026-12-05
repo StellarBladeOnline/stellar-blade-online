@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO peer proof: an ES256 JWT (RFC 7515, RFC 7518 section 3.4) that auth.stellarbladeonline.com signs for one
 // SteamID, its claims and its time window, the server's keys from its JWKS (RFC 7517) as CNG key blobs and the check
 // that ties them. The signature itself is checked by the Verify the caller gives (CNG in the glue). This header has no

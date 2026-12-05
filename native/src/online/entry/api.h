@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The title's Online flow calls the SBO server through this: one call at a time, with the API token of the SBO sign-in,
 // which never reaches Lua. Lua asks "entry api <seq> <verb> <path> [<body as hex>]"; only the routes of the Online flow
 // pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state, the play rules that

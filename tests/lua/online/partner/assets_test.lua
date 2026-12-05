@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/assets.lua with fake slot files and a fake LoadAsset: one loader for every ghost slot, one load each
 -- 0.25 s for all of them, a path two slots name loaded once, a slot's loaded line once all its paths are in, each
 -- object of the wrong class refused, a collected one loaded again with a new line (one whose address went to another

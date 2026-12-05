@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop world (the shared world, experimental) through main.lua (fixture.lua): its arguments, on and off whatever
 -- shared_world says, status, its start once a load with shared_world=on, its end at a reload with shared_world=off, and
 -- its notices on screen in the menu's words.

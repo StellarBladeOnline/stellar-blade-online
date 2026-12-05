@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hall lobbies' world, zone and seat rows: the native part's halls batch (online/lobby/halls_rows.h's kHallsRecipe,
 -- added on the game thread), one WorldTable row and one type-5 ZoneTable row for each map of online/lobby/sbo_maps.lua,
 -- so SB's warp reaches the maps of the local lobby pak, then one ZoneEnvSpawnTable row for each of its seats with a

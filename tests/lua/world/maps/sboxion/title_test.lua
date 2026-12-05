@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's pak gate and title batch (world/maps/sboxion/sboxion.lua) over fakes: the pak's three files, the status
 -- text (its sboxion= line as the native part writes it), the clock, WorldTable and ZoneTable with the rows as the
 -- native part writes them. Covered: no pak: nothing asked or said at the title, the gate read once a Lua load; with

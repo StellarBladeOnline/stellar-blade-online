@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The native part calls SB's difficulty setter 0x141cf3180 in one place only: R8, inside case SboStep::r7, once the
 return's reload is over. In game and outside a type-5 zone the setter makes SB reload the save (0x141cf2610 with its
 0.5 s timer), and on 2026-11-12 the call E9 made right after the lobby's URL warp did that and ran over the warp. A

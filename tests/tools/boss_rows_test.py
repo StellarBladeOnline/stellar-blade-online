@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/boss_rows.py on small made-up tables, without the game's: each filter (rank, test, demo, NIKKE and Boss
 Challenge rows, conditions that are no ActorHP, a condition with no event at its index, an equation other than LEQ),
 the scene a trigger's event plays (through AddEvents, a level sequence alone, a Stop row, an effect-only chain), the QTE

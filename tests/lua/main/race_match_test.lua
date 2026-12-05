@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Doro races in matches through main.lua and online/modes/race/wiring.lua, on a fake race (online/modes/race/run.lua
 -- is the fixture's, its match and match_stop added here): the race's 250 ms pass ticks the round, which needs no
 -- runtime line of its own. The host's Random draw reads the official track of Xion's room from the Scripts folder

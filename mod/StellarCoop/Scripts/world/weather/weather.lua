@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's engine side (tests/lua/world/weather/weather_test.lua). main/pass.lua's 250 ms loop calls slow(off): it
 -- reads the map when EVE's address changes, decides the state with world/weather/rule.lua and asks the native part
 -- "weather want <state> <region> <exposed>" when it changes. While a toxic storm can hurt EVE it asks every second

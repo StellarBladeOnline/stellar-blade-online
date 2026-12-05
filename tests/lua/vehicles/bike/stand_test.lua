@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/stand.lua with fake UE4SS objects, built as online/modes/race/doro_test.lua builds them: the parked
 -- bike made hidden and closed, WorldDynamic, blocking every channel but the camera, no overlap events, never a step, a
 -- cull distance only when given; placed by a teleport; shown and hidden with its collision; open while EVE stands

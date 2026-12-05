@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Equipment page's studio part (closet/equip/studio.lua) over a fake BP_Studio_GameMenu_C (its components named as
 -- in the probe log), the real closet/dress.lua and a fake head part (closet/head/wear.lua: its studio mapping has its
 -- own tests in tests/lua/closet/head/wear_test.lua). show dresses the studio body, each tick undoes SB's re-dress of a

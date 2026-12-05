@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The cut menus' console commands. coop devmenu, the developer menu's rows that still work (left out of the usage
 -- line): its list on any save, a row on a co-op save only. coop devinfo, two read-only panels of the game's developer
 -- UI (left out too), on any save. coop gift, the cut mailbox as a co-op gift box (cutmenus/mailbox.lua, o.mailbox,

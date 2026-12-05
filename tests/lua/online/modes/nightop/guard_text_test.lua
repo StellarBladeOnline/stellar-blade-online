@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/nightop/guard_text.lua over fakes: the native part's status text, the language library (its reads
 -- counted; a nil language raises) and the asks. Covered: every culture's guardtext request (its seven lines in order,
 -- under the native part's 2048 bytes, each line as core/line.lua's clean() leaves it, the twin of the native check);

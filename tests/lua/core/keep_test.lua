@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/keep.lua with a fake native part (the list it writes, the status text) and a fake lookup: off without setup;
 -- the whole list written in one file a pass (70 wants in one tick, one write of 70 lines), again every 4 passes while
 -- the native count lags; a bad path logged once and never kept; ready() and get() never read the status, slow() reads

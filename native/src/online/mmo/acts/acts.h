@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm sender's moves (DESIGN 6.4 to 6.6), free of Windows: what one frame of her EVE's custom animation slots,
 // jump count and show starts makes into action records. online/mmo/acts/acts_game.inc reads the game and feeds Watch on
 // the game thread; tests/native/online/mmo/acts/acts_test.cpp checks it on fakes.

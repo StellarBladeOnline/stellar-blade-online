@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Doro races' console command, coop race: look on|off and probe doro here (online/modes/race/doro.lua), the co-op
 -- save check of start and drive probe, match (alone or with status: race_match, the count of official tracks in
 -- online/modes/race/match/tracks.lua and the round's state line; pick: the host's pick for the next round by word,

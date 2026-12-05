@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/staff/staff.lua and commands.lua on fakes: the gm= and gmr= lines read; coop gm's words as the native part's
 -- gm lines (the reason as hex), refused without the stf claim and in a build without the sign-in; an action on a
 -- player only when asked twice within 10 s, its first ask naming the player of that slot; each new answer said once in

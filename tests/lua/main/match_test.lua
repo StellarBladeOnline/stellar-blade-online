@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop match (search, create, cancel, end, join with a code, leave), coop mute, unmute, block, unblock and blocked
 -- through main.lua: each asks the native part its request line (blocked asks nothing), search and create with the SBO
 -- lobby's room and hall words (lobby_words()); anything else gets the usage line and asks nothing.

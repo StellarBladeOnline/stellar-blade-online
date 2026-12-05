@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/ui/forecast.lua and coop weather forecast (world/weather/weather.lua): her region and the members'
 -- regions, each once, two spells each in local time, a calm row for a region with none; the command prints the same
 -- rows; nothing without the native part's wxf= line.

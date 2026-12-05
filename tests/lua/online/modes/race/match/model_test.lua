@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A Doro race round of an SBO match without the game (online/modes/race/match/model.lua): the dr texts both ways with
 -- their refusals and sizes, who may send what, the track coming whole, the tracks planted rooms offer (Xion's training
 -- room and a hall among them), the pick and the Random draw, the split floors, the host's checks against honest and

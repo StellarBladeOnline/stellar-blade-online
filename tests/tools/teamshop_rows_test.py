@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/teamshop_rows.py: the two generated files match data/teamshop/ (--check passes on the tree). The batch holds
 every ItemTable row, then every ShopItemTable row, then the one ShopTable row SBOTeam_Shop. The checks refuse a
 contributor's mistakes: an alias without the SBOTeam_ prefix, an ID range at or under the shipped maximum, two owners

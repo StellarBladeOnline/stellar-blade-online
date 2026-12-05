@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her drone found the game's way (the ghost's fidelity, phase 5 Task 4). SB's own companion caller FUN_141a885d0 asks
 // FUN_141aafe60 for a CharID kind's ID, then FUN_141aae2f0 for the FSBActors of that ID in the world's actor manager.
 // online/partner/drone_game.inc makes the same two calls once a second on the game thread, takes each FSBActor's

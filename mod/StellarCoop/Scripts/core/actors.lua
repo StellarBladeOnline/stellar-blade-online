@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Doro look's actor and display helpers, moved out of online/modes/race/doro.lua for every module to read.
 -- resolve, attach, spawn, sweep, remove, apply and same also show another mesh (fight/bosses/leviathan.lua's coop
 -- leviathan); attach, spawn, sweep and remove also make and remove its free camera, a plain actor with one

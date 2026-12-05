@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/enemies/spectate.lua over fakes of the link, the controller, core/actors.lua and core/unreal.lua: the camera
 -- (made at spec=1 after an earlier Lua load's is swept, the view taken from our pawn only and given back from our
 -- camera only, its place each frame, over our EVE with no ghost anchor), the respawn once per reason with its fallback

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's lines in the runtime, with world/xionlift/lift.lua stubbed (lift_test tests it): the 250 ms pass
 -- ticks it and shows its hint (menu_key's name, then Operate) while EVE stands in its cabin; menu_key and View held
 -- 1 s press it there instead of opening the co-op menu, its answer logged; the frame loop runs its ride; coop off

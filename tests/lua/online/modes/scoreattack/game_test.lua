@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a score attack round (online/modes/scoreattack/game.lua) on a fake run and round: each sit-out
 -- reason in order (SB's own chair among them), with one log line, its notice key and no ready; a hall seat left
 -- first; the run at our spot facing the ring centre on the round's seed, then ready; the now lines while its waves

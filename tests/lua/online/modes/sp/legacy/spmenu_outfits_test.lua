@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/spmenu.lua's syncOutfits in a temporary game folder with outfits_all.txt: the DekCNS list
 -- names every version as OutfitDatas (one shared mesh per group of versions, the version's own materials) and has no
 -- OutfitPaths, which would name meshes the rebuilt SurvivalProtocolOutfits_P no longer holds.

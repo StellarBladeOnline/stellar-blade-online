@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The title stage (online/entry/title/stage.lua) over a fake engine, native part and creator: the loading screen's
 -- lines (two lines in one rich text, put on again until a widget took them), its tips stopped and lifted; the stage
 -- package asked once, ready once both are loaded through (asked again once freed), its time and memory said; the

@@ -96,7 +96,7 @@ in Python, after the `#!` line of a script):
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 ```
 
 ### wiring.lua
@@ -106,7 +106,7 @@ in Python, after the `#!` line of a script):
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The example's wiring (world/example/): coop example.
 return {
 uses={},
@@ -133,7 +133,7 @@ everything the module gets from outside, so a test can hand it fakes.
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The example: counts the asks of coop example in this Lua load.
 local Example={}
 -- o: log(message), the module's log line.
@@ -159,7 +159,7 @@ return Example
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop example: alone or status, the example's status. world/example/wiring.lua builds it with new(o) at each Lua load
 -- and main/loader.lua merges it into the command table. o: example (world/example/example.lua's).
 local Example={}
@@ -182,7 +182,7 @@ return Example
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 dofile('tests/lua/main/isolation.lua')('world.example')
 print('world.example_off_test ok')
 ```
@@ -196,7 +196,7 @@ counting.
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/example/commands.lua over world/example/example.lua: coop example and coop example status say the count of
 -- asks and log one line each; any other word is the usage line and logs nothing.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

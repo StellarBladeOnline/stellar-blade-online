@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/breakables.lua with fake UE4SS objects: outside world 2800 nothing; in it, once a world,
 -- one FindAllOf('StaticMeshActor') pass on its own tick, then one entry a tick or more while BUDGET lasts, each with
 -- its proxy's collision off and the proxy hidden before the deferred spawn, the class loaded before Begin, the alias

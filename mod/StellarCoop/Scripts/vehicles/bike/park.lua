@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The parked bike's rules, no engine call: whether her feet reach it for a mount, where it is from her camera when they
 -- do not, where a mount puts her so the part lands on it, which spot a dismount parks at, how far her capsule is from
 -- the bike's, when the bike turns solid, its record per account and save (coop-bike-<steamid>-<saves><index>.txt) and

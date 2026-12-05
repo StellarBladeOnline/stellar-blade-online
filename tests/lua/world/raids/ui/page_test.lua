@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/ui/page.lua over a fake sp_raid, a fake raid flow and fake clocks. Raid names, rates and ledger lines
 -- are made up. One row per raid in tier order under its map's heading, its state from the ledger. Select asks, a
 -- second Select of the same row within 3 s starts the raid. A locked or down boss refuses at once and starts nothing.

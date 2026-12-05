@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's notices, each a builder for M.tell: the words table of a language (ui/text/) in, the line out. The
 -- Xion part (tests/lua/world/weather/notice_test.lua), a part of the weather's pass: at each arrival on a map of the
 -- xion region (vanilla Xion or SBO Xion) one notice names the region's next spell in local real time, or calm; while

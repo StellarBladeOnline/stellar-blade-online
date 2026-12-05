@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The fishing tournament's book read (online/modes/fishing/fishing.h) against a fake memory image laid out like the
 // pinned build: the logic singleton, its actor map, our logic actor, its FSBActor and the book's TSet with its hash
 // chains. Covered: every fish of the book, IDs ascending, over chains with collisions, and the engine line's answer; an

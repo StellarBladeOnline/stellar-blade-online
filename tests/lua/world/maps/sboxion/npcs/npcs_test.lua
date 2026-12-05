@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's NPCs (world/maps/sboxion/npcs/npcs.lua) over a fake world: lua5.4 tests/lua/world/maps/sboxion/npcs/
 -- npcs_test.lua
 -- The list: each NPC has a name with its words in every language, a room level, a mesh, clips the keep takes and a

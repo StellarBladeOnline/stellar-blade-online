@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Steam link's logic, free of Windows: lobby, invites, join codes, match lobbies (quick match, a private match
 // lobby by code, relay only, the host's countdown and round lines), the session list (the rows an online session's host
 // writes, the Public search, the friends' lobbies), members, the host's approval of a joiner who is not her Steam

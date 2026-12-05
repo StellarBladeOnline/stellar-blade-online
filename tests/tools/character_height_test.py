@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/characters/height.py on two tiny fake glb files, no game data. The body has a foot vertex 1 cm under the
 origin, a hair slot (material MI_Fake_Hair) and a vertex on a hair bone, both higher than the head and both left out.
 The face's own bind has the head bone 10 cm lower than the body's: master-posed on the body, its top vertex lands

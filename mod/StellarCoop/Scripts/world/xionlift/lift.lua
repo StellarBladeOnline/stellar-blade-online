@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's logic, free of Unreal (the engine calls are o.engine's: world/xionlift/engine.lua, a fake in the
 -- tests). A second lift, ours, between SB's Xion (E04, its top end) and SBO Xion (world/maps/sboxion, its bottom end),
 -- built at run time from SB's own desert cabin. SB's own Great Desert lift is never touched or played. Nothing is

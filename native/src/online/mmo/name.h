@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her SBO name, the name other players see in the shared world (SBO-Server docs/api.md "SBO names"): GET and PUT
 // /v1/me/name with the API token of the SBO sign-in. coop name shows it (GET). coop name <pseudo> checks the name
 // first (PUT with "check":true, nothing stored), then sets it (PUT). The creator's Identity tab checks a name alone

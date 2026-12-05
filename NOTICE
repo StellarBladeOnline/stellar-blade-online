@@ -15,7 +15,7 @@ parties it excludes are defined in its section 0 and listed in its Appendix
 A; EXCLUDED-PARTIES.md repeats the list.
 
 The License is published at
-https://github.com/MotherSphere/stellar-blade-coop. To contact the Licensor,
+https://github.com/StellarBladeOnline/stellar-blade-online. To contact the Licensor,
 for example to ask for the written permission that section 21 of the License
 requires to run a server, open an issue there.
 
@@ -110,7 +110,7 @@ riding pose while EVE's body and outfit parts copy its bones.
 kwisatz gave his written permission on 2026-11-20 to adapt that code into
 Stellar Blade Online under the SBO License, version 1.0 or any later
 version that the Licensor publishes, in his comment on pull request 11:
-https://github.com/MotherSphere/stellar-blade-coop/pull/11#issuecomment-7047471384
+https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384
 The adapted code is licensed here under those terms. It is
 mod/StellarCoop/Scripts/vehicles/bike/rig.lua (its header says so) and the
 rig way in vehicles/bike/ride.lua. Stellar Blade Online contains no file

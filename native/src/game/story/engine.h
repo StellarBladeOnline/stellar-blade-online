@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together in the game: the host's theater read for game/story/sync.h's Lead. The guest's copy is started, held
 // and skipped through SB's own functions. Addresses and offsets are for Stellar Blade's Steam build 26123051, each read
 // in Ghidra; the glue runs this only on the pinned build. Every access goes through a Game

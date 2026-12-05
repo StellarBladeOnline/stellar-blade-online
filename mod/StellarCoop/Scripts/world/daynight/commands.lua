@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop daynight (a test tool, left out of the usage line): alone or status, the cycle's state, hour, sun and map; on
 -- and off, the clock or Stellar Blade's own light until another word or a Lua reload; hour <h>, the hour pinned (0 to
 -- under 24, decimals allowed). Never written to coop-settings.txt. world/daynight/wiring.lua builds it with new(o) at

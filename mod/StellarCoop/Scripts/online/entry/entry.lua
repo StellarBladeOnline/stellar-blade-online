@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online entry on SB's title menu (online/entry/engine.lua makes the game calls). It shows SB's hidden ShortCut slot
 -- with the text Online and logs what reaches it. An accept opens the Online flow (o.accept, online/entry/flow.lua);
 -- without one (no kit) it logs a line and says that Online opens in a later build. Every line starts with "entry:"

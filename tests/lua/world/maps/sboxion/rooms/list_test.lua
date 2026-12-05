@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's room list (world/maps/sboxion/rooms/list.lua): the five rooms of build2, five of build3 and D039, then
 -- the four levels of the fifth full test build (D087, D111, D109, D029), each with the level Xion_Rooms_<room>. 4, 4,
 -- 4, 3, 8, 4, 5, 2, 3, 4, 1, 2, 6, 9 and 3 rows, 62 in all: 27 whole components and 35 instances of 28 instanced

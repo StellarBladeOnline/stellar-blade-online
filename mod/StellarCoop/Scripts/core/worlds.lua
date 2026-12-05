@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The story worlds' maps, moved out of online/group/travel.lua for every module to read.
 -- Each story world's map, as core/unreal.lua's map_of() names it, from WorldTable's UMapPath.
 local WORLDS={AbyssLab='/game/art/bg/worldmap/dungeon_p/abysslab_p',

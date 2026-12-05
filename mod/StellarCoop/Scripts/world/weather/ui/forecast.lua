@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The forecast (tests/lua/world/weather/forecast_test.lua): the native part's wxf= spells (world/weather/rule.lua's
 -- Rule.forecast) for her region and the members' regions, in local real time. The Online page's forecast section
 -- (ui/kit/online_page.lua through the forecast export of world/weather/wiring.lua) and coop weather forecast read it.

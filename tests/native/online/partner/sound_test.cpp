@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/partner/sound.h on the build machine: a set of slots swapped all or none and given back; the three sets apart;
 // the world-effect set; why a sound is hers; what the sink records; the ring under one mark; a show stage's main
 // actor; the asset key's attenuation with params; an SBA line's words from the name pool, a world effect's too; the

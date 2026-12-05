@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/bosses/ui/viewer.lua: the seven cut models in order, each one's title in the player's words; Part and Skin
 -- follow the model, with the console's own words; Model and Part ask nothing; Skin, Show, Free camera and Remove run
 -- the right words through the console's path; Show's value is what is shown now, Free camera's the camera's state; a

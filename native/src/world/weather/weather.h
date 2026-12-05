@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The weather's state words and its status lines, free of Windows, tested by
 // tests/native/world/weather/weather_test.cpp. The weather itself is the shared calendar's (game/worldclock.h): every
 // PC computes the same one from the same clock, with no network line. Lua (world/weather/rule.lua) reads the lines.

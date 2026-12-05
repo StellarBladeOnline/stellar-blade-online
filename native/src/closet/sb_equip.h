@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's equipped exterior items of our EVE, read for the closet's presets (closet/presets.lua: a preset is how EVE
 // looks, SB's own suit, hair, earring and face accessory included). Read only: the closet never equips (SB's equip is
 // FUN_141cc3750, its unequip FUN_141cc3bb0; neither is called).

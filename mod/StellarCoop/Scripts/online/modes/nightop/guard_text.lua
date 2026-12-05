@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion guard's lines (coop recruiter's, online/modes/nightop/recruiter_text.lua) in the game's language: one
 -- culture's seven lines go to the native part (online/modes/nightop/guard_text.h) as one guardtext request, and it
 -- writes them into the game's text manager under his 12 text keys. Asked again when the game's language changes. coop

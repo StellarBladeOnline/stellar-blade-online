@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/clips_table.h and shows_table.h, as tools/realm_tables.py wrote them: every name finds its id and
 // its length or row, ids run from 16 with no gap, an unknown name or id finds nothing, each key points inside the
 // tables (asset, sockets, clip id) and each show's keys run in start order.

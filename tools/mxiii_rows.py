@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Writes Matrix XIII's rows from data/mxiii-world.json: native/src/world/maps/matrix13/mxiii_rows.h (the batches'
 recipes and patches for rows/rows.h) and mod/StellarCoop/Scripts/world/maps/matrix13/level/rows.lua (the same rows for
 world/maps/matrix13/level/travel.lua's read-back, the ladders and ledges world/maps/matrix13/level/move.lua spawns, the
@@ -27,8 +27,8 @@ LUA = ROOT / 'mod/StellarCoop/Scripts/world/maps/matrix13/level/rows.lua'
 # The license header both written files start with, after the comment mark.
 LICENSE_HEADER = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
                   'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-                  'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a '
-                  'permission.')
+                  'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+                  'NOTICE adds a permission.')
 
 # Table asset name: (rows/rows.h Table, {field: (offset, patch kind, read-back kind)}).
 FIELDS = {

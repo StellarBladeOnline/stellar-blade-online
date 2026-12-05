@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: a region's page (Head, Torso, Arms, Hips, Legs, Body) in SB's suit-list
 -- style. open makes our own instance of SB's list widget and puts its ListView_Inven in SB's list in place of SB's
 -- ListView (INTO; without SB's ListView: the whole copy in the pause menu's root canvas at AT) and fills it with

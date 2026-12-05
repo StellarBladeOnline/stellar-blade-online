@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/page.lua: Survival Protocol's page on the SBO menu's Modes tab over a fake economy, a fake run and a fake clock.
 -- No title without SP's SBO mode. The tiers start through coop sp start, a locked one refuses with no run. Leave the run
 -- shows while a trip is on. The online rows follow the session state. A buy and the two leaves run on a second Select

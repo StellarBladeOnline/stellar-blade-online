@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Blade's own widget parts for the SBO screens made of them (online/lobby/ui/lobby.lua,
 -- online/session/ui/sessions.lua, online/session/ui/create.lua and online/session/join.lua's popups): each part's
 -- object path and class; for one screen (new), the helpers that make, remake and drive them. A part is made in a

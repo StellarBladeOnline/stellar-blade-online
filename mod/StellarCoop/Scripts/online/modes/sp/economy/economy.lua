@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/economy/economy.lua: pays Survival Protocol runs in Beta Seeds and sells its rewards, through Night
 -- Operation's wallet (its seeds export). SP writes sbo-result.txt and sbo-catalogue.txt in its folder. SBO writes
 -- coop-sp-ledger-<steamid>-<index>.txt, coop-sp-bought-<steamid>.txt, coop-sp-request.txt and coop-sp-player.txt (the

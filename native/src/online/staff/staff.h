@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The staff tools' requests (SBO-Server docs/api.md "Staff routes"): the stf claim of the API token, Lua's coop gm
 // words turned into one staff route's request (a roster slot of the shared world becomes the SteamID that roster_add
 // gave), each answer read into one word and a short message that Lua says in the player's language, one fresh sign-in

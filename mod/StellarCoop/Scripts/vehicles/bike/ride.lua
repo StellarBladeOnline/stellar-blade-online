@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike on the game thread: SB's Adam_Vehicle_02 as a part on EVE's own actor with her ride on it, on any save
 -- (where she leaves it is kept per save: the parked bike below). With bike=on the native part preloads the mesh and the
 -- riding clip once ("bike load", native/src/game/bike.h; the bike= word of the status line says ready), asked again

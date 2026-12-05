@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The pack catalogue (closet/packs.lua): the DLL's pack list (coop-cns-packs.txt), the read of each pack, the stamp
 -- cache, the log said once and the catalogue by UniqueFitID. Samples are written here; no creator's pack is copied.
 local run=dofile('tests/lua/closet/run.lua')

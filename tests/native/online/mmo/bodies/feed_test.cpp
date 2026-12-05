@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/feed.h: coop-realm-bodies.txt's exact lines, a name as hex on one line, who counted up when a slot's
 // SteamID changes (not for a look change), at most two writes a second, no file while no slot is drawn, the mirror
 // slot 3 m to her right.

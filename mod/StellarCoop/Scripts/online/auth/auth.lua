@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO sign-in for public play, as the native part says it in coop-status.txt (online/auth/login.h's
 -- status_line): auth=<state> <asks refused> <bad hosts> <players refused>[ <ban reason>]. read() parses the line,
 -- tracker() turns each change into the notices to show (their words are T.<language>.auth).

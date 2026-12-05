@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online and Shop tabs' decision (ui/pause_tab.h), checked on the build machine: RB opens Online (9) only on the
 // GameMenu logic's highest enabled tab and LB opens Shop (10) only on its lowest, while SB's tab lock is off; RB on 9
 // opens 10 and LB on 10 opens 9; a list SB never builds passes on; one open a press and release of the same shoulder;

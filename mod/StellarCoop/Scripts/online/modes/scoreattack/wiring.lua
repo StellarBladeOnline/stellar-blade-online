@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Score attack (online/modes/scoreattack/): its round on the Steam link (round.lua, M.scoreattack, nil
 -- without the link) with its game side (game.lua) and our run (run.lua), logging [SA] lines, and coop scoreattack.
 -- main/pass.lua ticks M.scoreattack every 250 ms after the inbox; coop off stops it (main/commands.lua). The host's

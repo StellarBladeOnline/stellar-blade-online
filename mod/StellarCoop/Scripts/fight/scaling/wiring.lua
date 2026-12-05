@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Enemy scaling (fight/scaling/): every enemy raised by the player count, n from online.modes.sp's
 -- sp_party export (SP runs, its fake count) or the online session's linked pair. main/pass.lua ticks M.scaling every
 -- 250 ms; it asks nothing after coop off. coop scaling is commands.lua's. scaling_on: true while enemies are raised.

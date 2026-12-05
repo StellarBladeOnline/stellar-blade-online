@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO realm wire, revision 4, the game's side: the datagram header and the AES-GCM nonce, the messages the game
 // sends, the strict reader of what the relay sends (mid and far entries included) and the 64-datagram replay window.
 // Written from SBO-Server's docs/relay.md ("Realm wire, revision 4"), never from the server's code. No Windows types

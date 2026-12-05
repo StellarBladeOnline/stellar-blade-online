@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO session record (design-lobby 3.4, L3 4.3): StellarCoopSBO0N.bin beside co-op slot N's save, ASCII text with
 // one key per line, which says whether an SBO session is open on that slot and which copies bring the save back:
 //

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The staff tools, Lua's side (GM-DESIGN section 7, her answer A of Q4): coop gm's words turned into the native part's
 -- gm lines (online/staff/staff.h posts them to sbo-api's staff routes with the API token), each answer said once in
 -- the player's language, the Online page's staff block. Her role is the stf claim of her token, from the native gm=

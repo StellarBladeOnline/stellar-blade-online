@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/menu.lua over a fake kit, a fake view, a fake economy, a fake run and fake SP scripts: the tabs
 -- wrap; the focus moves between the left list and the rows; every tab's action runs with pad words alone; a locked
 -- tier refuses with the reason; an accepted start closes; a buy and the leaves run on a second Select within 3 s; the

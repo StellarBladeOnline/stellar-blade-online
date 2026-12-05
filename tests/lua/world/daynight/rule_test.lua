@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle's map table and rules (world/daynight/rule.lua): the rows, the order of the rules, the native
 -- status line, the command's hour, the sky dressing for an elevation, SkyCreator's time and the third-party plugin's
 -- path; Xion's night twins from E04_ENV_VOL's volumes (e04_volumes.lua).

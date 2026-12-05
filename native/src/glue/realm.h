@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO shared world's Windows side, for glue/steam.cpp's worker (online/mmo/ holds its logic): the join's HTTPS POST
 // on a thread of its own through glue/auth.h's WinHTTP path, to online/auth/login.h's kEndpoint only, with the API
 // token of the SBO sign-in; the relay's address resolved on that thread too; one non-blocking Winsock UDP socket

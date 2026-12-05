@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/menu.lua's write in Online (her decision of 2026-12-05): every screen's change of a setting, a play rule or a
 -- key is refused with a log line and the file stays as it was; out of Online the same change is written and applies.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

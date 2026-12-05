@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Her outfit for the realm wire (DESIGN 6.7, 8.1): the native part names her four parts by their ItemTable row names
 -- (an FName differs between PCs), this file turns each into the row's numeric Id and the whole into the 24 bytes of
 -- the outfit record, as 48 hex digits for "realm outfit". The ItemTable is read once a session through o.rows(), a

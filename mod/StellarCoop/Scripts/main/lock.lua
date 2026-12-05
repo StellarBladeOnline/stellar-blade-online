@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online lock (her decision of 2026-12-05): in Online (main/base.lua's M.online) a player changes no setting and no
 -- rule. main/commands.lua's M.run refuses there each console word below that changes play, a setting or a rule, with a
 -- log line; the same word runs in solo and Coop as before. Reads (status, list, probe of a state) stay open. The

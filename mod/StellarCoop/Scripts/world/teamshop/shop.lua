@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The team shop: SB's own shop screen on the ShopTable row SBOTeam_Shop, which sells the team's items for gold
 -- (BetaCrystal). Its rows are world/teamshop/rows.lua, the native part's teamshop batch
 -- (world/teamshop/teamshop_rows.h: one ItemTable row per item, its ShopItemTable row <alias>_Buy, then the ShopTable

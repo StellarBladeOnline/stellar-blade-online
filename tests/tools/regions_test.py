@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The weather regions in native/src/game/worldclock.h (kRegionTable) and mod/StellarCoop/Scripts/core/regions.lua
 (NAMES, the dry rows) name the same regions in the same order; dry is set exactly where a storm brings no rain (the
 rain weight 0, the storm weight not)."""

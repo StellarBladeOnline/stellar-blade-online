@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/session/commands.lua over a fake link: coop host with a word hosts at once with it, ask added under public and
 -- invitation while friends_ask=on; coop host alone opens the Create a session screen when it opens, else hosts as
 -- who_can_join says; any other word is refused. coop list public|friends asks for a search; coop list alone numbers

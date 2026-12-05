@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a photo hunt, between the round on the link (online/modes/photohunt/round.lua) and SB's photo
 -- check, which the module's native part calls at each selfie photo (native/src/online/modes/photohunt/photohunt.h: its
 -- photohunt request, answered in the engine line's photohunt=). It tells the round whether our game takes part

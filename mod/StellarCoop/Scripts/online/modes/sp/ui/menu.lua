@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's own menu: the model and controller (no engine call: the kit and the view are handed in).
 -- Five tabs PROTOCOL, REWARDS, JUKEBOX, ONLINE and SETTINGS (tab_left and tab_right, wrapping). PROTOCOL and REWARDS
 -- have a left list of SP's tiers; the rows are the focused tier's. PROTOCOL: Start run (a locked tier refuses with the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Setting rows for the SBO menu's tabs (ui/kit/hub_view.lua's body group): SB's Settings parts (ui/kit/online_page.lua's
 -- kinds and fills) in a column of slots, a kit row of the body group under each for the mouse and as the fallback.
 -- Rows.new(o), o: {kit, parts=Parts.new's, group=the body group, slots='rows'|'list'|'side' (the kit rows to use),

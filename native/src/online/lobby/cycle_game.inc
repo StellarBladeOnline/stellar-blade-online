@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After sbo_game.inc: its sbo_global and DifficultyOf.
 // Our game's New Game+ count and difficulty (game/sbo.h's kCycleAt, the link's cycle line), read once a second on the
 // game thread in game under their own SEH latch, for the worker's local_cycle(). worker.inc logs the latch's fault and

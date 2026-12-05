@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's screen (online/entry/ui/screen.lua) over a fake kit and the real flow with a fake server and title
 -- stage: nothing shown while SB's loading screen is up; the list in the mock's layout (the tab, "SBO ID: <id> · 3
 -- slots", the slots: name and level, character and play time; Empty slot; a deleted one in grey with its restore

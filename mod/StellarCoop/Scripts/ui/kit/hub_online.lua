@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The line function copied from ui/kit/menu.lua; the row rules are ui/kit/model.lua's main page.
 -- The SBO menu's Online tab (the TAB CONTRACT of ui/kit/hub.lua): the main page's session rows (ui/kit/model.lua's
 -- MAIN: host, leave, invite, copy, remove, find, join_code) then the SBO lobby menu while it is shown, and under a

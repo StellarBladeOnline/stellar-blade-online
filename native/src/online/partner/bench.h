@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The ghost bench's native feed (coop bench, online/partner/bench.lua; design A10 5.8). Lua lists up to 64 bench
 // ghosts in coop-bench.txt, each with its ring offset, its stride and the display it built on her capture table. The
 // game thread records her pose for kBenchLoopFrames frames, then plays the recording in a loop, and writes one pose a

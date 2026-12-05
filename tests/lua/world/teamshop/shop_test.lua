@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The team shop (world/teamshop/shop.lua) and coop teamshop (world/teamshop/commands.lua) over fakes: the status text
 -- (its slot=, teamshop= and teamshopui= lines as the native part writes them), ItemTable, ShopTable and ShopItemTable
 -- with the rows as the native part writes them, the clock, the pause and a request log. Covered:

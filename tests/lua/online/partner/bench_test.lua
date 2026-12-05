@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/bench.lua's ghost bench over fake ghosts and files: coop bench ghosts' words (0 to 64 ghosts, the
 -- tiers, ring 1 to 300 m, nocloth, noshadow, add; anything else refused with the usage); her ghost on first; the
 -- ghosts on their ring with their tier's look on slots 101 on; their table from coop-bench-table.txt at the native

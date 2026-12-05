@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's laser end: a target is sent to the parameter collection only when it moved; after a trace along the
 -- barrel (no target) the next target is sent again. The laser's objects are looked up at its first start only, then
 -- kept and checked by their path (b812f708, e0038fcc): each lookup of an asset not in memory walks the object array.

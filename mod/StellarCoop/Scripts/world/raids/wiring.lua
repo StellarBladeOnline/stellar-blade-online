@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of raid bosses (world/raids/): SP's raid lines fought for Beta Seeds through online.modes.sp's sp_raid
 -- export (its ledger, its way out of SBO Xion and its arena trip). Without SP installed the page has no row, the kiosk
 -- shows no hint and the flow writes nothing.

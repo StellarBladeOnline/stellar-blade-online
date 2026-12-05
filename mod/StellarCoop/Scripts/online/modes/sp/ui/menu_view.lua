@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's menu drawn (ui/menu.lua's view): one full-screen kit group GROUP (3840x2160 units, fixed, hit)
 -- in the place and parts of SB's Settings page (ui/kit/online_page.lua's Page.AT), as the SBO menu draws its pages.
 -- Bottom to top: a 0.6 black shade; the focused tier's own SP art (layers L0 sky, L1 far, L2 mid, tinted 0.55), or a

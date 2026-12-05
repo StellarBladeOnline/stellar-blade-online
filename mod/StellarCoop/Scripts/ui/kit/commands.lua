@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop guide: the first-launch guide (ui/kit/guide.lua) opened on its first page, on the title screen or in the game
 -- world, as the Guide row of the SBO menu's Help tab opens it. coop keys reset [<name>|all]: one key back to its
 -- default (menu, closet, host, status, leave, follow, race, bike or emote, or the setting's own name, menu_key and the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The online entry (online/entry/entry.lua) over a fake engine: nothing away from the title; at the title the classes
 -- once a visit (waiting for a pawn), the hooks once a Lua load once the classes are in memory (every 4th pass), the
 -- menu looked up once a second until found (10 looks at most) and ShortCut shown; RefreshMenuItem shows it again;

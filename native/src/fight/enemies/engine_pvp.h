@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Engine's PvP test (design 13). The attacker's side: this game stands M_DummyA in for the other player at her ghost,
 // heals each HP drop back and sends it to her game as one pvp line. The victim's side: each of her pvp lines, once
 // bounded, comes off our own EVE through ApplyStat with NoDamage not passed, above our MinimumHP floor of 1.

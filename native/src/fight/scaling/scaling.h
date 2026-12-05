@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight.scaling's copy of fight/tiers' census and raise (fight/tiers/tiers.h: Tiers::census and raise_of) and of its job
 // beat (fight/tiers/beat.h), without the rolls, the spawn rows, the kept actors and the kills. Pure: no Windows type, no
 // game call. Enemy scaling raises every Monster and BossMonster by the player count: the job on SB's logic thread reads

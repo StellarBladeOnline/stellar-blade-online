@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's wiring (closet/wiring.lua) over stub parts: coop off stops each part under a guard of its own, so a part
 -- whose stop raises never skips the others. The dress refuses while SBO's own state holds EVE's body, read through its
 -- modules' exports.

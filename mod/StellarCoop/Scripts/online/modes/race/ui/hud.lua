@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Doro race's HUD on the Uplink kit (ui/kit/kit.lua). online/modes/race/run.lua keeps the race's events and calls
 -- it each frame. The panel at the top centre (DORO RACE over the time, CP, LAP and POS among up to 8 racers, or the
 -- wait for her), in its place once the race ends the results (the heading, the fin flags, a note, then 8 rows: place,

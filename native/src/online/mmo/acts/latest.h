@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm sender's latest state (DESIGN 8.3), from the game thread to glue/steam.cpp's worker: her root place, yaw
 // and velocity, the state and anim bytes, and the newest action record with the time it was seen. One writer (the game
 // thread, online/mmo/acts/acts_game.inc), any number of readers. A sequence counter guards the copy: odd while the

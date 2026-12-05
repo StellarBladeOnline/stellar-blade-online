@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.nightop's copy of tests/native/online/modes/nightop/shop_ui_test.cpp, cut to the open ask.
 // The team shop screen's guard, answer word, status line and log line (world/teamshop/shop_ui.h).
 #include "world/teamshop/shop_ui.h"

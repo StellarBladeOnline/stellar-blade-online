@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/raid.lua over a fake sp_raid, a fake travel, a fake native status line, a fake pending file and fake
 -- clocks. Raid names, rates, spots and ledger lines are made up for this test only. Every refusal writes nothing. An
 -- arrival timeout spends nothing. A native refusal after the spend refunds once. An arena trip with no result refunds

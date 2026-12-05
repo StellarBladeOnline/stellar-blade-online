@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's native input reads (closet/native.lua's M.pad_bits, M.pad_levels, M.held_keys, M.nav_held,
 -- M.nav_presses and M.left_clicks, main/boot.lua's M.mouse_wheel and M.wheel_reads.held) as the Equipment page and its
 -- camera call them. Measured in game (equip/frame 11.3 KB a pass on an idle grid): each read pushes up to 1024

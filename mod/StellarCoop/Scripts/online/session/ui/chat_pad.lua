@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The chat's pad layer (spec 6.10) under the chat box, on the Uplink kit: the quick strip ('chat_quick': 3 rows of 3
 -- chips of 600 units, the 8 quick replies and Keyboard) or the on-screen keyboard ('chat_keys': rows 1-4 of 10 keys of
 -- 180 units, row 5 of 6 keys of 300). Each cell is a kit row: the closet's mouse rows' focus look, and it takes the

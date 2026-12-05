@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The lobby screens' model: the lobby menu's rows, actions, status and members by state, the mode rows, the score
 -- attack's Challenge row and the Doro race's Track row, the cursor, the settings rows of both tabs and the countdown's
 -- resync.

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle's table and rules, with no engine call (tests/lua/world/daynight/rule_test.lua). Each map that
 -- shows the cycle has a row: its horizon hz (the sun's light goes under it), its noon heading (from the map's main
 -- preset, so noon shadows fall the way SB's artists drew them) and how its sky is dressed. A map with no row, or a

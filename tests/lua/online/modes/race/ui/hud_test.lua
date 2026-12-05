@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/race/ui/hud.lua, the Doro race's HUD, pure parts and a fake kit: the time and the panel's line; who we
 -- are in the results; our live place in a session and among up to 8 racers of a match round (finish time, then
 -- checkpoints passed, then the distance to the next one, a DNF last); the results' note and rows (a session's two, a

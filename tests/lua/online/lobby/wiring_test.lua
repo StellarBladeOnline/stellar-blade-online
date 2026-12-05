@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop sbo and the SBO lobby's wiring (online/lobby/wiring.lua), with online/lobby/sbo.lua stubbed by the fixture
 -- (online/lobby/sbo_test tests the module): what sbo.new gets, the console words and the gate, sbo on at load, the 250
 -- ms tick, the title's put-back, coop off, the recruiter's Join armed once he stands there (with sbo_lobby=on only: the

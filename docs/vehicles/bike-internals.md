@@ -679,5 +679,5 @@ for the engine, start and hit sounds, CC BY-SA 3.0 for the Stunt Rally sounds.
 `vehicles/bike/rig.lua` and the rig way in `vehicles/bike/ride.lua` adapt the puppet ride of Eve Hoverbike by kwisatz
 (GitHub sarojratul): a hidden copy that plays the pose while EVE's body and outfit parts copy its bones. He gave his
 written permission on 2026-11-20 to adapt that code into Stellar Blade Online under the SBO License 1.0 or any later
-version ([his comment on pull request 11](https://github.com/MotherSphere/stellar-blade-coop/pull/11#issuecomment-7047471384)).
+version ([his comment on pull request 11](https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384)).
 No file of Eve Hoverbike ships with Stellar Blade Online.

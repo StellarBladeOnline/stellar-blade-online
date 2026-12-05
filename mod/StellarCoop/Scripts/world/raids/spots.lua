@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/spots.lua: where each tier's raid boss stands and where the kiosk is. One spot per tier: tiers 1 to 3 in
 -- the Wasteland (WasteLandA), 4 to 6 in the Great Desert (WasteLandB). at={x,y,z} in cm and yaw in degrees are read in
 -- game with coop raid spot; nil until then. A spot with no coordinates is fought in SP's arena. how='world' is set

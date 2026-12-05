@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """online_items.py - writes the items file of the server's Online save (SBO_ONLINE_ITEMS of sbo-api) from SB's own
 ItemTable: one line '<ItemTable row name> <MaxAmount>' per row, sorted by name, after '#' comment lines.
 

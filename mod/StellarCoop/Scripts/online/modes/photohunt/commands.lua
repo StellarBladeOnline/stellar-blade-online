@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop photohunt: alone or with status, the round's state line (online/modes/photohunt/round.lua's status: our last
 -- round, its clock, the board and the ranking) with the photo checks' state and the targets our map offers
 -- (online/modes/photohunt/game.lua); start [<minutes>] starts one on the host (15 minutes without a number, 1 to 60);

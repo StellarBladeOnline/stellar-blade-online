@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's waiting notice: one line on the right edge of the screen, a kit group of its own.
 -- Only in a solo run while we host with no one linked: "open to join (1/<max_players>)", the session's size from the
 -- max_players setting (4 when missing). No line while idle: an SBO host session with no run shows none. Hidden when

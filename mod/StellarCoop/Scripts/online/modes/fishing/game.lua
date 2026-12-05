@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a fishing tournament, between the round on the link (online/modes/fishing/round.lua) and SB's
 -- fishing log book, which the module's native part reads (native/src/online/modes/fishing/fishing.h: its fishbook
 -- request, answered in the engine line's fish=). It gives the round our fish table, or why we sit out (fishing=off,

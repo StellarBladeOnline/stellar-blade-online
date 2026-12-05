@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- main/loader.lua alone, with fake modules in package.preload: before any new runs, every export of every manifest is
 -- the stub (also those of a module whose require raises, read from its wiring.lua's exports through
 -- package.searchpath); the modules load in list order; an on module's exports are what its new left in M, nil

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Doro races' hold on EVE (online.modes.race's native part), without a game call: the rule hold_game.inc runs on the
 // game thread. While Lua asks the hold (online/modes/race/drive.lua: race hold on), the four fields of EVE's movement
 // component that let it accelerate, brake and turn the velocity it is given are kept and set to 0; one the game writes

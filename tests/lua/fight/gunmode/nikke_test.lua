@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's rounds (fight/gunmode/nikke.lua) over fakes: the status text (its nikke= and engine= lines as the native
 -- part writes them), the link's request, the pause, the FName lookup, EVE's controller and pawn and the clock. Covered:
 -- fight/gunmode/rows.lua says what native/src/fight/gunmode/nikke_rows.h writes (every row's table, name and ID, every

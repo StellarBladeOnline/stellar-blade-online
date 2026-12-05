@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- characters/front.lua: each coop character answer gets its notice (ui/text's characters words, every key used here
 -- is in T.en); a Stellar Closet look is set aside before a character goes on, given back when she does not go on and
 -- at coop character off; a look that cannot be set aside stops the command. Front.key reads the words of

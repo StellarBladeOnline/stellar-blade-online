@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // AES-128-GCM of the realm wire on CNG (bcrypt), for glue/realm.h: a datagram sealed with the join's key, nonce dir
 // then seq, the 12 header bytes as AAD and the 16-byte tag after the ciphertext (SBO-Server docs/relay.md "Datagram").
 // Windows only. tests/wine/realm.cpp checks it under wine against relay.md's two test vectors. Every Windows fact is

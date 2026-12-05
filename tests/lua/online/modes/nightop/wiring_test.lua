@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Night Operation's shop export (online/modes/nightop/wiring.lua) through main.lua, over fixture.lua's fake run: off a co-op save, on one.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')

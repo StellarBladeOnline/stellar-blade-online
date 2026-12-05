@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A score attack round without a game call: which challenges a lobby room offers, the host's pick and its Random draw,
 -- the texts of the score line, a run's result as the done text carries it, the host's checks of each result, the
 -- ranking and the host's wait for the results with its deadline. The round's game side reads and feeds it;

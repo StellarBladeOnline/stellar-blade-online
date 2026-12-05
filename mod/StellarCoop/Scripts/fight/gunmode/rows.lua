@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's rounds batch as native/src/fight/gunmode/nikke_rows.h writes it, for core/enemy.lua's read-back: ROWS
 -- {table, name, ID, checks}, each check {field, kind, value, changed} (core/enemy.lua's kinds).
 -- tests/lua/fight/gunmode/nikke_test.lua checks that it says what the header writes. ROUND: the rifle's round, SB's own

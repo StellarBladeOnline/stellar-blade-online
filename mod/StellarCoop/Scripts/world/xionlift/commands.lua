@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop lift (a test tool, needing the Steam link and SBO Xion's zSBO_Xion test pak): coop lift place puts the end of
 -- the map EVE is in (Xion: the top, SBO Xion: the bottom) where she stands, facing where she looks; coop lift remove
 -- takes that end away; coop lift ride presses the lift as menu_key does in its cabin; coop lift status, or the word

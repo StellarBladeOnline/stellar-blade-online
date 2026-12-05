@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The newest save of SB's list (online/entry/newest.h): 0x141cf3750's pick (the larger of each entry's two times, a
 // later entry only when strictly newer, the slot field and not the list index) and the newestsave= line over a fake
 // memory image at a relocated base, with each failed read and each implausible list.

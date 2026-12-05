@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together's pure logic on the build machine: every line kind through format() and parse() and back (an on line's
 // hooks, an InputCounter line's last bit), the largest legal line, malformed lines and fuzzed junk; the lists; the
 // leash, the dialogue release, the story gate and the replay guard on their own; then a host and a guest wired to each

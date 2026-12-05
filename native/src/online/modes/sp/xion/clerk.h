@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.sp's copy of online/modes/nightop/roxanne.h's select cache swap, for the SP clerk in SBO Xion
 // (online/modes/sp/xion/clerk.lua), free of Windows: tests/native/online/modes/sp/xion/clerk_test.cpp checks it against
 // fake memory. The clerk's graph, Xion00_NPC_Barry_Test, plays a theater whose one section is the choice list

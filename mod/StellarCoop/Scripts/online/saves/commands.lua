@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The co-op saves' console commands: coop saves and coop shortcut. online/saves/wiring.lua builds them with new(o) at
 -- each Lua load and main/loader.lua merges them into the command table. o: ask (a line for the native part),
 -- settings and write (a file of ours beside coop-settings.txt, through core/link.lua's write_file).

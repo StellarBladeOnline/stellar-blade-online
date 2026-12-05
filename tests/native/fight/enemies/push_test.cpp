@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight/enemies/push.h on the build machine: SB's overlap step on an enemy that overlaps a shown ghost (its free place
 // at most 100 cm out, its speed SB's 100 or 750 cm/s or its lead, times SB's delta), the ghost's body from the drawn
 // root, the gates of a frame and SB's rule of who moves.

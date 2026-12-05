@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's logic (world/xionlift/lift.lua) over a fake engine. Covered: the pieces' places from the root, the
 -- door offset turned by yaw; place refused off a co-op save, off the two maps, as a guest, in a cutscene, in photo
 -- mode, off the ground and near a zone trigger; place in E04 writes the top end, in SBO Xion the bottom end; remove;

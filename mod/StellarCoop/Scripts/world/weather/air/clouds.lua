@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SkyCreator clouds in bad weather (tests/lua/world/weather/clouds_test.lua). world/weather/weather.lua calls pass(s)
 -- each 250 ms pass with s={clouds (the amount of rain, a storm, snow or sand, else 0), stopped, world (EVE's address:
 -- a new one is a new world, or her respawn)} and off() at coop off. Once a world it lists the SkyCreators and saves

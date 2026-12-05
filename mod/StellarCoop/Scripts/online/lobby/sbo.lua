@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO lobby (sbo_lobby, on by default): the PvP lobby in Xion's own world. The recruiter's Join warps EVE there as
 -- SB's type-5 zone Zone_Xion_Boss_Mann, where the hidden training room is the waiting room: eight spots and a fence.
 -- Its data and pure rules, with no engine call: where the lobby is, the spots, the fence, the table rows edited for a

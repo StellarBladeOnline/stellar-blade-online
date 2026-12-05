@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's screens on the Uplink kit (ui/kit/kit.lua), in the fishing tournament's places
 -- (online/modes/fishing/ui/board.lua): the card at the top right, clear of the partner card, the feed and the chat box
 -- at the top left (its title line: PHOTO HUNT, then the countdown, the time left or Time up; under it one row a target,

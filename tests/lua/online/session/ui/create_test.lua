@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Create a session screen (online/session/ui/create.lua) over a fake kit and fake SB parts, every call on a part
 -- recorded: it opens on the values in effect, shows the rows, headers, right pane and hints, changes a value with Left,
 -- Right and Select (rows coming and going with it), scrolls, starts or goes back, takes the mouse, shows a locked row's

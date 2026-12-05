@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- UE4SS.log's masking (core/mask.lua), on the cases of tests/native/link/protocol_test.cpp for link/protocol.h's
 -- masked(): *** and the last 4 digits of a SteamID, the first 3 characters of a join code written as a code or as its
 -- lobby id, a lobby id with no code masked as a SteamID; other numbers and words of the same shape left whole.

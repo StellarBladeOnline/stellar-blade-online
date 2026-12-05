@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's entry in the HUD's item column, to the right of the D-pad marker (the D-pad Right spot): the button that
 -- takes the rifle out, then the NIKKE rifle icon, then "rounds | magazines" while the rifle is out. The icon is the
 -- game's own texture of the NIKKE rifle (Dpad.ICON, the Asset2D of ItemTable's row Nikke_AR), held for the game run by

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together: the host's story scenes and story trips, followed in the guest's game, as pure logic. The host leads
 // and never waits. A boss QTE scene the shared fight gave to a member (its qte-own line, handed over by the hub as a
 // Leader) is led by that member at that try: the other side follows it as below, with the roles swapped. For each scene

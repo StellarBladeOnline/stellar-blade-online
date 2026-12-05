@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.modes.sp's copy of closet/equip/icons.lua's PNG import (budget, root-set holder).
 -- Survival Protocol menu's PNGs (SP's icons and tier backgrounds in Mods\RoguelikeMode): each file imported once into
 -- a Texture2D with the engine's ImportFileAsTexture2D and kept in the brush of a root-set UImage, so the collector

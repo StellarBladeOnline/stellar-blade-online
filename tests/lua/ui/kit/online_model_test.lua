@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online page's arrangement (ui/kit/online_model.lua): its categories in the solo state and in an online session,
 -- each with its sections and the rows visible now. No Test tools category and no row that opens the co-op menu: F5
 -- keeps them. Every row of today's main page and Options is placed once or left out with a reason. Hidden rows, empty

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- cutmenus/ui/devmenu.lua over cutmenus/devmenu.lua and cutmenus/commands.lua: every row of DevMenu.ROWS reachable
 -- once (lockswitch as the lock-on's Off); a lasting switch On runs its row and reads On once the game took it; Off runs
 -- clear, after which every lasting switch but the lock-on reads Off; enemyclear ends the enemies' switches; the

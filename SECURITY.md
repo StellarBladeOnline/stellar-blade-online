@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Report it in private through GitHub:
-[Report a vulnerability](https://github.com/MotherSphere/stellar-blade-coop/security/advisories/new). Only the
+[Report a vulnerability](https://github.com/StellarBladeOnline/stellar-blade-online/security/advisories/new). Only the
 maintainers can read the report. Do not open a public issue or post it on Discord or Nexus Mods.
 
 Please include:
@@ -18,7 +18,7 @@ is out, with credit to the reporter unless they ask to stay anonymous.
 
 ## Supported versions
 
-Only the latest release on the [Releases](https://github.com/MotherSphere/stellar-blade-coop/releases) page gets
+Only the latest release on the [Releases](https://github.com/StellarBladeOnline/stellar-blade-online/releases) page gets
 security fixes.
 
 ## Scope

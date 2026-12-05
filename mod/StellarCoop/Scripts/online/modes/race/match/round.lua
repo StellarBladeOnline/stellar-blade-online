@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Doro race's copy of online/modes/scoreattack/round.lua (2026-11-21), adapted for the race: online.modes.race owns
 -- it; a fix here does not reach theirs. A Doro race round on the Steam link: the dr lines this game sends and reads,
 -- with the host's arbitration. A round is the link's start line of the race mode with our SteamID in it (link.round()).

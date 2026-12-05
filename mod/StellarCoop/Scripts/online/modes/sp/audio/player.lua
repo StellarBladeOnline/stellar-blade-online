@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's sound inside the game: the announcer voice, the effects and the music as cooked SoundWaves,
 -- played as 2D sounds of the player's world. It replaces SP's outside helper (announcer.ps1), which played WAV and MP3
 -- files from Mods\RoguelikeMode through request files. legacy/announcer.lua calls it with the helper's words:

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's menu stage entered and left from the DLL (characters/stage.h), checked on the build machine against a fake of
 // SB's studio: enter only at state 2, never the enter wrapper on a busy or missing studio; leave answers wait until
 // the view switch; enter refused after coop off while leave is not; coop off while entered leads to SB's leave once

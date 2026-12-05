@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Widget reads the Equipment page's files share (closet/equip/: buttons, hints, list, region_list, salon).
 --   Widget.child(w, name)          -> w's widget of that name (its Blueprint variable), or nil
 --   Widget.images(w, skip_hidden)  -> the Image widgets of w's own tree by name (user widgets inside it are not

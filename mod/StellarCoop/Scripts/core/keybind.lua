@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Key settings for the menu's rebind (Options > Controls). The grammar is coop-settings.txt's (core/link.lua): F1 to
 -- F12 but F10, with at most one of Shift+, Ctrl+, Alt+; F-key codes do not depend on the keyboard layout and Stellar
 -- Blade binds none of them (its DefaultInput.ini on 26123051 maps no F-key; it maps G to UI_RightThumbstick, an action

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub.lua on a fake kit, a fake ui/kit/hub_view.lua and fake tabs: the refusals in their order, the open (shown,
 -- the input taken, the first tab entered and drawn), the tab switch with its wrap, a tab that refuses, a tab's own hints
 -- and body, the close and the input back 150 ms after, the last tab kept, a leave that waits and one cancelled, the

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's polled input, read every frame from its game-thread loop with PlayerController:IsInputKeyDown. Key binds
 -- are not used: a bind's callback runs on another thread. Key repeat waits and stutters. A bind only sees its exact
 -- modifiers.

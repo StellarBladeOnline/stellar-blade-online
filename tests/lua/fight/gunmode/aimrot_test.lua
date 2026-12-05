@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The chest-turn loop: rotator<->quaternion round trip, a full step turns the bore onto the target, repeated half steps
 -- converge, the cap holds, decay goes to zero.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

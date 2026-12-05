@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The zone talks of Matrix XIII (world/maps/matrix13/talks/zone1.lua to zone4.lua) in game (experimental; scenes 1A to
 -- 1D played to their end in game on 2026-11-03, build v0.7.5-110-g5e18200, in SB's box or the kit: the record does not
 -- tell which; on 2026-11-18, build v0.11.0-277-gd9bb23bf, seven talks followed the arrival talk through SB's sequence,

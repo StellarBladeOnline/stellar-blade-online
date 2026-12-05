@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/spmenu.lua with SBO installed: an outfit version is owned only when it was bought in SBO's
 -- shop. Standalone wins in progress.txt (clears_1=3, subwins_1=3) earn no colourway or accessory: the DekCNS list
 -- names only the bought version and the catalogue marks the earned-only ones not owned, so the shop sells them.

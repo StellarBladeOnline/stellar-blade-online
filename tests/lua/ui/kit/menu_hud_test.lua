@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copied from tests/lua/closet/hud_test.lua (November 2026), the SBO menu's entry.
 -- The SBO menu's HUD entry: the chat glyph, then on a pad SB's PlayStation LB and D-pad Left glyphs (pad chat, every
 -- pad: one scheme), on the keyboard the chat key's icon, right of gun mode's entry. The real entry over a fake UMG: on

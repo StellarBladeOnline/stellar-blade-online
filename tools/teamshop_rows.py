@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """A copy of tools/mxiii_rows.py's core (SIZE, text_of, the field checks, the header and Lua writers, main) that writes
 the team shop's rows from data/teamshop/*.json: native/src/world/teamshop/teamshop_rows.h (the teamshop batch for
 rows/rows.h) and mod/StellarCoop/Scripts/world/teamshop/rows.lua (the same rows for core/enemy.lua's read-back, the
@@ -33,8 +33,8 @@ LUA = ROOT / 'mod/StellarCoop/Scripts/world/teamshop/rows.lua'
 # The license header both written files start with, after the comment mark.
 LICENSE_HEADER = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
                   'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-                  'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a '
-                  'permission.')
+                  'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+                  'NOTICE adds a permission.')
 
 PREFIX = 'SBOTeam_'  # Every item alias starts with it, so a team item is known by its name alone.
 SHOP = 'SBOTeam_Shop'

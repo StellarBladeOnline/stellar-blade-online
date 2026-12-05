@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO menu's actions (ui/kit/hub.lua forwards set, reset, act, away and bind here): ui/kit/model.lua's rows run
 -- with no screen of their own. The SBO menu's tabs (ui/kit/hub_online.lua, hub_settings.lua, hub_help.lua) and the
 -- pause menu's Online page (ui/kit/online_page.lua) run their rows through act, away and bind, so every screen changes

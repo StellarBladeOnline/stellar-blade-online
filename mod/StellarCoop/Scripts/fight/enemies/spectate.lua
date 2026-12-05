@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Its respawn call (blocker(), call() and the fallback in after()) is a copy of online/group/group.lua's, made for
 -- spectate.
 -- Spectate's Lua side (phase 3): the camera, the respawn, the switch and coop spectate test. The native part decides

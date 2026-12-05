@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fishing tournament's screens (online/modes/fishing/ui/board.lua): the corner board's title line and its rows
 -- (the go line's players at 0 before the first board, the top three, ours fourth when we are not among them); the
 -- result panel's line, notes and ranking. Then on a fake kit and round: the two groups' places; the corner board

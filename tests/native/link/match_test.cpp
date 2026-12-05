@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The match lobbies' link logic against the shared fake Steam (fake_steam.h), several Links in one test through its
 // Mesh: the matchmaking exports named when missing, two co-op links through the harness, callback 506's log line,
 // eight links in one match lobby with a ghost slot each, channels 1 and 2 and the chat handing each line on with its

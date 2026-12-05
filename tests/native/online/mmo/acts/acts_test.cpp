@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/acts/acts.h on fake slots (DESIGN 6.4 to 6.6, 16): a new play is one record, a torn read none, the stop
 // and the jumps their fixed ids, the loop and hold bits, an unknown name counted and logged once, the newest record
 // within a presence, same-frame pairs, a show replacing its clip's record, a second key of a recorded show, the age

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The realm bodies' Lua pass (DESIGN 10.1, 10.2), each 250 ms: coop-realm-bodies.txt (the native worker's slots) is
 -- trusted only while the native status line realm_bodies says slots above 0, so a file of an earlier game run or a
 -- session that ended draws nothing. A body is built for each new slot, freed when its slot goes, rebuilt when its

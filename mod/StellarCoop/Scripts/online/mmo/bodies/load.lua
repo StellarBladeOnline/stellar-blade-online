@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.mmo's copy of characters/wear.lua's load and class_of (December 2026), with online/partner/puppet.lua's null
 -- Skeleton guard: its own from then on. An asset by its game path: in memory, else LoadAsset (the cooked registry),
 -- else the asset registry helpers' GetAsset (an asset of SBO's own pak zSBO_Characters_P, which the cooked registry

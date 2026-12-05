@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO shared world, Lua's side: at each 250 ms pass it sends the map's hash when it changes (realm map) and,
 -- while realm is on, EVE's place and yaw (realm at), read through UE's reflection (no game memory read); it says each
 -- new notice of the native part's realm= line in the player's language. Her SBO name: coop name asks it, coop name

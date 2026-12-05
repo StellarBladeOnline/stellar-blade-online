@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Gun mode's rounds batch (kNikkeRecipe, request word "nikke"), asked by fight/gunmode/nikke.lua once a co-op save from
 // the co-op save files has loaded (slot=coop, saves=coop), after which game/twins.h refuses a switch back to the
 // player's own saves until the game restarts. The rifle's round is SB's own ItemTable row Bullet_Nikke (ID 37): the

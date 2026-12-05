@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A fishing tournament on a fake link and clock (online/modes/fishing/round.lua): coop fish start and its refusals;
 -- the host's go, board, checks (each refusal of the design's section 7), rank and record; a guest's go, ready, catch,
 -- board, rank and record, her sit-out and the lines she drops; who may send which line; a guest who is lost and comes

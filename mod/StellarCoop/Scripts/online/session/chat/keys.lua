@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Pad keyboard model for chat (spec 6.10): pages, focus, and the text edits. No game calls. The view draws rows() and at().
 local MAX=200 -- Bytes a line keeps (the MAX of chat.lua).
 local function split(s) local t={} for _,c in utf8.codes(s) do t[#t+1]=utf8.char(c) end return t end

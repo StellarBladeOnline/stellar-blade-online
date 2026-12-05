@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- EVE wet in the rain (tests/lua/world/weather/wet_test.lua). world/weather/weather.lua calls pass(s) each 250 ms
 -- pass with s={amount (rain's, a storm's off a dry map), covered, stopped} and off() at coop off. Exposed to rain of ON
 -- or more, SB's own BP_RainAreaVol is spawned on EVE: its overlap sets her Blueprint's IsInsideRainVol, which goes

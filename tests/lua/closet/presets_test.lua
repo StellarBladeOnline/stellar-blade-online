@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Presets and favourites (closet/presets.lua) over the real options, colour and shape layers (closet/options.lua,
 -- colour.lua, shape.lua), a fake dress and fake stores: a preset is a snapshot of every closet choice, each worn fit's
 -- variant and values, the global colours and the shape; wear puts every layer back, then wears; a failed wear puts the

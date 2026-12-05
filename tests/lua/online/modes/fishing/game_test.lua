@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a fishing tournament (online/modes/fishing/game.lua) on a fake round, status, clock and world: the
 -- fish table read from SB's two tables by row name (a missing row, a bad value, an ID of 0, points below 0, a shared ID
 -- refused) and fish()'s sit outs (fishing=off, off a co-op save, a table that cannot be read, read once a Lua load);

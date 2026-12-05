@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's two spots in SBO Xion: the cabinet opens SP's menu on PROTOCOL, the vending kiosk on REWARDS. EVE within a spot's radius (3D, cm) on SBO Xion's map with SP's SBO mode installed: the menu's hint shows
 -- the spot's word (main/pass.lua) and menu_key or View held opens the menu (main/keys.lua, main/input.lua).
 local Spots={}

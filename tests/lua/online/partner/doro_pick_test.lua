@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/doro_pick.lua with lua5.4 alone: the cases of tests/lua/online/modes/race/doro_test.lua for Doro.pick
 -- and Doro.tilted, copied with the code (November 2026 restructure).
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path

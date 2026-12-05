@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Enemies stop at her ghost (the ghost's fidelity, phase 5 Task 13, E3). SB keeps two overlapping characters apart in
 // each one's own tick: ASBCharacter::TickLocationFromOverlapCollision (FUN_1420ad9a0) moves the character whose turn it
 // is out of every character its overlap list holds, when SB's rule (FUN_1420ad3b0) lets that one push it. The ghost is

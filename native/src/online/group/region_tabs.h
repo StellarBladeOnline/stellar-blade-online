@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The between-regions teleport screen's extra tabs (online/group/region_tabs.lua makes them). WB_AreaTeleport_Set holds
 // 7 tabs, and SB's Region logic (type 0xBC, vtable 0x145c44948) serves only the tabs that have a child logic node of
 // type 0xBD.

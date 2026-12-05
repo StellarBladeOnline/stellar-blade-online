@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The session list (Find a session) against the shared fake Steam (fake_steam.h), several Links through its Mesh: the
 // rows a Public or Friends only host writes and keeps up to date, the Public tab's search with what it hides and its
 // order, the Friends tab's walk with RequestLobbyData, a player who joins from the list and waits for the host's

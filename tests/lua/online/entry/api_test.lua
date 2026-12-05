@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's server calls (online/entry/api.lua): the request line (number, verb, path, the body as hex of its
 -- JSON with sorted keys and escapes), one call at a time, the answer file of that number only (decoded, nil when not
 -- JSON), no answer in WAIT s as status 0, a refused request, forget(), the numbers wrapping before 10 digits.

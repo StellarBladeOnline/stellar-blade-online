@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua) and Lily's signal choice
 // (world/maps/matrix13/quest/on_time.lua), free of Windows: tests/native/online/modes/nightop/roxanne_test.cpp checks
 // it against fake memory. Roxanne's dialogue's choice list, TS_Xion_Roxane_Choice, holds two TheaterSelectDataTable

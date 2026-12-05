@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The asset paths a realm body uses, read in the paks of build 26123051 (eve-extract json, 4 Dec 2026).
 -- FACE: the mesh of Mesh_Face in CH_P_EVE_01_Blueprint. BASE_BODY: its CharacterMesh0. BASE_HAIR: EVE_HR_01.
 -- SWORD: the MountingResourcePath of EquipmentTable's LightSword1 (EquipmentType_Weapon). SWORD_SOCKETS: the trail and

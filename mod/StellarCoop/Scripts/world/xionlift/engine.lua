@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Holds world.xionlift's copies of world/maps/sboxion/engine.lua's Engine.put and Engine.black: sboxion owns its own;
 -- a fix here does not reach them.
 -- The Xion lift's game calls (world/xionlift/lift.lua's engine), on the game thread: the game clock, EVE's place and

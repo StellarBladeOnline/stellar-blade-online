@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """No module depends on another (docs/dev/structure.md). A module is a folder of mod/StellarCoop/Scripts with a
 wiring.lua (fight/bosses/ is fight.bosses), with its tests under tests/lua/<its path>/ and its native part in its folder
 of native/src. scan(root) lists the violations, each as '<rule> <file>:<line>: <what>':

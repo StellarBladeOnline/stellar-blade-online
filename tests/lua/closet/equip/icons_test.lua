@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The icons of our rows and tiles (closet/equip/icons.lua): one import per file while its texture lives, a failed
 -- import said once. The ICON pick's order: a stock row's table icon, the outfit's preview picture, the glyph, SB's
 -- Nano Suit icon (a hair tile keeps SB's).

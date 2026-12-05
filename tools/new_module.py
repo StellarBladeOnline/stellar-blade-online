@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Makes a new module in a category (docs/dev/structure.md, Adding a module) with the files it needs to load and the
 registrations the checks ask for, then runs those checks. docs/dev/modding/new-module.md describes it.
 
@@ -33,8 +33,8 @@ WIDTH = 120
 LUA = shutil.which('lua5.4') or 'lua5.4'
 LICENSE = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
            'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-           'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a '
-           'permission.')
+           'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+           'NOTICE adds a permission.')
 NEEDED = (f'{S}/main.lua', f'{S}/ui/text.lua', 'docs/dev/structure.md', 'tests/tools/modules_test.py',
           'tests/tools/install_test.py', 'tests/lua/ui/text_test.lua', 'tests/lua/main/isolation.lua',
           'tests/lua/main/fixture.lua')

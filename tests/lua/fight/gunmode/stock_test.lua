@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's free magazines (fight/gunmode/ammo.lua) against a fake of SB's own NIKKE shot, which keeps a copy of the
 -- shot's cool time: the cool time is 0 where rounds come back (a reload's end, a refill, the rifle out) until one cool
 -- time and Ammo.OPEN_FRAMES frames after the first round, then the rate of fire again. These are the cool-time cases

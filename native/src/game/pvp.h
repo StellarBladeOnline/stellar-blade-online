@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The PvP test (design 13), as pure logic. The attacker's game spawns M_DummyA (kProxyChar) at the victim's ghost,
 // heals each HP drop back and sends it as one `pvp` line (game/fight/sync.h). The victim's game bounds the line here
 // (design 7.5, gap-3 4.3-4.4) before it takes the drop off her own EVE: only from a member, with the attacker's ghost

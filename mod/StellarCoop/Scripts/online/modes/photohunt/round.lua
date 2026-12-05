@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A photo hunt on the Steam link, in the shape of online/modes/fishing/round.lua: the photohunt texts of the mode line
 -- this game sends and reads. The host arbitrates. Its coop photohunt start draws three targets of its map and sends go
 -- to every member past the handshake. Each game counts its 5 s down from the go line's arrival. The host checks each

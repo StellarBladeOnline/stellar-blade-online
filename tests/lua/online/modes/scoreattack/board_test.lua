@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Score attack's screens (online/modes/scoreattack/ui/board.lua): the time and the card's words; the in-round board's
 -- order, shared places and statuses; the result panel's line, note and ranking with each difficulty. Then on a fake kit
 -- and round: the three groups' places; the card and the board while our run plays (ours in teal, one row a player,

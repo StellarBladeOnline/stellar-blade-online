@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/bodies/outfit.lua on fake tables (field names and values as the pak's rows hold them): the long-hair and
 -- force-body suit meshes, the short ponytail, the ponytail hidden by option or by a worn row, colour rows by group and
 -- index, colour 255, an unknown id falling back for its own part only, a zero record giving EVE's base suit.

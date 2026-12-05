@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's shape layer (closet/shape.lua) over a fake dress and fake components and meshes: each worn mesh's morph
 -- names read once per mesh path, the rows only for the names the body has or two worn meshes share, the values in
 -- steps of 10 from 0 to 100, SetMorphTarget on her body for its names and on each added component for the names her

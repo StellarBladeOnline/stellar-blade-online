@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/scaling/scaling.lua: Enemy scaling's flow, ticked every 250 ms. It decides the player count n and sends the
 -- native part (native/src/fight/scaling/scaling.h) `scaling set <n> <hp> <balance> <attack> <boss>`, each scale
 -- Scaling.scale(setting, n), or `scaling off` at one player. In an SP run n moves only at a wave start (SP's wave seq

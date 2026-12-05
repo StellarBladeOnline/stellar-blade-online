@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/lobby/commands.lua over a fake link, with no session handler: coop match join <row> joins that row's lobby and
 -- a row the list lacks is refused with nothing asked; a lobby id and a join code join as coop join does. coop match
 -- leave asks leave. coop match join alone is refused.

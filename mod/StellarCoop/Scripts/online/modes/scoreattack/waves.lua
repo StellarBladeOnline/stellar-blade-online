@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's copy of online/modes/nightop/waves.lua (2026-11-20): scoreattack owns it; a fix here does not
 -- reach Night Operation's. A challenge's run without a game call: the monster pool, the wave keys, the run byte, the
 -- seeded gate order and the spot of each monster, the score, the timer list and the run's states. A run reads its

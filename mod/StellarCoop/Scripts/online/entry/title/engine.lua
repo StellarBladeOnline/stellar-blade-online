@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The title stage's calls into the game (online/entry/title/stage.lua holds the logic;
 -- tests/lua/online/entry/title/stage_test.lua gives it a fake of this file). Read on build 26123051 (2026-12-05):
 -- - SB's loading screen: USBBlueprintLibrary::LoadingScreenFadeAuto (exec 0x1426641e0, impl 0x14c91ad10) puts up a

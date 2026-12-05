@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The keep (game/keep.h): the assets SBO uses where the player sees them (a talk, an arrival, a screen), loaded off
 -- the frame by SB's own async loader and held for the game run by the native part's handles, so the collector never
 -- frees them and nothing loads them on the game thread. Modules want their paths when they are made. slow(), once a

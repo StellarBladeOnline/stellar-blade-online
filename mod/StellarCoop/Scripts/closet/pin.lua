@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hairpin band on her ponytail (closet/dress.lua's o.pin). EVE's ACC_HairPin component (the black band and sword
 -- clip) is attached to CharacterMesh0 at socket SC_HairACC. A pack body mesh with no socket of that name leaves it at
 -- the body's origin (Schizo, 27 Nov 2026: the band is gone under a pack suit, back with coop closet off). After the

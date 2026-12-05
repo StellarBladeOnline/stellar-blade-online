@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Written by tools/realm_tables.py from an eve-extract listing of the paks of build 26123051. Do not edit by hand.
 -- The shows a realm body replays. id: 16 up, append-only. clips: the anim keys (clip id, start and
 -- length in ms). keys: the sound, Niagara and trail keys the viewer starts (kind, at and dur in ms, asset and

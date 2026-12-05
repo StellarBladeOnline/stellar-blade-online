@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a photo hunt (online/modes/photohunt/game.lua) on a fake round, status, clock, map and SB's three
 -- tables: the targets walk (a row of the map, of another map, with no ZoneEnvSpawnTable row, with two zones, fewer
 -- than three rows, a read error, no world loaded); check()'s refusals (photohunt=off, off a co-op save, the checks

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Holds SBO Xion's copy of the black call of online/lobby/wiring.lua (Engine.black): sboxion owns it; a fix here does
 -- not reach theirs.
 -- SBO Xion's engine reads and writes (world/maps/sboxion/sboxion.lua's world), on the game thread: the zone's FName
