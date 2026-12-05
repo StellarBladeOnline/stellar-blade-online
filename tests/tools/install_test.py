@@ -356,7 +356,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/staff/commands', 'online/staff/hash', 'online/staff/staff',
                               'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
                               'online/entry/flow', 'online/entry/json', 'online/entry/place', 'online/entry/shell',
-                              'online/entry/ui/screen',
+                              'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
