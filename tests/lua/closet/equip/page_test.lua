@@ -1505,6 +1505,27 @@ return run('page', {
         s.pad_dev = true; p.tick() eq(has_hint(s, 'tab'), false, 'no L2 R2 hint')
         eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'head'}, 'the focus back on the Head tile')
     end,
+    -- Review of task 9b: on Base Body a base body row opens the Shape page (the base body's Skin and Shape) by Square,
+    -- X, D-pad Right, the Right arrow and a click on the Shape hint (Base Body has no category to step); the Shape
+    -- hint shows in place of Colour & options.
+    base_body_opens_the_shape_page = function()
+        with_more(function()
+            for _, how in ipairs({'square', 'x', 'dpad', 'key', 'hint'}) do
+                local p, s, _, _, _, _, R = on_button({}, 'mix')
+                p.pad('select') eq(R.opens[#R.opens], 'base', how)
+                s.now = s.now + 1; p.tick() -- The page's first hints wait their frame.
+                R.sel = {id = 'SkinSuit:sk', slot = 'SkinSuit', fit = 'sk'} -- A base body (a Skin Suit) piece.
+                s.now = s.now + 1; p.tick()
+                eq(has_hint(s, 'shape'), true, how .. ': the Shape hint') eq(has_hint(s, 'colour'), false, how)
+                if how == 'square' then s.bits = 1; p.tick(); s.bits = 0
+                elseif how == 'x' then eq(p.key('colour'), true)
+                elseif how == 'dpad' then s.held = 3; p.tick()
+                elseif how == 'key' then eq(p.key('right'), true)
+                else s.hint_hover = 'shape'; eq(p.click('left'), true); s.hint_hover = nil end
+                eq(opened(s) and opened(s)[1], 'open_shape', how) eq(R.up, false, how .. ': the region list hidden')
+            end
+        end)
+    end,
     -- Schizo 5 Dec 2026: the Body page opens again on the last region and category used (this session).
     the_body_page_reopens_on_the_last_region_and_category = function()
         with_more(function()
