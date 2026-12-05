@@ -33,6 +33,7 @@ struct Entry {
 };
 
 // The pick of 0x141cf3750 over count entries: the index of the newest, or -1 for an empty list.
+// online/saves/shell.h has its own copy of this pick (online_shell::newest): change both together.
 inline int newest(const Entry *list, int32_t count) {
   if (count <= 0)
     return -1;
