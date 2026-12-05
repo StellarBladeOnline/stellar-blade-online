@@ -1373,7 +1373,7 @@ return run('page', {
         eq(hint('tab')[2], 'UI_LeftTrigger') eq(hint('tab')[3], 'UI_RightTrigger')
         eq(hint('sub')[2], 'UI_DPad_Left') eq(hint('sub')[3], 'UI_DPad_Right')
         s.pad_dev = false; p.tick()
-        eq(hint('tab')[1], 'Z C  Region') eq(hint('sub')[1], '← →  Category')
+        eq(hint('tab')[1], 'Z C  Region') eq(hint('sub')[1], 'Left Right  Category')
         s.now = s.now + 1
         s.hint_hover = 'sub'; eq(p.click('left'), true) eq(R.sub, 'base', 'a click on the category hint')
         s.now = s.now + 1
