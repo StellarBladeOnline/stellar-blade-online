@@ -31,7 +31,7 @@ Linux PC have played together. The rest of the documentation is in
    game's own path, `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/`, so the mod lands in the Mods folder. If Windows asks,
    let it merge the folders. Windows "Extract All" may put everything in a new folder named after the zip. In that
    case, move the `SB` folder from it into the game folder. The zip also puts SBO's paks into
-   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby` and `zSBO_BikeKit_P`, each as a `.pak`,
+   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`, each as a `.pak`,
    a `.ucas` and a `.utoc` file. `zSBO_Realm_P` (the same three files) goes into `~mods/SBORealm/`.
 3. Optional but recommended: check the files (see "Check the files" below).
 4. Check the result: `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/Scripts/main.lua` exists, with `StellarCoop.dll` and
@@ -150,8 +150,8 @@ If the game no longer starts at all after a Stellar Blade update, see
 - `F9` sets a checkpoint while you record a Doro race track. See [docs/online/modes/race.md](docs/online/modes/race.md).
 - `F3` puts EVE on the bike or takes her off it, on any save. On a controller, hold D-pad Right for 1 s. See
   [docs/vehicles/bike.md](docs/vehicles/bike.md).
-- `F4` brings the NIKKE rifle out or puts it away (gun mode, experimental). On a controller, tap D-pad Right. Without
-  the optional `zNGMSpike_P` pak, it only shows the notice `Gun mode: rebuilding`. See
+- `F4` brings the NIKKE rifle out or puts it away (gun mode, experimental). On a controller, tap D-pad Right. It needs
+  the `zNGMSpike_P` pak, which the zip installs. Without it, the key only shows the notice `Gun mode: rebuilding`. See
   [docs/fight/gunmode.md](docs/fight/gunmode.md).
 - Hold `F2` to open the emote wheel, point at an emote with the mouse, then release `F2` to play it. On a controller,
   hold D-pad Left for 0.3 s, point with the right stick, then release D-pad Left. See
@@ -395,7 +395,7 @@ Close the game first.
   places of your parked bike (`coop-bike-<steamid>-*.txt`) and the block list (`coop-blocked.txt`), so first copy out
   what you want to keep. If you added a `StellarCoop` line to `Mods/mods.txt`, remove that line. Then delete SBO's
   paks from `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`,
-  `zSBO_Lobby` and `zSBO_BikeKit_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
+  `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
   files.
 - Installed with `tools/install.py` (Linux), from the Stellar Blade Online repository:
   `python3 tools/install.py --uninstall` (add `--dry-run` first to see what it would do, and
