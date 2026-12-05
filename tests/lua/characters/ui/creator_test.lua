@@ -230,4 +230,73 @@ assert(joined()=='restore',joined())
 raise=false
 clear()
 assert(c.open(2) and c.is_open() and joined()=='show eve',joined())
+-- On the title (the Online flow's empty slot): the SBO ID the first time, checked; then the character's name; Confirm
+-- hands the result to o.done with no file, no server call and no wear; Retour on Identity hands nil.
+local done
+c=new({title=true,done=function(r) done=r or false end})
+done=nil
+assert(c.open(1,nil,2,true))
+assert(c.state().field=='id' and c.state().first==true and c.state().text=='',c.state().field)
+c.press('down')
+assert(c.state().field=='name')
+c.type('Lin')
+c.press('select') -- The ID first: the focus goes back to it, no check.
+assert(c.state().field=='id' and c.state().tab==1 and not joined():find('check'),joined())
+c.type('Moth')
+assert(c.state().text=='Moth' and c.state().name=='Lin')
+clear()
+c.press('select')
+assert(joined()=='check Moth' and c.state().checking,joined())
+answer('name_taken')
+c.tick()
+assert(c.state().field=='id' and c.state().answer.word=='name_taken')
+c.press('select')
+answer('free')
+c.tick()
+assert(c.state().field=='name' and c.state().tab==1 and not c.state().answer)
+c.type('')
+c.press('select')
+assert(c.state().answer.word=='length' and c.state().tab==1)
+c.type('Lin')
+c.press('select')
+assert(c.state().tab==2,c.state().tab)
+c.press('right')
+c.press('select')
+assert(c.state().tab==3)
+clear()
+c.press('select')
+assert(not c.is_open() and joined()=='restore, leave',joined())
+assert(done and done.slot==2 and done.id=='tachy' and done.name=='Lin' and done.sbo_id=='Moth',done and done.id)
+-- Not the first time: the name only, no ID field, up and down change nothing.
+c=new({title=true,done=function(r) done=r or false end})
+done=nil
+assert(c.open(1,nil,3,false))
+assert(c.state().field=='name')
+c.press('up')
+assert(c.state().field=='name')
+c.type('Nyx')
+c.press('select')
+assert(c.state().tab==2 and not joined():find('check'),joined())
+c.press('select')
+c.press('select')
+assert(done and done.slot==3 and done.id=='eve' and done.name=='Nyx' and done.sbo_id==nil)
+-- Retour on Identity closes with nil; a guard that fails closes with nil too.
+c=new({title=true,done=function(r) done=r or false end})
+done=nil
+assert(c.open(1,nil,1,false))
+clear()
+c.press('back')
+assert(done==false and not c.is_open() and joined()=='restore, leave',joined())
+done=nil
+assert(c.open(1,nil,1,false))
+guard_why='the title was left'
+assert(c.tick()=='the title was left' and done==false and not c.is_open())
+guard_why=nil
+-- In game (no o.title) the state has no title fields and Confirm still writes the file.
+c=new()
+assert(c.open(2) and c.state().field==nil and c.state().name==nil)
+clear()
+c.press('select')
+c.press('select')
+assert(joined():find('file eve',1,true),joined())
 print('characters_ui_creator_test ok')

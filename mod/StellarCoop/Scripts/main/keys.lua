@@ -229,6 +229,14 @@ if M.settings then
         elseif M.box.strip() then ExecuteInGameThread(M.box.replies) -- The quick strip hidden, back to typing.
         elseif M.box.is_open() then ExecuteInGameThread(M.box.cancel) end
     end)
+    -- Delete on the title's Online flow (its Delete hint): the focused character's delete screen. Nothing while its
+    -- text box has the keys (Delete is the box's then) and nothing anywhere else.
+    bind('DEL',nil,function()
+        ExecuteInGameThread(function()
+            local screen=M.open_screen()
+            if screen and screen==M.entry_flow and not screen.typing() then screen.nav('delete') end
+        end)
+    end)
     -- Tab in the open chat box (online/session/chat.lua's replies): its quick strip shown, or hidden again. Nothing
     -- under one of our screens or anywhere else (Tab is the game's then).
     bind('TAB',nil,function()

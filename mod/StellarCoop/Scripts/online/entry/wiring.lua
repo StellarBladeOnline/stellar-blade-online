@@ -8,13 +8,18 @@
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
 -- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, coop ui reset).
--- Its late reads, each at call time: the characters' roster (M.character_roster, the character list of the create
--- screen; EVE alone while the characters module is off), the characters' take (M.character_take: the played slot's
+-- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen, the creator on the title),
+-- the characters' roster (M.character_roster, the characters' names on the list; EVE alone while the characters
+-- module is off), the characters' take (M.character_take: the played slot's
 -- character, worn after the load), online.mmo's realm (realm on) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
+-- M.entry_title is the title stage (online/entry/title/stage.lua over online/entry/title/engine.lua and the native
+-- part's coop_title_* exports), with the Steam link only: SB's loading screen with our lines, the stage package's
+-- async load and the character creator on SB's menu stage on the title, through the characters module's
+-- character_title (read at call time). M.entry's tick ticks it; its stop stops it.
 return {
 uses={'characters','online.mmo','world.maps.sboxion'},
-exports={'entry','entry_flow'},
+exports={'entry','entry_flow','entry_title'},
 new=function(M)
 local log=function(m) M.print('[StellarCoop][EN] '..tostring(m)..'\n') end
 M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('online.entry.engine'),
@@ -34,14 +39,19 @@ M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('on
     text=function() return M.words().entry.online end,
     later=function() M.tell(function(w) return w.entry.later end) end,
     accept=function() return type(M.entry_flow)=='table' and M.entry_flow.open()==true end})
+M.entry_title=M.link and require('online.entry.title.stage').new({game=require('online.entry.title.engine'),
+    log=log,title=function() return M.at_title==true end,creator=function() return M.character_title end,
+    native=M.folder and function(name) return package.loadlib(M.folder..'\\StellarCoop.dll',name) end})
 if M.entry then
     local tick,stop=M.entry.tick,M.entry.stop
     function M.entry.tick()
         tick()
+        if M.entry_title then M.guarded('entry title',M.entry_title.tick) end
         if M.entry_flow then M.entry_flow.tick() end
     end
     function M.entry.stop()
         if M.entry_flow then pcall(M.entry_flow.stop) end
+        if M.entry_title then pcall(M.entry_title.stop) end
         return stop()
     end
 end
@@ -65,7 +75,8 @@ flow=function(M,Ui)
             if s then return s=='1' end
         end,
         ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
-        roster=roster,write=link.write_file,request=link.request,
+        write=link.write_file,request=link.request,
+        stage=function() return M.entry_title end,words=function() return M.words().entry end,
         wear=function(id) return M.character_take(id) end,
         saves=function() return (link.saves() or {}).saves end,
         continue=function()
@@ -94,7 +105,7 @@ flow=function(M,Ui)
             return ok==true,why
         end})
     M.entry_flow=require('online.entry.ui.screen').new({kit=M.kit,flow=flow,theme=Ui.THEME,words=M.words,
-        roster=roster,log=log})
+        roster=roster,log=log,menu=function(hide) if M.entry_title then M.entry_title.menu(hide) end end})
 end,
 },
 }
