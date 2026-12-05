@@ -952,6 +952,10 @@ function Cam.new(o)
     -- zoom and height from before the first framing back.
     function self.frame(head)
         if not loaded then load() end
+        -- Game check of d549c84bf: Base Body framed at 0 kept SB's slot close-up (SB's own mover, Cam.TOP_HOLD's
+        -- note): a whole-body region takes the top view and its hold, the framing before it put back.
+        local g=head and head~=true and (Cam.REGIONS[head] or {Cam.TOP,0})
+        if g and g[1]==Cam.TOP and g[2]==0 then self.frame(false); return self.top_view() end
         local s=studio()
         if not s then return end
         local ran,why=pcall(function()

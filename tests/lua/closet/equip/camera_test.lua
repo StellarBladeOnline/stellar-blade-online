@@ -1324,10 +1324,14 @@ return run('camera', {
     region_framing_sets_zoom_and_height = function()
         local cam, s = make()
         s.actor.TargetSplineProgress = 0.3
-        cam.frame('hips') cam.tick(0.2, false) cam.tick(0.2, false) near(zoom(s), Cam.REGIONS.hips[1], 'the hips zoom') near(height(s), Cam.REGIONS.hips[2])
-        cam.frame('legs') cam.tick(0.2, false) cam.tick(0.2, false) near(zoom(s), Cam.REGIONS.legs[1], 'the legs zoom') near(height(s), Cam.REGIONS.legs[2])
-        cam.frame('nowhere') cam.tick(0.2, false) cam.tick(0.2, false) near(zoom(s), Cam.TOP, 'not named: her whole body') near(height(s), 0)
+        cam.frame('hips') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.hips[1], 'the hips zoom') near(height(s), Cam.REGIONS.hips[2])
+        cam.frame('legs') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.legs[1], 'the legs zoom') near(height(s), Cam.REGIONS.legs[2])
         cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
         near(zoom(s), 0.3, 'the zoom from before') near(height(s), 0, 'the height from before')
+        -- A whole-body region (Base Body, a region not named): the framing put back, then the top view.
+        cam.frame('legs') cam.frame('nowhere') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.TOP, 'the top view') near(height(s), 0, 'the height from before')
     end,
 })
