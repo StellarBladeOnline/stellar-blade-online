@@ -15,14 +15,14 @@ SBO server decides them. In an online session the host's rules count.
 Each scale is `1 + (setting - 1) x (n - 1)`. The settings keep their meaning as the 2-player value. With 1 player every
 scale is 1, so nothing changes.
 
-| n | Enemy HP (`enemy_hp_scale` 1.35) | Balance (`enemy_balance_scale` 1.15) | Damage (`enemy_damage_scale` 1.10) | Boss HP (`boss_hp_scale` 2.0) |
+| n | Enemy HP (`enemy_hp_scale` 1.35) | Balance (`enemy_balance_scale` 1.15) | Damage (`enemy_damage_scale` 1.0) | Boss HP (`boss_hp_scale` 2.0) |
 |---|---|---|---|---|
 | 1 | 1.00 | 1.00 | 1.00 | 1.0 |
-| 2 | 1.35 | 1.15 | 1.10 | 2.0 |
-| 3 | 1.70 | 1.30 | 1.20 | 3.0 |
-| 4 | 2.05 | 1.45 | 1.30 | 4.0 |
+| 2 | 1.35 | 1.15 | 1.00 | 2.0 |
+| 3 | 1.70 | 1.30 | 1.00 | 3.0 |
+| 4 | 2.05 | 1.45 | 1.00 | 4.0 |
 
-A settings table without `enemy_damage_scale` gives 1.10, its fixed default.
+A settings table without `enemy_damage_scale` gives 1.0, its fixed default: enemies deal SB's own damage.
 
 `coop scaling` (or `coop scaling status`) shows the native part's line: `scaling=<on|off> n=<n> seen=<n> raised=<n>
 why=<word>`. `why` is the hold while on (`none`, `load`, `net`, `theater`, `photo`) or why it is off (`none`, `off`

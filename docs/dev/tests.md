@@ -690,8 +690,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `Link.migrate_rules` (the last version's file, kept in `tests/lua/core/settings_before_rules.txt`, becomes
   `Link.DEFAULT`; CRLF kept; a hand-written rule line; once through `settings()`), a rule line in the file ignored
   and the server contract: `Link.PLAY_RULES` holds the 20 names of SBO-Server's `GET /v1/rules` with its defaults
-  (its `api/test/gameplay.test.ts` pins the same list). `enemy_damage_scale` differs (1.10 here, 1.0 on the server)
-  until one value is chosen.
+  (its `api/test/gameplay.test.ts` pins the same list), `enemy_damage_scale` 1.0 on both sides.
 - `main/pass_test` covers the module exports that `main/pass.lua` and `main/frame.lua` call under `guarded()`. With
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then

@@ -236,7 +236,7 @@ local DEFAULTS={menu_key='F5',host_key='none',status_key='F6',leave_key='F8',rac
     drift_keys='Gamepad_RightTrigger B',name_tag='on',
     send_rate='60',cloth='on',dyes='on',effects='on',drone='on',sounds='on',faces='on',shared_enemies='on',
     fight_chars='auto',guest_kills='at_once',
-    enemy_hp_scale='1.35',enemy_balance_scale='1.15',enemy_damage_scale='1.10',kill_credit='together',same_place='on',
+    enemy_hp_scale='1.35',enemy_balance_scale='1.15',enemy_damage_scale='1.0',kill_credit='together',same_place='on',
     aggro='game',
     same_spawns='on',enemy_extra='0',spawn_filter='on',bosses='on',boss_hp_scale='2.0',hit_reactions='on',
     stagger_resist='on',boss_finish='first',spectate='on',
