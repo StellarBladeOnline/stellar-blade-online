@@ -350,7 +350,8 @@ function Model.new(o)
     -- part is picked over it: the look's parts of another body family then come off.
     function m.choose(choices, slot, fit)
         local piece = fit and m.piece(fit, slot)
-        assert(not fit or piece, tostring(fit) .. ' has no piece in ' .. tostring(slot))
+        -- No piece there (its sidecar dropped by closet/dress.lua's guard after its row was read): nothing to wear.
+        if fit and not piece then return choices end
         local taken = {[Fits.base(slot)] = true}
         for _, s in ipairs(piece and piece.Occupies or {}) do taken[s] = true end
         local family = slot == 'BaseBody' and fit and Fits.get(fit).Body

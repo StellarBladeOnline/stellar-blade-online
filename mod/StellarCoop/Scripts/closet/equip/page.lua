@@ -1486,6 +1486,7 @@ function EquipPage.new(o)
     -- Its rows: page_model.region_rows with each piece's favourite (fav: presets.is_fav, the Nano Suit list's); in
     -- the Favorites sort ('fav') the favourite pieces only.
     local function region_rows(id,sort,sub)
+        pace.rev=Fits.REV -- The catalogue's revision the rows were read on (the tick reads them again on a change).
         local rows=pm.region_rows(id,sub)
         if not sortable(id) then return rows end
         local out={}
@@ -3048,6 +3049,14 @@ function EquipPage.new(o)
                     salon.shown() and 'up' or 'down')) end
             elseif on_region() then -- A region page: its row under the cursor on the studio.
                 if on_region()=='custom' then sort_read(kind) end
+                -- Task 9e: a fit changed in place (Fits.REV: a sidecar closet/dress.lua's guard dropped, a variant):
+                -- the page's rows read again on the row under the cursor, so a dropped base body leaves its list.
+                local e=region_view() and stack[1]
+                if e and pace.rev~=Fits.REV then
+                    local at=region.selected()
+                    region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),at and at.id,
+                        region_label(e),e.sub,e.tile=='mix' or nil)
+                end
                 -- Measured in game (region 6.0 KB a pass idle): the row the tick read (one read of the drawn
                 -- entries, none on a still tick), not a read of its own.
                 region.tick(still)

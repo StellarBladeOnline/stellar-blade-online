@@ -1563,6 +1563,72 @@ return run('page', {
         Fits.PACKS = packs
         if not good then error(why, 0) end
     end,
+    -- Task 9e (Schizo's screenshot of 5 Dec 2026): LT and RT step the region from the family rows and from a family's
+    -- base bodies, the Region hint shows on both; back (B, Escape, a right click) from a family's list lists the
+    -- families, back from the families leaves the page.
+    a_family_list_steps_the_region_and_goes_back = function()
+        local packs = Fits.PACKS
+        local function body(name, pack)
+            local f = suit(name)
+            f.Body, f.Role, f.Skin, f.Pack = 'horsen', 'body', {[0] = {'TorsoUpper'}}, pack
+            return f
+        end
+        Fits.PACKS = {h1 = body('Horsen nude', 'Horsen'), h0 = body('Ayane', 'Ayane'),
+            gl = (function() local f = suit('GL'); f.Pieces = {{Slot = 'Gloves', Name = 'GL'}}; return f end)()}
+        for k, v in pairs(packs) do Fits.PACKS[k] = v end
+        local good, why = pcall(function()
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
+            local function list() R.sel = row('family:horsen'); p.pad('select') eq(R.sub, 'horsen') end
+            s.pad_dev = true
+            p.pad('select') eq(R.opens[#R.opens], 'base')
+            p.tick() ok(has_hint(s, 'tab'), 'the Region hint on the family rows')
+            p.pad('sub_right') eq(R.opens[#R.opens], 'arms', 'RT from the family rows') eq(R.sub, nil)
+            p.pad('sub_left') eq(R.opens[#R.opens], 'base')
+            list()
+            p.tick() ok(has_hint(s, 'tab'), "the Region hint on a family's list") eq(held(s), 1)
+            p.pad('sub_left') eq(R.opens[#R.opens], 'body', "LT from a family's list: the last region")
+            p.pad('sub_right') eq(R.opens[#R.opens], 'base') eq(R.sub, nil, 'Base Body again: its families')
+            for _, how in ipairs({'pad', 'key', 'click'}) do
+                list()
+                if how == 'pad' then p.pad('back') elseif how == 'key' then p.key('back') else p.click('right') end
+                eq(R.up, true, how .. ': the families again') eq(R.sub, nil, how) eq(R.at, 'family:horsen', how)
+            end
+            -- No base body (task 9e): the picked base body off, here the whole look (EVE's own).
+            eq(row('none:BaseBody').text, T.en.closet.equip.no_base)
+            local offs = s.offs
+            R.sel = row('none:BaseBody') p.pad('select') eq(s.offs, offs + 1, 'the base body off')
+            p.pad('back') eq(R.up, false, 'back from the families: the page closed')
+        end)
+        Fits.PACKS = packs
+        if not good then error(why, 0) end
+    end,
+    -- Task 9e (UE4SS.log of 5 Dec 2026: 'ripped_shirt_cns_637 has no piece in BaseBody' each tick): a base body whose
+    -- sidecar closet/dress.lua's guard dropped is no base body. The open list is made again without its row; the row
+    -- under the cursor read before the drop shows the worn look, the tick runs on (SB's actions stay held).
+    a_dropped_base_body_leaves_the_family_rows = function()
+        local packs, rev = Fits.PACKS, Fits.REV
+        local function body(name, fam)
+            local f = suit(name)
+            f.Body, f.Role, f.Skin, f.Pack = fam, 'body', {[0] = {'TorsoUpper'}}, name
+            return f
+        end
+        Fits.PACKS = {r = body('Ripped', 'ripped'), m = body('Muse', 'muse')}
+        for k, v in pairs(packs) do Fits.PACKS[k] = v end
+        local good, why = pcall(function()
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            local function row(id) for _, r in ipairs(R.rows) do if r.id == id then return r end end end
+            p.pad('select')
+            R.sel = row('family:ripped') ok(R.sel, 'the Ripped row')
+            -- The guard's drop (Fits.drop: the fit made again with no sidecar, Fits.choose's REV step).
+            Fits.PACKS.r = suit('Ripped') Fits.REV = Fits.REV + 1
+            s.now = s.now + 1; p.tick() s.now = s.now + 1; p.tick()
+            eq(count(s.logs, 'equip: tick:'), 0, 'no error') eq(held(s), 1, "SB's actions still held")
+            eq(row('family:ripped'), nil, 'its row gone') ok(row('family:muse'), 'the others kept')
+        end)
+        Fits.PACKS, Fits.REV = packs, rev
+        if not good then error(why, 0) end
+    end,
     -- Schizo 5 Dec 2026: the Body page opens again on the last region and category used (this session).
     the_body_page_reopens_on_the_last_region_and_category = function()
         with_more(function()

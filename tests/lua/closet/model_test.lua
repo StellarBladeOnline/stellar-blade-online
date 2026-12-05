@@ -537,6 +537,19 @@ local tests = {
             same(m.choose({{fit = 'bq'}}, 'Chest', CH27), {{fit = CH27, slots = {'Chest'}}}, 'off whole')
         end)
     end,
+    -- Task 9e: a fit whose sidecar was dropped (Fits.drop) has no piece: a pick of it (a row read before the drop) is
+    -- nothing to wear, never an error. It is no base body tile either.
+    a_dropped_sidecar_is_nothing_to_wear = function()
+        with_peakform(function()
+            local m = new()
+            Fits.drop('suit')
+            local worn = {{fit = 'pf', slots = {'BaseBody'}}}
+            same(m.choose(worn, 'BaseBody', 'suit'), worn, 'the look kept')
+            same(m.choose(worn, 'NippleL.hoops', 'suit'), worn, 'a part too')
+            same(fits_of(m.tiles('BaseBody')), {'none', CH27 .. ' BaseBody', CH46 .. ' BaseBody', 'pf BaseBody'})
+        end)
+        Fits.DROPPED = {}
+    end,
     -- The Peak Form Head's piercings are listed under their slot always (Ruling 4), each by its word.
     head_piercings_are_listed = function()
         local item = sidecar_item('fbface', {Body = 'peakform', Role = 'head', Pieces = {
