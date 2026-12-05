@@ -340,7 +340,9 @@ end
 -- switched=<fit the auto rule put on the body instead of the Shoes'/first one>?, clips=<regions another outfit's piece
 -- covers that the body's skin shows>?, head={{fit,slot}} (the head part's choices; body nil when no other choice is
 -- left), unmatched={{fit,why}}? (outfits worn as pieces whose body family, Body or eve, is not the picked base body's:
--- left out; none with no base body picked)} or nil and why. A slot word is Slot or Slot.Key
+-- left out; none with no base body picked; and each piece whose OnlyOn does not list the picked base body, left out
+-- alone, Ruling 18 of the mix and match plan)} or nil and why. A fit worn as pieces or as the picked base body wears
+-- its pinned variant (closet/fits.lua's Fits.pinned, Ruling 17): its mesh and pieces. A slot word is Slot or Slot.Key
 -- (closet/fits.lua's Fits.piece). Pure: no engine call; choices are never changed. The slot BaseBody of a fit with Skin
 -- (no piece) picks its body, which is never switched. Else the body rule mode
 -- (Dress.BODY_MODES, default auto, or a fit id): auto keeps the Shoes' outfit, else the first, unless its skin shows on
@@ -353,6 +355,11 @@ function Dress.plan(choices,fits,mode,toggles,character)
     fits=fits or Fits
     if #choices==0 then return nil,'nothing to wear' end
     local taken,by_fit,order,picked,head,claimed={},{},{},nil,{},{}
+    -- The picked base body's fit id: a piece with OnlyOn sits only on the base bodies it lists (Ruling 18).
+    local base_id,only_out=nil,{}
+    for _,choice in ipairs(choices) do
+        for _,s in ipairs(choice.slots or {}) do if s=='BaseBody' then base_id=choice.fit end end
+    end
     for _,choice in ipairs(choices) do
         local fit=fits.get(choice.fit)
         if not fit then return nil,'no fit map for '..tostring(choice.fit) end
@@ -368,6 +375,9 @@ function Dress.plan(choices,fits,mode,toggles,character)
         for _,slot in ipairs(is_head and heads or {}) do
             if Slots.group(Fits.base(slot))~='head' then return nil,choice.fit..' mixes head and body slots' end
         end
+        -- Worn as parts or as the picked base body: its pinned variant (Fits.pinned, Ruling 17), whatever was chosen.
+        if choice.slots and not is_head then fit=Fits.pinned(choice.fit,fits.get) end
+        local pinned=fit~=fits.get(choice.fit)
         local pieces,body={},false
         if is_head then
             for _,slot in ipairs(heads) do
@@ -381,9 +391,15 @@ function Dress.plan(choices,fits,mode,toggles,character)
                     if next(fit.Skin or {})==nil then return nil,choice.fit..' has no skin' end
                     body=true
                 else
-                    local piece=fits.piece(choice.fit,slot)
+                    local piece=pinned and Fits.piece_in(fit,slot) or not pinned and fits.piece(choice.fit,slot)
                     if not piece then return nil,choice.fit..' has no '..slot end
-                    pieces[#pieces+1]=piece
+                    local on=not (piece.OnlyOn and base_id)
+                    for _,id in ipairs(on and {} or piece.OnlyOn) do on=on or id==base_id end
+                    if on then pieces[#pieces+1]=piece
+                    else
+                        only_out[#only_out+1]={fit=choice.fit,why=('%s needs body %s (base body %s)'):format(slot,
+                            table.concat(piece.OnlyOn,' or '),base_id)}
+                    end
                 end
             end
         else
@@ -398,7 +414,8 @@ function Dress.plan(choices,fits,mode,toggles,character)
         -- (Fits.shows, at apply, which knows the mesh's slot count). skin: the fit's Skin, none for a sidecar fit worn
         -- whole (worn as before its sidecar: never the auto rule's pick, no skin of its own).
         by_fit[choice.fit]={fit=choice.fit,map=fit,pieces=pieces,whole=not choice.slots and fit.Whole and fit or nil,
-            skin=not (fit.Role and not choice.slots) and fit.Skin or nil}
+            skin=not (fit.Role and not choice.slots) and fit.Skin or nil,
+            only=not body and only_out[#only_out] and only_out[#only_out].fit==choice.fit or nil}
         if not is_head then order[#order+1]=by_fit[choice.fit] end
         if body then picked=by_fit[choice.fit] end
     end
@@ -414,8 +431,14 @@ function Dress.plan(choices,fits,mode,toggles,character)
         if family and o~=picked and not o.whole and not heads and need~=family then
             table.insert(unmatched,1,{fit=o.fit,why=('needs body %s (base body %s)'):format(need,family)})
             table.remove(order,i)
+            o.out,o.family_out=true,true
+        elseif #o.pieces==0 and o.only then -- Every piece it named needs another base body: no component.
+            table.remove(order,i)
             o.out=true
         end
+    end
+    for _,u in ipairs(only_out) do -- A part left out for its family says only that.
+        if not by_fit[u.fit].family_out then unmatched[#unmatched+1]=u end
     end
     -- Slots claimed after the family filter: a left-out part claims none (no body from it, no piece worn twice).
     for _,c in ipairs(claimed) do
