@@ -202,12 +202,14 @@ function Drive.new(o)
         return out
     end
     -- Each frame while a drive is on: the model from her stick, drift key and velocity; the velocity, a launch and the
-    -- yaw to her. Returns what the look takes ({top, stumble, lean, pitch}: the last two the bike's, in degrees), or
-    -- nil once the drive is off (her EVE gone). Raises on a failing call: the caller ends the race, the probe or the
-    -- ride. The stick is GetLastMovementInputVector for the bike too: no move block is set while she rides, so SB's
+    -- yaw to her. Returns what the look takes ({top, stumble, lean, pitch}: the last two the bike's, in degrees; the
+    -- bike's also squat, the frame's dt and its sounds' inputs: v, throttle, skid, air, reverse, land and hit, those
+    -- two only on the frame they happen), or nil once the drive is off (her EVE gone). idle (the bike's get-on and
+    -- get-off): the stick and the drift key read as released. Raises on a failing call: the caller ends the race, the
+    -- probe or the ride. The stick is GetLastMovementInputVector for the bike too: no move block is set while she rides, so SB's
     -- MoveForward handler (FUN_142059df0) still reaches AddMovementInput; every 10 s the bike's line adds the raw
     -- axes SB stored (LastMoveFowardInput, LastMoveRightInput) beside it.
-    function self.tick()
+    function self.tick(idle)
         local d=drive
         if not d then return nil end
         local e=same(d.eve,d.path)
@@ -218,7 +220,10 @@ function Drive.new(o)
         local t=value_of(e:GetGameTimeSinceCreation())
         local dt=d.t and t-d.t or 0
         d.t=t
-        if dt<=0 then return d.look end -- Paused, or her time not moved since the last frame.
+        if dt<=0 then -- Paused, or her time not moved since the last frame: no time, no event.
+            if d.look then d.look.dt,d.look.land,d.look.hit=0,nil,nil end
+            return d.look
+        end
         -- Her vertical speed from her height: on the ground her movement keeps its Velocity.Z at 0
         -- (MaintainHorizontalGroundVelocity at the end of each walking step), so a climb shows only in her place.
         local z=value_of(e:K2_GetActorLocation()).Z
@@ -228,8 +233,8 @@ function Drive.new(o)
         local v=value_of(e:GetVelocity())
         local stick=value_of(e:GetLastMovementInputVector())
         local yaw=value_of(e:K2_GetActorRotation()).Yaw
-        local input={stick={x=stick.X,y=stick.Y},drift=drift(d),v={x=v.X,y=v.Y,z=vz},falling=d.move:IsFalling()==true,
-            root=e:IsPlayingRootMotion()==true,yaw=yaw}
+        local input={stick=idle and {x=0,y=0} or {x=stick.X,y=stick.Y},drift=not idle and drift(d),
+            v={x=v.X,y=v.Y,z=vz},falling=d.move:IsFalling()==true,root=e:IsPlayingRootMotion()==true,yaw=yaw}
         local out=d.probe and d.probe.phase~='free' and probe_out(d,t,v) or d.M.step(d.state,input,d.P,dt)
         if out.launch then e:LaunchCharacter({X=out.launch.x,Y=out.launch.y,Z=out.launch.z},true,true)
         elseif out.vx then give(d,out.vx,out.vy,v) end
@@ -238,7 +243,8 @@ function Drive.new(o)
         end
         if out.stumble then log(('drive wall at %.0f cm/s: stumble'):format(d.state.asked or 0)) end
         if out.launch then log(('drive crest: launched at %.0f cm/s up'):format(out.launch.z)) end
-        d.look={top=d.P.top,stumble=out.stumbling==true,lean=out.lean,pitch=out.pitch}
+        d.look={top=d.P.top,stumble=out.stumbling==true,lean=out.lean,pitch=out.pitch,squat=out.squat,dt=dt,v=out.v,
+            throttle=out.throttle,skid=out.skid,air=out.air,reverse=out.reverse,land=out.land,hit=out.hit}
         if t>=d.said_at then -- Every 10 s: her speed, the speed asked, her yaw read against the heading written.
             d.said_at=t+SAY_EVERY
             log(('drive v=%.0f vz=%.0f asked=%.0f yaw=%.1f heading=%s air=%d root=%d drift=%d stumble=%d%s'):format(

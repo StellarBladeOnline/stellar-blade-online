@@ -213,7 +213,7 @@ with tempfile.TemporaryDirectory() as tmp:
                *(f'Scripts/{name}.lua'
                  for name in ('vehicles/bike/fetch', 'vehicles/bike/model', 'vehicles/bike/others',
                               'vehicles/bike/paint', 'vehicles/bike/park', 'vehicles/bike/ride',
-                              'vehicles/bike/rig', 'vehicles/bike/stand',
+                              'vehicles/bike/rig', 'vehicles/bike/sound', 'vehicles/bike/stand',
                               'online/session/commands', 'online/lobby/commands', 'online/group/commands',
                               'online/saves/commands',
                               'online/partner/commands', 'online/photo/commands', 'online/modes/nightop/commands',
@@ -320,7 +320,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                                          'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'pt-BR', 'ru', 'sv',
                                                          'th', 'tr', 'zh-Hans', 'zh-Hant')),
                               *(f'main/{name}' for name in ('boot', 'base', 'loader', 'commands', 'ui', 'input',
-                                                             'frame', 'pass', 'keys', 'functions')),
+                                                             'frame', 'pass', 'keys', 'functions', 'rules')),
                               'online/modes/scoreattack/commands', 'online/modes/scoreattack/challenges',
                               'online/modes/scoreattack/model', 'online/modes/scoreattack/waves',
                               'online/modes/scoreattack/round', 'online/modes/scoreattack/run',
@@ -357,6 +357,31 @@ with tempfile.TemporaryDirectory() as tmp:
                               'world/xionlift/commands', 'world/xionlift/data', 'world/xionlift/engine',
                               'world/xionlift/lift', 'world/xionlift/spot',
                               'online/staff/commands', 'online/staff/hash', 'online/staff/staff',
+                              'online/modes/sp/commands', 'online/modes/sp/coop',
+                              'online/modes/sp/economy/contract', 'online/modes/sp/economy/economy',
+                              'online/modes/sp/economy/ledger', 'online/modes/sp/economy/rules',
+                              'online/modes/sp/economy/shop', 'online/modes/sp/outfits/variants',
+                              'online/modes/sp/run/run', 'online/modes/sp/ui/notice',
+                              'online/modes/sp/ui/icons', 'online/modes/sp/ui/menu', 'online/modes/sp/ui/menu_view',
+                              'online/modes/sp/ui/page',
+                              'online/modes/sp/xion/clerk', 'online/modes/sp/xion/spots',
+                              'online/modes/sp/audio/loops', 'online/modes/sp/audio/player',
+                              'online/modes/sp/legacy/announcer', 'online/modes/sp/legacy/coop',
+                              'online/modes/sp/legacy/coopmenu', 'online/modes/sp/legacy/generated',
+                              'online/modes/sp/legacy/hazards', 'online/modes/sp/legacy/host',
+                              'online/modes/sp/legacy/main', 'online/modes/sp/legacy/sbo',
+                              'online/modes/sp/legacy/sbonet', 'online/modes/sp/legacy/spaudio',
+                              'online/modes/sp/legacy/spmenu',
+                              'fight/tiers/commands', 'fight/tiers/paint', 'fight/tiers/pay', 'fight/tiers/tiers',
+                              'fight/tiers/ui/page',
+                              'world/raids/clock', 'world/raids/commands',
+                              'world/raids/kiosk', 'world/raids/raid', 'world/raids/rules', 'world/raids/spots',
+                              'world/raids/ui/page',
+                              'fight/scaling/commands', 'fight/scaling/scaling',
+                              'online/entry/api', 'online/entry/commands', 'online/entry/engine', 'online/entry/entry',
+                              'online/entry/flow', 'online/entry/json', 'online/entry/place', 'online/entry/rules',
+                              'online/entry/shell',
+                              'online/entry/title/engine', 'online/entry/title/stage', 'online/entry/ui/screen',
                               *(f'{module}/wiring' for module in ('online/partner', 'online/modes/nightop',
                                                                   'fight/bosses', 'online/group',
                                                                    'online/modes/race', 'eve', 'story/scenes',
@@ -370,7 +395,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                    'online/modes/fishing', 'online/modes/photohunt',
                                                                    'world/maps/sboxion', 'closet', 'characters',
                                                                    'world/xionlift', 'online/auth', 'online/mmo',
-                                                                   'online/staff')),
+                                                                   'online/staff', 'online/entry', 'online/modes/sp',
+                                                                   'fight/tiers', 'world/raids', 'fight/scaling')),
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files
@@ -585,6 +611,99 @@ with tempfile.TemporaryDirectory() as tmp:
     code, out = main2('--uninstall')
     assert code is None and ''.join(f'Removed {realm_dir / name}\n' for name in install.REALM_PAK) in out, out
     assert files_of(lobby2) == {} and any(files_of(b / 'Paks') == realm2 for b in set(backups()) - old)
+
+    # 19c. --sp-assets: the SP assets of a folder (or of tools/sp/assets/pack.py's archive) go to their game paths,
+    # each checked against the stamp sbo-assets.lua. RoguelikeMode_P stays out with a log line unless --sp-tables.
+    # A file the stamp does not list, a listed file missing or one that differs stops it before the tests. A file
+    # already there with the same bytes is left alone; the ones replaced are backed up. --uninstall leaves them.
+    tables = {f'{install.SP_TABLES}{ext}': f'tables {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')}
+    assets = {'SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak': b'audio',
+              'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'icon', **tables}
+
+    def stamped(root, files):
+        put(root, files)
+        lines = ''.join(f"    [{rel!r}] = {{size = {len(data)}, sha256 = {hashlib.sha256(data).hexdigest()!r}}},\n"
+                        for rel, data in sorted(files.items()))
+        put(root, {install.SP_STAMP: f"return {{version = 'v', files = {{\n{lines}}}}}\n".encode()})
+
+    spsrc = tmp / 'sp'
+    stamped(spsrc, assets)
+    stamp = (spsrc / install.SP_STAMP).read_bytes()
+    no_tables = {rel: data for rel, data in assets.items() if rel not in tables}
+    assert set(install.sp_files(spsrc)) == {*no_tables, install.SP_STAMP}
+    assert set(install.sp_files(spsrc, True)) == {*assets, install.SP_STAMP}
+    (spsrc / 'SB/stray.txt').write_bytes(b'x')
+    assert run(install.sp_files, spsrc)[0] == f'{spsrc / "SB/stray.txt"} is not in {install.SP_STAMP}: pack the ' \
+                                              'assets again'
+    (spsrc / 'SB/stray.txt').unlink()
+    (spsrc / 'SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak').write_bytes(b'AUDIO')
+    assert run(install.sp_files, spsrc)[0].endswith(f'differs from {install.SP_STAMP}: pack the assets again')
+    (spsrc / 'SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P.pak').unlink()
+    assert run(install.sp_files, spsrc)[0].startswith('No SB/Content/Paks/~mods/SurvivalProtocolAudio/zSBO_SPAudio_P')
+    put(spsrc, no_tables)
+    for rel in tables: (spsrc / rel).unlink()  # Listed tables missing: left out by default, refused with the flag.
+    assert set(install.sp_files(spsrc)) == {*no_tables, install.SP_STAMP}
+    assert run(install.sp_files, spsrc, True)[0] == f'No {install.SP_TABLES}pak in {spsrc} (3 listed files missing)'
+    put(spsrc, tables)
+    stamped(tmp / 'sp-archive', no_tables)  # The archive's case: its stamp lists no tables.
+    assert set(install.sp_files(tmp / 'sp-archive')) == {*no_tables, install.SP_STAMP}
+    assert run(install.sp_files, tmp / 'sp-archive', True)[0] == f'No RoguelikeMode_P in {tmp / "sp-archive"}'
+    assert run(install.sp_files, tmp / 'empty')[0] == f'No {install.SP_STAMP} in {tmp / "empty"}: not an SP assets ' \
+                                                      'folder'
+    assert run(install.sp_source, tmp / 'none')[0] == f'No SP assets folder or archive at {tmp / "none"}'
+    assert install.sp_source(spsrc) == spsrc
+    assert main2('--sp-assets', str(spsrc), '--zip')[0] == 2
+    assert main2('--sp-assets', str(spsrc), '--uninstall')[0] == 2
+    assert main2('--sp-tables')[0] == 2
+    old_save = game2 / 'SB/Content/Paks/~mods/SurvivalProtocolOutfits/survival_protocol_outfits.dekcns.json'
+    put(game2, {'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'old icon',
+                old_save.relative_to(game2).as_posix(): b'player'})
+    saved = install.subprocess, install.sanitizers, install.version, install.package
+    try:
+        install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
+        install.sanitizers, install.version = (lambda: []), (lambda: 'v')
+        install.package = lambda ver, dll, local: {'enabled.txt': b''}
+        code, out = main2('--sp-assets', str(spsrc), '--dry-run')
+        assert code is None and out.startswith(install.SP_LEFT_OUT + '\n') and out.endswith(
+            f'Dry run: would back up 1 SP asset files first\nDry run: would install 3 SP asset files into {game2} '
+            '(0 already there)\n'), out
+        assert (game2 / 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png').read_bytes() == b'old icon'
+        old = set(backups())
+        code, out = main2('--sp-assets', str(spsrc))
+        assert code is None and out.endswith(f'Installed 3 SP asset files into {game2} (0 already there)\n'), out
+        new = sorted(set(backups()) - old)
+        assert [files_of(b / 'SP') for b in new] == [
+            {'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/Icons/sp_icon_1.png': b'old icon'}]
+        for rel, data in {**no_tables, install.SP_STAMP: stamp}.items(): assert (game2 / rel).read_bytes() == data, rel
+        assert not [rel for rel in tables if (game2 / rel).exists()], 'RoguelikeMode_P only with --sp-tables'
+        assert old_save.read_bytes() == b'player', "the player's outfit list stays"
+        old = set(backups())
+        code, out = main2('--sp-assets', str(spsrc), '--sp-tables')
+        assert code is None and install.SP_LEFT_OUT not in out and out.endswith(
+            f'Installed 3 SP asset files into {game2} (3 already there)\n'), out
+        assert not [b for b in set(backups()) - old if (b / 'SP').exists()], 'no SP file replaced: no SP backup'
+        for rel, data in tables.items(): assert (game2 / rel).read_bytes() == data, rel
+    finally: install.subprocess, install.sanitizers, install.version, install.package = saved
+    code, out = main2('--uninstall')
+    assert code is None and (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
+
+    # 19d. sp_source unpacks pack.py's archive into build/sp-assets (a real 7-Zip, where one is installed).
+    if not shutil.which(install.SEVENZIP):
+        print(f'install_test: --sp-assets with an archive not tested: no 7-Zip at {install.SEVENZIP}')
+    else:
+        archive, unpacked = tmp / 'sp.7z', install.SP_UNPACKED
+        install.SP_UNPACKED = tmp / 'unpacked'
+        try:
+            subprocess.run([install.SEVENZIP, 'a', '-t7z', str(archive), 'SB'], cwd=spsrc, check=True,
+                           capture_output=True)
+            assert install.sp_source(archive) == install.SP_UNPACKED
+            assert set(install.sp_files(install.SP_UNPACKED)) == {*no_tables, install.SP_STAMP}
+            (install.SP_UNPACKED / 'SB/left.txt').write_bytes(b'x')  # An earlier unpack's file goes first.
+            install.sp_source(archive)
+            assert not (install.SP_UNPACKED / 'SB/left.txt').exists()
+            (tmp / 'bad.7z').write_bytes(b'not 7z')
+            assert run(install.sp_source, tmp / 'bad.7z')[0].startswith(f'7-Zip could not unpack {tmp / "bad.7z"}')
+        finally: install.SP_UNPACKED = unpacked
 
     # 20. --ue4ss writes SBO's UE4SS package (tools/ue4ss.py) into SB/Binaries/Win64 over a 1.3 install. It first
     # backs up each file it replaces or removes. The signature scripts the package lacks (FText_Constructor.lua,

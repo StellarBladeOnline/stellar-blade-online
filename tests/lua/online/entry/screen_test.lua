@@ -1,0 +1,212 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- The Online flow's screen (online/entry/ui/screen.lua) over a fake kit and the real flow with a fake server and title
+-- stage: nothing shown while SB's loading screen is up; the list in the mock's layout (the tab, "SBO ID: <id> · 3
+-- slots", the slots: name and level, character and play time; Empty slot; a deleted one in grey with its restore
+-- date; the focused one with its bar), the pane's rows for a filled and a deleted slot with its head and text moved
+-- under them, the key hints by slot; the delete screen's text box (typing()); a click on a slot picks it; the menu's
+-- input taken, released while the creator is open, given back BACK s after the close; the title menu collapsed while
+-- the list shows, given back under SB's loading screen, while the creator is open and at coop off; the message
+-- screen; in every language the slot lines and the pane's rows within their columns.
+package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+local Screen=require('online.entry.ui.screen')
+local Flow=require('online.entry.flow')
+local Json=require('online.entry.json')
+local T=require('ui.text')
+local Chat=require('core.line')
+
+local calls,built,holder,inputting,moved={},{},nil,false,{}
+local field_text=''
+local kit={}
+function kit.add(name,place,build)
+    local b={}
+    function b.shade() end
+    function b.text(_,_,s)
+        local t={s=s,on=true}
+        t.set=function(v) t.s=v end
+        t.color=function(c) t.c=c end
+        t.show=function(on) t.on=on end
+        return t
+    end
+    function b.image()
+        local g={on=true}
+        g.show=function(on) g.on=on end
+        return g
+    end
+    function b.row()
+        local r={}
+        r.set=function(l,v,st) r.l,r.v,r.st=l,v,st end
+        r.hovered=function() return r.hover==true end
+        return r
+    end
+    function b.hints(_,_,_,list)
+        local out={icons={}}
+        for i in ipairs(list) do out[i],out.icons[i]=b.text(),b.image() end
+        return out
+    end
+    function b.field()
+        local f={}
+        f.text=function() return field_text end
+        f.set=function(s) field_text=s end
+        f.hint=function(s) f.h=s end
+        return f
+    end
+    built[name]={place=place,view=build(b)}
+end
+local ready=true
+function kit.ready() return ready end
+function kit.view(name) return ready and built[name] and built[name].view or nil end
+local shown={}
+function kit.show(name,on) shown[name]=on end
+function kit.move(name,_,y) moved[name]=y end
+function kit.sound(name) calls[#calls+1]='sound '..name end
+function kit.input(on,who)
+    if on then
+        if inputting and holder==who then return end
+        holder,inputting=who,true
+        calls[#calls+1]='input true '..who
+    elseif inputting and holder==who then
+        inputting=false
+        calls[#calls+1]='input false '..who
+    end
+end
+local pending=nil
+local api={call=function(_,_,_,done) pending=done; return true end,tick=function() end,forget=function() end}
+local function answer(status,v) local d=pending; pending=nil; d(status,v) end
+local ROSTER={{id='eve',name='EVE'},{id='raven',name='Raven'},{id='lily',name='Lily'}}
+local lang=T.fr
+local black,creator_done=false,nil
+local stage={loading={show=function() black=true; return true end,hide=function() black=false; return true end},
+    stage={load=function() return true,'ready' end,ready=function() return true end,close=function() end,
+        open_creator=function(_,_,done) creator_done=done; return true end}}
+local flow=Flow.new({api=api,log=function() end,signin=function() return true end,ban=function() end,
+    write=function() return true end,request=function() return true end,
+    saves=function() end,continue=function() return true end,world=function() return false end,
+    title=function() return true end,map=function() end,xion='x',enter_xion=function() end,realm_on=function() end,
+    stage=function() return stage end,words=function() return lang.entry end,
+    now=function() return 1796515200 end}) -- 2026-12-06T00:00:00Z: slot 2 below is deleted, its purge_at not reached.
+local now=0
+local THEME={white='white',grey='grey',text='text',warn='warn',dim='dim'}
+local menu={}
+local s=Screen.new({kit=kit,flow=flow,theme=THEME,words=function() return lang end,
+    roster=function() return ROSTER end,log=function() end,clock=function() return now end,
+    menu=function(hide) menu[#menu+1]=tostring(hide) end})
+assert(built.entry and built.entry_note and built.entry_text and built.entry.place.hit
+    and not built.entry_note.place.hit)
+local v,nv,fv=built.entry.view,built.entry_note.view,built.entry_text.view
+local w=lang.entry
+
+-- Open: SB's loading screen is up, nothing of ours over it; the menu's input is ours.
+assert(s.open() and s.is_open() and black and not shown.entry and not shown.entry_note and not shown.entry_text)
+assert(calls[#calls]=='input true entry')
+-- The list: the loading screen gone, the list shown in French.
+answer(200,{account_id='MotherSphere'})
+answer(200,{slots={
+    {slot=1,character={id='c1',name='Lin',model='lily',level=12,xp=0,play_seconds=52320,
+        last_place='2009219326', -- The server's shape: the realm map hash of /game/sbo_world/xion_p in decimal.
+        last_login='2026-12-05T20:00:00Z',deleted_at=Json.null,purge_at=Json.null}},
+    {slot=2,character={id='c2',name='Nyx',model='raven',level=3,xp=0,play_seconds=7500,last_place=Json.null,
+        last_login=Json.null,deleted_at='2026-12-05T10:00:00Z',purge_at='2026-12-12T10:00:00Z'}},
+    {slot=3,character=Json.null}}})
+s.tick()
+assert(not black and shown.entry and shown.entry_note and not shown.entry_text and not s.typing())
+assert(table.concat(menu,',')=='true','The title menu collapsed once the list shows: '..table.concat(menu,','))
+assert(v.tab.s=='Personnages' and v.q.s=='Q' and v.e.s=='E' and v.head.s=='Personnages')
+assert(v.who.s=='ID SBO : MotherSphere \u{B7} 3 emplacements',v.who.s)
+local one,two,three=v.slots[1],v.slots[2],v.slots[3]
+assert(one.name.s=='Lin' and one.level.s=='Niv. 12' and one.sub.s=='Lily \u{B7} 14 h 32 min' and one.bar.on
+    and one.tint.on and one.level.c=='warn' and one.name.c=='text',one.sub.s)
+assert(two.name.s=='Nyx' and two.level.s=='Supprimé' and two.sub.s=='Raven \u{B7} à restaurer avant le 2026-12-12'
+    and two.name.c=='dim' and not two.bar.on,two.sub.s)
+assert(three.name.s=='Emplacement vide' and three.sub.s=='Créer un personnage' and three.name.c=='dim')
+-- The pane: the name in orange, five rows, the Online head and text under them.
+assert(v.title.s=='Lin' and v.rows[1][1].s=='Personnage' and v.rows[1][2].s=='Lily' and v.rows[2][2].s=='12'
+    and v.rows[3][1].s=='Temps de jeu' and v.rows[3][2].s=='14 h 32 min' and v.rows[4][2].s=='Xion'
+    and v.rows[5][1].s=='Dernière connexion' and v.rows[5][2].s=='2026-12-05',v.rows[4][2].s)
+assert(nv.head.s=='En ligne' and nv.text.s==w.play_about and moved.entry_note==624+5*84+38)
+-- The hints: Enter Play, Del Delete, Esc Back.
+assert(v.enter[1].s=='Jouer' and v.enter.icons[1].on and v.del.s=='Suppr  Supprimer' and v.esc[1].s=='Retour'
+    and v.enter2[1].s=='' and not v.enter2.icons[1].on)
+-- The deleted slot: four rows, its restore date in orange, the head moved up; Enter restores.
+s.nav('down')
+assert(two.bar.on and not one.bar.on and v.title.s=='Nyx' and v.rows[3][1].s=='Supprimé le'
+    and v.rows[3][2].s=='2026-12-05' and v.rows[4][1].s=="Restaurable jusqu'au" and v.rows[4][2].c=='warn'
+    and v.rows[5][1].s=='' and nv.head.s=='Suppression' and nv.text.s==w.deletion_about:format('Nyx'))
+assert(moved.entry_note==624+4*84+38)
+assert(v.enter2[1].s=='Restaurer' and v.enter2.icons[1].on and v.enter[1].s=='' and v.del.s=='')
+-- The empty slot: Create.
+s.nav('down')
+assert(v.title.s=='Emplacement vide' and v.rows[1][1].s=='' and nv.text.s==w.create_about and v.enter2[1].s=='Créer')
+-- Enter on it opens the creator: nothing of ours shows, the creator takes the input; its close gives it back.
+s.nav('select')
+assert(flow.view().kind=='creator' and not shown.entry and not shown.entry_note)
+assert(table.concat(menu,',')=='true,false',table.concat(menu,','))
+kit.input(true,'character_creator') -- The creator holds it now.
+creator_done(nil)
+s.tick()
+assert(shown.entry and calls[#calls]=='input true entry',calls[#calls])
+assert(table.concat(menu,',')=='true,false,true',table.concat(menu,','))
+-- A click on slot 1: Play (the loading screen up, nothing of ours over it).
+one.zone.hover=true
+s.nav('click')
+one.zone.hover=false
+assert(black and not shown.entry and flow.view().kind=='wait')
+assert(table.concat(menu,',')=='true,false,true,false','Given back under the loading screen')
+s.nav('back')
+assert(not s.is_open() and not black and calls[#calls]=='sound close')
+assert(#menu==4,'Nothing more at the close: already given back')
+now=Screen.BACK/2
+s.tick()
+assert(inputting)
+now=Screen.BACK
+s.tick()
+assert(not inputting and calls[#calls]=='input false entry')
+
+-- Delete on slot 1: the text box in the pane has the keys; a wrong name says so under it.
+assert(s.open()); answer(200,{account_id='MotherSphere'})
+answer(200,{slots={{slot=1,character={id='c1',name='Lin',model='lily',level=12,xp=0,play_seconds=0}}}})
+s.tick()
+s.nav('delete')
+assert(shown.entry_text and s.typing() and calls[#calls]=='input true entry_text' and fv.field.h=='Lin')
+assert(v.title.s=='Supprimer Lin' and nv.text.s==w.delete_about:format('Lin') and v.enter2[1].s=='Supprimer')
+assert(menu[#menu]=='true','Collapsed on the delete screen')
+field_text='Lim'
+s.nav('select')
+assert(fv.note.s==w.name_differs and v.note.s=='')
+s.nav('back')
+assert(not shown.entry_text and not s.typing() and calls[#calls]=='input true entry')
+s.nav('back')
+-- The server down: the message on the title, Try again.
+assert(s.open()); answer(0,nil)
+s.tick()
+assert(shown.entry and v.title.s=='En ligne' and nv.text.s==w.down and v.who.s=='' and v.slots[1].name.s==''
+    and v.enter2[1].s=='Réessayer' and not nv.mark.on)
+assert(menu[#menu]=='true','Collapsed on the message screen')
+s.nav('back')
+-- coop off on the list: the title menu given back.
+assert(s.open()); answer(200,{account_id='MotherSphere'}); answer(200,{slots={}})
+s.tick()
+assert(menu[#menu]=='true')
+s.stop()
+assert(menu[#menu]=='false','Given back at coop off')
+
+-- Every language: the slot lines and the pane's rows within their columns (1120 and 1000 units: 30 and 26 columns of
+-- the item and body styles), the notes within three lines of 60 columns.
+for name,t in pairs(T) do
+    if type(t)=='table' and t.entry then
+        local e=t.entry
+        assert(Chat.columns(e.who:format(string.rep('W',16),3))<=60,name..' who')
+        assert(Chat.columns(e.level_short:format(999))<=10 and Chat.columns(e.deleted_tag)<=12,name..' level')
+        assert(Chat.columns('Scarlet \u{B7} '..e.restore_by:format('2026-12-12'))<=56,name..' restore_by')
+        for _,k in ipairs({'level_row','play_row','place_row','login_row','deleted_row','until_row','character'}) do
+            assert(Chat.columns(e[k])<=24,name..' '..k)
+        end
+        for _,k in ipairs({'play_about','create_about','creator_wait','creator_off','purging','slot_taken',
+                'purged','id_taken','id_bad','bad_name','bad_model','name_differs','name_sanction','down','failed'}) do
+            assert(#Chat.wrap(e[k],60)<=4,name..' '..k)
+        end
+        assert(#Chat.wrap(e.deletion_about:format(string.rep('W',48)),60)<=4,name..' deletion_about')
+    end
+end
+print('online.entry screen_test ok')

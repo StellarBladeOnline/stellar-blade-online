@@ -24,6 +24,7 @@
 #include "glue/auth.h"        // Http, auth_detail::request, wide
 #include "glue/realm_crypt.h" // RealmCipher
 #include "glue/tick.h"        // ask_realm_game, realm_game_status, realm_game_lines (online/mmo/acts/)
+#include "online/entry/api.h"
 #include "online/mmo/acts/outfit.h" // OutfitRecord
 #include "online/mmo/bodies/bench.h" // BenchSettings, set
 #include "online/mmo/character.h"
@@ -35,7 +36,7 @@
 namespace coop::net {
 
 // One request to sbo-api with the API token: the join's POST, then the relay's IPv4 address from its 200 answer; or a
-// name call, a character call or a staff request (verb and path set by the caller). phase 0 idle, 1 running (the
+// name call, a character call, a staff request or an Online flow call (verb and path set by the caller). phase 0 idle, 1 running (the
 // thread owns it), 2 done.
 struct RealmJob {
   const wchar_t *verb = L"POST";
@@ -72,7 +73,7 @@ inline void work(RealmJob &job) {
   WinHttpCloseHandle(session);
   job.token.clear();
   if (job.path != coop::mmo::kJoinPath)
-    return; // A name call, a character call or a staff request: its answer is all.
+    return; // A name call, a character call, a staff request or an Online flow call: its answer is all.
   const coop::mmo::Read r = coop::mmo::read_answer(job.answer.status, job.answer.body);
   if (r.answer != coop::mmo::Answer::seat)
     return;
@@ -325,6 +326,7 @@ public:
     names(now_ms, token, signing, sign_failed, ask, event);
     characters(token, signing, sign_failed, ask, event);
     staff(token, signing, sign_failed, ask, event);
+    entry_calls(token, signing, sign_failed, ask, event);
     if (coop::mmo::Group g = coop::mmo::group_of(me, leader, members, with_); g != group_) {
       group_ = std::move(g);
       if (realm_.wanted()) {
@@ -394,12 +396,22 @@ public:
   bool clock(int64_t &measured_ms) { return socket_.is_open() && session_.welcomed() && session_.clock(measured_ms); }
   bool joined(uint64_t now_ms) const { return realm_.joined(now_ms); }
   uint32_t map() const { return realm_.map(); }
-  // Whether the realm wants the sign-in to run: on, with a map, waiting to post; or a name, character or staff call
-  // waits.
+  // Whether the realm wants the sign-in to run: on, with a map, waiting to post; or a name, character, staff or Online
+  // flow call waits.
   bool wants_sign_in() const {
     return (realm_.wanted() && realm_.map() && realm_.phase() == coop::mmo::Phase::signing) || namer_.due() ||
-           chooser_.due() || desk_.due() || !gm_wait_.empty();
+           chooser_.due() || desk_.due() || !gm_wait_.empty() || entry_.due();
   }
+  // The title's Online flow: "entry api <words>" (online/entry/api.h); the log line.
+  std::string entry(const std::string &words) {
+    if (!coop::kSignIn)
+      return "entry api refused: Online needs the SBO sign-in of the local test build";
+    const std::string refused = entry_.ask(words);
+    return refused.empty() ? "entry api " + words.substr(0, words.find(' ')) + " asked"
+                           : "entry api refused: " + refused;
+  }
+  // The answer file of an Online flow call once it ended (glue/steam.cpp writes it to online/entry/api.h's kApiFile).
+  bool take_entry(std::string &file) { return entry_.take(file); }
 
   // realm=... note=<n>:<word> until=<unix s> signin=<0|1> watch=<0|1>: the status line with the newest notice and its
   // count (Lua shows each new count once), a ban's end (0: none), whether this build has the sign-in (link/protocol.h's
@@ -544,6 +556,39 @@ private:
       desk_.answer(0, "");
     }
   }
+  // The Online flow's calls, as the character calls: an answer taken (a first 401 asks one fresh sign-in), then the
+  // next call posted once a token holds. No call goes out in a pass that asked a sign-in.
+  void entry_calls(const std::string &token, bool signing, bool sign_failed, Ask &ask,
+                   const std::function<void(const std::string &)> &event) {
+    if (entry_job_.phase.load(std::memory_order_acquire) == 2) {
+      entry_job_.phase.store(0, std::memory_order_relaxed);
+      const int status = entry_job_.answer.status;
+      event(entry_.log_line(status));
+      const bool renew = entry_.answer(status, entry_job_.answer.body);
+      entry_job_.answer.body.clear();
+      if (renew) {
+        ask.renew = true;
+        return;
+      }
+    }
+    if (ask.renew || !entry_.due() || entry_job_.phase.load(std::memory_order_acquire) != 0)
+      return;
+    if (token.empty()) {
+      if (sign_failed && !signing)
+        entry_.drop();
+      return;
+    }
+    const coop::entry::Api::Call &call = entry_.next();
+    entry_verb_ = std::wstring(call.verb.begin(), call.verb.end()); // GET, PUT, POST or DELETE: ASCII.
+    entry_job_.verb = entry_verb_.c_str();
+    entry_job_.path = call.path;
+    entry_job_.body = call.body;
+    entry_job_.token = token;
+    if (!start(entry_job_)) {
+      entry_job_.token.clear();
+      entry_.answer(0, "");
+    }
+  }
   // The sender's realm_acts and realm_outfit lines (online/mmo/acts/), each after a newline; empty for none.
   static std::string sender_lines() {
     const std::string s = coop::pose::realm_game_status();
@@ -635,7 +680,9 @@ private:
   coop::mmo::acts::LatestValue latest_;
   bool has_latest_ = false;
   coop::mmo::acts::OutfitRecord outfit_;
-  RealmJob job_, name_job_, chr_job_, staff_job_;
+  RealmJob job_, name_job_, chr_job_, staff_job_, entry_job_;
+  coop::entry::Api entry_;
+  std::wstring entry_verb_; // entry_job_.verb points into it while the call runs.
   coop::mmo::Namer namer_;
   coop::mmo::Chooser chooser_;
   coop::staff::Desk desk_;

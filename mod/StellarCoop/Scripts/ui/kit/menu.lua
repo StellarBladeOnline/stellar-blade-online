@@ -49,6 +49,10 @@ function Menu.new(o)
     -- (D-UI4), then in effect or, for the one read at a load only, said so. true, or false, why in English and the
     -- note in the player's words (the Create a session screen shows it too).
     local function set(key,text)
+        -- A play rule is the SBO server's (main/rules.lua): no screen writes one.
+        for _,rule in ipairs(Link.PLAY_RULES) do
+            if key==rule then return false,key..' is a play rule of the SBO server, not a setting' end
+        end
         local file=link.settings_text()
         if not file then note=words.unreadable; return false,'coop-settings.txt cannot be read',note end
         local what=key and key..'='..text or 'every key at its default'

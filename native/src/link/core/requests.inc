@@ -261,6 +261,10 @@ private:
     case Command::nightshop:
     case Command::teamshop:
     case Command::sboxion:
+    case Command::sprun:
+    case Command::tiers:
+    case Command::raid:
+    case Command::scaling:
     case Command::roxanne:
     case Command::signal:
     case Command::sbo:
@@ -274,6 +278,7 @@ private:
     case Command::weather:
     case Command::realm:
     case Command::gm:
+    case Command::entry:
     case Command::spectate:
     case Command::race:
       break;

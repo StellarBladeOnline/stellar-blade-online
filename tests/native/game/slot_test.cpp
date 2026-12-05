@@ -380,6 +380,31 @@ int main() {
   const int calls = cas_calls;
   assert(moved_state.swap(kBase, image, cas, true) == "the save name reads ?: the save name moved");
   assert(cas_calls == calls && moved_state.latched());
+  // The Online save (online/saves/shell.h): its name reads online. Its line says online (never coop, the marker
+  // ignored). Its switch goes from the player's own saves or the co-op copies only, with no way back.
+  assert(line(0, kNotRead, true, Saves::online) == "slot=online index=0 marker=? saves=online");
+  assert(line(0, 0, true, Saves::online) == "slot=online index=0 marker=0 saves=online");
+  assert(line(0, kNone, false, Saves::online) == "slot=none index=0 marker=none saves=online");
+  assert(line(7, kNone, true, Saves::online) == "slot=unknown index=7 marker=none saves=online");
+  m = names(u"StellarBladeOnln");
+  assert(m.find().saves == Saves::online && std::string(m.find().text) == "StellarBladeOnln");
+  for (bool from_coop : {false, true}) {
+    m = names(from_coop ? u"StellarBladeCoop" : u"StellarBladeSave");
+    Names online_state;
+    const int before = cas_calls;
+    assert(online_state.swap_online(kBase, image, cas).empty() && online_state.saves() == Saves::online);
+    assert(m.find().saves == Saves::online && cas_calls == before + 1 && cas_at == kData + 24);
+    assert(online_state.swap_online(kBase, image, cas) == "the save name reads online" && cas_calls == before + 1);
+    assert(online_state.swap(kBase, image, cas, true) == "the save name reads online");
+    assert(online_state.swap(kBase, image, cas, false) == "the save name reads online" && !online_state.latched());
+    assert(cas_calls == before + 1);
+  }
+  {
+    m = names();
+    Names refused_state;
+    assert(refused_state.swap_online(kBase, image, refuse) == "the save name could not be written" &&
+           refused_state.latched() && m.find().saves == Saves::main);
+  }
   // Off the title: a save loaded, the title screen not shown (a loading screen, a New Game intro, an older Lua or
   // none), Continue or Load Game chosen there, or the load state unreadable. Only Lua's title with load mode 0 passes.
   assert(not_title(false, true, 0, 0).empty());

@@ -2,8 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- coop character's roster (characters/roster.lua): 18 rows with unique ids. Each row has a look number, the character
--- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused.
--- EVE is look 0 and has no row. Lily's seven rows carry of='lily', the group the creator's outfit row walks.
+-- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused. EVE
+-- is look 0 and has no row. Each row's height_cm is the measured one: EVE's 170 for a row shown at her size. Lily's
+-- seven rows carry of='lily', the group the creator's outfit row walks.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 local Roster=require('characters.roster')
 local LOOK={tachy=1,raven=2,kaya=3,scarlet=4,hazel=5,kara=6,enya=7,mothersphere=8,rael=9,roxanne=10,lily=11,
@@ -24,6 +25,15 @@ for _,id in ipairs(Roster.list) do
     else assert(row.of==nil,id..' has of') end
 end
 for n=1,18 do assert(looks[n],'look '..n..' missing') end
+-- Every row's height in cm as tools/characters/height.py measured it: EVE's for a row shown at her size.
+local HEIGHT={kaya=153,hazel=188,kara=185,enya=172,mothersphere=143,rael=185,roxanne=182,lily=164,lily_stargazer=164,
+    lily_rainy=164,lily_shower=164,lily_offduty=164,lily_dayoff=164,lily_yorha=164,iberis=165}
+assert(Roster.EVE_HEIGHT_CM==170,tostring(Roster.EVE_HEIGHT_CM))
+for _,id in ipairs(Roster.list) do
+    local row=Roster.get(id)
+    local want=row.resize and HEIGHT[id] or Roster.EVE_HEIGHT_CM
+    assert(math.type(row.height_cm)=='integer' and row.height_cm==want,id..' height '..tostring(row.height_cm))
+end
 assert(lilies==7,lilies)
 assert(Roster.get('eve')==nil,'EVE has no row')
 print('characters_roster_test ok')

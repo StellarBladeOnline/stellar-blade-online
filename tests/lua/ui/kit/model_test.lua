@@ -38,6 +38,28 @@ assert(ids(menu,HOST)=='head:session leave invite chat head:settings options hea
 assert(ids(menu,{mode='host'})=='head:session leave invite head:settings options head:help guide report close',
     'Hosting with no friend linked yet: no chat')
 assert(ids(menu,GUEST)=='head:session leave chat head:settings options head:help guide report close')
+-- MODES: one row a module page (ctx.modes, Survival Protocol's while SP's SBO mode is installed), in every session
+-- state (the page holds the session rows), before Options. Select opens the page; Back comes back to its row. A
+-- TEST TOOLS page beside it keeps its own row.
+local sp_menu=M.new()
+local SPP={title=function() return 'SP' end,rows=function() return {{id='t1',label='T',value=''}} end}
+local TOOL={title=function() return 'Tool' end,rows=function() return {{id='x1',label='X',value=''}} end}
+local SP={mode='none',modes={SPP},pages={TOOL}}
+assert(ids(sp_menu,SP)=='head:session host find join_code head:modes page head:settings options head:tools page '
+    ..'head:help guide report close',ids(sp_menu,SP))
+assert(ids(sp_menu,{mode='host',modes={SPP}}):find('head:modes page ',1,true),'The row stays in a session')
+assert(not ids(sp_menu,NONE):find('modes',1,true),'No row without the page')
+assert(not ids(sp_menu,{mode='none',modes={}}):find('modes',1,true),'No row without SP')
+assert(sp_menu.select(SP,0)=='host')
+sp_menu.move(SP,1); sp_menu.move(SP,1); sp_menu.move(SP,1)
+assert(sp_menu.current(SP).page==SPP and sp_menu.select(SP,0)=='page' and sp_menu.page()=='module'
+    and sp_menu.module()==SPP and sp_menu.current(SP).id=='t1')
+assert(sp_menu.select(SP,0)=='run','Its rows run as a TEST TOOLS page\'s')
+assert(sp_menu.back()==nil and sp_menu.page()=='main' and sp_menu.module()==nil and sp_menu.current(SP).page==SPP,
+    'Back: on its row')
+sp_menu.move(SP,1); sp_menu.move(SP,1)
+assert(sp_menu.current(SP).page==TOOL and sp_menu.select(SP,0)=='page' and sp_menu.module()==TOOL)
+assert(sp_menu.back()==nil and sp_menu.current(SP).page==TOOL,'Back: on the tool\'s row, not the mode\'s')
 
 -- The cursor: the first row that is not a header, then down and up over headers, wrapping both ways.
 assert(menu.current(NONE).id=='host')
@@ -171,16 +193,18 @@ local values=M.read('')
 assert(values.status_key==s.status_key.name and values.leave_key==s.leave_key.name and values.send_rate=='60'
     and values.name_tag=='on' and values.cloth=='on' and values.dyes=='on' and values.effects=='on'
     and values.drone=='on' and values.sounds=='on' and values.faces=='on'
-    and values.shared_enemies=='on' and values.menu_key=='F5' and values.host_key=='none'
+    and values.menu_key=='F5' and values.host_key=='none'
     and values.photo_freeze_max=='600' and values.ui_scale=='100' and values.ui_sounds=='on'
-    and values.ui_language=='game' and values.chat=='on' and values.enemy_hp_scale=='1.35'
-    and values.enemy_balance_scale=='1.15' and values.kill_credit=='together' and values.same_place=='on'
-    and values.aggro=='game' and values.same_spawns=='on' and values.enemy_extra=='0' and values.bosses=='on'
-    and values.boss_hp_scale=='2.0' and values.shared_quests=='on' and values.revive=='on'
+    and values.ui_language=='game' and values.chat=='on' and values.shared_quests=='on'
     and values.follow_host=='ask' and values.follow_key=='F7' and values.collide=='on' and values.race_key=='F9'
     and values.photo_name_tag=='on' and values.status_overlay=='compact' and values.bike=='on'
-    and values.bike_key=='F3' and values.hit_reactions=='on' and values.stagger_resist=='on' and values.gun_mode=='on'
-    and values.gun_key=='F4' and values.spectate=='on' and values.boss_finish=='first' and values.bike_pose=='rig')
+    and values.bike_key=='F3' and values.gun_mode=='on'
+    and values.gun_key=='F4' and values.spectate=='on' and values.bike_pose=='rig')
+-- no_rule_rows: a play rule (core/link.lua's PLAY_RULES) has no row and no value here: the SBO server decides it.
+for _,name in ipairs(Link.PLAY_RULES) do
+    assert(values[name]==nil,name..' is a play rule: no row')
+    for _,row in ipairs(M.OPTIONS) do assert(row.key~=name,name..' is a play rule: no row') end
+end
 
 -- Values as the mod reads the file: the last line it takes, any case; a refused value leaves the default.
 values=M.read('send_rate=25\nsend_rate=99\nNAME_TAG=Off\nphoto_sync=NOTICE\nstatus_key=shift+f7\nui_scale=7\n'
@@ -228,17 +252,13 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'photo_sync '
     ..'photo_freeze_max photo_ghost '
     ..'photo_name_tag photo_pause head:partner name_tag partner_bar partner_arrow partner_card card_details head:ghost cloth dyes '
-    ..'effects drone sounds faces collide send_rate head:session who_can_join max_players revive spectate '
+    ..'effects drone sounds faces collide send_rate head:session who_can_join max_players spectate '
     ..'cutscene_wait follow_host shared_world '
     ..'shared_story hide_popups '
     ..'head:modes scoreattack fishing race_match photohunt '
     ..'head:saves '
     ..'auto_coop_save '
     ..'shared_quests '
-    ..'head:combat '
-    ..'shared_enemies '
-    ..'same_place hit_reactions stagger_resist '
-    ..'aggro same_spawns enemy_extra bosses boss_finish enemy_hp_scale enemy_balance_scale boss_hp_scale kill_credit '
     ..'head:display '
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
     ids(menu,NONE))
@@ -278,10 +298,6 @@ assert(M.read('auto_coop_save=OFF\n').auto_coop_save=='off' and M.read('auto_coo
 on('shared_quests')
 assert(values.shared_quests=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
 assert(M.read('shared_quests=OFF\n').shared_quests=='off' and M.read('shared_quests=x\n').shared_quests=='on')
--- Revive by the friend: on by default, a toggle in effect at once (online/group/group.lua reads it at each tick).
-on('revive')
-assert(values.revive=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
-assert(M.read('revive=OFF\n').revive=='off' and M.read('revive=x\n').revive=='on')
 -- Spectate (yours): on by default, a toggle in effect at once.
 on('spectate')
 assert(values.spectate=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
@@ -307,7 +323,7 @@ assert(M.read('who_can_join=code\n').who_can_join=='invitation'
     and M.read('who_can_join=x\n').who_can_join=='public')
 local function asks(who)
     local rows=ids(M.new('options'),{mode='none',values={who_can_join=who}})
-    return rows:find(' who_can_join friends_ask max_players revive ',1,true)~=nil
+    return rows:find(' who_can_join friends_ask max_players spectate ',1,true)~=nil
 end
 assert(asks('public') and asks('invitation') and not asks('friends') and not asks('closed') and not asks(nil))
 assert(values.friends_ask=='off' and M.read('friends_ask=ON\n').friends_ask=='on')
@@ -367,34 +383,6 @@ for _,v in ipairs({'0','60','105','3600'}) do
 end
 on('ui_language')
 assert(select(3,menu.change(NONE,values,1))=='english')
--- The host's scaling: 1.0 to 4.0 in steps of 0.05, as the file holds it (no float residue: 1.35 then 1.4); kill credit
--- together or fought.
-on('enemy_hp_scale')
-assert(select(3,menu.change(NONE,values,1))=='1.4' and select(3,menu.change(NONE,values,-1))=='1.3')
-assert(menu.change(NONE,{enemy_hp_scale='4'},1)==nil and menu.change(NONE,{enemy_hp_scale='1'},-1)==nil)
-assert(select(3,menu.change(NONE,{enemy_hp_scale='1.05'},-1))=='1' and
-    select(3,menu.change(NONE,{enemy_hp_scale='3.95'},1))=='4')
-file=assert(SF.set(Link.DEFAULT,'enemy_hp_scale',select(3,menu.change(NONE,values,1))))
-assert(M.read(file).enemy_hp_scale=='1.4' and Link.parse_settings(file).enemy_hp_scale==1.4)
-on('enemy_balance_scale')
-assert(select(3,menu.change(NONE,values,-1))=='1.1')
--- The host's boss_hp_scale the same way, from its 2.0.
-on('boss_hp_scale')
-assert(select(3,menu.change(NONE,values,1))=='2.05' and select(3,menu.change(NONE,values,-1))=='1.95')
-file=assert(SF.set(Link.DEFAULT,'boss_hp_scale',select(3,menu.change(NONE,values,1))))
-assert(M.read(file).boss_hp_scale=='2.05' and Link.parse_settings(file).boss_hp_scale==2.05)
-on('bosses')
-assert(select(3,menu.change(NONE,values,1))=='off')
--- The boss finisher (the host's): first (the default) or host, wrapping, shown as First press and The host only.
-on('boss_finish')
-local finish=menu.current(NONE)
-assert(values.boss_finish=='first' and finish.default=='first' and table.concat(finish.values,' ')=='first host'
-    and select(3,menu.change(NONE,values,1))=='host' and select(3,menu.change(NONE,values,-1))=='host')
-assert(M.read('boss_finish=HOST\n').boss_finish=='host' and M.read('boss_finish=last\n').boss_finish=='first')
-local EN=require('ui.text').en
-assert(M.shown(EN,finish,'host')=='The host only' and M.shown(EN,finish,'first')=='First press')
-on('kill_credit')
-assert(select(3,menu.change(NONE,values,1))=='fought' and select(3,menu.change(NONE,values,-1))=='fought')
 on('ui_scale')
 assert(select(3,menu.change(NONE,values,1))=='105')
 -- Through the file: the line is rewritten, read back, and the mod reads the same.

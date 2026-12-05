@@ -14,11 +14,10 @@ local text=assert(F.set(Link.DEFAULT,'menu_key','Shift+F7'))
 assert(text==Link.DEFAULT:gsub('\nmenu_key=F5\n','\nmenu_key=Shift+F7\n'),text)
 local s,notes=Link.parse_settings(text)
 assert(#notes==0 and s.menu_key.name=='Shift+F7' and s.status_key.name=='F6')
-text=assert(F.set(Link.DEFAULT,'fight_chars','15011001 15011002'))
-assert(text==Link.DEFAULT:gsub('\nfight_chars=auto\n','\nfight_chars=15011001 15011002\n'))
-assert(F.set(Link.DEFAULT,'fight_chars','auto')==Link.DEFAULT,'The value it has already')
-assert(F.set(text,'fight_chars','')==Link.DEFAULT:gsub('\nfight_chars=auto\n','\nfight_chars=\n'),
-    'An empty value is a value')
+text=assert(F.set(Link.DEFAULT,'quest_deny','Quest_Epic_14_1 7'))
+assert(text==Link.DEFAULT:gsub('\nquest_deny=\n','\nquest_deny=Quest_Epic_14_1 7\n'))
+assert(F.set(Link.DEFAULT,'quest_deny','')==Link.DEFAULT,'The value it has already')
+assert(F.set(text,'quest_deny','')==Link.DEFAULT,'An empty value is a value')
 
 -- spawn_filter has no menu row: a hand edit through set() changes its line only, and the mod reads it.
 text=assert(F.set(Link.DEFAULT,'spawn_filter','off'))

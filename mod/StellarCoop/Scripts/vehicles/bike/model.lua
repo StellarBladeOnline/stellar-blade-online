@@ -48,6 +48,12 @@ local WALL_AFTER,LAND_GRACE,AIR_DRAG,AIR_BLOCKED=0.3,0.25,20,0.6
 -- The stick's dead zone (his). The rest of the stick's reading is SBO's: pulled more than 120 degrees off the nose it
 -- brakes (the race model's angle); else it steers at full lock from 45 degrees off.
 local DEAD,BRAKE_ANGLE,FULL_LOCK=0.15,120,45
+-- Adapted from Eve On Wheels 2.5.0 (handling.lua). The skid: the slip over 25 degrees in full; at least 0.6 with the
+-- brake over 0.8 above 700 cm/s going forward; none in the air. The squat: the nose up 4 degrees per g of
+-- acceleration (down when braking), at most 6, eased at 6 a second. A landing reports its fall from 250 cm/s down; a
+-- wall its loss and the share of the speed kept.
+local SKID_SLIP,SKID_BRAKE,SKID_FROM,SKID_HARD=25,0.8,700,0.6
+local SQUAT,MAX_SQUAT,SQUAT_RATE,LAND_FROM=4,6,6,250
 
 -- Adapted from Eve On Wheels' clamp, sign, toward, wrap (degrees) and interp helpers.
 local function clamp(x,a,b) return math.max(a,math.min(b,x)) end
@@ -201,8 +207,9 @@ end
 -- {x, y} (world, length 1 at most: GetLastMovementInputVector), drift (the drift key held: his handbrake), v {x, y, z}
 -- (her velocity read back; z from her height between frames), falling, root (root motion or a game move holds her) and
 -- yaw (her actor's, degrees). P: B.values'. dt in seconds. Returns {heading (the nose, degrees; nil: write no yaw), vx,
--- vy (the velocity to give her, along the path; nil: none), launch ({x, y, z}: launch her instead), lean and pitch
--- (degrees, for her mesh), drifting, reverse}.
+-- vy (the velocity to give her, along the path; nil: none), launch ({x, y, z}: launch her instead), lean, pitch and
+-- squat (degrees, for her mesh), drifting, reverse, and for the sounds v (the signed speed), throttle, skid (0 to 1),
+-- air, land (the fall in cm/s, at a landing) and hit ({loss, kept}, at a wall)}.
 function B.step(s,input,P,dt)
     if input.root then -- The game moves her: nothing written; the next frame starts again from her yaw and velocity.
         s.held,s.asked,s.air_cmd=true,nil,nil
@@ -221,20 +228,30 @@ function B.step(s,input,P,dt)
     end
     s.t=s.t+dt
     local air=input.falling==true
+    local land
     if air~=s.air then
-        if not air then s.land_t=s.t end
+        if not air then
+            s.land_t=s.t
+            local fall=-(s.vz_was or 0)
+            if fall>LAND_FROM then land=fall end
+        end
         s.air=air
     end
+    s.vz_was=v.z
     -- Adapted from Eve On Wheels' wall and air rules (H.Frame): what her movement made of the last frame's velocity.
+    local hit
     if not air and s.t>WALL_AFTER and s.t-(s.land_t or -9)>LAND_GRACE then
         local asked=s.asked or 0
-        if asked-vmag>math.max(80,0.1*asked) then s.v=sign(s.v)*vmag end
+        if asked-vmag>math.max(80,0.1*asked) then
+            s.v,hit=sign(s.v)*vmag,{loss=asked-vmag,kept=vmag/asked}
+        end
     elseif air then
         if s.air_cmd and s.air_cmd>300 and vmag<AIR_BLOCKED*s.air_cmd then s.v=sign(s.v)*vmag
         else s.v=sign(s.v)*math.max(math.abs(s.v)-AIR_DRAG*dt,0) end
     end
     local thr,brk,want=controls(s,input.stick)
     local hb=input.drift==true
+    local v0=s.v
     if not air then s.v=speed(s,P,s.v,thr,brk,hb,dt) end
     local av=math.abs(s.v)
     local drifting=hb and av>DRIFT_FROM and not air and s.mode~='rev'
@@ -248,6 +265,10 @@ function B.step(s,input,P,dt)
     else s.climb,s.climb_for,s.climb_was=0,0,0 end
     tilt(s,track_rate,v.z,vmag,dt)
     out.lean,out.pitch=s.lean,s.pitch
+    s.squat=(s.squat or 0)+(clamp((s.v-v0)/dt/G*SQUAT,-MAX_SQUAT,MAX_SQUAT)-(s.squat or 0))*math.min(SQUAT_RATE*dt,1)
+    local skid=air and 0 or clamp(math.abs(wrap(s.heading-s.track))/SKID_SLIP,0,1)
+    if not air and brk>SKID_BRAKE and av>SKID_FROM and s.mode~='rev' then skid=math.max(skid,SKID_HARD) end
+    out.squat,out.skid,out.v,out.throttle,out.air,out.land,out.hit=s.squat,skid,s.v,thr,air,land,hit
     -- In the air the bike's speed along the path stays and her fall stays the game's. Nearly stopped there, nothing
     -- is written.
     s.air_cmd=air and av>5 and av or nil

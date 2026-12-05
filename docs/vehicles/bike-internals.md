@@ -340,6 +340,65 @@ cloth inertia) and only after a change of 0.05 degrees or more. The part hangs f
 signs (`LEAN_SIGN`, `PITCH_SIGN`) are to be checked in the first ride; the mount's log line prints her mesh's relative
 rotation for that.
 
+The squat of Eve On Wheels 2.5.0 is added to the pitch: 4 degrees per g of the model's own acceleration, nose up under
+throttle and down under the brake, at most 6 degrees, eased at 6 a second.
+
+## Sounds
+
+`vehicles/bike/sound.lua` holds the rules without a game call; `vehicles/bike/wiring.lua` gives it the calls. The
+sounds are the kit pak's SoundWaves under `/Game/Mods/SBO_Bike/Sound/`, asked of the keep (`core/keep.lua`) when the
+module is made, so SB's async loader loads them off the frame and the native part holds them. Without the pak the
+keep finds none and the bike rides silent, said once a ride (`bike sound: BC_Start is not in memory`).
+
+At the mount the player plays `BC_Start` once, then starts five loops at volume 0.01: `BC_Eng0`, `BC_Eng2`, `BC_Eng5`,
+`BC_Wind` and `BC_Skid`. Each drive frame `vehicles/bike/drive.lua`'s look carries the model's signed speed, throttle,
+skid, air and reverse with the frame's time, plus a landing's fall and a wall's loss on the frame they happen. The rules
+are Eve On Wheels 2.5.0's `SoundUpdate`: revs from the speed over the top speed times the gear's share (0.25, 0.45,
+0.65, 0.85, 1.05), between 1200 and 9000, up a gear above 8200 and down below 3800, eased at 10 a second. The three
+engine loops cross-fade with smoothsteps over 2800 to 4600 and 5600 to 7400 revs, each pitched by revs over the revs it
+was recorded at (2400, 4400, 6400), at 0.8 x load. The load is 0.45 + 0.55 x throttle, halved for 0.15 s after an
+upshift and 0.1 s after a downshift. The wind is 0.5 x (speed / 3000 cm/s)^1.5, the skid 0.6 x the model's skid eased
+at 12 a second. A loop under 0.02 is paused; a change under 0.02 of volume and 0.01 of pitch is not written.
+
+The model's skid is the slip over 25 degrees, at least 0.6 with the brake over 0.8 above 700 cm/s going forward, 0 in
+the air. A landing reports the vertical speed of the frame before it when that was over 250 cm/s down: `BC_Land` at
+fall / 1200, between 0.3 and 1.2. A wall (the model's wall rule) reports the speed lost and the share kept: from 250
+cm/s lost, `BC_Scrape` when half or more was kept, else `BC_Hit`, `BC_Crash1` from 900 cm/s and `BC_Crash3` from 1400.
+`BC_Eng1`, `BC_Eng3`, `BC_Eng4`, `BC_Crash2` and `BC_Boost` are in the pak but not played: his 2.5.0 plays none of the
+first three, `BC_Crash2` is his glance off an obstacle that his line traces find, `BC_Boost` his nitro.
+
+The calls, read on build 26123051: `UGameplayStatics.SpawnSound2D` (natives entry `0x14655a980`, exec `0x144769050`)
+with EVE as the world context, the sound, volume, pitch, start time 0, no concurrency, no persistence over a level
+change and auto destroy (on for a one-shot, off for a loop); it sets the volume through `0x144094850` and the pitch
+through `0x144094900`, then plays from the start time and returns the audio component. On a loop's
+`UAudioComponent`: `SetVolumeMultiplier` (entry `0x1464fac80`, exec `0x1446ee970` calling `0x144094850`),
+`SetPitchMultiplier` (`0x1464fac20`, exec `0x1446ee8a0` calling `0x144094900`), `SetPaused` (`0x1464fac10`, exec
+`0x1446ef280` calling `0x144093960`, which flips bit 7 of `+0x283`). At the dismount: `Stop` (`0x1464faca0`, exec
+`0x1446ef430`: its virtual at `+0x580`) then `K2_DestroyComponent`. Each call is caught; a failure is logged.
+
+## The kit pak
+
+`tools/bike/kit_pak.py` builds `zSBO_BikeKit_P` from the Eve On Wheels 2.5.0 archive. It takes the two containers of
+`~mods/EveOnWheels_P` out of the zip, copies their chunks into containers of the game's table-of-contents version
+(`retoc unpack-raw`, `pack-raw`), converts the 20 kept packages to legacy files with the game's containers beside them
+(`retoc to-legacy`), renames `/Game/Mods/Batcycle/` to `/Game/Mods/SBO_Bike/` in place (same length, so no offset of
+the package header moves), checks that each package imports only `/Script/CoreUObject`, `/Script/Engine`, the two
+default animation compression settings and `CH_P_EVE_01_Skeleton`, then packs them (`retoc to-zen`). `retoc list`
+must show the 20 packages under `SB/Content/Mods/SBO_Bike/` and no Batcycle name; `retoc verify` must pass.
+`tests/tools/bike_kit_pak_test.py` checks the choice, the rename and both checks on a fake staging list. The pak is not
+committed yet.
+
+## The get-on and get-off clips
+
+On the rig way, after the rig is made and hooked, the mount plays `Eve_BikeGetOn` once on the rig
+(`Rig.play`, `USkeletalMeshComponent.PlayAnimation` as the riding clip), its length read by
+`UAnimSequenceBase.GetPlayLength` (natives entry `0x1464e8918`, exec `0x1446df6d0`: its virtual at `+0x288`). When that
+time has passed, the rig plays the riding clip looped again. A dismount by the key, the pad or `coop bike` at 150 cm/s
+or less on the ground plays `Eve_BikeGetOff` the same way, then runs the dismount with the pose read at the press. While
+either plays, the drive's frame reads the stick and the drift key as released, so the model coasts to a stop. A press
+during either dismounts at once. The flip versions are not played: Eve On Wheels plays them only after a clear road of
+about 15 m is found by line traces, with a camera of its own and the bike driving itself, which SBO does not have.
+
 ## The parked bike
 
 `vehicles/bike/stand.lua` makes the parked bike with `core/actors.lua`'s `spawn`: a plain `Actor` whose root is one
@@ -609,10 +668,13 @@ message on the link is the bike line ([The bike line](#the-bike-line)).
 
 ## Credits
 
-`vehicles/bike/model.lua` and the lean in `vehicles/bike/ride.lua` adapt Eve On Wheels 1.2.1 by dCharisma1 ([Nexus Mods,
-Stellar Blade mod 4165](https://www.nexusmods.com/stellarblade/mods/4165)), used with his written consent of 2026-11-16
-under the SBO License 1.0 or any later version (see [NOTICE](../../NOTICE)). Each adapted function says so in its
-comment. No file of Eve On Wheels ships with Stellar Blade Online.
+`vehicles/bike/model.lua` and the lean in `vehicles/bike/ride.lua` adapt Eve On Wheels 1.2.1 by dCharisma1 (kwisatz,
+GitHub sarojratul) ([Nexus Mods, Stellar Blade mod 4165](https://www.nexusmods.com/stellarblade/mods/4165)), used with
+his written consent of 2026-11-16 under the SBO License 1.0 or any later version (see [NOTICE](../../NOTICE)).
+`vehicles/bike/sound.lua`, the model's skid, landing, wall and squat outputs and the get-on and get-off clips adapt Eve
+On Wheels 2.5.0 by the same author, with his permission to use his Lua, animations and plugins. Each adapted function
+says so in its comment. The kit pak's sounds keep their own licenses, listed in [NOTICE](../../NOTICE): CC0
+for the engine, start and hit sounds, CC BY-SA 3.0 for the Stunt Rally sounds.
 
 `vehicles/bike/rig.lua` and the rig way in `vehicles/bike/ride.lua` adapt the puppet ride of Eve Hoverbike by kwisatz
 (GitHub sarojratul): a hidden copy that plays the pose while EVE's body and outfit parts copy its bones. He gave his

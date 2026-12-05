@@ -51,6 +51,7 @@
 #include "online/auth/ticket.h"
 #include "online/mmo/bodies/bench.h" // The body bench's slots 192 to 255.
 #include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, coop-realm-bodies.txt, the mirror slot.
+#include "online/saves/request.h" // The Online save: coop-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 
 #ifndef STELLARCOOP_VERSION
@@ -658,6 +659,9 @@ const coop::pose::QuestFiles quest_files{
     [](int slot, const std::string &text) {
       return account && coop::twins::put(*account, coop::twins::quests_name(slot), text);
     }};
+// The Online save (online/saves/request.h): the server's data read from coop-online.txt when "saves online" was asked,
+// kept until the template's read comes back from the game thread (shortcut_load_pass), then written into it.
+coop::online_shell::Request online_request;
 struct GameView {
   coop::slot::Saves saves() { return saves_state; }
   std::string why() { return coop::pose::saves_why(); }
@@ -670,6 +674,30 @@ struct GameView {
     saves_state = coop::pose::saves(); // The status shows the switch at once.
     return why;
   }
+  std::string swap_online() {
+    std::string why = coop::pose::saves_online();
+    saves_state = coop::pose::saves();
+    return why;
+  }
+};
+// online_request's view (online/saves/request.h).
+struct OnlineView {
+  GameView game;
+  std::string not_title() {
+    return coop::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
+  }
+  bool account() { return ::account != nullptr; }
+  coop::slot::Saves saves() { return saves_state; }
+  bool busy() { return coop_saves.status().rfind("convert=busy", 0) == 0; } // twins.h's Convert::status.
+  bool read(std::string &text) {
+    bool exists = false;
+    text = coop::pose::read_file(folder + L"coop-online.txt", exists, coop::online_shell::kMaxInput + 1);
+    return exists;
+  }
+  std::string ask_load(int file) { return coop::pose::ask_shortcut_load(file); }
+  std::string put(const std::string &shell) { return coop::online_shell::put(*::account, shell); }
+  std::string swap() { return game.swap_online(); }
+  std::string hold(bool on) { return coop::pose::online_pick(on); }
 };
 
 // coop-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
@@ -700,7 +728,7 @@ std::string status_text() {
   return head + cns_line + "shared=" + std::to_string(shared_version) + " " + std::to_string(shared_count) + "\n" +
          coop::pose::status() + "\n" + coop::pose::sky_status() + coop::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
          coop::slot::line(slot_index, coop_marker, coop::pose::lua_state().world, saves_state) + "\n" +
-         coop_saves.status() + "\n" + coop::pose::fight_status() + "\n" + coop::pose::pilot_status() + "\n" +
+         coop_saves.status() + "\n" + coop::pose::entry_status() + "\n" + coop::pose::fight_status() + "\n" + coop::pose::pilot_status() + "\n" +
          coop::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + coop::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +
          coop::pose::quest_status() + coop::pose::world_status() + "\n" + coop::pose::story_status() + "\n" +
@@ -1016,6 +1044,9 @@ void realm_pass(uint64_t now_ms) {
       [](const std::string &line) { event(line); });
   if (ask.renew)
     login.lapse(); // A 401: the next auth_pass signs in again.
+  if (std::string answer; realm_link.take_entry(answer)) // The Online flow's answer, for online/entry/api.lua.
+    if (!write_text(folder + L"coop-entry-api.txt", answer))
+      event("entry api: coop-entry-api.txt could not be written");
   if (int64_t measured = 0; realm_link.clock(measured)) // The relay's clock replaces Steam's (game/worldclock.h).
     if (const std::string said = coop::pose::clock_measure_realm(measured); !said.empty())
       event(said);
@@ -1212,6 +1243,10 @@ bool step() {
       event(realm_link.gm(coop::parse_request(request).text, GetTickCount64()));
       request.clear();
       break;
+    case coop::Command::entry: // The title's Online flow (online/entry/api.h): through the realm's glue.
+      event(realm_link.entry(coop::parse_request(request).text));
+      request.clear();
+      break;
     case coop::Command::weather: // The weather: the worker's own; each change of state is logged.
       coop::pose::ask_weather(coop::parse_request(request));
       request.clear();
@@ -1236,6 +1271,29 @@ bool step() {
       event(coop::pose::ask_sboxion(coop::parse_request(request)));
       request.clear();
       break;
+    case coop::Command::sprun: // SP's run: SB's save, its stage entry and the way back, the game thread's.
+      if (const coop::Request ask = coop::parse_request(request); ask.sprun == 4) { // The party id: the link's own.
+        if (link)
+          link->set_party(ask.number);
+        event(ask.number ? "SP party: run " + std::to_string(ask.number) : std::string("SP party: off"));
+      } else {
+        event(coop::pose::ask_sprun(ask));
+      }
+      request.clear();
+      break;
+    case coop::Command::tiers: // World tiers' lines: the job on SB's logic thread takes them.
+      if (const std::string said = coop::pose::ask_tiers(coop::parse_request(request)); !said.empty())
+        event(said);
+      request.clear();
+      break;
+    case coop::Command::scaling: // Enemy scaling's line: the job on SB's logic thread takes it.
+      event(coop::pose::ask_scaling(coop::parse_request(request)));
+      request.clear();
+      break;
+    case coop::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
+      event(coop::pose::ask_raid(coop::parse_request(request)));
+      request.clear();
+      break;
     case coop::Command::roxanne: // Roxanne's Night Operation choices or Lily's signal choice: the game thread's.
       event(coop::pose::ask_roxanne(coop::parse_request(request)));
       request.clear();
@@ -1257,6 +1315,12 @@ bool step() {
         event(coop::pose::saves_probe());
         if (account) // The plan, from stats and the manifest only.
           event(coop::twins::describe(coop::twins::plan(*account)));
+      } else if (ask.saves == coop::SavesAsk::online_off) {
+        OnlineView view;
+        event(online_request.off(view));
+      } else if (ask.saves == coop::SavesAsk::online) { // At the title, from the player's saves or the co-op copies.
+        OnlineView view;
+        event(online_request.ask(view, ask.slot));
       } else {
         GameView game;
         event(coop_saves.ask(ask.saves, account.get(), game, ask.slot, ask.target));
@@ -1302,9 +1366,15 @@ bool step() {
     }
     for (const std::string &line : coop::pose::shortcut_pass()) // coop shortcut's lines, as the game thread reads.
       event(line);
+    for (const std::string &line : coop::pose::online_pick_pass()) // The Online save's pick, held until a save loads.
+      event(line);
     if (std::string save, line; coop::pose::shortcut_load_pass(save, line)) { // A load's file read and cleaned.
       event(line);
-      if (!save.empty()) {
+      if (online_request.wanted()) { // The Online save's template: the server's data written into it, then the switch.
+        OnlineView view;
+        for (const std::string &l : online_request.written(view, save))
+          event(l);
+      } else if (!save.empty()) {
         GameView game;
         const std::string what = line.substr(0, line.find(" cleaned:")); // "shortcut F02 1", cleaned_line's start.
         event(coop_saves.plant(account.get(), game, coop::shortcut::kSlot, std::move(save), what));
@@ -1443,10 +1513,14 @@ bool step() {
     coop::pose::hud_pass();
     coop::pose::teamshop_pass();
     coop::pose::sboxion_pass();
+    coop::pose::sprun_pass();
+    coop::pose::tiers_pass();
+    coop::pose::scaling_pass();
     coop::pose::photohunt_pass();
     coop::pose::loading_pass();
     coop::pose::sky_pass();
     coop::pose::stage_pass();
+    coop::pose::title_pass();
     coop::pose::weather_pass();
     if (const std::string kept = coop::pose::keep_pass(); !kept.empty())
       event(kept);
@@ -1461,7 +1535,7 @@ bool step() {
     // dropped. While our zone or the pair's is a solo area (Link::solo_pair: a Boss Challenge, a NIKKE stage, a
     // training room, the Matrix 11 demo room, a test zone), story together and the shared fight read the pair as
     // unlinked, as on another map: the pair's SBS and fight lines are dropped and theirs send nothing. The world and
-    // the quests go on.
+    // the quests go on. Players of one SP run (the same party id, sprun party) share its arena: no solo area there.
     names_watch(linked);
     std::vector<coop::FightLine> fights = loaded ? link->take_fight() : std::vector<coop::FightLine>();
     // Asset names (SBA lines) come from every member: each goes to its sender's ghost slot, out of what the shared

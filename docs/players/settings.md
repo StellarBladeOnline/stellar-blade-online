@@ -73,57 +73,15 @@ send_rate=60
 # sounds (her steps, voice, swings and hits) and faces (her eyes, face and shape keys). Each one but cloth also stops
 # sending yours when off.
 # For example: dyes=off
-# Shared enemies, experimental: on or off. On, the enemies you and your friend both fight share one HP bar and one
-# death, while both of you play a co-op save. fight_chars: auto (every common enemy, and with bosses=on the bosses
-# and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (coop fight probe logs them),
-# for example fight_chars=15011001.
-shared_enemies=on
-fight_chars=auto
-# guest_kills: when you are the guest, at_once (an enemy your hit kills dies at once on your screen) or confirmed (it
-# stays at 1 HP until the host's game agrees, about one ping later, so it never dies on your screen alone).
-guest_kills=at_once
-# Two-player scaling, the host's values for both games (the guest's are not used): enemy_hp_scale multiplies a shared
-# enemy's maximum HP, enemy_balance_scale its balance gauge, each from 1.0 (no change) to 4.0. kill_credit is yours:
-# a shared enemy dies in your game, with its rewards, drops and achievements, only if you took part in its fight.
-# together: you hit it, it targeted you, or you stood within 30 m when it died. fought: you hit it or it targeted you.
-enemy_hp_scale=1.35
-enemy_balance_scale=1.15
-kill_credit=together
-# Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
-# co-op menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
-# shared enemy stands in the same place on both screens. aggro, the host's too: game (an enemy fights whoever hit it
-# last, or else the nearer player) or host (enemies fight the host only).
-same_place=on
-aggro=game
-# Same spawns, experimental, the host's for both games: on or off. On, while both players stand within 100 m of each
-# other in one zone, the guest's game adds the common enemies the host's game has there and removes those it lacks.
-# Bosses, quest and event enemies, and the enemies a save records, stay as they are.
-same_spawns=on
-# Extra enemies, experimental, the host's for both games, used only with same_spawns=on: enemy_extra adds 0 to 3 more
-# of each common enemy where both players stand within 100 m of each other in one zone, in both games. Each one stands
-# 2 to 4 m from its enemy and goes once both players are more than 120 m from it, or when shared enemies stop. Bosses,
-# Alpha Naytibas, Elites, quest and event enemies, and the enemies a save records get none.
-enemy_extra=0
+# Play rules: shared enemies and their bosses, enemy scaling (damage, HP and balance), kill credit, same place,
+# same spawns, flinches, revive and the PvP test are the SBO server's to decide, not yours. This file holds none of
+# them: a rule written here is ignored. Without an answer from the server the mod uses its fixed defaults.
 # Spawn filter, experimental, yours, used when you are the guest and the host has same_spawns=on: on or off, on by
 # default, not tested in game yet. On, the mod changes one pointer in the game's memory on your PC. An enemy your
 # game removed because the host's game no longer has it, or a shared enemy you fought that died in both games, then
 # stays away when your zone resets after your death or your camp rest, instead of appearing for a moment before it is
 # removed.
 spawn_filter=on
-# Shared bosses, experimental, the host's for both games: on or off. On, a boss or an Alpha Naytiba that both games
-# hold shares one HP bar and one death, as a common enemy does. With same_place=on, aggro decides whom it fights.
-# boss_hp_scale, the host's too, multiplies a shared boss's maximum HP in place of enemy_hp_scale, from 1.0 (no change)
-# to 4.0.
-bosses=on
-boss_hp_scale=2.0
-# boss_finish, the host's: first (the first finisher press on any screen counts) or host (the host's press only).
-boss_finish=first
-# Shared flinches and stagger resistance, experimental, the host's for every game: on or off, on by default, not
-# tested in game yet. hit_reactions: a light hit that makes a shared enemy flinch on one screen makes it flinch on the
-# other screens too. stagger_resist: after a shared enemy reacts to hits from two or more players, light hits stop
-# making it flinch for a short time. That time grows by 1.5 s for each extra player, 6 s at most.
-hit_reactions=on
-stagger_resist=on
 # Shared quests, experimental: on or off, on by default. On, while you and your friend both play a co-op save, a
 # quest step the host makes while you stand in the same zone, with that quest at the same point in your game, is made
 # in your game too (Epic, Sub and Request quests). A step made without you is never given to you. As the guest, a
@@ -146,12 +104,6 @@ shared_world=on
 # guest along. A scene the guest's game cannot play keeps the cutscene wait. Off, the host's scenes are not sent and
 # none plays in your game.
 shared_story=on
-# Revive, experimental: on or off, on by default. Yours, for your own EVE: on, while you are on the death screen and
-# your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with full health and your
-# recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on, on a co-op save), and
-# never happens during a boss fight on your side. In a co-op Night Operation run, on also turns your death into a 30 s
-# down: your friend revives you by holding the interact key next to your EVE, or you type coop nightop revive.
-revive=on
 # Spectate, yours: on or off. Down in a shared boss fight, you watch a friend until the boss falls or changes phase.
 spectate=on
 # Synced photo mode: while your friend is in photo mode, your game pauses. both: pause and be paused (both PCs need
@@ -215,10 +167,6 @@ weather=on
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
 shortcut_load=on
-# PvP test, a test tool: on or off, on by default. On, coop pvp on starts it while you and your friend both play a
-# co-op save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
-# take HP from your friend's EVE in their game, down to 1 HP.
-pvp_spike=on
 # SBO lobby: on or off, on by default. On, the recruiter's Join saves the co-op game and opens the PvP lobby in Xion,
 # and each co-op save is copied before the game rewrites it (the 10 newest kept per slot).
 sbo_lobby=on
@@ -273,28 +221,12 @@ photohunt=on
 | `drone` | `on` or `off`: her drone beside the ghost you see. Off also stops sending yours | `on` |
 | `sounds` | `on` or `off`: her steps, voice, swings and hits played where her game played them. Off also stops sending yours | `on` |
 | `faces` | `on` or `off`: her eyes, face and shape keys move on the ghost you see. Off also stops sending yours | `on` |
-| `shared_enemies` | `on` or `off`: [shared enemies](../fight/enemies.md#shared-enemies-experimental), experimental | `on` |
-| `fight_chars` | `auto` (every common enemy), or at most 16 enemy character ids, whole numbers separated by spaces | `auto` |
-| `guest_kills` | `at_once` or `confirmed`: as the guest, whether an enemy your hit kills dies at once on your screen or waits for the host's game (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `at_once` |
-| `enemy_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared enemy's maximum HP, used in both games | `1.35` |
-| `enemy_balance_scale` | `1.0` to `4.0`: the host's multiplier for a shared enemy's balance gauge, used in both games | `1.15` |
-| `kill_credit` | `together` or `fought`: when a shared enemy dies in your game, with its rewards and achievements: you hit it, it targeted you, or (`together` only) you stood within 30 m when it died (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `together` |
-| `same_place` | `on` or `off`: [same place](../fight/enemies.md#same-place-experimental), experimental; the host's value counts for both games | `on` |
-| `hit_reactions` | `on` or `off`: [shared flinches](../fight/enemies.md#flinches-and-stagger-resistance), experimental; the host's value counts for every game | `on` |
-| `stagger_resist` | `on` or `off`: [stagger resistance](../fight/enemies.md#flinches-and-stagger-resistance), experimental; the host's value counts for every game | `on` |
-| `aggro` | `game` or `host`: with same place, whether each enemy fights the player who hit it last (or else the nearer one) or the host only; the host's value counts for both games | `game` |
-| `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental; the host's value counts for both games | `on` |
-| `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only; the host's value counts for both games | `0` |
 | `spawn_filter` | `on` or `off`: the [spawn filter](../fight/enemies.md#spawn-filter-experimental), experimental; your own, used when you are the guest; no menu row | `on` |
-| `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental; the host's value counts for both games | `on` |
-| `boss_hp_scale` | `1.0` to `4.0`: the host's multiplier for a shared boss's maximum HP, used in both games | `2.0` |
-| `boss_finish` | `first` or `host`: whose [finisher](../fight/enemies.md#the-finisher) ends a shared boss, the first press on any screen or the host's only; the host's value counts for both games, from the next start of shared enemies. Settings tab, Combat, Boss finisher (host's) | `first` |
 | `shared_quests` | `on` or `off`: [shared quests](playing-with-a-friend.md#shared-quests-experimental), experimental; both players need it on | `on` |
 | `quest_deny` | quest names or numbers separated by spaces or commas, at most 200 characters: quests never shared; the host's value counts | empty |
 | `shared_world` | `on` or `off`: the [shared world](../world/objects.md), experimental; doors, levers, lifts and shortcuts one player works change in the other's game too; a member's camp rest resets that area in the game of each other member there ([Camp rests in a shared area](playing-with-a-friend.md#camp-rests-in-a-shared-area)); each player's own. Both need it on | `on` |
 | `shared_story` | `on` or `off`: [story together](../story/together.md), experimental; a cutscene or a talk the host plays plays in the guest's game too, with his choices, QTE results and skips; each player's own; both need it on | `on` |
 | `hide_popups` | `on` or `off`: the game's Tutorial and Record popups (its own Settings rows) are Off while at least one other player is linked with you. Only a value that was On is turned off. Your values come back when the last player leaves, when you set it off or at `coop off`. The game's settings file keeps your values the whole time. Turn one on in the game's Settings during online play and it stays on until you leave. Each player's own. Settings tab, Session, Hide popups online; it applies at once | `on` |
-| `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a co-op Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive) | `on` |
 | `spectate` | `on` or `off`: down in a shared boss fight, you [watch a living friend](../fight/enemies.md#down-in-a-boss-fight-spectate) and get up when the boss falls, changes phase or reaches an HP scene; each player's own. Settings tab, Session, Watch a friend when I fall; it applies at once | `on` |
 | `photo_sync` | `both`, `notice` or `off`: the [synced photo mode](playing-with-a-friend.md#synced-photo-mode); a pause needs `both` on both PCs | `both` |
 | `photo_freeze_max` | `0` (no limit) or `30` to `3600`: the longest pause your friend's photo mode holds your game in, in seconds | `600` |
@@ -318,7 +250,6 @@ photohunt=on
 | `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in an online session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
 | `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: an online session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
 | `shortcut_load` | `on` or `off`: lets `coop shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-coop-shortcut-load) as co-op slot 5; it can unlock Steam achievements; no menu row | `on` |
-| `pvp_spike` | `on` or `off`: lets `coop pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies=off`; no menu row | `on` |
 | `sbo_lobby` | `on` or `off`: the [SBO lobby](../online/lobby.md), a test. On, the recruiter's Join saves the co-op game and takes you to the lobby in Xion's training room (a hall lobby with the hall lobby pak), and each co-op save is copied before the game rewrites it (10 copies kept per slot). At each arrival in the lobby the screen stays black until the lobby menu is ready, 8 s at most, then fades onto the open menu. No menu row | `on` |
 | `scoreattack` | `on` or `off`: [score attack](../online/modes/scoreattack.md), a match mode of the SBO lobby. On, you play each round of a score attack lobby you are in. Off locks the lobby menu's Score attack row. You then sit out its rounds, with a notice. Settings tab, Modes, Score attack; read at each round's start | `on` |
 | `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of online sessions. On, you fish in each tournament the host of your online session starts with `coop fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
@@ -371,10 +302,60 @@ Rules:
 - A file written by 0.11.0 has a ghost comment that does not name `drone`, `sounds` and `faces`. The mod writes the new
   comment once, keeps the file as it was as `coop-settings.old.txt` and logs `[StellarCoop] settings: the comments in
   coop-settings.txt now read as this version writes them; no setting changed`.
+- A file written before the play rules came from the server holds their lines (`shared_enemies`, the scales,
+  `kill_credit`, `revive`, `pvp_spike` and the others of [Play rules](#play-rules)). The mod removes those lines and
+  their comments once, writes a note on the play rules in their place and keeps the file as it was as
+  `coop-settings.old.txt`. It logs `[StellarCoop] settings: shared_enemies, fight_chars, ... are play rules of the SBO
+  server now: removed from coop-settings.txt`. A rule line written there later is ignored, with a `settings:` line.
 - The `[StellarCoop] keys:` line gives the keys in use, the name tag and the send rate, for example
   `keys: menu=F5 host=none status=F6 leave=F8 race=F9, name tag on, 60 poses a second`. Another line says when a mod
   loaded earlier binds the same key; both actions then run. The `[StellarCoop] photo sync:` line gives the photo
   settings in use.
+
+## Play rules
+
+Players do not set what changes play. The SBO server decides the play rules below. `coop-settings.txt` holds none of
+them. The SBO menu has no row for them.
+
+- The mod asks the server `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes. It asks only while the
+  title's Online flow is closed and the title does not show. A failed call is tried again after 1 minute. The last
+  answer is kept until the mod reloads. It is never written to a file.
+- Until the server answers, the fixed defaults below hold.
+- In an online session the host sends the rules he plays with on the mode line every 5 seconds while a player is
+  linked. A guest who has the server's answer plays with that answer. A host line that differs from it is not applied,
+  since nothing proves it holds the server's rules. `UE4SS.log` says so once for each such line. A guest with no
+  server answer plays with the host's line. A rules line from any other player is refused. `UE4SS.log` says so once
+  for each player, for example
+  `[StellarCoop] rules: a line from 7656... refused: only the host of the online session sends the rules`.
+- Each change of the rules in effect logs one line with where they come from, their version and every value, for
+  example `[StellarCoop] rules: the SBO server, version 3: shared_enemies=on;fight_chars=auto;...`.
+- A value the mod refuses keeps its fixed default, with a `[StellarCoop] rules:` line that says why.
+
+| Rule | Values | Fixed default |
+| --- | --- | --- |
+| `shared_enemies` | `on` or `off`: [shared enemies](../fight/enemies.md#shared-enemies-experimental), experimental | `on` |
+| `fight_chars` | `auto` (every common enemy), or at most 16 enemy character ids, whole numbers separated by spaces | `auto` |
+| `guest_kills` | `at_once` or `confirmed`: as the guest, whether an enemy your hit kills dies at once on your screen or waits for the host's game (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `at_once` |
+| `kill_credit` | `together` or `fought`: when a shared enemy dies in your game, with its rewards and achievements: you hit it, it targeted you, or (`together` only) you stood within 30 m when it died (see [shared enemies](../fight/enemies.md#shared-enemies-experimental)) | `together` |
+| `enemy_hp_scale` | `1.0` to `4.0`: the multiplier for a shared enemy's maximum HP | `1.35` |
+| `enemy_balance_scale` | `1.0` to `4.0`: the multiplier for a shared enemy's balance gauge | `1.15` |
+| `enemy_damage_scale` | `1.0` to `2.0`: the multiplier for the damage a shared enemy deals with two players. At `n` players it is `1 + (value - 1) x (n - 1)`, see [enemy scaling](../fight/scaling.md) | `1.0` |
+| `boss_hp_scale` | `1.0` to `4.0`: the multiplier for a shared boss's maximum HP | `2.0` |
+| `same_place` | `on` or `off`: [same place](../fight/enemies.md#same-place-experimental), experimental | `on` |
+| `aggro` | `game` or `host`: with same place, whether each enemy fights the player who hit it last (or else the nearer one) or the host only | `game` |
+| `same_spawns` | `on` or `off`: [same spawns](../fight/enemies.md#same-spawns-experimental), experimental | `on` |
+| `enemy_extra` | `0` to `3`: [extra enemies](../fight/enemies.md#extra-enemies-experimental) for each common enemy, experimental, with same spawns only | `0` |
+| `bosses` | `on` or `off`: [shared bosses](../fight/enemies.md#shared-bosses-experimental), experimental | `on` |
+| `boss_finish` | `first` or `host`: whose [finisher](../fight/enemies.md#the-finisher) ends a shared boss, the first press on any screen or the host's only, from the next start of shared enemies. | `first` |
+| `hit_reactions` | `on` or `off`: [shared flinches](../fight/enemies.md#flinches-and-stagger-resistance), experimental | `on` |
+| `stagger_resist` | `on` or `off`: [stagger resistance](../fight/enemies.md#flinches-and-stagger-resistance), experimental | `on` |
+| `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a co-op Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive) | `on` |
+| `pvp_spike` | `on` or `off`: lets `coop pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies` off | `on` |
+| `scaling_sp` | `on` or `off`: [enemy scaling](../fight/scaling.md) by the player count in a Survival Protocol run | `on` |
+| `scaling_online` | `on` or `off`: enemy scaling by the player count in the rest of online play, with the two-player scales of shared enemies (`enemy_hp_scale`, `enemy_balance_scale`, `boss_hp_scale`). Off, every enemy keeps its own HP, balance and damage | `off` |
+
+Enemy scaling by the player count runs in Survival Protocol runs only by default. The rest of online play has no
+scaling unless the server's rules turn `scaling_online` on.
 
 ## Files in the mod folder
 

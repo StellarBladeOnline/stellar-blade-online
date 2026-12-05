@@ -12,8 +12,12 @@
 -- path under /Game/Art/Character/SBO/ is in SBO's pak zSBO_Characters_P, read in its retoc listing. Every other path is
 -- a game path of build 26123051, read in its pak index (SB/Content/X is /Game/X).
 -- look is the number realm players receive for the character: 1 to 18 today, never moved or reused (EVE is 0
--- and has no row). of='lily' marks Lily's seven rows, the group of the creator's outfit row.
+-- and has no row). of='lily' marks Lily's seven rows, the group of the creator's outfit row. height_cm is her height
+-- as the creator's pane shows it, rounded to the cm: the top of the head (no hair) above the lowest foot vertex.
 local Roster={}
+-- EVE's height in cm, measured by tools/characters/height.py (CH_P_EVE_01_Body and CH_P_EVE_Face_Jali3, bind pose).
+local EVE_HEIGHT_CM=170
+Roster.EVE_HEIGHT_CM=EVE_HEIGHT_CM
 -- Lily's hair, worn by her seven rows: the MI_CH_HR_NPC_Lily slot of her bodies, cut once from CH_NPC_Lily_03.
 local LILY_HAIR={
     -- Rebound on the skeleton of SB's short hair EVE_HR_05 (EVE_HR_05_Skeleton, referenced and not shipped): her ten
@@ -32,7 +36,8 @@ local ROWS={
         body='/Game/Art/Character/NPC/CH_NPC_TachyNPC/CH_NPC_TachyNPC_Body.CH_NPC_TachyNPC_Body',
         -- Tachy's NPC face with JALI morphs.
         face='/Game/Art/Character/NPC/CH_NPC_TachyNPC/CH_NPC_TachyNPC_Face_Jali2.CH_NPC_TachyNPC_Face_Jali2',
-        resize=false,hide_hair=true},
+        -- EVE's height: she is shown at EVE's size.
+        height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true},
     {id='raven',name='Raven',look=2,
         -- Raven's suit body and hair, a cut player mesh on EVE's skeleton.
         body='/Game/Art/Character/PC/CH_P_EVE_11/CH_P_EVE_11_1.CH_P_EVE_11_1',
@@ -40,7 +45,8 @@ local ROWS={
         face='/Game/Art/Character/Monster/CH_M_NA_53/CH_M_NA_53_Facial.CH_M_NA_53_Facial',
         -- The Raven boss's PhysicsAsset.
         physics='/Game/Art/Character/Monster/CH_M_NA_53/CH_M_NA_53_Physics.CH_M_NA_53_Physics',
-        resize=false,hide_hair=true},
+        -- EVE's height: she is shown at EVE's size.
+        height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true},
     {id='kaya',name='Kaya',look=3,
         -- Kaya's NPC body (CH_NPC_Kaya_Body) rebuilt on EVE's skeleton with her bone lengths along EVE's rest
         -- directions, her hair slot cut out (it is the hair below). SBO's pak zSBO_Characters_P (tools/characters/), not the game's paks.
@@ -64,7 +70,8 @@ local ROWS={
             -- Bip001-Head), not the Blueprint default rotation (90, 180, 90): her hair was built in that frame
             -- (bonemaps/kaya_hair.json). The location also clears an EveHair_*_Base row's offset.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=153,resize=true,hide_hair=true},
     {id='scarlet',name='Scarlet',look=4,
         -- SB's own EVE version of Scarlet's body (DLC_2, slots Hongryeon_01, Basebody, Hongryeon_03), on EVE's skeleton
         -- CH_P_EVE_01_Skeleton. Its post-process AnimBP CH_P_EVE_Nikke_01_AnimBP moves her skirts, tail and ribbons.
@@ -89,7 +96,8 @@ local ROWS={
             physics=nil,
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of that table, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=false,hide_hair=true},
+        -- EVE's height: she is shown at EVE's size.
+        height_cm=EVE_HEIGHT_CM,resize=false,hide_hair=true},
     {id='hazel',name='Hazel',look=5,
         -- Hazel's NPC body, the masked female scavenger CH_NPC_ScavengerFemale_A (one slot, her helmet included), rebuilt
         -- on EVE's skeleton with her bone lengths along EVE's rest directions (bonemaps/hazel.json on
@@ -97,7 +105,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Hazel/SBO_Hazel_Body.SBO_Hazel_Body',
         -- No face: her head is the helmet of her body. EVE's face stays on Mesh_Face, hidden, as her hair components.
         hide_face=true,
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body alone, bind pose).
+        height_cm=188,resize=true,hide_hair=true},
     {id='kara',name='Kara',look=6,
         -- Kara's NPC body (CH_NPC_Kara slots 6 and 7, MI_ScavengerFemale_CV2) rebuilt on EVE's skeleton with her bone
         -- lengths along EVE's rest directions (bonemaps/kara.json on bonemaps/scavenger.json), her head slots
@@ -120,7 +129,8 @@ local ROWS={
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of
             -- SB/Content/Local/Data/EquipmentTable.uasset, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=185,resize=true,hide_hair=true},
     {id='enya',name='Enya',look=7,
         -- Enya's NPC body of her third look (CH_NPC_Enya_C_Body, worn by CH_NPC_Enya_Blueprint; CH_NPC_Enya_Blueprint_C
         -- wears her first body) rebuilt on EVE's skeleton with her bone lengths along EVE's rest directions
@@ -142,7 +152,8 @@ local ROWS={
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of
             -- SB/Content/Local/Data/EquipmentTable.uasset, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=172,resize=true,hide_hair=true},
     {id='mothersphere',name='Mother Sphere',look=8,
         -- Mother Sphere's NPC body (CH_NPC_Motherspier_Body, worn by CH_NPC_Motherspier_Blueprint) rebuilt on EVE's
         -- skeleton with her bone lengths along EVE's rest directions (bonemaps/mothersphere.json), her hair
@@ -164,7 +175,8 @@ local ROWS={
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of
             -- SB/Content/Local/Data/EquipmentTable.uasset, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=143,resize=true,hide_hair=true},
     {id='rael',name='Rael',look=9,
         -- Rael's NPC body (CH_NPC_Rael_Body, worn by CH_NPC_Rael_Blueprint_NPC) rebuilt on EVE's skeleton with her bone
         -- lengths along EVE's rest directions (bonemaps/rael.json), without its FX slot (Hide), her hair
@@ -188,7 +200,8 @@ local ROWS={
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of
             -- SB/Content/Local/Data/EquipmentTable.uasset, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=185,resize=true,hide_hair=true},
     {id='roxanne',name='Roxanne',look=10,
         -- Roxanne's NPC body (CH_NPC_Roxane_Body, worn by CH_NPC_Roxane_Blueprint) rebuilt on EVE's skeleton with her
         -- bone lengths along EVE's rest directions (bonemaps/roxanne.json), her hair slot and the two hoses
@@ -213,7 +226,8 @@ local ROWS={
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of
             -- SB/Content/Local/Data/EquipmentTable.uasset, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=182,resize=true,hide_hair=true},
     {id='lily',name='Lily',of='lily',look=11,
         -- Lily's Artemis body (CH_NPC_01/CH_NPC_01_Body, worn by CH_NPC_01_Blueprint) rebuilt on EVE's skeleton with
         -- her bone lengths along EVE's rest directions (bonemaps/lily.json), her hair slot cut out. SBO's
@@ -221,7 +235,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Body.SBO_Lily_Artemis_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Artemis_Face.SBO_Lily_Artemis_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_stargazer',name='Lily (Stargazer Coat)',of='lily',look=12,
         -- Lily's Stargazer Coat body (CH_NPC_01_DX/CH_NPC_Lilly_DX) rebuilt on EVE's skeleton with her bone lengths
         -- along EVE's rest directions (bonemaps/lily_stargazer.json), her hair slot cut out. Her skirt is
@@ -231,7 +246,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Stargazer_Body.SBO_Lily_Stargazer_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Stargazer_Face.SBO_Lily_Stargazer_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_rainy',name='Lily (Rainy Day)',of='lily',look=13,
         -- Lily's Rainy Day body (CH_NPC_Lily_02/CH_NPC_Lily_02_TypeB) rebuilt on EVE's skeleton with her bone lengths
         -- along EVE's rest directions (bonemaps/lily_rainy.json), her hair slot cut out. SBO's pak
@@ -239,7 +255,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Rainy_Body.SBO_Lily_Rainy_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Rainy_Face.SBO_Lily_Rainy_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_shower',name='Lily (Shower Day)',of='lily',look=14,
         -- Lily's Shower Day body (CH_NPC_Lily_02/CH_NPC_Lily_TypeC) rebuilt on EVE's skeleton with her bone lengths
         -- along EVE's rest directions (bonemaps/lily_shower.json), her hair slot cut out. SBO's pak
@@ -247,7 +264,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_Shower_Body.SBO_Lily_Shower_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_Shower_Face.SBO_Lily_Shower_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_offduty',name='Lily (Off-duty)',of='lily',look=15,
         -- Lily's Off-duty body (CH_NPC_Lily_03/CH_NPC_Lily_03) rebuilt on EVE's skeleton with her bone lengths along
         -- EVE's rest directions (bonemaps/lily_offduty.json), her hair slot cut out. SBO's pak
@@ -255,7 +273,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_OffDuty_Body.SBO_Lily_OffDuty_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_OffDuty_Face.SBO_Lily_OffDuty_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_dayoff',name='Lily (Day Off)',of='lily',look=16,
         -- Lily's Day Off body (CH_NPC_Lily_03/CH_NPC_Lily_03_TypeB) rebuilt on EVE's skeleton with her bone lengths
         -- along EVE's rest directions (bonemaps/lily_dayoff.json), her hair slot cut out. SBO's pak
@@ -263,7 +282,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_DayOff_Body.SBO_Lily_DayOff_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_DayOff_Face.SBO_Lily_DayOff_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='lily_yorha',name='Lily (YoRHa No.9 Type S)',of='lily',look=17,
         -- Lily's YoRHa No.9 Type S body (DLC_1 CH_NPC_Lily_Nier_01) without its proxy section, rebuilt on EVE's
         -- skeleton with her bone lengths along EVE's rest directions (bonemaps/lily_yorha.json), her hair
@@ -273,7 +293,8 @@ local ROWS={
         body='/Game/Art/Character/SBO/Lily/SBO_Lily_YoRHa_Body.SBO_Lily_YoRHa_Body',
         -- Her own face (CH_NPC_01_Face_JALI2, 166 JALI morphs) rebuilt on EVE's skeleton with this body. Same pak.
         face='/Game/Art/Character/SBO/Lily/SBO_Lily_YoRHa_Face.SBO_Lily_YoRHa_Face',
-        hair=LILY_HAIR,resize=true,hide_hair=true},
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        hair=LILY_HAIR,height_cm=164,resize=true,hide_hair=true},
     {id='iberis',name='Iberis',look=18,
         -- Iberis's NPC mesh (CH_NPC_Iberis, worn by CH_NPC_Iberis_Blueprint) without its head slots, rebuilt on EVE's
         -- skeleton with her bone lengths along EVE's rest directions (bonemaps/iberis.json), her hair slot
@@ -297,7 +318,8 @@ local ROWS={
             -- RelativeRotation and RelativePosition of all 14 Hair_*_Part1 rows of
             -- SB/Content/Local/Data/EquipmentTable.uasset, as for Kaya.
             rotation={Pitch=-90,Yaw=0,Roll=-90},location={X=0,Y=0,Z=0}},
-        resize=true,hide_hair=true}}
+        -- Her height in cm at her own size, measured by tools/characters/height.py (body and face, bind pose).
+        height_cm=165,resize=true,hide_hair=true}}
 local BY_ID={}
 Roster.list={}
 for i,row in ipairs(ROWS) do

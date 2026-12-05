@@ -338,7 +338,7 @@ where your friend last stood on solid ground, as F7 does on one map. This has no
 
 ## Revive by your friend (experimental)
 
-With `revive=on` (Options > Session > Friend can revive me; on by default, not tested in game yet), your friend can
+With the [play rule](settings.md#play-rules) `revive` on (on by default, not tested in game yet), your friend can
 revive you where you fell. On the death screen you see `<name> can revive you: wait, or respawn at a camp.` Your
 friend sees `<name> is down. Stand next to them for 3 s to revive them.` Once their EVE has stood within 2 m of yours
 across, and 1 m up or down, for 3 s in a row, your game calls the game's own in-place respawn on your EVE. You get up

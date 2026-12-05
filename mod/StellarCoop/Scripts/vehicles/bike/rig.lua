@@ -78,6 +78,9 @@ function Rig.make(e,mesh_path,clip,skip)
     d.skip=skip
     return d
 end
+-- The rig d plays clip (an AnimSequence in memory) in single-node mode, looped or once, as make plays the riding clip
+-- (USkeletalMeshComponent.PlayAnimation). vehicles/bike/ride.lua plays the kit pak's get-on and get-off clips with it.
+function Rig.play(d,clip,loop) d.mesh:PlayAnimation(assert(valid(clip),'the clip is not in memory'),loop==true) end
 -- Her followers now (skip: an address left out).
 function Rig.followers(e,skip)
     local main=main_of(e)

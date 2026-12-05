@@ -13,7 +13,8 @@ local print=M.print
 -- pass (sboxion.tick, with the recovery after a fall or a death and the rooms while EVE is there, the rooms' hidden
 -- rows kept in coop-xion-rooms.txt for the next Lua load's sweep, the NPC bodies' actor paths in coop-xion-npcs.txt
 -- for that sweep too, an NPC's line said in the menu's words), coop xion
--- [city|gate|leave|status|recover|rooms|tetrapod|npc] on a co-op save, solo.
+-- [city|gate|leave|status|recover|rooms|tetrapod|npc] on a co-op save or the Online save (the title's Online flow
+-- warps there), solo.
 -- The respawn's wait for a friend's revive holds while a member past the handshake stands in SBO Xion: her ghost's
 -- map (online/partner's puppet for slot 0, M.ghost_of for the others) is data.lua's D.MAP. A member on another map
 -- cannot revive us. Partner off: no ghost, so no wait.
@@ -32,7 +33,7 @@ M.sboxion=M.link and require('world.maps.sboxion.sboxion').new({
     log=function(m) print('[StellarCoop][SX] '..tostring(m)..'\n') end,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
     paks=require('core.pak_gate').paks_of(M.folder),read=require('core.link').files.read,
-    slot=M.coop_slot,me=require('core.where').me,together=together,
+    slot=function(what) return M.coop_slot(what,true) end,me=require('core.where').me,together=together,
     photo=function() return M.photo_state() end,world=require('world.maps.sboxion.engine'),
     weather=function()
         local w=weather()

@@ -32,7 +32,7 @@
 #include <iterator>
 #include <string>
 
-#include "game/slot.h"   // kSlots
+#include "game/slot.h"   // kSlots, Saves
 #include "game/travel.h" // kInGame, kPlaying
 
 namespace coop::sboxion {
@@ -57,7 +57,8 @@ inline const char *verb_word(Verb v) {
 }
 
 // Why a request did nothing. off: coop off. build: not the pinned build. fault: this part's latch. client: the
-// client, the world, the tables or the names are not made yet. coop: the game is not on the co-op save files. slot:
+// client, the world, the tables or the names are not made yet. coop: the game is on neither the co-op save files nor
+// the Online save (save_files). slot:
 // no entered slot. flow, phase: not in game, not playing. warp, camp, reload: a warp is written, the death screen's
 // camp request waits, SB's reload runs. nosave: client +0x100 is not 0. logic: our EVE is not in the world's actor
 // map. theater: a cutscene or talk plays, or its read stopped. photo: SB's photo mode is active. inzone: the current
@@ -77,7 +78,7 @@ inline const char *why_word(Why w) {
 }
 
 // What the game thread read in the frame of the call. ready: the client, the world, the tables and the names are
-// made. coop: the saves read slot::Saves::coop (the worker's, at the ask). slot: client +0x54. flow +0xa00, phase
+// made. coop: save_files() of the saves the worker read at the ask. slot: client +0x54. flow +0xa00, phase
 // +0xb9c, warp +0xa20, camp +0xb60, reload +0x2f9c. no_save: client +0x100, the int 0x141ce8050 refuses to save on
 // and 0x141ce0ed0 branches on at an arrival. logic: our EVE in the world's actor map, found as 0x141ce8050 finds her.
 // theater: glue/tick/theater_game.inc's last read says a theater plays, or that read stopped on a fault. photo: the
@@ -95,6 +96,11 @@ struct Target {
   bool zone_found = false, world_found = false;
   uint8_t zone_type = 0;
 };
+
+// The save files SBO Xion takes: the co-op ones or the Online save (StellarBladeOnln, online/saves/shell.h). Never
+// the player's own saves: the way out reloads the entered slot's file. The Online save is written again from the SBO
+// server at each connection. A co-op save is SBO's own copy.
+inline bool save_files(slot::Saves s) { return s == slot::Saves::coop || s == slot::Saves::online; }
 
 // The first guard of coop xion that fails, or Why::none. sboxion_test.cpp holds one case for each guard.
 inline Why enter_guard(const Reads &r, const Target &t) {
@@ -169,7 +175,7 @@ inline Why leave_guard(const Reads &r, uint64_t asked) {
 }
 
 // A request as the worker hands it to the game thread: its number, its verb, the zone's FName (index, number 0) and
-// whether the saves are the co-op ones. For enter it also holds the place in whole centimetres and the yaw in whole
+// whether the saves pass save_files(). For enter it also holds the place in whole centimetres and the yaw in whole
 // degrees.
 struct Ask {
   uint32_t asks = 0;

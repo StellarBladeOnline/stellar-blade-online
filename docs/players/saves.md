@@ -327,6 +327,26 @@ Load the copy with Load Game. The slot line must show `slot=coop index=N marker=
 | `marker=none` | No `StellarCoopSlot.txt` in that folder, often because it is named `StellarCoopSlot.txt.txt` |
 | `marker=bad` | The file's text or encoding is wrong: one line with the name, saved as UTF-8 |
 
+## Online save
+
+Online play gets a save of its own, `StellarBladeOnln00.sav`. The SBO server keeps what is yours online. At each
+connection the mod rewrites that file from the server's data: items (betacrystal included), worn equipment, quick
+slots, suit slots and the place. The file starts from a cleaned developer save of the game's paks, the same one
+`coop shortcut load` uses, so the world state is the same for everyone. The game never sends the file to the server.
+
+- The mod switches the game's save name to `StellarBladeOnln` at the title. From then on the game loads and saves only
+  that file: your own saves and the co-op copies are not read or written. Going back to them needs a game restart.
+- The file is written through a name check of its own: only `StellarBladeOnln00.sav` and its `.coop-tmp`.
+- Until the title's Online entry exists, `coop saves online <map> <1-4>` tests the path with a sample instead of the
+  server's data (see [usage.md](../usage.md)). Each step goes to `coop-link.log`, from `online shell:` to
+  `online pick armed`.
+- While the save name reads `StellarBladeOnln`, the game's newest-save pick always answers `StellarBladeOnln00.sav`.
+  At the title, Load Game, New Game and New Game+ load that file too.
+- An item the game makes achievements from (one of six gears) is left out of the file. The log line
+  `online shell written:` names it.
+- The status line reads `slot=online ... saves=online` while the Online save is loaded. Features that wait for
+  `slot=coop` stay off there for now.
+
 ## Recovery
 
 The full steps are in [INSTALL.md: Recovery](../../INSTALL.md#recovery).

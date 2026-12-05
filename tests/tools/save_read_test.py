@@ -107,6 +107,24 @@ assert S.Reader(almost + fs('None')).properties() == {'Kinds': [(4, 0x41414141)]
 blob = tag('Blob', 'ArrayProperty', i32(3) + b'\x00\xff\x10', fs('ByteProperty'))
 assert S.Reader(blob + fs('None')).properties() == {'Blob': '00ff10'}
 
+# 3b. A struct in a map has no type name. Fixed-layout ones (VectorBufferData of the zone objects in today's saves:
+# enum keys, Vector values) are raw bytes: read as three floats for 12 bytes, hex for a Guid's 16. A tagged struct value
+# after a raw Guid key still reads as its properties. Before, the reader took the Vector's bytes as a tag and stopped
+# the whole dump ("a read of 2177455798 bytes ... past the end").
+vectors = tag('VectorBufferData', 'MapProperty', i32(0) + i32(2) + fs('ESBBufferDataSlot_Slot1')
+              + struct.pack('<3f', -0.5, 0.75, 0.0) + fs('ESBBufferDataSlot_Slot2') + struct.pack('<3f', 1.0, 2.0, 3.0),
+              fs('ByteProperty') + fs('StructProperty'))
+guids = tag('ByGuid', 'MapProperty', i32(0) + i32(1) + bytes(range(16)) + inner,
+            fs('StructProperty') + fs('StructProperty'))
+got = S.Reader(vectors + guids + tag('Next', 'IntProperty', i32(1)) + fs('None')).properties()
+assert got == {'VectorBufferData': [('ESBBufferDataSlot_Slot1', [-0.5, 0.75, 0.0]),
+                                    ('ESBBufferDataSlot_Slot2', [1.0, 2.0, 3.0])],
+               'ByGuid': [('000102030405060708090a0b0c0d0e0f', {'Count': -7})], 'Next': 1}, got
+# A map of untagged structs that no raw size fits stays an error marker; the next tag still reads.
+odd = tag('Odd', 'MapProperty', i32(0) + i32(1) + i32(4) + b'\x01\x02\x03', fs('IntProperty') + fs('StructProperty'))
+got = S.Reader(odd + tag('Next', 'IntProperty', i32(1)) + fs('None')).properties()
+assert got['Next'] == 1 and got['Odd'].startswith("<error: the map's entries take"), got
+
 # 4. The writer the selftest and the story tests use reads back to the same tree, a struct list, a set and an empty
 # list included.
 sample = {'Count': 3, 'Big': 1 << 40, 'Ratio': 0.30000001192092896, 'Exact': 2.5e-05, 'On': False, 'Text': 'Café',

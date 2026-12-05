@@ -12,12 +12,11 @@
 -- NotifyBP_SetupTarget keeps a row shown before it); EVE's entry gives the dressed look back and asks the dressing
 -- again while entered. The DLL's answers: each mapped to its
 -- line, missing to the notice, a leave answered wait asked again at each tick, close gives EVE back before the leave,
--- the show played each tick while our entry is on, a first tick with the stage still entered leaves it, a missing
+-- the show played each tick while our entry is on, the shown row's hair bodies held kinematic and reset at off, a first tick with the stage still entered leaves it, a missing
 -- export logged once. The stage is found again by its name, not by a walk, while it holds that address; a gone stage
 -- is walked for anew; two stages in the player's world refuse; one in another world is passed over. The hook works on
--- its context's stage only. A leave answered off while entered calls o.stuck once. A row with resize=true holds its own
--- claim on core/skeleton_size.lua while it shows. Once Menu_Loop starts, a camera holds the view until the leave. Then
--- the wiring: coop character stage, the hook's M.off_modules check.
+-- its context's stage only. A leave answered off while entered calls o.stuck once. Then the wiring: coop character
+-- stage, the hook's M.off_modules check.
 package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 FName=function(x) return x end
@@ -48,7 +47,7 @@ local function obj(path)
 end
 local addresses=0
 local function world()
-    local w={log={},calls={},gone={},memory={},hooks={}}
+    local w={log={},calls={},gone={},memory={},hooks={},still={}}
     StaticFindObject=function(path) return w.memory[path] end
     LoadAsset=function(path)
         if w.gone[path] then return nil end
@@ -66,6 +65,10 @@ local function world()
         function c:SetPhysicsAsset(p,reinit) assert(reinit==true); did('physics'); self.PhysicsAssetOverride=p end
         function c:SetHiddenInGame(h,children) assert(children==false); did('hidden'); self.bHiddenInGame=h end
         function c:SetAnimClass(cls) did('anim'); self.AnimClass=cls end
+        function c:SetAllBodiesBelowSimulatePhysics(bone,on,me)
+            w.still[#w.still+1]=name..':'..tostring(bone)..':'..tostring(on)..':'..tostring(me)
+        end
+        function c:ResetAllBodiesSimulatePhysics() w.still[#w.still+1]=name..':reset' end
         function c:K2_SetRelativeRotation(r,sweep,hit,teleport)
             assert(sweep==false and teleport==false); did('rotation')
             self.RelativeRotation={Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll}
@@ -398,6 +401,34 @@ other.alive=false
 w.studios={}
 ok,line=w.st.pose()
 assert(not ok and line=='no stage in this map',tostring(line))
+-- Tachy's hair bodies (under Bip001-Head) go kinematic at each show, right before and after each show start, then at
+-- each tick for Stage.HOLD s after the last of them; off resets them.
+w=world()
+s=shows(w.studio)
+local clock,now=os.clock,0
+os.clock=function() return now end
+local STILL='MeshBody:Bip001-Head:false:true'
+assert(w.st.show('tachy'))
+assert(#w.still==1 and w.still[1]==STILL,tostring(w.still[1]))
+assert(w.st.pose())
+assert(#w.still==3 and w.still[2]==STILL and w.still[3]==STILL,'Stilled before and after Menu_Start')
+now=1.9; w.st.tick()
+assert(#w.still==4,'Stilled again at a tick inside the hold')
+now=1.95; w.st.tick()
+assert(#w.still==5,'A re-apply keeps the deadline')
+now=2.1; w.st.tick(); now=3; w.st.tick()
+assert(#w.still==5,'Nothing once the hold is over')
+assert(w.st.show('tachy'))
+assert(w.st.off())
+assert(w.still[#w.still]=='MeshBody:reset','Off gives each body its physics asset setting back')
+local n=#w.still
+now=3.5; w.st.tick()
+assert(#w.still==n,'After off: no row, nothing stilled')
+os.clock=clock
+-- EVE's own look on the stage: a show start leaves her physics alone.
+w=world()
+s=shows(w.studio)
+assert(w.st.pose() and #w.still==0,'No row shown: nothing stilled')
 
 -- The DLL's answers. dll.answer[which] is the result count each export gives (characters/stage.h Answer: 1 on,
 -- 2 entering, 3 busy, 4 missing, 5 off, 6 leaving, 7 wait, 8 idle); dll.calls lists the calls in order.
@@ -614,6 +645,35 @@ assert(w.stuck==1,'The tick finds the stage off while entered')
 w.st.tick()
 assert(w.stuck==1,'Once')
 
+-- The wiring: coop character stage <id>|eve|off reaches the stage; the hook checks M.off_modules first.
+w=world()
+s=w.studio
+local hooked={}
+RegisterHook=function(p,cb) hooked[#hooked+1]={p,cb} end
+local shown={}
+local M={off_modules={},print=function() end,tell=function(build) shown[#shown+1]=build(require('ui.text').en) end}
+local wired=require('characters.wiring').new(M)
+ok,line=wired.character('stage','lily')
+assert(ok and line=='Lily is on the menu stage. coop character stage off gives EVE back.',line)
+assert(#hooked==1 and hooked[1][1]=='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget')
+s.MeshBody.SkeletalMesh=LoadAsset(EVE_BODY)
+M.off_modules.characters=true
+hooked[1][2](s)
+assert(path(s.MeshBody)==EVE_BODY,'characters off: the hook does nothing')
+M.off_modules.characters=nil
+hooked[1][2](s)
+assert(path(s.MeshBody)==Roster.get('lily').body,'characters on: Lily shown again')
+ok,line=wired.character('stage','nobody')
+assert(not ok and line=='no character nobody',line)
+ok,line=wired.character('stage')
+assert(not ok and line=='Use: coop character stage <name>|eve|on|off',line)
+ok,line=wired.character('stage','off')
+assert(ok and line=='EVE is on the menu stage.',line)
+assert(path(s.MeshBody)==EVE_BODY,'EVE back')
+assert(wired.character('stage','tachy'))
+ok,line=wired.character('stage','eve')
+assert(ok and line=='EVE is on the menu stage.' and path(s.MeshBody)==EVE_BODY,line)
+assert(size_reads==0,'Nothing reached characters/size.lua through the wiring')
 -- Real size on the stage (core/skeleton_size.lua over tests/lua/core/skeleton_fake.lua): a row with resize=true holds
 -- the claim characters.stage while it shows; a row without resize, EVE's entry, close and a stage gone with its map
 -- drop it. The worn row's claim (characters) is another claimant: the bytes stay on while it holds one.
@@ -665,127 +725,29 @@ w=world()
 local other=fake('/Game/Art/Character/NPC/CH_NPC_Kaya/CH_NPC_Kaya_Skeleton.CH_NPC_Kaya_Skeleton')
 LoadAsset(Roster.get('roxanne').body).Skeleton=other.skeleton
 assert(w.st.show('roxanne') and claims()=='' and as_before())
-assert(w.log[#w.log]:find("roxanne: real size not on: the body is not on EVE's skeleton",1,true),w.log[#w.log])
+local refused=false
+local why="roxanne: real size not on: the body is not on EVE's skeleton"
+for _,l in ipairs(w.log) do refused=refused or l:find(why,1,true)~=nil end
+assert(refused,'The refusal is logged')
+-- The title: title(ask) hands enter, leave and state to the flow's ask, never to the DLL's stage exports. No dressing
+-- is asked there. title(nil) gives the DLL's own stage back, unchanged.
+w=world()
+d=dll(w)
+local titled={}
+w.st.title(function(which) titled[#titled+1]=which; return which=='enter' and 'entering' or which=='leave' and 'leaving'
+    or 'idle' end)
+assert(w.st.titled())
+w.st.tick() -- The creator view's enter ticks the stage first.
+ok,line=w.st.enter()
+assert(ok and line=='The menu stage is on. coop character stage off closes it.',line)
+assert(w.st.show('kaya') and w.st.show('eve'))
+ok=w.st.close()
+assert(ok and table.concat(titled,',')=='state,enter,leave',table.concat(titled,','))
+assert(#d.calls==0,'No DLL stage call on the title: '..table.concat(d.calls,','))
+w.st.title(nil)
+assert(not w.st.titled())
+d.answer.enter=1
+assert(w.st.enter() and d.calls[#d.calls]=='enter','In game: the DLL stage again')
+assert(w.st.title(function() return 'on' end)==false and not w.st.titled(),'Refused while the DLL stage is entered')
 Skel.BONES=bones_table
-
--- The view pin: once Menu_Loop starts, a camera (core/actors.lua's, faked) at the camera manager's view with its FOV
--- takes the view with blend 0; Menu_Start leaves the view alone. leave gives the view back to the stage with blend 0
--- before the DLL's leave, then removes the camera. A tick that finds the stage left by SB removes the camera without a
--- view change when the view is not ours. A refused pin is logged once per entry.
-local actors=package.loaded['core.actors']
-local cams={}
-package.loaded['core.actors']={
-    spawn=function(world,at,rot,look)
-        assert(look.camera==true)
-        local a=obj('/Game/Maps/A/A_P.A_P:PersistentLevel.Actor_'..(#cams+1))
-        local c={actor=a,path=a.path,at=at,rot=rot,world=world,mesh={}}
-        function c.mesh:SetFieldOfView(v) c.fov=v end
-        cams[#cams+1]=c
-        return c
-    end,
-    remove=function(d) d.actor.alive=false; d.removed=true end,
-    same=function(o,p) return o and o.alive and o.path==p and o or nil end}
-local PC_CLASS=obj('/Script/Engine.PlayerController')
-local function controller(w)
-    w.memory['/Script/Engine.PlayerController']=PC_CLASS
-    local pawn=obj('/Game/Maps/A/A_P.A_P:PersistentLevel.EVE')
-    local m=obj('/Game/Maps/A/A_P.A_P:PersistentLevel.PlayerCameraManager')
-    function m:GetCameraLocation() return {X=10,Y=20,Z=530} end
-    function m:GetCameraRotation() return {Pitch=-2,Yaw=177,Roll=0} end
-    function m:GetFOVAngle() return 37.5 end
-    local pc=obj('/Game/Maps/A/A_P.A_P:PersistentLevel.PlayerController')
-    pc.class,pc.PlayerCameraManager,pc.view,pc.views=PC_CLASS,m,w.studio,{}
-    function pc:GetViewTarget() return self.view end
-    function pc:K2_GetPawn() return pawn end
-    function pc:SetViewTargetWithBlend(t,blend,fn,exp,lock)
-        assert(blend==0 and fn==0 and exp==0 and lock==false)
-        self.view=t
-        self.views[#self.views+1]=t.path
-    end
-    package.loaded.UEHelpers.GetPlayerController=function() return pc end
-    return pc
-end
-w=world()
-s=shows(w.studio)
-d=dll(w)
-local pc=controller(w)
-d.answer.enter,d.answer.state=1,1
-w.st.tick()
-assert(w.st.enter())
-w.st.tick()
-assert(#s.played==1 and #cams==0 and pc.view==w.studio,'Menu_Start: the view stays on the stage')
-s.playing={}
-w.st.tick()
-assert(#s.played==2 and #cams==1,'Menu_Loop played: one camera')
-local cam=cams[1]
-assert(cam.at.X==10 and cam.at.Y==20 and cam.at.Z==530 and cam.rot.Pitch==-2 and cam.rot.Yaw==177 and cam.fov==37.5)
-assert(pc.view==cam.actor and #pc.views==1,'The view on our camera')
-s.playing={}
-w.st.tick(); w.st.tick()
-assert(#cams==1 and pc.view==cam.actor and #s.played==2,'Held: no new camera, no new show')
-d.calls={}
-assert(w.st.close())
-assert(pc.view==w.studio and pc.views[2]==w.studio.path and cam.removed,'Leave: the stage has the view back')
-assert(d.calls[#d.calls]=='leave','The DLL leave after the view went back')
--- SB's own exit while pinned (the DLL answers leaving): the finalizer has the view; the camera only goes.
-w=world()
-s=shows(w.studio)
-d=dll(w)
-pc=controller(w)
-cams={}
-d.answer.enter,d.answer.state=1,1
-s.playing.Menu_Loop=true
-w.st.tick()
-assert(w.st.enter())
-w.st.tick()
-assert(#cams==1 and pc.view==cams[1].actor,'Menu_Loop seen playing: pinned')
-pc.view=pc:K2_GetPawn() -- SB's finalizer set its LastViewTarget.
-d.answer.state=6
-w.st.tick()
-assert(cams[1].removed and pc.view.path:find('EVE',1,true) and #pc.views==1,'SB moved the view: not taken')
--- A pin refused (no controller): logged once on that entry, the show goes on.
-w=world()
-s=shows(w.studio)
-d=dll(w)
-package.loaded.UEHelpers.GetPlayerController=function() return nil end
-cams={}
-d.answer.enter,d.answer.state=1,1
-w.st.tick()
-assert(w.st.enter())
-w.st.tick(); s.playing={}; w.st.tick(); s.playing={}; w.st.tick()
-said=0
-for _,l in ipairs(w.log) do if l:find('view not pinned',1,true) then said=said+1 end end
-assert(said==1 and #cams==0,'One refusal line')
-package.loaded.UEHelpers.GetPlayerController=nil
-package.loaded['core.actors']=actors
-
--- The wiring: coop character stage <id>|eve|off reaches the stage; the hook checks M.off_modules first.
-w=world()
-s=w.studio
-local hooked={}
-RegisterHook=function(p,cb) hooked[#hooked+1]={p,cb} end
-local shown={}
-local M={off_modules={},print=function() end,tell=function(build) shown[#shown+1]=build(require('ui.text').en) end}
-local wired=require('characters.wiring').new(M)
-ok,line=wired.character('stage','lily')
-assert(ok and line=='Lily is on the menu stage. coop character stage off gives EVE back.',line)
-assert(#hooked==1 and hooked[1][1]=='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget')
-s.MeshBody.SkeletalMesh=LoadAsset(EVE_BODY)
-M.off_modules.characters=true
-hooked[1][2](s)
-assert(path(s.MeshBody)==EVE_BODY,'characters off: the hook does nothing')
-M.off_modules.characters=nil
-hooked[1][2](s)
-assert(path(s.MeshBody)==Roster.get('lily').body,'characters on: Lily shown again')
-ok,line=wired.character('stage','nobody')
-assert(not ok and line=='no character nobody',line)
-ok,line=wired.character('stage')
-assert(not ok and line=='Use: coop character stage <name>|eve|on|off',line)
-ok,line=wired.character('stage','off')
-assert(ok and line=='EVE is on the menu stage.',line)
-assert(path(s.MeshBody)==EVE_BODY,'EVE back')
-assert(wired.character('stage','tachy'))
-ok,line=wired.character('stage','eve')
-assert(ok and line=='EVE is on the menu stage.' and path(s.MeshBody)==EVE_BODY,line)
-assert(size_reads==0,'Nothing reached characters/size.lua through the wiring')
 print('characters_stage_test ok')

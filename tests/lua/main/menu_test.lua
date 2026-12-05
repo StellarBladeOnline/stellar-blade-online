@@ -218,27 +218,28 @@ cr.refuse=nil
 category(CAT.display); to('Name tag'); key('RETURN')
 assert(settings_text:find('\nname_tag=off\n',1,true) and select(2,focus())=='Off'
     and menu_view.note.s=='Saved. It takes effect when the mod reloads (game start or Ctrl+R).')
--- Shared enemies at once: on (the default, so the load already asks coop fight on as soon as the native part judged
--- the save), off asks coop fight off while coop fight on waits or runs; a probe, record or replay goes on.
+-- Shared enemies at once, a play rule with no row (the SBO server decides it; server_rules stands for its answer): on
+-- (the fixed default, so the load already asks coop fight on as soon as the native part judged the save), off asks
+-- coop fight off while coop fight on waits or runs; a probe, record or replay goes on.
 local fight_asks=#asked
-category(CAT.world); to('Shared enemies (experimental)'); assert(select(2,focus())=='On')
+category(CAT.world); assert(not screen():find('Shared enemies',1,true),'No row: a play rule')
 quarter(); assert(#asked==fight_asks,'No slot line yet: it waits')
 status_text=with_slot('slot=main index=0 marker=4\n')
 quarter()
-assert(#asked==fight_asks+1 and asked[#asked]=='fight on scale 135 115'
-    and logged('OK: shared_enemies=on: asked the native part: fight on scale 135 115'))
+assert(#asked==fight_asks+1 and asked[#asked]=='fight on scale 100 100'
+    and logged('OK: shared_enemies=on: asked the native part: fight on scale 100 100'))
 quarter(); assert(#asked==fight_asks+1,'Once')
 fight_text='fight=waiting mode=on why=not on a co-op save (slot=main index=0 marker=4)'
-key('RETURN')
-assert(settings_text:find('\nshared_enemies=off\n',1,true) and select(2,focus())=='Off'
-    and menu_view.note.s~='Saved. It takes effect when the mod reloads (game start or Ctrl+R).')
+server_rules.shared_enemies='off'
 quarter()
 assert(#asked==fight_asks+2 and asked[#asked]=='fight off'
     and logged('OK: shared_enemies=off: asked the native part: fight off'))
 quarter(); assert(#asked==fight_asks+2,'Once')
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-key('RETURN'); quarter(); assert(#asked==fight_asks+3 and asked[#asked]=='fight on scale 135 115')
-key('RETURN'); quarter(); assert(#asked==fight_asks+3 and select(2,focus())=='Off','The probe goes on')
+server_rules.shared_enemies='on'
+quarter(); assert(#asked==fight_asks+3 and asked[#asked]=='fight on scale 100 100')
+server_rules.shared_enemies='off'
+quarter(); assert(#asked==fight_asks+3,'The probe goes on')
 fight_text=nil
 -- Shared quests at once: On by default, while this load read it off (fixture.lua), so the first press writes off and
 -- asks nothing; on asks coop quests on (the native part judged the save above), off asks coop quests off while coop
@@ -312,81 +313,42 @@ do
     key('RETURN'); quarter()
     assert(popup_asks[#popup_asks]=='popups on' and select(2,focus())=='On' and #popup_asks==asks+2)
 end
--- The host's scaling in percent, 5 a step, written as the file holds it; kill credit a choice. Neither asks anything:
--- each counts from the next start of shared enemies.
-category(CAT.combat); to("Enemy HP (host's)"); assert(select(2,focus())=='135 %')
-key('RIGHT_ARROW')
-assert(settings_text:find('\nenemy_hp_scale=1.4\n',1,true) and select(2,focus())=='140 %' and #asked==fight_asks+3)
-to("Enemy balance (host's)"); key('LEFT_ARROW')
-assert(settings_text:find('\nenemy_balance_scale=1.1\n',1,true) and select(2,focus())=='110 %')
-to('My kill rewards'); assert(select(2,focus())=='Fought or within 30 m')
-key('RETURN')
-assert(settings_text:find('\nkill_credit=fought\n',1,true) and select(2,focus())=='Only enemies I fought'
-    and #asked==fight_asks+3)
-quarter(); assert(#asked==fight_asks+3)
--- Same place, the host's for both games: On by default. While a mode that pairs (on, record, replay) waits or runs,
--- off asks coop fight pilot off at once and on asks coop fight pilot on; with none, or a probe, nothing (the next
--- coop fight on carries it).
-category(CAT.world); to('Same place (experimental)'); assert(select(2,focus())=='On')
-key('RETURN')
-assert(settings_text:find('\nsame_place=off\n',1,true) and select(2,focus())=='Off')
-quarter(); assert(#asked==fight_asks+3,'No mode asked: the next coop fight on carries it')
-key('RETURN')
-assert(settings_text:find('\nsame_place=on\n',1,true) and select(2,focus())=='On')
+-- Same place, a play rule (no row): while a mode that pairs (on, record, replay) waits or runs, the server's off asks
+-- coop fight pilot off at once and on asks coop fight pilot on; with none, or a probe, nothing (the next coop fight on
+-- carries it).
+server_rules.same_place='on'
 quarter(); assert(#asked==fight_asks+3,'No mode asked: the next coop fight on carries it')
 fight_text='fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2'
 quarter(); assert(#asked==fight_asks+3,'Only a change asks')
-key('RETURN'); quarter()
-assert(settings_text:find('\nsame_place=off\n',1,true) and #asked==fight_asks+4 and asked[#asked]=='fight pilot off'
+server_rules.same_place='off'; quarter()
+assert(#asked==fight_asks+4 and asked[#asked]=='fight pilot off'
     and logged('OK: same_place=off: asked the native part: fight pilot off'))
 quarter(); assert(#asked==fight_asks+4,'Once')
 fight_text='fight=waiting mode=record why=no save loaded'
-key('RETURN'); quarter()
+server_rules.same_place='on'; quarter()
 assert(#asked==fight_asks+5 and asked[#asked]=='fight pilot on'
     and logged('OK: same_place=on: asked the native part: fight pilot on'))
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-key('RETURN'); quarter(); assert(#asked==fight_asks+5 and select(2,focus())=='Off','The probe: nothing')
+server_rules.same_place='off'; quarter(); assert(#asked==fight_asks+5,'The probe: nothing')
 fight_text=nil
--- Shared flinches and Stagger resistance, the host's for both games: On by default. While a mode that pairs waits or
--- runs, a change of either row asks coop fight stagger with both values at once; with a probe, nothing.
+-- Shared flinches and stagger resistance, play rules (no rows): while a mode that pairs waits or runs, a change of
+-- either asks coop fight stagger with both values at once; with a probe, nothing.
 fight_text='fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2'
 local stagger_asks=#asked
-category(CAT.combat); to('Shared flinches (experimental)'); assert(select(2,focus())=='On')
-key('RETURN'); quarter() -- Off, as pinned() read it at load: no change, nothing asked.
-assert(settings_text:find('\nhit_reactions=off\n',1,true) and #asked==stagger_asks)
-key('RETURN'); quarter()
-assert(settings_text:find('\nhit_reactions=on\n',1,true) and #asked==stagger_asks+1
-    and asked[#asked]=='fight stagger 1 0' and logged('OK: stagger: asked the native part: fight stagger 1 0'))
+server_rules.hit_reactions='off'; quarter() -- Off, as pinned() reads it: no change, nothing asked.
+assert(#asked==stagger_asks)
+server_rules.hit_reactions='on'; quarter()
+assert(#asked==stagger_asks+1 and asked[#asked]=='fight stagger 1 0'
+    and logged('OK: stagger: asked the native part: fight stagger 1 0'))
 quarter(); assert(#asked==stagger_asks+1,'Once')
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
-key('RETURN'); quarter(); assert(#asked==stagger_asks+1 and select(2,focus())=='Off','The probe: nothing')
+server_rules.hit_reactions='off'; quarter(); assert(#asked==stagger_asks+1,'The probe: nothing')
 fight_text=nil
--- Who same-place enemies fight, the host's: Both players (aggro=game) by default, The host only (aggro=host); the
--- next start of shared enemies carries it, so the row asks nothing.
-to("Enemies attack (host's)"); assert(select(2,focus())=='Both players')
-key('RETURN')
-assert(settings_text:find('\naggro=host\n',1,true) and select(2,focus())=='The host only')
-quarter(); assert(#asked==fight_asks+6,'The next start carries it')
--- Same spawns, the host's for both games: On by default; the next start of shared enemies carries it, so the row asks
--- nothing either.
-category(CAT.world); to('Same spawns (experimental)'); assert(select(2,focus())=='On')
-key('RETURN')
-assert(settings_text:find('\nsame_spawns=off\n',1,true) and select(2,focus())=='Off')
-loops[2].f(); assert(#asked==fight_asks+6,'The next start carries it')
--- Extra enemies, the host's: 0 by default, 0 to 3, also from the next start.
-category(CAT.combat); to("Extra enemies (host's)"); assert(select(2,focus())=='0')
-key('RIGHT_ARROW')
-assert(settings_text:find('\nenemy_extra=1\n',1,true) and select(2,focus())=='1')
-loops[2].f(); assert(#asked==fight_asks+6,'The next start carries it')
--- Shared bosses, the host's for both games: On by default; Boss HP (host's) 200 % by default, 5 % a step. Both count
--- from the next start of shared enemies, so neither row asks anything.
-category(CAT.world); to('Shared bosses (experimental)'); assert(select(2,focus())=='On')
-key('RETURN')
-assert(settings_text:find('\nbosses=off\n',1,true) and select(2,focus())=='Off')
-category(CAT.combat); to("Boss HP (host's)"); assert(select(2,focus())=='200 %')
-key('RIGHT_ARROW')
-assert(settings_text:find('\nboss_hp_scale=2.05\n',1,true) and select(2,focus())=='205 %')
-loops[2].f(); assert(#asked==fight_asks+6,'The next start carries them')
+-- The menu writes no play rule: Combat holds Spectate alone.
+category(CAT.combat)
+for _,word in ipairs({"Enemy HP (host's)","Boss HP (host's)",'My kill rewards','Shared flinches'}) do
+    assert(not screen():find(word,1,true),word..': a play rule, no row')
+end
 status_text=plain
 category(CAT.display); to('Menu size'); key('RIGHT_ARROW'); assert(kit_calls[#kit_calls]=='scale 105' and select(2,focus())=='105 %')
 to('Menu sounds'); key('A'); assert(kit_calls[#kit_calls]=='sounds false')
@@ -654,6 +616,8 @@ settings_text,in_world,kit_ready='',false,false
     key('RETURN'); assert(cr.open and #asked==n+5 and not kit_shown.sbo_menu,'Host away from a booth')
     key('F5'); assert(not cr.open and not kit_shown.sbo_menu)
     bt.me.at.X=0; quarter(); quarter()
+    assert(asked[#asked]=='scaling off','Enemy scaling (fight.scaling): the pair gone, its raise off')
+    n=n+1
     key('F5'); assert(focus()=='Host a session' and menu_view.status.s==T.en.line.free)
     key('RETURN'); assert(cr.open and #asked==n+5 and not kit_shown.sbo_menu,'Host from the line')
     quarter(); quarter(); assert(not kit_shown.line_hint,'Create a session open: no hint')
@@ -793,7 +757,8 @@ end)()
     kit_ready=true; quarter()
     assert(cr.o.log and cr.o.words and cr.o.act and cr.o.view,'Built with its view and act')
     local v=cr.o.view()
-    assert(v.values.who_can_join=='friends' and v.values.shared_enemies=='on' and v.readable and v.role=='none')
+    assert(v.values.who_can_join=='friends' and v.values.max_players=='4' and v.values.shared_enemies==nil
+        and v.readable and v.role=='none')
     settings_text=nil
     assert(cr.o.view().readable==false,'coop-settings.txt cannot be read')
     settings_text='who_can_join=friends\n'
@@ -954,5 +919,129 @@ end)()
     assert(fed()==T.en.closet.equip.no_open,tostring(fed()))
     po.answer=1
     in_world,kit_ready=false,false
+end)()
+-- Survival Protocol: the SBO menu's Modes tab shows only while SP's SBO mode is installed (sbo-catalogue.txt with an
+-- sbo= line in SP's folder, read at most every 2 s). It lists SP's page and the world tiers' page. SP's page: Open
+-- Survival Protocol first, then, off a co-op save, one row that says why, then the online rows; its title on the
+-- status line. Host opens the normal session with
+-- Who can join (public here) and Players (max_players) as set. Back comes back to the row. toggle('modes', page) opens
+-- the menu on that page as Select on its row opens it. Open Survival Protocol closes the menu.
+;(function()
+    local Loader=require('main.loader')
+    local run,M=Loader.run,nil
+    Loader.run=function(state,list) M=state; return run(state,list) end
+    local CATALOGUE='mod/StellarCoop\\..\\RoguelikeMode\\sbo-catalogue.txt'
+    settings_text,status_text,link_mode,in_world='',plain,'none',true
+    load_main(true)
+    Loader.run=run
+    kit_ready=true; clock=clock+1; quarter()
+    disk.files[CATALOGUE]='version=1\ntier=1|1|Stage_a|One\n'
+    clock=clock+2.5
+    key('F5'); assert(tabs()=='Online*|Shop|Settings|Help','A catalogue with no sbo= line: no Modes tab'); key('F5')
+    clock=clock+1
+    disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\n'
+    clock=clock+2.5
+    key('F5'); assert(tabs()=='Online*|Shop|Modes|Settings|Help',tabs())
+    tab('Modes')
+    -- World tiers' page is titled while SP is installed; Raid bosses' only once the catalogue has raid lines.
+    assert(screen()=='Survival Protocol||focus\nWorld tiers||normal' and menu_view.status.s=='',screen())
+    key('RETURN')
+    assert(menu_view.status.s=='Survival Protocol' and screen()=='Open Survival Protocol||focus\nRuns||disabled\n'
+        ..'Not available now||normal\nOnline||disabled\nHost a session||normal\nJoin a friend||normal',screen())
+    key('DOWN_ARROW'); key('RETURN'); assert(menu_view.note.s:find('co-op save',1,true),menu_view.note.s)
+    key('DOWN_ARROW'); key('RETURN')
+    assert(asked[#asked]=='host public 4',asked[#asked])
+    assert(not settings_text:find('max_players',1,true),'Players stays as set')
+    key('ESCAPE')
+    assert(tabs():find('Modes*',1,true) and menu_view.status.s=='' and focus()=='Survival Protocol','Back: on its row')
+    key('ESCAPE'); assert(not kit_shown.sbo_menu)
+    clock=clock+1
+    M.menu.toggle('modes',M.sp_page)
+    assert(tabs():find('Modes*',1,true) and menu_view.status.s=='Survival Protocol'
+        and focus()=='Open Survival Protocol',focus())
+    key('RETURN'); assert(not kit_shown.sbo_menu,'Open Survival Protocol: the SBO menu closes')
+    -- Without SP (no catalogue), the tab goes.
+    disk.files[CATALOGUE]=nil
+    clock=clock+2.5
+    key('F5'); assert(tabs()=='Online*|Shop|Settings|Help',tabs()); key('F5')
+    clock=clock+1
+    in_world,kit_ready=false,false
+end)()
+-- Survival Protocol's spots in SBO Xion (online/modes/sp/xion/spots.lua for real; its coordinates made up here): at
+-- the cabinet the hint reads "F5  Survival Protocol" and F5 or View held opens SP's own menu (online/modes/sp/ui/menu.lua)
+-- on PROTOCOL; at the vending kiosk "F5  Beta Seeds shop" and REWARDS. F5 or View held again closes it. Away from the shipped spots, out of
+-- reach or without SP: no hint and F5 opens the Online tab. The spots come in main/input.lua's order: SP's first, then
+-- the raid kiosk (a made-up export here), which takes the hint and the press only where SP's spots do not. A spot that
+-- raises is logged once; the others go on.
+;(function()
+    local Spots=require('online.modes.sp.xion.spots')
+    local Loader=require('main.loader')
+    local run,M=Loader.run,nil
+    Loader.run=function(state,list) M=state; return run(state,list) end
+    local shipped={Spots.LIST[1].at,Spots.LIST[2].at}
+    local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
+    local function on(page) return tabs():find('Modes*',1,true)~=nil and menu_view.status.s==page end
+    -- SP's menu open on that tab: open, the SBO menu shut, its log line the newest of its kind.
+    local function sp_on(tab)
+        if not M.sp_menu.is_open() or kit_shown.sbo_menu then return false end
+        for i=#printed,1,-1 do
+            local t=printed[i]:match('sp menu: open on (%a+)')
+            if t then return t==tab end
+        end
+        return false
+    end
+    local function frames() for _=1,3 do clock=clock+0.1; loops[1].f() end end -- The input back after a close.
+    local CATALOGUE='mod/StellarCoop\\..\\RoguelikeMode\\sbo-catalogue.txt'
+    local MAP='/game/sbo_world/xion_p'
+    disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\ntier=2|0|Stage_b|Two\n'
+        ..'item=a_one|1|colour|0|-|Red\n'
+    settings_text,link_mode,photo_mode,bt.world='','none',false,{}
+    status_text=with_slot('slot=coop index=4 marker=4\n'):gsub('steam=ready','steam=ready steamid=7')
+    bt.me={at={X=1000,Y=2000,Z=-100},map=MAP}
+    load_main(true)
+    Loader.run=run
+    in_world,kit_ready=true,true; clock=clock+2.5; quarter()
+    assert(not kit_shown.line_hint,'Away from the shipped spots: no hint')
+    key('F5'); assert(tabs()=='Online*|Shop|Modes|Settings|Help','Away from the shipped spots: F5 opens the Online tab')
+    key('F5')
+    clock=clock+1; frames() -- The SBO menu gives the input back.
+    Spots.LIST[1].at,Spots.LIST[2].at={1000,2000,-100},{1600,2000,-100}
+    quarter()
+    assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  Survival Protocol',kit_views.line_hint.text.s)
+    key('F5'); quarter()
+    assert(sp_on('protocol') and not kit_shown.line_hint,'F5 at the cabinet: SP\'s menu on PROTOCOL, the hint hidden')
+    key('F5'); assert(not M.sp_menu.is_open(),'F5 closes it'); frames()
+    pad(7); assert(sp_on('protocol'),'View held: the same tab')
+    pad(7); assert(not M.sp_menu.is_open(),'View held closes it'); frames()
+    bt.me.at.X=1600; quarter()
+    assert(kit_views.line_hint.text.s=='F5  Beta Seeds shop',kit_views.line_hint.text.s)
+    key('F5'); assert(sp_on('rewards'),'F5 at the vending kiosk: SP\'s menu on REWARDS')
+    key('F5'); frames()
+    bt.me.at.X=3000; quarter(); assert(not kit_shown.line_hint,'Out of reach: no hint')
+    key('F5'); assert(tabs():find('Online*',1,true),tabs()); key('F5'); clock=clock+1
+    bt.me.at.X=1000; disk.files[CATALOGUE]=nil; clock=clock+2.5; quarter()
+    assert(not kit_shown.line_hint,'Without SP: no hint')
+    key('F5'); assert(tabs()=='Online*|Shop|Settings|Help',tabs()); key('F5')
+    -- The raid kiosk, after SP's spots: where they give no hint, its own shows and its press is taken.
+    local kiosk={hint=function() return {say=function() return 'Raid kiosk' end} end,presses=0}
+    function kiosk.press() kiosk.presses=kiosk.presses+1; return true end
+    M.raid_kiosk=kiosk
+    clock=clock+1; quarter()
+    assert(kit_views.line_hint.text.s=='F5  Raid kiosk',kit_views.line_hint.text.s)
+    key('F5'); assert(kiosk.presses==1 and not M.menu.is_open(),'The kiosk took the press')
+    pad(7); assert(kiosk.presses==2 and not M.menu.is_open(),'View held: the kiosk took it too')
+    disk.files[CATALOGUE]='version=1\nsbo=1\ntier=1|1|Stage_a|One\n'; clock=clock+2.5; quarter()
+    assert(kit_views.line_hint.text.s=='F5  Survival Protocol','SP\'s spot comes first')
+    key('F5'); assert(sp_on('protocol') and kiosk.presses==2); key('F5'); frames()
+    local said=#printed
+    kiosk.hint=function() error('kiosk boom',0) end
+    bt.me.at.X=3000; quarter(); quarter()
+    local boom=0
+    for i=said+1,#printed do if printed[i]:find('raid_kiosk: error',1,true) then boom=boom+1 end end
+    assert(boom==1 and not kit_shown.line_hint,'A kiosk that raises: logged once, no hint')
+    M.raid_kiosk=nil
+    disk.files[CATALOGUE]=nil
+    Spots.LIST[1].at,Spots.LIST[2].at=shipped[1],shipped[2]
+    in_world,kit_ready,status_text,bt.me=false,false,plain,{at={X=0,Y=0,Z=0},map='/game/e04'}
 end)()
 io.stdout:write('menu_test ok\n')

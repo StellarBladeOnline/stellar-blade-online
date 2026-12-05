@@ -10,13 +10,11 @@ local Options=require('ui.kit.model')
 local M={}
 local ROW={} -- Options' rows by setting.
 for _,row in ipairs(Options.OPTIONS) do if row.key then ROW[row.key]=row end end
--- The rows in order: headers, settings, then Start and Back. under: shown while that setting is on. Options' own show
--- holds too: Friends join without asking under Public and Invitation only. Players: max_players, 2 to 4.
-local E='shared_enemies'
-local LAYOUT={{head='session'},{key='who_can_join'},{key='friends_ask'},{key='max_players'},{head='rules'},{key=E},
-    {key='same_place',under=E},{key='same_spawns',under=E},{key='enemy_extra',under=E},{key='bosses',under=E},
-    {key='enemy_hp_scale',under=E},{key='boss_hp_scale',under=E},{key='aggro',under=E},{key='shared_world'},
-    {key='shared_story'},{key='shared_quests'},{key='revive'},{id='start'},{id='back'}}
+-- The rows in order: headers, settings, then Start and Back. Options' own show holds too: Friends join without asking
+-- under Public and Invitation only. Players: max_players, 2 to 4. The play rules (shared enemies, the scales, bosses,
+-- revive) have no row: the SBO server decides them (main/rules.lua).
+local LAYOUT={{head='session'},{key='who_can_join'},{key='friends_ask'},{key='max_players'},{head='rules'},
+    {key='shared_world'},{key='shared_story'},{key='shared_quests'},{id='start'},{id='back'}}
 -- o: {values= (ui/kit/model.lua's values: the settings in effect), readable= (coop-settings.txt can be read)}. Returns
 -- the rows shown: headers {head='session'|'rules'}, settings {id=, key=, row= (Options'), value=, locked=, why=} and
 -- the actions {id='start'|'back', action=true}. Every setting is locked while the file cannot be read (why
@@ -27,7 +25,7 @@ function M.rows(o)
         local row=r.key and ROW[r.key]
         if r.head then out[#out+1]={head=r.head}
         elseif r.id then out[#out+1]={id=r.id,action=true}
-        elseif row and (not r.under or values[r.under]=='on') and (not row.show or row.show({values=values})) then
+        elseif row and (not row.show or row.show({values=values})) then
             out[#out+1]={id=r.key,key=r.key,row=row,value=values[r.key],locked=not o.readable,
                 why=not o.readable and 'unreadable' or nil}
         end

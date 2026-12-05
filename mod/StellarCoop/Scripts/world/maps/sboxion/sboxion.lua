@@ -10,11 +10,12 @@
 -- its .pak and .ucas beside it. With no pak nothing is asked and nothing is said: most players have none.
 -- The rows (native/src/world/maps/sboxion/sboxion_rows.h's sboxion batch, world/maps/sboxion/data.lua): one world row
 -- and one type-5 zone row, asked at the title while the game uses the co-op save files (core/enemy.lua's title_batch,
--- from main/pass.lua), then read back. A refusal is logged once a Lua load.
--- coop xion [city|gate]: on a co-op save, solo or in an online session (each player warps alone, the ghosts meet
--- there), with the pak and the rows in, the request "sboxion enter <zone FName index> <x> <y> <z> <yaw>" for the
--- native part (native/src/world/maps/sboxion/sboxion.h), which runs its guards and SB's URL warp in one frame and
--- puts EVE at one of data.lua's two points. The zone is of type 5 (Boss Challenge): SB
+-- from main/pass.lua), then read back. On the Online save coop xion asks them in the world. A refusal is logged once
+-- a Lua load.
+-- coop xion [city|gate]: on a co-op save or the Online save, solo or in an online session (each player warps alone,
+-- the ghosts meet there), with the pak and the rows in, the request "sboxion enter <zone FName index> <x> <y> <z>
+-- <yaw>" for the native part (native/src/world/maps/sboxion/sboxion.h), which runs its guards and SB's URL warp in
+-- one frame and puts EVE at one of data.lua's two points. The zone is of type 5 (Boss Challenge): SB
 -- keeps it as the arrival's zone with no zone volume in the level. SB's in-game save queues nothing in it. EVE inside
 -- is the EVE SB builds for a Boss Challenge zone, from the newest save of the list.
 -- Arrival, once a load of SBO Xion: the day table (41 bActiveVolume values of E04_ENV_VOL's volumes, matched by level
@@ -82,9 +83,9 @@ local function place(at) return string.format('(%.0f, %.0f, %.0f)',at.X,at.Y,at.
 local function round(v) return math.floor(v+0.5) end
 
 -- o: log(m), status() the native status text, ask(line) its request (ok, why), paks (SB/Content/Paks, or nil) and
--- read (core/link.lua's files.read) for the pak gate; slot(command) the co-op save check (ok, why), me() our EVE as
--- core/where.lua last read her ({at=, map=}, or nil), photo() main/base.lua's photo_state (optional), together()
--- true while another member stands in SBO Xion (optional), world, the
+-- read (core/link.lua's files.read) for the pak gate; slot(command) the co-op or Online save check (ok, why), me()
+-- our EVE as core/where.lua last read her ({at=, map=}, or nil), photo() main/base.lua's photo_state (optional),
+-- together() true while another member stands in SBO Xion (optional), world, the
 -- engine reads (world/maps/sboxion/engine.lua; a fake in the tests),
 -- rooms_store, core/link.lua's store for the rooms' hidden rows (optional), npcs_store, its store for the NPC bodies'
 -- actor paths (optional) and say(name), which shows an NPC's line (optional). weather(): world/weather's wx= line as a

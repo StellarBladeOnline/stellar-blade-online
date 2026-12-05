@@ -90,12 +90,11 @@ local BOTH={
     'saves(saves:auto_coop_save)',
     'help(help:guide report)',
 }
--- Shared world, Combat and Game modes in both states: a host sets her rules before she hosts.
+-- Shared world, Combat and Game modes in both states. No play rule has a row (shared enemies, the scales, kill credit,
+-- bosses, revive): the SBO server decides them.
 local RULES={
-    'world(sharing:shared_enemies same_place same_spawns bosses shared_quests shared_world shared_story cutscene_wait'
-        ..'|travel:follow_host)',
-    'combat(difficulty:enemy_hp_scale enemy_balance_scale boss_hp_scale enemy_extra'
-        ..'|rules:aggro boss_finish kill_credit hit_reactions stagger_resist revive spectate)',
+    'world(sharing:shared_quests shared_world shared_story cutscene_wait|travel:follow_host)',
+    'combat(rules:spectate)',
     'modes(modes:scoreattack fishing race_match photohunt)',
 }
 local want={'session(play:host find join_code|hosting:who_can_join friends_ask max_players)'}
@@ -125,7 +124,7 @@ local left={}
 for _,list in ipairs({Model.MAIN,Model.OPTIONS}) do
     for _,row in ipairs(list) do
         if not row.head then
-            local what=row.pages and 'pages' or row.id or row.key
+            local what=row.pages or row.id or row.key
             today[row]=true
             if O.LEFT_OUT[row] then
                 assert(not placed[row],what..' is placed and left out')
@@ -141,7 +140,7 @@ assert(placed[O.MUTES]==1,'The mute rows have one place')
 for row in pairs(placed) do assert(today[row],'A placed row that is no row of today: '..tostring(row.id or row.key)) end
 for row in pairs(O.LEFT_OUT) do assert(today[row],'A left-out row that is no row of today') end
 table.sort(left)
-assert(table.concat(left,' ')=='close options pages',table.concat(left,' '))
+assert(table.concat(left,' ')=='close modes options pages',table.concat(left,' '))
 -- The rows are model.lua's own tables: their values, defaults and show functions are written once.
 local friends_ask
 for _,row in ipairs(Model.OPTIONS) do if row.key=='friends_ask' then friends_ask=row end end

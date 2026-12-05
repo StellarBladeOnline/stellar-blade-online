@@ -52,7 +52,7 @@ assert(tab.nav('back')=='close')
 
 -- The mouse: a click on a section picks it; a click on a row presses it; a hover moves the focus.
 tab.enter(); tab.draw()
-lhover=3; tab.nav('click'); tab.draw(); assert(lgot.f==3 and got.f==nil,'a click on a section picks it')
+lhover=2; tab.nav('click'); tab.draw(); assert(lgot.f==2 and got.f==nil,'a click on a section picks it')
 lhover=nil; hover=1; tab.nav('click'); tab.draw(); assert(got.f==nil,'a click on a header does nothing')
 hover=2; tab.nav('click'); tab.draw(); assert(got.f==2 and lgot.f==nil and actions.acted,'a click on a row focuses and presses it')
 actions.acted=nil

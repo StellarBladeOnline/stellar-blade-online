@@ -89,7 +89,7 @@ python3 tools/save_read.py diff OLD NEW
 | `story_lines.py digest SAVE` | The digest of the save's story lines | 0 |
 | `story_lines.py digest-lines FILE` | The digest of a file of lines, such as `StellarCoopStory.txt`: UTF-8, trailing blanks cut (CRLF files work), blank and `#` lines left out, the rest sorted | 0, or 2 with a `story_lines:` message for a missing file or one that holds a NUL byte |
 | `story_lines.py compare SAVE FILE` | A `save` line and a `dump` line with each side's digest and line count; then `same story: every line matches`, or a `+` line for each dump line the save lacks, a `-` line for each save line the dump lacks, and both counts | 0 same, 1 different, 2 when the save or the file cannot be read |
-| `save_read.py dump SAVE [PREFIX]` | A comment line with the save class, the engine version and the bytes read, then one `path = value` line per value in save order; with PREFIX, the paths that start with it. A list or a map of plain values is one value, in Python's list notation | 0 |
+| `save_read.py dump SAVE [PREFIX]` | A comment line with the save class, the engine version and the bytes read, then one `path = value` line per value in save order; with PREFIX, the paths that start with it. A list or a map of plain values is one value, in Python's list notation. A struct inside a map that has no tags (the zone objects' `VectorBufferData`) is read as raw bytes of the size that makes the map end where its size says: three floats for 12 bytes, hex otherwise | 0 |
 | `save_read.py diff OLD NEW` | One line per path that differs, sorted, in the same `+`, `-` and `~` form | 0 |
 
 Both tools also take `selftest`, and print their usage line with exit code 2 for anything else. A file that is not a

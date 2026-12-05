@@ -10,8 +10,8 @@
 //   SBC<protocol> ping <seq> <ms>, SBC<protocol> pong <seq> <ms>,
 //   SBC<protocol> photo <0|1|s|c> <both|notice> (the synced photo mode: ours, and whether she may pause our game for
 //   it; c: the host's cutscene plays),
-//   SBC<protocol> say <text> (a chat line, chat_clean()), SBC<protocol> vit <13 whole numbers> (her partner card,
-//   then her zone type),
+//   SBC<protocol> say <text> (a chat line, chat_clean()), SBC<protocol> vit <13 whole numbers> [<party>] (her partner
+//   card, then her zone type, then her SP run's party id while she is in one),
 //   SBC<protocol> pak <hash> <name> (link/pak_list.h: one mod container her game loads, by name, with its hash in 16
 //   hex digits; up to kMaxMods of them, unless her mod_names=off), then SBC<protocol> paks <count> <hash> (the .pak
 //   mods her game loads, for a warning when they differ; it ends her list of pak lines),
@@ -84,7 +84,7 @@ constexpr bool kSignIn = true;
 #else
 constexpr bool kSignIn = false;
 #endif
-constexpr int kProtocol = 34; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
+constexpr int kProtocol = 35; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
                               // 3 added the component table (SBT) beside the pose (SBP); 4 carries them on channel 1;
                               // 5 adds the table's material lines (dyes); 6 adds four effect slots to the pose; 7 adds
                               // channel 2 (shared enemies, SBF7) and the photo line; 8 adds the say and vit lines,
@@ -159,10 +159,12 @@ constexpr int kProtocol = 34; // Bump on any wire change. 1 was the first link (
                               // since the lobby tag turns it away first. 34 raises the proof's cap to 512 characters
                               // for the SBO name it carries (its nam claim) and lets a hello be kMaxHello bytes; a
                               // protocol-33 game counts such a hello invalid. Public lobbies show the SBO name of a
-                              // proof that passed. An older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
+                              // proof that passed. 35 adds the vit line's party id, a fourteenth number sent only in
+                              // an SP run (online/modes/sp/run/run.lua), which a protocol-34 game counts invalid. An
+                              // older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
                               // 10: stage 2's builds, 11: v0.4.0-beta.1, 12: v0.5.0-beta.1, 13: v0.6.0-beta.1 to beta.3,
                               // 14: v0.7.0-beta.1, 17: a v0.7.5 test build, 18: v0.7.5, 19: v0.8.0 to v0.10.0, 20:
-                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 33 were never released) is
+                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 34 were never released) is
                               // told why: the lobby tag, then the hello's reject, name both.
 constexpr char kLobbyKey[] = "stellarcoop";
 constexpr size_t kMaxMessage = 512; // Longer messages are junk.
@@ -219,7 +221,7 @@ constexpr size_t kRowName = 48, kMaxPlace = 32, kMaxCamp = 24, kMaxRules = 32, k
 // Steamworks.NET copies it in CodeGen/steam/ at commit 078ed3c7c9b767a42be555b75ea5fb014c067132.
 constexpr char kProofKey[] = "sbo_proof";
 // SBO-Server docs/api.md: a proof is at most 512 characters (433 with a 48-byte SBO name in its nam claim).
-// "SBC hello 34 " (13 bytes), a 40-byte mod token, a space, a 10-digit build, a space and 512 bytes make 577: a hello
+// "SBC hello 35 " (13 bytes), a 40-byte mod token, a space, a 10-digit build, a space and 512 bytes make 577: a hello
 // may be kMaxHello bytes, every other message kMaxMessage.
 constexpr size_t kMaxProof = 512;
 constexpr size_t kMaxHello = 13 + 40 + 1 + 10 + 1 + kMaxProof;
@@ -397,7 +399,8 @@ inline bool spot_why(std::string_view w) {
 }
 struct Message {
   Kind kind = Kind::invalid;
-  uint64_t a = 0, b = 0; // hello: protocol, game build. ping/pong: sequence, sender's clock in ms. photo: '0', '1',
+  uint64_t a = 0, b = 0; // hello: protocol, game build. vitals: her SP run's party id, 0 for none. ping/pong:
+                         // sequence, sender's clock in ms. photo: '0', '1',
                          // 's' or 'c', then 1 for both. pak: the container's hash. paks: the count of .pak mods,
                          // their hash. dlc: the DLC's app id. camps?, camps, spot?, spot: id. rest: the resting
                          // member's SteamID, not 0. mark: its number, from 1. start:
@@ -459,11 +462,14 @@ constexpr size_t kMaxModeWord = 16;
 inline std::string mode_line(const std::string &text) { return "SBC" + std::to_string(kProtocol) + " mode " + text; }
 // A Doro race line of a match round, reliable, the same way: one that parse() would not read as Kind::dr is never sent.
 inline std::string dr_line(const std::string &text) { return "SBC" + std::to_string(kProtocol) + " dr " + text; }
-// Our vitals, unreliable: on change and each second (link/core.h).
-inline std::string vit_line(const Vitals &v) {
+// Our vitals, unreliable: on change and each second (link/core.h). party: our SP run's party id (link/core.h's
+// set_party()), a fourteenth number only when it is not 0, so a line out of a run reads as it did before.
+inline std::string vit_line(const Vitals &v, uint32_t party = 0) {
   std::string line = "SBC" + std::to_string(kProtocol) + " vit";
   for (uint32_t x : v)
     line += " " + std::to_string(x);
+  if (party)
+    line += " " + std::to_string(party);
   return line;
 }
 // The .pak mods our game loads beyond the base game's (link/pak_list.h), reliable, once to each friend past the
@@ -605,8 +611,8 @@ inline std::string let_line(uint64_t pair, const std::vector<uint64_t> &ids, int
 inline std::string wait_line(uint64_t seconds) {
   return "SBC" + std::to_string(kProtocol) + " wait " + std::to_string(seconds);
 }
-// Channel 2's tags, versioned like channel 0's: "SBF34" for the shared fight, "SBQ34" for the shared quests, "SBW34"
-// for the shared world, "SBS34" for story together, "SBA34" for the asset names of a ghost's events (game/events.h).
+// Channel 2's tags, versioned like channel 0's: "SBF35" for the shared fight, "SBQ35" for the shared quests, "SBW35"
+// for the shared world, "SBS35" for story together, "SBA35" for the asset names of a ghost's events (game/events.h).
 inline std::string fight_tag() { return "SBF" + std::to_string(kProtocol); }
 inline std::string quest_tag() { return "SBQ" + std::to_string(kProtocol); }
 inline std::string world_tag() { return "SBW" + std::to_string(kProtocol); }
@@ -660,6 +666,24 @@ inline bool signed_number(std::string_view text, int64_t max, int32_t &out) {
   if (!number(text.substr(minus), v) || v > uint64_t(max))
     return false;
   out = minus ? -int32_t(v) : int32_t(v);
+  return true;
+}
+
+// A decimal as fight/tiers/tiers.lua writes a rate: digits, then optionally a dot and 1 to 6 digits. No sign, exponent
+// or locale. In millionths, at most max.
+inline bool millionths(std::string_view text, uint32_t max, uint32_t &out) {
+  const size_t dot = text.find('.');
+  const std::string_view whole = text.substr(0, dot);
+  const std::string_view part = dot == std::string_view::npos ? std::string_view() : text.substr(dot + 1);
+  uint64_t w = 0, f = 0;
+  if (whole.size() > 8 || !number(whole, w) || (dot != std::string_view::npos && (part.size() > 6 || !number(part, f))))
+    return false;
+  for (size_t i = part.size(); i < 6; ++i)
+    f *= 10;
+  const uint64_t v = w * 1'000'000 + f;
+  if (v > max)
+    return false;
+  out = static_cast<uint32_t>(v);
   return true;
 }
 
@@ -783,7 +807,7 @@ inline Message parse(const char *data, size_t size) {
   std::string text(data, size);
   if (text.find('\0') != std::string::npos)
     return m;
-  std::string f[2 + std::tuple_size_v<Vitals>], rest;
+  std::string f[3 + std::tuple_size_v<Vitals>], rest; // The vit line's: the tag, vit, the vitals, the party id.
   const std::string versioned_tag = "SBC" + std::to_string(kProtocol);
   if (split(text, f, 2, nullptr) && f[0] == "SBC" && f[1] == "accept") {
     m.kind = Kind::accept;
@@ -874,13 +898,16 @@ inline Message parse(const char *data, size_t size) {
       m.kind = Kind::count;
   } else if (split(text, f, 2, nullptr) && f[0] == versioned_tag && f[1] == "end") {
     m.kind = Kind::end;
-  } else if (split(text, f, 2 + m.vitals.size(), nullptr) && f[0] == versioned_tag && f[1] == "vit") {
+  } else if (size_t n = 2 + m.vitals.size();
+             (split(text, f, n, nullptr) || split(text, f, ++n, nullptr)) && f[0] == versioned_tag && f[1] == "vit") {
     uint64_t x = 0;
     for (size_t i = 0; i < m.vitals.size(); ++i) {
       if (!number(f[2 + i], x) || x > kMaxVital)
         return Message();
       m.vitals[i] = static_cast<uint32_t>(x);
     }
+    if (n > 2 + m.vitals.size() && (!number(f[n - 1], m.a) || !m.a || m.a > UINT32_MAX)) // The party id: 1 to 2^32-1.
+      return Message();
     if (plausible_vitals(m.vitals))
       m.kind = Kind::vitals;
   } else if (split(text, f, 3, nullptr) && f[0] == versioned_tag && f[1] == "camps?") {
@@ -1068,7 +1095,11 @@ inline std::string masked(std::string_view text) {
 // "saves coop" (make them, then switch to them), "saves main" (switch back to the player's own saves) and "saves
 // refresh <0-4>" (that
 // slot's copy replaced by a new copy of the player's save, the old one backed up first) and "saves export <0-4> <0-4>"
-// (that co-op slot's copy written over that save of the player's, the save backed up first); for the shared quests
+// (that co-op slot's copy written over that save of the player's, the save backed up first); for the Online save
+// (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, coop-online.txt written into
+// it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
+// Onln) and "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
+// shared quests
 // (game/quests/engine.h's Worker) "quests on|probe|record [deny <list>]" (deny: quest_deny's aliases or IDs, separated
 // by spaces or commas, at most kMaxDeny bytes), "quests off|status|replay" and "quests force <quest ID>"; for the
 // shared world (game/objects/sync.h, world/objects/world_worker.inc) "world on" and "world off" (shared_world, until
@@ -1136,14 +1167,27 @@ inline std::string masked(std::string_view text) {
 // Complete) and "signal next" (a test word: the task of On Time's active group); for the Xion guard's lines
 // (online/modes/nightop/guard_text.lua, online/modes/nightop/guard_text.h) "guardtext <culture>" and his seven lines,
 // each after a tab, checked in the glue and never logged. No console argument reaches any of them: the words are fixed,
-// and so are each word's quest ID and group.
+// and so are each word's quest ID and group. For SP's run (online/modes/sp/run.h) "sprun list" (the stages SB knows,
+// in the log), "sprun start <tier 1-6> <stage word>" (SB's save, then SB's stage entry for the stage whose key text is
+// that word: 1 to kMaxStage letters, digits or underscores, read by Lua from SP's catalogue) and "sprun back" (SB's
+// reload of the co-op slot from a run or from a type-5 zone, SBO Xion), "sprun party <1 to 2^32-1>" (our SP run's
+// party id, FNV-1a 32 of its run id: link/core.h's set_party()) and "sprun party off". For the SP clerk's choice list
+// (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
+// (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
+// millionths() reads them, EffectTable ids 0 to 2^31-1) and the test word "tiers force <0-4>". For raid bosses
+// (world/raids/raid.h) "raid spawn" with its ten fields and "raid drop". For Enemy scaling (fight/scaling/scaling.h)
+// "scaling set <n 1-4> <hp> <balance> <attack> <boss>" (scales 1 to 10 as millionths() reads them) and "scaling off".
 enum class Command {
   none, host, invite, join, leave, report, off, loopback, record, replay, nightop, fight, freeze, saves, allow, deny,
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
   pausetab, popups, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion, closet,
-  weather, realm, gm, friends
+  weather, realm, gm, friends, entry, sprun, tiers, raid, scaling
 };
+constexpr size_t kMaxStage = 40; // sprun start: the stage word's bytes at most (online/modes/sp/run.h's kStageChars).
+constexpr uint32_t kMaxTierRate = 10'000'000; // tiers set: a rate of 10 in millionths.
+constexpr uint32_t kMinScaling = 1'000'000, kMaxScaling = 10'000'000; // scaling set: a scale of 1 to 10 in millionths.
+constexpr size_t kRaidWord = 24;              // raid spawn: a field's bytes at most.
 // match: "match search <mode> <room> <hall>" (quick match: join an open Public lobby of that mode and hall, or host
 // one), "match create <mode> <room> <hall> [minute]" (a private match lobby joined with its code; the minute pins the
 // hour of the game day for its members, kHourKey), "match cancel" (forget the
@@ -1203,7 +1247,7 @@ enum class PilotAsk : uint8_t { probe, on, off, status, test, target, exec, bsta
 // out of the game's manager too; its root, speed and Velocity driven from the stream too; the owner's Shows replayed
 // too (all of it, the default).
 enum class PilotTest : uint8_t { freeze, cmc, drive, replay };
-enum class SavesAsk { none, probe, convert, coop, main, refresh, export_ };
+enum class SavesAsk { none, probe, convert, coop, main, refresh, export_, online, online_off };
 enum class Quests { none, on, off, status, probe, record, replay, force };
 enum class WorldAsk : uint8_t { on, off, status };
 enum class BikeAsk : uint8_t { load, free, gate_on, gate_off };
@@ -1224,7 +1268,8 @@ enum class WeatherAsk : uint8_t { want, set, clear, bench };
 // character <id>" sets it (1 to 32 bytes of a-z, 0-9 and _, in text; online/mmo/character.h). "realm look <n>" keeps
 // the worn character's look for the realm wire (a u32 in map_hash; online/mmo/session.h). "realm watch on|off": a
 // staff member's hidden watch at her next joins (realm wire 3). "gm <words>" is the staff module's
-// (online/staff/staff.h reads text): printable ASCII. The realm sender (online/mmo/acts/): "realm probe on|off" logs
+// (online/staff/staff.h reads text): printable ASCII. "entry api <words>" is the title's Online flow's server call
+// (online/entry/api.h reads text): printable ASCII. The realm sender (online/mmo/acts/): "realm probe on|off" logs
 // her moves and outfit as the game thread reads them (on); "realm outfit <48 hex>" is her outfit record (DESIGN 8.1:
 // its 24 bytes in text, refused unless ver is 1, the ponytail length at most 2, flags bits 2 to 7 and the pad zero);
 // "realm at" may carry three more words, "<state> <stance> <shot>": state 0 to 255 with only Lua's bits 2, 3, 5, 6
@@ -1278,8 +1323,8 @@ struct Request {
                                          // spot?: the member asked, not 0.
   Fight fight = Fight::none;
   SavesAsk saves = SavesAsk::none; // saves: which.
-  int slot = -1;                    // saves refresh: the slot; saves export: the co-op slot; 0 to 4. shortcut load:
-                                    // the file, 0 to 15 (-1: list).
+  int slot = -1;                    // saves refresh: the slot; saves export: the co-op slot; 0 to 4. shortcut load
+                                    // and saves online: the file, 0 to 15 (-1: list).
   int target = -1;                  // saves export: the player's slot it goes to, 0 to 4.
   std::vector<uint32_t> chars; // fight on, probe, record, replay: the charIds shared.
   bool confirmed = false;      // fight on, probe, record, replay: guest_kills=confirmed (used by a guest's side).
@@ -1311,6 +1356,15 @@ struct Request {
   bool spot = false;            // travel spot: SB's position warp to at, no camp.
   Spot at{};                    // travel spot, sboxion enter: the place in whole centimetres and the yaw in whole
                                 // degrees.
+  uint8_t sprun = 0;            // sprun: 1 list, 2 start (number: the tier), 3 back, 4 party (number: the id, 0 off),
+                                // 5 spclerk on, 6 spclerk off.
+  std::string stage;            // sprun start: the stage word.
+  uint8_t tiers = 0;            // tiers: 1 on, 2 off, 3 set (number: the line), 4 force (number: 0-4).
+  std::array<uint32_t, 2> rate{}; // tiers set: hp and atk in millionths.
+  std::array<int32_t, 3> effects{}; // tiers set: the EffectTable ids, 0 for none.
+  uint8_t scaling = 0;              // scaling: 1 set (number: the players), 2 off.
+  std::array<uint32_t, 4> scales{}; // scaling set: hp, balance, attack and boss hp in millionths.
+  uint8_t raid = 0;             // raid: 1 spawn (text: its ten fields), 2 drop.
   uint32_t ask = 0;             // items, fishbook, photohunt: Lua's number for its answer.
   RealmAsk realm = RealmAsk::off; // realm: what.
   uint32_t map_hash = 0;          // realm map: the hash. realm look and realm mirror: the look. realm at uses at.
@@ -1668,6 +1722,14 @@ inline Request parse_request(std::string text) {
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;
+  } else if (text == "saves online off") {
+    r.command = Command::saves, r.saves = SavesAsk::online_off;
+  } else if (split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online") {
+    const auto map = std::find(std::begin(kShortcutMaps), std::end(kShortcutMaps), std::string_view(f[2]));
+    if (map != std::end(kShortcutMaps) && f[3].size() == 1 && f[3][0] >= '1' && f[3][0] <= '4') {
+      r.command = Command::saves, r.saves = SavesAsk::online;
+      r.slot = int(map - std::begin(kShortcutMaps)) * 4 + (f[3][0] - '1');
+    }
   } else if (text.rfind("saves ", 0) == 0) {
     const std::string word = text.substr(6);
     const auto digit = [&word](size_t at) { return word[at] >= '0' && word[at] <= '4'; };
@@ -1789,6 +1851,61 @@ inline Request parse_request(std::string text) {
       ok = signed_number(w[3 + i], i < 3 ? kMaxSpotAt : kMaxSpotYaw, r.at[i]);
     if (ok)
       r.command = Command::sboxion, r.on = enter, r.index = static_cast<uint32_t>(index);
+  } else if (text == "sprun list" || text == "sprun back") {
+    r.command = Command::sprun, r.sprun = text[6] == 'l' ? 1 : 3;
+  } else if (text == "sprun party off") {
+    r.command = Command::sprun, r.sprun = 4;
+  } else if (text.rfind("sprun party ", 0) == 0) {
+    std::string w[3];
+    uint64_t id = 0;
+    if (split(text, w, 3, nullptr) && number(w[2], id) && id && id <= UINT32_MAX)
+      r.command = Command::sprun, r.sprun = 4, r.number = static_cast<uint32_t>(id);
+  } else if (text == "spclerk on" || text == "spclerk off") {
+    r.command = Command::sprun, r.sprun = text.size() == 10 ? 5 : 6;
+  } else if (text.rfind("sprun start ", 0) == 0) {
+    std::string w[4];
+    uint64_t tier = 0;
+    if (split(text, w, 4, nullptr) && number(w[2], tier) && tier >= 1 && tier <= 6 && alias_word(w[3]) &&
+        w[3].size() <= kMaxStage)
+      r.command = Command::sprun, r.sprun = 2, r.number = static_cast<uint32_t>(tier), r.stage = w[3];
+  } else if (text == "tiers on" || text == "tiers off") {
+    r.command = Command::tiers, r.tiers = text.size() == 8 ? 1 : 2;
+  } else if (text.rfind("tiers set ", 0) == 0) {
+    std::string w[8];
+    uint64_t n = 0, id[3] = {};
+    bool ok = split(text, w, 8, nullptr) && number(w[2], n) && n >= 1 && n <= 6 &&
+              millionths(w[3], kMaxTierRate, r.rate[0]) && millionths(w[4], kMaxTierRate, r.rate[1]);
+    for (int i = 0; ok && i < 3; ++i)
+      ok = number(w[5 + i], id[i]) && id[i] <= uint64_t(INT32_MAX);
+    if (ok) {
+      r.command = Command::tiers, r.tiers = 3, r.number = static_cast<uint32_t>(n);
+      for (int i = 0; i < 3; ++i)
+        r.effects[size_t(i)] = static_cast<int32_t>(id[i]);
+    }
+  } else if (text.rfind("tiers force ", 0) == 0) {
+    uint64_t n = 0;
+    if (number(text.substr(12), n) && n <= 4)
+      r.command = Command::tiers, r.tiers = 4, r.number = static_cast<uint32_t>(n);
+  } else if (text == "scaling off") {
+    r.command = Command::scaling, r.scaling = 2;
+  } else if (text.rfind("scaling set ", 0) == 0) {
+    std::string w[7];
+    uint64_t n = 0;
+    bool ok = split(text, w, 7, nullptr) && number(w[2], n) && n >= 1 && n <= 4;
+    for (size_t i = 0; ok && i < 4; ++i)
+      ok = millionths(w[3 + i], kMaxScaling, r.scales[i]) && r.scales[i] >= kMinScaling;
+    if (ok)
+      r.command = Command::scaling, r.scaling = 1, r.number = static_cast<uint32_t>(n);
+  } else if (text == "raid drop") {
+    r.command = Command::raid, r.raid = 2;
+  } else if (text.rfind("raid spawn ", 0) == 0) {
+    std::string w[10];
+    bool ok = split(text.substr(11), w, 10, nullptr);
+    for (int i = 0; ok && i < 10; ++i)
+      ok = w[i].size() <= kRaidWord &&
+           std::all_of(w[i].begin(), w[i].end(), [](char c) { return (c >= '0' && c <= '9') || c == '.' || c == '-'; });
+    if (ok) // split refused an empty field: each has 1 to kRaidWord bytes.
+      r.command = Command::raid, r.raid = 1, r.text = text.substr(11);
   } else if (text == "roxanne on" || text == "roxanne off") {
     r.command = Command::roxanne;
     r.on = text.size() == 10;
@@ -1975,6 +2092,9 @@ inline Request parse_request(std::string text) {
     // ver 1; flags: the ponytail length (bits 0-1) at most 2, bits 2 to 7 zero; the u16 pad zero.
     if (ok && bytes[0] == 1 && (uint8_t(bytes[1]) & 0xfc) == 0 && (bytes[1] & 3) <= 2 && !bytes[2] && !bytes[3])
       r.command = Command::realm, r.realm = RealmAsk::outfit, r.text = std::move(bytes);
+  } else if (text.rfind("entry api ", 0) == 0) { // The title's Online flow (online/entry/api.h checks the words).
+    if (std::all_of(text.begin(), text.end(), [](char c) { return c >= 0x20 && c < 0x7f; }))
+      r.command = Command::entry, r.text = text.substr(10);
   } else if (text == "gm" || text.rfind("gm ", 0) == 0) {
     if (std::all_of(text.begin(), text.end(), [](char c) { return c >= 0x20 && c < 0x7f; }))
       r.command = Command::gm, r.text = text.size() > 3 ? text.substr(3) : std::string();

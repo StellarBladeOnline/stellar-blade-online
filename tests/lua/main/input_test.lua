@@ -926,12 +926,40 @@ end)()
     M.ui_reset()
     assert(c.closes==1 and not c.up and M.open_screen()==nil,'coop ui reset closes it')
     c.up=true
+    -- The title's Online flow closes with it.
+    local flow={closes=0}
+    flow.is_open=function() return false end
+    flow.close=function() flow.closes=flow.closes+1 end
+    M.entry_flow=flow
     coop('ui','off')
     assert(c.closes==2 and not c.up,'coop ui off closes it')
+    assert(flow.closes==1,'coop ui off closes the Online flow')
     M.character_creator=Loader.STUB
     assert(M.open_screen()==nil,'the stub is no screen')
     M.ui_reset()
     assert(not logged('error'),'the stub raises nothing')
+end)()
+
+-- Survival Protocol's menu (online/modes/sp/ui/menu.lua) is one of the screens open_screen hands the keys to: E and Q
+-- reach its nav as tab_right and tab_left, so a keyboard changes its tab without the mouse. F does nothing there.
+;(function()
+    local Loader=require('main.loader')
+    local M
+    local run=Loader.run
+    Loader.run=function(state,list) M=state; return run(state,list) end
+    settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
+    load_main(true)
+    Loader.run=run
+    kit_ready=true; quarter()
+    local c={words={},up=true}
+    c.is_open=function() return c.up end
+    c.nav=function(word) c.words[#c.words+1]=word end
+    c.close=function() c.up=false end
+    M.sp_menu=c
+    assert(M.open_screen()==c,'open_screen gives the SP menu while it is open')
+    for _,k in ipairs({'E','Q','F','SPACE','DOWN_ARROW'}) do key(k) end
+    assert(table.concat(c.words,' ')=='tab_right tab_left select down',table.concat(c.words,' '))
+    M.sp_menu=Loader.STUB
 end)()
 
 -- the_closet_tap_does_nothing: the pad's closet event (D-pad Left tapped, the native part's 14) opens nothing in the

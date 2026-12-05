@@ -11,7 +11,7 @@ return {
     row={closet_key='Function wheel',
         emote_key='Emote wheel key',emote_pad='Emote wheel on a controller',
         scoreattack='Score attack',fishing='Fishing tournament',race_match='Doro race',
-        photohunt='Photo hunt',
+        photohunt='Photo hunt',sp='Survival Protocol',
         host='Host a session',leave='Leave the session',invite='Invite a friend (Steam)',find='Find a session',
         copy='Copy my code',remove='Remove %s',join_code='Join with a code',
         chat='Chat',options='Options',report='Write a bug report',close='Close',
@@ -25,7 +25,7 @@ return {
         partner_arrow='Off-screen arrow',partner_card='Partner card',card_details='Ping and map on the card',
         who_can_join='Who can join',friends_ask='Friends join without asking',
         max_players='Players',auto_coop_save='Co-op saves',enemy_hp_scale="Enemy HP (host's)",
-        enemy_balance_scale="Enemy balance (host's)",kill_credit='My kill rewards',
+        enemy_damage_scale="Enemy damage (host's)",enemy_balance_scale="Enemy balance (host's)",kill_credit='My kill rewards',
         same_place='Same place (experimental)',aggro="Enemies attack (host's)",
         hit_reactions='Shared flinches (experimental)',stagger_resist='Stagger resistance (experimental)',
         same_spawns='Same spawns (experimental)',enemy_extra="Extra enemies (host's)",
@@ -180,7 +180,10 @@ return {
         ['online.modes.fishing']='Fishing tournament',['online.modes.photohunt']='Photo hunt',
         ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
         ['characters']='Characters',['world.xionlift']='Xion lift',
-        ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools'},
+        ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
+        ['online.modes.sp']='Survival Protocol',['fight.tiers']='World tiers',['world.raids']='Raid bosses',
+        ['fight.scaling']='Enemy scaling',
+        ['online.entry']='Online entry'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps coop fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -236,12 +239,16 @@ return {
     -- name, or fight.friend.) The return after our death: the offer and always's notice (her name, follow_key). A
     -- member in a solo area (her name, then one of places by the zone type) and back from it (her name). A member's
     -- camp rest (online/group/group.lua, %s: her name, or someone): it reset this area in our game, or did not while we
-    -- were busy for a minute; then the stop after too many resets.
+    -- were busy for a minute; then the stop after too many resets. In a Survival Protocol run: the wait and her down
+    -- with the bleed-out's seconds left (her name, then the seconds). Then the end of the bleed-out.
     group={rest="Enemies are back: the area reset in %s's game.",
         rest_guest="Shared area: only %s's camp rest brings its enemies back.",
         down='%s is down. Stand next to them for 3 s to revive them.',
         wait='%s can revive you: wait, or respawn at a camp.',
         wait_xion="%s can revive you. Otherwise you get up here in %d s.",
+        wait_sp="%s can revive you in the next %d s.",
+        down_sp="%s is down: %d s left. Stand next to them for 3 s to revive them.",
+        bled="No revive now: you get up when the next wave starts.",
         revived='Revived by %s.',
         you_revived='You revived %s.',
         cutscene='%s is watching a cutscene. Your game waits until it ends.',
@@ -559,7 +566,7 @@ return {
     online_page={cat={sbo='SBO',session='Session',players='Players',world='Shared world',combat='Combat',modes='Game modes',
         controls='Controls',display='Display',others='Other players',photo='Photo mode',saves='Saves',help='Help'},
         sec={play='Play online',current='This session',hosting='Hosting',members='Members',
-        sharing='What is shared',travel='Travel',difficulty='Difficulty',rules='Rules',modes='Modes',
+        sharing='What is shared',travel='Travel',rules='Rules',modes='Modes',
         keyboard='Keyboard and mouse',controller='Controller',features='Features',all='All keys',interface='Interface',
         names='Names',sky='Sky',look='Look',sound='Sound',motion='Motion',chat='Chat',photo='Photo mode',saves='Saves',
         help='Help'}},
@@ -711,10 +718,16 @@ return {
         closet_lost='The Stellar Closet look could not come back now. coop character off tries again.',
         closet_stuck='The Stellar Closet look could not be set aside. Use coop closet off first.',said='%s',
         -- The character creator (characters/ui/creator_view.lua): its tabs, list, right pane and Identity tab.
-        creator={identity='Identity',character='Character',confirm='Confirm',user='Username: %s',name='Username',
-            head='Characters',outfits_note='%d outfits',base='Default outfit',size='Size',own='Her own',
-            eve_size="EVE's",face='Animated face',yes='Yes',no='No',hair='Hair',physics='Physics',
-            body='Part of the body',outfits='Outfits',online='Online',
+        creator={
+            id_label='SBO ID (once, permanent)',id_warn='You choose it once. It can never be changed.',
+            id_free='This ID is free. It can never be changed.',name_label='Character name',
+            name_note='Free: other players may have the same name.',sbo_id='SBO ID',char_name='Name',
+            title_note='Other players see the character name above your head. The SBO ID shows on your profile and '
+                ..'in friends lists.',
+            outfit='Outfit',slot_row='Slot',
+            identity='Identity',character='Character',confirm='Confirm',user='Username: %s',name='Username',
+            head='Characters',outfits_note='%d outfits',base='Default outfit',size='Size',height='%d.%02d m',yes='Yes',
+            no='No',outfits='Outfits',online='Online',
             note='Other players see you with this character. You can change it later from the Online page of the pause menu.',
             hint='Your SBO name',steam='Steam name: %s',signin='Your SBO name comes with the SBO sign-in.',
             checking='Checking the name...',keep='Keep this choice?',
@@ -723,6 +736,35 @@ return {
             no_stage="This map has no stage for the character creator. It opens on the next map.",
             busy="The character creator's stage is busy. Try again in a moment.",
             stuck="The character creator's view stayed on. Open and close the game menu to get the game view back."}},
+    entry={places={wasteland='Wasteland',desert='Great Desert',eidos7='Eidos 7',eidos9='Eidos 9',xion='Xion',matrix11='Matrix 11',spire4='Spire 4',nikke='NIKKE',matrix13='Matrix XIII',halls='SBO lobby'},
+        connect_sub='Reading your characters',who='SBO ID: %s · %d slots',level_short='Lv. %d',
+        create_sub='Create a character',deleted_tag='Deleted',restore_by='restore before %s',level_row='Level',
+        play_row='Play time',place_row='Last place',login_row='Last login',
+        play_about='Play loads this character and takes you to its last place.',deleted_row='Deleted on',
+        until_row='Restorable until',deletion='Deletion',
+        deletion_about='After this date, %s and everything this character owns online are erased for good.',
+        del_key='Del',creator_wait='The character creator is still loading. It opens by itself once it is in.',
+        creator_off='The character creator cannot open. UE4SS.log says why.',
+        online='Online',later='Online opens in a later build of SBO.',
+        connecting='Connecting to the SBO server...',down='The SBO server does not answer. Solo play is open.',
+        world_closed='The online world is closed for now. Try again in a minute.',
+        banned='SBO has banned this account: %s',update='This build of SBO is too old for the server. Update SBO.',
+        server_error='The SBO server had an error. Try again later.',
+        local_only='Online needs the SBO sign-in. For now only the test build has it.',
+        failed='Online could not load your character. UE4SS.log and coop-link.log say why.',loading='Loading %s...',
+        retry='Try again',back='Back',play='Play',delete='Delete',restore='Restore',create='Create',
+        character='Character',
+        id_taken='Another player already has this ID.',id_bad='This ID is not allowed.',
+        name_sanction='A name sanction holds on this account: you cannot choose an SBO ID until staff lift it.',
+        slots_title='Characters',empty='Empty slot',level='Level %d',play_time='%d h %02d min',
+        none='-',
+        purging='Being deleted for good: it can no longer be restored.',
+        slot_taken='This slot already holds a character.',purged='This character is deleted for good.',
+        create_about='Choose a name and a character. Other players see the name above your head.',
+        bad_name='This name is not allowed.',bad_model='This character is not available.',
+        delete_title='Delete %s',
+        delete_about='Type the name %s to delete this character. You can restore it for 7 days.',
+        name_differs='The name does not match.'},
     lift={placed='Lift placed here.',removed='Lift removed.',
         no_bottom='The lift has no end in SBO Xion yet.',
         no_top='The lift has no end in Xion yet.',
@@ -746,7 +788,7 @@ return {
         plate_mechanic='Mechanic',plate_mechanic_hello='Bring me what the upper streets threw away.',
         plate_resident_b='Resident',plate_resident_b_hello='We came down when the stairs were finished.'},
     -- The SBO menu (ui/kit/hub.lua): its tab names, why it does not open (refused).
-    hub={closet_desc='Opens the pause menu on the Equipment page.',tabs={online='Online',closet='Closet',shop='Shop',settings='Settings',help='Help'},
+    hub={closet_desc='Opens the pause menu on the Equipment page.',tabs={online='Online',closet='Closet',shop='Shop',modes='Modes',settings='Settings',help='Help'},
         shop={team='Team shop',night='Night Operation shop',locked='Co-op save only'},
         lobby_menu='Lobby menu',
         refused={combat='The SBO menu does not open in combat.',
@@ -758,6 +800,95 @@ return {
     picker={title='INVITE A FRIEND',reading='Reading your Steam friends...',empty='No Steam friend is online.',
         sent='Invite sent to %s.',overlay='Invite with the Steam overlay',
         online='Online',busy='Busy',away='Away'},
+    -- Survival Protocol's Beta Seeds (online/modes/sp/economy/economy.lua): paid, a run's seeds and the new total;
+    -- unpaid, a run's seeds that could not be credited (UE4SS.log says why).
+    spseeds={paid='Survival Protocol: +%d Beta Seeds, %d in all.',
+        unpaid='Survival Protocol: the Beta Seeds could not be saved. UE4SS.log says why.'},
+    -- Survival Protocol's page on the SBO menu's Modes tab (online/modes/sp/ui/page.lua): its headings, a tier's state, the
+    -- online rows, the wallet heading, an offer's state or price, the buy's confirm and done notes. cabinet and
+    -- vending: the menu's hint at SP's two spots in SBO Xion (online/modes/sp/xion/spots.lua). open_menu: the page's
+    -- first row. From title on: SP's own menu (online/modes/sp/ui/menu.lua): its title and subtitle, its five tabs, its
+    -- rows and values, the hint bar's verbs, the rows that say why a tab is empty, its refusals to open.
+    -- won_: its win screen after a won run (title, raid subtitle, rows, the Return hint, the shop line, the countdown).
+    spmenu={jukebox='Jukebox',jukebox_why='Unlocks when you own every Survival Protocol reward. It plays every track anywhere.',
+        runs='Runs',online='Online',shop='Shop',open='Open',locked='Locked',
+        locked_why='This tier is locked: clear the one before it in Survival Protocol.',back='Leave the run',
+        join='Join a friend',unavailable='Not available now',seeds='Beta Seeds: %d',
+        tier='Tier %d',price='%d Beta Seeds',owned='Owned',no_sale='Not for sale',needs='Needs another reward',
+        confirm='Select again within 3 s to buy for %d Beta Seeds.',bought='Bought. It shows after a game restart.',
+        restart='Outfits show after a game restart',cabinet='Survival Protocol',vending='Beta Seeds shop',
+        no_tier='Survival Protocol lists no tier',
+        title='SURVIVAL PROTOCOL',open_menu='Open Survival Protocol',subtitle='Combat simulation',
+        tab_protocol='PROTOCOL',tab_rewards='REWARDS',tab_jukebox='JUKEBOX',tab_online='ONLINE',tab_settings='SETTINGS',
+        start='Start run',verb_start='Start',verb_buy='Buy',record='Record',best='Best wave',clears='Clears',
+        rewards='Rewards',colourways='Colourways',accessories='Accessories',tracks='Tracks',
+        sp_unavailable='Survival Protocol is unavailable',needs_names='Needs %s',
+        no_scripts='Survival Protocol\'s scripts are not loaded',no_tracks='No track is unlocked yet',track='Track',
+        play='Play',stop='Stop',now_playing='Now playing',status='Status',not_hosting='Not hosting',hosting='Hosting',
+        joined='Joined',no_online='Online play is not available',online_why='The Steam link is not up yet.',
+        music='Music volume',sounds='SP sounds',quieter='Quieter',normal='Normal',louder='Louder',change='Change',
+        refused_off='The Survival Protocol menu needs the co-op UI, which is off (see UE4SS.log).',
+        refused_world='The Survival Protocol menu opens in the game world only.',
+        refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
+        refused_photo='The Survival Protocol menu does not open in photo mode.',
+        refused_cutscene='The Survival Protocol menu does not open during a cutscene.',
+        refused_busy='The Survival Protocol menu does not open while another screen holds the input.',
+        won_title='PROTOCOL COMPLETE',won_raid='Raid boss defeated',won_waves='Waves survived',
+        won_seeds='Beta Seeds earned',won_back='Return to Stellar Blade Online',won_go='Return',
+        won_new='New in the shop: %s',won_timer='Back to Stellar Blade Online in %d s'},
+    -- World tiers (fight/tiers/tiers.lua): the page's rows (fight/tiers/ui/page.lua): this save's setting and its
+    -- notes, the state, the open kills' seeds; the name of the module and of its page; paid, a batch of kills paid
+    -- (the seeds, the new total, SP's name of the best kill); cap, the hourly cap of respawned enemies' seeds reached.
+    -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start.pair_only:
+    -- coop sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua).
+    sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'}},
+    -- Survival Protocol's own menu, HUD and banners (online/modes/sp/legacy/: spmenu.lua, announcer.lua, hazards.lua):
+    -- the menu's header tag (an arena code, BETA in the beta), its panels, a tier's detail lines, the reward fanfare, the
+    -- invite popup's empty row, the Tachy partner's hint, the loading screen, the modifier and roster heads and the
+    -- hazard banners that ui/text names (by SP's slug; the others keep SP's English).
+    splegacy={tag='EVE  //  COMBAT SIMULATION  //  %s',beta='%s  //  BETA',subtitle='20 waves.   One life.   No mercy.',
+        audio='AUDIO',saved='SAVED AUTOMATICALLY',music_head='MUSIC',music='Music',soon='COMING IN A FUTURE UPDATE',
+        collect_row='COLLECT EVERY OTHER REWARD TO UNLOCK  (%d / %d)',beat_row='BEAT %s ONCE TO UNLOCK',
+        track_count='TRACK  %d / %d',now='NOW PLAYING:   %s',stopped='-   (stopped)',menu_theme='%s   (menu theme)',
+        best='wave %d / 20',teaser1='Coming in the full release.',teaser2='This beta includes Difficulty 1 only.',
+        teaser3='Your feedback shapes the rest:',teaser4='see the mod page to send it.',classified='Classified.',
+        classified_why='Unlock the difficulties above to learn more.',locked='Locked.',
+        collect='Collect every other reward to unlock.',beat='Beat %s once to unlock.',
+        collected='Rewards collected:   %d / %d',omega1='Revenants: a 6th tier that blinks behind you',
+        omega2='All enemies %d%% faster, %d to %d hazards',omega3='Sub-boss: any tier      Final boss: Revenant',
+        omega_counts='Clears:   %d      Music:   %d / %d      Outfits:   %d / %d',
+        omega_open='Video 2:   %s      Jukebox:   %s',open='OPEN',shut='locked',
+        jukebox_all='(every track is in the music player)',jukebox_left='Jukebox (final reward):   %d / %d rewards',
+        enemies='Enemies up to:   %s',wave10='Wave 10:   %s',wave20='Wave 20:   %s',
+        record='Best:   %s        Clears:   %d',counts='Music:   %d / %d        Outfits:   %d / %d',
+        video='        Video:   %s',locked_clear='Locked: clear %s first.',new_one='NEW REWARD UNLOCKED',
+        new_many='%d NEW REWARDS UNLOCKED',more='+%d more',version='version %d',track='Track: %s',video1='Title video',
+        video2='Title video 2',jukebox='JUKEBOX - every track, anywhere',omega='OMEGA PROTOCOL unlocked',
+        no_friend='NO STEAM FRIEND ONLINE',tachy_host='TACHY PARTNER  SET BY HOST',tachy_on='TACHY PARTNER  ON',
+        tachy_off='TACHY PARTNER  OFF',loading='NOW LOADING',loading_sub='SURVIVAL PROTOCOL  //  %s  //  %s',
+        modifier='MODIFIER: %s',sighted='ENEMIES SIGHTED',
+        hazards={heavy_gravity={name='HEAVY GRAVITY',desc='Half-height jumps, fast falls'},low_gravity={name='LOW GRAVITY',desc='Floaty jumps'},time_warp={name='TIME WARP',desc='Time speeds up and slows down'},combat_stims={name='COMBAT STIMS',desc='You move 20%% faster. It hurts'}}},
+    tiers={save='This save',state='State',pay='Open kills',on='On',off='Off',
+        active='Active',held='Held',seeds='%d Beta Seeds',
+        now_on='World tiers are on for this save.',
+        now_off='World tiers are off for this save.',
+        title='World tiers',paid='World tiers: +%d Beta Seeds, %d in all (%s).',
+        cap='World tiers: the Beta Seeds cap of this hour is reached. Respawned enemies pay again next hour.'},
+    -- Raid bosses (world/raids/raid.lua): near, the boss is up; paid, its kill paid; refund, the warp's price paid
+    -- back (the seeds, the new total). The page (world/raids/ui/page.lua): its title (also the kiosk's hint in SBO
+    -- Xion), its headings, a raid's row and state, the Leave the raid and Online rows, the confirm notes and why a
+    -- row refuses.
+    raids={near='Raid: the boss is here.',
+        paid='Raid boss down: +%d Beta Seeds, %d in all.',
+        refund='Raid: the warp price is paid back: +%d Beta Seeds, %d in all.',
+        title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland',desert='Great Desert',tier='Tier %d  %s',
+        price='%d Beta Seeds',back='Back in %d:%02d',locked='Locked',arena='Arena',unavailable='Not available now',
+        missing='Survival Protocol is not installed',no_raid='No raid boss in Survival Protocol',
+        under_way='Raid under way',leave='Leave the raid',menu='Online',
+        confirm='Select again within 3 s to warp for %d Beta Seeds.',
+        confirm_leave='Select again within 3 s to leave the raid.',
+        locked_why='This raid is locked: clear its tier in Survival Protocol first.',
+        down_why='This boss is back in %d:%02d.'},
     -- The SBO sign-in's notices (online/auth/auth.lua): each state of the sign-in, a public session's host
     -- without a valid sign-in, a player refused for want of one. %s in banned: the server's reason (60 bytes at
     -- most) or no_reason.
@@ -798,6 +929,7 @@ return {
         empty='You have no SBO name yet. Type coop name followed by the name you want.',
         reset='Staff reset your SBO name. Type coop name followed by a new name.',
         sanction='A name sanction holds: you cannot choose a name for now.',
+        locked='Your SBO name is your permanent SBO ID: only staff can change it.',
         set='Your SBO name is now %s.',
         length='A name has 3 to 16 characters, 2 to 8 in Chinese, Japanese or Korean.',
         chars='This name holds a character SBO names do not take.',

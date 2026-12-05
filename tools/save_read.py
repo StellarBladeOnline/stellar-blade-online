@@ -27,6 +27,9 @@ STRINGS = {'NameProperty', 'StrProperty', 'ObjectProperty', 'EnumProperty'}
 NUMBER_LISTS = {name: struct.Struct(fmt) for name, fmt in (
     ('Vector', '<3f'), ('Rotator', '<3f'), ('Quat', '<4f'), ('LinearColor', '<4f'), ('Vector2D', '<2f'),
     ('Color', '<4B'), ('IntPoint', '<2i'))}
+# The sizes an untagged struct in a map is tried with: Vector and Rotator, Guid, Quat and LinearColor, Vector2D,
+# IntPoint and DateTime, Color.
+RAW_SIZES = (12, 16, 8, 4)
 ONE_NUMBER = {'DateTime': struct.Struct('<q'), 'Timespan': struct.Struct('<q')}
 INT32, ENGINE = struct.Struct('<i'), struct.Struct('<3HI')
 FSTRING_LIMIT = 1024 * 1024  # A longer FString means the reader is out of step.
@@ -103,20 +106,47 @@ class Reader:
 
     def map(self, types, start, size):
         self.int32()  # 0 in saves: the count of entries taken out.
-        count = self.int32()
-        pairs = Map()
-        for _ in range(count): pairs.append((self.element(types[0]), self.element(types[1])))
+        count, first, error = self.int32(), self.pos, None
+        # A struct key or value carries no type name. A tagged one is a property list; a fixed-layout one (a Vector, a
+        # Guid) is raw bytes of a size the map does not give: each size of RAW_SIZES is tried until the entries end
+        # exactly at the map's size. The first try (None) reads only tagged structs.
+        for raw in (None, *RAW_SIZES) if 'StructProperty' in types else (None,):
+            self.pos, pairs = first, Map()
+            try:
+                for _ in range(count):
+                    pairs.append((self.element(types[0], raw), self.element(types[1], raw)))
+            except SaveError as e:
+                error = error or e
+                continue
+            if self.pos - start == size: return pairs
+            if raw is None: break  # Every struct was tagged: no raw size changes how they read.
+        if not pairs and error: raise error
         used = self.pos - start
-        return pairs if used == size else f"<error: the map's entries take {used} of its {size} bytes>"
+        return f"<error: the map's entries take {used} of its {size} bytes>"
 
-    def element(self, kind):
-        """A value inside a container: no tag, and a struct there has no type name, so it is a tagged list."""
+    def element(self, kind, raw=None):
+        """A value inside a container: no tag. A struct there has no type name: a tagged list, or raw bytes of size
+        raw when a map found its structs untagged (12 bytes read as a Vector's three floats)."""
         if kind in SCALARS: return self.read(SCALARS[kind])[0]
         if kind in STRINGS or kind == 'SoftObjectProperty': return self.fstring()
         if kind == 'BoolProperty': return self.take(1)[0] != 0
         if kind == 'ByteProperty': return self.fstring() if self.name_ahead() else self.take(1)[0]
-        if kind == 'StructProperty': return self.properties()
+        if kind == 'StructProperty' and self.tag_ahead(): return self.properties()
+        if kind == 'StructProperty' and raw == 12: return list(self.read(NUMBER_LISTS['Vector']))
+        if kind == 'StructProperty' and raw: return self.take(raw).hex()
+        if kind == 'StructProperty': raise SaveError(f'byte {self.pos}: a struct in a container with no tag')
         raise SaveError(f'no reading for a {kind} inside a container')
+
+    def tag_ahead(self):
+        """Whether the next bytes start a tag: a name, then a type name ending in Property, or the name None."""
+        at = self.pos
+        try:
+            name = self.fstring()
+            return name == 'None' or self.fstring().endswith('Property')
+        except SaveError:
+            return False
+        finally:
+            self.pos = at
 
     def fstring(self):
         """An FString: an int32 length that counts the NUL, then Latin-1 bytes (positive) or UTF-16LE units."""

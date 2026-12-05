@@ -2,13 +2,23 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 -- The co-op saves' console commands: coop saves and coop shortcut. online/saves/wiring.lua builds them with new(o) at
--- each Lua load and main/loader.lua merges them into the command table. o: ask (a line for the native part) and
--- settings.
+-- each Lua load and main/loader.lua merges them into the command table. o: ask (a line for the native part),
+-- settings and write (a file of ours beside coop-settings.txt, through core/link.lua's write_file).
 local Save={}
+-- The Online save's test input (online/saves/shell.h defines the format): what the server's GET /v1/me/online answer
+-- becomes once the Online entry exists. The place is a camp of SB's Xion as one of the player's own saves holds it
+-- (MapName E04, CampAlias Xion_10_EnvS_060 and that spot); equip 5 and 8 are the suit's and the hair's keys in the
+-- Equipment map of those saves.
+Save.ONLINE_FILE='coop-online.txt'
+Save.ONLINE_SAMPLE=table.concat({'sbo-online 1','# coop saves online: a test sample, not the server\'s data',
+    'map E04','camp Xion_10_EnvS_060','at -4898.648 7474.126 689.19 150.967','item BetaCrystal 1000',
+    'item Recovery_HP_Potion 5','item Hair_000 1','item BS_Green_Suit 1','equip 5 BS_Green_Suit','equip 8 Hair_000',
+    'quick 0 Recovery_HP_Potion','suit 0 BS_Green_Suit','end',''},'\n')
 function Save.new(o)
     local ask=o.ask
     local self={}
-    local twice=nil -- coop saves refresh and export: the request typed and when ({line=, at=}), until typed again.
+    local twice=nil -- coop saves refresh, export and online: the request typed and when ({line=, at=}), until typed again.
+    local SHORTCUT_MAPS_ONLINE={B07=true,F02=true,G03=true,Matrix_XI=true} -- game/shortcut.h's maps.
     -- The co-op saves by hand (the question at the title asks for them): probe logs what the native part reads and the
     -- next copy pass's plan; convert makes the copies; coop makes them and switches the save name; main switches back;
     -- refresh <0-4> replaces that slot's co-op copy, played or not, with a new copy of the player's save (the native
@@ -45,10 +55,38 @@ function Save.new(o)
             end
             return ask('saves export '..extra..' '..more)()
         end
+        if sub=='online' then return self.online(extra,more,rest) end
         if extra~=nil or not ({probe=true,convert=true,coop=true,main=true})[sub or ''] then
-            return false,'Use: coop saves probe | convert | coop | main | refresh <0-4> | export <0-4> <0-4>'
+            return false,'Use: coop saves probe | convert | coop | main | refresh <0-4> | export <0-4> <0-4> | '
+                ..'online <map> <1-4> | online off'
         end
         return ask('saves '..sub)()
+    end
+    -- coop saves online <map> <1-4> (online/saves/shell.h), the main session's test of Continue into the Online save
+    -- before the title's Online entry exists: the sample above written as coop-online.txt, then that shortcut save
+    -- (the template) read, the sample written into it as StellarBladeOnln00.sav, the save name switched to Onln and
+    -- SB's newest-slot pick held on it while the name reads Onln; every step goes to coop-link.log. It needs
+    -- shortcut_load=on like coop shortcut load (the template is a developer save) and the same words twice within
+    -- 10 s. Leaving Online needs a game restart. coop saves online off drops a write not done yet.
+    function self.online(map,n,extra)
+        if map=='off' and n==nil then return ask('saves online off')() end
+        if not SHORTCUT_MAPS_ONLINE[map] or not (n or ''):find('^[1-4]$') or extra~=nil then
+            return false,'Use: coop saves online <map> <1-4> (a shortcut save as the template), or coop saves online off'
+        end
+        if not (o.settings and o.settings.shortcut_load) then
+            return false,'the Online save test uses a developer save as its template: set shortcut_load=on in '
+                ..'coop-settings.txt first (read docs/usage.md)'
+        end
+        if not confirmed('saves online '..map..' '..n) then
+            return false,'type coop saves online '..map..' '..n..' again within 10 s to write the test sample as '
+                ..Save.ONLINE_FILE..', build StellarBladeOnln00.sav from it and switch the game to it (your own saves '
+                ..'are not changed); then choose Continue. Leaving Online needs a game restart'
+        end
+        local wrote,why=o.write(Save.ONLINE_FILE,Save.ONLINE_SAMPLE)
+        if not wrote then return false,'could not write '..Save.ONLINE_FILE..': '..tostring(why) end
+        local ok,said=ask('saves online '..map..' '..n)()
+        if ok then said=Save.ONLINE_FILE..' written; '..tostring(said)..': its steps go to coop-link.log' end
+        return ok,said
     end
     -- coop shortcut (the native part's game/shortcut.h, left out of the usage line): the cut Load Shortcut menu's
     -- saves, read from the game's paks and listed in coop-link.log, on any save, as nothing is written. coop shortcut
@@ -57,7 +95,7 @@ function Save.new(o)
     -- boss achievements done: docs/README.md), and asked of the native part only when the same words come
     -- twice within 10 s; the first says what it does. The native part checks the rest (the title, co-op saves on, the
     -- file).
-    local SHORTCUT_MAPS={B07=true,F02=true,G03=true,Matrix_XI=true}
+    local SHORTCUT_MAPS=SHORTCUT_MAPS_ONLINE
     local load_at,load_what=nil,nil -- The first of the two: when (os.clock) and which file.
     function self.shortcut(a,map,n,extra)
         if a==nil then

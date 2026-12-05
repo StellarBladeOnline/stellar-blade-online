@@ -86,7 +86,7 @@ function Rule.name_text(w,info)
     if word=='name_invalid' then return w[info.why] or w.chars end
     if word=='too_soon' then return w.too_soon:format(Rule.day(info['until'])) end
     local key=({name_reserved='reserved',name_blocked='blocked',name_sanction='sanction',name_taken='taken',
-        rate_limited='rate_limited',refused='refused',unreachable='unreachable'})[word]
+        account_id_locked='locked',rate_limited='rate_limited',refused='refused',unreachable='unreachable'})[word]
     return key and w[key] or nil
 end
 -- The yaw of a rotator in whole degrees 0 to 359.

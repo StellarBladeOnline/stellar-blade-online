@@ -326,6 +326,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -348,6 +349,8 @@
 #include "online/lobby/loading.h"
 #include "game/memory.h"
 #include "online/session/options.h"
+#include "online/entry/newest.h"
+#include "online/entry/title.h"
 #include "ui/pad.h"
 #include "ui/pause_tab.h"
 #include "online/photo/photo_freeze.h"
@@ -387,6 +390,11 @@
 #include "online/modes/nightop/shop_ui.h"
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
+#include "online/modes/sp/run.h"
+#include "fight/tiers/beat.h"
+#include "fight/tiers/tiers.h"
+#include "fight/scaling/scaling.h"
+#include "world/raids/raid.h"
 #include "online/modes/photohunt/photohunt.h"
 #include "closet/keys.h"
 #include "closet/equip_hold.h"
@@ -453,6 +461,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "ui/pause_tab_game.inc" // After debug_game_shared.inc: its UI calls and ui_reads.
 #include "closet/pause_open_game.inc" // After the pause tab's part: pause_tab_menu, ui_reads.
 #include "characters/stage_game.inc" // After freeze_game_shared.inc: its MakeName.
+#include "online/entry/title_game.inc" // After fight_game_shared.inc: its game_function and fault_filter.
 #include "online/modes/nightop/nightop_game.inc"
 #include "world/teamshop/teamshop_game.inc" // After debug_game_shared.inc and rows_game.inc: its UI calls and names.
 // After debug_game_shared.inc and fight_game_shared.inc: its UI finder and game_function.
@@ -474,6 +483,9 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/nightop/guard_text_game.inc" // After camp_text_game_shared.inc: its calls and camp_text_view.
 #include "glue/tick/shortcut_game_shared.inc"
 #include "online/saves/shortcut_game.inc"
+#include "online/saves/shell.h"
+#include "online/saves/pick.h"
+#include "online/saves/pick_game.inc" // After shortcut_game.inc: fault_filter, at and base.
 #include "glue/tick/world_game_shared.inc" // Before sbo_game_shared.inc: its world_game and world_event_root.
 #include "world/objects/world_game.inc" // After rows_game.inc, freeze_game_shared.inc and shortcut_game_shared.inc.
 #include "glue/tick/story_game_shared.inc"
@@ -485,11 +497,17 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // After fight_game_shared.inc, pilot_game_shared.inc and theater_game.inc: its game_function, FindFsb and the
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
+#include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
+// After fight_game_shared.inc and theater_game.inc: its job calls, JobVtable and the theater's last read.
+#include "fight/tiers/tiers_game.inc"
+#include "fight/scaling/scaling_game.inc" // Likewise.
 #include "glue/tick/worker.inc"
 #include "online/partner/bench_worker.inc" // After worker.inc: its dir, read_file, capture and sent_table.
 #include "glue/tick/saves_worker_shared.inc"
 #include "online/saves/saves_worker.inc"
+#include "online/entry/entry_worker.inc" // After worker.inc: its rpm and pinned.
 #include "glue/tick/fight_worker_shared.inc"
+#include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.
 #include "online/mmo/acts/acts_game.inc"
@@ -509,6 +527,10 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/nightop/nightop_worker.inc"
 #include "world/teamshop/teamshop_worker.inc"
 #include "world/maps/sboxion/warp_worker.inc" // After saves_worker_shared.inc: its saves_now.
+#include "online/modes/sp/run_worker.inc"      // Likewise.
+#include "fight/tiers/tiers_worker.inc"         // After fight_worker_shared.inc: its fault_where.
+#include "fight/scaling/scaling_worker.inc"     // Likewise.
+#include "world/raids/raid_worker.inc"
 #include "online/group/travel_worker.inc"
 #include "online/saves/shortcut_worker.inc"
 #include "cutmenus/items_worker.inc"
@@ -529,6 +551,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/lobby/loading_worker.inc" // Likewise.
 #include "world/daynight/sky_worker.inc" // Likewise.
 #include "characters/stage_worker.inc" // Likewise.
+#include "online/entry/title_worker.inc" // Likewise.
 #include "world/weather/weather_worker.inc" // After worker.inc and the shared clock: its say and now_ms.
 #include "world/weather/weather_game.inc" // After weather_worker.inc and theater_game.inc: their handover fields.
 #include "online/session/options_worker.inc" // After options_game.inc and world_worker_shared.inc: its flags and hex.
@@ -798,6 +821,44 @@ extern "C" __declspec(dllexport) int coop_stage_dress(void *) noexcept {
   return int(game_pinned ? stage_call(StageOp::dress) : coop::stage::Answer::off);
 }
 
+// The Online flow's title stage (online/entry/title.h), each called by Lua on the game thread
+// (package.loadlib(dll, "coop_title_studio_enter") and so on) in lua_CFunction's shape, the Lua state ignored. Lua
+// passes 8 arguments and gets back online/entry/title.h's Answer as the result count. Off on another build and after
+// the title stage's fault. Never throw, never wait.
+// coop_title_loading_quiet: the game tips of each tag-Load black's widget stopped; on, missing, or off (also after
+// coop off).
+extern "C" __declspec(dllexport) int coop_title_loading_quiet(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned && !blocked ? title_call(TitleOp::quiet) : coop::title::Answer::off);
+}
+// coop_title_loading_lift: the tips given back, then each tag-Load black ends at SB's next tick; on, idle, or off.
+// After coop off too.
+extern "C" __declspec(dllexport) int coop_title_loading_lift(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::lift) : coop::title::Answer::off);
+}
+// coop_title_studio_enter: the studio's own enter at state 2; on, entering, busy, missing, or off (also after coop
+// off).
+extern "C" __declspec(dllexport) int coop_title_studio_enter(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::enter) : coop::title::Answer::off);
+}
+// coop_title_studio_leave: the studio's own exit once the view switch is done; leaving, wait, idle, or off.
+extern "C" __declspec(dllexport) int coop_title_studio_leave(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::leave) : coop::title::Answer::off);
+}
+// coop_title_studio_state: idle, entering, on, leaving, missing, or off.
+extern "C" __declspec(dllexport) int coop_title_studio_state(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::state) : coop::title::Answer::off);
+}
+// coop_title_memory: the process's working set and private bytes read now, said by the worker; on, or off.
+extern "C" __declspec(dllexport) int coop_title_memory(void *) noexcept {
+  using namespace coop::pose;
+  return int(game_pinned ? title_call(TitleOp::memory) : coop::title::Answer::off);
+}
+
 // Called by Lua once per frame (package.loadlib(dll, "coop_tick")), in lua_CFunction's shape: the Lua state is
 // ignored and nothing is returned to Lua. Never throws, never waits.
 extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
@@ -872,6 +933,10 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // coop off only while it holds it, to send SB's leave once the view switch is done.
   if (game_pinned && !stage_faulted && (!blocked || stage_holding()))
     stage_tick();
+  // The Online flow's title stage, its own latch: a pass each 100 ms while it is entered (the repair after a map
+  // change); after coop off only while it is entered, to send the studio's exit once the view switch is done.
+  if (game_pinned && !title_faulted && (!blocked || title_holding()))
+    title_tick();
   // Enemies we run out of a shown ghost, their own latch: a pass each frame while collide is on, none after coop off or
   // their first fault.
   if (game_pinned && !push_faulted && !blocked)
@@ -944,6 +1009,10 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // coop off or a fault.
   if (game_pinned && !shortcut_faulted && !blocked)
     shortcut_tick();
+  // The Online save's pick detour and title guard, their own latch: the detour written while the worker wants it, taken
+  // out once it does not, after coop off too; the guard each frame while wanted (online/saves/pick_game.inc).
+  if (game_pinned && (!pick_refused || pick_guard))
+    pick_tick();
   // The co-op saves' copies before each of SB's saves (sbo on), their own latch: the save queue read each frame; none
   // after coop off or a fault.
   if (game_pinned && !sbo_faulted && !blocked && sbo_copies)
@@ -974,6 +1043,18 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // none after coop off or its first fault.
   if (game_pinned && !sboxion_faulted && !blocked)
     sboxion_tick();
+  // SP's run (save, SB's stage entry, the way back), its own latch: a request taken each frame, then its status reads
+  // and the watch of the trip; none after coop off or its first fault.
+  if (game_pinned && !sprun_faulted && !blocked)
+    sprun_tick();
+  // World tiers, their own latch: each frame the hold read and the job's arm while Lua has them on; none after coop off
+  // or their first fault (the job then ends at its next turn).
+  if (game_pinned && !tiers_faulted && !blocked)
+    tiers_tick();
+  // Enemy scaling, its own latch: each frame the hold read and the job's arm while Lua has it on; none after coop off
+  // or its first fault (the job then ends at its next turn).
+  if (game_pinned && !scaling_faulted && !blocked)
+    scaling_tick();
   // The photo hunt's photo check, its own latch: a new arm taken each frame, then SB's check of the armed rows at each
   // selfie photo; none after coop off or its first fault.
   if (game_pinned && !photohunt_faulted && !blocked)

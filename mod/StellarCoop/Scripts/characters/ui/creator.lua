@@ -17,6 +17,12 @@
 -- The guards are functions (o.guards, each answering ok, why): the open refuses on the first that fails, a tick
 -- closes on it. The model holds no stage code: o.show, o.restore and o.leave are the wiring's. An open whose o.show
 -- raises gives the stage EVE back and stays closed.
+-- On the title (o.title true: the Online flow's empty slot, on the title stage) Identity holds two fields: the SBO ID,
+-- the first time only (open's first_time), checked as above, then the character's name, free, 1 to NAME_BYTES bytes.
+-- Up and down move between them, Valider on the ID checks it and moves to the name once it is free, Valider on the
+-- name moves on to Character. Confirm writes no file and makes no server call: it closes and hands o.done the
+-- result {slot, id, name, sbo_id} (sbo_id the checked ID the first time, else nil); the Online flow creates the
+-- character. Retour on Identity closes and hands o.done nil.
 local Roster=require('characters.roster')
 local Creator={}
 Creator.ORDER={'eve','tachy','raven','kaya','scarlet','enya','mothersphere','rael','roxanne','lily','iberis','kara',
@@ -42,6 +48,8 @@ function Creator.new(o)
     local entries=Creator.entries()
     local open,tab,i,k,focus,top,start=false,1,1,1,'character',0,nil
     local text,answer,checking,free,too_soon,asking
+    -- On the title: the slot, the first time, the Identity field with the focus ('id' or 'name'), the character's name.
+    local slot,first,field,chosen
     local function id() return entries[i].rows[k] end
     local function current() local s=o.name_state(); return s and s.name end
     local function guard()
@@ -61,6 +69,11 @@ function Creator.new(o)
     end
     local function confirm()
         local pick=id()
+        if o.title then
+            closed()
+            o.done({slot=slot,id=pick,name=chosen,sbo_id=first and free or nil})
+            return
+        end
         if o.signed() and free then o.set_name(free) end
         o.store.save(pick)
         o.unsent.save(pick)
@@ -70,6 +83,20 @@ function Creator.new(o)
     end
     local function identity()
         if checking then return end
+        if o.title and field=='name' then
+            if first and not free then field='id'; return end -- The ID first: never a slot with no checked ID.
+            if chosen=='' or #chosen>Creator.NAME_BYTES then answer={word='length'}; return end
+            answer,tab=nil,2
+            return
+        end
+        if o.title then -- The SBO ID: always checked, never the current name.
+            if free==text then field=first and 'name'; return end
+            if text=='' or #text>Creator.NAME_BYTES then answer={word='length'}; return end
+            local s=o.name_state()
+            if o.name_check(text) then checking={text=text,note=s and s.note or 0}
+            else answer={word='unreachable'} end
+            return
+        end
         if not o.signed() or too_soon or text==current() then free=nil; tab=2; return end
         if text=='' or #text>Creator.NAME_BYTES then answer={word='length'}; return end
         local s=o.name_state()
@@ -81,14 +108,19 @@ function Creator.new(o)
         else i=(i-1+d)%#entries+1; k=1 end
         show()
     end
-    -- tab: 1 to 3 (default 1); at: the id shown first ('eve' or a roster id; an unknown one gives EVE).
-    function self.open(at_tab,at)
+    -- tab: 1 to 3 (default 1); at: the id shown first ('eve' or a roster id; an unknown one gives EVE). On the title:
+    -- at_slot the slot, first_time true the first time (the SBO ID field shows).
+    function self.open(at_tab,at,at_slot,first_time)
         if open then return false,'open' end
         local why=guard()
         if why then return false,why end
         tab,i,k,focus,top=at_tab or 1,1,1,'character',0
         for n,e in ipairs(entries) do for m,r in ipairs(e.rows) do if r==at then i,k=n,m end end end
         start,text,answer,checking,free,too_soon,asking=id(),current() or '',nil,nil,nil,false,false
+        if o.title then
+            slot,first,chosen,text=at_slot,first_time==true,'',''
+            field=first and 'id' or 'name'
+        end
         local ok,e=pcall(show)
         if not ok then
             pcall(o.restore)
@@ -109,11 +141,19 @@ function Creator.new(o)
     end
     -- top: the entries above the first row shown; more: an entry lies below the last row shown.
     function self.list() return {top=top,more=top+Creator.SHOWN<#entries} end
+    -- On the title also: slot, sbo (the ID: the one checked free, else the one typed the first time, else the current
+    -- SBO name) and free (the ID typed was checked free).
     function self.state()
-        return {tab=tab,focus=focus,text=text,answer=answer,checking=checking~=nil,asking=asking}
+        local s={tab=tab,focus=focus,text=text,answer=answer,checking=checking~=nil,asking=asking}
+        if o.title then
+            s.field,s.name,s.first,s.slot,s.free=field,chosen,first,slot,free~=nil
+            s.sbo=first and (free or text) or current() or ''
+        end
+        return s
     end
-    -- The Identity text box's text.
+    -- The Identity text box's text (on the title: the field that has the focus).
     function self.type(t)
+        if o.title and field=='name' then chosen,answer=t,nil; return end
         text,answer,checking,free=t,nil,nil,nil
     end
     -- The answer under the Identity box in ui/text's sboname words, or nil.
@@ -140,6 +180,15 @@ function Creator.new(o)
             return
         end
         if word=='next' and tab<3 then word='select' end
+        if o.title and tab==1 and (word=='up' or word=='down') then
+            if first and not checking then field=word=='up' and 'id' or 'name' end
+            return
+        end
+        if o.title and tab==1 and word=='back' then
+            closed()
+            o.done(nil)
+            return
+        end
         if word=='select' then
             if tab==1 then identity() elseif tab==2 then tab=3 else confirm() end
         elseif word=='back' then
@@ -155,21 +204,29 @@ function Creator.new(o)
     function self.tick()
         if not open then return nil end
         local why=guard()
-        if why then closed(); return why end
+        if why then
+            closed()
+            if o.title then o.done(nil) end
+            return why
+        end
         local s=checking and o.name_state()
         if s and s.note~=checking.note and not s.busy then
             local t=checking.text
             checking=nil
-            if s.word=='free' then free,answer,tab=t,nil,2
+            if s.word=='free' and o.title then free,answer,field=t,nil,'name'
+            elseif s.word=='free' then free,answer,tab=t,nil,2
             else
                 answer={word=s.word,why=s.why,['until']=s['until']}
                 too_soon=s.word=='too_soon'
             end
         end
     end
-    -- Closed with nothing saved (coop off, a map change): the stage EVE restored, the stage left.
+    -- Closed with nothing saved (coop off, a map change): the stage EVE restored, the stage left. On the title o.done
+    -- gets nil.
     function self.close()
-        if open then closed() end
+        if not open then return end
+        closed()
+        if o.title then o.done(nil) end
     end
     return self
 end

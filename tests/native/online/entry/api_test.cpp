@@ -1,0 +1,82 @@
+// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// The Online flow's server calls (online/entry/api.h): only its routes pass, the body as hex, one call at a time, a
+// first 401 asks a fresh sign-in and posts the same call again, a second 401 or any other status ends the call into the
+// answer file, a dropped call answers 0, the log line names no body.
+#include "online/entry/api.h"
+
+#include <cassert>
+#include <cstdio>
+#include <string>
+
+using namespace coop::entry;
+
+int main() {
+  // The routes.
+  assert(api_route("GET", "/v1/me/account") && api_route("PUT", "/v1/me/account"));
+  assert(!api_route("POST", "/v1/me/account") && !api_route("DELETE", "/v1/me/account"));
+  assert(api_route("GET", "/v1/me/characters") && api_route("POST", "/v1/me/characters"));
+  assert(api_route("DELETE", "/v1/me/characters/c-12_a") && !api_route("GET", "/v1/me/characters/c1"));
+  assert(api_route("POST", "/v1/me/characters/c1/restore") && api_route("POST", "/v1/me/characters/c1/select"));
+  assert(!api_route("POST", "/v1/me/characters/c1/rename") && !api_route("POST", "/v1/me/characters//select"));
+  assert(!api_route("DELETE", "/v1/me/characters/") && !api_route("DELETE", "/v1/me/characters/a b"));
+  assert(!api_route("DELETE", "/v1/me/characters/" + std::string(65, 'a')));
+  assert(api_route("GET", "/v1/me/online?character=c1") && !api_route("GET", "/v1/me/online?character="));
+  assert(!api_route("GET", "/v1/me/online?character=c1&x=1") && !api_route("GET", "/v1/me/online"));
+  // The play rules (online/entry/rules.lua): GET only, the exact path.
+  assert(api_route("GET", "/v1/rules") && !api_route("PUT", "/v1/rules") && !api_route("POST", "/v1/rules"));
+  assert(!api_route("GET", "/v1/rules/1") && !api_route("GET", "/v1/rules?x=1"));
+  assert(!api_route("GET", "/v1/me/name") && !api_route("GET", "/v1/staff/me") && !api_route("POST", "/v1/login"));
+
+  Api api;
+  std::string file;
+  // Refusals: no route, a bad number, bad hex, a GET with a body, a PUT without one.
+  assert(api.ask("1 GET /v1/me/name") == "not a route of the Online flow");
+  assert(api.ask("x GET /v1/me/account") == "the call number is not 1 to 9 digits");
+  assert(api.ask("1234567890 GET /v1/me/account") == "the call number is not 1 to 9 digits");
+  assert(api.ask("1 PUT /v1/me/account 7g") == "the body is not hex");
+  assert(api.ask("1 PUT /v1/me/account 7") == "the body is not 1 to 960 bytes of hex");
+  assert(api.ask("1 GET /v1/me/account 7b7d") == "a PUT or POST carries a body, a GET or DELETE none");
+  assert(api.ask("1 PUT /v1/me/account") == "a PUT or POST carries a body, a GET or DELETE none");
+  assert(!api.due() && !api.take(file));
+
+  // A PUT: the body decoded, one call at a time.
+  assert(api.ask("7 PUT /v1/me/account 7b2261223a20317d").empty()); // {"a": 1}
+  assert(api.due() && api.ask("8 GET /v1/me/account") == "a call runs");
+  Api::Call c = api.next();
+  assert(c.verb == "PUT" && c.path == "/v1/me/account" && c.body == "{\"a\": 1}" && !api.due());
+  // A first 401: a fresh sign-in, the same call again; the second 401 ends it.
+  assert(api.answer(401, "{}") && api.due() && !api.take(file));
+  c = api.next();
+  assert(c.body == "{\"a\": 1}");
+  assert(!api.answer(401, "{\"error\":\"bad_token\"}") && !api.due());
+  assert(api.take(file) && file == "sbo-api 7 401\n{\"error\":\"bad_token\"}" && !api.take(file));
+  assert(api.log_line(401) == "entry api 7: PUT /v1/me/account: http 401");
+
+  // A 409 ends the call at once; an answer with no call posted is ignored.
+  assert(!api.answer(200, "{}"));
+  assert(api.ask("9 POST /v1/me/characters/c1/select").empty());
+  api.next();
+  assert(!api.answer(409, "{\"error\":\"character_deleted\"}"));
+  assert(api.take(file) && file == "sbo-api 9 409\n{\"error\":\"character_deleted\"}");
+
+  // A dropped call (the sign-in failed) answers 0; a posted one is not dropped.
+  assert(api.ask("10 GET /v1/me/characters").empty());
+  api.drop();
+  assert(!api.due() && api.take(file) && file == "sbo-api 10 0\n");
+  assert(api.log_line(0) == "entry api 10: GET /v1/me/characters: no answer");
+  assert(api.ask("11 DELETE /v1/me/characters/c2").empty());
+  api.next();
+  api.drop();
+  assert(!api.take(file));
+  assert(!api.answer(200, "{\"character\":{}}") && api.take(file) && file == "sbo-api 11 200\n{\"character\":{}}");
+
+  // The largest body passes, one byte more does not.
+  assert(api.ask("12 POST /v1/me/characters " + std::string(2 * kMaxApiBody, 'a')).empty());
+  api.next();
+  api.answer(0, "");
+  assert(api.ask("13 POST /v1/me/characters " + std::string(2 * kMaxApiBody + 2, 'a')) ==
+         "the body is not 1 to 960 bytes of hex");
+  std::puts("api_test ok");
+}

@@ -97,7 +97,7 @@ without it. Steam limits the search to your region and the regions near it. Sear
 tries the next one if that join fails. Search needs an [SBO sign-in](auth.md). It waits for one when you hold none.
 It skips a lobby whose owner has no valid one.
 
-When no lobby is open, you host a public one: `No scoreattack match found (SBO protocol 34, build 26123051): hosting
+When no lobby is open, you host a public one: `No scoreattack match found (SBO protocol 35, build 26123051): hosting
 one.` A
 host alone in a public lobby searches again every 5 s and moves to an open lobby with a lower Steam lobby id, so two
 players who searched in the same second are in one lobby within about 5 s.
@@ -181,9 +181,9 @@ Built from source, `tools/install.py --pak <folder>` installs a pak kept on your
 ## The PvP test
 
 `coop pvp on` starts a test of PvP damage with the friend linked to you in an online session. Both of you type it.
-Both of you need a co-op save and the shared enemies off (co-op menu, Options, Combat, or `shared_enemies=off`), since
-both run on the same fight code; the shared enemies are on by default. `pvp_spike=on`, which lets the command run, is
-the default.
+Both of you need a co-op save and the shared enemies off, since both run on the same fight code. Both are
+[play rules](../players/settings.md#play-rules): the shared enemies are on by default, so only the SBO server's rules
+(`shared_enemies=off`) let the test run. `pvp_spike=on`, which lets the command run, is the default.
 
 In your game a stand-in enemy, `M_DummyA` from the game's character table, follows your friend's ghost with no HP bar
 and no AI.
@@ -195,7 +195,7 @@ parry or dodge does not stop it. `coop pvp status` prints the test's counts and 
 
 ## Link protocol
 
-The match lobbies and the PvP test added lines to the Steam link in protocol 20 (0.11.0). This version uses protocol 34
+The match lobbies and the PvP test added lines to the Steam link in protocol 20 (0.11.0). This version uses protocol 35
 and does not link with 0.12.1 or older versions, with a friend or in a match lobby. Search never finds their
 lobbies. Every player has to update (see [INSTALL.md: Update](../../INSTALL.md#update)).
 

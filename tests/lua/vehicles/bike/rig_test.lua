@@ -173,6 +173,13 @@ assert(d.actor.hidden==true and rc.VisibilityBasedAnimTickOption==0 and rc.bDisa
 local at=rc.attached
 assert(at.parent==main and at.socket=='None' and at.l==2 and at.r==2 and at.s==2 and at.weld==false,'snapped')
 assert(rc.played.clip==clip and rc.played.loop==true)
+-- Rig.play: another clip once, then the riding clip looped again; a clip not in memory raises.
+local intro=object({})
+Rig.play(d,intro,false)
+assert(rc.played.clip==intro and rc.played.loop==false)
+Rig.play(d,clip,true)
+assert(rc.played.clip==clip and rc.played.loop==true)
+assert(not pcall(Rig.play,d,invalid,false) and rc.played.clip==clip,'no clip: nothing played')
 -- A clip that is not in memory, an attach that fails: raises, with no actor left.
 assert(not pcall(Rig.make,eve,BODY,invalid,nil) and #world.spawned==1,'no clip: nothing spawned')
 world.fail_attach=true

@@ -6,7 +6,9 @@
 -- merges them into the command table; main/pass.lua runs coop fight on by itself for shared_enemies=on
 -- (fight/enemies/wiring.lua's fight_asks). o: link, settings, native_tick, ask (a line for the native part), coop_slot,
 -- fight_auto_off() (coop fight off cancels that ask), spectate_auto_off() (coop spectate on or off cancels the load's
--- spectate ask) and spectate() (fight/enemies/spectate.lua's object, built with the Steam link only). coop spectate.
+-- spectate ask) and spectate() (fight/enemies/spectate.lua's object, built with the Steam link only), scaling_on()
+-- (true while fight.scaling is loaded, which raises the enemies: on and record send scale 100 100 and bosses 100).
+-- coop spectate.
 local Fight={}
 -- coop fight (Phase 11, experimental): its line for the native part, or nil when the arguments are off. A change is
 -- whole units, signed or not, never 0, at most 10000000 (the native part's cap).
@@ -62,7 +64,8 @@ function Fight.new(o)
     -- refuses). All but test carry fight_chars, none for auto (the native part's rule: every common enemy). Before
     -- them, in this order: guest_kills=confirmed and kill_credit=fought as one word each with on and replay (the modes
     -- that kill on the other side's word), and the host's scaling as "scale" and two whole percents with on and record
-    -- (the modes that can host), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
+    -- (the modes that can host; 100 each while fight.scaling raises or the play rule scaling_online is
+    -- off), and same_place=on as "place", aggro=host as "aggro-host" and bosses=on as "bosses" and
     -- boss_hp_scale in whole percents after them (then boss_finish=host as "finish-host"; first, the default, adds
     -- nothing), hit_reactions=on as "reactions" and stagger_resist=on as "resist"
     -- after those, then with on only same_spawns=on as "spawns", and with it an
@@ -93,10 +96,14 @@ function Fight.new(o)
             if (sub=='on' or sub=='replay') and settings.guest_kills=='confirmed' then line=line..' confirmed' end
             if (sub=='on' or sub=='replay') and settings.kill_credit=='fought' then line=line..' fought' end
             if sub=='on' or sub=='record' then
-                line=line..string.format(' scale %d %d',math.floor(settings.enemy_hp_scale*100+0.5),
-                    math.floor(settings.enemy_balance_scale*100+0.5))..(settings.same_place and ' place' or '')
+                -- fight.scaling raises every enemy by the player count once the pair links: 100 here, no double scaling.
+                -- Without scaling in online play (the play rule scaling_online off, the default: decision F5), 100 too.
+                local raised=o.scaling_on and o.scaling_on() or not settings.scaling_online
+                line=line..string.format(' scale %d %d',raised and 100 or math.floor(settings.enemy_hp_scale*100+0.5),
+                    raised and 100 or math.floor(settings.enemy_balance_scale*100+0.5))
+                    ..(settings.same_place and ' place' or '')
                     ..(settings.aggro=='host' and ' aggro-host' or '')
-                    ..(settings.bosses and string.format(' bosses %d',math.floor(settings.boss_hp_scale*100+0.5))
+                    ..(settings.bosses and string.format(' bosses %d',raised and 100 or math.floor(settings.boss_hp_scale*100+0.5))
                         ..(settings.boss_finish=='host' and ' finish-host' or '') or '')
                     ..(settings.hit_reactions and ' reactions' or '')..(settings.stagger_resist and ' resist' or '')
                     ..(sub=='on' and settings.same_spawns and ' spawns' or '')
