@@ -12,6 +12,7 @@
 -- SP's own menu (ui/menu.lua drawn by ui/menu_view.lua, export sp_menu): main/base.lua's open_screen hands it the keys
 -- and pad words while it is open. The spots, the clerk, the page's first row and coop sp menu open it.
 -- After a won run it opens itself as the win screen (run.state().won) until a confirm (run.confirm) or 30 s.
+-- The function wheel's slot 6 (export sp_wheel, main/functions.lua): Survival Protocol opens SP's menu on PROTOCOL.
 -- The spots (xion/spots.lua, export sp_spots): the cabinet and vending kiosk in SBO Xion open SP's menu on its
 -- PROTOCOL or REWARDS tab (main/pass.lua shows their hint, main/keys.lua and main/input.lua take the press).
 -- The world export (sp_world): SP's world tier lines and their pay through this save's ledger, for fight.tiers.
@@ -28,7 +29,7 @@
 -- installed SP.
 return {
 uses={'online.modes.nightop','online.lobby','world.raids'},
-exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu'},
+exports={'sp','sp_page','sp_spots','sp_world','sp_raid','sp_party','sp_frame','sp_menu','sp_wheel'},
 new=function(M)
 local print=M.print
 local log=function(m) print('[StellarCoop][SP] '..tostring(m)..'\n') end
@@ -153,6 +154,10 @@ M.sp_page=require('online.modes.sp.ui.page').new({
     run=function(...) return M.run(...) end,
     clock=os.clock,
 })
+-- The function wheel's entry: SP's menu on PROTOCOL, opened as the page's (the wheel holds the input 0.15 s after its
+-- release). shown false: nothing said; a later refusal is said by open_menu.
+M.sp_wheel={title=function(w) if economy.installed() then return w.row.sp end end,
+    run=function() due=os.clock()+1; return true,'sp menu: opens on PROTOCOL',false end}
 -- SP's spots in SBO Xion: SP's menu, on PROTOCOL at the cabinet and on REWARDS at the vending kiosk.
 M.sp_spots=require('online.modes.sp.xion.spots').new({
     me=require('core.where').me,

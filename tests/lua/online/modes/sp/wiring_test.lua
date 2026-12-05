@@ -61,6 +61,24 @@ M.sp_frame()
 assert(tabs[1]=='protocol' and #tabs==1,table.concat(tabs,','))
 M.sp_frame()
 assert(#tabs==1,'the page open ran twice')
+-- wiring_wheel_opens_sp_menu: the function wheel's slot 6 (export sp_wheel) is Survival Protocol while SP is
+-- installed. Its run says nothing (shown false); SP's menu opens on PROTOCOL once the wheel gave the input back.
+local entry=M.sp_wheel
+assert(entry~=Loader.STUB,'sp_wheel is the stub: online.modes.sp is off')
+local en=require('ui.text').en
+assert(entry.title(en)==(M.sp.installed() and 'Survival Protocol' or nil),tostring((entry.title(en))))
+local kit,holding=M.kit,true
+M.kit=setmetatable({holding=function() return holding end},{__index=kit or {}})
+tabs={}
+local ran,said,shown=entry.run('pad')
+assert(ran==true and type(said)=='string' and shown==false,tostring(said))
+M.sp_frame()
+assert(#tabs==0,'opened while the wheel holds the input')
+holding=false
+M.sp_frame()
+M.sp_frame()
+assert(tabs[1]=='protocol' and #tabs==1,table.concat(tabs,','))
+M.kit=kit
 m.tick=function() error('menu tick boom') end
 assert(pcall(M.sp_frame),'a menu error stopped the frame export')
 m.open,m.tick=open,tick

@@ -103,6 +103,12 @@ shows as the note under the rows.
 
 A heading with no row under it is not shown. The page is never empty.
 
+### The function wheel
+
+Slot 6 of the [function wheel](../../players/interface.md#function-wheel) (D-pad Right held, or F1 held) is Survival
+Protocol while SP's SBO mode is installed. Its release opens SP's menu on PROTOCOL once the wheel has given the input
+back, within 1 s, or says why it cannot. F5 > Modes and the spots still open it.
+
 ### The spots in SBO Xion
 
 Two spots in SBO Xion open SP's menu: the cabinet on PROTOCOL, the vending kiosk on REWARDS. Within 1.5 m of a
