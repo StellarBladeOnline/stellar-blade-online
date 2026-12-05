@@ -71,7 +71,18 @@
       5
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 6,
+    "Materials": [
+     "MI_EVE_Costume_Temp_Inner",
+     "PC_016_A_F_BODY_019A_PartA_MI_006",
+     "PC_016_A_F_BODY_019A_PartB_MI_005",
+     "Tail_",
+     "PC_016_A_F_BODY_019A_PartB_MI_006",
+     "PC_016_A_F_HEAD_019A_MI_001"
+    ]
+   }
   }
  }
 }

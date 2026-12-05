@@ -82,7 +82,18 @@
       5
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 6,
+    "Materials": [
+     "Skin",
+     "Horn",
+     "Wing",
+     "Lower",
+     "Glass",
+     "Bra"
+    ]
+   }
   }
  }
 }

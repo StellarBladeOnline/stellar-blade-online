@@ -235,7 +235,63 @@
       50
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 51,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "MI_CH_P_EVE_43",
+     "M_muse_latex",
+     "M_hex_collar",
+     "M_hex_shoulders",
+     "M_hex_spine",
+     "M_hex_arms",
+     "M_hex_gauntlet",
+     "M_hex_hand_r",
+     "M_hex_belt",
+     "M_hex_hips",
+     "M_hex_thighs",
+     "M_hex_knees",
+     "M_hex_boots",
+     "M_hex_trims",
+     "M_hex_bracer",
+     "M_hex_shins",
+     "M_hex_uparms",
+     "M_hex_collar_led",
+     "M_hex_shoulders_led",
+     "M_hex_spine_led",
+     "M_hex_gauntlet_led",
+     "M_hex_hand_r_led",
+     "M_hex_belt_led",
+     "M_hex_hips_led",
+     "M_hex_boots_led",
+     "M_hex_uparms_led",
+     "M_hex_trims_led",
+     "M_hex_shins_led",
+     "M_hex_bracer_led",
+     "M_hex_arms_led",
+     "M_hex_thighs_led",
+     "M_hex_knees_led",
+     "M_hex_pc_C1",
+     "M_hex_pc_C1_led",
+     "M_hex_pc_C2",
+     "M_hex_pc_C2_led",
+     "M_hex_pc_C3",
+     "M_hex_pc_C3_led",
+     "M_hex_pn_N1",
+     "M_hex_pn_N1_led",
+     "M_hex_pn_N2",
+     "M_hex_pn_N2_led",
+     "M_hex_pn_N3",
+     "M_hex_pn_N3_led",
+     "M_hex_pv_V1",
+     "M_hex_pv_V1_led",
+     "M_hex_pv_V2",
+     "M_hex_pv_V2_led",
+     "M_hex_pv_V3",
+     "M_hex_pv_V3_led"
+    ]
+   }
   }
  }
 }

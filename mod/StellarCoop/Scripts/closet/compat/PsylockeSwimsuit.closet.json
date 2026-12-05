@@ -59,7 +59,17 @@
       4
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 5,
+    "Materials": [
+     "Skin",
+     "MI_1048502_Weapon_2d9b5cd9_001",
+     "Shirt",
+     "Swimsuit",
+     "MI_1048502_Equip_01_3a4735df_001"
+    ]
+   }
   }
  }
 }

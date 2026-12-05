@@ -32,7 +32,16 @@
       3
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 4,
+    "Materials": [
+     "AngelA",
+     "AngelB",
+     "MI_EVE_Costume_Temp_Inner",
+     "AngelHead"
+    ]
+   }
   }
  }
 }

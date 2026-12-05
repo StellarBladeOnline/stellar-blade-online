@@ -29,7 +29,15 @@
      ]
     }
    ],
-   "Variant": 4
+   "Variant": 4,
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_CH_P_EVE_23_02",
+     "MI_CH_P_EVE_23_01",
+     "MI_Basebody_V02_F1"
+    ]
+   }
   }
  }
 }

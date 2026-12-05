@@ -158,7 +158,60 @@
       12
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 48,
+    "Materials": [
+     "MI_AYA_cloth02_Scarf",
+     "MI_AYA_cloth03_Belt",
+     "MI_AYA_item_Hips",
+     "MI_AYA_cloth01_Panties",
+     "MI_AYA_cloth01_Arm_R",
+     "MI_AYA_cloth01_Arm_L",
+     "MI_AYA_cloth01_Top_Nude",
+     "MI_AYA_cloth01_Top_Inner",
+     "MI_AYA_cloth01_Skirt_Nude",
+     "MI_AYA_cloth01_Skirt_Base",
+     "MI_AYA_cloth01_Hips",
+     "MI_AYA_cloth01_Leg_Up_R",
+     "MI_AYA_cloth01_Boots",
+     "MI_AYA_cloth01_Leg_Low_R",
+     "MI_AYA_cloth01_Leg_Low_L",
+     "MI_AYA_cloth04_Arm_Outter_R",
+     "MI_AYA_cloth04_Arm_Outter_L",
+     "MI_AYA_cloth04_Leg_Outter_R",
+     "MI_AYA_cloth04_Leg_Outter_L",
+     "MI_AYA_cloth02_Arm_Edges_R",
+     "MI_AYA_cloth02_Arm_Edges_L",
+     "MI_AYA_item_Sheath_R",
+     "MI_AYA_item_Sheath_L",
+     "MI_AYA_cloth02_Leg_Edge_Up_R",
+     "MI_AYA_cloth02_Leg_Edge_Up_L",
+     "MI_AYA_item_Leg_L_Decor",
+     "MI_AYA_item_Skirt_Nude",
+     "MI_AYA_item_Leg_Low_L",
+     "MI_AYA_item_Leg_Low_R",
+     "MI_AYA_item_Sheath_Holder",
+     "MI_AYA_item_Leg_Circlet",
+     "MI_AYA_item_Leg_Up_R",
+     "MI_AYA_item_Leg_Up_Ring_R",
+     "MI_AYA_item_Skirt_Base",
+     "MI_AYA_item_Belt_Rope",
+     "MI_AYA_item_Batterfly",
+     "MI_AYA_item_Nude",
+     "MI_AYA_item_Top_Outline",
+     "MI_AYA_item_Top_Outline_Nude",
+     "MI_AYA_item_Knifes",
+     "MI_AYA_cloth02_Leg_Edge_Low_R",
+     "MI_AYA_cloth02_Leg_Edge_Low_L",
+     "MI_AYA_cloth03_Ribbon_Side",
+     "MI_Basebody_V02_F1",
+     "MI_AYA_cloth03_Ribbon_Base",
+     "MI_AYA_cloth03_Ribbon_Low",
+     "Ribbon_Low_Proxy",
+     "Ribbon_Side_Proxy"
+    ]
+   }
   }
  }
 }

@@ -70,7 +70,16 @@
         3
        ]
       }
-     ]
+     ],
+     "Expect": {
+      "Sections": 4,
+      "Materials": [
+       "MI_CH_P_EVE_49_Cloth01",
+       "MI_Basebody_V02_F1",
+       "MI_CH_P_EVE_39_Upper",
+       "MI_CH_P_EVE_39_Lower"
+      ]
+     }
     },
     "4": {
      "Hide": [
@@ -104,8 +113,26 @@
         3
        ]
       }
-     ]
+     ],
+     "Expect": {
+      "Sections": 4,
+      "Materials": [
+       "MI_CH_P_EVE_49_Cloth01",
+       "MI_Basebody_V02_F1",
+       "MI_CH_P_EVE_39_Upper",
+       "MI_CH_P_EVE_39_Lower"
+      ]
+     }
     }
+   },
+   "Expect": {
+    "Sections": 4,
+    "Materials": [
+     "MI_CH_P_EVE_39_Upper",
+     "MI_CH_P_EVE_39_Lower",
+     "MI_CH_P_EVE_49_Cloth01",
+     "MI_Basebody_V02_F1"
+    ]
    }
   }
  }

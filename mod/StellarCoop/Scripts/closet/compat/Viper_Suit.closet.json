@@ -43,7 +43,16 @@
       3
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 4,
+    "Materials": [
+     "PartA_Viper",
+     "MI_EVE_Costume_Temp_Inner",
+     "PartB_Viper",
+     "PartA_Viper_Jacket"
+    ]
+   }
   }
  }
 }

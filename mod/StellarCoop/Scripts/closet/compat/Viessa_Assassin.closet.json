@@ -38,7 +38,15 @@
       2
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_EVE_Costume_Temp_Inner",
+     "Ass_partA",
+     "Ass_partB"
+    ]
+   }
   }
  }
 }
