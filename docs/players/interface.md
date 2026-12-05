@@ -382,9 +382,9 @@ rows. Back in the rows goes back to the sections. Back on the sections closes th
 
 Each row of the Settings tab is a setting of [coop-settings.txt](settings.md#coop-settingstxt), except Reset all keys.
 The rows are in groups: Controls (the SBO menu and Online menu keys, the status, leave, travel and race checkpoint keys,
-the [bike](../vehicles/bike.md) on or off, its key and its riding pose test, [gun mode](../fight/gunmode.md) on or off
-and its key (read when the mod loads), the [emote wheel](#emote-wheel)'s key and its D-pad Left hold, the [Online tab in
-the pause menu](#pause-menu), then Reset all keys), Photo mode, Partner (the name tag and the [partner
+the [bike](../vehicles/bike.md) on or off, its key and its riding pose test,
+[gun mode](../fight/gunmode.md) on or off and its key (read when the mod loads), the [emote wheel](#emote-wheel)'s key
+and its D-pad Left hold, the [Online tab in the pause menu](#pause-menu), then Reset all keys), Photo mode, Partner (the name tag and the [partner
 HUD](#partner-hud)), Ghost (the looks: cloth, dyes, effects, her drone, her sounds, her face and shape keys; the [solid
 partner](../online/partner.md#solid-partner-experimental) and the send rate), Session (who can join a session you host,
 whether your Steam friends join without asking, the players it holds (Players, 2 to 4), Watch a friend when I fall
