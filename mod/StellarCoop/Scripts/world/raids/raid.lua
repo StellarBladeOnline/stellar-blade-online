@@ -39,15 +39,18 @@ function Raid.new(o)
     local resumed=false -- The pending file was read once this Lua load.
     local said=nil -- The last retry's why, logged once.
 
+    local pending
+    -- The raid is over and owes nothing: its pending file goes too.
     local function finish(why)
         o.log(why and 'raid over: '..why or 'raid over')
         t={phase='idle',why=why}
+        pending(nil)
     end
     local function note(text)
         if text~=said then said=text; o.log(text) end
     end
     -- The pending file: text written whole (true once on disk), or nil removes it and its .tmp.
-    local function pending(text)
+    function pending(text)
         local p=o.path()
         if not p then return false end
         if text then
@@ -155,6 +158,10 @@ function Raid.new(o)
         if me and me.map==WORLDS[t.spot.world] then
             t.landed=t.landed or now
             if now-t.landed<Raid.SETTLE then return end
+            -- The refund step first: a reload between the spend and the boss up pays the seeds back once.
+            if not pending('back '..t.tier..' '..t.unix) then
+                return finish('the raid file cannot be written: nothing spent')
+            end
             local spent,sw=o.sp.spend(Clock.warp_key(t.tier,t.unix),Rules.PRICE)
             if not spent then return finish(sw) end
             if sw then return finish('a raid started a moment ago: try again in a moment') end
@@ -173,6 +180,7 @@ function Raid.new(o)
         if s and s.line~=t.before then
             if s.state=='up' then
                 t.phase='up'
+                pending(nil) -- The boss is up: the warp is used, nothing to give back.
                 o.tell('near')
                 return
             end

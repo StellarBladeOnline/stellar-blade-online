@@ -179,6 +179,28 @@ do
     assert(f.raid.state().why=='busy' and #f.asked==0 and #f.ledger==0)
 end
 
+-- The refund step is on disk before the open world's spend: a Lua reload between the spend and the boss up pays the
+-- 10 seeds back once. Once the boss is up the file is gone: a reload then gives nothing back. A leave clears it too.
+do
+    local f=fake(); tick(f)
+    assert(f.raid.go(1)); f.left=true; tick(f)
+    f.me={map=WORLDS.WasteLandA,at={X=0,Y=0,Z=0}}
+    local spend,seen=f.sp.spend,nil
+    f.sp.spend=function(key,amount) seen=f.files[PATH]; return spend(key,amount) end
+    wait(f,6)
+    assert(seen=='back 1 '..T,tostring(seen))
+    assert(f.raid.state().phase=='spawn' and f.points==90 and f.files[PATH]=='back 1 '..T)
+    local g=fake({ledger=f.ledger,points=f.points,files=f.files})
+    tick(g,4)
+    assert(count(g,'raidback1#'..T)==1 and g.points==100 and g.files[PATH]==nil,'Refunded once after the reload')
+    tick(fake({ledger=g.ledger,points=g.points,files=g.files}),4)
+    assert(count(g,'raidback1#'..T)==1)
+    local h=arrive()
+    h.line='raid=up why=none tier=1 guid=55 hp=900 killer=0 by=0 world=3'; tick(h)
+    assert(h.raid.state().phase=='up' and h.files[PATH]==nil,'No refund step once the boss is up')
+    local k=arrive()
+    assert(k.files[PATH]=='back 1 '..T and k.raid.leave() and k.files[PATH]==nil,'A leave owes nothing')
+end
 -- Up, then EVE dies: gone why=eve pays nothing and refunds nothing.
 do
     local f=arrive()
