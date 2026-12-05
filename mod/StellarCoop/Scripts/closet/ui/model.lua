@@ -35,23 +35,15 @@ function Model.new(o)
     local Slots, Fits = o.slots, o.fits
     local m = {}
 
-    -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default.
+    -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default when
+    -- worn whole (Fits.whole_pieces: none of a sidecar's).
     local function slots_of(choice)
         if choice.slots then return choice.slots end
         local out = {}
-        for _, piece in ipairs(Fits.get(choice.fit).Pieces) do
+        for _, piece in ipairs(Fits.whole_pieces(Fits.get(choice.fit))) do
             if not piece.Off then out[#out + 1] = Fits.word_of(piece) end
         end
         return out
-    end
-    -- The body family of choices' picked base body (its fit's Body); eve (EVE's own) with none picked or none given.
-    local function family_of(choices)
-        for _, choice in ipairs(choices) do
-            for _, s in ipairs(choice.slots or {}) do
-                if s == 'BaseBody' then return (Fits.get(choice.fit) or {}).Body or 'eve' end
-            end
-        end
-        return 'eve'
     end
 
     -- A fit's piece in a slot, or nil. The pseudo slot BaseBody has no piece: a fit with Skin gives one named after
@@ -137,7 +129,7 @@ function Model.new(o)
         if not cfg then return {} end
         local function list_of(kind) return type(cfg[kind]) == 'table' and cfg[kind] or {} end
         local pieces = false
-        for _, slot in ipairs(worn or {}) do pieces = pieces or Slots.group(slot) ~= 'head' end
+        for _, slot in ipairs(worn or {}) do pieces = pieces or Slots.group(Fits.base(slot)) ~= 'head' end
         local list = pieces and {} or list_of('MaterialToggles')
         local function text(v) return type(v) == 'string' and v ~= '' and v or nil end
         -- The control rows of each material slot: finishes, colours (with their channels), numbers.
@@ -248,12 +240,24 @@ function Model.new(o)
         return out
     end
 
-    -- slot's tiles: None, then each piece {fit, slot=<its word, Slot.Key for a keyed piece>, name, ...}. A head slot
-    -- lists its head fits, then the suits' pieces in it (Battle Queen's Crown). With choices (the worn look) a suit's
-    -- piece whose body family is not the picked base body's (family_of) has unavailable=<the family it needs>; a base
-    -- body tile never has.
+    -- slot's tiles: None, then each piece {fit, slot=<its word, Slot.Key for a keyed piece>, name, sub=<its Sub>?,
+    -- ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
+    -- piercings, always: Ruling 4 of the mix and match plan), then the suits' pieces in it (Battle Queen's Crown).
+    -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
+    -- unavailable=<the family it needs>; a base body tile never has. A Role body fit's pieces are listed only when it
+    -- is the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7).
     function m.tiles(slot, choices)
         local out = {{none = true}}
+        -- locked read on first use, as a head tile's (counting tiles loaded every mesh).
+        local function piece_tile(id, fit, piece, need)
+            return setmetatable({fit = id, slot = Fits.word_of({Slot = slot, Key = piece.Key}), name = piece.Name,
+                outfit = fit.Outfit, pack = fit.Pack, off = piece.Off, covers = piece.Covers, also = piece.Occupies,
+                sub = piece.Sub, unavailable = need}, {__index = function(tile, k)
+                    if k ~= 'locked' then return nil end
+                    rawset(tile, 'locked', not o.installed(id))
+                    return tile.locked
+                end})
+        end
         if is_head(slot) then
             for _, id in ipairs(Fits.heads(slot)) do
                 local fit = Fits.get(id)
@@ -266,29 +270,40 @@ function Model.new(o)
                         return tile.locked
                     end})
             end
+            local ids = {}
+            for id, fit in pairs(Fits.PACKS) do
+                if fit.Role == 'head' and fit.Slot ~= slot and not fit.Unlisted then ids[#ids + 1] = id end
+            end
+            table.sort(ids)
+            for _, id in ipairs(ids) do
+                local fit = Fits.get(id)
+                for _, piece in ipairs(fit.Pieces) do
+                    if piece.Slot == slot then out[#out + 1] = piece_tile(id, fit, piece) end
+                end
+            end
         end
-        local family = choices and family_of(choices)
+        local family = choices and Fits.family(choices)
+        local base = choices and Fits.base_body(choices)
+        local role_base = base ~= nil and (Fits.get(base) or {}).Role == 'body'
+        local seen = {} -- The words of Role body pieces listed with no Role body as the base body.
         for _, id in ipairs(sorted_fits(Fits, true)) do
             local fit = Fits.get(id)
             local pieces = {}
             if slot == 'BaseBody' then pieces[1] = m.piece(id, slot)
             else
+                local other = fit.Role == 'body' and id ~= base
                 for _, piece in ipairs(fit.Pieces or {}) do
-                    if piece.Slot == slot then pieces[#pieces + 1] = piece end
+                    local word = Fits.word_of(piece)
+                    if piece.Slot == slot and not (other and (role_base or seen[word])) then
+                        pieces[#pieces + 1] = piece
+                        if other then seen[word] = true end
+                    end
                 end
             end
             local need = fit.Body or 'eve'
             for _, piece in ipairs(pieces) do
-                -- locked read on first use, as a head tile's (counting tiles loaded every mesh).
-                out[#out + 1] = setmetatable({fit = id, slot = Fits.word_of({Slot = slot, Key = piece.Key}),
-                    name = piece.Name, outfit = fit.Outfit, pack = fit.Pack, off = piece.Off, covers = piece.Covers,
-                    also = piece.Occupies,
-                    unavailable = family and slot ~= 'BaseBody' and need ~= family and need or nil},
-                    {__index = function(tile, k)
-                        if k ~= 'locked' then return nil end
-                        rawset(tile, 'locked', not o.installed(id))
-                        return tile.locked
-                    end})
+                out[#out + 1] = piece_tile(id, fit, piece,
+                    family and slot ~= 'BaseBody' and need ~= family and need or nil)
             end
         end
         return out
@@ -345,7 +360,8 @@ function Model.new(o)
             -- A whole outfit with no piece map (a pack fit, closet/fits.lua) cannot be split: it comes off whole.
             -- A head pick never takes the suit off: the suit's pieces are not the head's.
             local kept = {}
-            local lost = not choice.slots and not is_head(Fits.base(slot)) and #Fits.get(choice.fit).Pieces == 0
+            local lost = not choice.slots and not is_head(Fits.base(slot))
+                and #Fits.whole_pieces(Fits.get(choice.fit)) == 0
             local body = false
             for _, s in ipairs(slots_of(choice)) do body = body or s == 'BaseBody' end
             local carry = body and family and choice.fit ~= fit and Fits.get(choice.fit).Body == family

@@ -325,7 +325,7 @@ end
 local function skin_of(o,covered)
     local clips,hides={},0
     for _,region in ipairs(Slots.REGIONS) do
-        for _,regions in pairs(covered[region] and o.map.Skin or {}) do
+        for _,regions in pairs(covered[region] and o.skin or {}) do
             for _,r in ipairs(regions) do
                 if r==region and hidden(regions,covered) then hides=hides+1
                 elseif r==region and foreign(covered,region,o.fit) then clips[#clips+1]=region end
@@ -387,7 +387,7 @@ function Dress.plan(choices,fits,mode,toggles,character)
                 end
             end
         else
-            for _,piece in ipairs(fit.Pieces) do if not piece.Off then pieces[#pieces+1]=piece end end
+            for _,piece in ipairs(Fits.whole_pieces(fit)) do if not piece.Off then pieces[#pieces+1]=piece end end
         end
         local claims=body and {'BaseBody'} or is_head and {table.unpack(heads)} or {}
         for _,piece in ipairs(pieces) do
@@ -395,14 +395,16 @@ function Dress.plan(choices,fits,mode,toggles,character)
         end
         claimed[#claimed+1]={fit=choice.fit,slots=claims}
         -- A Whole fit (a pack's, closet/fits.lua) worn with no slots named shows all its sections but the hidden ones
-        -- (Fits.shows, at apply, which knows the mesh's slot count).
-        by_fit[choice.fit]={fit=choice.fit,map=fit,pieces=pieces,whole=not choice.slots and fit.Whole and fit or nil}
+        -- (Fits.shows, at apply, which knows the mesh's slot count). skin: the fit's Skin, none for a sidecar fit worn
+        -- whole (worn as before its sidecar: never the auto rule's pick, no skin of its own).
+        by_fit[choice.fit]={fit=choice.fit,map=fit,pieces=pieces,whole=not choice.slots and fit.Whole and fit or nil,
+            skin=not (fit.Role and not choice.slots) and fit.Skin or nil}
         if not is_head then order[#order+1]=by_fit[choice.fit] end
         if body then picked=by_fit[choice.fit] end
     end
-    -- Parts of another body family than the base body's (none picked: eve, EVE's own) are left out with a reason. The
-    -- body and an outfit worn whole are never left out.
-    local family,unmatched=picked and picked.map.Body or 'eve',{}
+    -- Parts of another body family than the base body's (Fits.family: the picked one, else a Role body worn whole;
+    -- none: eve, EVE's own) are left out with a reason. The body and an outfit worn whole are never left out.
+    local family,unmatched=Fits.family(choices,fits.get),{}
     for i=#order,1,-1 do
         local o=order[i]
         local need=o.map.Body or 'eve'
@@ -447,7 +449,7 @@ function Dress.plan(choices,fits,mode,toggles,character)
     elseif not body and mode and mode~='auto' then -- A forced body: worn with its skin only when not in the look.
         body=by_fit[mode]
         if not body and fits.get(mode) then
-            body={fit=mode,map=fits.get(mode),pieces={}}
+            body={fit=mode,map=fits.get(mode),pieces={},skin=fits.get(mode).Skin}
             order[#order+1]=body
         end
         body=body or base
@@ -479,10 +481,10 @@ function Dress.plan(choices,fits,mode,toggles,character)
         -- sections no hand piece maps; parts() lists the other shown sections as FullOutfit.
         for _,h in ipairs(o.whole and o.whole.Hints or {}) do
             local i=h.MaterialIndex
-            if i and not (o.map.Skin or {})[i] then slots[i]=slots[i] or h.Slot end -- The hand map's skin wins.
+            if i and not (o.skin or {})[i] then slots[i]=slots[i] or h.Slot end -- The hand map's skin wins.
         end
         if o==body then
-            for index,regions in pairs(o.map.Skin or {}) do
+            for index,regions in pairs(o.skin or {}) do
                 if not hidden(regions,covered) then show[index]=true end
                 slots[index]=slots[index] or 'BaseBody'
             end
@@ -617,7 +619,7 @@ function Dress.new(o)
         local key=a.fit..' '..tostring(a.mesh)
         if count>0 and not past_said[key] then
             local past
-            for index in pairs(a.whole and a.whole.Toggles or a.show) do
+            for index in pairs(a.whole and (a.whole.Toggles or {}) or a.show) do
                 if index>=count then past=past or {}; past[#past+1]=index end
             end
             if past then
@@ -1294,7 +1296,7 @@ function Dress.new(o)
                 local fit=fits.get(c.fit)
                 local slots=c.slots or {fit and fit.Slot}
                 local head=#slots>0
-                for _,slot in ipairs(slots) do head=head and Slots.group(slot)=='head' end
+                for _,slot in ipairs(slots) do head=head and Slots.group(Fits.base(slot))=='head' end
                 heads=heads or head
                 local gone=fit==nil -- No pack or stock read has it: its pack was removed.
                 missing=missing or gone

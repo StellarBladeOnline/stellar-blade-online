@@ -337,7 +337,7 @@ local tests = {
             same(fits_of(m.tiles('Cape')), {'none', 'bq Cape.cloth', 'bq Cape.static'})
             local t = m.tiles('Cape')
             eq(t[2].name, 'Cape (cloth)') eq(t[3].off, true, 'the static cape is off by default')
-            same(fits_of(m.tiles('NippleL')), {'none', 'pf NippleL.hoops', 'suit NippleL.hoops'})
+            same(fits_of(m.tiles('NippleL')), {'none', 'pf NippleL.hoops'}, 'no base body: once per word')
             same(fits_of(m.tiles('Chest')), {'none', CH27 .. ' Chest', CH46 .. ' Chest', 'bq Chest'}, 'one word')
             local worn = {{fit = 'bq', slots = {'Cape.static'}}}
             local fit, word = m.worn(worn, 'Cape')
@@ -365,6 +365,66 @@ local tests = {
             end
             eq(m.tiles('Chest')[4].unavailable, nil, 'no choices given: none marked')
         end)
+    end,
+    -- Ruling 7: a Role body fit's pieces are listed only when it is the base body (picked, or worn whole: Ruling 6);
+    -- with none, once per word, unavailable.
+    body_pieces_are_the_base_bodys_only = function()
+        with_peakform(function()
+            local m = new()
+            local function tiles(choices)
+                local out = {}
+                for _, t in ipairs(m.tiles('NippleL', choices)) do
+                    if t.fit then out[#out + 1] = t.fit .. ' ' .. t.slot .. ' ' .. tostring(t.unavailable) end
+                end
+                return out
+            end
+            same(tiles({{fit = 'suit', slots = {'BaseBody'}}}), {'suit NippleL.hoops nil'})
+            same(tiles({{fit = 'pf', slots = {'BaseBody'}}}), {'pf NippleL.hoops nil'})
+            same(tiles({{fit = 'pf'}}), {'pf NippleL.hoops nil'}, 'Peak Form worn whole is the base body')
+            same(tiles({}), {'pf NippleL.hoops peakform'}, 'no base body: once, unavailable')
+            same(tiles({{fit = CH27, slots = {'BaseBody'}}}), {'pf NippleL.hoops peakform'}, 'an eve body')
+        end)
+    end,
+    -- Peak Form worn whole is the base body (Ruling 6): its family's parts are offered, eve's are not.
+    a_role_body_worn_whole_sets_the_family = function()
+        with_peakform(function()
+            local m = new()
+            local out = {}
+            for _, t in ipairs(m.tiles('Chest', {{fit = 'pf'}})) do
+                if t.fit then out[#out + 1] = t.fit .. ' ' .. tostring(t.unavailable) end
+            end
+            same(out, {CH27 .. ' eve', CH46 .. ' eve', 'bq nil'})
+            eq(Fits.family({{fit = 'pf'}}), 'peakform') eq(Fits.family({{fit = 'bq'}}), 'eve', 'parts are no body')
+            eq(Fits.family({{fit = 'pf'}, {fit = 'suit', slots = {'BaseBody'}}}), 'peakform')
+            eq(Fits.base_body({{fit = 'pf'}, {fit = 'suit', slots = {'BaseBody'}}}), 'suit', 'a picked body first')
+        end)
+    end,
+    -- A sidecar pack worn whole has no pieces (as before its sidecar): it wears no slot and comes off whole.
+    a_role_fit_worn_whole_has_no_pieces = function()
+        with_peakform(function()
+            local m = new()
+            eq(m.worn({{fit = 'bq'}}, 'Chest'), nil, 'no Chest worn')
+            eq(m.worn({{fit = 'pf'}}, 'NippleL'), nil)
+            same(m.choose({{fit = 'bq'}}, 'Chest', CH27), {{fit = CH27, slots = {'Chest'}}}, 'off whole')
+        end)
+    end,
+    -- The Peak Form Head's piercings are listed under their slot always (Ruling 4), each by its word.
+    head_piercings_are_listed = function()
+        local item = sidecar_item('fbface', {Body = 'peakform', Role = 'head', Pieces = {
+            {Slot = 'BrowPiercing', Name = 'Brow', Materials = {1}},
+            {Slot = 'NosePiercing', Key = 'stud', Name = 'Stud', Materials = {2}},
+            {Slot = 'NosePiercing', Key = 'ring', Name = 'Ring', Materials = {3}}}})
+        item.Slot = 'Face'
+        Fits.use({fbface = item})
+        local good, why = pcall(function()
+            local m = new()
+            same(fits_of(m.tiles('BrowPiercing')), {'none', 'fbface BrowPiercing'})
+            same(fits_of(m.tiles('NosePiercing', {})), {'none', 'fbface NosePiercing.stud', 'fbface NosePiercing.ring'})
+            eq(m.tiles('NosePiercing')[3].name, 'Ring')
+            same(fits_of(m.tiles('Face')), {'none', 'fbface Face'}, 'the face once')
+        end)
+        Fits.use(nil)
+        ok(good, why)
     end,
     -- Peak Form to Peak Form: Skin Suit: its worn pieces move to the suit's piece of the same Slot and Key.
     choosing_the_suit_body_carries_pieces = function()
