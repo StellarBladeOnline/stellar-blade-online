@@ -247,10 +247,11 @@ function Model.new(o)
     -- ...}. A head slot lists its head fits, then the pieces in it of the head fits of Role head (the Peak Form Head's
     -- piercings, always: Ruling 4 of the mix and match plan), then the suits' pieces in it (Battle Queen's Crown).
     -- With choices (the worn look) a suit's piece whose body family is not the base body's (Fits.family) has
-    -- unavailable=<the family it needs>, or for a piece whose OnlyOn does not list the base body the Outfit name of the
-    -- first base body it lists (Ruling 18 of the mix and match plan); a base body tile never has. A sidecar fit's pieces
-    -- are its pinned variant's (Fits.pinned, Ruling 17). A Role body fit with Hide is listed as parts too. A Role body fit's pieces are listed only when it
-    -- is the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7).
+    -- unavailable=<the family it needs>, or for a piece whose OnlyOn does not list the base body the Outfit name of
+    -- the first base body it lists (Ruling 18 of the mix and match plan); a base body tile never has. A sidecar fit's
+    -- pieces are its pinned variant's (Fits.pinned, Ruling 17). A Role body fit's pieces are listed only when it is
+    -- the base body (Fits.base_body); with no Role body as the base body, once per word (Ruling 7). One with Hide (its
+    -- skin hidden when worn as parts) is listed as parts too.
     function m.tiles(slot, choices)
         local out = {{none = true}}
         -- locked read on first use, as a head tile's (counting tiles loaded every mesh).

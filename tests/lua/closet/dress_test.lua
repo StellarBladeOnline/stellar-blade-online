@@ -940,8 +940,8 @@ local tests = {
             :find('Shoes is worn twice'))
         ok(why({{fit = 'AiK_CH27_14595'}, {fit = 'AiK_CH27_14595'}}):find('named twice'))
     end,
-    -- Ruling 17 of the mix and match plan: a pinned variant (the sidecar's Variant) is the mesh and pieces of a fit worn
-    -- as parts or as the picked base body, whatever the chosen variant; worn whole it keeps the chosen one.
+    -- Ruling 17 of the mix and match plan: a pinned variant (the sidecar's Variant) is the mesh and pieces of a fit
+    -- worn as parts or as the picked base body, whatever the chosen variant; worn whole it keeps the chosen one.
     a_pinned_variant_is_worn_as_parts = function()
         local Fits = require('closet.fits')
         Fits.use({pf = sidecar_item('pf', {Body = 'peakform', Role = 'body', Skin = PF_SKIN, Variant = 2,
