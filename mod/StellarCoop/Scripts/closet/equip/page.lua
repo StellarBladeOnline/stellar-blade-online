@@ -2566,7 +2566,8 @@ function EquipPage.new(o)
     -- C is the next region: the Mix and Match page, outside the camera mode.
     function pace.c_region() local e=not cam_on and pace.mix_view(); return e and e.tile=='mix' or false end
     -- A step of the Mix and Match page: region_left and region_right the region (its first sub), cat_left and cat_right
-    -- the sub (a region without subs: nothing; on Base Body cat_right opens the Shape page), each wrapping; the list opened again on the new rows. false off the page.
+    -- the sub (a region without subs: nothing; on Base Body cat_right opens the Shape page), each wrapping; the list
+    -- opened again on the new rows. false off the page.
     -- The Head page has no regions: its region words do nothing. The Body page's region and sub are kept for its next
     -- open (pace.mix_last, this session).
     function pace.mix_step(word)
