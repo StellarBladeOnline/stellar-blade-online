@@ -84,10 +84,10 @@ or into the release zip. `tools/sp/assets/pack.py` packs them from a local folde
 `build/SBO-SP-Assets-<version>.7z` and its `.sha256`:
 
 ```
-python3 -I tools/sp/assets/pack.py --version <assets version> [--source <folder>] [--out <file>]
+python3 -I tools/sp/assets/pack.py --version <assets version> --source <folder> [--out <file>]
 ```
 
-The default source is `../sbo-pr28-review/assets/sp`, the PR 28 review worktree beside the checkout. The archive is
+`--source` is required: the folder stays outside the repository. A missing folder stops it with its path. The archive is
 the same bytes for the same files. It leaves out SP's game tables pak `RoguelikeMode_P`: its 14 full SB tables wait
 for their rework into runtime rows. [assets/sp/README.md](../../assets/sp/README.md) says what the archive holds and
 how a player installs it by hand.

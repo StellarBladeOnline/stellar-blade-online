@@ -7,9 +7,9 @@ ue4ss/Mods/RoguelikeMode. The archive is attached to each release (and Nexus) be
 --sp-assets installs it. The paks are never committed: the source is a local folder with the game's own paths (SB/...),
 such as an assets folder or a game folder (assets/sp/README.md).
 
-  python3 -I tools/sp/assets/pack.py --version <text> [--source <folder>] [--out <file>] [--sevenzip <7z>]
+  python3 -I tools/sp/assets/pack.py --version <text> --source <folder> [--out <file>] [--sevenzip <7z>]
 
-The default source is the PR 28 review worktree's assets/sp beside this checkout (SOURCE). The default archive is
+--source has no default: the folder lives outside the repository, where each maintainer keeps it. The default archive is
 build/SBO-SP-Assets-<version>.7z. SP's game tables pak RoguelikeMode_P stays out (PENDING): its 14 full SB tables wait
 for their rework into runtime rows. Without it Survival Protocol runs and raids do not start. The stamp says so.
 
@@ -40,7 +40,6 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT.parent / 'sbo-pr28-review/assets/sp'  # PR 28's packed assets, kept out of git.
 SEVENZIP = shutil.which('7z') or shutil.which('7zz') or r'C:\Program Files\7-Zip\7z.exe'
 MODS = 'SB/Content/Paks/~mods'
 MEDIA = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode'
@@ -155,11 +154,13 @@ def pack(game, out, version, sevenzip=SEVENZIP, runner=run):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--version', required=True, help='the assets version written into sbo-assets.lua')
-    parser.add_argument('--source', type=Path, default=SOURCE,
-                        help='a folder with the game\'s paths (SB/...): assets or a game folder (default: %(default)s)')
+    parser.add_argument('--source', type=Path, required=True,
+                        help='a folder with the game\'s paths (SB/...) outside the repository: assets or a game folder')
     parser.add_argument('--out', type=Path, help='the archive to write (default: build/SBO-SP-Assets-<version>.7z)')
     parser.add_argument('--sevenzip', type=Path, default=SEVENZIP, help='7-Zip (default: %(default)s)')
     args = parser.parse_args(argv)
+    if not args.source.is_dir():
+        sys.exit(f'Missing source folder: {args.source}')
     args.out = args.out or ROOT / 'build' / f'SBO-SP-Assets-{args.version}.7z'
     args.out.parent.mkdir(parents=True, exist_ok=True)
     files, digest = pack(args.source, args.out, args.version, args.sevenzip)

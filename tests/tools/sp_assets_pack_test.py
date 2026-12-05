@@ -92,8 +92,16 @@ with tempfile.TemporaryDirectory() as tmp:
     # The files of ENTRIES, sorted; nothing else from the game folder. RoguelikeMode_P stays out.
     assert pack.collect(game) == FILES, pack.collect(game)
     assert not [f for f in pack.collect(game) if 'RoguelikeMode_P' in f]
-    # The default source is PR 28's review worktree beside the checkout, never a folder of the repository.
-    assert pack.SOURCE == pack.ROOT.parent / 'sbo-pr28-review/assets/sp'
+    # --source has no default; a missing source folder stops it with its path before any work.
+    assert not hasattr(pack, 'SOURCE')
+    for argv, want in ((['--version', 'x'], 2),
+                       (['--version', 'x', '--source', f'{tmp}/none'], f'Missing source folder: {tmp}/none')):
+        try:
+            pack.main(argv)
+        except SystemExit as e:
+            assert e.code == want, e.code
+        else:
+            raise AssertionError(argv)
 
     # A full run: two adds (the files from the game folder, then the stamp), a test, a list check, the .sha256.
     fake, out = Fake7z(), Path(tmp) / 'out' / 'SBO-SP-Assets.7z'
