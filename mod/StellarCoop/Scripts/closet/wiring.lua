@@ -357,7 +357,7 @@ local RegionList=require('closet.equip.region_list')
 local region_list=RegionList.new({log=log,master=menu_up,icon=icons.row,
     placeholder=icons.placeholder,room=room,
     -- A page names its subcategory too (RegionList.title).
-    title=function(id,sub,mix) return RegionList.title(words(),id,sub,mix) end,
+    title=function(id,sub) return RegionList.title(words(),id,sub) end,
     -- A built page with no row (its Favorites sort with no favourite) says so.
     message=function(id,rows)
         local e=words().equip
