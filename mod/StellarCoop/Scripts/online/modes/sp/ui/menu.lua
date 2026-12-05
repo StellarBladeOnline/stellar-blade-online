@@ -486,7 +486,8 @@ function Menu.new(o)
         draw()
         return true
     end
-    function self.close(why) close(why or 'closed') end
+    -- F5 and pad Start call this, not nav('menu'): the win screen stays until a confirm or its timeout.
+    function self.close(why) if won_on and won then return end close(why or 'closed') end
     -- coop off: the menu closed with no engine call but the track's stop (kit.stop gives the game its input back).
     function self.stop()
         stop_track()

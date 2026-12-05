@@ -477,6 +477,10 @@ assert(f.s.status.text==S.won_timer:format(27) and f.s.status.tone=='teal')
 f.won=copy(WON) f.won.left=20
 f.now=1.25 f.menu.tick(f.now)
 assert(f.s.status.text==S.won_timer:format(20),'the countdown is not redrawn')
+-- F5 and pad Start call close(), not nav('menu'): the win screen stays, with no close sound
+local n=#f.sounds
+f.menu.close()
+assert(f.menu.is_open() and #f.sounds==n,'close() left the win screen')
 nav(f,'select') -- before ARM: nothing
 assert(f.menu.is_open() and not f.confirms)
 f.now=1.4
@@ -490,6 +494,11 @@ assert(not f.menu.is_open() and f.confirms==1,'reopened after the confirm')
 f=fake()
 f.won=WON
 f.now=1 f.menu.tick(f.now)
+-- the mouse over a row moves no focus there: the win screen keeps Back to the game focused, with no sound
+local sounds=#f.sounds
+f.hover={'row',1} f.now=1.1 f.menu.tick(f.now)
+f.hover={'row',2} f.now=1.2 f.menu.tick(f.now)
+assert(f.s.row_at==4 and #f.sounds==sounds,'the hover moved on the win screen')
 f.now=1.4
 nav(f,'click')
 assert(f.confirms==1 and not f.menu.is_open())
@@ -510,6 +519,12 @@ f.now=f.now+0.3 f.menu.tick(f.now)
 assert(f.menu.is_open() and f.s.title==S.won_title,'the open menu did not switch to the win screen')
 nav(f,'select')
 assert(not f.confirms,'Select confirmed before ARM after the switch')
+-- the switch stops the track the menu started
+f=fake(); ready(f,'jukebox'); nav(f,'down','select')
+assert(#f.music==1)
+f.won=WON
+f.now=f.now+0.3 f.menu.tick(f.now)
+assert(f.s.title==S.won_title and f.music[2]=='stop 600','the switch left the track playing')
 -- a pause closes it, the end of the pause opens it again; the refusal is logged once, never said
 f=fake()
 f.won=WON
@@ -525,6 +540,19 @@ assert(waits==1,'refusal logged '..waits..' times')
 f.paused=false
 f.now=2.2 f.menu.tick(f.now)
 assert(f.menu.is_open() and f.s.title==S.won_title,'not reopened after the pause')
+-- closed by a pause, the run over during it: the next normal open is a normal menu that stays (back closes it)
+f=fake()
+f.won=WON
+f.now=1 f.menu.tick(f.now)
+f.paused=true
+f.now=1.3 f.menu.tick(f.now)
+f.won=nil
+f.now=1.6 f.menu.tick(f.now)
+f.paused=false
+ready(f,'rewards')
+assert(f.menu.is_open() and f.s.title~=S.won_title,'the normal open after the run closed as a win screen')
+nav(f,'back')
+assert(not f.menu.is_open(),'the menu kept the win screen input after the run')
 -- coop off: stop() and it never opens
 f=fake()
 f.menu.stop()
