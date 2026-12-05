@@ -200,9 +200,9 @@ local function make(w, real, opts)
     function B.stop() B.stops = B.stops + 1 end
     -- The region list: R.opens the regions opened, R.sel the row under its cursor.
     local R = {opens = {}, closes = 0, up = false, ticks = 0, stops = 0, forgets = 0}
-    function R.open(id, rows, _, into, at, label, sub)
+    function R.open(id, rows, _, into, at, label, sub, mix)
         R.opens[#R.opens + 1] = id; R.rows, R.up, R.at, R.into, R.from, R.label = rows, true, at, into, at, label
-        R.sub = sub
+        R.sub, R.mix = sub, mix
         return true
     end
     function R.close() if R.up then R.closes = R.closes + 1 end R.up = false end
@@ -583,7 +583,7 @@ return run('page', {
         eq(s.W.lv.vis, HIDDEN, "SB's ListView hidden") eq(R.into, s.W.lv, 'our list into its place')
         -- SB's own lists keep its Equipment grid on screen (game check of 470769e0): it draws, the mouse passes it.
         eq(s.W.main.vis, 3, "SB's grid shown, HitTestInvisible") eq(p.showing(), true)
-        same(R.rows, s.pm.region_rows('head'), 'page_model.region_rows')
+        same(R.rows, s.pm.region_rows('head', 'accessories'), "page_model.region_rows of the Head page's first category")
         -- An unworn tile under the cursor shows on the studio with the worn look.
         R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
         p.tick()
@@ -880,7 +880,9 @@ return run('page', {
         s.now = s.now + require('closet.equip.list').QUIET; p.tick()
         eq(W.title.t, 'Presets') eq(W.desc.t, T.en.closet.equip.tiles.presets) eq(skill.vis, HIDDEN, 'SB lines hidden')
         B.focus_id = 'mix'; p.tick()
-        eq(W.title.t, T.en.closet.tabs.mix) eq(W.desc.t, T.en.closet.equip.tiles.mix)
+        eq(W.title.t, T.en.closet.tabs.body, 'the Body tile') eq(W.desc.t, T.en.closet.equip.tiles.mix)
+        B.focus_id = 'head'; p.tick()
+        eq(W.title.t, T.en.closet.tabs.head, 'the Head tile') eq(W.desc.t, T.en.closet.equip.tiles.head)
         -- An SB tile focused: SB's texts and lines back.
         B.focus_id = nil; p.tick()
         eq(W.title.t, 'SB name') eq(W.desc.t, 'SB desc') eq(skill.vis, 0)
@@ -1315,12 +1317,15 @@ return run('page', {
     end,
     -- The Mix and Match tile opens its page on the first region with pieces (page_model.regions) and that region's
     -- first subcategory (page_model.subs), its rows page_model.region_rows(id, sub).
+    -- Schizo 5 Dec 2026: the Body tile (id mix) opens on Base Body; its title names Mix and Match (R.mix).
     the_mix_tile_opens_the_first_region = function()
-        local p, s, _, _, _, _, R = on_button({}, 'mix')
-        eq(p.pad('select'), true)
-        same(R.opens, {'head'}) eq(R.sub, 'accessories', 'its first sub with a piece')
-        same(ids_of(R.rows), ids_of(s.pm.region_rows('head', 'accessories')))
-        eq(s.W.inven.vis, 4) eq(p.pad('back'), true)
+        with_more(function()
+            local p, s, _, _, _, _, R = on_button({}, 'mix')
+            eq(p.pad('select'), true)
+            same(R.opens, {'base'}) eq(R.sub, nil, 'a flat region') eq(R.mix, true, 'the title names Mix and Match')
+            same(ids_of(R.rows), ids_of(s.pm.region_rows('base')))
+            eq(s.W.inven.vis, 4) eq(p.pad('back'), true)
+        end)
         local q, t, _, _, _, _, R2 = on_button({}, 'mix')
         t.pm.regions = function() return {} end
         q.pad('select') same(R2.opens, {}, 'no region: nothing opens')
@@ -1331,21 +1336,21 @@ return run('page', {
     triggers_step_the_region_and_wrap = function()
         with_more(function()
             local p, s, _, _, _, _, R = on_button({}, 'mix')
-            same(s.pm.regions(), {'head', 'torso', 'arms', 'body'})
+            same(s.pm.regions(), {'base', 'torso', 'arms', 'body'})
             p.pad('select')
             local function at() return R.opens[#R.opens], R.sub end
-            same({at()}, {'head', 'accessories'})
+            same({at()}, {'base'})
             eq(p.pad('sub_right'), true) same({at()}, {'torso', 'clothing'})
             same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'clothing')), 'the sub filter')
             eq(p.key('cam_mode'), true) same({at()}, {'arms'}) eq(R.sub, nil, 'C: a flat region')
-            p.pad('sub_right') same({at()}, {'body', 'base'})
-            p.pad('sub_right') same({at()}, {'head', 'accessories'}, 'wraps to the first')
-            p.key('sub_left') same({at()}, {'body', 'base'}, 'Z: back to the last')
+            p.pad('sub_right') same({at()}, {'body', 'shape'})
+            p.pad('sub_right') same({at()}, {'base'}, 'wraps to the first')
+            p.key('sub_left') same({at()}, {'body', 'shape'}, 'Z: back to the last')
             local n = #R.opens
             eq(p.pad('tab_left'), false, "LB is SB's") eq(p.pad('tab_right'), false, "RB is SB's")
             eq(#R.opens, n, 'LB and RB step nothing')
             eq(p.showing(), true) eq(R.up, true)
-            eq(count(s.logs, 'equip: Mix and Match on body / base'), 2, 'each step logged')
+            eq(count(s.logs, 'equip: Mix and Match on body / shape'), 2, 'each step logged')
         end)
     end,
     -- D-pad Left and Right (coop_held 1 and 3, a press edge in the tick; the Left and Right arrows on keys) step the
@@ -1353,31 +1358,50 @@ return run('page', {
     dpad_steps_the_category = function() with_more(function()
         local c = fake_cam()
         local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
-        p.pad('select') p.pad('sub_left')
-        eq(R.opens[#R.opens], 'body') eq(R.sub, 'base')
+        p.pad('select') p.pad('sub_right')
+        eq(R.opens[#R.opens], 'torso') eq(R.sub, 'clothing')
         s.held = 0; p.tick() eq(c.view, 'turn', 'LT and RT step the region here: the camera turns only')
-        same(s.pm.subs('body'), {'base', 'shape'})
-        s.held = 3; p.tick() eq(R.sub, 'shape') eq(R.opens[#R.opens], 'body')
-        same(ids_of(R.rows), {'shape'}, 'the Shape row')
-        p.tick() eq(R.sub, 'shape', 'held: one step')
-        s.held = 0; p.tick() s.held = 3; p.tick() eq(R.sub, 'base', 'wraps')
-        s.held = 0; p.tick() s.held = 1; p.tick() eq(R.sub, 'shape', 'D-pad Left: the one before')
+        s.pm.subs = function(id) return id == 'torso' and {'clothing', 'tattoos'} or {} end
+        p.pad('sub_left') p.pad('sub_right') -- The region again: its subs read again.
+        s.held = 3; p.tick() eq(R.sub, 'tattoos') eq(R.opens[#R.opens], 'torso')
+        same(ids_of(R.rows), ids_of(s.pm.region_rows('torso', 'tattoos')), 'the Tattoos rows')
+        p.tick() eq(R.sub, 'tattoos', 'held: one step')
+        s.held = 0; p.tick() s.held = 3; p.tick() eq(R.sub, 'clothing', 'wraps')
+        s.held = 0; p.tick() s.held = 1; p.tick() eq(R.sub, 'tattoos', 'D-pad Left: the one before')
         s.held = 0; p.tick()
         eq(#s.opens, 0, 'no Colour or Shape page from the D-pad')
-        eq(p.key('right'), true) eq(R.sub, 'base', 'the Right arrow')
-        eq(p.key('left'), true) eq(R.sub, 'shape', 'the Left arrow')
+        eq(p.key('right'), true) eq(R.sub, 'clothing', 'the Right arrow')
+        eq(p.key('left'), true) eq(R.sub, 'tattoos', 'the Left arrow')
         eq(#s.opens, 0, 'no Colour page from the arrows')
-        -- Their hints (pad: L2 R2, D-pad Left Right; keys: Z C, the arrows), each a click to the next.
-        local function hint(id) for _, x in ipairs(s.hint_line or {}) do if x.id == id then return x end end end
+        -- Their hints (pad: L2 R2, D-pad Left Right; keys: Z C, the arrows), each a click to the next. On keys each
+        -- key is SB's key icon (key=), one a hint: Schizo's screenshot showed blank white circles for words.
+        local function hints(id)
+            local out = {}
+            for _, x in ipairs(s.hint_line or {}) do if x.id == id then out[#out + 1] = x end end
+            return out
+        end
+        local function hint(id) return hints(id)[1] end
         s.pad_dev = true; p.tick()
-        eq(hint('tab')[2], 'UI_LeftTrigger') eq(hint('tab')[3], 'UI_RightTrigger')
-        eq(hint('sub')[2], 'UI_DPad_Left') eq(hint('sub')[3], 'UI_DPad_Right')
+        eq(#hints('tab'), 1) eq(hint('tab')[2], 'UI_LeftTrigger') eq(hint('tab')[3], 'UI_RightTrigger')
+        eq(#hints('sub'), 1) eq(hint('sub')[2], 'UI_DPad_Left') eq(hint('sub')[3], 'UI_DPad_Right')
         s.pad_dev = false; p.tick()
-        eq(hint('tab')[1], 'Z C  Region') eq(hint('sub')[1], 'Left Right  Category')
+        local function keyed(id)
+            local out = {}
+            for _, x in ipairs(hints(id)) do
+                eq(x[2], 'None', id) ok(x.key, id .. ': a key icon')
+                out[#out + 1] = x.key .. '=' .. x[1]
+            end
+            return table.concat(out, ' ')
+        end
+        -- Right to left: [Z] [C] Region and [Left] [Right] Category as read.
+        eq(keyed('tab'), 'C=Region Z=') eq(keyed('sub'), 'Right=Category Left=')
+        local preload = {}
+        for _, k in ipairs(require('closet.equip.hints').KEYS) do preload[k] = true end
+        for _, k in ipairs({'Z', 'C', 'Left', 'Right'}) do ok(preload[k], k .. ' preloaded') end
         s.now = s.now + 1
-        s.hint_hover = 'sub'; eq(p.click('left'), true) eq(R.sub, 'base', 'a click on the category hint')
+        s.hint_hover = 'sub'; eq(p.click('left'), true) eq(R.sub, 'clothing', 'a click on the category hint')
         s.now = s.now + 1
-        s.hint_hover = 'tab'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'head', 'a click on the region hint')
+        s.hint_hover = 'tab'; eq(p.click('left'), true) eq(R.opens[#R.opens], 'arms', 'a click on the region hint')
         s.hint_hover = nil
     end) end,
     -- In the camera mode (L3 or C) LT is the pan modifier and the D-pad steps the light: the region and the sub stay,
@@ -1386,7 +1410,7 @@ return run('page', {
         local c = fake_cam()
         local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
         p.pad('select') p.pad('sub_left')
-        eq(R.opens[#R.opens], 'body') eq(R.sub, 'base')
+        eq(R.opens[#R.opens], 'body') eq(R.sub, 'shape')
         c.on = true; s.held = 0; p.tick() -- L3: the camera mode.
         local function steps()
             local k = 0
@@ -1396,7 +1420,7 @@ return run('page', {
         local n, logged = #R.opens, steps()
         p.pad('sub_right') p.pad('sub_left') p.key('sub_left') s.held = 3; p.tick() s.held = 0; p.tick()
         s.held = 1; p.tick()
-        eq(R.opens[#R.opens], 'body') eq(R.sub, 'base') eq(#R.opens, n, 'nothing opened again')
+        eq(R.opens[#R.opens], 'body') eq(R.sub, 'shape') eq(#R.opens, n, 'nothing opened again')
         eq(steps(), logged, 'no step logged')
     end) end,
     -- A flat region (Arms): the D-pad and the arrows step nothing and open nothing; no Category hint. LT and RT still
@@ -1452,16 +1476,52 @@ return run('page', {
         p.pad('select') p.pad('sub_right')
         eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'mix'})
     end,
-    -- The Head framing follows the Head region: on when a step lands on it, off when a step leaves it or back closes it.
+    -- The Head page frames her head; back takes the framing off. The Body page never frames it.
     head_framing_follows_the_head_region = function()
         local c = fake_cam()
         c.frames = {}
         function c.frame(on) c.frames[#c.frames + 1] = on end
-        local p = on_button({}, 'mix', {cam = c})
-        p.pad('select') same(c.frames, {true}, 'the page opens on Head')
-        p.pad('sub_left') same(c.frames, {true, false}, 'Body: the framing off')
-        p.pad('sub_right') same(c.frames, {true, false, true}, 'Head again')
-        p.pad('back') same(c.frames, {true, false, true, false}, 'back at the close')
+        local p = on_button({}, 'head', {cam = c})
+        p.pad('select') same(c.frames, {true}, 'the Head page')
+        p.pad('back') same(c.frames, {true, false}, 'back at the close')
+        local q = on_button({}, 'mix', {cam = c})
+        q.pad('select') q.pad('sub_left') q.pad('sub_right') q.pad('back')
+        same(c.frames, {true, false}, 'the Body page: no framing')
+    end,
+    -- Schizo 5 Dec 2026: the Head tile opens the Head page on any base body: its categories are Head's subs, stepped by
+    -- the D-pad and the arrows; LT and RT (Z, C) step nothing there and show no Region hint. Back focuses the Head tile.
+    the_head_tile_opens_the_head_page = function()
+        local c = fake_cam()
+        local p, s, _, _, _, B, R = on_button({}, 'head', {cam = c})
+        s.pm.subs = function(id) return id == 'head' and {'face', 'accessories'} or {} end
+        eq(p.pad('select'), true)
+        same(R.opens, {'head'}) eq(R.sub, 'face', 'its first category') eq(R.mix, nil, 'the title names Head')
+        same(ids_of(R.rows), ids_of(s.pm.region_rows('head', 'face')))
+        s.held = 0; p.tick() eq(c.view, 'turn', 'LT and RT zoom nothing here either')
+        s.held = 3; p.tick() eq(R.sub, 'accessories', 'D-pad Right')
+        s.held = 0; p.tick() eq(p.key('left'), true) eq(R.sub, 'face', 'the Left arrow')
+        local n = #R.opens
+        eq(p.pad('sub_right'), true) eq(p.pad('sub_left'), true) eq(p.key('sub_left'), true)
+        eq(#R.opens, n, 'LT, RT and Z step nothing') eq(R.opens[n], 'head')
+        eq(has_hint(s, 'tab'), false, 'no Region hint') eq(has_hint(s, 'sub'), true, 'the Category hint')
+        s.pad_dev = true; p.tick() eq(has_hint(s, 'tab'), false, 'no L2 R2 hint')
+        eq(p.pad('back'), true) eq(R.up, false) same(B.focuses, {'head'}, 'the focus back on the Head tile')
+    end,
+    -- Schizo 5 Dec 2026: the Body page opens again on the last region and category used (this session).
+    the_body_page_reopens_on_the_last_region_and_category = function()
+        with_more(function()
+            local p, s, _, _, _, B, R = on_button({}, 'mix')
+            s.pm.subs = function(id) return id == 'torso' and {'clothing', 'tattoos'} or {} end
+            p.pad('select') eq(R.opens[#R.opens], 'base', 'the first open: Base Body')
+            p.pad('sub_right') s.held = 0; p.tick() s.held = 3; p.tick() s.held = 0; p.tick()
+            eq(R.opens[#R.opens], 'torso') eq(R.sub, 'tattoos')
+            p.pad('back') eq(R.up, false)
+            B.focus_id = 'mix'; p.tick()
+            p.pad('select') eq(R.opens[#R.opens], 'torso', 'the last region') eq(R.sub, 'tattoos', 'the last category')
+            p.pad('back')
+            s.pm.regions = function() return {'base', 'arms'} end -- Torso has nothing left: the first region.
+            p.pad('select') eq(R.opens[#R.opens], 'base')
+        end)
     end,
     -- Measured in game (region 6.0 KB a pass idle): the region page's tick is still once no input came for
     -- EquipPage.SENSE s with the pointer and the wheel still; a key, a pointer move or a wheel notch ends it.
@@ -5163,7 +5223,7 @@ return run('page', {
             if type(top) == 'function' then top = top() == true end
             c.top, c.view = top, view
         end
-        local p, s, _, _, _, _, R = on_button({}, 'head', {cam = c})
+        local p, s, _, _, _, _, R = on_button({}, 'torso', {cam = c})
         eq(p.pad('select'), true)
         local before = c.ticks
         eq(p.key('cam_left'), true) same(c.words, {'cam_left'}, 'J turns')
@@ -5189,7 +5249,7 @@ return run('page', {
         local good, why = pcall(function()
             local c = fake_cam()
             function c.tick(_, top, view) c.ticks = c.ticks + 1; c.top, c.view = top, view end
-            local p, s = on_button({}, 'head', {cam = c})
+            local p, s = on_button({}, 'torso', {cam = c})
             eq(p.pad('select'), true)
             s.mouse = {2400, 1000}
             for _ = 1, 50 do s.now = s.now + 0.009; p.tick() end
@@ -5353,8 +5413,9 @@ return run('page', {
             p.tick() eq(has('colour'), false, how .. ': None has no Colour & options')
             R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}
             p.tick() eq(has('colour'), true, how .. ': the Colour & options hint')
-            if how == 'dpad' then s.held = 3; p.tick()
-            elseif how == 'key' then eq(p.key('right'), true)
+            -- The Head page: Square and X (the D-pad and the arrows step its category).
+            if how == 'dpad' then s.bits = 1; p.tick(); s.bits = 0
+            elseif how == 'key' then eq(p.key('colour'), true)
             else s.hint_hover = 'colour'; eq(p.click('left'), true); s.hint_hover = nil end
             eq(opened(s)[1], 'open_outfit', how) eq(opened(s)[2], 'g', how)
             same(map(opened(s)[3]), {Glasses = 'g'}, how .. ': the piece on the studio')
@@ -5465,8 +5526,9 @@ return run('page', {
         L.kind = nil; s.W.inven.vis = 1; p.tick()
         B.focus_id = 'head'; p.tick(); p.pad('select'); p.tick()
         same(shows[#shows], {{h.camera, 'None', key = 'C', id = 'camera'},
-            {h.sort:format(T.en.closet.equip.sorts.sb), 'UI_FaceButton_Top', id = 'region_sort'}},
-            'the camera hint and the sort on a region page')
+            {h.sort:format(T.en.closet.equip.sorts.sb), 'UI_FaceButton_Top', id = 'region_sort'},
+            {h.sub, 'None', key = 'Right', id = 'sub'}, {'', 'None', key = 'Left', id = 'sub'}},
+            'the camera hint, the sort and the Head page category on a region page')
     end,
     -- In the Hair Salon, Colour & options is F (keyboard) and Y (pad, UI_FaceButton_Top / refresh): Right and the
     -- D-pad move the hairstyle grid. A right click on our tile and a click on the hint still open the options page.
@@ -5655,7 +5717,7 @@ return run('page', {
         local p, s, _, _, _, _, R = on_button({}, 'head')
         p.pad('select')
         R.sel = {id = 'Glasses:g', slot = 'Glasses', fit = 'g'}; p.tick()
-        eq(p.key('right'), true) eq(opened(s)[2], 'g')
+        eq(p.key('colour'), true) eq(opened(s)[2], 'g')
         eq(p.pad('refresh'), true)
         eq(R.up, true, 'the Head page again') same(map(s.wears[#s.wears]), {Glasses = 'g'}, 'the piece worn')
         same(R.marked, {'Glasses', 'g'}, 'its worn mark')

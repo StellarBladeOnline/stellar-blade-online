@@ -583,7 +583,9 @@ for name in pairs(CULTURES) do
     assert(Chat.clean('Right arrow  '..eq.hints.colour)=='Right arrow  '..eq.hints.colour,
         name..'.closet.equip.hints.colour: not clean')
     assert(eq.colour==nil,name..'.closet.equip.colour: no Colour and options row any more')
-    assert(eq.tiles.mix and eq.tiles.region==nil and eq.tiles.coming==nil,name..'.closet.equip.tiles: presets and mix only')
+    -- Schizo 5 Dec 2026: the tiles Presets, Head and Body (mix); each has its line in the detail panel.
+    assert(eq.tiles.presets and eq.tiles.head and eq.tiles.mix and eq.tiles.region==nil and eq.tiles.coming==nil,
+        name..'.closet.equip.tiles: presets, head and mix only')
     -- Our tiles' section title (closet/equip/buttons.lua's copy of SB's Comrades title): one line, as SB's titles.
     fits(name..'.closet.equip.tiles.title',eq.tiles.title,LABEL)
     assert(w.closet.tabs.colour==nil and w.closet.tabs.weapon==nil and w.closet.tabs.full==nil,name..'.closet.tabs: regions, presets, mix')
@@ -608,7 +610,7 @@ for _,menu in ipairs(Slots.MENUS) do
         if not sub_seen[sub] then sub_seen[sub]=true; sub_ids[#sub_ids+1]=sub end
     end
 end
-assert(#slot_ids==77 and #menu_ids==7 and #sub_ids==11 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
+assert(#slot_ids==77 and #menu_ids==8 and #sub_ids==10 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
 keys_are('T.en.closet.slots.',T.en.closet.slots,slot_ids)
 -- The tabs also name the Presets and Mix and Match tiles, which are no Slots.MENUS id; the subs name the subcategories.
 keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix',table.unpack(menu_ids)})

@@ -145,14 +145,16 @@ return run('buttons', {
         b.tick() b.forget() b.tick() b.forget() b.tick()
         eq(F.count('Create'), 2) eq(#p.main.VerticalBox_0.children, 7, 'one row of ours')
     end,
+    -- Schizo 5 Dec 2026: Presets, Head, Body (the Mix and Match page, id mix), each while it has something to show.
     mix_hides_with_no_region = function()
         local shape = {rows = function() return {'Breasts'} end}
         local none = {rows = function() return {} end}
         Fits.BY_ID, Fits.PACKS = {}, {['SB.hair'] = fit('Hair', 'Hair', 'original')}
         same(Buttons.shown(model(), Slots, none), {'presets'}, 'a hair alone: Presets alone')
-        same(Buttons.shown(model(), Slots, shape), {'presets', 'mix'}, 'shape rows: Body, so Mix and Match')
+        same(Buttons.shown(model(), Slots, shape), {'presets', 'mix'}, 'shape rows: Body')
         Fits.PACKS['SB.eyes'] = fit('Eyes', 'Eyes', 'original')
-        same(Buttons.shown(model(), Slots, none), {'presets', 'mix'}, 'a Head piece')
+        same(Buttons.shown(model(), Slots, none), {'presets', 'head'}, 'a Head piece: Head, no Body')
+        same(Buttons.shown(model(), Slots, shape), {'presets', 'head', 'mix'}, 'all three')
         Fits.BY_ID, Fits.PACKS = {}, nil
     end,
     regions_follow_menus_and_hide_empty = function()

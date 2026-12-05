@@ -622,7 +622,7 @@ return {
             -- Our two tiles on the Equipment grid in SB's detail panel (closet/equip/page.lua): the line under the
             -- Presets tile and the one under the Mix and Match tile; title their section's title above them
             -- (closet/equip/buttons.lua, Schizo 5 Dec 2026).
-            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",mix='Wear single pieces of different outfits together. In beta.'},
+            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
             -- the D-pad Right or Right arrow hint on a highlighted suit row or salon tile (its Colour and options page);
@@ -640,7 +640,7 @@ return {
                 save_preset='Save preset',preset_saved='%s saved',
                 fav='Favorite',preview='Make preview',snap='Take picture',cancel='Cancel',select='Select',back='Back',
                 letter='Change letter',value='Change value',apply='Apply'}},
-        tabs={presets='Presets',head='Head',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Body',mix='Mix and Match (Beta)'},
+        tabs={presets='Presets',head='Head',base='Base Body',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Body',mix='Mix and Match (Beta)'},
         slots={Face='Face',Hair='Hair',Ponytail='Ponytail',Ears='Ears',Eyes='Eyes',Makeup='Makeup',
             FaceTattoo='Face tattoo',HairAccessory='Hair accessory',Headwear='Headwear',Mask='Mask',Glasses='Glasses',
             EarringL='Earring L',EarringR='Earring R',BrowPiercing='Eyebrow piercing',NosePiercing='Nose piercing',
@@ -662,7 +662,7 @@ return {
             Dermal='Body glow',TattooFull='Full-body tattoo',Weapon='Weapon',FullOutfit='Full outfit',DecalChest='Chest decal',DecalButt='Buttocks decal',DecalPubic='Pubic decal',BridgePiercing='Bridge piercing'},
         -- The body families of base bodies and pieces (closet/fits.lua's Body; eve: EVE's own body).
         families={eve='EVE',peakform='Peak Form'},
-        subs={hair='Hair',face='Face & Makeup',eyes='Eyes',piercings='Piercings',accessories='Accessories',clothing='Clothing',tattoos='Tattoos & Decals',decals='Decals',base='Base body',skin='Skin',shape='Shape'},
+        subs={hair='Hair',face='Face & Makeup',eyes='Eyes',piercings='Piercings',accessories='Accessories',clothing='Clothing',tattoos='Tattoos & Decals',decals='Decals',skin='Skin',shape='Shape'},
         row={none='None'},
         -- The notice on a pack face not built on EVE's skeleton (closet/head/wear.lua).
         head={face_rig="This face is not built on EVE's skeleton, so it may not move."},

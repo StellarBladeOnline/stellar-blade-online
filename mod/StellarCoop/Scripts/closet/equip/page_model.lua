@@ -28,16 +28,17 @@
 --   None' (closet.options.named), none=true, slot, worn, line=closet.tabs.<region>} first, then each piece
 --   {id='<word>:<fit>', text, icon, slot=<word>, fit, worn, line='<slot name>: <pack>'} (word: the tile's, Slot.Key
 --   for a keyed piece); a piece of another body family than the worn base body's has no slot (no pick wears it),
---   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name. Body ends with a
+--   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name (a head slot's piece
+--   never: it fits any base body). Body ends with a
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 -- region_rows(id, sub): the same, only the rows of subcategory sub (a piece's own Sub, else its slot's Slots.sub;
---   a None row its slot's). Body's base lists the base body tiles,
---   its skin the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
+--   a None row its slot's). Body's skin lists the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
 --   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
 --   empty (Ruling 2 of the Mix and Match plan).
 -- subs(id): region id's subcategories (Slots.MENUS) whose rows hold more than None rows; {} for a region with none.
--- regions(): the Mix and Match page's regions in Slots.MENUS order: one with such a sub, or (no subs) such rows.
+-- regions(): the Mix and Match page's regions in Slots.MENUS order (Base Body first, Head never: the Head page's):
+--   one with such a sub, or (no subs) such rows.
 --   region_rows('presets'): the Presets page, the only home of presets (closet/presets.lua): Save current look
 --   {id='save', action='save', glyph='presets', line=closet.equip.save_look_line} first, then one row per preset {id='preset:<n>', preset=n, text=its
 --   name or closet.presets.name, fit=its whole outfit (the row's icon), line=that outfit's name, or
@@ -506,10 +507,12 @@ function PageModel.new(o)
         return out
     end
     -- The Mix and Match page's regions, in Slots.MENUS order: each with a filled sub, or filled rows when it has none.
+    -- Head is not one: it has a page of its own (Schizo 5 Dec 2026).
     function self.regions()
         local out = {}
         for _, m in ipairs(Slots.MENUS) do
-            if m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
+            if m.id == 'head' then -- The Head page's.
+            elseif m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
                 out[#out + 1] = m.id
             end
         end

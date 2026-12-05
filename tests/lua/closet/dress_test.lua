@@ -959,6 +959,17 @@ local tests = {
                 plan.unmatched[1].why)
         end)
     end,
+    -- Schizo 5 Dec 2026: the Head page works on any base body: a suit's piece in a head slot (the Crown) is worn on a
+    -- base body of another family; its other pieces are still left out.
+    a_head_slot_piece_is_worn_on_any_base_body = function()
+        with_peakform(function()
+            local Dress = require('closet.dress')
+            local plan = assert(Dress.plan({{fit = MAID, slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear'}}}))
+            eq(plan.body.fit, MAID) eq(plan.unmatched, nil, 'the Crown is kept') eq(plan.added[1].fit, 'bq')
+            plan = assert(Dress.plan({{fit = MAID, slots = {'BaseBody'}}, {fit = 'bq', slots = {'Headwear', 'Chest'}}}))
+            eq(plan.unmatched[1].fit, 'bq', 'with a body piece: left out as before')
+        end)
+    end,
     -- A left-out part claims no slot: it makes no later piece worn twice.
     a_left_out_part_claims_no_slot = function()
         local Fits = require('closet.fits')

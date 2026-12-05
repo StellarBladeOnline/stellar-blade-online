@@ -355,8 +355,13 @@ local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
 local function sb_list() return menu_up().WB_Equip_Set.WB_Equip_Inven end
 local region_list=require('closet.equip.region_list').new({log=log,master=menu_up,icon=icons.row,
     placeholder=icons.placeholder,room=room,
-    -- A Mix and Match page names its subcategory too: 'Head · Piercings'.
-    title=function(id,sub) local w=words(); return sub and w.tabs[id]..' · '..w.subs[sub] or w.tabs[id] end,
+    -- A page names its subcategory too: 'Head · Piercings'; the Mix and Match page itself first (mix):
+    -- 'Mix and Match (Beta) · Torso · Clothing'.
+    title=function(id,sub,mix)
+        local w=words()
+        local t=sub and w.tabs[id]..' · '..w.subs[sub] or w.tabs[id]
+        return mix and w.tabs.mix..' · '..t or t
+    end,
     -- A built page with no row (its Favorites sort with no favourite) says so.
     message=function(id,rows)
         local e=words().equip
