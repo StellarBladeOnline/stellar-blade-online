@@ -39,6 +39,7 @@ std::string inst(const std::string &alias, int32_t count, char guid, bool worn =
          struct_prop("PocketGuid", "Guid", std::string(16, char(guid + 1))) + name_prop("ItemAlias", alias) +
          int_prop("StatLevel", 1) + (alias == "Recovery_HP_Potion" ? tag("ItemCount", "UInt32Property", "", i32(count)) // As the player's saves.
                                          : int_prop("ItemCount", count)) +
+         tag("ItemChargeCount", "UInt32Property", "", i32(alias == "Recovery_HP_Potion" ? 3 : count)) + // Pouch: 3.
          bool_prop("Equiped", worn) + kNone;
 }
 std::string element(const std::string &alias, int32_t count, char guid, bool worn = false) {
@@ -101,6 +102,7 @@ std::string slurp(const std::string &path) {
 // What a written shell holds, read back through the writer's own walker.
 struct Read {
   std::map<std::string, int32_t> counts; // Item -> ItemInstance.ItemCount.
+  std::map<std::string, int32_t> charges; // Item -> ItemInstance.ItemChargeCount.
   std::map<std::string, bool> worn;      // Item -> ItemInstance.Equiped.
   std::map<std::string, std::string> saved; // Item -> SavedGuid.
   std::map<int32_t, std::string> equips;    // Type -> item; its SavedGuid in equip_guids.
@@ -131,12 +133,14 @@ std::vector<std::string> name_list(const std::string &b, const sc::Tag &t) {
   return out;
 }
 void instance_fields(const std::string &b, size_t at, size_t end, std::string &alias, int32_t &count, bool &worn,
-                     std::string &saved) {
+                     std::string &saved, int32_t *charge = nullptr) {
   for (sc::Tag t; sc::tag(b, at, end, t) && t.name != "None";) {
     if (t.name == "ItemAlias")
       alias = value_text(b, t);
     if (t.name == "ItemCount")
       std::memcpy(&count, b.data() + t.value, 4);
+    if (t.name == "ItemChargeCount" && charge)
+      std::memcpy(charge, b.data() + t.value, 4);
     if (t.name == "Equiped")
       worn = b[t.size_at + 8] != 0;
     if (t.name == "SavedGuid")
@@ -223,11 +227,12 @@ Read read_back(const std::string &save) {
           sc::Tag ii;
           assert(e && sh::find(b, p, e, "ItemInstance", ii));
           std::string alias, saved;
-          int32_t count = 0;
+          int32_t count = 0, charge = -1;
           bool worn = false;
-          instance_fields(b, ii.value, ii.end, alias, count, worn, saved);
+          instance_fields(b, ii.value, ii.end, alias, count, worn, saved, &charge);
           assert(!r.counts.count(alias));
           r.counts[alias] = count;
+          r.charges[alias] = charge;
           r.worn[alias] = worn;
           r.saved[alias] = saved;
           p = e;
@@ -294,6 +299,8 @@ int main() {
   // The potion is gone (not the server's), BetaCrystal and BS_Attacker added, the rest kept with the server's count.
   assert(r.counts.size() == 4 && !r.counts.count("Recovery_HP_Potion") && r.counts["BetaCrystal"] == 1000 &&
          r.counts["Hair_000"] == 1 && r.counts["BS_Attacker"] == 1);
+  // ItemChargeCount: a new entry charged to its count (copied from a suit charged 1), a kept one keeps its own.
+  assert(r.charges["BetaCrystal"] == 1000 && r.charges["BS_Attacker"] == 1 && r.charges["Hair_000"] == 1);
   assert(done.items == 4 && done.added == 2 && done.removed == 1 && done.equips == 2);
   assert(r.worn["BS_Attacker"] && r.worn["Hair_000"] && !r.worn["BS_Green_Suit"] && !r.worn["BetaCrystal"]);
   assert(r.equips.size() == 2 && r.equips[5] == "BS_Attacker" && r.equips[8] == "Hair_000");
@@ -318,11 +325,17 @@ int main() {
   assert(sh::parse("sbo-online 1\nitem Hair_000 1\nitem Recovery_HP_Potion 9\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).empty());
   r = read_back(save);
+  assert(r.charges["Recovery_HP_Potion"] == 3); // Its pouch charge kept, under the new count.
   assert(r.counts.size() == 2 && r.counts["Recovery_HP_Potion"] == 9 && r.equips.size() == 1 &&
          r.equips[8] == "Hair_000" && r.worn["Hair_000"]);
   assert((r.quick == std::vector<std::string>{"Recovery_HP_Potion", "None", "None"}) && r.suit[0] == "None" &&
          done.cleared == 2);
   assert(r.map == "B07" && r.loc[0] == 1); // No place given: the template's.
+  // A count under the kept charge: the charge held to it, as SB's removes hold ItemChargeCount <= ItemCount.
+  assert(sh::parse("sbo-online 1\nitem Recovery_HP_Potion 2\nend\n", d).empty());
+  assert(sh::write(tmpl, d, save, done).empty());
+  r = read_back(save);
+  assert(r.counts["Recovery_HP_Potion"] == 2 && r.charges["Recovery_HP_Potion"] == 2);
   // A slot naming an item not held, a slot past the array, a gear SB makes achievements from: refused.
   assert(sh::parse("sbo-online 1\nitem A 1\nequip 5 B\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).find("not one of the items") != std::string::npos && save.empty());
@@ -408,7 +421,8 @@ int main() {
       f << save;
     }
     r = read_back(save);
-    assert(r.counts.size() == 4 && r.counts["BetaCrystal"] == 1000 && r.equips[5] == "BS_Attacker");
+    assert(r.counts.size() == 4 && r.counts["BetaCrystal"] == 1000 && r.charges["BetaCrystal"] == 1000 &&
+           r.equips[5] == "BS_Attacker");
     assert(r.map == "E04" && r.camp == "Xion_10_EnvS_060" && r.suit[0] == "BS_Attacker");
     std::printf("shell_test: a real save's template: %s\n", sh::written_line(done, d, save.size()).c_str());
   }

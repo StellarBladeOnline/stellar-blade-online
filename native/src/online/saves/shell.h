@@ -25,7 +25,7 @@
 // The template: one of coop shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
 // the six gears). write() edits its GVAS body and wraps it as the game's writer does (shortcut::wrap: EVAS, 1, three
 // zero bytes, the body, CRC-32 0x1428e15e0's zlib CRC). A new inventory entry is a copy of the template's first entry
-// with its ItemInstance's ItemAlias, ItemCount, SavedGuid and PocketGuid replaced (new GUIDs made from the alias).
+// with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made from the alias).
 // shortcut: one instance per item with ItemCount = count; gear held twice becomes one instance of count 2. Upgrade when
 // the server keeps instances.
 //
@@ -37,6 +37,7 @@
 // Equiped, ...}}. No Windows types.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -263,6 +264,18 @@ inline std::string instance(const std::string &b, size_t at, size_t end, const s
     } else if (t.name == "ItemCount" && (t.type == "IntProperty" || t.type == "UInt32Property") && count >= 0 &&
                t.end - t.value == 4) { // The player's saves hold a UInt32Property here.
       o += shortcut::retag(b, t, i32(count));
+    } else if (t.name == "ItemChargeCount" && (t.type == "IntProperty" || t.type == "UInt32Property") &&
+               count >= 0 && t.end - t.value == 4) {
+      // FSBItemInstance (struct params 0x146db7ad0, 0x150 bytes): ItemCount UInt32 at +0x34 is the held total,
+      // ItemChargeCount UInt32 at +0x38 the part of it charged (the pouch: HP_Potion 101 held, 3 charged in her saves).
+      // SB's removes (by GUID 0x141bdf9b0, by alias 0x141bdfb10) lower ItemCount and keep ItemChargeCount <= ItemCount.
+      // A kept entry keeps its charge, held to the new count; a new entry gets charge = count, as her saves hold for
+      // every item without a pouch limit (BetaCrystal 23221/23221).
+      // shortcut: a new pouch item (potion, grenade) is charged above its pouch maximum, which comes from the item's
+      // table row; send the charge from the server when it keeps consumables.
+      uint32_t charge = 0;
+      std::memcpy(&charge, b.data() + t.value, 4);
+      o += shortcut::retag(b, t, i32(alias.empty() ? int32_t(std::min<uint32_t>(charge, uint32_t(count))) : count));
     } else if (t.name == "Equiped" && t.type == "BoolProperty") {
       std::string bytes = b.substr(t.start, t.end - t.start);
       bytes[t.size_at + 8 - t.start] = equiped ? '\x01' : '\0'; // The bool's value byte, after the size and index.
