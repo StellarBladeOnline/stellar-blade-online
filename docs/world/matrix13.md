@@ -2,8 +2,8 @@
 
 The game's tables keep an area that was cut before release, Matrix XIII (world `DLCMatrix13`), with four zones and the
 enemies of each, but no pak holds its map and no camp or warp leads there. `coop mxiii` tests one way in and gives the
-first zone a camp; `coop mxiii 30` goes to a second camp, in the third zone. It needs the zMXIII_P test pak, which does
-not come with the mod: a map at the path the game's world table names, built from shipped Matrix 11 levels. Without that
+first zone a camp; `coop mxiii 30` goes to a second camp, in the third zone. It needs the zMXIII_P test pak. The repository
+keeps it in assets/sbo through Git LFS (`tools/install.py --assets` installs it). The release zip leaves it out: a map at the path the game's world table names, built from shipped Matrix 11 levels. Without that
 pak the command refuses and changes nothing. It is a test command, left out of the usage line, and runs only alone (not
 in a session) on a [co-op save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as
 `[StellarCoop][MX]`, the travel's as `[StellarCoop][TR]`.

@@ -26,7 +26,7 @@ is no runtime DLL to ship.
 `<game>/SB/Binaries/Win64/ue4ss/Mods/StellarCoop`. It refuses while the game runs.
 
 ```
-python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]]
+python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--assets] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]]
 python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--pak <folder>]
 ```
 
@@ -35,17 +35,18 @@ python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run
 | (none) | Runs the tests, builds the DLL and installs the mod |
 | `--game <folder>` | The Stellar Blade folder (the default points at one particular Steam library; see `--help`) |
 | `--dry-run` | Runs the tests and the build, then says what an install would back up, remove and write, and changes nothing |
-| `--zip [PATH]` | Runs the tests and the build, then writes a release zip (by default `build/StellarCoop-<version>.zip`) instead of installing. Needs a clean tree; no game folder needed |
-| `--uninstall` | Backs up the hall lobby pak files in `~mods`, the realm pak files in `~mods/SBORealm` and the installed folder, then removes them. No tests and no build; with `--dry-run` it changes nothing |
+| `--zip [PATH]` | Runs the tests and the build, then writes a release zip (by default `build/StellarCoop-<version>.zip`) instead of installing. The zip carries the paks of `assets/sbo` at their game paths (see [Paks in the repository](#paks-in-the-repository)). Needs a clean tree and the paks pulled from Git LFS; no game folder needed |
+| `--uninstall` | Backs up SBO's pak files (those of `assets/sbo`, the hall lobby's in `~mods` and the realm's in `~mods/SBORealm`) and the installed folder, then removes them. The SP paks stay. No tests and no build; with `--dry-run` it changes nothing |
+| `--assets` | Installs the mod, then copies the paks of `assets/` (SBO's and SP's) to their paths in the game folder, each checked against `assets/manifest.json` (see [Paks in the repository](#paks-in-the-repository)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 | `--pak <folder>` | Installs the mod, then copies the hall lobby pak `zSBO_Lobby.pak`, `.ucas` and `.utoc` from the folder into `<game>/SB/Content/Paks/~mods`. With `--dry-run` it changes nothing |
-| `--realm-pak <folder>` | Installs the mod, then copies the realm pak `zSBO_Realm_P.pak`, `.ucas` and `.utoc` (built by `tools/realm/realm_pak_build.py`) from the folder into `<game>/SB/Content/Paks/~mods/SBORealm`. A folder without one of the three files is refused before the tests. With `--zip` the three files go into the zip at `SB/Content/Paks/~mods/SBORealm/` instead (`SHA256SUMS.txt` lists the mod folder's files only). Not with `--uninstall`. With `--dry-run` it changes nothing |
+| `--realm-pak <folder>` | Installs the mod, then copies the realm pak `zSBO_Realm_P.pak`, `.ucas` and `.utoc` (built by `tools/realm/realm_pak_build.py`) from the folder into `<game>/SB/Content/Paks/~mods/SBORealm`. A folder without one of the three files is refused before the tests. Not with `--zip` (the zip takes the realm pak of `assets/sbo`) or `--uninstall`. With `--dry-run` it changes nothing |
 | `--sp-assets <archive or folder>` | Installs the mod, then the Survival Protocol assets from the archive `tools/sp/assets/pack.py` writes or from a folder with the game's paths (see [Survival Protocol assets](#survival-protocol-assets)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing in the game folder |
 | `--sp-tables` | With `--sp-assets`, also copies SP's game tables pak `RoguelikeMode_P` from a folder that holds it. Left out by default |
 | `--auth-local` | Builds the owner's test DLL, whose SBO sign-in goes to `http://127.0.0.1:8787` (see [Local sign-in test build](#local-sign-in-test-build)). Not with `--zip` |
 | `--ue4ss` | Installs the mod, then SBO's UE4SS package for the game's build into `<game>/SB/Binaries/Win64` (see [UE4SS](#ue4ss)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 
-Except with `--zip` or `--ue4ss`, the game's UE4SS `Mods` folder must exist. `--pak` and `--realm-pak` also need
-`<game>/SB/Content/Paks`. `--ue4ss` needs `<game>/SB/Binaries/Win64/SB-Win64-Shipping.exe`.
+Except with `--zip` or `--ue4ss`, the game's UE4SS `Mods` folder must exist. `--assets`, `--pak` and `--realm-pak`
+also need `<game>/SB/Content/Paks`. `--ue4ss` needs `<game>/SB/Binaries/Win64/SB-Win64-Shipping.exe`.
 
 A run does these steps in order:
 
@@ -70,12 +71,36 @@ removes it. It does not touch a folder without `install-manifest.txt` (one copie
 never touches saves, `StellarCoopSlot.txt` or `mods.txt`, and it reports any `mods.txt` line that still names
 StellarCoop.
 
-The hall lobby pak is kept on this PC and never goes into the release zip. `--pak` refuses a folder that lacks one of
-its three files before the tests run. After the mod install, it backs up the `zSBO_Lobby` files it replaces into
+`--pak` and `--realm-pak` install a pak built on this PC, for a try before it goes into `assets/`. They run after
+`--assets`, so their files replace the repository's. `--pak` refuses a folder that lacks one of its three files before
+the tests run. After the mod install, it backs up the `zSBO_Lobby` files it replaces into
 `~/StellarCoop-install-backups/<UTC time>/Paks`, creates `~mods` if it is missing, copies the three files, and stops
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
-is read, backed up or removed, so the Matrix XIII pak `zMXIII_P` and other mods' files stay.
+is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
+installs it, `--uninstall` removes it and the release zip leaves it out.
+
+### Paks in the repository
+
+The paks that SBO ships are in `assets/`, stored by Git LFS (see Git LFS in [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+`assets/<set>/` holds the game's own paths, so `assets/sbo/SB/Content/Paks/~mods/zSBO_Xion.pak` goes to
+`<game>/SB/Content/Paks/~mods/zSBO_Xion.pak`.
+
+| Set | Paks |
+| --- | --- |
+| `assets/sbo` | `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `SBORealm/zSBO_Realm_P`, `zSBO_BikeKit_P` |
+| `assets/sp` | `SurvivalProtocolAudio/zSBO_SPAudio_P`, `SurvivalProtocolMusic/SurvivalProtocolMusic_P`, `SurvivalProtocolOutfits/SurvivalProtocolOutfits_P` |
+
+`assets/manifest.json` gives each file's sha256, size and version: the day of the build for SBO's paks, the SP assets
+version for SP's. Before it copies or zips anything, `install.py` checks every pak against its line. A file that is
+still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git lfs install then git lfs pull`.
+`tests/tools/assets_test.py` checks that every pak under `assets/` has a line and matches it, pulled or not.
+
+`--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
+replaces are backed up into `~/StellarCoop-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
+zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
+assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: its 14 full
+SB tables wait for their rework into runtime rows. `--sp-tables` still copies it from a local SP assets folder.
 
 ### Survival Protocol assets
 
@@ -294,9 +319,9 @@ A release goes through these steps, in order:
 4. On the build machine, fetch the tag (`git fetch --tags`) and run `python3 tools/release.py v0.8.0`. It builds the
    zip at that tag in a temporary worktree, uploads it to the draft release, checks the uploaded file and publishes
    the release. `--help` lists the options that run one step alone or reuse a zip, and `--dry-run` prints what each
-   step would do and calls nothing. `--realm-pak <folder>` passes the realm pak's folder to the build, so the one zip
-   (and Nexus) carries `zSBO_Realm_P` too. The script never contacts Nexus Mods. Notes written by hand can also go on the
-   draft at this point, before the script publishes it: `gh release edit v0.8.0 --notes-file notes.md`.
+   step would do and calls nothing. The zip (and Nexus) carries the paks of `assets/sbo` at the tag, so this clone
+   needs them pulled from Git LFS (`git lfs pull`). The script never contacts Nexus Mods. Notes written by hand can
+   also go on the draft at this point, before the script publishes it: `gh release edit v0.8.0 --notes-file notes.md`.
    Each release carries the SP assets archive too, so run `tools/release.py v0.8.0 --only build upload` instead. Pack
    the archive again when the SP assets changed (see [Survival Protocol assets](#survival-protocol-assets)), else
    take the last one. Put it on the draft with

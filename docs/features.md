@@ -125,8 +125,8 @@ achievements, which cannot be taken back.
   [vehicles/bike.md](vehicles/bike.md)).
 - Gun mode: F4 (`gun_key`) or a tap of D-pad Right gives EVE the NIKKE DLC's rifle outside its missions, on any save,
   as a third-person shooter. `gun_mode=off` (Options, Controls) turns it off. While its rifle layer is rebuilt, the
-  key only shows the notice `Gun mode: rebuilding`. It brings the rifle out only with the optional pak `zNGMSpike_P`
-  installed. You build that pak on your own PC: SBO does not ship it. Gun mode ran in game on one PC on 2026-11-20 and
+  key only shows the notice `Gun mode: rebuilding`. It brings the rifle out only with the pak `zNGMSpike_P`
+  installed. The release zip ships it. Gun mode ran in game on one PC on 2026-11-20 and
   2026-11-21, on game build 26123051. It has not been played between two players. An earlier version of its rounds on
   a co-op save ran in the 2026-11-21 test: the count's first read came 0.37 s after the rifle out. Its page records no
   game test of the fixes the rounds got after that test (see

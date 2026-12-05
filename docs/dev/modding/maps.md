@@ -85,9 +85,9 @@ Oodle compression hides.
   `world/maps/sboxion/sboxion.lua` call it.
 - The pak gate. `core/pak_gate.lua` looks for the container's `.utoc` in `SB/Content/Paks/~mods`, then in
   `LogicMods`, reads its first 1 MB and needs the `.pak` and the `.ucas` beside it. A new map needs no change to it.
-- The install of the hall lobby pak. `python3 tools/install.py --pak <folder>` copies `zSBO_Lobby.pak`,
-  `zSBO_Lobby.ucas` and `zSBO_Lobby.utoc` into `~mods`. The Matrix XIII pak `zMXIII_P` and the SBO Xion pak
-  `zSBO_Xion` are copied by hand.
+- The install of the map paks. `python3 tools/install.py --assets` copies the paks of `assets/`, `zSBO_Lobby` and
+  `zSBO_Xion` among them, into `~mods`. `--pak <folder>` copies a local `zSBO_Lobby` build. The Matrix XIII test pak
+  `zMXIII_P` is not in `assets/`: it is copied by hand.
 - The module. A new map is a module `world.maps.<map>` in `world/maps/<map>/`, added as
   [Adding a module](../structure.md#adding-a-module) says.
 

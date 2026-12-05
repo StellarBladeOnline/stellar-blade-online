@@ -7,7 +7,7 @@ experimental: it has been played on one PC only, not yet between two players.
 
 G (`gun_key`) or a tap of D-pad Right shows the notice "Gun mode: rebuilding" and does nothing else: no table field
 changes, no rifle comes out. The park lifts when the game finds the rifle layer's class `ABP_NGM_Spike`
-(`/Game/Mods/NGM/`), which comes in the optional pak `zNGMSpike_P`. With that pak installed, the key brings the rifle
+(`/Game/Mods/NGM/`), which comes in the pak `zNGMSpike_P` (in the release zip). With that pak installed, the key brings the rifle
 out as the rest of this page describes.
 
 ## The rifle layer
@@ -39,8 +39,8 @@ stance's animation set then points at the rifle's blend spaces. Without them it 
 
 ## The pak
 
-`zNGMSpike_P` is not part of SBO. SBO ships no animation file. The pak is built on your own PC:
-`tools/gunmode/rebuild/ngm_spike_build_a4.py` cooks an Unreal project (`SBOutfitProject`) that is not in this
+`zNGMSpike_P` is luke77's pak. The repository keeps it in `assets/sbo` through Git LFS and the release zip ships it.
+`tools/gunmode/rebuild/ngm_spike_build_a4.py` cooks it from an Unreal project (`SBOutfitProject`) that is not in this
 repository. It packs `Mods/NGM`: the layer, its four poses (`Mods/NGM/Poses`) and the aim camera's modifier
 `BP_NGM_CamMod`. It adds the `NGM_R_` clips when the environment variable `NGM_REL` names their folder. No script in
 the repository makes these assets or the project. [Gun mode tools](../../tools/gunmode/README.md) lists

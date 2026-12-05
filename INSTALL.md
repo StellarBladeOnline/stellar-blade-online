@@ -30,7 +30,9 @@ Linux PC have played together. The rest of the documentation is in
 2. Unzip `StellarCoop-<version>.zip` into the game folder, the one that holds the `SB` folder. The zip holds the
    game's own path, `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/`, so the mod lands in the Mods folder. If Windows asks,
    let it merge the folders. Windows "Extract All" may put everything in a new folder named after the zip. In that
-   case, move the `SB` folder from it into the game folder.
+   case, move the `SB` folder from it into the game folder. The zip also puts SBO's paks into
+   `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`, each as a `.pak`,
+   a `.ucas` and a `.utoc` file. `zSBO_Realm_P` (the same three files) goes into `~mods/SBORealm/`.
 3. Optional but recommended: check the files (see "Check the files" below).
 4. Check the result: `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/Scripts/main.lua` exists, with `StellarCoop.dll` and
    `enabled.txt` next to `Scripts/`.
@@ -148,8 +150,8 @@ If the game no longer starts at all after a Stellar Blade update, see
 - `F9` sets a checkpoint while you record a Doro race track. See [docs/online/modes/race.md](docs/online/modes/race.md).
 - `F3` puts EVE on the bike or takes her off it, on any save. On a controller, hold D-pad Right for 1 s. See
   [docs/vehicles/bike.md](docs/vehicles/bike.md).
-- `F4` brings the NIKKE rifle out or puts it away (gun mode, experimental). On a controller, tap D-pad Right. Without
-  the optional `zNGMSpike_P` pak, it only shows the notice `Gun mode: rebuilding`. See
+- `F4` brings the NIKKE rifle out or puts it away (gun mode, experimental). On a controller, tap D-pad Right. It needs
+  the `zNGMSpike_P` pak, which the zip installs. Without it, the key only shows the notice `Gun mode: rebuilding`. See
   [docs/fight/gunmode.md](docs/fight/gunmode.md).
 - Hold `F2` to open the emote wheel, point at an emote with the mouse, then release `F2` to play it. On a controller,
   hold D-pad Left for 0.3 s, point with the right stick, then release D-pad Left. See
@@ -222,7 +224,8 @@ or Ctrl+R) and builds the ghost again; `coop-settings.txt` does not change. `coo
 ## Turn the mod off or on
 
 - Off: close the game and delete `Mods/StellarCoop/enabled.txt`. If `Mods/mods.txt` has a `StellarCoop` line, set
-  it to `StellarCoop : 0` too.
+  it to `StellarCoop : 0` too. SBO's paks in `SB/Content/Paks/~mods` stay installed, so the game still loads them.
+  To remove them too, see "Uninstall" below.
 - On again: close the game and create an empty file named `enabled.txt` in `Mods/StellarCoop/`. If you changed the
   `StellarCoop` line in `mods.txt`, set it back to `StellarCoop : 1`.
 - Uninstall: see "Uninstall" below.
@@ -390,13 +393,16 @@ Close the game first.
   `coop-settings.txt`, `coop-guide.txt`, `coop-records.txt`, the Night Operation shop points (`coop-night-*.txt`), the
   `coop gift` mailbox (`coop-gift-*.txt`), the Doro race tracks (`coop-track-*.txt` and `coop-tracks.txt`), the
   places of your parked bike (`coop-bike-<steamid>-*.txt`) and the block list (`coop-blocked.txt`), so first copy out
-  what you want to keep. If you added a `StellarCoop` line to `Mods/mods.txt`, remove that line.
+  what you want to keep. If you added a `StellarCoop` line to `Mods/mods.txt`, remove that line. Then delete SBO's
+  paks from `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`,
+  `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
+  files.
 - Installed with `tools/install.py` (Linux), from the Stellar Blade Online repository:
   `python3 tools/install.py --uninstall` (add `--dry-run` first to see what it would do, and
   `--game <Stellar Blade folder>` if the game is not in the script's default folder). It backs up the whole folder into
-  `~/StellarCoop-install-backups`, then removes it. It removes only a folder it installed (one with
-  `install-manifest.txt`); delete a folder copied from the zip by hand, as above. It never edits `mods.txt`, but it
-  reports a line there that still names StellarCoop, for you to remove.
+  `~/StellarCoop-install-backups`, then removes it. It backs up and removes SBO's paks listed above the same way. It
+  removes only a folder it installed (one with `install-manifest.txt`); delete a folder copied from the zip by hand,
+  as above. It never edits `mods.txt`. It reports a line there that still names StellarCoop, for you to remove.
 
 Your saves stay, and so do the co-op copies, `StellarCoopSaves.txt`, the shared quests' records
 (`StellarCoopQuests0N.txt`), a shortcut save's mark (`StellarCoopShortcut04.txt`), the backups in `StellarCoopBackups`
