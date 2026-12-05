@@ -2157,7 +2157,9 @@ function EquipPage.new(o)
         local e=stack[#stack]
         if row.family and (row.bodies or 0)>1 and e and e.region=='base' then
             e.sub=row.family
-            region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),nil,region_label(e),e.sub,
+            -- Game check of bf5f9f09d: the list opened on its first row, not on the base body just worn.
+            region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),'BaseBody:'..tostring(row.fit),
+                region_label(e),e.sub,
                 e.tile=='mix' or nil)
         end
         pace.rested(on_region(),row.id,nil)

@@ -1561,6 +1561,7 @@ return run('page', {
             eq(R.opens[#R.opens], 'base') eq(R.sub, 'horsen', "the family's base bodies")
             ok(R.up and row('BaseBody:h0') and row('BaseBody:h1'), 'both listed')
             eq(row('BaseBody:h1').worn, true, 'the worn body marked')
+            eq(R.at, 'BaseBody:h1', 'the list opens on the base body worn')
             R.sel = row('BaseBody:h0')
             p.pad('select') eq(s.worn[#s.worn].fit, 'h0') eq(R.sub, 'horsen', 'still the family')
             p.pad('back')
