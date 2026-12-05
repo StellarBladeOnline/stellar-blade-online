@@ -225,6 +225,36 @@ return run('page_model', {
             same(pm.regions(), {'torso', 'body'})
         end)
     end,
+    -- The Peak Form Head's piercings are rows under Head > Piercings (Ruling 4), each by its word; a piece's own Sub
+    -- wins over its slot's (Ruling 9).
+    head_piercings_are_rows = function()
+        with_parts(function(pm)
+            Fits.PACKS.fbface = {Outfit = 'PF Head', Pack = 'Pk', Origin = 'custom', Slot = 'Face', Mesh = '/Game/F',
+                Whole = true, Body = 'peakform', Role = 'head', Pieces = {{Slot = 'Face', Name = 'PF Head'},
+                    {Slot = 'NosePiercing', Key = 'stud', Name = 'Stud'}, {Slot = 'BrowPiercing', Name = 'Brow'}}}
+            local rows = pm.region_rows('head', 'piercings')
+            local stud, brow = row_of(rows, 'NosePiercing.stud:fbface'), row_of(rows, 'BrowPiercing:fbface')
+            ok(stud and brow, table.concat(ids_of(rows), ' '))
+            eq(stud.slot, 'NosePiercing.stud') eq(stud.text, 'Stud') eq(brow.slot, 'BrowPiercing')
+            ok(row_of(pm.region_rows('head', 'face'), 'Face:fbface'), 'the face under Face')
+            Fits.PACKS.bq.Pieces[3].Sub = 'piercings'
+            ok(row_of(pm.region_rows('torso', 'piercings'), 'Cape.static:bq'), 'its Sub')
+            eq(row_of(pm.region_rows('torso', 'clothing'), 'Cape.static:bq'), nil, 'not under its slot sub')
+            ok(row_of(pm.region_rows('torso', 'clothing'), 'Cape.cloth:bq'), 'the other cape stays')
+        end)
+    end,
+    -- Peak Form worn whole is the base body (Ruling 6): its family's parts can be worn, eve's cannot.
+    a_role_body_worn_whole_is_the_base_body = function()
+        with_parts(function()
+            Fits.PACKS.pf.Pieces = {}
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local whole = PageModel.new({model = model, words = function() return T.en end,
+                dress = {choices = function() return {{fit = 'pf'}} end}, studio = {show = function() return true end},
+                presets = {list = function() return {} end}})
+            local rows = whole.region_rows('torso')
+            eq(row_of(rows, 'Chest:bq').unavailable, nil) eq(row_of(rows, 'Chest:top').unavailable, 'eve')
+        end)
+    end,
     an_unavailable_row_shows_its_reason = function()
         with_parts(function(pm)
             local rows = pm.region_rows('torso')
