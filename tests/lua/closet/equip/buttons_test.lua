@@ -563,7 +563,7 @@ return run('buttons', {
             end})
         local id, line = b.under(130, 720)
         eq(id, 'head', 'inside with no hover')
-        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1515 388,1663 out by layout (no rect: empty '
+        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1455 388,1603 out by layout (no rect: empty '
             .. '(0,0 0,0)): head')
         id, line = b.under(180, 720)
         eq(id, nil, 'outside')
@@ -616,14 +616,14 @@ return run('buttons', {
         F.paths['/Script/UMG.Default__SlateBlueprintLibrary'] = F.obj('SlateBlueprintLibrary', {
             GetLocalSize = function(_, g) if g.view then return size end return {X = 0, Y = 0} end,
             LocalToViewport = function(_, _, _, _, _, out) out.X, out.Y = 0, 0 end})
-        local _, line = b.under(100, 1520)
-        ok(line:find('presets 92,1515 240,1663 in by layout', 1, true), line)
+        local _, line = b.under(100, 1460)
+        ok(line:find('presets 92,1455 240,1603 in by layout', 1, true), line)
         size = {X = 3881 / 2, Y = 1080}
         local id
-        id, line = b.under(50, 790)
+        id, line = b.under(50, 730)
         eq(id, 'presets', 'half the viewport: half the cell')
-        ok(line:find('presets 46,758 120,832 in by layout', 1, true), line)
-        b.under(50, 790)
+        ok(line:find('presets 46,728 120,802 in by layout', 1, true), line)
+        b.under(50, 730)
         local said = 0
         for _, l in ipairs(spy.logs) do if l:find('equip buttons: viewport ', 1, true) then said = said + 1 end end
         eq(said, 2, 'said at each new size only')

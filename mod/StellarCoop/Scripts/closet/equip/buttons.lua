@@ -104,8 +104,8 @@ local PER_ROW=2 -- Buttons in one of SB's Exterior rows (measured in game: Horiz
 -- shortcut: y and w follow the height as UMG's DPI scale does; check a 21:9 screen at its first game check.
 Buttons.VIEW={w=3881,h=2160}
 -- shortcut: AT measured for seven small tiles, re-measure in game (Task 9).
--- shortcut: y moved down by our section title's height, estimated at 60 (not measured); re-measure in game.
-Buttons.AT={x=92/3881,y=(1455+60)/2160,w=296/2160}
+-- No +60 for a section title: wiring passes no title (three tiles and a title row pushed the Comrades rows off).
+Buttons.AT={x=92/3881,y=1455/2160,w=296/2160}
 -- EHorizontalAlignment::HAlign_Left [V Ghidra 26123051: enumerator table 0x145fe1450: HAlign_Fill (name 0x145fd8bf8)
 -- 0, HAlign_Left (name 0x145fd8be8) 1]. Our rows sit left in the column as SB's rows do: a row of two small tiles
 -- drew centred (game check of b2183eca).
