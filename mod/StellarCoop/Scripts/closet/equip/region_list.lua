@@ -23,7 +23,8 @@
 --
 -- o: {master=fn -> the pause menu|nil, class=fn -> the class of SB's live WB_Equip_Inven, make_row=List.make_row,
 --     row_class=fn -> SB's row class (list.row_class), icon=fn(row) -> IconAssetPath|nil, controller=fn (default
---     core/unreal.lua's), title=fn(region, sub) -> the page's name (TITLE; none: SB's texts are left as they are),
+--     core/unreal.lua's), title=fn(region, sub, mix) -> the page's name (TITLE, RegionList.title; none: SB's texts
+--     are left as they are),
 --     message=fn(region, rows) -> Text_Message or nil (nil: blank, as before), room=fn -> bool (the closet pass so far
 --     leaves room for an icon read; none: always), log}
 --   EMPTY PAGE: a page with no row (the Favorites sort with no favourite, game check of 8ed5d184: SB's Exospine
@@ -69,6 +70,12 @@ local Detail=require('closet.equip.detail')
 local Debug=require('closet.debug')
 local Fits=require('closet.fits')
 local RegionList={}
+-- A page's name from the closet's words w (ui/text's closet): 'Head · Face & Makeup'; the Mix and Match page itself
+-- first (mix): 'Mix and Match (Beta) · Torso · Clothing'.
+function RegionList.title(w,id,sub,mix)
+    local t=sub and w.tabs[id]..' · '..w.subs[sub] or w.tabs[id]
+    return mix and w.tabs.mix..' · '..t or t
+end
 
 -- In the pause menu's root canvas units (3840 by 2160): left of the studio EVE, where SB's list draws, from below the
 -- pause menu's tab strip to above the key hints: y 452 to 1900, the rows window of SB's pause menu pages

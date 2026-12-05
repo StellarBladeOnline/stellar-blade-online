@@ -42,6 +42,14 @@ local function ours(p) return p.root.children[#p.root.children] end
 local HIDDEN_V = 2 -- ESlateVisibility Hidden.
 
 return run('region_list', {
+    -- Review of task 9b: a page's name (closet/wiring.lua's title): the Body page names Mix and Match first, then its
+    -- region and category; the Head page its region and category alone.
+    a_page_names_its_region_and_category = function()
+        local w = require('ui.text.en').closet
+        eq(RegionList.title(w, 'torso', 'clothing', true), w.tabs.mix .. ' · Torso · Clothing')
+        eq(RegionList.title(w, 'arms', nil, true), w.tabs.mix .. ' · Arms')
+        eq(RegionList.title(w, 'head', 'face', nil), 'Head · Face & Makeup')
+    end,
     open_adds_header_and_tile_rows = function()
         F.reset()
         local p = F.page({})
