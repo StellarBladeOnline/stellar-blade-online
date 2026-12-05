@@ -580,6 +580,7 @@ return {
         restore='Återställ',create='Skapa',character='Figur',account_title='Välj ditt SBO-ID',
         account_about='Ditt SBO-ID är permanent: du väljer det en gång. Det syns i din profil och i vänlistor.',
         account_hint='SBO-ID',id_taken='En annan spelare har redan detta ID.',id_bad='Detta ID är inte tillåtet.',
+        name_sanction='En namnsanktion gäller för det här kontot: du kan inte välja ett SBO-ID förrän teamet häver den.',
         slots_title='Figurer',empty='Tom plats',level='Nivå %d',play_time='%d h %02d min',
         last_place='Senaste plats: %s',last_login='Senaste inloggning: %s',none='-',
         deleted='Raderad. Återställ före %s.',slot_taken='Den här platsen har redan en figur.',

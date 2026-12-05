@@ -604,6 +604,7 @@ return {
         account_title='Scegli il tuo ID SBO',
         account_about='Il tuo ID SBO è permanente: lo scegli una sola volta. Compare nel tuo profilo e nelle liste di amici.',
         account_hint='ID SBO',id_taken='Un altro giocatore ha già questo ID.',id_bad='Questo ID non è consentito.',
+        name_sanction='Su questo account è attiva una sanzione sul nome: non puoi scegliere un ID SBO finché lo staff non la toglie.',
         slots_title='Personaggi',empty='Slot vuoto',level='Livello %d',play_time='%d h %02d min',
         last_place='Ultimo luogo: %s',last_login='Ultimo accesso: %s',none='-',
         deleted='Eliminato. Ripristinalo entro il %s.',slot_taken='Questo slot ha già un personaggio.',

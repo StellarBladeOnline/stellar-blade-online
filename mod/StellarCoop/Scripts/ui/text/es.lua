@@ -602,6 +602,7 @@ return {
         restore='Restaurar',create='Crear',character='Personaje',account_title='Elige tu ID de SBO',
         account_about='Tu ID de SBO es permanente: la eliges una sola vez. Aparece en tu perfil y en las listas de amigos.',
         account_hint='ID de SBO',id_taken='Otro jugador ya tiene este ID.',id_bad='Este ID no está permitido.',
+        name_sanction='Esta cuenta tiene una sanción de nombre: no puedes elegir un ID de SBO hasta que el equipo la retire.',
         slots_title='Personajes',empty='Ranura vacía',level='Nivel %d',play_time='%d h %02d min',
         last_place='Último lugar: %s',last_login='Última conexión: %s',none='-',
         deleted='Borrado. Restáuralo antes del %s.',slot_taken='Esta ranura ya tiene un personaje.',

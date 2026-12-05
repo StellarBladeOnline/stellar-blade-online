@@ -588,6 +588,7 @@ return {
         delete='Usuń',restore='Przywróć',create='Utwórz',character='Postać',account_title='Wybierz swoje ID SBO',
         account_about='Twoje ID SBO jest stałe: wybierasz je tylko raz. Widać je w twoim profilu i na listach znajomych.',
         account_hint='ID SBO',id_taken='Inny gracz ma już to ID.',id_bad='To ID jest niedozwolone.',
+        name_sanction='Na tym koncie obowiązuje kara na nazwę: nie możesz wybrać ID SBO, dopóki zespół jej nie zdejmie.',
         slots_title='Postacie',empty='Puste miejsce',level='Poziom %d',play_time='%d godz. %02d min',
         last_place='Ostatnie miejsce: %s',last_login='Ostatnie logowanie: %s',none='-',
         deleted='Usunięta. Przywróć przed %s.',slot_taken='To miejsce ma już postać.',

@@ -612,6 +612,7 @@ return {
         account_title='Wähle deine SBO-ID',
         account_about='Deine SBO-ID ist dauerhaft: Du wählst sie nur einmal. Sie steht in deinem Profil und in Freundeslisten.',
         account_hint='SBO-ID',id_taken='Ein anderer Spieler hat diese ID schon.',id_bad='Diese ID ist nicht erlaubt.',
+        name_sanction='Für dieses Konto gilt eine Namenssperre: Du kannst keine SBO-ID wählen, bis das Team sie aufhebt.',
         slots_title='Charaktere',empty='Leerer Platz',level='Stufe %d',play_time='%d Std. %02d Min.',
         last_place='Letzter Ort: %s',last_login='Letzte Anmeldung: %s',none='-',
         deleted='Gelöscht. Wiederherstellen bis %s.',slot_taken='Dieser Platz hat schon einen Charakter.',

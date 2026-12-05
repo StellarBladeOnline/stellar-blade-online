@@ -600,6 +600,7 @@ return {
         account_title='Escolhe o teu ID SBO',
         account_about='O teu ID SBO é permanente: escolhes uma única vez. Aparece no teu perfil e nas listas de amigos.',
         account_hint='ID SBO',id_taken='Outro jogador já tem este ID.',id_bad='Este ID não é permitido.',
+        name_sanction='Há uma sanção de nome nesta conta: não podes escolher um ID SBO até a equipa a retirar.',
         slots_title='Personagens',empty='Espaço vazio',level='Nível %d',play_time='%d h %02d min',
         last_place='Último local: %s',last_login='Último acesso: %s',none='-',
         deleted='Apagada. Restaura antes de %s.',slot_taken='Este espaço já tem uma personagem.',

@@ -33,7 +33,8 @@ flow closes.
    the sign-in, a server that does not answer, a closed world (`503 world_unreachable`), a ban, a refused mod version
    or a server error each show a message with Try again and Back. Solo play stays open.
 2. Account ID. With no ID yet, one text box asks for it. The screen says that the ID is permanent. `PUT
-   /v1/me/account` stores it; a taken or refused ID is said under the box.
+   /v1/me/account` stores it; a taken or refused ID is said under the box. A name sanction (`403 name_sanction`) is a
+   message with Try again and Back: only staff lift it.
 3. Slots. `GET /v1/me/characters` gives three slots, drawn in the layout of SB's Load Game list. A filled slot shows
    the character's name and level, the character and the play time, the last place and the last login date. The server
    sends the last place as the realm map hash in decimal; `online/entry/place.lua` names it by its region in

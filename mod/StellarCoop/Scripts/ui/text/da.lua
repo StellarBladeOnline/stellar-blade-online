@@ -585,6 +585,7 @@ return {
         restore='Gendan',create='Opret',character='Figur',account_title='Vælg dit SBO-ID',
         account_about='Dit SBO-ID er permanent: du vælger det én gang. Det vises på din profil og i vennelister.',
         account_hint='SBO-ID',id_taken='En anden spiller har allerede dette ID.',id_bad='Dette ID er ikke tilladt.',
+        name_sanction='En navnesanktion gælder for denne konto: du kan ikke vælge et SBO-ID, før holdet ophæver den.',
         slots_title='Figurer',empty='Tom plads',level='Niveau %d',play_time='%d t %02d min',
         last_place='Sidste sted: %s',last_login='Sidste login: %s',none='-',deleted='Slettet. Gendan før %s.',
         slot_taken='Denne plads har allerede en figur.',purged='Denne figur er slettet for altid.',

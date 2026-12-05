@@ -594,6 +594,7 @@ return {
         restore='Geri yükle',create='Oluştur',character='Karakter',account_title='SBO kimliğini seç',
         account_about='SBO kimliğin kalıcıdır: onu yalnızca bir kez seçersin. Profilinde ve arkadaş listelerinde görünür.',
         account_hint='SBO kimliği',id_taken='Bu kimlik başka bir oyuncuda.',id_bad='Bu kimliğe izin verilmiyor.',
+        name_sanction='Bu hesapta bir ad yaptırımı sürüyor: ekip kaldırana kadar SBO kimliği seçemezsin.',
         slots_title='Karakterler',empty='Boş yuva',level='Seviye %d',play_time='%d sa %02d dk',
         last_place='Son yer: %s',last_login='Son giriş: %s',none='-',
         deleted='Silindi. Şu tarihten önce geri yükle: %s.',slot_taken='Bu yuvada zaten bir karakter var.',

@@ -7,6 +7,7 @@
 --    does not answer, a closed world, a ban or an error each show a message on the title with Try again and Back.
 --    Solo play stays open.
 -- 2. No account ID: the ID screen (one text field, the warning that the ID is permanent, the server's taken or bad).
+--    A name sanction is a message on the title: staff lift it.
 -- 3. The slot screen: GET /v1/me/characters, three slots. A filled slot offers Play and Delete, a deleted one Restore,
 --    an empty one opens the create screen. Back closes the flow.
 -- 4. Create: the character's name (free, not unique) and the character from the roster, POST, back to the slots.
@@ -126,6 +127,8 @@ function Flow.new(o)
             if status==200 or status==409 and err=='account_id_locked' then return load_slots() end
             if status==409 and err=='account_id_taken' then return show('account',1,nil,{'id_taken'}) end
             if status==400 and err=='bad_account_id' then return show('account',1,nil,{'id_bad'}) end
+            -- A name sanction with no account ID yet: only staff lift it.
+            if status==403 and err=='name_sanction' then return show('message',1,{'name_sanction'}) end
             failed(status,v)
         end)
     end

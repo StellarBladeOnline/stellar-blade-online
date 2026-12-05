@@ -594,6 +594,7 @@ return {
         create='Maken',character='Personage',account_title='Kies je SBO-ID',
         account_about='Je SBO-ID is blijvend: je kiest het één keer. Het staat op je profiel en in vriendenlijsten.',
         account_hint='SBO-ID',id_taken='Een andere speler heeft dit ID al.',id_bad='Dit ID is niet toegestaan.',
+        name_sanction='Op dit account geldt een naamsanctie: je kunt geen SBO-ID kiezen tot het team die opheft.',
         slots_title='Personages',empty='Lege plek',level='Niveau %d',play_time='%d u %02d min',
         last_place='Laatste plek: %s',last_login='Laatst aangemeld: %s',none='-',
         deleted='Verwijderd. Herstel vóór %s.',slot_taken='Deze plek heeft al een personage.',

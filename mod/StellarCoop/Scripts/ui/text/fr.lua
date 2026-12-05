@@ -605,6 +605,7 @@ return {
         account_title='Choisissez votre ID SBO',
         account_about='Votre ID SBO est définitif : vous le choisissez une seule fois. Il s\'affiche sur votre profil et dans les listes d\'amis.',
         account_hint='ID SBO',id_taken='Un autre joueur a déjà cet ID.',id_bad='Cet ID n\'est pas autorisé.',
+        name_sanction='Une sanction de nom pèse sur ce compte : vous ne pouvez pas choisir d\'ID SBO tant que l\'équipe ne l\'a pas levée.',
         slots_title='Personnages',empty='Emplacement vide',level='Niveau %d',play_time='%d h %02d min',
         last_place='Dernier lieu : %s',last_login='Dernière connexion : %s',none='-',
         deleted='Supprimé. À restaurer avant le %s.',slot_taken='Cet emplacement a déjà un personnage.',

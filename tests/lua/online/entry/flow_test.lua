@@ -94,6 +94,13 @@ f.nav('down') -- On Confirm: the field's text still goes.
 f.nav('select','Lyra2')
 answer(400,{error='bad_account_id'})
 assert(f.view().note[1]=='id_bad')
+-- A name sanction: the title's message (staff lift it), then Try again.
+f.nav('select','Lyra3')
+answer(403,{error='name_sanction'})
+assert(kind()=='message' and f.view().body[1]=='name_sanction' and ids()=='retry,back')
+f.nav('select')
+answer(200,{account_id=Json.null,steam_id='7656'})
+assert(kind()=='account')
 f.nav('select','Lyra3')
 answer(200,{account_id='Lyra3'})
 assert(last().verb=='GET' and last().path=='/v1/me/characters')
