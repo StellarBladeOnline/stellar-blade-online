@@ -1570,6 +1570,12 @@ return run('page', {
             R.sel = row('family:muse')
             p.pad('select') eq(s.worn[#s.worn].fit, 'm') eq(R.sub, nil, 'one base body: no list')
             p.pad('back') eq(R.up, false, 'the page closed')
+            -- Game check of a8ce90d99: the page opened on No base body, whose hover took the worn body off the studio.
+            -- It opens, and a region step comes back, on the worn row.
+            p.pad('select') eq(R.up, true, 'the page again') eq(R.opens[#R.opens], 'base')
+            eq(R.at, 'family:muse', 'the page opens on the family worn')
+            p.pad('sub_right') p.pad('sub_left') eq(R.opens[#R.opens], 'base')
+            eq(R.at, 'family:muse', 'a region step back: the family worn')
         end)
         Fits.PACKS = packs
         if not good then error(why, 0) end
