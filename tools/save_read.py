@@ -125,8 +125,8 @@ class Reader:
         return f"<error: the map's entries take {used} of its {size} bytes>"
 
     def element(self, kind, raw=None):
-        """A value inside a container: no tag, and a struct there has no type name, so it is a tagged list, or raw
-        bytes of size raw when a map found its structs untagged (12 bytes read as a Vector's three floats)."""
+        """A value inside a container: no tag. A struct there has no type name: a tagged list, or raw bytes of size
+        raw when a map found its structs untagged (12 bytes read as a Vector's three floats)."""
         if kind in SCALARS: return self.read(SCALARS[kind])[0]
         if kind in STRINGS or kind == 'SoftObjectProperty': return self.fstring()
         if kind == 'BoolProperty': return self.take(1)[0] != 0
