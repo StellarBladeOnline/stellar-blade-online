@@ -31,6 +31,14 @@ Lock.WORDS={
     leviathan=true,lion=true,gardener=true,tendril=true,mann=true,nier=true,orcal=true,enya=true,
     gift=only(),saves=only('probe'),travel=never('spot','probe'),race=never('look','probe','drive'),
     sbo=never('hop','back','view','seq','parts'),sp=never('players'),
+    -- The ghost's lag test, recording and replay, the ghost bench and the realm's one-PC group test, probes, mirror
+    -- slot and body bench. Their off stays open: it stops a test started before Online began (the realm's join makes
+    -- Online). coop realm on, off and status serve play.
+    loopback=only('off'),bench=only('off'),
+    record=function(a) return a~='off' end,replay=function(a) return a~='off' end, -- Alone they start one.
+    realm=function(sub,arg)
+        return sub=='benchset' or (sub=='with' or sub=='probe' or sub=='mirror' or sub=='bench') and arg~='off'
+    end,
     -- Night Operation's test flags: a run with no aggro or no moving enemies.
     nightop=function(...)
         for _,w in ipairs({...}) do if w=='noaggro' or w=='nomove' then return true end end

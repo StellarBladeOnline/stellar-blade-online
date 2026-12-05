@@ -438,7 +438,9 @@ name is in use (until the game restarts), while the title's Online flow is open 
   hop`, `back`, `view`, `seq` and `parts`, `coop saves` (all but `probe`), `coop gift`, `coop xion` (all but
   `status`), and the test words `coop fly`, `slowmo`, `glide`, `chainspin`, `devmenu`, `devinfo`, `shortcut`, `pvp`,
   `no`, `recruiter`, `revive`, `scene`, `lines`, `lily`, `mxiii`, `leviathan`, `lion`, `gardener`, `tendril`, `mann`,
-  `nier`, `orcal` and `enya`. Every other word runs as in solo.
+  `nier`, `orcal` and `enya`. The developer test words are refused too: `coop realm benchset`, `coop loopback`,
+  `coop record`, `coop replay`, `coop bench ghosts`, `coop realm with`, `probe`, `mirror` and `bench`. The `off` of
+  these last eight stays open, so a test started before Online can still be stopped. Every other word runs as in solo.
 
 `coop bike tune <name> <value>` changes a riding value in solo and on the host of a Coop session. The guest of a Coop
 session reads the values only.

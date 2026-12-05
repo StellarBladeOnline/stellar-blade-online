@@ -17,13 +17,18 @@ for _,w in ipairs({{'fight','on'},{'fight','pilot','off'},{'scaling','set'},{'ti
         {'look','dyes','off'},{'world','off'},{'quests','force','3'},{'scenes','off'},{'spectate','off'},
         {'daynight','hour','6'},{'weather','set','rain'},{'sp','players','4'},{'nightop','start','easy','noaggro'},
         {'race','drive','grip','2'},{'travel','spot','1','2','3'},{'saves','online','x','1'},{'xion','gate'},
-        {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'sbo','hop'}}) do
+        {'devmenu','god'},{'slowmo','on'},{'pvp','on'},{'gift','send','x'},{'freeze','10'},{'sbo','hop'},
+        {'loopback','100','20','5'},{'record'},{'replay'},{'bench','ghosts','8'},{'realm','with','76561198000000000'},
+        {'realm','probe','on'},{'realm','mirror','3'},{'realm','bench','8','full'},
+        {'realm','benchset','post','off'}}) do
     assert(Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 for _,w in ipairs({{'fight','status'},{'scaling'},{'scaling','status'},{'tiers'},{'look'},{'world','status'},
         {'weather','forecast'},{'xion','status'},{'saves','probe'},{'nightop','start','easy'},{'sp','start','2'},
         {'travel','host'},{'race','start','a'},{'host'},{'join'},{'leave'},{'chat'},{'character','list'},
-        {'emote','wave'},{'gun'},{'status'},{'report'}}) do
+        {'emote','wave'},{'gun'},{'status'},{'report'},{'loopback','off'},{'record','off'},{'replay','off'},
+        {'bench'},{'bench','off'},{'realm'},{'realm','on'},{'realm','off'},{'realm','status'},{'realm','with','off'},
+        {'realm','probe','off'},{'realm','mirror','off'},{'realm','bench','off'}}) do
     assert(not Lock.refused(table.unpack(w)),table.concat(w,' '))
 end
 
