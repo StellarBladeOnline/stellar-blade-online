@@ -63,12 +63,15 @@ if attrs.returncode:
 else:
     assert attrs.stdout.count(': filter: lfs\n') == len(manifest), attrs.stdout
 assert install.asset_names('sbo') and install.asset_names('sp')
-# INSTALL.md ships in the zip: its Install, Off and Uninstall sections name each of assets/sbo's paks (and their
+# Matrix XIII's test area pak is kept in assets/sbo, never in the release zip.
+assert any(Path(rel).name.startswith('zMXIII_P.') for rel in install.asset_names('sbo'))
+assert not any(Path(rel).name.startswith('zMXIII_P.') for rel in install.zip_assets())
+# INSTALL.md ships in the zip: its Install, Off and Uninstall sections name each pak the zip carries (and their
 # ~mods subfolders), or zip players keep them loaded after they turn the mod off or remove it.
 guide = (ROOT / 'INSTALL.md').read_text(encoding='utf-8').split('\n## ')
 for title in ('Install\n', 'Uninstall\n'):
     text = next(part for part in guide if part.startswith(title))
-    for rel in install.asset_names('sbo'):
+    for rel in install.zip_assets():
         folder = Path(rel).parent.relative_to('SB/Content/Paks/~mods').as_posix()
         assert f'`{Path(rel).stem}`' in text and (folder == '.' or folder in text), (title, rel)
 off = next(part for part in guide if part.startswith('Turn the mod off or on\n'))

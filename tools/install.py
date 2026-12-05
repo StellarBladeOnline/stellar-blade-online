@@ -337,6 +337,14 @@ def asset_names(kind):
     return [path.split('/', 1)[1] for path in manifest if path.split('/', 1)[0] == kind]
 
 
+ZIP_LEFT_OUT = ('zMXIII_P.',)  # The Matrix XIII test area: kept in assets/sbo, not in the release zip.
+
+
+def zip_assets():
+    """asset_files('sbo') without the paks ZIP_LEFT_OUT names: what the release zip carries."""
+    return {rel: sha for rel, sha in asset_files('sbo').items() if not Path(rel).name.startswith(ZIP_LEFT_OUT)}
+
+
 def asset_files(kind):
     """{path under the game folder: sha256} of the paks of assets/<kind>, each checked against assets/manifest.json.
     A Git LFS pointer in place of a pak, a missing pak or one that differs from its line stops it."""
@@ -509,7 +517,7 @@ def main(argv=None):
         if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
         realm_sources = pak_sources(args.realm_pak, REALM_PAK)
     if args.zip:  # Also before: a pak left as a Git LFS pointer stops it in a second.
-        zip_paks = {rel: ASSETS / 'sbo' / rel for rel in asset_files('sbo')}
+        zip_paks = {rel: ASSETS / 'sbo' / rel for rel in zip_assets()}
     if args.assets:
         if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
         shipped = {kind: asset_files(kind) for kind in ('sbo', 'sp')}

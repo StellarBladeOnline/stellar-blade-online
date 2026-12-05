@@ -467,9 +467,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert files_of(paks) == {'LogicMods/x.pak': b'logic', **{f'~mods/{n}': d for n, d in pak1.items()}}
     assert len(backups()) == count
 
-    # 15. A reinstall backs up the three files it replaces and only them: the Matrix XIII pak, another mod's folder in
+    # 15. A reinstall backs up the three files it replaces and only them: another mod's paks, another mod's folder in
     # ~mods and LogicMods are never read, backed up or changed.
-    others = {**{f'~mods/zMXIII_P.{ext}': f'mxiii {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')},
+    others = {**{f'~mods/zOtherMod_P.{ext}': f'other {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')},
               '~mods/CustomNanosuitSystem/x.pak': b'cns', 'LogicMods/x.pak': b'logic'}
     put(paks, others)
     put(src, pak2)

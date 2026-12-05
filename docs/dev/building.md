@@ -77,7 +77,8 @@ the tests run. After the mod install, it backs up the `zSBO_Lobby` files it repl
 `~/StellarCoop-install-backups/<UTC time>/Paks`, creates `~mods` if it is missing, copies the three files, and stops
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
-is read, backed up or removed, so the Matrix XIII pak `zMXIII_P` and other mods' files stay.
+is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
+installs it, `--uninstall` removes it and the release zip leaves it out.
 
 ### Paks in the repository
 
