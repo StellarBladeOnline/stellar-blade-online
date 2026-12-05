@@ -3,12 +3,12 @@
 // SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The Online save's Continue: a detour on SB's newest-slot pick that answers the shell's index while the save name
-// reads StellarBladeOnln (online/saves/shell.h), and the title guard that sends the title's Load Game and New Game to
-// the shell too (online/saves/pick.h says when each is wanted and why).
+// reads StellarBladeOnln (online/saves/shell.h). With it, the title guard that sends the title's Load Game and New Game
+// to the shell too (online/saves/pick.h says when each is wanted and why).
 //
 // FUN_141cf3750(client) (Ghidra, build 26123051, read twice: decompile and disassembly): from the client's slot list
 // (entries at client +0xa08, 0xa8 bytes each, their count at +0xa10) the entry whose larger of +0x50 and +0x58 is the
-// greatest, the first on a tie, and returns its slot (+0x48); -1 for an empty list. The title's Continue
+// greatest, the first on a tie. It returns that entry's slot (+0x48); -1 for an empty list. The title's Continue
 // (FUN_141eed4d0's DAT_146f4f668 branch) calls it, looks the slot up in the same list (thunk_FUN_14c2e4bd0 can stop
 // there with a popup), then sets client +0x868 to it and +0x86c to 2; the load (FUN_141cd8230) then builds the file
 // name from that slot. Its other callers: FUN_141ab0d80, FUN_141c21d10, FUN_141cce2d0, FUN_141ccf2e0 (it names the
@@ -28,10 +28,12 @@
 // the load the title asked for in the client (the singleton at game/slot.h's kClient 0x1470373f8, getter
 // 0x141a987d0): +0x86c the mode (FUN_141eed4d0 sets 2 for OnActionContinue and OnActionLoadGame, 1 for OnActionNewGame
 // and OnActionNewGamePlus, 3 for OnActionLoadTestMap), +0x868 the slot, +0x870 the New Game+ byte. FUN_141cd8cb0 reads
-// the three (0x141cd97da to 0x141cd9804) when the title's step queue (+0xba8) is empty, after the menu's fade, and calls
-// FUN_141cd8230(client, slot, mode != 2, ng_plus). online_pick::guard() makes a load of another slot or a new game a
-// load of slot 0. shortcut: a frame's delay; a menu whose step queue empties in the frame of its accept would load
-// before the guard sees it (none seen in the code read). Its fault latches the pick off with the detour.
+// the three (0x141cd97da to 0x141cd9804) when the title's step queue (+0xba8) is empty, after the menu's fade. Then it
+// calls FUN_141cd8230(client, slot, mode != 2, ng_plus, b): b, the fifth argument, is the byte at client +0x35f2 (read
+// at 0x141cd97e5, passed on the stack), which FUN_141cd8230 stores at client +0xf0 only in its branch that reads no
+// save file (a new game). The guard leaves +0x35f2 alone. online_pick::guard() makes a load of another slot or a new
+// game a load of slot 0. shortcut: a frame's delay; a menu whose step queue empties in the frame of its accept would
+// load before the guard sees it (none seen in the code read). Its fault latches the pick off with the detour.
 
 namespace coop::pose {
 namespace {

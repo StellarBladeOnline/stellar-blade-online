@@ -50,7 +50,7 @@ public:
                 "StellarBladeOnln"
               : "online pick released: Continue picks SB's newest save again";
   }
-  // Each worker pass: the wishes, and a line for each change.
+  // Each worker pass: the wishes. Each change gives a line.
   std::vector<std::string> pass(const Seen &s, Wants &out) {
     std::vector<std::string> lines;
     if (s.answered != answered_) {
