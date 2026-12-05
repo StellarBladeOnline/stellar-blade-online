@@ -599,12 +599,13 @@ local function keys_are(at,words,list)
 end
 local slot_ids,menu_ids={},{}
 for _,entry in ipairs(Slots.LIST) do slot_ids[#slot_ids+1]=entry[1] end
-local sub_ids={}
+local sub_ids,sub_seen={},{}
 for _,menu in ipairs(Slots.MENUS) do
     menu_ids[#menu_ids+1]=menu.id
-    for _,sub in ipairs(menu.subs or {}) do sub_ids[sub]=true end
+    for _,sub in ipairs(menu.subs or {}) do
+        if not sub_seen[sub] then sub_seen[sub]=true; sub_ids[#sub_ids+1]=sub end
+    end
 end
-sub_ids=(function(set) local l={} for id in pairs(set) do l[#l+1]=id end return l end)(sub_ids)
 assert(#slot_ids==77 and #menu_ids==7 and #sub_ids==11 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
 keys_are('T.en.closet.slots.',T.en.closet.slots,slot_ids)
 -- The tabs also name the Presets and Mix and Match tiles, which are no Slots.MENUS id; the subs name the subcategories.

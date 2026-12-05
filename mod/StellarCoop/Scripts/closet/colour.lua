@@ -98,9 +98,9 @@ Colour.SLOTS={
         'NosePiercing','SeptumPiercing','BridgePiercing','LipPiercing','TonguePiercing'},
     glow={'Dermal'},
     none={'BaseBody','SkinTone','TanLines','SkinShine','TattooFull','TattooChest','TattooStomach','TattooBack',
-        'TattooShoulders','DecalChest','TattooUpperArm','TattooForearm','TattooHand','Fingernails','TattooHips','TattooLowerBack',
-        'TattooButt','DecalButt','PubicHair','Anus','TattooPubic','DecalPubic','TattooThigh','TattooCalf','TattooFoot','Toenails','Face','Hair',
-        'Ponytail','Ears','Eyes','Makeup','FaceTattoo','Weapon'},
+        'TattooShoulders','DecalChest','TattooUpperArm','TattooForearm','TattooHand','Fingernails','TattooHips',
+        'TattooLowerBack','TattooButt','DecalButt','PubicHair','Anus','TattooPubic','DecalPubic','TattooThigh',
+        'TattooCalf','TattooFoot','Toenails','Face','Hair','Ponytail','Ears','Eyes','Makeup','FaceTattoo','Weapon'},
 }
 local ROLE,IS_ROLE={},{}
 for role,list in pairs(Colour.SLOTS) do
