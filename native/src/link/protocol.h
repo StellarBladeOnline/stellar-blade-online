@@ -1145,7 +1145,7 @@ enum class Command {
   remove, copy, quests, camps, travel, mark, rows, gate, anim, shortcut, devinfo, gift, items, nightshop, roxanne,
   signal, match, mute, sbo, guardtext, hud, loading, world, scenes, bike, block, unblock, list, where, rules, sky,
   pausetab, popups, teamshop, score, spot, rest, mode, fishbook, dr, race, photohunt, spectate, sboxion, closet,
-  weather, realm, gm, friends
+  weather, realm, gm, friends, entry
 };
 // match: "match search <mode> <room> <hall>" (quick match: join an open Public lobby of that mode and hall, or host
 // one), "match create <mode> <room> <hall> [minute]" (a private match lobby joined with its code; the minute pins the
@@ -1227,7 +1227,8 @@ enum class WeatherAsk : uint8_t { want, set, clear, bench };
 // character <id>" sets it (1 to 32 bytes of a-z, 0-9 and _, in text; online/mmo/character.h). "realm look <n>" keeps
 // the worn character's look for the realm wire (a u32 in map_hash; online/mmo/session.h). "realm watch on|off": a
 // staff member's hidden watch at her next joins (realm wire 3). "gm <words>" is the staff module's
-// (online/staff/staff.h reads text): printable ASCII. The realm sender (online/mmo/acts/): "realm probe on|off" logs
+// (online/staff/staff.h reads text): printable ASCII. "entry api <words>" is the title's Online flow's server call
+// (online/entry/api.h reads text): printable ASCII. The realm sender (online/mmo/acts/): "realm probe on|off" logs
 // her moves and outfit as the game thread reads them (on); "realm outfit <48 hex>" is her outfit record (DESIGN 8.1:
 // its 24 bytes in text, refused unless ver is 1, the ponytail length at most 2, flags bits 2 to 7 and the pad zero);
 // "realm at" may carry three more words, "<state> <stance> <shot>": state 0 to 255 with only Lua's bits 2, 3, 5, 6
@@ -1986,6 +1987,9 @@ inline Request parse_request(std::string text) {
     // ver 1; flags: the ponytail length (bits 0-1) at most 2, bits 2 to 7 zero; the u16 pad zero.
     if (ok && bytes[0] == 1 && (uint8_t(bytes[1]) & 0xfc) == 0 && (bytes[1] & 3) <= 2 && !bytes[2] && !bytes[3])
       r.command = Command::realm, r.realm = RealmAsk::outfit, r.text = std::move(bytes);
+  } else if (text.rfind("entry api ", 0) == 0) { // The title's Online flow (online/entry/api.h checks the words).
+    if (std::all_of(text.begin(), text.end(), [](char c) { return c >= 0x20 && c < 0x7f; }))
+      r.command = Command::entry, r.text = text.substr(10);
   } else if (text == "gm" || text.rfind("gm ", 0) == 0) {
     if (std::all_of(text.begin(), text.end(), [](char c) { return c >= 0x20 && c < 0x7f; }))
       r.command = Command::gm, r.text = text.size() > 3 ? text.substr(3) : std::string();

@@ -1446,6 +1446,11 @@ int main() {
     assert(parse_request("gm").command == Command::gm && parse_request("gm").text.empty());
     for (const char *bad : {"gmx", "gm \x01", "gm caf\xc3\xa9"})
       assert(parse_request(bad).command == Command::none);
+    // entry api: the Online flow's words after "entry api " (online/entry/api.h reads them), printable ASCII.
+    r = parse_request("entry api 3 GET /v1/me/account\r\n");
+    assert(r.command == Command::entry && r.text == "3 GET /v1/me/account");
+    for (const char *bad : {"entry", "entry api", "entryapi 3 GET /v1/me/account", "entry api 3 \x01", "entry ap 3"})
+      assert(parse_request(bad).command == Command::none);
   }
   // The SBO lobby arrival's black lifted (online/lobby/arrival.lua): loading lift, nothing else.
   assert(parse_request("loading lift\n").command == Command::loading &&
