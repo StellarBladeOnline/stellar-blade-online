@@ -85,10 +85,16 @@ r.tick()
 assert(#calls==n+1)
 answer(200,{rules={revive=false},version=9})
 assert(r.get().version==9 and r.get().values.revive==false)
--- Before any answer, a failure says the fixed rules stay.
+-- Before any answer, a failure says the fixed rules stay, once while the same failure comes again (a server without the
+-- route answers 404 each minute).
 local r2=Rules.new({api=api,signin=function() return true end,idle=function() return true end,
     clock=function() return t end,log=function(m) logs[#logs+1]=m end})
 r2.tick()
-answer(503,nil)
-assert(r2.get()==nil and logs[#logs]=='entry: rules: http 503, not the rules: the fixed rules stay',logs[#logs])
+answer(404,nil)
+assert(r2.get()==nil and logs[#logs]=='entry: rules: http 404, not the rules: the fixed rules stay',logs[#logs])
+n=#logs
+t=t+Rules.RETRY
+r2.tick()
+answer(404,nil)
+assert(#calls>0 and #logs==n,'The same failure is not logged again')
 print('entry rules_test ok')

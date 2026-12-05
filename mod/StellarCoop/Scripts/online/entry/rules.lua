@@ -15,6 +15,10 @@ function Rules.new(o)
     local self={}
     local last=nil -- {values=, version=}: the last good answer.
     local at=nil -- When the next call may go; nil: at once.
+    local said=nil -- The last failure logged, not logged again (a server without the route fails each minute).
+    local function fail(line)
+        if line~=said then said=line o.log(line) end
+    end
     function self.tick()
         if o.signin()~=true or not o.idle() or o.api.busy() then return end
         local now=o.clock()
@@ -23,17 +27,17 @@ function Rules.new(o)
             local values=status==200 and type(v)=='table' and type(v.rules)=='table' and v.rules or nil
             local version=values and math.tointeger(v.version)
             if version then
-                last,at={values=values,version=version},o.clock()+Rules.REFRESH
+                last,at,said={values=values,version=version},o.clock()+Rules.REFRESH,nil
                 o.log('entry: rules: version '..version..' from the SBO server')
             else
                 at=o.clock()+Rules.RETRY
-                o.log('entry: rules: '..(status==0 and 'no answer' or 'http '..tostring(status)..', not the rules')
+                fail('entry: rules: '..(status==0 and 'no answer' or 'http '..tostring(status)..', not the rules')
                     ..(last and ': version '..last.version..' kept' or ': the fixed rules stay'))
             end
         end)
         if not ok then
             at=now+Rules.RETRY
-            o.log('entry: rules: not asked: '..tostring(why))
+            fail('entry: rules: not asked: '..tostring(why))
         end
     end
     -- The last good answer ({values=, version=}), or nil before one.
