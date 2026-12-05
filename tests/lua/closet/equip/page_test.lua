@@ -1499,6 +1499,19 @@ return run('page', {
         p.pad('select') eq(R.opens[#R.opens], 'head', 'the last region') eq(R.sub, 'accessories', 'the last category')
         same(c.frames, {true, false, true, false, true}, 'a reopen on Head frames her head')
     end,
+    -- Review of task 9f: the last region gone (its pieces dropped), a reopen lands on Base Body, not on Head (the
+    -- first region).
+    a_reopen_after_the_last_region_emptied_lands_on_base = function()
+        local p, s, _, _, _, B, R = on_button({}, 'mix')
+        local regions = {'head', 'base', 'torso'}
+        s.pm.regions = function() return regions end
+        s.pm.subs = function(id) return id == 'head' and {'face'} or id == 'torso' and {'clothing'} or {} end
+        p.pad('select') p.pad('sub_right') eq(R.opens[#R.opens], 'torso')
+        eq(p.pad('back'), true)
+        regions = {'head', 'base'}
+        B.focus_id = 'mix'; p.tick()
+        p.pad('select') eq(R.opens[#R.opens], 'base', 'Base Body, not Head')
+    end,
     -- Review of task 9b: on Base Body a base body row opens the Shape page (the base body's Skin and Shape) by Square,
     -- X, D-pad Right, the Right arrow and a click on the Shape hint (Base Body has no category to step); the Shape
     -- hint shows in place of Colour & options.
