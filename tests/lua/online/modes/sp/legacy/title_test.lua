@@ -77,7 +77,7 @@ local function title(sbo)
     local env=legacy.env
     assert(env.RL_SBO.installed()==sbo,'RL_SBO.installed() is not '..tostring(sbo))
     local tb=widget('TextBlock_Menu',nil,4,'ShortCut')
-    local slot=widget('WB_Lobby_Menu_Btn_ShortCut',{tb},1)
+    local slot=widget('WB_Lobby_Menu_Btn_ShortCut',{tb},sbo and 4 or 1) -- the value the old code wrote with SBO installed was 1
     local old=widget('WB_Lobby_Menu_Btn_TestMap',nil,4)
     local set=widget('WB_Lobby_Menu_Set',{slot,old})
     local lobby=widget('WB_Lobby',{set})
