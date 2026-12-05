@@ -700,7 +700,7 @@ std::string status_text() {
   return head + cns_line + "shared=" + std::to_string(shared_version) + " " + std::to_string(shared_count) + "\n" +
          coop::pose::status() + "\n" + coop::pose::sky_status() + coop::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
          coop::slot::line(slot_index, coop_marker, coop::pose::lua_state().world, saves_state) + "\n" +
-         coop_saves.status() + "\n" + coop::pose::fight_status() + "\n" + coop::pose::pilot_status() + "\n" +
+         coop_saves.status() + "\n" + coop::pose::entry_status() + "\n" + coop::pose::fight_status() + "\n" + coop::pose::pilot_status() + "\n" +
          coop::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + coop::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +
          coop::pose::quest_status() + coop::pose::world_status() + "\n" + coop::pose::story_status() + "\n" +

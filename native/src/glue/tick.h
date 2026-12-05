@@ -83,6 +83,9 @@ int loaded_slot();
 slot::Saves saves();
 // Worker thread: the read-only probe's line for the log (game/slot.h's probe), or why it read nothing.
 std::string saves_probe();
+// Worker thread: coop-status.txt's newestsave= line (online/entry/newest.h's line): the save SB takes as the newest
+// of its slot list, read only, or newestsave=off on another build and after coop off, which read nothing.
+std::string entry_status();
 // Worker thread: why saves() reads off or unread (another build, coop off, or the name's walk), or empty.
 std::string saves_why();
 // Worker thread: the title's load mode (client +0x86c, game/slot.h's not_title), or slot::kUnread on another build or

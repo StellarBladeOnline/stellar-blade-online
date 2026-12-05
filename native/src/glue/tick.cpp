@@ -348,6 +348,7 @@
 #include "online/lobby/loading.h"
 #include "game/memory.h"
 #include "online/session/options.h"
+#include "online/entry/newest.h"
 #include "ui/pad.h"
 #include "ui/pause_tab.h"
 #include "online/photo/photo_freeze.h"
@@ -489,6 +490,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/partner/bench_worker.inc" // After worker.inc: its dir, read_file, capture and sent_table.
 #include "glue/tick/saves_worker_shared.inc"
 #include "online/saves/saves_worker.inc"
+#include "online/entry/entry_worker.inc" // After worker.inc: its rpm and pinned.
 #include "glue/tick/fight_worker_shared.inc"
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.

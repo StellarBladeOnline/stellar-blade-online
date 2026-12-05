@@ -180,7 +180,8 @@ return {
         ['online.modes.fishing']='Fishing tournament',['online.modes.photohunt']='Photo hunt',
         ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
         ['characters']='Characters',['world.xionlift']='Xion lift',
-        ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools'},
+        ['online.auth']='SBO sign-in',['online.mmo']='Shared world',['online.staff']='Staff tools',
+        ['online.entry']='Online entry'},
     -- The shared enemies' notices (main.lua): on, off, stopped, and what keeps coop fight on from sharing (%s: her
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
@@ -711,6 +712,7 @@ return {
             no_stage="This map has no stage for the character creator. It opens on the next map.",
             busy="The character creator's stage is busy. Try again in a moment.",
             stuck="The character creator's view stayed on. Open and close the game menu to get the game view back."}},
+    entry={online='Online',later='Online opens in a later build of SBO.'},
     lift={placed='Lift placed here.',removed='Lift removed.',
         no_bottom='The lift has no end in SBO Xion yet.',
         no_top='The lift has no end in Xion yet.',
