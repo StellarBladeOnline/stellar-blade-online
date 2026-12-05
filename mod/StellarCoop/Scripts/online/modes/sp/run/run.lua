@@ -310,6 +310,8 @@ function Run.new(o)
         end
         local held=o.clock()-t.seen
         if held<Run.WAIT then return end
+        -- shortcut: host and guest each wait for their own confirm or Run.HOLD. A host who confirms at once can leave a
+        -- guest alone in the arena for up to 30 s. Upgrade: the guest confirms when the host's head reports back.
         if t.won and not t.won.ok and held<Run.HOLD then return end
         local asked,why=back_now()
         if not asked then finish(why) end
