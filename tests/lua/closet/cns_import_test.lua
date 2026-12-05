@@ -234,6 +234,15 @@ local tests={
             ok(table.concat(lines, ' | '):find(word, 1, true), word)
         end
     end,
+    -- A Skin key is a plain decimal material index: 0x1, 3.0, 1e0 or a padded number is dropped with a line.
+    sidecar_skin_keys_are_plain_indexes = function()
+        local items = pack_items()
+        local lines = CnsImport.sidecar([=[{"Format":1,"Entries":{"FitBase_fitbase":{"Body":"peakform",
+          "Role":"body","Skin":{"0":["HeadNeck"],"0x1":["Hand"],"3.0":["Foot"],"1e0":["Calf"]," 2":["Thigh"]}}}}]=],
+            'side', items)
+        same(items[1].Closet.Skin, {[0] = {'HeadNeck'}}, 'only the plain index')
+        eq(#lines, 4, table.concat(lines, ' | '))
+    end,
     sidecar_not_an_object_is_ignored = function()
         local items = pack_items()
         for _, text in ipairs({'[1,2]', 'x', '', '{"Format":1,"Entries":[1]}'}) do

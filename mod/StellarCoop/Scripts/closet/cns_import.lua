@@ -339,7 +339,8 @@ function CnsImport.sidecar(text_in, source, items)
             if object(entry.Skin) then
                 skin = {}
                 for k, regions in pairs(entry.Skin) do
-                    local n = math.tointeger(tonumber(k))
+                    -- A plain decimal index only: tonumber also reads 0x1, 3.0, 1e0 and padded numbers.
+                    local n = type(k) == 'string' and k:match('^%d+$') and math.tointeger(tonumber(k))
                     if n and n >= 0 then skin[n] = known_words(regions, is_region, where .. '.Skin.' .. k, bad)
                     else bad(where .. '.Skin', 'bad index ' .. tostring(k) .. ' dropped') end
                 end
