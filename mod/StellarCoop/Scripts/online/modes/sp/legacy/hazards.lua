@@ -23,6 +23,8 @@
   Everything is logged with "HAZARD".
 ]]
 local H = {}
+-- (SBO) The on-screen words from SBO's ui/text in the player's language (legacy/host.lua's SBO_WORDS), else English.
+local function W() return SBO_WORDS and SBO_WORDS() or require("ui.text").en end
 local log, try, valid, safe
 local env = {}
 
@@ -1257,8 +1259,9 @@ local function showBanner(def)
     banGen = banGen + 1; local gen = banGen
     local t = texture(b.w, "hzb_" .. def.slug .. ".png") or texture(b.w, "hazard_banner.png")
     if t then b.frame:SetBrushFromTexture(t, false) end
-    b.name:SetText(FText(def.name)); setColor(b.name, def.boon and GREEN or GOLD)
-    b.desc:SetText(FText(def.desc)); setColor(b.desc, GREY)
+    local said = W().splegacy.hazards[def.slug] -- (SBO) the player's words where ui/text has them
+    b.name:SetText(FText(said and said.name or def.name)); setColor(b.name, def.boon and GREEN or GOLD)
+    b.desc:SetText(FText(said and said.desc:format() or def.desc)) -- ui/text writes a percent sign as %%; setColor(b.desc, GREY)
     b.w:SetVisibility(4)
     -- slide down from above the screen edge and fade in; then two soft pulses of the frame
     local i, N = 0, 8
@@ -1627,7 +1630,7 @@ H.LIST = {
       start = function() eveGravity(0.6) end },          -- (v24) was 0.4: too floaty
     { slug = "time_warp", name = "TIME WARP", desc = "Time speeds up and slows down",
       tick = function(st) if every(st, "warp", 4) then timeScale(globalDil < 1.0 and 1.3 or 0.7) end end },
-    { slug = "combat_stims", name = "COMBAT STIMS", desc = "You move 20% faster, but it hurts",
+    { slug = "combat_stims", name = "COMBAT STIMS", desc = "You move 20% faster. It hurts",
       start = function() eveSpeed(1.2) end,
       tick = function(st) if every(st, "hurt", 10) then ze("RL_HZ_E_Hurt05") end end },
     { slug = "stasis_field", name = "STASIS FIELD", desc = "Enemies freeze every 10 s", boon = true, noBoss = true,

@@ -30,6 +30,8 @@ local env = {}                               -- (v26) from main: log, sfx, ...
 local DIR                                  -- Mods\RoguelikeMode
 -- (SBO) a file of DIR, joined with DIR's own separator: the tests run on Linux.
 local function at(name) return DIR .. (DIR:find("\\", 1, true) and "\\" or "/") .. name end
+-- (SBO) The on-screen words from SBO's ui/text in the player's language (legacy/host.lua's SBO_WORDS), else English.
+local function W() return SBO_WORDS and SBO_WORDS() or require("ui.text").en end
 local FONT_PATHS = { "/Game/Art/Font/Mideum.Mideum", "/Game/Art/Font/Rajdhani-BoldM_Font.Rajdhani-BoldM_Font",   -- (v36) all body text in the row-subtitle font
     "/Game/Art/Font/AGENCYB.AGENCYB" }   -- (v27) Rajdhani = the title menu font
 local fontObj
@@ -463,8 +465,8 @@ local function rowState(d, n)
 end
 M.rowState = rowState
 local function lockLine(d, D)
-    if d == 6 then return string.format("COLLECT EVERY OTHER REWARD TO UNLOCK  (%d / %d)", M.collectProgress()) end
-    return "BEAT " .. D[d - 1].name:upper() .. " ONCE TO UNLOCK"
+    if d == 6 then return string.format(W().splegacy.collect_row, M.collectProgress()) end
+    return string.format(W().splegacy.beat_row, D[d - 1].name:upper())
 end
 
 M.GALLERY = {
@@ -568,6 +570,12 @@ M.BG_LAYERS = { { "L0_sky", 0.03 }, { "L1_far", 0.08 }, { "L2_mid", 0.18 }, { "L
 -- and the row change glides the layers over instead of jumping
 M.BG_VER, M.BG_AMP, M.BG_FADE = "v02", 90, 0.4
 M.ARENA_TAG = { "ARENA E-04", "ARENA E-05", "ARENA M-11", "ARENA S-04", "ARENA N-05", "ARENA OMEGA" }
+-- (SBO) The header's tag line for an arena code, in the player's words, BETA added in the beta.
+function M.arenaTag(code)
+    local lw = W().splegacy
+    local tag = string.format(lw.tag, code)
+    return M.BETA and string.format(lw.beta, tag) or tag
+end
 local bgTex, bgAge, bgQueue = {}, {}, {}
 local function bgFile(t, i) return string.format("%s\\Backgrounds\\%s\\sp_bg_%s_%s_2048x1152_%s.png", DIR, t, t, M.BG_LAYERS[i][1], M.BG_VER) end
 local function bgMotion()
@@ -741,23 +749,23 @@ local function buildStages(D, TIERS)        -- (v60) the menu build split into s
     if not brush(w, u.shadeB, "menu_shade_bottom.png") then setImg(u.shadeB, { 0, 0, 0 }, 0.0) end
     -- header
     u.tag = text(tree, canvas, "SP_Tag", 96, 60, 20, 0, { spacing = 300, font = M.LIGHT_FONT })
-    u.tag:SetText(FText(M.warnText or (M.BETA and "EVE  //  COMBAT SIMULATION  //  ARENA E-04  //  BETA" or "EVE  //  COMBAT SIMULATION  //  ARENA E-04")))
+    u.tag:SetText(FText(M.warnText or M.arenaTag(M.ARENA_TAG[1])))
     -- (v27) 3D title: an extruded stack of copies (deepest first, darkest), a tier-coloured rim, then the face
     u.titleDepth = {}
     local DEPTH = 8
     for i = DEPTH, 1, -1 do
         local t = text(tree, canvas, "SP_TitleD" .. i, 90 + i * 1.0, 96 + i * 1.3, M.TITLE_SIZE, 0, { font = M.TITLE_FONT, spacing = 0, shadow = i == DEPTH, shadowOff = 6, shadowA = 0.7 })
-        t:SetText(FText("SURVIVAL PROTOCOL"))
+        t:SetText(FText(W().spmenu.title))
         u.titleDepth[#u.titleDepth + 1] = { tb = t, k = i / DEPTH }
     end
     u.titleRim = text(tree, canvas, "SP_TitleRim", 90, 96, M.TITLE_SIZE, 3, { font = M.TITLE_FONT, spacing = 0, shadow = false })
-    u.titleRim:SetText(FText("SURVIVAL PROTOCOL"))
+    u.titleRim:SetText(FText(W().spmenu.title))
     u.title = text(tree, canvas, "SP_Title", 90, 96, M.TITLE_SIZE, 0, { font = M.TITLE_FONT, spacing = 0, shadow = false })
-    u.title:SetText(FText("SURVIVAL PROTOCOL"))
+    u.title:SetText(FText(W().spmenu.title))
     u.rule = image(tree, canvas, "SP_Rule", 96, 200, 620, 3)
     brush(w, u.rule, "menu_band.png")
     u.subtitle = text(tree, canvas, "SP_Subtitle", 96, 212, 22, 0, { spacing = 220, font = M.LIGHT_FONT })
-    u.subtitle:SetText(FText("20 waves.   One life.   No mercy."))
+    u.subtitle:SetText(FText(W().splegacy.subtitle))
     setColor(u.subtitle, { 0.66, 0.69, 0.76 })
         S.w, S.tree, S.canvas, S.u = w, tree, canvas, u
     end
@@ -884,9 +892,9 @@ local function buildStages(D, TIERS)        -- (v60) the menu build split into s
     u.audioBox=image(tree,canvas,"SP_AudioBox",PANEL_X,350,PANEL_W,108)
     setImg(u.audioBox,{0,0,0},0.55)
     u.audioHead=text(tree,canvas,"SP_AudioHead",PANEL_X+28,360,18,0,{spacing=160})
-    u.audioHead:SetText(FText("AUDIO"))
+    u.audioHead:SetText(FText(W().splegacy.audio))
     u.audioSaved=text(tree,canvas,"SP_AudioSaved",PANEL_X+260,362,13,0)
-    u.audioSaved:SetText(FText("SAVED AUTOMATICALLY"))
+    u.audioSaved:SetText(FText(W().splegacy.saved))
     u.audioMusic=text(tree,canvas,"SP_AudioMusic",PANEL_X+28,390,18,0)
     u.audioSounds=text(tree,canvas,"SP_AudioSounds",PANEL_X+28,420,18,0)
     local MX, MY, MW, MH = PANEL_X, 470, PANEL_W, 186
@@ -894,7 +902,7 @@ local function buildStages(D, TIERS)        -- (v60) the menu build split into s
     setImg(u.mBox, { 0.0, 0.0, 0.0 }, 0.55)
     u.mTop = image(tree, canvas, "SP_MTop", MX, MY, MW, 3)
     u.mHead = text(tree, canvas, "SP_MHead", MX + 28, MY + 16, 18, 0, { spacing = 260 })
-    u.mHead:SetText(FText("MUSIC"))
+    u.mHead:SetText(FText(W().splegacy.music_head))
     u.mKeys = text(tree, canvas, "SP_MKeys", MX + 190, MY + 18, 14, 0, { spacing = 40 })   -- (v43) kept empty: glyphs below
     u.mKeys:SetText(FText(""))
     u.mGlyphs = glyphRow(w, tree, canvas, "SP_MG", MX + 140, MY + 13, 24, 13, M.MUSIC_KEY_GROUPS, { 0.70, 0.73, 0.80 })
@@ -1030,8 +1038,8 @@ function M.audioRefresh()
     local function line(key,label,kind)
         return "[" .. key .. "]  " .. label .. "   < " .. env.audio.label(kind) .. " >"
     end
-    if ui.audioMusic then ui.audioMusic:SetText(FText(line("V","Music","music"))) end
-    if ui.audioSounds then ui.audioSounds:SetText(FText(line("B","SP sounds","sounds"))) end
+    if ui.audioMusic then ui.audioMusic:SetText(FText(line("V",W().splegacy.music,"music"))) end
+    if ui.audioSounds then ui.audioSounds:SetText(FText(line("B",W().spmenu.sounds,"sounds"))) end
 end
 function M.update(sel, D, TIERS, bossInfo)
     D = withFinal(D)
@@ -1094,7 +1102,7 @@ function M.update(sel, D, TIERS, bossInfo)
         curSel, curColor = sel, c
         M.bgSel = sel; pcall(bgWant, sel, selState)                  -- (v46) the selected tier's background
         if not M.warnText and M.coopText then pcall(function() ui.tag:SetText(FText(M.coopText)) end)       -- (v62) co-op line
-        elseif not M.warnText and M.ARENA_TAG[sel] then pcall(function() ui.tag:SetText(FText("EVE  //  COMBAT SIMULATION  //  " .. M.ARENA_TAG[sel] .. (M.BETA and "  //  BETA" or ""))) end) end
+        elseif not M.warnText and M.ARENA_TAG[sel] then pcall(function() ui.tag:SetText(FText(M.arenaTag(M.ARENA_TAG[sel]))) end) end
         if M.warnText then setColor(ui.tag, { 1.0, 0.32, 0.25 }, 1.0)
         elseif M.coopText then setColor(ui.tag, { 0.35, 0.9, 1.0 }, 1.0)
         else setColor(ui.tag, c, 0.9) end   -- (v50)
@@ -1117,7 +1125,7 @@ function M.update(sel, D, TIERS, bossInfo)
             local teaser = state == "teaser"
             r.name:SetText(FText((open or teaser) and D[d].name:upper() or M.MYSTERY_NAME))
             r.num:SetText(FText(state == "mystery" and "??" or string.format("%02d", d)))
-            r.sub:SetText(FText(open and D[d].sub:upper() or teaser and "COMING IN A FUTURE UPDATE" or (state == "next" and lockLine(d, D) or "")))
+            r.sub:SetText(FText(open and D[d].sub:upper() or teaser and W().splegacy.soon or (state == "next" and lockLine(d, D) or "")))
             setColor(r.sub, open and (isSel and tc or { 0.62, 0.65, 0.72 }) or teaser and { 0.85, 0.70, 0.35 } or { 0.78, 0.36, 0.34 })
             -- (lua486) the shown owned versions by index (a bought one need not be the lowest)
             local mus, fit, acc = firstOwned(d, "track", M.shownCount(d, "mus")), firstOwned(d, "colour", M.shownCount(d, "fit")), firstOwned(d, "accessory", M.shownCount(d, "acc"))
@@ -1146,50 +1154,53 @@ function M.update(sel, D, TIERS, bossInfo)
             if ui.hintLine then pcall(setImg, ui.hintLine, c, 0.8) end
             local list = M.unlockedTracks()
             if #list == 0 then
-                ui.mTitle:SetText(FText("No tracks unlocked yet")); setColor(ui.mTitle, GREY); ui.mCount:SetText(FText(""))
+                ui.mTitle:SetText(FText(W().spmenu.no_tracks)); setColor(ui.mTitle, GREY); ui.mCount:SetText(FText(""))
             else
                 if M.musicIdx < 1 or M.musicIdx > #list then M.musicIdx = 1 end
                 local id = list[M.musicIdx]
                 ui.mTitle:SetText(FText((M.TITLES[id] or id):upper()))
-                ui.mCount:SetText(FText(string.format("TRACK  %d / %d", M.musicIdx, #list))); setColor(ui.mCount, { 0.58, 0.61, 0.68 })
+                ui.mCount:SetText(FText(string.format(W().splegacy.track_count, M.musicIdx, #list))); setColor(ui.mCount, { 0.58, 0.61, 0.68 })
                 setColor(ui.mTitle, (M.playingId == id) and c or { 1, 1, 1 })
             end
-            ui.mNow:SetText(FText("NOW PLAYING:   " .. (M.playingId and (M.TITLES[M.playingId] or M.playingId) or (M.musicSilent and "-   (stopped)" or "Arena Protocol   (menu theme)"))))
+            local lw = W().splegacy
+            ui.mNow:SetText(FText(string.format(lw.now, M.playingId and (M.TITLES[M.playingId] or M.playingId)
+                or (M.musicSilent and lw.stopped or string.format(lw.menu_theme, "Arena Protocol")))))
             setColor(ui.mNow, M.playingId and { 1.0, 0.85, 0.25 } or { 0.80, 0.83, 0.90 })
         end)
         M.audioRefresh()
         -- detail panel
         local P = M.P
         ui.dName:SetText(FText((selState == "open" or selState == "teaser") and D[sel].name:upper() or M.MYSTERY_NAME)); setColor(ui.dName, c)
-        local best = (P["best_" .. sel] or 0) > 0 and ("wave " .. P["best_" .. sel] .. " / 20") or "-"
+        local lw = W().splegacy
+        local function state(open) return open and lw.open or lw.shut end
+        local best = (P["best_" .. sel] or 0) > 0 and string.format(lw.best, P["best_" .. sel]) or "-"
         local lines
         if selState == "teaser" then
-            lines = { "Coming in the full release.", "", "This beta includes Difficulty 1 only.", "Your feedback shapes the rest:",
-                "see the mod page to send it." }
+            lines = { lw.teaser1, "", lw.teaser2, lw.teaser3, lw.teaser4 }
         elseif selState == "mystery" then
-            lines = { "Classified.", "", "Unlock the difficulties above to learn more." }
+            lines = { lw.classified, "", lw.classified_why }
         elseif selState == "next" then
-            lines = { "Locked.", "", (sel == 6 and "Collect every other reward to unlock." or ("Beat " .. D[sel - 1].name .. " once to unlock.")),
-                sel == 6 and string.format("Rewards collected:   %d / %d", M.collectProgress()) or "" }
+            lines = { lw.locked, "", (sel == 6 and lw.collect or string.format(lw.beat, D[sel - 1].name)),
+                sel == 6 and string.format(lw.collected, M.collectProgress()) or "" }
         elseif sel == 6 then
             local g, t = M.collectProgress()
             lines = {
-                "Revenants: a 6th tier that blinks behind you",
-                "All enemies 20% faster, 4-6 hazards",
-                "Sub-boss: any tier      Final boss: Revenant",
-                "Clears:   " .. (P["final_clears"] or 0) .. "      Music:   " .. M.musicCount(6) .. " / " .. M.MUSIC[6] .. "      Outfits:   " .. (M.outfitCount(6) + M.accCount(6)) .. " / " .. (nOut(6) + nAcc(6)),
-                "Video 2:   " .. (M.video2Unlocked() and "OPEN" or "locked") .. "      Jukebox:   " .. (M.jukeboxUnlocked() and "OPEN" or "locked"),
-                M.jukeboxUnlocked() and "(every track is in the music player)" or string.format("Jukebox (final reward):   %d / %d rewards", M.collectProgress(true)),
+                lw.omega1,
+                string.format(lw.omega2, 20, 4, 6),
+                lw.omega3,
+                string.format(lw.omega_counts, P["final_clears"] or 0, M.musicCount(6), M.MUSIC[6],
+                    M.outfitCount(6) + M.accCount(6), nOut(6) + nAcc(6)),
+                string.format(lw.omega_open, state(M.video2Unlocked()), state(M.jukeboxUnlocked())),
+                M.jukeboxUnlocked() and lw.jukebox_all or string.format(lw.jukebox_left, M.collectProgress(true)),
             }
         else lines = {
-            "Enemies up to:   " .. TIERS[D[sel].cap].plural,
-            "Wave 10:   " .. (bossInfo and bossInfo[sel] and bossInfo[sel][1] or "?"),
-            "Wave 20:   " .. (bossInfo and bossInfo[sel] and bossInfo[sel][2] or "?"),
-            "Best:   " .. best .. "        Clears:   " .. (P["clears_" .. sel] or 0),
-            "Music:   " .. M.musicCount(sel) .. " / " .. (M.MUSIC[sel] or 0) .. "        Outfits:   " .. (M.outfitCount(sel) + M.accCount(sel)) .. " / " .. (nOut(sel) + nAcc(sel))
-                .. (sel == M.VIDEO_DIFF and ("        Video:   " .. (M.videoUnlocked() and "OPEN" or "locked")) or "")
-                ,
-            M.unlocked(sel) and "" or ("Locked: clear " .. D[sel - 1].name .. " first."),
+            string.format(lw.enemies, TIERS[D[sel].cap].plural),
+            string.format(lw.wave10, bossInfo and bossInfo[sel] and bossInfo[sel][1] or "?"),
+            string.format(lw.wave20, bossInfo and bossInfo[sel] and bossInfo[sel][2] or "?"),
+            string.format(lw.record, best, P["clears_" .. sel] or 0),
+            string.format(lw.counts, M.musicCount(sel), M.MUSIC[sel] or 0, M.outfitCount(sel) + M.accCount(sel),
+                nOut(sel) + nAcc(sel)) .. (sel == M.VIDEO_DIFF and string.format(lw.video, state(M.videoUnlocked())) or ""),
+            M.unlocked(sel) and "" or string.format(lw.locked_clear, D[sel - 1].name),
         } end
         for i, tb in ipairs(ui.dLines) do tb:SetText(FText(lines[i] or "")) end
         if not shown then
@@ -1345,8 +1356,8 @@ function M.fanfare()
                 local kind = what == "fit" and "outfit" or (what == "acc" and "acc" or "music")
                 local k = own[n]                                -- (lua486) the n-th owned version, not version n
                 local vi = what == "acc" and nOut(d) + k or k
-                local label = what ~= "mus" and ((M.OUTFIT_NAMES[d] or {})[vi] or ("version " .. vi))
-                    or ("Track: " .. (M.TITLES[(M.TRACKS[d] or {})[k] or ""] or "?"))
+                local label = what ~= "mus" and ((M.OUTFIT_NAMES[d] or {})[vi] or string.format(W().splegacy.version, vi))
+                    or string.format(W().splegacy.track, M.TITLES[(M.TRACKS[d] or {})[k] or ""] or "?")
                 items[#items + 1] = { ic = iconFor(d, kind, k), label = label }
             end
             M.P[seenKey(d, what)] = real
@@ -1356,13 +1367,13 @@ function M.fanfare()
         local real = realCount(0, what)
         if real > (M.P[seenKey(0, what)] or 0) then
             items[#items + 1] = { ic = iconFor(what == "video" and M.VIDEO_DIFF or M.MYSTERY_DIFF, what, 1),
-                label = what == "video" and "Title video" or (what == "video2" and "Title video 2" or "JUKEBOX - every track, anywhere") }
+                label = what == "video" and W().splegacy.video1 or (what == "video2" and W().splegacy.video2 or W().splegacy.jukebox) }
         end
         M.P[seenKey(0, what)] = real
     end
     if M.allCollected() and (M.P["seen_final"] or 0) == 0 then
         M.P["seen_final"] = 1
-        items[#items + 1] = { ic = nil, label = "OMEGA PROTOCOL unlocked" }
+        items[#items + 1] = { ic = nil, label = W().splegacy.omega }
     end
     M.save()
     if #items == 0 then return end
@@ -1370,8 +1381,8 @@ function M.fanfare()
     if env.sfx then env.sfx("unlock_fanfare_" .. math.random(1, 3)) end
     local names = {}
     for i, it in ipairs(items) do if i <= 2 then names[#names + 1] = it.label end end
-    if #items > 2 then names[#names + 1] = "+" .. (#items - 2) .. " more" end
-    ui.newBig:SetText(FText(#items == 1 and "NEW REWARD UNLOCKED" or (#items .. " NEW REWARDS UNLOCKED")))
+    if #items > 2 then names[#names + 1] = string.format(W().splegacy.more, #items - 2) end
+    ui.newBig:SetText(FText(#items == 1 and W().splegacy.new_one or string.format(W().splegacy.new_many, #items)))
     ui.newSmall:SetText(FText(table.concat(names, "   //   ")))
     setColor(ui.newBig, { 1.0, 0.85, 0.25 }); setColor(ui.newSmall, { 1, 1, 1 })
     for _, it in ipairs(items) do if it.ic then it.ic.revealing = true; iconLit(it.ic, false); setImg(it.ic.im, it.ic.sil and { 1, 1, 1 } or { 0.16, 0.17, 0.20 }, 0.95) end end
@@ -1478,8 +1489,7 @@ function M.warn(t)
     if ui and ui.tag and valid(ui.tag) then
         if t == nil then
             -- (v63) warning cleared: back to the co-op line or the selected arena's tag
-            local tag = M.coopText or (curSel and M.ARENA_TAG[curSel] and ("EVE  //  COMBAT SIMULATION  //  " .. M.ARENA_TAG[curSel] .. (M.BETA and "  //  BETA" or "")))
-                or (M.BETA and "EVE  //  COMBAT SIMULATION  //  ARENA E-04  //  BETA" or "EVE  //  COMBAT SIMULATION  //  ARENA E-04")
+            local tag = M.coopText or M.arenaTag(curSel and M.ARENA_TAG[curSel] or M.ARENA_TAG[1])
             pcall(function() ui.tag:SetText(FText(tag)); setColor(ui.tag, M.coopText and { 0.35, 0.9, 1.0 } or (curColor or { 1, 1, 1 }), 0.9) end)
             return
         end
@@ -1524,7 +1534,7 @@ function M.invitePopup(list, hint, title)
         if not ok then log("menu: invite popup not built: " .. tostring(err)); return false end
     end
     safe("invite popup", function()
-        P.head:SetText(FText(title or "INVITE A FRIEND"))
+        P.head:SetText(FText(title or W().picker.title))
         for i = 1, POP_ROWS do
             local r, f = P.rows[i], list[i]
             r.num:SetText(FText(f and tostring(i) or "")); r.name:SetText(FText(f and tostring(f.name):upper() or ""))
@@ -1534,7 +1544,7 @@ function M.invitePopup(list, hint, title)
             local c = (f and f.lit) and { 0.35, 0.9, 1.0 } or { 0.80, 0.83, 0.90 }
             setColor(r.num, c); setColor(r.name, { 1, 1, 1 }, f and f.lit and 1.0 or 0.85); setColor(r.tag, (f and f.lit) and c or GREY)
         end
-        if #list == 0 then P.rows[1].name:SetText(FText("NO STEAM FRIEND ONLINE")); setColor(P.rows[1].name, GREY) end
+        if #list == 0 then P.rows[1].name:SetText(FText(W().splegacy.no_friend)); setColor(P.rows[1].name, GREY) end
         P.hint:SetText(FText(hint or ""))
         for _, x in ipairs(P.all) do x:SetRenderOpacity(1) end
     end)
@@ -1552,7 +1562,7 @@ function M.tachyHint(on, guest)
     if M.tachyShown == shown and M.tachyW == t then return end
     M.tachyShown, M.tachyW = shown, t
     pcall(function()
-        t:SetText(FText(guest and "TACHY PARTNER  SET BY HOST" or on and "TACHY PARTNER  ON" or "TACHY PARTNER  OFF"))
+        t:SetText(FText(guest and W().splegacy.tachy_host or on and W().splegacy.tachy_on or W().splegacy.tachy_off))
         setColor(t, (on or guest) and { 0.35, 0.9, 1.0 } or { 0.70, 0.73, 0.80 })
     end)
 end
@@ -1642,9 +1652,9 @@ function M.loading(on, info)
         if not brush(w, shade, "menu_shade_bottom.png") then setImg(shade, { 0, 0, 0 }, 0.25) end
         local col = (info and info.color) or { 1.0, 0.78, 0.15 }
         local title = text(tree, canvas, "SP_LdTitle", 96, 820, 64, 2, { font = M.TITLE_FONT, spacing = 120 })
-        title:SetText(FText("NOW LOADING")); setColor(title, col, 1.0)
+        title:SetText(FText(W().splegacy.loading)); setColor(title, col, 1.0)
         local sub = text(tree, canvas, "SP_LdSub", 100, 910, 24, 1, { font = M.LIGHT_FONT, spacing = 300 })
-        sub:SetText(FText(string.format("SURVIVAL PROTOCOL  //  %s  //  %s", tostring(info and info.name or ""):upper(), tostring(info and info.arena or ""):upper())))
+        sub:SetText(FText(string.format(W().splegacy.loading_sub, tostring(info and info.name or ""):upper(), tostring(info and info.arena or ""):upper())))
         setColor(sub, { 0.80, 0.82, 0.88 }, 1.0)
         local barBg = image(tree, canvas, "SP_LdBarBg", 100, 966, 760, 4); setImg(barBg, { 0.25, 0.27, 0.32 }, 0.9)
         local bar = image(tree, canvas, "SP_LdBar", 100, 966, 760, 4); setImg(bar, col, 1.0)

@@ -27,7 +27,7 @@ local function read(path)
     return text
 end
 
--- o: folder (M.folder, Mods\StellarCoop), off() true while SP must pause, log(line). Gives {frame, loaded, why, env}.
+-- o: folder (M.folder, Mods\StellarCoop), off() true while SP must pause, log(line), words() (main/base.lua's). Gives {frame, loaded, why, env}.
 function Host.start(o)
     local legacy={frame=function() end,loaded=false}
     local function stop(why)
@@ -59,6 +59,8 @@ function Host.start(o)
     end
     local env=setmetatable({},{__index=_G})
     env._G=env
+    -- SP's on-screen words in the player's language: ui/text's table (its splegacy words), read at each use.
+    env.SBO_WORDS=o.words
     -- SP's load calls math.randomseed(os.time()): that would reseed the generator every module shares. Lua 5.4 seeds it
     -- at random when it starts, so SP's numbers stay random.
     env.math=setmetatable({randomseed=function() end},{__index=math})

@@ -20,6 +20,8 @@
 ]]
 
 local A = {}
+-- (SBO) The on-screen words from SBO's ui/text in the player's language (legacy/host.lua's SBO_WORDS), else English.
+local function W() return SBO_WORDS and SBO_WORDS() or require("ui.text").en end
 local log, try, valid, safe
 
 -------------------------------------------------------------------------------
@@ -706,7 +708,7 @@ function A.setMods(list)
                     if t then safe("mod icon", function() m.icon:SetBrushFromTexture(t, false) end) end
                     m.icon:SetRenderOpacity(t and 1 or 0)
                 end
-                m.name:SetText(FText("MODIFIER: " .. d.name:upper())); setColor(m.name, { 1.0, 0.78, 0.2 })
+                m.name:SetText(FText(string.format(W().splegacy.modifier, d.name:upper()))); setColor(m.name, { 1.0, 0.78, 0.2 })
                 m.up:SetText(FText("+ " .. d.up)); setColor(m.up, { 0.45, 1.0, 0.45 })
                 m.down:SetText(FText("- " .. d.down)); setColor(m.down, { 1.0, 0.42, 0.38 })
                 m.name:SetRenderOpacity(1); m.up:SetRenderOpacity(1); m.down:SetRenderOpacity(1)
@@ -727,7 +729,7 @@ function A.setRoster(list)
     if not h or not h.roster then return end
     local pulse
     safe("roster panel", function()
-        h.rosterHead:SetText(FText("ENEMIES SIGHTED")); setColor(h.rosterHead, { 0.85, 0.85, 0.85 })
+        h.rosterHead:SetText(FText(W().splegacy.sighted)); setColor(h.rosterHead, { 0.85, 0.85, 0.85 })
         h.rosterHead:SetRenderOpacity(#list > 0 and 0.9 or 0)
         for i, r in ipairs(h.roster) do
             local d = list[i]

@@ -226,7 +226,7 @@ M.sp.tick=function()
     if not ok then error(e,0) end
 end
 -- SP's own scripts, after the clerk: their hooks and timers stop at coop off or with this module off.
-legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,
+legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,words=M.words,
     off=function() return M.off==true or M.off_modules['online.modes.sp']~=nil end})
 -- SP's menu each frame (not after coop off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.

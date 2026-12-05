@@ -817,6 +817,32 @@ return {
     -- The waiting notice (online/modes/sp/ui/notice.lua): the players and the cap are its two numbers. start.pair_only:
     -- coop sp start's refusal while the host has 2 or more guests linked (online/modes/sp/coop.lua).
     sp={notice={open='SP host · open to join (%d/%d)'},start={pair_only='Survival Protocol takes 2 players for now'}},
+    -- Survival Protocol's own menu, HUD and banners (online/modes/sp/legacy/: spmenu.lua, announcer.lua, hazards.lua):
+    -- the menu's header tag (an arena code, BETA in the beta), its panels, a tier's detail lines, the reward fanfare, the
+    -- invite popup's empty row, the Tachy partner's hint, the loading screen, the modifier and roster heads, and the
+    -- hazard banners that ui/text names (by SP's slug; the others keep SP's English).
+    splegacy={tag='EVE  //  COMBAT SIMULATION  //  %s',beta='%s  //  BETA',subtitle='20 waves.   One life.   No mercy.',
+        audio='AUDIO',saved='SAVED AUTOMATICALLY',music_head='MUSIC',music='Music',soon='COMING IN A FUTURE UPDATE',
+        collect_row='COLLECT EVERY OTHER REWARD TO UNLOCK  (%d / %d)',beat_row='BEAT %s ONCE TO UNLOCK',
+        track_count='TRACK  %d / %d',now='NOW PLAYING:   %s',stopped='-   (stopped)',menu_theme='%s   (menu theme)',
+        best='wave %d / 20',teaser1='Coming in the full release.',teaser2='This beta includes Difficulty 1 only.',
+        teaser3='Your feedback shapes the rest:',teaser4='see the mod page to send it.',classified='Classified.',
+        classified_why='Unlock the difficulties above to learn more.',locked='Locked.',
+        collect='Collect every other reward to unlock.',beat='Beat %s once to unlock.',
+        collected='Rewards collected:   %d / %d',omega1='Revenants: a 6th tier that blinks behind you',
+        omega2='All enemies %d%% faster, %d to %d hazards',omega3='Sub-boss: any tier      Final boss: Revenant',
+        omega_counts='Clears:   %d      Music:   %d / %d      Outfits:   %d / %d',
+        omega_open='Video 2:   %s      Jukebox:   %s',open='OPEN',shut='locked',
+        jukebox_all='(every track is in the music player)',jukebox_left='Jukebox (final reward):   %d / %d rewards',
+        enemies='Enemies up to:   %s',wave10='Wave 10:   %s',wave20='Wave 20:   %s',
+        record='Best:   %s        Clears:   %d',counts='Music:   %d / %d        Outfits:   %d / %d',
+        video='        Video:   %s',locked_clear='Locked: clear %s first.',new_one='NEW REWARD UNLOCKED',
+        new_many='%d NEW REWARDS UNLOCKED',more='+%d more',version='version %d',track='Track: %s',video1='Title video',
+        video2='Title video 2',jukebox='JUKEBOX - every track, anywhere',omega='OMEGA PROTOCOL unlocked',
+        no_friend='NO STEAM FRIEND ONLINE',tachy_host='TACHY PARTNER  SET BY HOST',tachy_on='TACHY PARTNER  ON',
+        tachy_off='TACHY PARTNER  OFF',loading='NOW LOADING',loading_sub='SURVIVAL PROTOCOL  //  %s  //  %s',
+        modifier='MODIFIER: %s',sighted='ENEMIES SIGHTED',
+        hazards={heavy_gravity={name='HEAVY GRAVITY',desc='Half-height jumps, fast falls'},low_gravity={name='LOW GRAVITY',desc='Floaty jumps'},time_warp={name='TIME WARP',desc='Time speeds up and slows down'},combat_stims={name='COMBAT STIMS',desc='You move 20%% faster. It hurts'}}},
     tiers={save='This save',state='State',pay='Open kills',on='On',off='Off',
         active='Active',held='Held',seeds='%d Beta Seeds',
         now_on='World tiers are on for this save.',
