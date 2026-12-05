@@ -568,6 +568,13 @@ return run('region_list', {
         eq(items[3].Equiped, true, 'the static cape') eq(items[2].Equiped, false, 'not the cloth one of the same fit')
         eq(items[1].Equiped, false, 'None')
         r.mark('Cape', nil) eq(items[1].Equiped, true, 'None worn') eq(items[3].Equiped, false)
+        -- An old look's plain word is the first piece in its slot (as page_model's worn rule): the cloth cape.
+        local Fits = require('closet.fits')
+        local packs = Fits.PACKS
+        Fits.PACKS = {bq = {Pieces = {{Slot = 'Cape', Key = 'cloth'}, {Slot = 'Cape', Key = 'static'}}}}
+        r.mark('Cape', 'bq')
+        Fits.PACKS = packs
+        eq(items[2].Equiped, true, 'a plain Cape marks the cloth row') eq(items[3].Equiped, false)
     end,
     -- The Custom list's favourite (G, R3): each live row's bFavorites set from its fav in place, the drawn entries
     -- made again when one changed, none when nothing changed.

@@ -67,6 +67,7 @@ local Widget=require('closet.equip.widget')
 local List=require('closet.equip.list')
 local Detail=require('closet.equip.detail')
 local Debug=require('closet.debug')
+local Fits=require('closet.fits')
 local RegionList={}
 
 -- In the pause menu's root canvas units (3840 by 2160): left of the studio EVE, where SB's list draws, from below the
@@ -874,10 +875,12 @@ function RegionList.new(o)
         for _,k in ipairs(cur.kept) do
             local r=k.row
             -- A row's slot is a word (Cape.static: a keyed piece's): every row of its slot is marked, the word's own
-            -- row worn.
-            if r.slot and r.slot:match('^[^.]*')==slot:match('^[^.]*') and not r.header then
+            -- row worn (an old look's plain Cape: the first piece in it, as closet/equip/page_model.lua's worn rule).
+            if r.slot and Fits.base(r.slot)==Fits.base(slot) and not r.header then
                 local was=r.worn==true
-                r.worn=(fit==nil and r.none==true or fit~=nil and r.fit==fit and r.slot==slot) or nil
+                local piece=fit~=nil and Fits.piece(fit,slot)
+                r.worn=(fit==nil and r.none==true or fit~=nil and r.fit==fit and (r.slot==slot
+                    or piece and piece==Fits.piece(fit,r.slot))) or nil
                 local x=row_of(k)
                 if x then x.Equiped=r.worn==true end
                 moved=moved or was~=(r.worn==true)
