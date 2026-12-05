@@ -88,6 +88,7 @@ struct Actor {
   uint8_t type = 0;                        // FSBActor +0x368
   uint32_t spawn_id = 0, spawn_index = 0;  // la +0x61c, +0x620
   Row row;                                 // its spawn row; read only when spawn_id is not 0
+  uint64_t fsb = 0;                        // la +0x60, its FSBActor's address: with the GUID, one actor's life
 };
 
 // One `tiers set` line: n 1-3 the tier enemies, 4-6 the boss tiers 1-3. Rates 0 to 10; effect ids, 0 for none.
@@ -308,8 +309,18 @@ public:
   // Drops every line: Lua sends this before each full group of `tiers set`, so a tier SP no longer marks open stops.
   void reset_lines() { lines_ = {}; }
   void force(uint8_t f) { force_ = f <= kForceBoss ? f : kForceNone; }
-  // A map change (the arm generation moved): no actor of the old map counts.
-  void clear() { seen_.clear(), kept_.clear(); }
+  // The first census in play after a load: the actors it did not find left the map, so they no longer count and a
+  // kept one leaves with no pay. One still there (a warp, a camp rest or a respawn that kept it) keeps its tier: it is
+  // never raised twice. Only after a walk of the whole map: a cut census would drop actors it did not reach.
+  void forget_absent(const std::vector<Actor> &actors) {
+    std::unordered_map<uint32_t, Taken> seen;
+    for (const Actor &a : actors)
+      if (const auto s = seen_.find(a.guid); s != seen_.end())
+        seen.insert(*s);
+    seen_.swap(seen);
+    kept_.erase(std::remove_if(kept_.begin(), kept_.end(), [&](const Kept &k) { return !seen_.count(k.guid); }),
+                kept_.end());
+  }
 
   // The census over the actors of the map. rolling false (off or held): no actor is taken as seen, so it rolls when
   // rolling comes back; dead ones are still noted, so a pooled body that comes back alive rolls again. hp_value(guid)
@@ -321,9 +332,14 @@ public:
       if (a.type == kTypeBoss && alive(a.life) && a.active && a.row.found)
         boss_zones.push_back(a.row.zone);
     for (const Actor &a : actors) {
-      const auto s = seen_.find(a.guid);
-      if (s != seen_.end() && !(s->second && alive(a.life))) {
-        s->second = s->second || gone(a.life);
+      auto s = seen_.find(a.guid);
+      if (s != seen_.end() && s->second.fsb != a.fsb) { // Another FSBActor under a GUID seen before: a new actor.
+        seen_.erase(s), s = seen_.end();                // The old one left the map: its kept entry ends with no pay.
+        kept_.erase(std::remove_if(kept_.begin(), kept_.end(), [&](const Kept &k) { return k.guid == a.guid; }),
+                    kept_.end());
+      }
+      if (s != seen_.end() && !(s->second.gone && alive(a.life))) {
+        s->second.gone = s->second.gone || gone(a.life);
         continue;
       }
       if (!rolling)
@@ -332,7 +348,7 @@ public:
         continue; // not made yet: look again next census
       if (!gone(a.life) && !a.active)
         continue; // parked by SB (a story boss before its event): look again once SB wakes it
-      seen_[a.guid] = gone(a.life); // seen dead at first sight: it rolls when it comes back alive
+      seen_[a.guid] = {a.fsb, gone(a.life)}; // seen dead at first sight: it rolls when it comes back alive
       if (gone(a.life) || a.pending || a.controlled || a.player || a.spawn_id == 0 || !a.row.found)
         continue;
       uint8_t tier = 0;
@@ -388,10 +404,11 @@ public:
   }
 
   // Whether census() needs this actor's spawn row: a boss each time (its zone holds adds back), else one not seen yet
-  // or seen dead (a pooled body back alive rolls again). Rows of the others are never read.
-  bool needs_row(uint32_t guid, uint8_t type) const {
-    const auto s = seen_.find(guid);
-    return type == kTypeBoss || s == seen_.end() || s->second;
+  // or seen dead (a pooled body back alive rolls again) or another FSBActor under that GUID (a new actor). Rows of the
+  // others are never read.
+  bool needs_row(const Actor &a) const {
+    const auto s = seen_.find(a.guid);
+    return a.type == kTypeBoss || s == seen_.end() || s->second.gone || s->second.fsb != a.fsb;
   }
   View view() const {
     View v{seen_.size(), kept_.size(), raised_, full_, seq_, ring_, {}, {}, false, {}, {}};
@@ -444,8 +461,12 @@ private:
     return 0;
   }
 
+  struct Taken {
+    uint64_t fsb;
+    bool gone; // seen dead since it was taken
+  };
   std::array<Line, 6> lines_{};
-  std::unordered_map<uint32_t, bool> seen_; // GUID: seen dead since it was taken
+  std::unordered_map<uint32_t, Taken> seen_; // GUID: its FSBActor and whether it was seen dead
   std::vector<Kept> kept_;
   std::array<Kill, kRingSize> ring_{};
   uint32_t seq_ = 0, raised_ = 0, full_ = 0;

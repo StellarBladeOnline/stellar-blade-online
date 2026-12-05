@@ -99,9 +99,9 @@ int main() {
     // Off: no raise; the ones seen stay seen.
     s.off();
     assert(!s.on() && s.census({monster(40)}, true, stats_of).empty());
-    // A map change forgets every actor.
+    // A map change forgets every actor: none of the old map is in the first whole walk after it.
     assert(s.set(line(2, 1.35f, 1.15f, 1.1f, 2.0f)));
-    s.clear();
+    s.forget_absent({});
     assert(s.seen() == 0 && s.census({monster(1)}, true, stats_of).size() == 1);
   }
 
@@ -131,6 +131,26 @@ int main() {
     assert(near(delta(raise_of(l, false, half), kStatStamina), 15));
     // n = 1 (every scale 1): no stat at all.
     assert(raise_of(line(1, 1, 1, 1, 1), true, stats_of(0)).stats.empty());
+  }
+
+  // once_per_actor_life: after a load only the actors that left the map are forgotten. One still there (a warp, a camp
+  // rest, a respawn that kept it) is never raised twice; one back in the map, or another FSBActor under a GUID seen
+  // before, is a new actor and is raised.
+  {
+    Scaling s;
+    assert(s.set(line(2, 1.35f, 1, 1, 1)));
+    Actor a = monster(1), b = monster(2);
+    a.fsb = 0x1000, b.fsb = 0x2000;
+    assert(s.census({a, b}, true, stats_of).size() == 2);
+    s.forget_absent({a});
+    assert(s.seen() == 1);
+    assert(s.census({a}, true, stats_of).empty());
+    assert(s.census({b}, true, stats_of).size() == 1);
+    Actor c = a;
+    c.fsb = 0x3000;
+    const std::vector<Raise> r = s.census({c}, true, stats_of);
+    assert(r.size() == 1 && r[0].guid == 1 && s.raised() == 4);
+    assert(s.census({c}, true, stats_of).empty());
   }
 
   // The line checks: n 1 to kMaxPlayers, each scale 1 to kMaxScale, NaN refused.

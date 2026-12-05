@@ -42,8 +42,10 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
     boss scale, a Monster the HP scale.
   - MaxStamina (stat 13), then Stamina (stat 12), each by its own value x `(balance - 1)`, in whole units.
   - PhysicAttackPowerRate (stat 28) by `(1 + rate) x (attack - 1)`.
-  - An actor keeps its raise until it leaves the map. A map load forgets every actor seen. A pooled body that comes back
-    alive is raised again.
+  - An actor keeps its raise until it leaves the map. It is raised once per life: an actor still in the map after a
+    warp, a camp rest or a respawn is not raised again. The first census in play after a load forgets the actors it
+    did not find. Another FSBActor under a GUID seen before is a new actor. A pooled body that comes back alive is
+    raised again.
   - The player, a controlled actor, an NPC and an actor pending death are skipped. An actor parked by SB is raised once
     SB wakes it.
 - Unlike world tiers, it does not hold for the zone's type: an SP arena (a Boss Challenge zone) counts too.

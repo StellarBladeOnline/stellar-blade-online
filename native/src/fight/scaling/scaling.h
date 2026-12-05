@@ -56,6 +56,7 @@ struct Actor {
   int32_t life = 0;                        // FSBActor +0x2600
   bool active = false;                     // FSBActor +0x26a8 non-zero
   uint8_t type = 0;                        // FSBActor +0x368
+  uint64_t fsb = 0;                        // la +0x60, its FSBActor's address: with the GUID, one actor's life
 };
 
 // The stats of one actor the raise reads (FSBActor +0x118 + 4t).
@@ -146,8 +147,16 @@ public:
   void off() { line_ = {}; }
   bool on() const { return line_.set; }
   const Line &line() const { return line_; }
-  // A map change: no actor of the old map counts.
-  void clear() { seen_.clear(); }
+  // The first census in play after a load: the actors it did not find left the map, so they no longer count. One
+  // still there (a warp, a camp rest or a respawn that kept it) keeps its raise: it is never raised twice. Only after
+  // a walk of the whole map: a cut census would drop actors it did not reach.
+  void forget_absent(const std::vector<Actor> &actors) {
+    std::unordered_map<uint32_t, Seen> kept;
+    for (const Actor &a : actors)
+      if (const auto s = seen_.find(a.guid); s != seen_.end())
+        kept.insert(*s);
+    seen_.swap(kept);
+  }
 
   // The census over the actors of the map (fight/tiers' rule). rolling false (held) or no line: no actor is taken as
   // seen, so it is raised once both hold; dead ones are still noted, so a pooled body that comes back alive is raised
@@ -155,9 +164,11 @@ public:
   template <class StatsOf> std::vector<Raise> census(const std::vector<Actor> &actors, bool rolling, StatsOf stats) {
     std::vector<Raise> out;
     for (const Actor &a : actors) {
-      const auto s = seen_.find(a.guid);
-      if (s != seen_.end() && !(s->second && alive(a.life))) {
-        s->second = s->second || gone(a.life);
+      auto s = seen_.find(a.guid);
+      if (s != seen_.end() && s->second.fsb != a.fsb) // Another FSBActor under a GUID seen before: a new actor.
+        seen_.erase(s), s = seen_.end();
+      if (s != seen_.end() && !(s->second.gone && alive(a.life))) {
+        s->second.gone = s->second.gone || gone(a.life);
         continue;
       }
       if (!rolling || !line_.set)
@@ -166,7 +177,7 @@ public:
         continue; // not made yet: look again next census
       if (!gone(a.life) && !a.active)
         continue; // parked by SB (a story boss before its event): look again once SB wakes it
-      seen_[a.guid] = gone(a.life); // seen dead at first sight: it is raised when it comes back alive
+      seen_[a.guid] = {a.fsb, gone(a.life)}; // seen dead at first sight: it is raised when it comes back alive
       if (gone(a.life) || a.pending || a.controlled || a.player || (a.type != kTypeMonster && a.type != kTypeBoss))
         continue;
       Raise r = raise_of(line_, a.type == kTypeBoss, stats(a.guid));
@@ -181,8 +192,12 @@ public:
   uint32_t raised() const { return raised_; }
 
 private:
+  struct Seen {
+    uint64_t fsb;
+    bool gone; // seen dead since it was taken
+  };
   Line line_{};
-  std::unordered_map<uint32_t, bool> seen_; // GUID: seen dead since it was taken
+  std::unordered_map<uint32_t, Seen> seen_; // GUID: its FSBActor and whether it was seen dead
   uint32_t raised_ = 0;
 };
 

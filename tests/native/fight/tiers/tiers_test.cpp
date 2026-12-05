@@ -106,6 +106,26 @@ int main() {
     assert(b.stats.size() == 1 && b.stats[0].id == kStatAttackRate && b.effects.empty());
     assert(raise_of(line(0, 0), 200, true).stats.empty());
   }
+  { // once_per_actor_life: after a load only the actors that left the map are forgotten (a kept one with no pay). One
+    // still there (a warp, a camp rest, a respawn that kept it) keeps its tier and is never raised twice; another
+    // FSBActor under a GUID seen before is a new actor: its row is read again, the old kept entry ends, it rolls.
+    Tiers t = armed();
+    Actor a = monster(1), b = monster(2);
+    a.fsb = 0x1000, b.fsb = 0x2000;
+    t.force(1);
+    assert(t.census({a}, true, hp100).size() == 1);
+    t.force(1);
+    assert(t.census({a, b}, true, hp100).size() == 1 && t.kept() == 2 && t.seen() == 2);
+    t.forget_absent({a});
+    assert(t.seen() == 1 && t.kept() == 1 && t.view().marks[0].guid == 1);
+    t.force(1);
+    assert(t.census({a}, true, hp100).empty() && !t.needs_row(a));
+    Actor c = a;
+    c.fsb = 0x3000;
+    assert(t.needs_row(c));
+    const auto out = t.census({c}, true, hp100);
+    assert(out.size() == 1 && out[0].guid == 1 && t.kept() == 1 && t.raised() == 3);
+  }
   { // forced: force 2 gives the next eligible Monster tier 2 once; the ones after roll about 5 %.
     Tiers t = armed();
     t.rng.s = 1;
@@ -298,14 +318,15 @@ int main() {
     const std::string w = t.ring_words();
     assert(w.rfind(" tk=5.1.0.1005.2;", 0) == 0 && ends_with(w, ";20.1.0.1020.2"));
   }
-  { // full: 128 kept actors refuse a new raise and count it; a map change clears seen and kept.
+  { // full: 128 kept actors refuse a new raise and count it; a map change (none of them in the first whole walk after
+    // it) clears seen and kept.
     Tiers t = armed();
     for (uint32_t g = 1; g <= kMaxKept + 2; ++g) {
       t.force(1);
       t.census({monster(g)}, true, hp100);
     }
     assert(t.kept() == kMaxKept && t.full() == 2 && t.raised() == kMaxKept);
-    t.clear();
+    t.forget_absent({});
     assert(t.kept() == 0 && t.seen() == 0);
   }
   { // set: n outside 1-6 is refused.
@@ -319,13 +340,13 @@ int main() {
   }
   { // needs_row: a new actor and a boss each census; one seen alive no more; one seen dead again (pooled).
     Tiers t = armed();
-    assert(t.needs_row(1, kTypeMonster) && t.needs_row(2, kTypeBoss));
+    assert(t.needs_row(monster(1)) && t.needs_row(boss(2, 9)));
     t.census({monster(1)}, true, hp100);
-    assert(!t.needs_row(1, kTypeMonster) && t.needs_row(1, kTypeBoss));
+    assert(!t.needs_row(monster(1)) && t.needs_row(boss(1, 9)));
     Actor dead = monster(1);
     dead.life = 3;
     t.census({dead}, true, hp100);
-    assert(t.needs_row(1, kTypeMonster));
+    assert(t.needs_row(monster(1)));
   }
   { // The status line: the state, why, the run, the counts and the ring as tiers.lua parses them.
     Tiers t = armed();

@@ -38,6 +38,7 @@ fight::tiers::View tiers_view;    // Under tiers_view_m.
 bool tiers_inited = false;        // The game thread's: the ring's vtable set.
 // The logic thread's.
 uint32_t tiers_seq = 0, tiers_epoch_seen = 0, tiers_census_turn = fight::kNever;
+bool tiers_prune = false; // A load since the last whole walk in play: forget_absent() is due.
 std::vector<fight::tiers::Actor> tiers_actors;
 std::vector<uint64_t> tiers_las, tiers_fsbs; // Each census actor's logic actor and FSBActor, in tiers_actors' order.
 
@@ -52,6 +53,7 @@ bool tiers_read(uint64_t la, uint32_t guid, fight::tiers::Actor &a, uint64_t &fs
     return false;
   a = fight::tiers::Actor();
   a.guid = guid;
+  a.fsb = fsb; // Logic actor +0x60 (ApplyStat 0x141ba9960 reads its FSBActor there): a new one is a new actor.
   a.controlled = at<uint8_t>(la + fight::kControlled) == 1;
   a.pending = at<uint8_t>(la + fight::kPendingDeath) != 0;
   a.spawn_id = at<uint32_t>(la + fight::kSpawnId);
@@ -93,7 +95,7 @@ void tiers_census(uint64_t logic, bool rolling) {
       const uint64_t la = at<uint64_t>(element + 8);
       if (!tiers_read(la, at<uint32_t>(element), a, fsb))
         continue;
-      if (rolling && a.spawn_id && game::plausible(tables) && tiers_core.needs_row(a.guid, a.type)) {
+      if (rolling && a.spawn_id && game::plausible(tables) && tiers_core.needs_row(a)) {
         const uint64_t row = reinterpret_cast<uintptr_t>(
             game_function<SpawnRow>(kSpawnRow)(reinterpret_cast<void *>(tables), 0, a.spawn_id));
         uint8_t block[tiers::kRowRead];
@@ -103,6 +105,10 @@ void tiers_census(uint64_t logic, bool rolling) {
       }
       tiers_actors.push_back(a), tiers_las.push_back(la), tiers_fsbs.push_back(fsb);
     }
+  }
+  if (tiers_prune && rolling && tiers_actors.size() < kMaxCensus) { // The first whole walk in play after a load.
+    tiers_prune = false;
+    tiers_core.forget_absent(tiers_actors);
   }
   const auto index = [](uint32_t guid) {
     for (size_t i = 0; i < tiers_actors.size(); ++i)
@@ -190,7 +196,7 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
   }
   if (const uint32_t e = tiers_epoch; e != tiers_epoch_seen) { // A map load since the last turn.
     tiers_epoch_seen = e;
-    tiers_core.clear();
+    tiers_prune = true; // Not a clear: an actor that stays through the load keeps its raise, once per actor life.
     tiers_census_turn = fight::kNever;
   }
   if (tiers_census_turn == fight::kNever || turn < tiers_census_turn ||
@@ -275,8 +281,8 @@ bool tiers_plain(uint64_t from, void *out, size_t n) {
   std::memcpy(out, reinterpret_cast<const void *>(from), n);
   return true;
 }
-// The game thread's frame: the map load (also while off, so a map changed meanwhile clears the kept actors), then while
-// on the rest of the hold, EVE's GUID and the arm.
+// The game thread's frame: the map load (also while off, so the actors that left the map meanwhile are forgotten), then
+// while on the rest of the hold, EVE's GUID and the arm.
 __declspec(noinline) void tiers_frame(bool on) {
   using fight::tiers::Hold;
   const uint64_t block = base + (game::kGlobalsBlock - game::kImageBase);

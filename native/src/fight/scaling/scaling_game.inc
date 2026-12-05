@@ -35,6 +35,7 @@ std::atomic<uint32_t> scaling_raised{0};
 bool scaling_inited = false; // The game thread's: the ring's vtable set.
 // The logic thread's.
 uint32_t scaling_seq = 0, scaling_epoch_seen = 0, scaling_census_turn = fight::kNever;
+bool scaling_prune = false; // A load since the last whole walk in play: forget_absent() is due.
 std::vector<coop::scaling::Actor> scaling_actors;
 std::vector<uint64_t> scaling_las, scaling_fsbs; // Each census actor's logic actor and FSBActor, in that order.
 
@@ -51,6 +52,7 @@ bool scaling_read(uint64_t la, uint32_t guid, coop::scaling::Actor &a, uint64_t 
     return false;
   a = coop::scaling::Actor();
   a.guid = guid;
+  a.fsb = fsb; // A new FSBActor under a GUID seen before is a new actor.
   a.controlled = at<uint8_t>(la + fight::kControlled) == 1;
   a.pending = at<uint8_t>(la + fight::kPendingDeath) != 0; // Logic actor +0x414 (ApplyStat checks it at 0x141ba99a4).
   a.life = at<int32_t>(fsb + fight::kLife);                // FSBActor +0x2600 (ApplyStat reads it at 0x141ba99b1).
@@ -100,6 +102,10 @@ void scaling_census(uint64_t logic, bool rolling) {
       scaling_actors.push_back(a), scaling_las.push_back(la), scaling_fsbs.push_back(fsb);
     }
   }
+  if (scaling_prune && rolling && scaling_actors.size() < kMaxCensus) { // The first whole walk in play after a load.
+    scaling_prune = false;
+    scaling_core.forget_absent(scaling_actors);
+  }
   const auto index = [](uint32_t guid) {
     for (size_t i = 0; i < scaling_actors.size(); ++i)
       if (scaling_actors[i].guid == guid)
@@ -142,7 +148,7 @@ __declspec(noinline) void scaling_simulate_body(fight::Job &job) {
   }
   if (const uint32_t e = scaling_epoch; e != scaling_epoch_seen) { // A map load since the last turn.
     scaling_epoch_seen = e;
-    scaling_core.clear();
+    scaling_prune = true; // Not a clear: an actor that stays through the load keeps its raise, once per actor life.
     scaling_census_turn = fight::kNever;
   }
   if (scaling_census_turn == fight::kNever || turn < scaling_census_turn ||
@@ -170,7 +176,7 @@ bool scaling_plain(uint64_t from, void *out, size_t n) {
   std::memcpy(out, reinterpret_cast<const void *>(from), n);
   return true;
 }
-// The game thread's frame: the map load (also while off, so a map changed meanwhile forgets the actors seen), then
+// The game thread's frame: the map load (also while off, so the actors that left the map meanwhile are forgotten), then
 // while on the rest of the hold and the arm.
 __declspec(noinline) void scaling_frame(bool on) {
   using coop::scaling::Hold;
