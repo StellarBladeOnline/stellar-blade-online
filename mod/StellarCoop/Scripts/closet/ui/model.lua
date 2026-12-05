@@ -318,7 +318,8 @@ function Model.new(o)
     -- its slot, or a slot the new piece occupies, comes off, whatever outfit it belongs to. A whole-outfit choice that
     -- loses a piece becomes an explicit list of its slots first. slot BaseBody picks fit's body (nil: the body
     -- rule's): the old base body's worn pieces move to the new one's piece of the same word when both are of one
-    -- family (Peak Form and Peak Form: Skin Suit).
+    -- family (Peak Form and Peak Form: Skin Suit). A head fit's pieces (Role head) come off with another face; one
+    -- of them takes another face off.
     function m.choose(choices, slot, fit)
         local piece = fit and m.piece(fit, slot)
         assert(not fit or piece, tostring(fit) .. ' has no piece in ' .. tostring(slot))
@@ -326,9 +327,14 @@ function Model.new(o)
         for _, s in ipairs(piece and piece.Occupies or {}) do taken[s] = true end
         local family = slot == 'BaseBody' and fit and Fits.get(fit).Body
         local carried = {}
+        local head = fit and Fits.get(fit).Role == 'head'
         local function clashes(fit_id, s)
             local p = Fits.piece(fit_id, s)
             if taken[Fits.base(s)] then return true end
+            -- A head's pieces (the Peak Form Head's piercings) go with its face: another face takes them off. One of
+            -- them takes another face off.
+            local theirs = Fits.get(fit_id).Role == 'head'
+            if fit_id ~= fit and (taken.Face and theirs or head and Fits.base(s) == 'Face') then return true end
             for _, occupied in ipairs(p and p.Occupies or {}) do
                 if taken[occupied] then return true end
             end

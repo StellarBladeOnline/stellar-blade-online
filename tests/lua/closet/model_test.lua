@@ -376,6 +376,31 @@ local tests = {
             eq(Dress.words(out), 'pf:NippleL.hoops ' .. CH27 .. ':BaseBody', 'another family: nothing carried')
         end)
     end,
+    -- The Peak Form Head's piercings go with their face (mix and match spec): another face (or None) takes them off, a
+    -- piercing takes another face off and keeps its own.
+    another_face_takes_off_head_piercings = function()
+        local function face(id, closet)
+            local item = sidecar_item(id, closet)
+            item.Slot = 'Face'
+            return item
+        end
+        Fits.use({fbface = face('fbface', {Body = 'peakform', Role = 'head', Pieces = {
+            {Slot = 'BrowPiercing', Name = 'Brow', Materials = {1}},
+            {Slot = 'NosePiercing', Name = 'Nose', Materials = {2}}}}), other = face('other')})
+        local good, why = pcall(function()
+            local m = new()
+            local worn = {{fit = 'fbface', slots = {'Face', 'BrowPiercing'}}}
+            eq(Dress.words(m.choose(worn, 'Face', 'other')), 'other:Face', 'another face takes its piercings off')
+            same(m.choose({{fit = 'fbface', slots = {'BrowPiercing'}}}, 'Face', nil), {}, 'Face None too')
+            eq(Dress.words(m.choose({{fit = 'other', slots = {'Face'}}}, 'NosePiercing', 'fbface')),
+                'fbface:NosePiercing', 'a piercing takes another face off')
+            eq(Dress.words(m.choose(worn, 'NosePiercing', 'fbface')), 'fbface:Face,BrowPiercing,NosePiercing',
+                'its own face stays')
+            eq(Dress.words(m.choose(worn, 'BrowPiercing', nil)), 'fbface:Face', 'a piercing off keeps its face')
+        end)
+        Fits.use(nil)
+        ok(good, why)
+    end,
     sorted_fits_include_pack_fits = function()
         with_peakform(function()
             local m = new()
