@@ -836,6 +836,7 @@ local tests = {
     -- writes its value back alone; the shape never writes the name.
     the_shape_leaves_a_pack_shape_key_to_the_options_layer = function()
         dyed_rig(function(r)
+            Fits.PACKS.s.Body = 'peakform' -- The worn body's family: its ShapeKeys have one writer (Ruling 5).
             package.loaded['closet.shape'] = nil
             local Shape = require('closet.shape')
             local now = 0
