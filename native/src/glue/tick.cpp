@@ -474,6 +474,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "online/modes/nightop/guard_text_game.inc" // After camp_text_game_shared.inc: its calls and camp_text_view.
 #include "glue/tick/shortcut_game_shared.inc"
 #include "online/saves/shortcut_game.inc"
+#include "online/saves/shell.h"
+#include "online/saves/pick_game.inc" // After shortcut_game.inc: fault_filter, at and base.
 #include "glue/tick/world_game_shared.inc" // Before sbo_game_shared.inc: its world_game and world_event_root.
 #include "world/objects/world_game.inc" // After rows_game.inc, freeze_game_shared.inc and shortcut_game_shared.inc.
 #include "glue/tick/story_game_shared.inc"
@@ -490,6 +492,7 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 #include "glue/tick/saves_worker_shared.inc"
 #include "online/saves/saves_worker.inc"
 #include "glue/tick/fight_worker_shared.inc"
+#include "online/saves/pick_worker.inc" // After fight_worker_shared.inc: its fault_where.
 // After theater_game.inc, freeze_game_shared.inc, anim_game_shared.inc and fight_worker_shared.inc: the theater's
 // last read, the controller reach, anim_live's way and swap_slot.
 #include "online/mmo/acts/acts_game.inc"
@@ -943,6 +946,10 @@ extern "C" __declspec(dllexport) int coop_tick(void *) noexcept {
   // coop off or a fault.
   if (game_pinned && !shortcut_faulted && !blocked)
     shortcut_tick();
+  // The Online save's pick detour, its own latch: written while the worker wants it, taken out once it does not, after
+  // coop off too (online/saves/pick_game.inc).
+  if (game_pinned && !pick_refused)
+    pick_tick();
   // The co-op saves' copies before each of SB's saves (sbo on), their own latch: the save queue read each frame; none
   // after coop off or a fault.
   if (game_pinned && !sbo_faulted && !blocked && sbo_copies)

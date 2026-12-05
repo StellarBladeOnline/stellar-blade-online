@@ -1068,7 +1068,10 @@ inline std::string masked(std::string_view text) {
 // "saves coop" (make them, then switch to them), "saves main" (switch back to the player's own saves) and "saves
 // refresh <0-4>" (that
 // slot's copy replaced by a new copy of the player's save, the old one backed up first) and "saves export <0-4> <0-4>"
-// (that co-op slot's copy written over that save of the player's, the save backed up first); for the shared quests
+// (that co-op slot's copy written over that save of the player's, the save backed up first); for the Online save
+// (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, coop-online.txt written into
+// it as StellarBladeOnln00.sav, the save name switched to Onln and Continue's pick held on it until a save loads) and
+// "saves online off" (the pick released); for the shared quests
 // (game/quests/engine.h's Worker) "quests on|probe|record [deny <list>]" (deny: quest_deny's aliases or IDs, separated
 // by spaces or commas, at most kMaxDeny bytes), "quests off|status|replay" and "quests force <quest ID>"; for the
 // shared world (game/objects/sync.h, world/objects/world_worker.inc) "world on" and "world off" (shared_world, until
@@ -1203,7 +1206,7 @@ enum class PilotAsk : uint8_t { probe, on, off, status, test, target, exec, bsta
 // out of the game's manager too; its root, speed and Velocity driven from the stream too; the owner's Shows replayed
 // too (all of it, the default).
 enum class PilotTest : uint8_t { freeze, cmc, drive, replay };
-enum class SavesAsk { none, probe, convert, coop, main, refresh, export_ };
+enum class SavesAsk { none, probe, convert, coop, main, refresh, export_, online, online_off };
 enum class Quests { none, on, off, status, probe, record, replay, force };
 enum class WorldAsk : uint8_t { on, off, status };
 enum class BikeAsk : uint8_t { load, free, gate_on, gate_off };
@@ -1278,8 +1281,8 @@ struct Request {
                                          // spot?: the member asked, not 0.
   Fight fight = Fight::none;
   SavesAsk saves = SavesAsk::none; // saves: which.
-  int slot = -1;                    // saves refresh: the slot; saves export: the co-op slot; 0 to 4. shortcut load:
-                                    // the file, 0 to 15 (-1: list).
+  int slot = -1;                    // saves refresh: the slot; saves export: the co-op slot; 0 to 4. shortcut load
+                                    // and saves online: the file, 0 to 15 (-1: list).
   int target = -1;                  // saves export: the player's slot it goes to, 0 to 4.
   std::vector<uint32_t> chars; // fight on, probe, record, replay: the charIds shared.
   bool confirmed = false;      // fight on, probe, record, replay: guest_kills=confirmed (used by a guest's side).
@@ -1668,6 +1671,14 @@ inline Request parse_request(std::string text) {
   else if (text == "record" || text == "record off" || text == "replay" || text == "replay off") {
     r.command = text[2] == 'c' ? Command::record : Command::replay;
     r.off = text.size() > 6;
+  } else if (text == "saves online off") {
+    r.command = Command::saves, r.saves = SavesAsk::online_off;
+  } else if (split(text, f, 4, nullptr) && f[0] == "saves" && f[1] == "online") {
+    const auto map = std::find(std::begin(kShortcutMaps), std::end(kShortcutMaps), std::string_view(f[2]));
+    if (map != std::end(kShortcutMaps) && f[3].size() == 1 && f[3][0] >= '1' && f[3][0] <= '4') {
+      r.command = Command::saves, r.saves = SavesAsk::online;
+      r.slot = int(map - std::begin(kShortcutMaps)) * 4 + (f[3][0] - '1');
+    }
   } else if (text.rfind("saves ", 0) == 0) {
     const std::string word = text.substr(6);
     const auto digit = [&word](size_t at) { return word[at] >= '0' && word[at] <= '4'; };

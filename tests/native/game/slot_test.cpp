@@ -380,8 +380,8 @@ int main() {
   const int calls = cas_calls;
   assert(moved_state.swap(kBase, image, cas, true) == "the save name reads ?: the save name moved");
   assert(cas_calls == calls && moved_state.latched());
-  // The Online save (online/saves/shell.h): its name reads online, its line says online (never coop, the marker
-  // ignored), and its switch goes from the player's own saves or the co-op copies only, with no way back.
+  // The Online save (online/saves/shell.h): its name reads online. Its line says online (never coop, the marker
+  // ignored). Its switch goes from the player's own saves or the co-op copies only, with no way back.
   assert(line(0, kNotRead, true, Saves::online) == "slot=online index=0 marker=? saves=online");
   assert(line(0, 0, true, Saves::online) == "slot=online index=0 marker=0 saves=online");
   assert(line(0, kNone, false, Saves::online) == "slot=none index=0 marker=none saves=online");

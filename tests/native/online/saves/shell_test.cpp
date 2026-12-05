@@ -103,7 +103,7 @@ struct Read {
   std::map<std::string, int32_t> counts; // Item -> ItemInstance.ItemCount.
   std::map<std::string, bool> worn;      // Item -> ItemInstance.Equiped.
   std::map<std::string, std::string> saved; // Item -> SavedGuid.
-  std::map<int32_t, std::string> equips;    // Type -> item, and its SavedGuid below.
+  std::map<int32_t, std::string> equips;    // Type -> item; its SavedGuid in equip_guids.
   std::map<int32_t, std::string> equip_guids;
   std::vector<std::string> quick, suit;
   std::string map, camp, spawn;
@@ -310,7 +310,7 @@ int main() {
   // Everything else kept: the drone's entry, the other string, the level.
   assert(save.find(fs("Turtable_Music_9")) != std::string::npos && save.find(fs("Drone")) != std::string::npos);
 
-  // An empty server state: the template as it is, but for the bytes the writer rebuilds (none change).
+  // An empty server state: the template as it is, byte for byte.
   assert(sh::parse("sbo-online 1\nend\n", d).empty());
   assert(sh::write(tmpl, d, save, done).empty() && save == tmpl && done.items == 3 && done.equips == 2);
   // Items only: the template's slots naming items not held are cleared; its equips on held items stay.
