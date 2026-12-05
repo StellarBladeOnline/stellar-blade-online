@@ -926,8 +926,14 @@ end)()
     M.ui_reset()
     assert(c.closes==1 and not c.up and M.open_screen()==nil,'coop ui reset closes it')
     c.up=true
+    -- The title's Online flow closes with it.
+    local flow={closes=0}
+    flow.is_open=function() return false end
+    flow.close=function() flow.closes=flow.closes+1 end
+    M.entry_flow=flow
     coop('ui','off')
     assert(c.closes==2 and not c.up,'coop ui off closes it')
+    assert(flow.closes==1,'coop ui off closes the Online flow')
     M.character_creator=Loader.STUB
     assert(M.open_screen()==nil,'the stub is no screen')
     M.ui_reset()

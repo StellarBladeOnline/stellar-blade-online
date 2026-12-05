@@ -16,10 +16,11 @@ for _,list in ipairs({{
             if not M.kit then return false,'the co-op UI needs the Steam link' end
             if sub=='off' then -- The host's question waits for its 30 s: no answer from a UI that is gone.
                 -- The Equipment page's closet pages are forgotten as coop ui reset forgets them. The character
-                -- creator closes with nothing saved.
+                -- creator closes with nothing saved. So does the title's Online flow (a load before Continue is
+                -- called off).
                 M.closet_equip.forget()
                 M.menu.stop(); M.box.stop(); M.code_box.stop(); M.wheel.stop()
-                M.character_creator.close(); M.kit.stop()
+                M.character_creator.close(); M.entry_flow.close(); M.kit.stop()
                 return true,'co-op UI off until the mod reloads: notices on the line above EVE'
             end
             M.ui_reset()
