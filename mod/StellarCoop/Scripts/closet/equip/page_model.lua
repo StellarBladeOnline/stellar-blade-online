@@ -446,13 +446,17 @@ function PageModel.new(o)
         if id == 'presets' then return preset_rows(t) end
         local worn = o.dress.choices and o.dress.choices() or {}
         local region = t.closet.tabs[id]
-        local out = {}
+        local out, subs = {}, {}
+        for _, m in ipairs(Slots.MENUS) do
+            if m.id == id then for _, s in ipairs(m.subs or {}) do subs[s] = true end end
+        end
         for _, slot in ipairs(Buttons.slots(id, Slots)) do
             local name = t.closet.slots[slot] or slot
             local on, word = o.model.worn(worn, slot)
             for _, tile in ipairs(o.model.tiles(slot, worn)) do
-                -- A piece's own Sub (its sidecar's) wins over its slot's (Ruling 9); None goes with the slot's.
-                if sub == nil or (not tile.none and tile.sub or Slots.sub(slot)) == sub then
+                -- A piece's own Sub (its sidecar's) wins over its slot's when it is a sub of this region (Ruling 9);
+                -- None goes with the slot's.
+                if sub == nil or (not tile.none and subs[tile.sub] and tile.sub or Slots.sub(slot)) == sub then
                     if tile.none then
                         local none = t.closet.options.named:format(name, t.closet.row.none)
                         out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}

@@ -244,6 +244,8 @@ return run('page_model', {
             ok(row_of(pm.region_rows('torso', 'piercings'), 'Cape.static:bq'), 'its Sub')
             eq(row_of(pm.region_rows('torso', 'clothing'), 'Cape.static:bq'), nil, 'not under its slot sub')
             ok(row_of(pm.region_rows('torso', 'clothing'), 'Cape.cloth:bq'), 'the other cape stays')
+            Fits.PACKS.bq.Pieces[3].Sub = 'face' -- No sub of Torso: its slot's sub.
+            ok(row_of(pm.region_rows('torso', 'clothing'), 'Cape.static:bq'), 'a Sub of another region: Slots.sub')
         end)
     end,
     -- Peak Form worn whole is the base body (Ruling 6): its family's parts can be worn, eve's cannot.
