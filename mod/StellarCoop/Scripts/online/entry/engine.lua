@@ -1,0 +1,67 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- The online entry's calls into the game (online/entry/entry.lua holds the logic; tests/lua/online/entry/entry_test.lua
+-- gives it a fake of this file). Every name here was read in SB's paks of build 26123051 (2026-12-05):
+-- WB_Lobby_Menu_Set (WidgetBlueprintGeneratedClass WB_Lobby_Menu_Set_C) holds 14 WB_Lobby_Menu_Slot_C buttons as
+-- class properties, WB_Lobby_Menu_Btn_ShortCut among them (text key UI_Lobby_ShortCut, Collapsed). The Set's
+-- RefreshMenuItem (LobbyType, bCanNewGamePlus and 9 more bools) sets their visibility. The Slot's EventNotification
+-- (InEvent, a string), EventWidgetFocusActive (InWidgetTag, InWidget) and 'Set Text' (Text, an FText) are its BP
+-- functions. SB's code binds no Button_Action of a ShortCut slot (Ghidra 26123051: no WB_Lobby_Menu_Btn_ShortCut string;
+-- 0x141ef3420 binds the other buttons' paths). WB_Lobby has no ShortCut accept handler.
+-- SBBlueprintLibrary::IsLastInputDeviceGamepad (Ghidra 26123051: its exec 0x14265d640 in the native table that
+-- 0x14266d070 registers) takes no argument: false when 0x142321dc0 finds no SB player controller, else whether the
+-- byte 0x147037892 is 2.
+local U=require('core.unreal')
+local UE=require('UEHelpers')
+local E={}
+E.SET='/Game/Art/UI/Widget/Lobby/WB_Lobby_Menu_Set.WB_Lobby_Menu_Set_C'
+E.SLOT='/Game/Art/UI/Widget/Lobby/WB_Lobby_Menu_Slot.WB_Lobby_Menu_Slot_C'
+local VISIBLE,COLLAPSED=0,1 -- ESlateVisibility.
+-- Whether both classes are in memory (the title's menu is built), and whether the look walked every object (25 to 35
+-- ms for a class not in memory). Only with a controller that has a pawn, which core/unreal.lua's class_at needs for
+-- its soft path (a name-hash find): without one nothing is looked up (false, false).
+function E.ready()
+    local pc=U.controller()
+    if not (pc and U.valid(pc:K2_GetPawn())) then return false,false end
+    local set,route=U.class_at(E.SET,pc)
+    local slot=set and U.class_at(E.SLOT,pc)
+    return set~=nil and slot~=nil,route~='soft path'
+end
+-- A post-hook on each function; raises when UE4SS cannot hook one.
+function E.hook(hook,refresh,event,focus)
+    hook(E.SET..':RefreshMenuItem',refresh)
+    hook(E.SLOT..':EventNotification',event)
+    hook(E.SLOT..':EventWidgetFocusActive',focus)
+end
+-- The title's menu, or nil. FindAllOf walks every object (25 to 80 ms): entry.lua calls it once a second at most and
+-- stops once found.
+function E.menu()
+    for _,w in ipairs(FindAllOf('WB_Lobby_Menu_Set_C') or {}) do
+        w=U.valid(w)
+        if w and not U.text(w:GetFName()):find('^Default__') then return w end
+    end
+end
+function E.object(ctx) return U.valid(ctx) end
+function E.button(set) return U.valid(set.WB_Lobby_Menu_Btn_ShortCut) end
+function E.name(w) return U.text(U.valid(w):GetFName()) end
+function E.text(param) return U.text(U.value_of(param)) end
+function E.visibility(w) return U.value_of(w:GetVisibility()) end
+function E.shown(w) return E.visibility(w)==VISIBLE end
+function E.show(w,text)
+    w:SetVisibility(VISIBLE)
+    w['Set Text'](w,FText(text))
+end
+function E.hide(w) w:SetVisibility(COLLAPSED) end
+function E.gamepad() return U.find('/Script/SB.Default__SBBlueprintLibrary'):IsLastInputDeviceGamepad()==true end
+-- The class paths of the player controller, the pawn and the game mode (nil for one that is missing) and whether the
+-- controller is an SBPlayerController.
+function E.classes()
+    local function path(o) return o and U.text(U.valid(o):GetClass():GetFullName()) or nil end
+    local pc,pawn=U.controller(),U.valid(UE.GetPlayer())
+    local ctx=pc or pawn
+    local mode=ctx and U.valid(U.find('/Script/Engine.Default__GameplayStatics'):GetGameMode(ctx))
+    return {pc=path(pc),pawn=path(pawn),mode=path(mode),
+        sb=pc~=nil and pc:IsA(U.find('/Script/SB.SBPlayerController'))==true}
+end
+return E
