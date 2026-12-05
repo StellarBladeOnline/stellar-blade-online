@@ -100,7 +100,10 @@ function Run.new(o)
         if not ok then return finish('the run did not start: '..tostring(run)) end
         t.run,drop=run,false
         -- The shop's offers before the run: the win screen names what the run's seeds and clear add to it.
-        t.shelf=o.economy.shelf() or nil
+        -- A raising shelf costs the shop line only: the run still starts (SP's request is already on disk).
+        local got,shelf=pcall(o.economy.shelf)
+        t.shelf=got and shelf or nil
+        if not got then o.log('run '..run..': no shop line on the win screen: '..tostring(shelf)) end
         local asked,why=ask('sprun start '..t.tier..' '..t.stage,Run.SAVE)
         if not asked then return finish(why) end
         t.phase='start'

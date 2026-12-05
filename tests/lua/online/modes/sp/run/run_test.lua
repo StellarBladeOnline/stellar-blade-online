@@ -59,7 +59,7 @@ local function fake()
         ended=function(run) return f.result and f.result.run==run and f.result.ended or nil end,
         -- f.shelf: the shop's offers economy.shelf gives (f.shelved counts the calls). f.won: won's summary for the
         -- run in f.result (nil: no win screen); f.won_before: the shelf won was given.
-        shelf=function() f.shelved=(f.shelved or 0)+1 return f.shelf end,
+        shelf=function() f.shelved=(f.shelved or 0)+1 if f.shelf_raise then error('shelf broke') end return f.shelf end,
         won=function(run,before)
             f.won_before=before
             if f.won_raise then error('won broke') end
@@ -577,4 +577,15 @@ for _,l in ipairs(f.logs) do if l:find('won broke',1,true) then said=said+1 end 
 assert(said==1,'won error logged '..said..' times')
 f.now=13 f.run.tick()
 events(f,'request 2 solo','ask sprun start 2 Stage_b','unrequest','ask sprun back')
+-- shelf raises: sprun start is still asked, one log line
+f=fake()
+f.shelf_raise=true
+f.run.tick()
+assert(f.run.start(2))
+f.run.tick()
+assert(phase(f)=='start','a raising shelf stopped the start')
+events(f,'request 2 solo','ask sprun start 2 Stage_b')
+said=0
+for _,l in ipairs(f.logs) do if l:find('shelf broke',1,true) then said=said+1 end end
+assert(said==1,'shelf error logged '..said..' times')
 print('sp_run_test ok')
