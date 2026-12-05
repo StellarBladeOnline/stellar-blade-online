@@ -332,15 +332,16 @@ function Fits.family(choices, get)
     return base and ((get or Fits.get)(base) or {}).Body or 'eve'
 end
 
--- The piece of a fit map for a word, or nil: 'Slot.Key' the piece with that Key, 'Slot' the first in the slot.
-function Fits.piece(fit_id, word)
-    local fit = Fits.get(fit_id)
+-- The piece of a fit (a table) for a word, or nil: 'Slot.Key' the piece with that Key, 'Slot' the first in the slot.
+function Fits.piece_in(fit, word)
     local slot, key = Fits.base(word), word:match('%.(.*)$')
     for _, piece in ipairs(fit and fit.Pieces or {}) do
         if piece.Slot == slot and (key == nil or piece.Key == key) then return piece end
     end
     return nil
 end
+-- The piece of a fit map for a word (Fits.piece_in), or nil.
+function Fits.piece(fit_id, word) return Fits.piece_in(Fits.get(fit_id), word) end
 
 -- A fit id as a word of the closet's files and back: each byte outside [A-Za-z0-9_.-] is %XX, so a pack's UniqueFitID
 -- with a space, ':', ',', a tab or a non-ASCII letter survives the files' splits. A plain id is its own word.
