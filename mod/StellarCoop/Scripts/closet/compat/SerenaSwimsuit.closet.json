@@ -54,7 +54,17 @@
       3
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 5,
+    "Materials": [
+     "Skin",
+     "Fingernail",
+     "Sandal",
+     "MI_CH_P_EVE_43_Inst",
+     "Toenail"
+    ]
+   }
   }
  }
 }

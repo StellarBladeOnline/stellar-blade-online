@@ -48,7 +48,18 @@
      ]
     }
    ],
-   "Variant": 1
+   "Variant": 1,
+   "Expect": {
+    "Sections": 5,
+    "Materials": [
+     "ShirtB",
+     "B_Top",
+     "B_Bottom",
+     "CH_P_EVE_51_Shoes",
+     "body"
+    ]
+   },
+   "Primary": true
   }
  }
 }

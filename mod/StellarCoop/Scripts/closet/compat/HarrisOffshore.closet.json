@@ -89,7 +89,21 @@
       7
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 8,
+    "Materials": [
+     "Bottom",
+     "Skin",
+     "FingerNail",
+     "Glove",
+     "Toenail",
+     "Top",
+     "hAT",
+     "sHOES"
+    ]
+   },
+   "Primary": true
   }
  }
 }

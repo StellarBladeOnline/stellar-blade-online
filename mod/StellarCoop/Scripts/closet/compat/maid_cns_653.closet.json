@@ -134,8 +134,34 @@
         3
        ]
       }
-     ]
+     ],
+     "Expect": {
+      "Sections": 8,
+      "Materials": [
+       "MI_CH_P_EVE_59_01",
+       "MI_CH_P_EVE_49_Cloth01",
+       "MI_CH_P_EVE_59_02",
+       "MI_CH_P_EVE_Nikke_04_03",
+       "CH_P_EVE_56_UV1",
+       "pasties",
+       "panties",
+       "Hat"
+      ]
+     }
     }
+   },
+   "Expect": {
+    "Sections": 8,
+    "Materials": [
+     "MI_CH_P_EVE_49_Cloth01",
+     "CH_P_EVE_56_UV1",
+     "MI_CH_P_EVE_59_01",
+     "MI_CH_P_EVE_59_02",
+     "MI_CH_P_EVE_Nikke_04_03",
+     "pasties",
+     "panties",
+     "Hat"
+    ]
    }
   }
  }

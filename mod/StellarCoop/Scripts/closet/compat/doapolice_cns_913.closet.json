@@ -65,7 +65,21 @@
      ]
     }
    ],
-   "Variant": 1
+   "Variant": 1,
+   "Expect": {
+    "Sections": 9,
+    "Materials": [
+     "po_staff",
+     "po_body",
+     "po_shirt",
+     "po_short",
+     "po_shoe",
+     "po_badge",
+     "po_hat",
+     "po_gun",
+     "po_glove"
+    ]
+   }
   }
  }
 }

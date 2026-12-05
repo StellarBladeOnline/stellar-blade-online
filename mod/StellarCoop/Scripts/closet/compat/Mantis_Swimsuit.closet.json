@@ -76,7 +76,21 @@
       8
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 9,
+    "Materials": [
+     "MI_EVE_Costume_Temp_Inner",
+     "Gelang",
+     "Horn",
+     "Jacket",
+     "Outfit_001",
+     "Outfit",
+     "Heels",
+     "Glasses",
+     "Lensa"
+    ]
+   }
   }
  }
 }

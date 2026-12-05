@@ -26,7 +26,15 @@
       1
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 2,
+    "Materials": [
+     "MI_Basebody_V02_F2_002",
+     "MI_CH_P_EVE_43"
+    ]
+   },
+   "Primary": true
   }
  }
 }

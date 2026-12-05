@@ -59,7 +59,20 @@
       6
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 8,
+    "Materials": [
+     "Inner",
+     "ACC",
+     "PantandStocking",
+     "Chainacc",
+     "BackDiamond",
+     "LegDiamond",
+     "Outer",
+     "Skin_001"
+    ]
+   }
   }
  }
 }

@@ -38,7 +38,16 @@
       2
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "MI_MSBikini",
+     "MI_CH_P_EVE_39_Lower"
+    ]
+   },
+   "Primary": true
   }
  }
 }

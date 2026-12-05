@@ -40,7 +40,17 @@
      ]
     }
    ],
-   "Variant": 1
+   "Variant": 1,
+   "Expect": {
+    "Sections": 5,
+    "Materials": [
+     "odin_body",
+     "odin_necklace",
+     "odin_upper",
+     "odin_belt",
+     "odin_cloth"
+    ]
+   }
   }
  }
 }

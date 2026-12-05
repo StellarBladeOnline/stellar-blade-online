@@ -22,7 +22,15 @@
       2
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 3,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "esf_ClothA_Base",
+     "MI_CH_P_EVE_23_02"
+    ]
+   }
   }
  }
 }

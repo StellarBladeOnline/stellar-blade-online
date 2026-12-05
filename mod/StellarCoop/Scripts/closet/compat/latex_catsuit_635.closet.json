@@ -47,7 +47,17 @@
         3
        ]
       }
-     ]
+     ],
+     "Expect": {
+      "Sections": 5,
+      "Materials": [
+       "leather",
+       "Zipper",
+       "metal",
+       "MI_CH_P_EVE_43",
+       "MI_Basebody_V02_F2"
+      ]
+     }
     },
     "5": {
      "Pieces": [
@@ -77,8 +87,29 @@
         5
        ]
       }
-     ]
+     ],
+     "Expect": {
+      "Sections": 6,
+      "Materials": [
+       "MI_Basebody_V02_F2",
+       "MI_CH_P_EVE_43",
+       "leather",
+       "Zipper",
+       "metal",
+       "Band-Aid"
+      ]
+     }
     }
+   },
+   "Expect": {
+    "Sections": 5,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "MI_CH_P_EVE_43",
+     "leather",
+     "Zipper",
+     "metal"
+    ]
    }
   }
  }

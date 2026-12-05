@@ -44,7 +44,18 @@
       5
      ]
     }
-   ]
+   ],
+   "Expect": {
+    "Sections": 6,
+    "Materials": [
+     "MI_Basebody_V02_F2",
+     "2B_DLC_Outfit",
+     "2B_DLC_Outfit_2",
+     "2B_DLC_Outfit_3",
+     "2B_DLC_Outfit_4",
+     "M_Plug"
+    ]
+   }
   }
  }
 }

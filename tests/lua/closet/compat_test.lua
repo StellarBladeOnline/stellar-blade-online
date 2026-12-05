@@ -49,6 +49,32 @@ local tests={
             for _, item in ipairs(items) do ok(item.Closet, path .. ': ' .. item.UniqueFitID .. ' got no Closet') end
         end
     end,
+    -- Ruling 22: each variant an entry names (its pin, else 1, and its Variants) has the mesh it was made for; a
+    -- family has one Primary at most, and each family with a base body here has one.
+    every_named_variant_expects_its_mesh_and_each_family_has_one_primary = function()
+        local primary, bodies = {}, {}
+        for _, path in ipairs(files()) do
+            local text = read(path)
+            local items = stub_items(Json.decode(text))
+            CnsImport.sidecar(text, path, items)
+            for _, item in ipairs(items) do
+                local c = item.Closet
+                local named = {[c.Variant or 1] = true}
+                for n in pairs(c.Variants or {}) do named[n] = true end
+                for n in pairs(named) do
+                    local e = (c.Variants or {})[n] and c.Variants[n].Expect or n == (c.Variant or 1) and c.Expect
+                    ok(e and e.Sections and #(e.Materials or {}) > 0, ('%s: %s variant %d has no Expect')
+                        :format(path, item.UniqueFitID, n))
+                end
+                if c.Role == 'body' then bodies[c.Body] = true end
+                if c.Primary then
+                    eq(primary[c.Body], nil, path .. ': a second Primary of ' .. tostring(c.Body))
+                    primary[c.Body] = item.UniqueFitID
+                end
+            end
+        end
+        for family in pairs(bodies) do ok(primary[family], family .. ' has no Primary') end
+    end,
 }
 
 run('compat_test',tests)
