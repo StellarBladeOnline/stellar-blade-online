@@ -221,7 +221,7 @@ constexpr size_t kRowName = 48, kMaxPlace = 32, kMaxCamp = 24, kMaxRules = 32, k
 // Steamworks.NET copies it in CodeGen/steam/ at commit 078ed3c7c9b767a42be555b75ea5fb014c067132.
 constexpr char kProofKey[] = "sbo_proof";
 // SBO-Server docs/api.md: a proof is at most 512 characters (433 with a 48-byte SBO name in its nam claim).
-// "SBC hello 34 " (13 bytes), a 40-byte mod token, a space, a 10-digit build, a space and 512 bytes make 577: a hello
+// "SBC hello 35 " (13 bytes), a 40-byte mod token, a space, a 10-digit build, a space and 512 bytes make 577: a hello
 // may be kMaxHello bytes, every other message kMaxMessage.
 constexpr size_t kMaxProof = 512;
 constexpr size_t kMaxHello = 13 + 40 + 1 + 10 + 1 + kMaxProof;
@@ -611,8 +611,8 @@ inline std::string let_line(uint64_t pair, const std::vector<uint64_t> &ids, int
 inline std::string wait_line(uint64_t seconds) {
   return "SBC" + std::to_string(kProtocol) + " wait " + std::to_string(seconds);
 }
-// Channel 2's tags, versioned like channel 0's: "SBF34" for the shared fight, "SBQ34" for the shared quests, "SBW34"
-// for the shared world, "SBS34" for story together, "SBA34" for the asset names of a ghost's events (game/events.h).
+// Channel 2's tags, versioned like channel 0's: "SBF35" for the shared fight, "SBQ35" for the shared quests, "SBW35"
+// for the shared world, "SBS35" for story together, "SBA35" for the asset names of a ghost's events (game/events.h).
 inline std::string fight_tag() { return "SBF" + std::to_string(kProtocol); }
 inline std::string quest_tag() { return "SBQ" + std::to_string(kProtocol); }
 inline std::string world_tag() { return "SBW" + std::to_string(kProtocol); }
