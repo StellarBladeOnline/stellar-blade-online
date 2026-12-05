@@ -499,7 +499,7 @@ return {
             load='Indlæs',overwrite='Overskriv med nuværende look',
             overwrite_ask='Overskriv %s med det nuværende look?',missing='Manglende dele',load_failed='Denne forudindstilling blev ikke indlæst. UE4SS.log siger hvorfor.',
             needs_body='Kræver krop: %s',
-            tiles={presets='Gem og indlæs hele EVEs udseende.',mix='Bær enkelte dele fra forskellige outfits sammen. I beta.'},
+            tiles={title='Garderobe',presets='Gem og indlæs hele EVEs udseende.',mix='Bær enkelte dele fra forskellige outfits sammen. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Farve og indstillinger',colour_short='Tilpas',camera='Kamera/lys',pan='Panorer/højde',light='Lys',bright='Lysstyrke',reset='Nulstil',leave='Forlad',sort='Sortering: %s',
                 zoom='Zoom',rotate='Drej',bright_hold='Hold + udløsere: Lysstyrke',move='Flyt lys',
                 save_preset='Gem forvalg',preset_saved='%s gemt',

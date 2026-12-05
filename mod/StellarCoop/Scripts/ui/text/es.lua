@@ -513,7 +513,7 @@ return {
             load='Cargar',overwrite='Sobrescribir con el look actual',
             overwrite_ask='¿Sobrescribir %s con el look actual?',missing='Faltan piezas',load_failed='Este preajuste no se ha cargado. UE4SS.log indica por qué.',
             needs_body='Requiere el cuerpo: %s',
-            tiles={presets='Guarda y carga el aspecto completo de EVE.',mix='Combina piezas sueltas de distintos conjuntos. En beta.'},
+            tiles={title='Armario',presets='Guarda y carga el aspecto completo de EVE.',mix='Combina piezas sueltas de distintos conjuntos. En beta.'},
             hints={tab='Zona',sub='Categoría',colour='Color y opciones',colour_short='Personalizar',camera='Cámara/Iluminación',pan='Mover/Altura',light='Luz',bright='Brillo',reset='Restablecer',leave='Salir',sort='Orden: %s',
                 zoom='Zoom',rotate='Girar',bright_hold='Mantén + gatillos: Brillo',move='Mover luz',
                 save_preset='Guardar preajuste',preset_saved='%s guardado',

@@ -516,7 +516,7 @@ return {
             load='Charger',overwrite='Remplacer par le look actuel',
             overwrite_ask='Remplacer %s par le look actuel ?',missing='Pièces manquantes',load_failed="Ce préréglage n'a pas été chargé. UE4SS.log indique pourquoi.",
             needs_body='Corps requis : %s',
-            tiles={presets="Enregistre et charge toute l'apparence d'EVE.",mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
+            tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
             hints={tab='Zone',sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
                 zoom='Zoom',rotate='Pivoter',bright_hold='Maintenir + gâchettes : Luminosité',move='Déplacer la lumière',
                 save_preset='Enregistrer un préréglage',preset_saved='%s enregistré',

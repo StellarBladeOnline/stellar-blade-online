@@ -7,7 +7,8 @@
 -- in WB_Equip_MainTab's VerticalBox_0: the Comrades title and rows are taken out and added again after ours
 -- (UPanelWidget has no insert Lua can call), each with its slot's padding, alignments and size; our rows and buttons
 -- take the slot values of SB's LookButton3 row and button. SB's own buttons keep their rows.
--- Two tiles, Presets and Mix and Match (beta 1), at SB's own size, two to a row as SB's Exterior rows.
+-- Two tiles, Presets and Mix and Match (beta 1), at SB's own size, two to a row as SB's Exterior rows, under our section
+-- title (Schizo 5 Dec 2026: 'Wardrobe'), a copy of SB's Comrades title (copy_widget) with our text.
 -- No SizeBox > ScaleBox of ours around a copy (7e5e472c): in the game checks of b2183eca and c5d4a015 the arrows could
 -- not move from Earring or Hair into a wrapped tile and the mouse hover read nothing on it. The copies placed directly
 -- in our rows (fix 4 and fix 5 checks) took both. The size goes on the copy's own SizeBox_0 after the copy is in the
@@ -43,7 +44,8 @@
 --
 -- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
---     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log}
+--     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log, title=fn -> our section title's text
+--     (ui/text's closet.equip.tiles.title; nil: no title)}
 -- Buttons.new(o) -> {tick(), focused() -> region|nil, focus_seen(prev) -> region|nil, hovered() -> region|nil, under(x, y) -> region|nil, line,
 --     sb_hovered() -> bool, sb_tile(hover) -> SB's tile name|nil, info() -> string,
 --     focus(region), forget(), stop()}
@@ -101,7 +103,8 @@ local PER_ROW=2 -- Buttons in one of SB's Exterior rows (measured in game: Horiz
 -- shortcut: y and w follow the height as UMG's DPI scale does; check a 21:9 screen at its first game check.
 Buttons.VIEW={w=3881,h=2160}
 -- shortcut: AT measured for seven small tiles, re-measure in game (Task 9).
-Buttons.AT={x=92/3881,y=1455/2160,w=296/2160}
+-- shortcut: y moved down by our section title's height, estimated at 60 (not measured); re-measure in game.
+Buttons.AT={x=92/3881,y=(1455+60)/2160,w=296/2160}
 -- EHorizontalAlignment::HAlign_Left [V Ghidra 26123051: enumerator table 0x145fe1450: HAlign_Fill (name 0x145fd8bf8)
 -- 0, HAlign_Left (name 0x145fd8be8) 1]. Our rows sit left in the column as SB's rows do: a row of two small tiles
 -- drew centred (game check of b2183eca).
@@ -274,6 +277,41 @@ local function put_slot(sl,v)
     pcall(function() sl:SetHorizontalAlignment(v.h) end)
     pcall(function() sl:SetVerticalAlignment(v.v) end)
     if v.size then pcall(function() sl:SetSize(v.size) end) end
+end
+-- A copy of SB's title widget w (its Comrades title) in outer: each panel a new one of its class with copies of its
+-- children in slots of their values, each other widget a new one with SB's as its template (its font, colour and
+-- brush). A panel is not made from its template: its slots would hold SB's own children. nil when one is not made.
+-- shortcut: a template copy is not seen in game yet; if the title draws wrong, log its tree and copy by properties.
+local function copy_widget(w,outer)
+    local cls=U.valid(w:GetClass())
+    local n=0
+    pcall(function() n=tonumber(w:GetChildrenCount()) or 0 end)
+    local c=cls and U.valid(n>0 and StaticConstructObject(cls,outer)
+        or StaticConstructObject(cls,outer,FName('None'),0,0,false,false,w))
+    if not c then return nil end
+    for i=0,n-1 do
+        local k=U.valid(w:GetChildAt(i))
+        local kc=k and copy_widget(k,outer)
+        if kc then put_slot(c:AddChild(kc),slot_of(k)) end
+    end
+    return c
+end
+-- text on each TextBlock of w's tree (a user widget's own tree too); how many took it.
+local function set_texts(w,text)
+    w=U.valid(w)
+    if not w then return 0 end
+    local got=0
+    if w:IsA(U.find('/Script/UMG.TextBlock')) then
+        pcall(function() w:SetText(FText(text)) end)
+        got=1
+    end
+    local tree=nil
+    pcall(function() tree=U.valid(w.WidgetTree) end)
+    if tree then got=got+set_texts(tree.RootWidget,text) end
+    local n=0
+    pcall(function() n=tonumber(w:GetChildrenCount()) or 0 end)
+    for i=0,n-1 do got=got+set_texts(w:GetChildAt(i),text) end
+    return got
 end
 -- The player controller: core/unreal.lua's, else FindFirstOf, else the pause menu's owning player.
 local function default_controller(m)
@@ -507,6 +545,16 @@ function Buttons.new(o)
             snap=tile_images(tail)
             for _,t in ipairs(tail) do vb:RemoveChild(t.w) end
         else once("equip buttons: no "..TITLE..": our rows after SB's") end
+        -- Our section title above our rows: a copy of SB's Comrades title with o.title's text.
+        local text=title and o.title and o.title()
+        if text then
+            local t=copy_widget(title,U.valid(main.WidgetTree) or main)
+            if t then
+                put_slot(vb:AddChild(t),tail[1].slot)
+                if set_texts(t,text)==0 then once('equip buttons: no TextBlock in our copy of '..TITLE) end
+                rows[#rows+1]={w=t,full=full(t)}
+            else once('equip buttons: no copy of '..TITLE..' made: no title') end
+        end
         local ref=slot_of(U.valid(lb3:GetParent()))
         local out={}
         for _=1,math.ceil(n/per) do
