@@ -95,7 +95,8 @@ local function guards(M)
             local screen=M.open_screen()
             if screen~=nil and screen~=M.character_creator then return false,'another screen of ours is open' end
             if M.kit and M.kit.holding() and not (M.kit.holding('character_creator')
-                or M.kit.holding('character_creator_name')) then
+                or M.kit.holding('character_creator_name') or M.kit.holding('character_creator_title_id')
+                or M.kit.holding('character_creator_title_name')) then
                 return false,'another panel of ours has the game\'s input'
             end
             return true
@@ -203,7 +204,6 @@ creator=function(M,Ui)
         show=stage.show,restore=stage.off,leave=stage.leave,
         done=function(result)
             local t=title
-            active=model -- Closed: the stage stays the title's until release.
             if t and t.done then t.done(result) end
         end})
     local model=Creator.new({guards=guards(M),

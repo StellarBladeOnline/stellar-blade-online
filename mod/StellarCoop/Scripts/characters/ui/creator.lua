@@ -141,9 +141,15 @@ function Creator.new(o)
     end
     -- top: the entries above the first row shown; more: an entry lies below the last row shown.
     function self.list() return {top=top,more=top+Creator.SHOWN<#entries} end
+    -- On the title also: slot, sbo (the ID: the one checked free, else the one typed the first time, else the current
+    -- SBO name) and free (the ID typed was checked free).
     function self.state()
-        return {tab=tab,focus=focus,text=text,answer=answer,checking=checking~=nil,asking=asking,
-            field=o.title and field or nil,name=o.title and chosen or nil,first=o.title and first or nil}
+        local s={tab=tab,focus=focus,text=text,answer=answer,checking=checking~=nil,asking=asking}
+        if o.title then
+            s.field,s.name,s.first,s.slot,s.free=field,chosen,first,slot,free~=nil
+            s.sbo=first and (free or text) or current() or ''
+        end
+        return s
     end
     -- The Identity text box's text (on the title: the field that has the focus).
     function self.type(t)
