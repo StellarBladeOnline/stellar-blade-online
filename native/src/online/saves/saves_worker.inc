@@ -35,6 +35,11 @@ std::string saves_switch(bool coop) {
     return saves_why();
   return names.swap(base, rpm, guarded_cas, coop);
 }
+std::string saves_online() {
+  if (!pinned || blocked)
+    return saves_why();
+  return names.swap_online(base, rpm, guarded_cas);
+}
 std::string saves_probe() {
   if (!pinned || blocked)
     return "saves probe: off: " + (blocked ? std::string("coop off") : engine_reason);

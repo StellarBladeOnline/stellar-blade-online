@@ -59,6 +59,10 @@ for _,list in ipairs({{
             stopped,e=pcall(M.sboxion.stop)
             if not stopped then log('sboxion: '..tostring(e)) end
         end
+        if M.entry then -- The title's ShortCut slot collapsed again if the online entry showed it.
+            stopped,e=pcall(M.entry.stop)
+            if not stopped then log('entry: '..tostring(e)) end
+        end
         if M.lift then -- The Xion lift: a ride ended with her input back, its cabin removed.
             stopped,e=pcall(M.lift.stop)
             if not stopped then log('lift: '..tostring(e)) end

@@ -1,0 +1,3 @@
+# The SP assets are kept byte for byte: sbo-assets.lua lists their sha256.
+* -text
+*.md text eol=lf
