@@ -173,6 +173,7 @@ Every command starts with `coop`. Each answer goes to `UE4SS.log` as a `[Stellar
 | `coop saves main` | At the title: switch back to your own saves, while no co-op save has been loaded since the game started |
 | `coop saves refresh <0-4>` | At the title, while the game uses your own saves: replace that slot's co-op copy, even one played in co-op, with a new copy of your save. Type it twice within 10 s; the old copy goes to `StellarCoopBackups` first |
 | `coop saves export <0-4> <0-4>` | At the title, while the game uses your own saves or the co-op copies: write that co-op copy over that save of yours, to play it without the mod (untested in game). Type it twice within 10 s; your save goes to `StellarCoopBackups` first, and a co-op copy that holds the mod's items, stands in Matrix XIII or is a shortcut save is refused ([players/saves.md](players/saves.md#co-op-saves)) |
+| `coop saves online <map> <1-4>` / `coop saves online off` | A test of the Online save for the team (untested in game): at the title, with `shortcut_load=on`, write a sample as `coop-online.txt`, build `StellarBladeOnln00.sav` from that shortcut save with it, switch the game to the Online save and hold Continue on it until a save loads. Type it twice within 10 s. Leaving the Online save needs a game restart. `off` releases Continue ([players/saves.md](players/saves.md#online-save)) |
 | `coop off` | Stop everything until the game restarts |
 
 ### Session commands

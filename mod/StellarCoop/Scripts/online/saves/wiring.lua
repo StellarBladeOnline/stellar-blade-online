@@ -7,7 +7,11 @@ uses={},
 exports={'saves_ui'},
 new=function(M)
 local print,log=M.print,M.log
-return require('online.saves.commands').new({ask=M.ask,settings=M.settings})
+return require('online.saves.commands').new({ask=M.ask,settings=M.settings,
+    write=function(name,text)
+        if not M.link then return false,'the link is not ready' end
+        return M.link.write_file(name,text)
+    end})
 end,
 build={
 saves=function(M,Ui)
