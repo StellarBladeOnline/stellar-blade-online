@@ -10,11 +10,12 @@ M.notice=require('ui.kit.notice').new()
 -- Steam link, built by main/ui.lua and the modules' build steps. The SBO lobby itself (M.sbo) and its hall maps' rows
 -- (M.halls) are built by online/lobby/wiring.lua.
 -- The screen that holds the keys, while one is open: the Sessions screen, the Create a session screen, the SBO menu
--- (ui/kit/hub.lua), the character creator or Survival Protocol's menu (online/modes/sp/ui/menu.lua) (an off module's
--- stub reads nil here).
+-- (ui/kit/hub.lua), the character creator, Survival Protocol's menu (online/modes/sp/ui/menu.lua) or the title's Online
+-- flow (online/entry/ui/screen.lua; an off module's stub reads nil here).
 function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.is_open() and M.create
     or M.menu.is_open() and M.menu
-    or M.character_creator.is_open() and M.character_creator or M.sp_menu.is_open() and M.sp_menu or nil end
+    or M.character_creator.is_open() and M.character_creator or M.sp_menu.is_open() and M.sp_menu
+    or M.entry_flow.is_open() and M.entry_flow or nil end
 -- The context the SBO menu's Online and Settings tabs and the pause menu's Online page read at each call (the fields
 -- their row models read): the link's state, the chat box and the values of coop-settings.txt.
 function M.online_ctx()
@@ -35,6 +36,7 @@ function M.ui_reset(why)
     M.closet_equip.forget()
     M.menu.stop(); M.box.close(); M.code_box.close(); M.approval.close(); M.saves_ui.close(why~=nil); M.wheel.close()
     M.sessions.close(); M.create.close(); M.character_creator.close(); M.sp_menu.close('coop ui reset')
+    M.entry_flow.close()
     local was=M.lobby.is_open()
     M.lobby.close()
     if was and M.sbo.in_lobby() then M.sbo.to_room(); M.lobby.room(true) end

@@ -136,10 +136,12 @@ if M.settings then
     -- with F for Refresh (the key Stellar Blade binds to the UI_FaceButton_Top action its Refresh hint shows). The Create
     -- a session screen takes the navigation keys only. E and F do nothing anywhere else. The character creator takes
     -- them as the SBO menu does (F is No on its question); on its Identity tab the text box has the keys: only the
-    -- arrows reach it. Survival Protocol's menu takes E and Q as its tabs too (F does nothing there).
+    -- arrows reach it. So it is on the title's Online flow while its cursor is on its text box. Survival Protocol's
+    -- menu takes E and Q as its tabs too (F does nothing there).
     local function lobby_key(key,word)
         local screen=M.lobby.is_open() and M.lobby or M.open_screen()
-        local typing=screen and screen==M.character_creator and not M.lobby.is_open() and screen.typing()
+        local typing=screen and (screen==M.character_creator or screen==M.entry_flow) and not M.lobby.is_open()
+            and screen.typing()
         if typing and not key:find('_ARROW$') then return end
         if M.lobby.is_open()=='settings' or screen==M.sessions or screen==M.menu
             or screen==M.character_creator or screen==M.sp_menu then

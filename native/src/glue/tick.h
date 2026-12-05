@@ -83,6 +83,9 @@ int loaded_slot();
 slot::Saves saves();
 // Worker thread: the read-only probe's line for the log (game/slot.h's probe), or why it read nothing.
 std::string saves_probe();
+// Worker thread: coop-status.txt's newestsave= line (online/entry/newest.h's line): the save SB takes as the newest
+// of its slot list, read only, or newestsave=off on another build and after coop off, which read nothing.
+std::string entry_status();
 // Worker thread: why saves() reads off or unread (another build, coop off, or the name's walk), or empty.
 std::string saves_why();
 // Worker thread: the title's load mode (client +0x86c, game/slot.h's not_title), or slot::kUnread on another build or
@@ -95,6 +98,17 @@ int reloading(bool after_off = false);
 // compare-and-swap in the game's heap, under SEH). Empty once switched, else why not. On the pinned build, before coop
 // off only; the caller checks the title first.
 std::string saves_switch(bool coop);
+// Worker thread, the Online save (online/saves/shell.h): switches the save name to StellarBladeOnln from the player's
+// own saves or the co-op copies (game/slot.h's Names::swap_online, the same compare-and-swap). Empty once switched,
+// else why not. On the pinned build, before coop off only; the caller checks the title first.
+std::string saves_online();
+// Worker thread: holds SB's newest-slot pick on the Online save (online/saves/pick_game.inc's detour) from now on, or
+// releases it unless the save name reads StellarBladeOnln. Returns the line for the log.
+std::string online_pick(bool on);
+// Worker, every pass (online/saves/pick.h): the pick's detour wanted while held or while the save name reads
+// StellarBladeOnln, until coop off; the title guard on Load Game and New Game while the title is shown too; a line when
+// the detour answered SB's pick, the guard sent a load to the shell or their state changed.
+std::vector<std::string> online_pick_pass();
 // Worker thread, Phase 11's shared fight (fight/enemies/engine.h's Worker). A coop fight request (Command::fight): on,
 // probe, record or replay with the charIds it shares (fight_chars; none: every Monster), off, status or a probe's test;
 // marker: the slot StellarCoopSlot.txt names. A mode starts only on the pinned build and before coop off, else is

@@ -33,12 +33,12 @@ local PANE_X,PANE_R,PANE_Y,PANE_W,ROW_STEP=2680,3540,452,860,72
 local FIELD_X,FIELD_Y,FIELD_W,FIELD_H=200,452,1100,96
 local ASK_X,ASK_Y,ASK_W,ASK_H=1420,880,1000,400
 local HINT_X,HINT_Y,HINT_STEP=2440,1990,440
--- The pane's rows for row id ('eve' or a roster id) in words c: size, animated face, hair, outfits (n of them).
+-- The pane's rows for row id ('eve' or a roster id) in words c: the height in metres (c.height takes the metres and
+-- the centimetres, '?' for a row with no height_cm) and the outfits (n of them).
 function View.facts(c,id,n)
     local row=Roster.get(id)
-    if not row then return {{c.size,c.eve_size},{c.face,c.yes},{c.hair,c.physics},{c.outfits,tostring(n)}} end
-    return {{c.size,row.resize and c.own or c.eve_size},{c.face,row.hide_face and c.no or c.yes},
-        {c.hair,row.hair and row.hair.anim and c.physics or c.body},{c.outfits,tostring(n)}}
+    local cm=row and row.height_cm or not row and Roster.EVE_HEIGHT_CM
+    return {{c.size,cm and c.height:format(cm//100,cm%100) or '?'},{c.outfits,tostring(n)}}
 end
 function View.new(o)
     local kit,model,log=o.kit,o.model,o.log or function() end
