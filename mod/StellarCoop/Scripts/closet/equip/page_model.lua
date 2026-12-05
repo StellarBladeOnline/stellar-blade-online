@@ -31,7 +31,8 @@
 --   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name. Body ends with a
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
--- region_rows(id, sub): the same, only the slots of subcategory sub (Slots.sub). Body's base lists the base body tiles,
+-- region_rows(id, sub): the same, only the rows of subcategory sub (a piece's own Sub, else its slot's Slots.sub;
+--   a None row its slot's). Body's base lists the base body tiles,
 --   its skin the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
 --   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
 --   empty (Ruling 2 of the Mix and Match plan).
@@ -445,10 +446,11 @@ function PageModel.new(o)
         local region = t.closet.tabs[id]
         local out = {}
         for _, slot in ipairs(Buttons.slots(id, Slots)) do
-            if sub == nil or Slots.sub(slot) == sub then
-                local name = t.closet.slots[slot] or slot
-                local on, word = o.model.worn(worn, slot)
-                for _, tile in ipairs(o.model.tiles(slot, worn)) do
+            local name = t.closet.slots[slot] or slot
+            local on, word = o.model.worn(worn, slot)
+            for _, tile in ipairs(o.model.tiles(slot, worn)) do
+                -- A piece's own Sub (its sidecar's) wins over its slot's (Ruling 9); None goes with the slot's.
+                if sub == nil or (not tile.none and tile.sub or Slots.sub(slot)) == sub then
                     if tile.none then
                         local none = t.closet.options.named:format(name, t.closet.row.none)
                         out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
