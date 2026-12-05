@@ -36,11 +36,14 @@ function Model.new(o)
     local m = {}
 
     -- The slot words a choice wears (Slot or Slot.Key): its own list, or the pieces its fit shows by default when
-    -- worn whole (Fits.whole_pieces: none of a sidecar's).
+    -- worn whole (Fits.whole_pieces: none of a sidecar's). A Role body fit with Skin worn whole wears BaseBody: a part
+    -- picked over it keeps it as the picked base body (revised Ruling 6).
     local function slots_of(choice)
         if choice.slots then return choice.slots end
+        local fit = Fits.get(choice.fit)
+        if fit.Role == 'body' and next(fit.Skin or {}) ~= nil then return {'BaseBody'} end
         local out = {}
-        for _, piece in ipairs(Fits.whole_pieces(Fits.get(choice.fit))) do
+        for _, piece in ipairs(Fits.whole_pieces(fit)) do
             if not piece.Off then out[#out + 1] = Fits.word_of(piece) end
         end
         return out
