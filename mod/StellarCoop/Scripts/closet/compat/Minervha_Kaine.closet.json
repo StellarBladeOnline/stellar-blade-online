@@ -1,0 +1,50 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Minervha_Kaine_508": {
+   "Body": "minervha",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Kaine Top",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "UndergarmentBottom",
+     "Name": "Panties",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "Gloves",
+     "Name": "Gloves",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Boots",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "AnalPlug",
+     "Off": true,
+     "Name": "Butt Plug",
+     "Materials": [
+      5
+     ]
+    }
+   ]
+  }
+ }
+}

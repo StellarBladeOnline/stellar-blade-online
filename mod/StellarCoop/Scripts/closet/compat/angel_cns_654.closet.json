@@ -1,0 +1,129 @@
+{
+ "Format": 1,
+ "Entries": {
+  "angel_cns_654": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    2
+   ],
+   "Pieces": [
+    {
+     "Slot": "Outerwear",
+     "Name": "Angel Outfit",
+     "Materials": [
+      0
+     ],
+     "Occupies": [
+      "Sleeves",
+      "Gloves",
+      "Legs"
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Name": "Bikini",
+     "Materials": [
+      3
+     ],
+     "Occupies": [
+      "UndergarmentBottom"
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Shoes",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Variant": 3,
+   "Variants": {
+    "3": {
+     "Pieces": [
+      {
+       "Slot": "Headwear",
+       "Name": "Halo",
+       "Materials": [
+        4
+       ]
+      },
+      {
+       "Slot": "Outerwear",
+       "Name": "Angel Outfit",
+       "Materials": [
+        0
+       ],
+       "Occupies": [
+        "Sleeves",
+        "Gloves",
+        "Legs"
+       ]
+      },
+      {
+       "Slot": "UndergarmentTop",
+       "Name": "Bikini",
+       "Materials": [
+        3
+       ],
+       "Occupies": [
+        "UndergarmentBottom"
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Shoes",
+       "Materials": [
+        1
+       ]
+      }
+     ]
+    },
+    "4": {
+     "Hide": [
+      3
+     ],
+     "Pieces": [
+      {
+       "Slot": "Headwear",
+       "Name": "Halo",
+       "Materials": [
+        0
+       ]
+      },
+      {
+       "Slot": "Outerwear",
+       "Name": "Angel Outfit",
+       "Materials": [
+        1
+       ],
+       "Occupies": [
+        "Sleeves",
+        "Gloves",
+        "Legs"
+       ]
+      },
+      {
+       "Slot": "UndergarmentTop",
+       "Name": "Bikini",
+       "Materials": [
+        4
+       ],
+       "Occupies": [
+        "UndergarmentBottom"
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Shoes",
+       "Materials": [
+        2
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Haley_Bunny_P": {
+   "Body": "p_series",
+   "Role": "body",
+   "Variant": 2,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "Legs",
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Bodystocking",
+     "Materials": [
+      1
+     ]
+    },
+    {
+     "Slot": "Chest",
+     "Name": "Bunny Suit",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "BraceletL",
+     "Occupies": [
+      "BraceletR"
+     ],
+     "Name": "Wrist Cuffs and Tail",
+     "Materials": [
+      3
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "OnlyOn": [
+      "NellDreamRascal_P",
+      "HarrisOffshore_P",
+      "Haley_Bunny_P"
+     ],
+     "Name": "Heels",
+     "Materials": [
+      4
+     ]
+    },
+    {
+     "Slot": "Headwear",
+     "Name": "Bunny Ears",
+     "Materials": [
+      5
+     ]
+    }
+   ]
+  }
+ }
+}

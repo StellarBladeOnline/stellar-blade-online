@@ -1,0 +1,60 @@
+{
+ "Format": 1,
+ "Entries": {
+  "SerenaSwimsuit_P": {
+   "Body": "p_series",
+   "Role": "body",
+   "Variant": 2,
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ],
+    "1": [
+     "Hand"
+    ],
+    "4": [
+     "Foot"
+    ]
+   },
+   "Hide": [
+    0,
+    1,
+    4
+   ],
+   "Pieces": [
+    {
+     "Slot": "Shoes",
+     "OnlyOn": [
+      "SerenaSwimsuit_P",
+      "SharenOasisParty_P"
+     ],
+     "Name": "Sandals",
+     "Materials": [
+      2
+     ]
+    },
+    {
+     "Slot": "UndergarmentTop",
+     "Occupies": [
+      "UndergarmentBottom",
+      "BraceletL",
+      "BraceletR"
+     ],
+     "Name": "Bikini",
+     "Materials": [
+      3
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "Format": 1,
+ "Entries": {
+  "latex_catsuit": {
+   "Body": "horsen",
+   "Role": "parts",
+   "Hide": [
+    0
+   ],
+   "Pieces": [
+    {
+     "Slot": "SkinSuit",
+     "Name": "Latex Catsuit",
+     "Materials": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "Slot": "Shoes",
+     "Name": "Heels",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Variants": {
+    "3": {
+     "Hide": [
+      4
+     ],
+     "Pieces": [
+      {
+       "Slot": "SkinSuit",
+       "Name": "Latex Catsuit",
+       "Materials": [
+        0,
+        1,
+        2
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Heels",
+       "Materials": [
+        3
+       ]
+      }
+     ]
+    },
+    "5": {
+     "Pieces": [
+      {
+       "Slot": "SkinSuit",
+       "Name": "Latex Catsuit",
+       "Materials": [
+        2,
+        3,
+        4
+       ]
+      },
+      {
+       "Slot": "Shoes",
+       "Name": "Heels",
+       "Materials": [
+        1
+       ]
+      },
+      {
+       "Slot": "UndergarmentTop",
+       "Occupies": [
+        "UndergarmentBottom"
+       ],
+       "Name": "Band-Aids",
+       "Materials": [
+        5
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

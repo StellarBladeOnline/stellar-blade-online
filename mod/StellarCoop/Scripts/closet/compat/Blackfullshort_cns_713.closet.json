@@ -1,0 +1,91 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Blackfullshort_cns_713": {
+   "Body": "ripped",
+   "Role": "parts",
+   "Hide": [
+    2
+   ],
+   "Pieces": [
+    {
+     "Slot": "Chest",
+     "Name": "Dress",
+     "Materials": [
+      0
+     ],
+     "Occupies": [
+      "Legs",
+      "Shoes",
+      "Sleeves",
+      "Gloves"
+     ]
+    },
+    {
+     "Slot": "Pants",
+     "Name": "Short Skirt",
+     "Materials": [
+      1
+     ]
+    }
+   ],
+   "Variant": 4,
+   "Variants": {
+    "2": {
+     "Hide": [
+      0
+     ],
+     "Pieces": [
+      {
+       "Slot": "Chest",
+       "Name": "Dress",
+       "Materials": [
+        1
+       ],
+       "Occupies": [
+        "Legs",
+        "Shoes",
+        "Sleeves",
+        "Gloves"
+       ]
+      },
+      {
+       "Slot": "Pants",
+       "Name": "Short Skirt",
+       "Materials": [
+        2
+       ]
+      }
+     ]
+    },
+    "4": {
+     "Hide": [
+      1
+     ],
+     "Pieces": [
+      {
+       "Slot": "Chest",
+       "Name": "Dress",
+       "Materials": [
+        2
+       ],
+       "Occupies": [
+        "Legs",
+        "Shoes",
+        "Sleeves",
+        "Gloves"
+       ]
+      },
+      {
+       "Slot": "Pants",
+       "Name": "Short Skirt",
+       "Materials": [
+        0
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

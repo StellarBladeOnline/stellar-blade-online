@@ -1,0 +1,32 @@
+{
+ "Format": 1,
+ "Entries": {
+  "Grokbot_ProjectionSkin": {
+   "Body": "horsen",
+   "Role": "body",
+   "Skin": {
+    "0": [
+     "HeadNeck",
+     "TorsoUpper",
+     "TorsoLower",
+     "Pelvis",
+     "ArmUpper",
+     "Forearm",
+     "Hand",
+     "Thigh",
+     "Calf",
+     "Foot"
+    ]
+   },
+   "Pieces": [
+    {
+     "Slot": "Shoes",
+     "Name": "Heels",
+     "Materials": [
+      1
+     ]
+    }
+   ]
+  }
+ }
+}
