@@ -391,8 +391,9 @@ function Fits.piece_in(fit, word)
     end
     return nil
 end
--- The piece of a fit map for a word (Fits.piece_in), or nil.
-function Fits.piece(fit_id, word) return Fits.piece_in(Fits.get(fit_id), word) end
+-- The piece of a fit map for a word (Fits.piece_in), or nil: a word names a piece worn as a part, so a sidecar fit's
+-- is its pinned variant's (Fits.pinned).
+function Fits.piece(fit_id, word) return Fits.piece_in(Fits.pinned(fit_id), word) end
 
 -- A fit id as a word of the closet's files and back: each byte outside [A-Za-z0-9_.-] is %XX, so a pack's UniqueFitID
 -- with a space, ':', ',', a tab or a non-ASCII letter survives the files' splits. A plain id is its own word.

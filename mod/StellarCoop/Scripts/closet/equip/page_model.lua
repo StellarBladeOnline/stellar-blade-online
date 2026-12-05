@@ -29,7 +29,8 @@
 --   {id='<word>:<fit>', text, icon, slot=<word>, fit, worn, line='<slot name>: <pack>'} (word: the tile's, Slot.Key
 --   for a keyed piece); a piece of another body family than the worn base body's has no slot (no pick wears it),
 --   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name (a head slot's piece
---   never: it fits any base body). Body ends with a
+--   never: it fits any base body; a piece whose OnlyOn leaves the base body out: its base body's Outfit name, the
+--   tile's unavailable). Body ends with a
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 -- region_rows(id, sub): the same, only the rows of subcategory sub (a piece's own Sub, else its slot's Slots.sub;
