@@ -461,13 +461,15 @@ function Head.new(o)
     local function plan(eve)
         local got,skipped={},{}
         local function skip(choice,why) skipped[#skipped+1]={fit=choice.fit,slot=choice.slot,why=why} end
-        local shown={} -- A head fit's pieces picked (the Peak Form Head's piercings): [fit][slot]=true.
+        local shown={} -- A head fit's pieces picked (the Peak Form Head's piercings): [fit][piece]=true.
         for _,choice in ipairs(list) do
             local fit=fits.get(choice.fit)
             if not fit then return nil,choice.fit..' is not installed' end
             if fit.Role=='head' and choice.slot~=fit.Slot then -- A piece of a head: it puts its head on Mesh_Face.
                 shown[choice.fit]=shown[choice.fit] or {}
-                shown[choice.fit][choice.slot]=true
+                -- Keyed on the piece: a word NosePiercing.ring is its piece, a plain NosePiercing the first in it.
+                local piece=Fits.piece_in(fit,choice.slot)
+                if piece then shown[choice.fit][piece]=true end
                 got[fit.Slot]=got[fit.Slot] or {id=choice.fit,f=fit,choice=choice}
             elseif not COMPONENT[choice.slot] then skip(choice,'no head component wears '..choice.slot)
             else got[choice.slot]=got[choice.slot] or {id=choice.fit,f=fit,choice=choice} end
@@ -517,7 +519,7 @@ function Head.new(o)
                     local cut_out,picked={},shown[x[1].id] or {}
                     for _,i in ipairs(off) do cut_out[i]=true end
                     for _,piece in ipairs(f.Pieces or {}) do
-                        for _,i in ipairs(piece.Materials or {}) do cut_out[i]=not picked[piece.Slot] or nil end
+                        for _,i in ipairs(piece.Materials or {}) do cut_out[i]=not picked[piece] or nil end
                     end
                     off={}
                     for i in pairs(cut_out) do off[#off+1]=i end

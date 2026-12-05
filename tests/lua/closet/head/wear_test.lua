@@ -188,6 +188,11 @@ local ITEMS = {
         Pieces = {{Slot = 'Face', Name = 'Peak Form Head'}, {Slot = 'BrowPiercing', Materials = {1}},
             {Slot = 'NosePiercing', Materials = {2}}, {Slot = 'SeptumPiercing', Materials = {3}}},
         Variants = {{Mesh = pf_head.at_path, Materials = {}}}},
+    -- The Peak Form Head with two keyed pieces in one slot (a sidecar's Key: the word NosePiercing.ring).
+    ['fbkeyed'] = {Slot = 'Face', Origin = 'custom', Mesh = pf_head.at_path, Body = 'peakform', Role = 'head',
+        Pieces = {{Slot = 'Face', Name = 'Peak Form Head'}, {Slot = 'NosePiercing', Key = 'stud', Materials = {2}},
+            {Slot = 'NosePiercing', Key = 'ring', Materials = {3}}},
+        Variants = {{Mesh = pf_head.at_path, Materials = {}}}},
     ['p.raven'] = {Slot = 'Face', Origin = 'custom', Mesh = raven.at_path,
         Variants = {{Mesh = raven.at_path, Materials = {}}}},
     ['SB.Earring_001'] = {Slot = 'EarringL', Origin = 'original', Mesh = ear01.at_path,
@@ -488,6 +493,14 @@ local tests = {
         same(w.eve.face.cut, {[1] = true, [3] = true}, 'the nose piercing shows')
         ok(w.wear({{fit = 'fbface', slot = 'Face'}}))
         same(w.eve.face.cut, {[1] = true, [2] = true, [3] = true}, 'the head alone: every piercing cut')
+    end,
+    -- A keyed piercing shows by its piece (NosePiercing.ring); an old plain word is the first piece in its slot.
+    a_keyed_head_piercing_shows = function()
+        local w = world()
+        ok(w.wear({{fit = 'fbkeyed', slot = 'Face'}, {fit = 'fbkeyed', slot = 'NosePiercing.ring'}}))
+        same(w.eve.face.cut, {[2] = true}, 'the ring shows, the stud is cut')
+        ok(w.wear({{fit = 'fbkeyed', slot = 'Face'}, {fit = 'fbkeyed', slot = 'NosePiercing'}}))
+        same(w.eve.face.cut, {[3] = true}, 'a plain word: the stud')
     end,
     -- SB's own hair (no closet hair, o.own_parts: EVE's head only): the stock hair fit wearing its mesh has its parts
     -- off hidden once a second, again when the game shows one again; shown again once none is off, by a closet hair
