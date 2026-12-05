@@ -14,7 +14,9 @@
 -- 6. Play: POST select (the server's selected character: the realm join and the stored pick read it), never the slot-1
 --    route PUT /v1/me/character; GET /v1/me/online?character=<id>, coop-online.txt written (online/entry/shell.lua),
 --    "saves online <TEMPLATE>" asked (online.saves' native word: the shell written from the template, the save name
---    switched to Onln, Continue's pick held on the shell), then once the slot line says saves=online SB's Continue
+--    switched to Onln, Continue's pick held on the shell). The Online state's character goes to the characters module
+--    (o.wear: worn after the load, as the GET of the sign-in was sent before the select). Then once the slot line
+--    says saves=online SB's Continue
 --    (online/entry/engine.lua's continue). After the load: SBO Xion's enter warp (world.maps.sboxion), then once EVE
 --    stands in SBO Xion realm on (online.mmo). Every step logs one "entry: flow:" line.
 -- view() gives the screen to draw: its kind, the words' keys and the focusable items with the cursor.
@@ -32,7 +34,7 @@ local function text_of(v) return type(v)=='string' and v or nil end
 
 -- o: api (online/entry/api.lua), log(line), signin() -> true, false (a build without the sign-in) or nil (unread),
 -- ban() -> the auth line's ban reason or nil, roster() -> {{id=,name=},...}, write(name, text) -> ok, why,
--- request(line) -> ok, why, saves() -> the slot line's saves word or nil, continue() -> ok, why, world() -> a save is
+-- request(line) -> ok, why, wear(id) -> true, false and why, or nil (the characters module off), saves() -> the slot line's saves word or nil, continue() -> ok, why, world() -> a save is
 -- loaded, map() -> EVE's map or nil, xion (the SBO Xion map path), enter_xion() -> ok, why, realm_on() -> ok, why,
 -- title() -> the title screen shows.
 function Flow.new(o)
@@ -191,6 +193,10 @@ function Flow.new(o)
             if status~=200 then return failed(status,v) end
             call('GET','/v1/me/online?character='..c.id,nil,function(st,state)
                 if st~=200 or type(state)~='table' then return failed(st,state) end
+                local id=text_of(state.character)
+                local took,terr=o.wear(id)
+                log('entry: flow: the slot\'s character '..tostring(id)..(took==true and ' handed to the characters module'
+                    or took==nil and ' not handed: the characters module is off' or ' not handed: '..tostring(terr)))
                 local text,skipped=Shell.text(state)
                 local wrote,werr=o.write(Flow.ONLINE_FILE,text)
                 if not wrote then return stop_load(Flow.ONLINE_FILE..' not written: '..tostring(werr)) end

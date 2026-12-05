@@ -22,12 +22,13 @@ function api.tick() end
 function api.forget() end
 local function last() return calls[#calls] end
 local function answer(status,value) last().done(status,value) end
-local env={signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,xion=0,realm=0,chr=nil}
+local env={wear_answer=true,signin=true,saves='main',world=false,title=true,map=nil,ban=nil,continued=0,xion=0,realm=0,chr=nil}
 local ROSTER={{id='eve',name='EVE'},{id='tachy',name='Tachy'},{id='raven',name='Raven'}}
 local f=Flow.new({api=api,log=function(l) logs[#logs+1]=l end,
     signin=function() return env.signin end,ban=function() return env.ban end,roster=function() return ROSTER end,
     write=function(name,text) wrote[name]=text; return true end,
     request=function(line) asked[#asked+1]=line; return true,'asked' end,
+    wear=function(id) env.worn=id; return env.wear_answer,'unknown' end,
     saves=function() return env.saves end,
     continue=function() env.continued=env.continued+1; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
@@ -180,10 +181,12 @@ assert(kind()=='wait' and f.view().body[1]=='loading' and f.view().body[2]=='Ana
 assert(last().verb=='POST' and last().path=='/v1/me/characters/c1/select')
 answer(200,{character_id='c1'})
 assert(last().path=='/v1/me/online?character=c1')
-local STATE={version=3,betacrystal=1250,inventory={{item='Recovery_HP_Potion',count=4}},
-    equipped={suit_0='Recovery_HP_Potion'}}
+local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
+    inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
 answer(200,STATE)
 assert(wrote['coop-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
+-- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
+assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))
 -- Continue waits for saves=online.
 f.tick(); f.tick()
 assert(env.continued==0 and f.is_open())
@@ -204,6 +207,18 @@ env.map='/game/sbo_world/xion_p'
 f.tick()
 assert(env.realm==1 and not f.loading() and has('in SBO Xion as raven; realm on: asked'))
 
+-- The characters module off (its stub answers nothing) or a refused id: said, the load goes on.
+env.wear_answer=nil
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.nav('select'); f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
+assert(has("the slot's character raven not handed: the characters module is off") and f.loading())
+f.close(); f.stop()
+env.wear_answer=false
+assert(f.open()); answer(200,{account_id='Lyra3'}); answer(200,SLOTS)
+f.nav('select'); f.nav('select'); answer(200,{character_id='c1'}); answer(200,STATE)
+assert(has("the slot's character raven not handed: unknown") and f.loading())
+f.close(); f.stop()
+env.wear_answer=true
 -- Back while the shell is written: the load called off, the pick released.
 env.saves,env.world,env.title,env.map='main',false,true,nil
 assert(f.open())

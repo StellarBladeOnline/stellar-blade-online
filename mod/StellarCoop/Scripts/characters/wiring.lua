@@ -20,7 +20,7 @@
 -- screen of ours and no other holder of the game's input. Its pick goes to coop-creator.txt, to the SBO server
 -- (online.mmo's realm) when signed in, then on EVE through coop character.
 -- characters/arrival.lua opens the creator at the first Online arrival with no character stored, fills or follows the
--- server's row, all from the tick. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
+-- server's row, all from the tick. M.character_take(id) gives it the character of the slot played on the title. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
 -- realm (online.mmo's realm.look) at its first tick, then at each change.
 -- A refused open says one of ui/text's characters.creator notices (notice): no_stage when the map has no menu stage,
 -- busy when the stage is taken, later for every other reason. The arrival says only no_stage. The English reason
@@ -97,7 +97,7 @@ local function guards(M)
 end
 return {
 uses={'closet','eve','fight.gunmode','online.modes.race','online.mmo','online.lobby'},
-exports={'characters','character_creator','character_look','character_block','character_roster'},
+exports={'characters','character_creator','character_look','character_block','character_roster','character_take'},
 new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
@@ -170,6 +170,11 @@ if M.link and M.characters then
         off=function() if M.characters.worn() then return front.character('off') end end,
         waits=function(why) if notice(why)=='no_stage' then tell(M,'no_stage') end end,
         log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end})
+end
+-- The title's Online flow hands over the character of the slot she plays (online.entry, after its select): the
+-- arrival's take. nil without the Steam link.
+function M.character_take(id)
+    if arrival then return arrival.take(id) end
 end
 return front
 end,

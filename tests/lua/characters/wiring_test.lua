@@ -82,8 +82,17 @@ assert(table.concat(order,',')=='wear tick,state',table.concat(order,','))
 local W=require('characters.wiring')
 assert(table.concat(W.uses,',')=='closet,eve,fight.gunmode,online.modes.race,online.mmo,online.lobby',
     table.concat(W.uses,','))
-assert(table.concat(W.exports,',')=='characters,character_creator,character_look,character_block,character_roster',
+assert(table.concat(W.exports,',')
+    =='characters,character_creator,character_look,character_block,character_roster,character_take',
     table.concat(W.exports,','))
+-- character_take: the title's Online flow hands over the slot's character to the arrival (characters/arrival.lua's
+-- take): a roster id or eve is taken, any other id refused.
+do
+    local id=require('characters.roster').list[1]
+    local ok,why=M.character_take('no_such_row')
+    assert(ok==false and why=='no character of this mod: no_such_row',tostring(why))
+    assert(M.character_take(id)==true and M.character_take('eve')==true)
+end
 -- character_roster: EVE first, then each roster row's id and name, in the roster's order (online.entry's create
 -- screen lists them).
 do

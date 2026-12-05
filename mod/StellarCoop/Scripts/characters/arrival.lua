@@ -15,6 +15,9 @@
 -- pass (o.put for a roster id, o.off for eve), unless a new pick changed the file before. A pick the server has not
 -- taken yet (o.unsent holds its id, set by the creator's Confirm) wins over the row instead: it is sent again. The
 -- server's set answer, or a row that holds it, clears the mark.
+-- take(id) is the title's Online flow (online.entry): the character of the slot she plays, after its select. The file
+-- takes it and it is worn at the next check whose guards pass. A pick not sent yet is dropped: a PUT would change the
+-- selected character's model. The server's row is asked again, as the GET of this sign-in was sent before the select.
 -- o: now(), guards (the creator's, each answering ok, why), creator() (the creator's screen or nil), mode() (the
 -- link's), lobby() (online.lobby's sbo or nil), realm() (online.mmo's realm or nil), status() (the native status
 -- text), signed(), store (coop-creator.txt), unsent (coop-creator-unsent.txt), put(id), off(), waits(why), log(line),
@@ -75,6 +78,15 @@ function Arrival.new(o)
                 due=s.id
             end
         else wait=0 end -- unreachable, refused, character_unknown: the file decides.
+    end
+    -- The Online flow's pick (see the top): true, or false and why.
+    function self.take(id)
+        if type(id)~='string' or not o.known(id) then return false,'no character of this mod: '..tostring(id) end
+        o.unsent.clear()
+        o.store.save(id)
+        due,asked,wait=id,false,0
+        o.log('creator: the slot played is '..id..': coop-creator.txt takes it and the server\'s row is asked again')
+        return true
     end
     function self.tick()
         local t=o.now()

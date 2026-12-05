@@ -9,7 +9,8 @@
 -- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
 -- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, coop ui reset).
 -- Its late reads, each at call time: the characters' roster (M.character_roster, the character list of the create
--- screen; EVE alone while the characters module is off), online.mmo's realm (realm on) and SBO
+-- screen; EVE alone while the characters module is off), the characters' take (M.character_take: the played slot's
+-- character, worn after the load), online.mmo's realm (realm on) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 return {
 uses={'characters','online.mmo','world.maps.sboxion'},
@@ -65,6 +66,7 @@ flow=function(M,Ui)
         end,
         ban=function() return (line('auth') or ''):match('^banned %d+ %d+ %d+ (.+)$') end,
         roster=roster,write=link.write_file,request=link.request,
+        wear=function(id) return M.character_take(id) end,
         saves=function() return (link.saves() or {}).saves end,
         continue=function()
             local ok,done,why=pcall(require('online.entry.engine').continue)
