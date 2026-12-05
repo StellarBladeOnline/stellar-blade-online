@@ -1,12 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The outfit variants of SurvivalProtocolOutfits_P as rebuilt on 2026-12-04 without duplicate meshes: in each outfit
--- versions 1-4 share the mesh SK_<key>_v1 and versions 5-8 share SK_<key>_v5 (d6_valkyrie's version 9 has its own).
--- A version is a mesh plus a material list. BASE[key] lists each mesh's first version with its material slots in
--- order, read from the cooked meshes of the old pak (retoc to-legacy, then each SkeletalMesh's material entries).
+-- The outfit variants of SurvivalProtocolOutfits_P from the Survival Protocol 0.1.8 release, rebuilt without duplicate
+-- meshes and textures: in each outfit versions 1-4 share the mesh SK_<key>_v1 and versions 5-8 share SK_<key>_v5
+-- (d6_valkyrie's version 9 has its own). A version is a mesh plus a material list. BASE[key] lists each mesh's first
+-- version with its material slots in order, read from the cooked meshes of the 0.1.8 release pak. Obsidian Catsuit
+-- (d1_elebrith) uses the release MI_d1_elebrith_v<n>_SP_Cat* materials.
 -- Version v's list is its base list with "_v<base>_" changed to "_v<v>_" in every path (true for all 49 versions of
--- the old pak). legacy/spmenu.lua's syncOutfits writes them as DekCNS OutfitDatas.
+-- the release pak). legacy/spmenu.lua's syncOutfits writes them as DekCNS OutfitDatas.
 local V={}
 V.ROOT='/Game/OutfitMods/SurvivalProtocol/'
 V.BASE={
@@ -14,33 +15,15 @@ V.BASE={
         {first=1,last=4,materials={
             '/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2',
             '/Game/Art/Character/PC/CH_P_EVE_43/Materials/MI_CH_P_EVE_43.MI_CH_P_EVE_43',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatSatin.MI_d1_elebrith_v1_SPQ_CatSatin',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatLatexAcc.MI_d1_elebrith_v1_SPQ_CatLatexAcc',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatTrim.MI_d1_elebrith_v1_SPQ_CatTrim',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatChrome.MI_d1_elebrith_v1_SPQ_CatChrome',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatGold.MI_d1_elebrith_v1_SPQ_CatGold',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatMetal.MI_d1_elebrith_v1_SPQ_CatMetal',
             '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_d1_elebrith_latex.MI_d1_elebrith_v1_d1_elebrith_latex',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatInner.MI_d1_elebrith_v1_SPQ_CatInner',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v1_SPQ_CatZipTape.MI_d1_elebrith_v1_SPQ_CatZipTape',
         }},
         {first=5,last=8,materials={
             '/Game/Art/Character/PC/CH_P_EVE_ReferenceBody/Materials/MI_Basebody_V02_F2.MI_Basebody_V02_F2',
             '/Game/Art/Character/PC/CH_P_EVE_43/Materials/MI_CH_P_EVE_43.MI_CH_P_EVE_43',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatSatin.MI_d1_elebrith_v5_SPQ_CatSatin',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatLatexAcc.MI_d1_elebrith_v5_SPQ_CatLatexAcc',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatTrim.MI_d1_elebrith_v5_SPQ_CatTrim',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatChrome.MI_d1_elebrith_v5_SPQ_CatChrome',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatGold.MI_d1_elebrith_v5_SPQ_CatGold',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatMetal.MI_d1_elebrith_v5_SPQ_CatMetal',
             '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_d1_elebrith_latex.MI_d1_elebrith_v5_d1_elebrith_latex',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatInner.MI_d1_elebrith_v5_SPQ_CatInner',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_CatZipTape.MI_d1_elebrith_v5_SPQ_CatZipTape',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_EarLatex.MI_d1_elebrith_v5_SPQ_EarLatex',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_EarTrim.MI_d1_elebrith_v5_SPQ_EarTrim',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_EarSatin.MI_d1_elebrith_v5_SPQ_EarSatin',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_EarChrome.MI_d1_elebrith_v5_SPQ_EarChrome',
-            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SPQ_EarGold.MI_d1_elebrith_v5_SPQ_EarGold',
+            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SP_CatLatex.MI_d1_elebrith_v5_SP_CatLatex',
+            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SP_CatInner.MI_d1_elebrith_v5_SP_CatInner',
+            '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SP_CatTrim.MI_d1_elebrith_v5_SP_CatTrim',
             '/Game/OutfitMods/SurvivalProtocol/Mat2/MI_d1_elebrith_v5_SP_CatGem.MI_d1_elebrith_v5_SP_CatGem',
         }},
     },
