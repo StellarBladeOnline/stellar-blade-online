@@ -705,7 +705,7 @@ ends each window itself.
 ### Lines and counters
 
 The changed cc line and the two new lines ride channel 2, reliable, in fight pairs only (never in match lobbies, the
-SBO lobby or the PvP test). They came with protocol 23, which no release used. This build sends them under protocol 34
+SBO lobby or the PvP test). They came with protocol 23, which no release used. This build sends them under protocol 35
 (`SBF34`). A game on another protocol does not link with it (see
 [Steam link: protocol versions](../online/steam-link-internals.md#protocol-versions)).
 

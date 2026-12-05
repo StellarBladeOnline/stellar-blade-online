@@ -84,7 +84,7 @@ constexpr bool kSignIn = true;
 #else
 constexpr bool kSignIn = false;
 #endif
-constexpr int kProtocol = 34; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
+constexpr int kProtocol = 35; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
                               // 3 added the component table (SBT) beside the pose (SBP); 4 carries them on channel 1;
                               // 5 adds the table's material lines (dyes); 6 adds four effect slots to the pose; 7 adds
                               // channel 2 (shared enemies, SBF7) and the photo line; 8 adds the say and vit lines,
@@ -159,12 +159,12 @@ constexpr int kProtocol = 34; // Bump on any wire change. 1 was the first link (
                               // since the lobby tag turns it away first. 34 raises the proof's cap to 512 characters
                               // for the SBO name it carries (its nam claim) and lets a hello be kMaxHello bytes; a
                               // protocol-33 game counts such a hello invalid. Public lobbies show the SBO name of a
-                              // proof that passed. 34 also adds the vit line's party id, a fourteenth number sent
-                              // only in an SP run (online/modes/sp/run/run.lua), which an earlier protocol-34 build
-                              // counts invalid. An older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
+                              // proof that passed. 35 adds the vit line's party id, a fourteenth number sent only in
+                              // an SP run (online/modes/sp/run/run.lua), which a protocol-34 game counts invalid. An
+                              // older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
                               // 10: stage 2's builds, 11: v0.4.0-beta.1, 12: v0.5.0-beta.1, 13: v0.6.0-beta.1 to beta.3,
                               // 14: v0.7.0-beta.1, 17: a v0.7.5 test build, 18: v0.7.5, 19: v0.8.0 to v0.10.0, 20:
-                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 33 were never released) is
+                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 34 were never released) is
                               // told why: the lobby tag, then the hello's reject, name both.
 constexpr char kLobbyKey[] = "stellarcoop";
 constexpr size_t kMaxMessage = 512; // Longer messages are junk.

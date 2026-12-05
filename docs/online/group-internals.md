@@ -152,7 +152,7 @@ serves the follow on the host's map, the second hop after a camp travel and the
 - The guest's Lua asks on the host's map when F7 comes more than 5 m from his ghost. A camp travel to his map asks by
   itself once it reads `arrived` there and the guards pass (the 10 s after the accepted call among them), for up to
   30 s after the arrival, with no notice. Either sends `spot? <id> <SteamID>` to its native part, which sends
-  `SBC34 spot? <id>` to that member (see [The spot lines](steam-link-internals.md#the-spot-lines)).
+  `SBC35 spot? <id>` to that member (see [The spot lines](steam-link-internals.md#the-spot-lines)).
 - The member asked answers each new number of its status's `spot?=` line once: `spot <n> <x> <y> <z> <yaw>` when its
   point is at most 10 s old and on its current map, else `spot <n> none <why>` with the first of `title`, `loading`
   (no EVE), `busy` (a cutscene in its game), `solo`, `boss` (a `boss=` other than 0 on its `fight=` line), `busy` (no
