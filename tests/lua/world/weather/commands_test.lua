@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop weather (world/weather/commands.lua over world/weather/weather.lua): status, forecast, set in solo only, clear,
+-- sbo weather (world/weather/commands.lua over world/weather/weather.lua): status, forecast, set in solo only, clear,
 -- the usage line for anything else.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Weather=require('world.weather.weather')
@@ -14,7 +14,7 @@ local w=Weather.new({log=function() end,ask=function(line) asked[#asked+1]=line;
     address=function() return 0 end,map_of=function() return nil end,solo=function() return solo end,
     why=function() return 'clock' end,tell=function() end,members=function() return {'xion'} end})
 local C=Commands.new({weather=w})
-local USE='Use: coop weather [status | forecast | set <kind> [game hours] | clear | aurora | bench]'
+local USE='Use: sbo weather [status | forecast | set <kind> [game hours] | clear | aurora | bench]'
 local ok,text=C.weather('set','rain','3')
 assert(ok and asked[#asked]=='weather set rain 3',tostring(text))
 ok=C.weather('set','storm'); assert(ok and asked[#asked]=='weather set storm 4','4 game hours by default')

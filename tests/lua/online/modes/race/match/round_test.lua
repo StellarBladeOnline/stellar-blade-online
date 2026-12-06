@@ -217,7 +217,7 @@ assert(not last(L.sent):find('^rank'))
 t=R.COUNT+R.LIMIT+Mm.LAST
 r.tick()
 assert(last(L.sent)=='rank 9 -','The deadline: nobody ended')
--- The link ends the round while the host waits (coop match end): no rank goes and no end is asked after it.
+-- The link ends the round while the host waits (sbo match end): no rank goes and no end is asked after it.
 L=fake(HOST)
 L.mode,t='host',0
 r,o=make(L,OFFERED)
@@ -402,7 +402,7 @@ L.start(1,5,{HOST,P2})
 r.tick()
 assert(L.sent[1]=='void 5' and #o.started==0)
 
--- The game side's pass comes after the link's, at every tick, round or not. coop off (stop) ends a round in play for
+-- The game side's pass comes after the link's, at every tick, round or not. sbo off (stop) ends a round in play for
 -- the game side once, with no line; with no round in play the game side still hears it.
 L=fake(P2)
 L.mode,t='guest',0
@@ -417,10 +417,10 @@ L.start(7,40,{HOST,P2})
 for _,text in ipairs(Mm.lines(LINE,40,'straight')) do L.from(HOST,text) end
 r.tick()
 assert(#passes==2 and o.started[1]=='straight 40 1')
-r.stop('coop off')
-assert(o.stopped[1]=='coop off' and r.round().phase=='over' and r.round().why=='coop off' and #L.sent==0)
-r.stop('coop off')
-assert(o.stopped[2]=='coop off' and #o.stopped==2,'Over already: the game side hears it directly')
-Round.new({link=fake(P2).api,clock=function() return 0 end}).stop('coop off') -- No round, no hooks: nothing raises.
+r.stop('sbo off')
+assert(o.stopped[1]=='sbo off' and r.round().phase=='over' and r.round().why=='sbo off' and #L.sent==0)
+r.stop('sbo off')
+assert(o.stopped[2]=='sbo off' and #o.stopped==2,'Over already: the game side hears it directly')
+Round.new({link=fake(P2).api,clock=function() return 0 end}).stop('sbo off') -- No round, no hooks: nothing raises.
 
 print('race_match_round_test: ok')

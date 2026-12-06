@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The cut models' page of the co-op menu's TEST TOOLS (ui/kit/model.lua says a page's shape): the viewer of coop
--- leviathan, coop gardener, coop tendril, coop mann, coop nier, coop orcal and coop enya (fight/bosses/leviathan.lua).
--- Model and Part pick what Show shows (no command); Skin asks coop <model> skin <word> (kept for the next show when
--- none is shown); Show asks coop <model> show <part> and reads what is shown now; Free camera asks coop <model> cam
--- (on asked on a co-op save only, as typed); Remove asks coop <model> off. Each runs through the console's own path
+-- The cut models' page of the co-op menu's TEST TOOLS (ui/kit/model.lua says a page's shape): the viewer of sbo
+-- leviathan, sbo gardener, sbo tendril, sbo mann, sbo nier, sbo orcal and sbo enya (fight/bosses/leviathan.lua).
+-- Model and Part pick what Show shows (no command); Skin asks sbo <model> skin <word> (kept for the next show when
+-- none is shown); Show asks sbo <model> show <part> and reads what is shown now; Free camera asks sbo <model> cam
+-- (on asked on a co-op save only, as typed); Remove asks sbo <model> off. Each runs through the console's own path
 -- (run). A part's and a skin's words are the console's own. A refusal shows under the rows. The free camera reads no
 -- key while the menu is open: close it to fly.
 local Leviathan=require('fight.bosses.leviathan')

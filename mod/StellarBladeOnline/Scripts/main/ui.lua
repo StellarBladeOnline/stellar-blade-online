@@ -26,7 +26,7 @@ if M.settings then
     require('main.loader').build(M,'online.modes.race','hud',Ui)
     require('main.loader').build(M,'world.maps.matrix13','hud',Ui)
     require('main.loader').build(M,'online.session','code_box',Ui)
-    -- The first-launch guide (ui/kit/guide.lua): the menu's Guide row and coop guide open it; in front of the co-op
+    -- The first-launch guide (ui/kit/guide.lua): the menu's Guide row and sbo guide open it; in front of the co-op
     -- saves' question, it takes the question's keys, pad, clicks and loops first (front), and the question waits for
     -- it. It never opens over another co-op panel (busy).
     M.guide=require('ui.kit.guide').new({kit=M.kit,link=M.link,settings=M.settings,theme=Ui.THEME,log=log,
@@ -181,7 +181,7 @@ if M.settings then
         tabs=M.hub_tabs,combat=combat,cutscene=cutscene,photo=function() return M.photo_state()~='0' end,
         loading=function() return not M.hud_shown end,booth=booth,log=log})
     -- The SBO menu's HUD entry (ui/kit/menu_hud.lua), next to the D-pad marker: main/frame.lua ticks it. The shared entry
-    -- and the shared kit are never off, so its Construct hook's guard is coop off.
+    -- and the shared kit are never off, so its Construct hook's guard is sbo off.
     local MenuHud=require('ui.kit.menu_hud')
     M.menu_hud=MenuHud.new(MenuHud.helpers({log=M.ui_log,hook_hud=function(path,cb)
         RegisterHook(path..':Construct',function(ctx) if M.off then return end; cb(ctx) end)

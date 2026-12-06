@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO shared world, Lua's side: at each 250 ms pass it sends the map's hash when it changes (realm map) and,
 -- while realm is on, EVE's place and yaw (realm at), read through UE's reflection (no game memory read); it says each
--- new notice of the native part's realm= line in the player's language. Her SBO name: coop name asks it, coop name
+-- new notice of the native part's realm= line in the player's language. Her SBO name: sbo name asks it, sbo name
 -- <pseudo> sets it (the native part checks it first, online/mmo/name.h); each answer of its name= line is said in the
 -- player's language; name_block() is the Online page's SBO name block. name_check() checks a name alone and
 -- name_state() reads the answer; character() reads or sets her stored character and character_state() reads its chr=
@@ -12,9 +12,9 @@
 -- native (online/mmo/, glue/realm.h). The realm sender (online/mmo/acts/): each new realm_outfit line of the native
 -- part goes back as realm outfit <hex> (acts/items.lua's record). realm at carries Lua's state bits and the gun stance
 -- when o.at_state gives them, with the newest gun shot o.shot hands over once as <clip id>,<ms since> (- for none, a
--- wait over 65535 ms as 65535: no shot for the native part). coop realm probe on|off asks the sender's probe log. coop
+-- wait over 65535 ms as 65535: no shot for the native part). sbo realm probe on|off asks the sender's probe log. sbo
 -- realm mirror <0-18>|off asks the mirror slot (online/mmo/bodies/feed.h: her own sender drawn 3 m to her right in that
--- look). coop realm bench <0-64> [full|simple|mix]|off and benchset <word> <value> ask the body bench (online/mmo/
+-- look). sbo realm bench <0-64> [full|simple|mix]|off and benchset <word> <value> ask the body bench (online/mmo/
 -- bodies/bench.h, DESIGN 13): ring 1-300, acts 0-8, look 0-18|mix, post, hair, springs, sounds and cold on|off, each
 -- kept until bench off; o.bench(switches) hands post, hair, springs and cold to the bodies' pass ({post=false, ...},
 -- {} at bench off). At the end of each tick o.bodies() runs the realm bodies' pass (online/mmo/bodies/bodies.lua).
@@ -26,14 +26,14 @@
 local Rule=require('online.mmo.rule')
 local Items=require('online.mmo.acts.items')
 local Mmo={}
-Mmo.USE='Use: coop realm [on|off|status|with <steamid>|with off|probe on|probe off|mirror <0-18>|mirror off|'
+Mmo.USE='Use: sbo realm [on|off|status|with <steamid>|with off|probe on|probe off|mirror <0-18>|mirror off|'
     ..'bench <0-64> [full|simple|mix]|bench off|benchset <word> <value>]'
-Mmo.BENCH_USE='Use: coop realm benchset ring <1-300>|acts <0-8>|look <0-18|mix>|post|hair|springs|sounds|cold <on|off>'
+Mmo.BENCH_USE='Use: sbo realm benchset ring <1-300>|acts <0-8>|look <0-18|mix>|post|hair|springs|sounds|cold <on|off>'
 -- benchset's number words: their lowest and highest values.
 local BENCH_NUMBERS={ring={1,300},acts={0,8},look={0,18}}
 local BENCH_SWITCHES={post=true,hair=true,springs=true,sounds=true,cold=true}
 Mmo.REFUSED='realm on: the shared world needs the SBO sign-in of the local test build'
-Mmo.NAME_REFUSED='coop name: SBO names need the SBO sign-in of the local test build'
+Mmo.NAME_REFUSED='sbo name: SBO names need the SBO sign-in of the local test build'
 Mmo.NAME_BYTES=48 -- api.md: at most 48 bytes of UTF-8.
 Mmo.CHARACTER_REFUSED='character: the stored character needs the SBO sign-in of the local test build'
 Mmo.CHARACTER_BAD='character: an id is 1 to 32 bytes of a-z, 0-9 and _'
@@ -108,7 +108,7 @@ function Mmo.new(o)
         end
         if o.bodies then o.bodies() end
     end
-    -- coop name: her SBO name asked; coop name <pseudo>: checked, then set. Its answer comes as a notice.
+    -- sbo name: her SBO name asked; sbo name <pseudo>: checked, then set. Its answer comes as a notice.
     function self.name(text)
         local r=Rule.read(o.status())
         if r and not r.signin then return false,Mmo.NAME_REFUSED end
@@ -118,7 +118,7 @@ function Mmo.new(o)
         end
         if #text>Mmo.NAME_BYTES then
             o.tell(function(w) return w.sboname and w.sboname.length end)
-            return false,'coop name: at most '..Mmo.NAME_BYTES..' bytes'
+            return false,'sbo name: at most '..Mmo.NAME_BYTES..' bytes'
         end
         local ok,why=o.ask('realm name '..Rule.hex(text))
         return ok,ok and 'name check asked' or why
@@ -127,8 +127,8 @@ function Mmo.new(o)
     function self.name_check(text)
         local r=Rule.read(o.status())
         if r and not r.signin then return false,Mmo.NAME_REFUSED end
-        if text==nil or text=='' then return false,'coop name: no name to check' end
-        if #text>Mmo.NAME_BYTES then return false,'coop name: at most '..Mmo.NAME_BYTES..' bytes' end
+        if text==nil or text=='' then return false,'sbo name: no name to check' end
+        if #text>Mmo.NAME_BYTES then return false,'sbo name: at most '..Mmo.NAME_BYTES..' bytes' end
         local ok,why=o.ask('realm name check '..Rule.hex(text))
         return ok,ok and 'name check asked' or why
     end

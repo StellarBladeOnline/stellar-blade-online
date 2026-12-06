@@ -1466,7 +1466,7 @@ run('studio_test', {
         eq(p[#p].parts[1].c, lily) same(p[#p].parts[1].slots, {[1] = 'FullOutfit'})
         eq(w.studio.stock_tints(), 1, "Lily's side: her stock tint slots")
     end),
-    -- coop off: each colour painter gives its slots back (an empty paint) before SB's look comes back.
+    -- sbo off: each colour painter gives its slots back (an empty paint) before SB's look comes back.
     stop_gives_the_stock_tints_back = done(function()
         local w = world()
         w.s1.MeshBody.mats[1] = mat('/Game/S/MI_Suit.MI_Suit', {'BaseTint'})
@@ -1518,7 +1518,7 @@ run('studio_test', {
     end),
     -- Each shown look change dumps every skeletal component of the studio (K2_GetComponentsByClass) once per mesh:
     -- its name, mesh, each slot's material, parent and parameter names, the parent chain's too.
-    -- Only with coop closet debug on (closet/debug.lua); off, no dump and no line.
+    -- Only with sbo closet debug on (closet/debug.lua); off, no dump and no line.
     a_look_change_dumps_the_studio_components = done(function()
         local w = world()
         w.s1.Lily_Mesh_Body.mats[1] = mat('/Game/L/MI_Upper.MI_Upper', {}, mat('/Game/L/MA_Up.MA_Up', {'BaseTint'}))
@@ -1687,7 +1687,7 @@ run('studio_test', {
         ok(w.studio.show(SUIT_LOOK))
         eq(count(w, 'pieces of p.suit'), 1) eq(#w.sets, sets)
     end),
-    -- Game check of ca0b5a4d: 'coop closet option <fit> toggle 3 off' typed while the Equipment page showed hid the
+    -- Game check of ca0b5a4d: 'sbo closet option <fit> toggle 3 off' typed while the Equipment page showed hid the
     -- jacket on EVE in the world. The studio body kept it until the next page press (no show call). A toggle change
     -- now shows at the studio's next tick (options.changes() wakes a full tick), with no wear.
     a_toggle_change_with_no_show_shows_at_the_next_tick = done(function()

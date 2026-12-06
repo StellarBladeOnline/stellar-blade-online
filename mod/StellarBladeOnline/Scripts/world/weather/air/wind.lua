@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Wind on foliage and grass (tests/lua/world/weather/wind_test.lua). world/weather/weather.lua calls pass(s) each
 -- 250 ms pass with s={wind (0 to 1), stopped, world (EVE's address: new in a new world or after a respawn)} and off()
--- at coop off.
+-- at sbo off.
 -- It writes MPC_WindParam's WindStrength = w and MPC_MW_Wind's WindIntensity = 1 + w on a change of 0.05 or more, one
 -- write each a pass (4 a second at most). SB's code holds no name of these collections or their parameters
 -- (weather/ghidra/env.md, build read of stage 5), so no native code writes them. A new world's collections start at

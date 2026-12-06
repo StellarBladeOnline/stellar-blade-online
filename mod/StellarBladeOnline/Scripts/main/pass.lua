@@ -14,10 +14,10 @@ local function heard_by_member()
     return false
 end
 if M.link then
-    -- The ghost turns on when a session starts (none to host or guest): once, so coop puppet off holds until the next.
+    -- The ghost turns on when a session starts (none to host or guest): once, so sbo puppet off holds until the next.
     -- A status read with no mode (before Steam, or unreadable) is no leave.
     local last_mode='none'
-    -- Our CNS packs, once a Lua load, in the log (coop status shows them too).
+    -- Our CNS packs, once a Lua load, in the log (sbo status shows them too).
     local cns_said=false
     local shared_seen=0 -- link.shared_version() as last acted on.
     -- An on or off setting the native part takes through its own ask (hide_popups: popups on or off), asked at the
@@ -40,19 +40,19 @@ if M.link then
         if M.off and not M.blocked then M.blocked=M.native_off() end
         for _,line in ipairs(M.link.changes()) do log('link: '..line) end
         M.guarded('rules',M.play_rules.tick) -- The play rules (main/boot.lua), before every module's pass reads them.
-        M.guarded('keep',require('core.keep').slow) -- After coop off too: the status's coop_off turns it off.
-        M.guarded('daynight',M.daynight.slow,M.off) -- After coop off too: it asks sky off once.
-        -- After day/night, whose reason it reads; after coop off too: it asks none once.
+        M.guarded('keep',require('core.keep').slow) -- After sbo off too: the status's coop_off turns it off.
+        M.guarded('daynight',M.daynight.slow,M.off) -- After sbo off too: it asks sky off once.
+        -- After day/night, whose reason it reads; after sbo off too: it asks none once.
         M.guarded('weather',M.weather.slow,M.off)
-        M.guarded('pause tab',M.pause_tab.slow) -- Asks pausetab on or off; nothing after coop off.
+        M.guarded('pause tab',M.pause_tab.slow) -- Asks pausetab on or off; nothing after sbo off.
         if not M.off then M.guarded('popups',switch_pass,'hide_popups','popups') end -- Asks popups on or off.
         -- Asks closet off, once a load: a tap of D-pad Left opens nothing in the world (SB binds CrossKey_Left to it).
         -- The pad opens the chat with LB + D-pad Left (main/input.lua) or the function wheel's Chat.
         if not M.off then M.guarded('menu tap',switch_pass,'closet','closet',false) end
-        -- coop character's watchdog (characters/wear.lua): a new EVE, a cutscene, a body the game puts on.
+        -- sbo character's watchdog (characters/wear.lua): a new EVE, a cutscene, a body the game puts on.
         if not M.off and M.characters then M.guarded('characters',M.characters.tick) end
         if not M.off then M.guarded('nightop',M.night.tick) end -- Night Operation's run, if any: it logs its own lines.
-        -- Roxanne's Night Operation choices: likewise; after coop off, only her two choices and the rows back.
+        -- Roxanne's Night Operation choices: likewise; after sbo off, only her two choices and the rows back.
         M.guarded('roxanne',M.roxanne.tick,M.off)
         M.guarded('lily',M.lily.tick,M.off) -- Lily's signal: likewise.
         if not M.off then M.guarded('guard',M.guard_text.tick) end -- The Xion guard's lines: it logs its own lines.
@@ -60,7 +60,7 @@ if M.link then
         -- The friend's revive: it logs its own lines.
         if not M.off then M.guarded('revive',M.group.tick,M.chat_clock) end
         if not M.off then M.guarded('travel',M.travel.tick,M.chat_clock) end -- The follow: likewise.
-        if not M.off then M.guarded('gift',M.mailbox.tick) end -- coop gift: likewise.
+        if not M.off then M.guarded('gift',M.mailbox.tick) end -- sbo gift: likewise.
         if not M.off then M.guarded('sbo',M.sbo.tick,os.clock()) end -- The SBO lobby: likewise.
         if not M.off then M.guarded('halls',M.halls.tick) end -- The hall rows' wait and read-back: likewise.
         -- The team shop rows' wait and read-back, then its open's answer: likewise.
@@ -91,15 +91,15 @@ if M.link then
         -- lines.
         if not M.off then M.guarded('photohunt',M.photohunt.tick) end
         -- Survival Protocol's relay (online/modes/sp/coop.lua), after the inbox keeps its mode lines apart.
-        -- It logs its own lines. After coop off it only tells SP that the session ended.
+        -- It logs its own lines. After sbo off it only tells SP that the session ended.
         M.guarded('sp',M.sp.tick)
         -- World tiers (fight/tiers/tiers.lua) and the raid flow (world/raids/raid.lua), after SP's relay: both read
-        -- its exports. Each handles coop off itself. The tiers still take the kills the native ring holds into this
+        -- its exports. Each handles sbo off itself. The tiers still take the kills the native ring holds into this
         -- save's journal. The raid finishes a money step that was under way.
         M.guarded('tiers',M.tiers.tick)
         M.guarded('raid',M.raid.tick)
         -- Enemy scaling (fight/scaling/scaling.lua), after SP's relay: it reads its party export. It asks nothing after
-        -- coop off.
+        -- sbo off.
         M.guarded('scaling',M.scaling.tick)
         -- One of ours for the native part, two a second at most; never logged. Alone in the lobby it stays on our
         -- screen only, with one notice until someone is linked.
@@ -108,13 +108,13 @@ if M.link then
         if typed and alone then
             if not alone_told then alone_told=true; M.tell(function(w) return w.chat.alone end) end
         elseif typed and not M.link.say(typed) then M.guarded('chat',M.chat.fail) end
-        -- The menu's shared_enemies and same_place rows, coop fight on once a load (fight/enemies/wiring.lua).
+        -- The menu's shared_enemies and same_place rows, sbo fight on once a load (fight/enemies/wiring.lua).
         M.guarded('fight',M.fight_asks)
-        -- The menu's shared_quests row, coop quests on once a load (story/quests/wiring.lua).
+        -- The menu's shared_quests row, sbo quests on once a load (story/quests/wiring.lua).
         M.guarded('quests',M.quests_asks)
-        -- The menu's shared_world row, coop world on once a load (world/objects/wiring.lua).
+        -- The menu's shared_world row, sbo world on once a load (world/objects/wiring.lua).
         M.guarded('world',M.world_asks)
-        -- The menu's shared_story row, coop scenes on or off once a load (story/together/wiring.lua).
+        -- The menu's shared_story row, sbo scenes on or off once a load (story/together/wiring.lua).
         M.guarded('scenes',M.scenes_asks)
         M.guarded('fight',M.fight_notices)
         M.guarded('pilot',M.pilot_notices)
@@ -125,7 +125,7 @@ if M.link then
         M.guarded('dlcs',M.dlcs_notice)
         M.guarded('cycle',M.cycle_notice)
         M.guarded('auth',M.auth_notice)
-        -- The SBO shared world: the map's hash, EVE's place while realm is on, its notices. Nothing after coop off: the
+        -- The SBO shared world: the map's hash, EVE's place while realm is on, its notices. Nothing after sbo off: the
         -- native part leaves the session then.
         if not M.off then M.guarded('realm',M.realm.tick) end
         M.guarded('staff',M.staff_tick) -- The staff tools' answers (online/staff/).
@@ -187,7 +187,7 @@ if M.link then
                 end
                 M.ue4ss_notes,M.aside_note,M.off_notes={},nil,{}
             end
-            -- The focus watchdog fired: as coop ui reset, nothing said on screen.
+            -- The focus watchdog fired: as sbo ui reset, nothing said on screen.
             local dropped,who=M.guarded('kit',M.kit.lost)
             if dropped then
                 M.ui_reset('focus watchdog: '..who..' lost the focus for 1 s: co-op UI closed, the game has its input '
@@ -222,9 +222,9 @@ if M.link then
             M.guarded('lily',M.lily.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The hall lobby maps' rows likewise (lobby pak only), so an SBO lobby can warp to them.
             M.guarded('halls',M.halls.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
-            -- The team shop's rows likewise, so coop teamshop on a co-op save finds its ShopTable row.
+            -- The team shop's rows likewise, so sbo teamshop on a co-op save finds its ShopTable row.
             M.guarded('teamshop',M.teamshop.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
-            -- SBO Xion's rows likewise (its test pak only), so coop xion's warp finds its zone.
+            -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- Her marker carries her name: the ghost's tag is its fallback.
             M.guarded('ghost',M.puppet.marker,M.guarded('hud',M.hud.marking))
@@ -237,19 +237,19 @@ if M.link then
             local rode,ended=M.guarded('bike',M.bike.slow)
             if ended then M.report(rode,ended); M.say(ended) end
             M.guarded('bike',M.others.slow) -- Then the other players' parked bikes on our map.
-        else -- After coop off, whether a save is loaded or the title is shown, and no photo mode: the native part's
+        else -- After sbo off, whether a save is loaded or the title is shown, and no photo mode: the native part's
             -- check of the SBO session records at each title visit still runs then (design-lobby 12.8).
             local world,title=M.guarded('ghost',require('core.where').world)
             local line=M.link.state(world,M.settings.send_rate,'0',M.settings.photo_sync,M.settings.photo_freeze_max,
                 title,false,M.settings.mod_names,M.look.sounds,M.settings.collide and not M.guarded('sbo',M.sbo.active))
             if line then log('state: '..line) end
         end
-        -- Withdrawn when the ghost is off, coop off included.
+        -- Withdrawn when the ghost is off, sbo off included.
         local ok,message=M.guarded('capture',M.capture.tick,M.guarded('ghost',M.puppet.active))
         if message then M.report(ok,message) end
         ok,message=M.guarded('ghost',M.puppet.remote,M.link.remote())
         if message then M.report(ok,message) end
-        if not M.off then M.report_each(M.guarded('ghost',M.ghosts.sync)) end -- None made or fed after coop off.
+        if not M.off then M.report_each(M.guarded('ghost',M.ghosts.sync)) end -- None made or fed after sbo off.
         -- A new list of mods both players have: the ghost built again with what it may now load (or no longer may).
         if M.link.shared_version()~=shared_seen then
             shared_seen=M.link.shared_version()

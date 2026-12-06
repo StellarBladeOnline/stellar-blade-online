@@ -470,7 +470,7 @@ local tests = {
     end,
     -- SB's own hair (no closet hair, o.own_parts: EVE's head only): the stock hair fit wearing its mesh has its parts
     -- off hidden once a second, again when the game shows one again; shown again once none is off, by a closet hair
-    -- and by coop off.
+    -- and by sbo off.
     sbs_own_hair_hides_its_parts_turned_off = function()
         local w = world()
         local function tick() w.now = w.now + 1; w.head.parts_tick() end
@@ -492,7 +492,7 @@ local tests = {
         tick() same(w.eve.hair.cut, {[0] = true})
         ok(w.wear({hair('p.tri')})) same(w.eve.hair.cut, {}, 'a closet hair: every section shows')
         ok(w.head.give_back()) tick() same(w.eve.hair.cut, {[0] = true}, "SB's own again")
-        w.head.stop() same(w.eve.hair.cut, {}, 'coop off: shown again')
+        w.head.stop() same(w.eve.hair.cut, {}, 'sbo off: shown again')
         w.paused = true
         tick() same(w.eve.hair.cut, {}, 'paused: no call')
     end,
@@ -832,7 +832,7 @@ local tests = {
         ok(w.head.wear({}))
         ok(since(n):find('SBHair physics HR01_PhysicsAsset false', 1, true), since(n))
         ok(since(n):find('SBHair rotation 0 0 0', 1, true), since(n))
-        -- coop off: everything back.
+        -- sbo off: everything back.
         w = world()
         ok(w.wear({hair('SB.Hair_001')}))
         w.head.stop()
@@ -1428,7 +1428,7 @@ local tests = {
         ok(w.last():find('^something outside keeps changing her Glasses %('), w.last())
     end,
 
-    -- Taken off (its None tile), closet off and coop off destroy a made component.
+    -- Taken off (its None tile), closet off and sbo off destroy a made component.
     a_made_piece_off_is_destroyed = function()
         local w = world()
         ok(w.wear({hair('SB.Hair_001'), {fit = 'p.mask', slot = 'Mask'}}))

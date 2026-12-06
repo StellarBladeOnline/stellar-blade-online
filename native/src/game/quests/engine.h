@@ -102,7 +102,7 @@ constexpr uint64_t kAskAgainMs = 1000; // The guest's on again when the host's o
 // What the glue shows: Why::ahead (her quest holds a part the host's lacks, once her ahead line went out; on the
 // host's side, hers said so), Why::behind (the host moved that quest without her), Why::zone (a step made with her
 // waits in zone), Why::board (a Request she hands in at her own board), and the other holds as they start; and the
-// answer to coop quests force: Why::go when the step went (warp: SB moves her), else why it did not (Why::done: no
+// answer to sbo quests force: Why::go when the step went (warp: SB moves her), else why it did not (Why::done: no
 // step to force, or no side ran in the game). from: on the host, the SteamID of the guest whose ahead line it is (0
 // otherwise), so the notice names her.
 struct Note {
@@ -164,7 +164,7 @@ public:
     std::lock_guard<std::mutex> lock(mutex_);
     pair_in_ = id;
   }
-  // coop quests off, the link gone, the setting off: the next tick says off (when it said on) and drops the side.
+  // sbo quests off, the link gone, the setting off: the next tick says off (when it said on) and drops the side.
   void off(const std::string &why) {
     std::lock_guard<std::mutex> lock(mutex_);
     stop_ = why.empty() ? "-" : why, start_ = false;
@@ -241,7 +241,7 @@ public:
     base_ = base;
     std::vector<std::string> lines;
     std::vector<uint64_t> to;
-    // The answer coop quests force promised.
+    // The answer sbo quests force promised.
     if (!(running_ && pass(g, slot, now_ms, inbox, force, lines, to)) && force) {
       log("quests: force " + std::to_string(force) + ": no step, the side waits for the game or has ended");
       notes_.push_back(Note{Why::done, force, "", true, false});
@@ -1149,7 +1149,7 @@ constexpr size_t kNotes = 8;         // sbo-status.txt keeps the last notes.
 constexpr uint64_t kRecordMs = 1000; // The record file and the recording are written at most once a second.
 
 // The worker thread's side of the shared quests, between Lua's requests, the link's channel 2, the account's save
-// folder and the Engine. coop quests on waits for a friend linked past the handshake and a co-op save (slot=coop),
+// folder and the Engine. sbo quests on waits for a friend linked past the handshake and a co-op save (slot=coop),
 // then runs the side the lobby gives (the owner hosts) with the record of that co-op slot; probe, record and replay
 // wait for a co-op save only. The host's side runs with every guest of the session (Engine::guests): a guest who comes
 // or leaves changes its list, not the side. A side ends when it is asked off, when its last guest leaves (on a guest:
@@ -1187,13 +1187,13 @@ public:
     default: break;
     }
     if (blocked_)
-      return std::string("quests ") + word + " refused: coop off";
+      return std::string("quests ") + word + " refused: sbo off";
     if (e_.latched())
       return std::string("quests ") + word + " refused: shared quests stopped for this run after a fault";
     std::string unknown, replay;
     const Deny deny = parse_deny(r.deny, &unknown);
     if (r.quests == Quests::replay && !io.load_recording(replay))
-      return "quests replay refused: no recording yet (coop quests record makes one)";
+      return "quests replay refused: no recording yet (sbo quests record makes one)";
     if (ask_ == r.quests && deny == deny_ && r.quests != Quests::replay)
       return std::string("quests ") + word + ": already asked, " + state();
     if (started_ && ask_ == r.quests) // Another quest_deny, or a replay from its start: a new side, her off first.
@@ -1206,9 +1206,9 @@ public:
                                    : "runs once a co-op save is loaded");
   }
 
-  // coop off: the side ends, and nothing more is asked of the engine until the game restarts.
+  // sbo off: the side ends, and nothing more is asked of the engine until the game restarts.
   void block() {
-    stop("coop off");
+    stop("sbo off");
     blocked_ = true;
   }
 
@@ -1264,7 +1264,7 @@ public:
 
   // sbo-status.txt's lines: "quests=" and the state, the last notes as "quest_note=<n> <kind> <id> <alias> <zone>"
   // (kind: ahead, behind, zone, board, locked, kill, unseen, forced, forced_warp or not_forced; zone "-" but for zone)
-  // with " <SteamID>" after a host's ahead note (the guest whose line it is). Then the last coop quests status answer
+  // with " <SteamID>" after a host's ahead note (the guest whose line it is). Then the last sbo quests status answer
   // as "quests_status=<n> <line>" lines.
   //   quests=off | stopped | waiting mode=<m> why=<friend|save|game>
   //   | on mode=<m> role=<r>[ partner=<on|off>[ with=<id>]]

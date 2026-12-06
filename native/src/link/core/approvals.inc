@@ -34,8 +34,8 @@ public:
       notice("Could not save the block list: it holds until the game closes.");
       return {};
     }
-    std::string text = "# SBO's block list: the players coop remove and coop block keep out of every game you host. "
-                       "coop unblock all empties it.\n"
+    std::string text = "# SBO's block list: the players sbo remove and sbo block keep out of every game you host. "
+                       "sbo unblock all empties it.\n"
                        "# Each line hashes a SteamID. Trying every SteamID finds them again, so keep this file private.\n";
     char line[20];
     for (uint64_t hash : blocked_) {

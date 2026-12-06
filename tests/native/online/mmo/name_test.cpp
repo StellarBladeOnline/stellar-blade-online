@@ -18,7 +18,7 @@ int main() {
 
   Namer n;
   assert(n.status_line() == "name=- shown=- next=0 note=0:- why=- until=0 busy=0" && !n.due());
-  // coop name: a GET, then her name and state.
+  // sbo name: a GET, then her name and state.
   assert(n.show() && n.due() && !n.show() && !n.set("x"));
   Namer::Call c = n.next();
   assert(!c.put && !n.due());
@@ -29,7 +29,7 @@ int main() {
   assert(n.show() && (n.next(), !n.answer(200, R"({"name":null,"next_at":5,"state":"reset"})")));
   assert(n.status_line() == "name=reset shown=- next=5 note=2:shown why=- until=0 busy=0");
 
-  // coop name Lyra: the check, then the change; take_set() once.
+  // sbo name Lyra: the check, then the change; take_set() once.
   assert(n.set("Lyra"));
   c = n.next();
   assert(c.put && c.body == R"({"name":"Lyra","check":true})");

@@ -639,7 +639,7 @@ function Studio.new(o)
         end
         return true,'studio: the same look'
     end
-    -- Game check of ca0b5a4d: 'coop closet option <fit> toggle 3 off' typed while the Equipment page showed hid the
+    -- Game check of ca0b5a4d: 'sbo closet option <fit> toggle 3 off' typed while the Equipment page showed hid the
     -- jacket on EVE in the world. The studio body kept it until the next page press, since only show() compared the
     -- look. A full tick (options.changes() is in the quiet values) now compares too. No table is made unless a fit's
     -- table or toggles moved.
@@ -954,7 +954,7 @@ function Studio.new(o)
     end
     -- One full tick on studio a; true when it ended with nothing left to do (no wear waiting or failed).
     function full_tick(a)
-        if Debug.on then -- coop closet debug: five GetFullName a frame and the dumps.
+        if Debug.on then -- sbo closet debug: five GetFullName a frame and the dumps.
             local sig=look_of(a)
             if sig~=look_sig then look_sig=sig; scan_actor(a,'look') end
         end
@@ -1197,8 +1197,8 @@ function Studio.new(o)
         full_n=0
         make()
     end
-    -- coop off: SB's own look back on a studio that still lives, then forgotten.
-    -- coop off: the stock tints given back (each colour painter's empty paint), then SB's own look back on a studio
+    -- sbo off: SB's own look back on a studio that still lives, then forgotten.
+    -- sbo off: the stock tints given back (each colour painter's empty paint), then SB's own look back on a studio
     -- that still lives (EVE's and each comrade's), then forgotten.
     function self.stop()
         if live() then

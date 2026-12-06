@@ -1,32 +1,32 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop lion: the cut Naytiba 02, the Lion (/Game/Art/Character/Monster/CH_M_NA_02/: blueprint, mesh, clips, collision
+-- sbo lion: the cut Naytiba 02, the Lion (/Game/Art/Character/Monster/CH_M_NA_02/: blueprint, mesh, clips, collision
 -- data and 41 Shows, but no table row), spawned as a real enemy to fight, on the game thread (plan A of the Lion study,
 -- made native). Its 222 rows, each authored for it (fight/bosses/lion_rows.lua lists them), go into SB's tables through
 -- the native part (rows/rows.h, rows/rows_game.inc: SB's own AddRow on the game thread with no logic task in flight),
 -- after the 4 rows of the cut items the Night Operation shop sells (2 ItemTable rows, an ItemConsumableTable row and
 -- the SkillTable row they play) and the 11 of EVE's cut Tachy ChainSpin (its skill, 9 steps and the effect that starts
--- it), 237 rows: the lion rows batch. The shop and coop chainspin ask for them through Lion.rows
+-- it), 237 rows: the lion rows batch. The shop and sbo chainspin ask for them through Lion.rows
 -- (online/modes/nightop/shop.lua, eve/chainspin.lua). The 4 rows of the Shock Bolt ammo the shop sells too (its item,
 -- skill, projectile and hit result) are a batch of their own, the bolt rows batch, which only the shop asks for through
 -- Lion.rows, so they never stand in front of the Lion's; once they are in, the native part also grows EVE's gun stances
 -- and the ammo list for the Shock Bolt (rows/shock.h, the status's shock line). The Night Operation shop's 6 rows (the
--- Beta Seed's item, three shop items and two shops) are a sixth batch, the shop rows batch, which coop nightop shop
+-- Beta Seed's item, three shop items and two shops) are a sixth batch, the shop rows batch, which sbo nightop shop
 -- asks for before it opens SB's shop screen, with the other two.
--- The flow is fight/bosses/enemy.lua's, which coop gardener fight shares: the tables, the lion rows request, the wait
+-- The flow is fight/bosses/enemy.lua's, which sbo gardener fight shares: the tables, the lion rows request, the wait
 -- on the lion line, the read-back, the one spawn call (10 m ahead of EVE and 1 m up, facing her) and the lines that
 -- follow the body. This file holds the Lion's spec and its own parts. The IDs: 50020 (M_LionC, the Skulling test tree),
--- 50021 after coop lion brain lurker (M_LionC_Lurker, the Lesser Lurker tree), or for coop lion control 50110
+-- 50021 after sbo lion brain lurker (M_LionC_Lurker, the Lesser Lurker tree), or for sbo lion control 50110
 -- (M_Antlion, a shipped Naytiba, which tells a broken call from broken rows), its body the nearest new SB character.
 -- While a Lion lives, fight/bosses/enemy.lua sets the boss bar's name, which the game shows as <M_LionC> (no Lion text
--- in CharacterStringTable), to Lion. coop lion unfreeze puts the mesh's engine switches back to their running values
+-- in CharacterStringTable), to Lion. sbo lion unfreeze puts the mesh's engine switches back to their running values
 -- on each living Lion (the test of a body whose pose stays on frame 1); a body whose mesh has no anim instance runs the
 -- Lion's AnimBP on a hidden Behemoth mesh that the Lion's mesh copies (LEADER_MESH says why), or a single-node stand-in
 -- when that fails.
 -- The entrance: the Lion's AnimBP (CH_M_NA_02_AnimBP) has no montage slot, so a montage would not show, and a
--- single-node clip on its mesh would replace the anim instance SB plays its skills on while its AI runs. So coop lion
--- spawns at once, and coop lion intro first plays Mon_LionC_Scene01_Appearance (the cut boss intro's clip) on a display
+-- single-node clip on its mesh would replace the anim instance SB plays its skills on while its AI runs. So sbo lion
+-- spawns at once, and sbo lion intro first plays Mon_LionC_Scene01_Appearance (the cut boss intro's clip) on a display
 -- copy with the Large mesh, then spawns the Lion where the copy's root ended.
 local U=require('core.unreal')
 local Doro=require('core.actors')
@@ -39,7 +39,7 @@ Lion.IDS={[50020]='M_LionC',[50021]='M_LionC_Lurker',[50110]='M_Antlion'}
 local BRAINS={skulling=50020,lurker=50021}
 local CONTROL=50110
 local DIR='/Game/Art/Character/Monster/CH_M_NA_02/'
-local USE='Use: coop lion [intro] | rows | control | brain skulling|lurker | unfreeze [init]'
+local USE='Use: sbo lion [intro] | rows | control | brain skulling|lurker | unfreeze [init]'
 -- The Lion's AnimBP, which all three of its blueprints name: the test of 2026-10-24 found the body's mesh with no anim
 -- instance at all (anim instance none), so nothing it plays shows. Its class, and the package that loads it.
 -- On 2026-10-24 SetAnimationMode(0), which builds the instance in AnimBP mode, left it none, and UE4SS raised a null
@@ -245,7 +245,7 @@ function Lion.new(o)
             end)
         end
     end
-    e=Enemy.new(o,{word='lion',name='Lion',command='coop lion',tag='[LI]',rows=Lion.ROWS,ids=Lion.IDS,
+    e=Enemy.new(o,{word='lion',name='Lion',command='sbo lion',tag='[LI]',rows=Lion.ROWS,ids=Lion.IDS,
         class='CH_M_NA_02_BluePrint_Large_C', -- The Large blueprint, the Lion's appearance row.
         -- cm: the spot ahead of EVE and above her middle, so the body lands (the probe's 1 m).
         ahead=function() return 1000 end,up=100,
@@ -254,15 +254,15 @@ function Lion.new(o)
         entrance={mesh=DIR..'CH_M_NA_02_Large.CH_M_NA_02_Large',
             clip=DIR..'Animation/Mon_LionC_Scene01_Appearance.Mon_LionC_Scene01_Appearance',scale=1.5,yaw=0,seconds=13},
         skipped='off by default: the Lion AnimBP has no montage slot, and a clip on its mesh would replace the anim '
-            ..'instance SB plays its skills on; coop lion intro plays it on a display copy before the spawn',
+            ..'instance SB plays its skills on; sbo lion intro plays it on a display copy before the spawn',
         boss={shown=BOSS_SHOWN,name=BOSS_NAME},follow=follow,frame=frame})
     -- The bolt rows batch through the same flow, rows only, on a job of its own; its [LI] lines start with bolt.
     local bolt=Enemy.new({log=function(m) log('bolt '..m) end,ask=o.ask,status=o.status},
-        {word='bolt',name='Shock Bolt',command='coop nightop buy',tag='[LI]',rows=Lion.BOLT,ids={}})
+        {word='bolt',name='Shock Bolt',command='sbo nightop buy',tag='[LI]',rows=Lion.BOLT,ids={}})
     -- The shop rows batch likewise; its [LI] lines start with shop.
     local shop=Enemy.new({log=function(m) log('shop '..m) end,ask=o.ask,status=o.status},
-        {word='shop',name='Night Operation shop',command='coop nightop shop',tag='[LI]',rows=Lion.SHOP,ids={}})
-    -- coop lion unfreeze [init]: on each living Lion, every engine switch that can hold a mesh's pose put back to its
+        {word='shop',name='Night Operation shop',command='sbo nightop shop',tag='[LI]',rows=Lion.SHOP,ids={}})
+    -- sbo lion unfreeze [init]: on each living Lion, every engine switch that can hold a mesh's pose put back to its
     -- running value (component tick, anim pause, the rate scale, skeleton updates, the visibility-based and
     -- rate-optimized ticking, the actor's time dilation), then its mesh line again; init also builds its anim instance
     -- again (give_anim), which SB's skills may not survive: last. The follow line's hand moved says whether the pose
@@ -294,11 +294,11 @@ function Lion.new(o)
                 n=n+1
             end
         end
-        if n==0 then return false,'No living Lion followed: coop lion spawns one.' end
+        if n==0 then return false,'No living Lion followed: sbo lion spawns one.' end
         return true,string.format('unfreeze on %d Lion%s: see its mesh and hand moved lines ([LI] lines).',n,
             n>1 and 's' or '')
     end
-    -- Lion.rows, for the Night Operation shop's cut items (online/modes/nightop/shop.lua) and coop chainspin:
+    -- Lion.rows, for the Night Operation shop's cut items (online/modes/nightop/shop.lua) and sbo chainspin:
     -- fight/bosses/enemy.lua's rows with the lion rows batch, with word bolt the bolt rows batch (the shop's Shock
     -- Bolt: a buy of it, and the shop's screen), with word shop the shop rows batch (the shop's screen only).
     function self.rows(done,word) return (word=='bolt' and bolt or word=='shop' and shop or e).rows(done,brain) end
@@ -324,7 +324,7 @@ function Lion.new(o)
         if sub=='brain' and BRAINS[a] then
             brain=BRAINS[a]
             log('brain: '..a..', CharacterTable '..brain..' ('..Lion.IDS[brain]..')')
-            return true,string.format('coop lion spawns %d (%s, the %s tree) until the mod reloads.',brain,
+            return true,string.format('sbo lion spawns %d (%s, the %s tree) until the mod reloads.',brain,
                 Lion.IDS[brain],a=='lurker' and 'Lesser Lurker' or 'Skulling test')
         end
         if sub=='unfreeze' and (a==nil or a=='init') then return unfreeze(a=='init') end

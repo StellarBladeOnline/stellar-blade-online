@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// coop gift's inventory read, from the worker.
+// sbo gift's inventory read, from the worker.
 
 namespace coop::pose {
 namespace {
@@ -12,9 +12,9 @@ std::string items_line;
 items::Said items_said;
 } // namespace
 
-// coop gift (Lua's items <ask> <alias> <index> <number>): how many of the item our EVE carries, read now through
+// sbo gift (Lua's items <ask> <alias> <index> <number>): how many of the item our EVE carries, read now through
 // ReadProcessMemory (cutmenus/items.h), her GUID too (client +0x58): never the revive guard's warp_me, whose latch
-// would refuse every read after its first fault. Refused off the pinned build, after coop off and with no EVE read; the
+// would refuse every read after its first fault. Refused off the pinned build, after sbo off and with no EVE read; the
 // answer replaces the last one in the engine line. The log line only when the alias's answer changes, else empty.
 std::string ask_items(const coop::Request &request) {
   const char *why = !game_pinned ? "unpinned" : blocked ? "off" : nullptr;

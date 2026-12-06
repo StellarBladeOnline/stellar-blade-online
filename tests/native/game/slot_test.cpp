@@ -134,7 +134,7 @@ Image client(uint64_t pointer, bool field = false, int32_t slot = 0) {
 int main() {
   // The marker: the same cases as save_guard_test.py's MARKS (PHASE7 §5.1, plus tabs and the 4096-byte edge).
   const std::string tool = "StellarBladeSave04.sav\n"
-                           "# StellarCoop's manual co-op slot for this Steam account: coop no (and later shared "
+                           "# StellarCoop's manual co-op slot for this Steam account: sbo no (and later shared "
                            "features) run only on it.\n"
                            "# Copied from StellarBladeSave00.sav at 2026-10-15T20:01:02Z by tools/save_guard.py. Never "
                            "copied back to a main slot.\n"
@@ -454,7 +454,7 @@ int main() {
   m.put(kObject + 0x86c, int32_t(2));
   auto read = [&m](uint64_t at, void *out, size_t size) { return m.read(at, out, size); };
   assert(field(kBase, read, kLoadMode) == 2);
-  // Our EVE's GUID at client +0x58, coop gift's owner for its inventory read.
+  // Our EVE's GUID at client +0x58, sbo gift's owner for its inventory read.
   m.put(kObject + 0x58, int32_t(0x51));
   assert(field(kBase, read, kPlayerGuid) == 0x51);
   m.put(kAt, uint64_t(0));

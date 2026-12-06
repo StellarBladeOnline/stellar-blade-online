@@ -7,7 +7,7 @@
 -- Identity tab with the sign-in (typing); Select ignored for ARM s after the open; the list, the count, Lily's outfit
 -- row and the right pane drawn in ui/text's words (the height in metres, '?' when the row has none); the Identity tab's
 -- text read at Select; clicks on a list row and an arrow; Retour on the first tab closing it, the input back BACK s
--- later; a failed guard closing it at the next check; coop off's stop.
+-- later; a failed guard closing it at the next check; sbo off's stop.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local View=require('characters.ui.creator_view')
 local Creator=require('characters.ui.creator')
@@ -132,7 +132,7 @@ assert(v.title.s=='Kaya' and v.pane[1][1].s=='Size' and v.pane[1][2].s=='1.53 m'
     v.pane[1][2].s)
 assert(v.hints[1].s=='Change' and v.hints[2].s=='Select' and v.hints[3].s=='Back')
 
--- Select within ARM s of the open does nothing: the console's Enter that typed coop character pick.
+-- Select within ARM s of the open does nothing: the console's Enter that typed sbo character pick.
 view.nav('select')
 assert(model.state().tab==2,'Select right after the open: nothing')
 clock=1
@@ -213,7 +213,7 @@ clock=11; view.nav('select'); assert(model.state().tab==3 and v.pane[2][2].s=='K
 view.nav('select')
 assert(not view.is_open() and joined()=='show kaya, enter, file kaya, unsent kaya, put kaya, restore, leave',joined())
 
--- coop off's stop: closed, the input back at once.
+-- sbo off's stop: closed, the input back at once.
 clear(); assert(view.open(2))
 view.stop()
 assert(not view.is_open() and joined()=='show kaya, enter, restore, leave')

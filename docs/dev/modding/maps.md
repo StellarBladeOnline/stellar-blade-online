@@ -67,7 +67,7 @@ The table assumes a walkable map with one arrival point, reached by URL warp as 
 Copies of shipped levels come out of the game's container with retoc, get their edits through UAssetAPI, then go back
 into a new container. A new layout is built in the UE 4.26 editor and cooked there. Both ways end in an IoStore
 container (`.utoc`, `.ucas`, `.pak`) written by retoc. `core/pak_gate.lua` reads the map's names from the `.utoc` as
-plain text, so the container must not be encrypted. `coop mxiii`'s pak check also reads names from the `.ucas`, which
+plain text, so the container must not be encrypted. `sbo mxiii`'s pak check also reads names from the `.ucas`, which
 Oodle compression hides.
 
 ## In the repository

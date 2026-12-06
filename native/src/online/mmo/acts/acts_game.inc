@@ -7,7 +7,7 @@
 // animation slots, jump count, flags and root place go through acts.h's Watch into the latest-state block glue/steam.cpp's
 // worker reads (realm_latest); a hook on the show anim key's start slot pushes the shows played on her into a fixed
 // ring; once a second her outfit (outfit.h) is read from her logic actor. Under its own SEH latch: the first fault
-// ends the sender for the run and gives the hook slot back; coop off gives it back too. While the probe is on, each
+// ends the sender for the run and gives the hook slot back; sbo off gives it back too. While the probe is on, each
 // record, each unknown clip name and a line a second go to the log.
 //
 // Game facts (Ghidra, build 26123051, each read twice for this task):
@@ -394,7 +394,7 @@ void realm_hand_over() {
   realm_m.unlock();
   realm_pending.clear();
 }
-// Each frame on the pinned build until the latch while the realm is on or its probe runs; after coop off and after
+// Each frame on the pinned build until the latch while the realm is on or its probe runs; after sbo off and after
 // the latch only to give the hook slot back.
 void realm_tick() {
   const bool run = (realm_want || realm_probe) && !blocked && !realm_faulted;
@@ -444,10 +444,10 @@ std::string ask_realm_game(const coop::Request &r) {
   case coop::RealmAsk::mirror: // online/mmo/bodies/feed.h's mirror slot reads realm_latest: the sender runs for it.
     realm_mirror = r.map_hash != coop::kRealmMirrorOff;
     realm_want = realm_on || realm_mirror || realm_bench;
-    return blocked && realm_mirror ? "realm mirror refused: coop off" : std::string();
+    return blocked && realm_mirror ? "realm mirror refused: sbo off" : std::string();
   case coop::RealmAsk::bench: // The bench's slots read realm_latest too: the sender runs for them.
     if (blocked && r.map_hash != coop::kRealmBenchOff)
-      return "realm bench refused: coop off";
+      return "realm bench refused: sbo off";
     realm_bench = r.map_hash != coop::kRealmBenchOff;
     realm_want = realm_on || realm_mirror || realm_bench;
     return realm_bodies_ask(r);
@@ -460,7 +460,7 @@ std::string ask_realm_game(const coop::Request &r) {
     return std::string();
   case coop::RealmAsk::probe:
     if (blocked)
-      return "realm probe refused: coop off";
+      return "realm probe refused: sbo off";
     if (realm_faulted)
       return "realm probe refused: the sender faulted";
     realm_probe = r.on;

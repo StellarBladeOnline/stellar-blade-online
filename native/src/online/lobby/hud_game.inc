@@ -39,7 +39,7 @@ __declspec(noinline) void hud_call(bool hide) {
   game_function<HudVisible>(kHudVisible)(&hud_name, !hide);
   hud_hidden = hide;
 }
-// Each frame, after coop off too: a call only when the ask and our key disagree; coop off asks for none, so the HUD
+// Each frame, after sbo off too: a call only when the ask and our key disagree; sbo off asks for none, so the HUD
 // comes back. The first fault latches it off for the run, after one try to take our key out of SB's set.
 void hud_tick() {
   const bool hide = hud_want && !blocked;

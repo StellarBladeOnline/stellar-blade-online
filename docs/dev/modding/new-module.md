@@ -14,7 +14,7 @@ python3 -I tools/new_module.py <category>/<name> --title "<English name>" [--nat
 - `<category>` is one of the category folders that structure.md lists: `online`, `online/modes`, `fight`, `world`,
   `world/maps`, `story` and `vehicles`. The tool reads that list from structure.md.
 - `<name>` starts with a lower case letter, followed by lower case letters, digits and `_`. It is also the console
-  word: `coop <name>`.
+  word: `sbo <name>`.
 - `--title` is the English name players see in the notice of a module that failed to load.
 - `--native` adds a native header and a native test.
 - `--dry-run` prints every file it would create and every edit, then stops.
@@ -35,9 +35,9 @@ For `world/lanterns`:
 | File | Holds |
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/world/lanterns/wiring.lua` | The manifest: `uses={}`, `exports={}` and a `new(M)` that returns the console words |
-| `mod/StellarBladeOnline/Scripts/world/lanterns/commands.lua` | `coop lanterns` and `coop lanterns status`, which answer `world.lanterns: nothing built yet` |
+| `mod/StellarBladeOnline/Scripts/world/lanterns/commands.lua` | `sbo lanterns` and `sbo lanterns status`, which answer `world.lanterns: nothing built yet` |
 | `tests/lua/world/lanterns/off_test.lua` | The load-failure test, through `tests/lua/main/isolation.lua` |
-| `tests/lua/world/lanterns/lanterns_test.lua` | A first test of `coop lanterns` |
+| `tests/lua/world/lanterns/lanterns_test.lua` | A first test of `sbo lanterns` |
 | `docs/world/lanterns.md` | The docs page: the title, one line saying the module is new, the sections to fill in |
 
 With `--native` it also creates `native/src/world/lanterns/lanterns.h` with an empty `coop::lanterns` namespace. Its

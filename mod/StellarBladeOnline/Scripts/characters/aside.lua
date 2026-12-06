@@ -4,7 +4,7 @@
 -- A Stellar Closet look set aside while a character is worn (characters/front.lua calls it). take() reads the
 -- closet's worn choices through its exports (choices(), off()), keeps them in sbo-character-closet.txt and takes the
 -- look off; give() wears them again (wear(choices)) and clears the file once the closet wears them. The file outlives
--- a game start, so the look comes back at the next coop character off. o.closet() is M.closet (the stub of an off closet module reads nil).
+-- a game start, so the look comes back at the next sbo character off. o.closet() is M.closet (the stub of an off closet module reads nil).
 local Aside={}
 -- A fit id as one word: every byte outside A-Z a-z 0-9 _ . - becomes %XX.
 local function enc(s) return (tostring(s):gsub('[^%w_%.%-]',function(c) return string.format('%%%02X',c:byte()) end)) end
@@ -49,7 +49,7 @@ function Aside.new(o)
         local saved,why=store.save(line)
         if saved==false then return false,'sbo-character-closet.txt not written ('..tostring(why)..')' end
         local ok,off=pcall(c.off)
-        if not ok then store.clear(); return false,'coop closet off failed: '..tostring(off) end
+        if not ok then store.clear(); return false,'sbo closet off failed: '..tostring(off) end
         log('closet look set aside: '..line)
         return true
     end
@@ -57,7 +57,7 @@ function Aside.new(o)
     function self.kept() return store.load()~=nil end
     -- nil when none is kept, or when a newer closet look is on (the kept one is dropped: it never covers a newer one);
     -- else the closet's wear answer (ok, line). The file stays when the closet cannot wear it now (a load, the rifle out,
-    -- the bike): the next coop character off tries again. A line that is not a look is dropped.
+    -- the bike): the next sbo character off tries again. A line that is not a look is dropped.
     function self.give()
         local line=store.load()
         if not line then return nil end

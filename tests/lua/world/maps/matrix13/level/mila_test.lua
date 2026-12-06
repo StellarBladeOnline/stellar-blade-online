@@ -4,7 +4,7 @@
 -- world/maps/matrix13/level/mila.lua over a fake Doro: she appears once at the place asked, with Kara's mesh, the
 -- sitting clip looped and the marker's yaw turned to the mesh's forward; asking again does nothing; another place moves
 -- her; no place removes her; a body gone with its world comes back; a failure logs one STOP and never retries; the next
--- Lua load sweeps the path kept in her file; coop mxiii mila changes her pose (a held clip at its second) and scale, at
+-- Lua load sweeps the path kept in her file; sbo mxiii mila changes her pose (a held clip at its second) and scale, at
 -- once or at her next spawn, and refuses what is not a pose, a second or a scale.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local object=function(t)
@@ -90,7 +90,7 @@ do
     at.set('shelf',eve)
     assert(#spawns==n+1,'A reused address is no body')
 end
--- coop mxiii mila: a held clip at once on her body, at its second, without notifies; a loop again plays at rate 1.
+-- sbo mxiii mila: a held clip at once on her body, at its second, without notifies; a loop again plays at rate 1.
 do
     local pm=new()
     local ok,text=pm.command()
@@ -110,7 +110,7 @@ do
     for _,bad in ipairs({{'0'},{'5'},{'1.5'},{'x'},{'2','-1'},{'2','x'},{'1','3'},{'scale'},{'scale','0.4'},
         {'scale','1.6'}}) do
         ok,text=pm.command(bad[1],bad[2])
-        assert(not ok and text:find('^Use: coop mxiii mila'),table.concat(bad,' '))
+        assert(not ok and text:find('^Use: sbo mxiii mila'),table.concat(bad,' '))
     end
     assert(d.mesh.loop==true and d.mesh.scale.X==1.1,'A refusal changes nothing')
     -- A body that failed stays away until a new choice.

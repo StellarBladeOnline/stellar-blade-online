@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop weather: alone or status, the weather here; forecast, the coming spells; set <kind> [game hours] and clear, a
+-- sbo weather: alone or status, the weather here; forecast, the coming spells; set <kind> [game hours] and clear, a
 -- test spell for this region, solo only, never saved; aurora, a test aurora here, solo only, never saved; bench, the
 -- frame time of each kind, solo only.
 -- world/weather/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the command table.

@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Doro races' hold on EVE, the worker's side (online/modes/race/hold.h): the asks, the status field, race_pass and the
-// put-back asked at coop off and at a new Lua load.
+// put-back asked at sbo off and at a new Lua load.
 
 namespace coop::pose {
 
@@ -13,19 +13,19 @@ bool race_fault_logged = false;
 } // namespace
 
 // Lua's race hold on|off (online/modes/race/drive.lua) and race tick on|off (online/modes/race/doro.lua), for the
-// game thread's next frame. An on is refused off the pinned build, after coop off and after the latch.
+// game thread's next frame. An on is refused off the pinned build, after sbo off and after the latch.
 std::string ask_race(const coop::Request &request) {
   const bool tick = request.text == "tick";
   const std::string word = std::string("race ") + (tick ? "tick" : "hold");
   if (request.on && (!game_pinned || blocked || race_faulted))
-    return word + " refused: " + (blocked        ? std::string("coop off")
+    return word + " refused: " + (blocked        ? std::string("sbo off")
                                   : race_faulted ? std::string("the race's hold stopped for this run (a fault)")
                                                  : engine_reason);
   (tick ? race_want_tick : race_want_fields) = request.on;
   return word + (request.on ? " on: applied at the game thread's next frame" : " off: put back at its next frame");
 }
 
-// coop off (block()) and a new Lua load: both asks go, so the game thread puts back what it kept at its next frame.
+// sbo off (block()) and a new Lua load: both asks go, so the game thread puts back what it kept at its next frame.
 void race_hold_undo(const char *why) {
   if (race_want_fields || race_want_tick)
     say(std::string("race hold and tick off (") + why + "): put back at the game thread's next frame");

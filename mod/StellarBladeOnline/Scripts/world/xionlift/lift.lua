@@ -5,14 +5,14 @@
 -- tests). A second lift, ours, between SB's Xion (E04, its top end) and SBO Xion (world/maps/sboxion, its bottom end),
 -- built at run time from SB's own desert cabin. SB's own Great Desert lift is never touched or played. Nothing is
 -- written into SB's files, levels or save: the two ends live in the mod's record (world/xionlift/spot.lua).
--- coop lift place: the end of the map EVE is in, where she stands, facing where she looks; refused off a co-op save,
+-- sbo lift place: the end of the map EVE is in, where she stands, facing where she looks; refused off a co-op save,
 -- off those two maps, to a guest of an online session, in a cutscene, in photo mode, during a warp, off the ground and
--- near any of SB's zone triggers (its lifts' and its story's). coop lift remove: that end gone.
+-- near any of SB's zone triggers (its lifts' and its story's). sbo lift remove: that end gone.
 -- Each 250 ms pass (tick): the cabin of this map's end spawned within NEAR of EVE, one piece a pass, removed past FAR,
 -- removed while a cutscene plays, spawned only on a co-op save. A map change drops the handles (the actors went with
 -- the world). One that is not the lift's own ends a ride with her input back. The actors' paths are kept in a store,
 -- so the next Lua load sweeps what this one left.
--- The press (menu_key, or coop lift ride): in reach of the cabin, with the other end placed, no cutscene, warp, photo
+-- The press (menu_key, or sbo lift ride): in reach of the cabin, with the other end placed, no cutscene, warp, photo
 -- mode or bike, and going down SBO Xion's own checks passed (M.sboxion.can_enter). Down: her move input held, the
 -- gate drops, the cabin goes down, SB's sounds at SB's times, SB's black, then M.sboxion.enter_at(the bottom end):
 -- SB's map change into SBO Xion. There the bottom cabin is spawned at once with the gate down, which rises. Up: the
@@ -267,7 +267,7 @@ function L.new(o)
         if ride then return end
         local which=which_of(map)
         local p=which and ends[which]
-        local ok=p and p.map==map and o.slot('coop lift')
+        local ok=p and p.map==map and o.slot('sbo lift')
         if not ok or cutscene() then
             remove_cab() -- No end here, off a co-op save, or a cutscene: no cabin.
             return
@@ -369,78 +369,78 @@ function L.new(o)
     end
     -- The press: true and what happens, or false and why (said on screen by the caller's report).
     function self.press()
-        if ride or pending then return false,'coop lift: the lift is under way' end
-        local ok,why=o.slot('coop lift')
+        if ride or pending then return false,'sbo lift: the lift is under way' end
+        local ok,why=o.slot('sbo lift')
         if not ok then return false,why end
-        if not self.near() then return false,'coop lift: EVE is not in the lift\'s cabin' end
+        if not self.near() then return false,'sbo lift: EVE is not in the lift\'s cabin' end
         local down=cab.which=='top'
         local other=down and 'bottom' or 'top'
         if not ends[other] then
             if o.say then o.say(down and 'no_bottom' or 'no_top') end
-            return false,'coop lift: the lift has no '..other..' end yet'
+            return false,'sbo lift: the lift has no '..other..' end yet'
         end
         why=blocked() or o.busy and o.busy()
         if why then
             if o.say then o.say('busy') end
-            return false,'coop lift: the lift cannot run now: '..why
+            return false,'sbo lift: the lift cannot run now: '..why
         end
         local x=o.sboxion()
-        if not (x and x.can_enter) then return false,'coop lift: SBO Xion is off' end
+        if not (x and x.can_enter) then return false,'sbo lift: SBO Xion is off' end
         if down then
             local can,said=x.can_enter()
-            if not can then return false,'coop lift: '..(said and tostring(said) or 'SBO Xion is off') end
+            if not can then return false,'sbo lift: '..(said and tostring(said) or 'SBO Xion is off') end
         end
-        if not e.time() then return false,'coop lift: no EVE in the world' end
+        if not e.time() then return false,'sbo lift: no EVE in the world' end
         hold(true)
         start(down and 'down' or 'up')
         log('lift: ride '..(down and 'down' or 'up')..' from '..place(cab.root))
-        return true,'coop lift: the ride '..(down and 'down to SBO Xion' or 'up to Xion')..' starts'
+        return true,'sbo lift: the ride '..(down and 'down to SBO Xion' or 'up to Xion')..' starts'
     end
-    -- coop lift place / remove: the end of this map.
+    -- sbo lift place / remove: the end of this map.
     function self.place()
-        local ok,why=o.slot('coop lift place')
+        local ok,why=o.slot('sbo lift place')
         if not ok then if o.say then o.say('solo') end return false,why end
         if o.mode and o.mode()=='guest' then
             if o.say then o.say('guest') end
-            return false,'coop lift place: only the host places the lift in an online session'
+            return false,'sbo lift place: only the host places the lift in an online session'
         end
         local m=o.me()
         local which=m and which_of(m.map)
-        if not which then return false,'coop lift place: EVE is not in Xion or SBO Xion' end
-        if not key then return false,'coop lift place: no record for this save (no SteamID or slot read yet)' end
-        if ride or pending then return false,'coop lift place: the lift is under way' end
+        if not which then return false,'sbo lift place: EVE is not in Xion or SBO Xion' end
+        if not key then return false,'sbo lift place: no record for this save (no SteamID or slot read yet)' end
+        if ride or pending then return false,'sbo lift place: the lift is under way' end
         why=blocked()
-        if why then if o.say then o.say('busy') end return false,'coop lift place: '..why end
+        if why then if o.say then o.say('busy') end return false,'sbo lift place: '..why end
         local eve=e.eve()
-        if not eve then return false,'coop lift place: no EVE in the world' end
-        if not eve.walking then return false,'coop lift place: EVE is not on the ground' end
+        if not eve then return false,'sbo lift place: no EVE in the world' end
+        if not eve.walking then return false,'sbo lift place: EVE is not on the ground' end
         local p={map=m.map,at=eve.at,yaw=eve.yaw,half=eve.half}
         local hit=L.trigger(L.root(p),e.triggers())
         if hit then
             if o.say then o.say('trigger') end
-            return false,'coop lift place: too close to SB\'s zone trigger '..hit.alias
+            return false,'sbo lift place: too close to SB\'s zone trigger '..hit.alias
         end
         ends[which]=p
         save()
         remove_cab()
         log('lift: '..which..' end placed at '..place(p.at)..string.format(', yaw %.1f, half %.1f',p.yaw,p.half))
         if o.say then o.say('placed') end
-        return true,'coop lift place: the '..which..' end is placed here'
+        return true,'sbo lift place: the '..which..' end is placed here'
     end
     function self.remove()
-        local ok,why=o.slot('coop lift remove')
+        local ok,why=o.slot('sbo lift remove')
         if not ok then return false,why end
         local m=o.me()
         local which=m and which_of(m.map)
-        if not which then return false,'coop lift remove: EVE is not in Xion or SBO Xion' end
-        if not key then return false,'coop lift remove: no record for this save' end
-        if ride or pending then return false,'coop lift remove: the lift is under way' end
-        if not ends[which] then return false,'coop lift remove: no '..which..' end placed' end
+        if not which then return false,'sbo lift remove: EVE is not in Xion or SBO Xion' end
+        if not key then return false,'sbo lift remove: no record for this save' end
+        if ride or pending then return false,'sbo lift remove: the lift is under way' end
+        if not ends[which] then return false,'sbo lift remove: no '..which..' end placed' end
         ends[which]=nil
         save()
         remove_cab()
         if o.say then o.say('removed') end
-        return true,'coop lift remove: the '..which..' end is removed'
+        return true,'sbo lift remove: the '..which..' end is removed'
     end
     function self.status()
         local parts={'record '..tostring(key)}
@@ -454,9 +454,9 @@ function L.new(o)
         parts[#parts+1]='ride '..(ride and ride.kind or 'none')..(pending and ', waiting for the '..pending.to or '')
         local word=e.word and e.word()
         parts[#parts+1]='SB word '..tostring(word)
-        return true,'coop lift: '..table.concat(parts,'; ')
+        return true,'sbo lift: '..table.concat(parts,'; ')
     end
-    -- coop off: the ride ended with her input back, every actor removed, the store cleared.
+    -- sbo off: the ride ended with her input back, every actor removed, the store cleared.
     function self.stop()
         if ride or pending then hold(false) end
         ride,pending=nil,nil

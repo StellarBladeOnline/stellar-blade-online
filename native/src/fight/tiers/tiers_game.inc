@@ -11,7 +11,7 @@ namespace {
 // fight/tiers/beat.h's rule. The job runs once per logic turn, pushing itself again from inside SB's drain as the
 // fight's job does: a census every fight::kCensusTurns turns (new rolls only while nothing holds them), the kill
 // watch every turn. Both threads run under this part's latch: the first fault ends world tiers for the run. The
-// raises already made stay on their actors until these leave the map. After coop off the job ends at its next turn.
+// raises already made stay on their actors until these leave the map. After sbo off the job ends at its next turn.
 // SB's functions, called only from inside the job and as the fight's job calls them (glue/tick/fight_game_shared.inc):
 // FindActor, the EventSpawnTable row by EventSpawnId, ApplyStat (stat, 0, delta, 0, no cause, 0, 0, 0, no notify,
 // ignore NoDamage) and the effect call with the actor as its own caster. The game thread calls SB's zone row of the
@@ -176,7 +176,7 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
   const uint32_t turn = at<uint32_t>(logic + fight::kTurn);
   if (!tiers_beat.fresh(job, turn))
     return;
-  // Off, coop off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
+  // Off, sbo off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
   if (!tiers_on || blocked || tiers_beat.latched() || !game::plausible(net) ||
       at<int32_t>(net + fight::kNetMode) != 0)
     return;
@@ -323,7 +323,7 @@ __declspec(noinline) void tiers_frame(bool on) {
     game_function<SendJob>(kSendJob)(nullptr, j, 0);
   tiers_paint_look();
 }
-// Each frame on the pinned build before coop off until the latch.
+// Each frame on the pinned build before sbo off until the latch.
 void tiers_tick() {
   if (!std::exchange(tiers_inited, true))
     tiers_beat.init(&kTiersJobVtable);

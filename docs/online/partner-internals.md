@@ -204,7 +204,7 @@ When a remote table arrives, the native part checks it and hands it to Lua as `s
 - A mod's asset that `LoadAsset` does not find (it looks in the cooked asset registry, where added assets usually are
   not) is loaded through `AssetRegistryHelpers:GetAsset` with an asset data holding only its path, which loads it by
   path. A game-folder path that `LoadAsset` misses takes the same step: SBO's own pak `zSBO_Characters_P` (the
-  `coop character` bodies, faces and hairs) is not in that registry either. This is still one asset a frame. The build line lists each mod asset with how it came (`in memory`,
+  `sbo character` bodies, faces and hairs) is not in that registry either. This is still one asset a frame. The build line lists each mod asset with how it came (`in memory`,
   `by LoadAsset`, `by GetAsset` or `missing`).
 - Each part gets the render flags of every EVE part in the game's Blueprint: lighting channels 0 and 1, and custom
   depth with stencil 10, the game's value for the player.
@@ -233,7 +233,7 @@ when your PC cannot load the mesh (a DLC you do not own, a mod you lack), or whe
 the table's. The body falls back to `CH_P_EVE_08` and the hair to `EVE_HR_01`, and each of the fallback's bones follows
 her bone with the same name. Another leader whose mesh has other bones is drawn on that mesh the same way, so a head
 replacer you lack still shows the original head. A part with no fallback is left out, with the parts that follow it.
-`coop basesuit` forces the base suit for the body and hair.
+`sbo basesuit` forces the base suit for the body and hair.
 
 When a part with a mod tag ends up on a fallback or left out, the ghost names the tags once per generation, on screen
 in the menu's language (see [Ghost](partner.md#mods-and-cns-outfits)), and in the build line
@@ -242,7 +242,7 @@ in the menu's language (see [Ghost](partner.md#mods-and-cns-outfits)), and in th
 ## 7. Map gate
 
 The ghost is built only when the table's map is the one you are on. Otherwise the log says once
-`Ghost hidden: she is on <map>, you are on <map>.`, `coop status` shows `ghost=hidden map`, and the poses that arrive
+`Ghost hidden: she is on <map>, you are on <map>.`, `sbo status` shows `ghost=hidden map`, and the poses that arrive
 are counted as foreign. After a level change the ghost is removed. It comes back once your EVE has been in the world
 for 2 s and the maps match. A ghost left standing by a Lua reload (Ctrl+R) is found and removed at the next load.
 
@@ -397,11 +397,11 @@ effects look is on, so her world effects keep their marks with sounds off. Each 
 game's function, relocated to the loaded image. If one slot of a set holds another value, the slots of that set already
 swapped go back, with the line `sounds refused: 0x<slot> holds <value>; nothing of that set swapped, the ghost goes on
 without sounds (<set>)`. The other sets stay. With the sounds look off the audio set goes back until it is on again.
-At `coop off` and after a fault they go back for the run. A fault in a hook or in the naming turns sounds off with one
+At `sbo off` and after a fault they go back for the run. A fault in a hook or in the naming turns sounds off with one
 `sounds off: fault ...` line. The ghost goes on. Her world effects go on without the marks: only a start owned by her
 or hung on her parts is recorded.
 
-`coop status` shows `sounds=on`, `off`, `refused` or `fault`. Every 60 s `sbo-link.log` has `sounds, last 60 s:
+`sbo status` shows `sounds=on`, `off`, `refused` or `fault`. Every 60 s `sbo-link.log` has `sounds, last 60 s:
 captured <n> (mark <n>, owner <n>, attach <n>, other thread <n>), sent <n>, <n> events dropped waiting for a slot, <n>
 paths refused, <n> params left out, <n> over 4096 keys, <n> events lost to a full ring`. Sounds and world effects share
 the rings and the pose's event slots, so the two counts of events cover both. Not tested in game yet.
@@ -423,7 +423,7 @@ checks one cached object a frame: it must still be valid and still have the full
 one is loaded again at the same pace. Each key naming it then gets a new line. Each object is
 cached with the class it was checked as, so a path named as a sound and as a sound class is checked as both. When the
 ghost goes, its slot is no longer read or loaded for. Its loaded file stays: removing it could race the worker's read
-offset. `coop off` removes every slot's loaded file.
+offset. `sbo off` removes every slot's loaded file.
 
 The worker reads each slot's loaded file every 250 ms and keeps each key's objects with the int parameters its SBA line
 names. Each frame the game thread puts the sound events the ghost's playback reached into that ghost's wait (16 at
@@ -500,7 +500,7 @@ nothing.
 The world-effect set swaps apart from the sound sets. A refusal logs `world effects refused: 0x<slot> holds <value>;
 nothing of that set swapped, the ghost goes on without world effects (world effect starts)`. A fault in a sink, in the
 naming or in a play turns world effects off on both sides with one `world effects off: fault ...` line. Her sounds go
-on. `coop status` shows `world_effects=on`, `off`, `refused` or `fault`. Every 60 s with any of it, `sbo-link.log` has
+on. `sbo status` shows `world_effects=on`, `off`, `refused` or `fault`. Every 60 s with any of it, `sbo-link.log` has
 `world effects, last 60 s: captured <n> (mark <n>, owner <n>, attach <n>, other thread <n>), sent <n>, <n> attached
 skipped, <n> paths refused, <n> over 4096 keys; played <n>, <n> not spawned, <n> from a hidden ghost, <n> in a scene,
 <n> without a name, <n> not loaded`. "Not spawned" counts a spawn call that gave no component and an effect past 128 in
@@ -511,10 +511,10 @@ one frame. Not tested in game yet.
 The CNS part of the ghost is the work that touches a mod's assets or CNS data: the build step of a part whose mesh path
 is a mod's (outside the game's folders, or declared by your CNS packs), a material step with a mod's material, the
 material values and the hide lines. It runs under its own `pcall`, apart from the rest of the build. A Lua error there
-turns the CNS part off until `coop cns reset` or the next Lua load. The ghost is removed and built again at the next
+turns the CNS part off until `sbo cns reset` or the next Lua load. The ghost is removed and built again at the next
 tick without it: mod meshes and mod materials are not loaded, so those parts fall back to the base suit or are left out
 (see [Fallback: the base suit](#6-fallback-the-base-suit)), and no values or hidden slots are set. The log gets one
-line, `CNS part of the ghost off until coop cns reset or the next Lua load (<error>): ...`. It does not count as one of
+line, `CNS part of the ghost off until sbo cns reset or the next Lua load (<error>): ...`. It does not count as one of
 the build's three tries. The link, the shared enemies and the shared quests run in modules of their own and go on.
 
 A `pcall` catches Lua errors only. An access violation inside the engine closes the game: a CNS mesh with no skeleton
@@ -538,15 +538,15 @@ When the next Lua load finds the file not empty, the game died during that call.
 `sbo-cns-aside.txt`, and the marker is emptied. The log says `Crash sentinel: the game crashed during a call with the
 mod asset <path> (outfit <outfit>). ...`, and one notice names the asset once the co-op UI is up or a save is loaded.
 From then on the ghost treats that asset as missing. A mesh falls back like any part your PC cannot load, with `<path>
-set aside after a crash (coop cns reset)` in the build line. A material leaves the slot on the mesh's own, and a texture
+set aside after a crash (sbo cns reset)` in the build line. A material leaves the slot on the mesh's own, and a texture
 is skipped. The list's first line is the mod version (`version v0.7.5`), and a load of another version drops the list.
-`coop cns reset` empties it and turns the CNS part on again.
+`sbo cns reset` empties it and turns the CNS part on again.
 
 The assets of a mod both players have (`sbo-shared-assets.txt`) go through the same span, the guard and the
 set-aside list, with the container's name in place of the outfit.
 
 Not covered: the native part's bone writes each frame and the render thread's use of a mod's mesh. A crash there leaves
-no marker. A crash on another thread during a span would set that span's asset aside by mistake; `coop cns reset` brings
+no marker. A crash on another thread during a span would set that span's asset aside by mistake; `sbo cns reset` brings
 it back. Not tested in game yet.
 
 ## Solid partner
@@ -579,21 +579,21 @@ Rule g applies to a friend's ghost only: a replay and the loopback have no vital
 a run, is not built yet, so a dodge into the ghost stops at it, where it passes through an enemy. The start of each
 contact logs one line with your speed, `GetMaxSpeed()`, `MovementMode` and the move's root motion data, to find that
 rule in game. The capsule's build line logs your capsule as read, the camera boom's probe channel and the ghost's other
-parts with collision on (0 expected). `coop status` counts the capsule's changes by rule (`changes=`).
+parts with collision on (0 expected). `sbo status` counts the capsule's changes by rule (`changes=`).
 
 Nothing goes over the network for it, and neither game's state changes: each PC decides for its own EVE. The ghost
 shows your friend about one ping late, so the two PCs never agree on a contact, and nothing depends on them agreeing.
 
 ## Ghost bench
 
-`coop bench` is a developer command that measures what ghosts cost on one PC. It puts up to 64 local ghosts on rings
+`sbo bench` is a developer command that measures what ghosts cost on one PC. It puts up to 64 local ghosts on rings
 around your EVE. They replay her own pose with no Steam link and no session, so nothing is sent. `UE4SS.log` gets one
 line a second with the frame time, the native tick's own time, Lua's time in the bench ghosts and how many of them are
 drawn. The commands are in [usage.md](../usage.md#ghost-bench-coop-bench). The Lua half is `online/partner/bench.lua`.
 The native half is `native/src/online/partner/bench.h` (tested on the build machine), `bench_game.inc` (game thread)
 and `bench_worker.inc` (worker). Not tested in game yet.
 
-The bench needs the native tick and the ghost on (`coop puppet`), which publishes her capture, as `coop loopback` does.
+The bench needs the native tick and the ghost on (`sbo puppet`), which publishes her capture, as `sbo loopback` does.
 Each bench ghost is a ghost of `online/partner/puppet.lua` on files of the bench. The bench ghosts take the assets
 loader's slots 101 to 164, never the members' slots 0 to 6. The native part keeps them in a list of its own, not in its
 7 remote slots.
@@ -697,23 +697,23 @@ world's `+0x748` minus the component's `+0x30c` is at most the larger of the tol
 0.0001. In UE 4.26 these are the world's time and the component's last render time. The engine also sets that time in
 shadow passes (not read in this build), so a ghost seen only through its shadow can count as rendered.
 
-### Map change, reload, coop off
+### Map change, reload, sbo off
 
 - A map change: each bench ghost goes and is built again on her new table, as any ghost is. The native part records
   her loop again on the new capture.
 - A Lua reload ends the bench. The next load's first tick or pass destroys the actors `sbo-bench-ghosts.txt` lists that
   still have a PoseableMeshComponent root, then writes `bench off`. It logs `Bench: <n> ghosts of an earlier Lua
   load removed.` when it destroyed any.
-- `coop off` removes the bench ghosts and writes `bench off` (`online/partner/wiring.lua`'s `M.ghosts_off`). The worker
+- `sbo off` removes the bench ghosts and writes `bench off` (`online/partner/wiring.lua`'s `M.ghosts_off`). The worker
   then removes the out and table files.
 - Photo mode, the pause and cutscenes change nothing for the bench. Its writes keep the alive, class, mesh and owner
   checks of a friend's ghost. The bench ghosts are not hidden in photo mode.
 
 ### Limits
 
-- The console passes six words after `coop bench`. `ring <m>` takes two of them, so a ring with both `nocloth` and
+- The console passes six words after `sbo bench`. `ring <m>` takes two of them, so a ring with both `nocloth` and
   `noshadow` does not fit. A seventh word is dropped without a refusal.
-- While the bench runs, `stray_parts=` in `coop status` counts the bench ghosts' parts.
+- While the bench runs, `stray_parts=` in `sbo status` counts the bench ghosts' parts.
 - 64 ghosts read the same table at once and build one step a frame each. The first lines of a set show that build.
 - After a set is replaced, `sbo-bench.txt` keeps the old blocks until the next 250 ms pass. Their actors are already
   destroyed, so those ghosts are skipped as gone.

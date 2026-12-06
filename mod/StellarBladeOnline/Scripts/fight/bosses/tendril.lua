@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop tendril fight: the cut Naytiba 6, the Tendril (/Game/Art/Character/Monster/CH_M_NA_06/: a test mesh whose one
+-- sbo tendril fight: the cut Naytiba 6, the Tendril (/Game/Art/Character/Monster/CH_M_NA_06/: a test mesh whose one
 -- material slot is empty, its skeleton, physics asset, blueprint, AnimBP and 42 clips, but no table row and no Show),
 -- spawned as a real enemy to fight, on the game thread. Its 107 rows (fight/bosses/lion_rows.lua's R.TENDRIL, the
 -- native part's third batch, fight/bosses/lion_rows.h's kTendrilRecipe) are authored as the Lion's: 11 skills on its
@@ -17,11 +17,11 @@
 -- anim key (not the template's), the clip and lengths as set, and found by the path its steps name. A Lua reload finds
 -- the package and the Shows already built and sets them again. Once a second while a Tendril lives, a Show the game
 -- collected is built again.
--- The flow is fight/bosses/enemy.lua's, as coop lion's: the tables, the tendril rows request, the wait on the tendril
+-- The flow is fight/bosses/enemy.lua's, as sbo lion's: the tables, the tendril rows request, the wait on the tendril
 -- line, the read-back, the Shows, then one spawn call 8 m ahead of EVE and 1 m above her middle, facing her, and the
 -- lines that follow the body. Once found, its mesh turns to yaw 0: its skeleton faces +X (its head in front of its
 -- pelvis, a planted foot sliding toward -X in its Walk clip), and its blueprint turns the mesh -90 degrees as for a
--- skeleton facing +Y, so it would show its side. Its mesh takes the Hydra's tentacle material, as coop tendril skin
+-- skeleton facing +Y, so it would show its side. Its mesh takes the Hydra's tentacle material, as sbo tendril skin
 -- hydra does in the viewer. The boss bar shows <M_TendrilC> (no Tendril text in CharacterStringTable):
 -- fight/bosses/enemy.lua writes Tendril there. No entrance: none of its clips is one.
 local U=require('core.unreal')
@@ -32,7 +32,7 @@ local Tendril={}
 -- The only ID the spawn call takes, with what it is.
 Tendril.IDS={[50060]='M_TendrilC'}
 local TENDRIL=50060
-local USE='Use: coop tendril fight [rows]'
+local USE='Use: sbo tendril fight [rows]'
 local ROWS=require('fight.bosses.lion_rows')
 -- The rows as the native part writes them: fight/bosses/lion_rows.lua's R.TENDRIL (tests/lua/fight/bosses/lion_test.lua
 -- checks it against lion_rows.h's kTendrilRecipe), in Enemy.rows' form, and the tendril line's counts once they are in.
@@ -132,14 +132,14 @@ function Tendril.new(o)
         log(string.format('shows: %s gone: %s',table.concat(lost,', '),fine and 'built again'
             or 'not built again ('..why(e)..')'))
     end
-    local e=Enemy.new(o,{word='tendril',name='Tendril',command='coop tendril fight',tag='[TD]',rows=Tendril.ROWS,
+    local e=Enemy.new(o,{word='tendril',name='Tendril',command='sbo tendril fight',tag='[TD]',rows=Tendril.ROWS,
         ids=Tendril.IDS,class='CH_M_NA_06_Blueprint_C',
         -- cm: its strikes reach 4 to 7.5 m, so it starts out of their reach; above EVE's middle, as the Lion's spot.
         ahead=function() return 800 end,up=100,mesh_yaw=0,material=HYDRA,
         boss={shown='^<M_TendrilC[%w_]*>$',name='Tendril'},skipped='none of its clips is an entrance',
         prepare=prepare,alive={name='shows',run=watch}})
     local self={}
-    -- The words after coop tendril fight (fight/bosses/commands.lua hands them over): none spawns one (the co-op save
+    -- The words after sbo tendril fight (fight/bosses/commands.lua hands them over): none spawns one (the co-op save
     -- check is fight/bosses/commands.lua's), rows asks for the rows, reads them back and builds the Shows only.
     function self.command(sub,extra)
         if extra~=nil or not (sub==nil or sub=='rows') then return false,USE end

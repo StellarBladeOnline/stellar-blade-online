@@ -5,7 +5,7 @@
 -- light, at the same intensity, in world 2800 only. CH_Drone_BP writes its spot light's attenuation radius each tick,
 -- capped at 1500, so a post hook on its ReceiveTick scales what it just wrote. The hook is tried once a stay, once the
 -- drone's class is in memory by its name hash: RegisterHook's own lookup walks every object (sky-hold DESIGN 9.5). The
--- cone, which the blueprint never writes, is set once per light and put back at coop off in the world; leaving the
+-- cone, which the blueprint never writes, is set once per light and put back at sbo off in the world; leaving the
 -- world frees the light with it.
 local U=require('core.unreal')
 local Drone={

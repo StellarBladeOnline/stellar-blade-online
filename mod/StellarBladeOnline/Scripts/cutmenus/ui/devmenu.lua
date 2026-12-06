@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The developer menu's page of the co-op menu's TEST TOOLS (ui/kit/model.lua says a page's shape): coop devmenu's 20
--- rows and coop devinfo, run through the console's own path (run: logged, refused at coop off and, for a devmenu row,
+-- The developer menu's page of the co-op menu's TEST TOOLS (ui/kit/model.lua says a page's shape): sbo devmenu's 20
+-- rows and sbo devinfo, run through the console's own path (run: logged, refused at sbo off and, for a devmenu row,
 -- off a co-op save, as typed). Under EVE and ENEMIES NEAR EVE, each lasting row is a switch: On runs it, Off runs
 -- clear, which ends every lasting row but the lock-on's, so they all read Off after it; the lock-on's Off runs
 -- lockswitch.
 -- The attack rows (they add up) and the one-shot rows are buttons, as are Clear the enemies and Clear all. A switch
 -- reads On while cutmenus/devmenu.lua saw its row taken and no dispel since, in this Lua load. Under PANELS, the
--- developer panel is a choice of Off, Quests and Player info (coop devinfo off, quest, player), as the native part
+-- developer panel is a choice of Off, Quests and Player info (sbo devinfo off, quest, player), as the native part
 -- last took it. A refusal shows under the rows; a button that ran says so.
 local DM={}
 -- The page's rows in order: a heading (a T.tools.dev word), a switch, a button or the panel.

@@ -78,7 +78,7 @@ function D.sum(v)
     for _,name in ipairs(D.NAMES) do s=s+v[name] end
     return s
 end
--- coop race drive <name> <value>: a copy of v with that one changed and clamped, or nil and why.
+-- sbo race drive <name> <value>: a copy of v with that one changed and clamped, or nil and why.
 function D.set(v,name,text)
     if not D.BOUNDS[name] then return nil,'no value '..tostring(name)..' (one of '..table.concat(D.NAMES,', ')..')' end
     local x=int(text)

@@ -68,7 +68,7 @@ lines=link.changes()
 assert(#lines==2 and lines[1]=='role=host lobby=7' and lines[2]=='last=#3 Bob is in the lobby',
     'Peer and fight lines stay out of the log')
 assert(link.status():find('peer=2 name=Bob',1,true) and link.status():find('\nfight=on ',1,true),
-    'coop status still shows them')
+    'sbo status still shows them')
 
 assert(link.session('42-7') and files['C:\\Mod\\sbo-session.txt']=='42-7\n')
 assert(link.components('generation 1\n') and files['C:\\Mod\\sbo-components.txt']=='generation 1\n')
@@ -157,7 +157,7 @@ files[STATUS]='mod=v proto=8 steam=ready\nlink=none lobby=0\nfriend=1 0 x held=7
 link.changes()
 assert(link.saves().held==nil,'Only the link line says so')
 -- Another game build (a game update): the pose path's line says why the engine is off, so the title can say why the
--- co-op saves are off. coop off and a fault are not another build; a peer's line never counts.
+-- co-op saves are off. sbo off and a fault are not another build; a peer's line never counts.
 for status,build in pairs({['engine=off reason=build stamp 6512abcd size 0a1b2c3d\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=code bytes differ\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=coop_off\nslot=none index=? marker=none saves=off\n']=false,
@@ -385,7 +385,7 @@ link.changes()
 assert(link.story()==nil,'No status: none')
 
 assert(link.valid_lobby('109775241234567890') and not link.valid_lobby('12x') and not link.valid_lobby('0'))
--- A join code as typed (the code box, coop join <code>): either case, the dash after the third character, a space there
+-- A join code as typed (the code box, sbo join <code>): either case, the dash after the third character, a space there
 -- or none, spaces around; given back as the native part takes it, 'XXX-XXXX' in capitals. Its letters and its check
 -- are the native part's (it answers a wrong one). Nothing else passes, so no typed text reaches sbo-request.txt.
 for _,typed in ipairs({'0CS-CBMH','0cs-cbmh','0csCBMH','0CS CBMH','  0cs-cbmh\t'}) do
@@ -410,7 +410,7 @@ assert(s.race_key.key=='F9' and s.race_key.mod==nil and s.race_key.name=='F9','A
 s,notes=Link.parse_settings('race_key=Shift+F11\n')
 assert(#notes==0 and s.race_key.key=='F11' and s.race_key.mod=='SHIFT' and s.race_key.name=='Shift+F11')
 s,notes=Link.parse_settings('race_key=none\n')
-assert(#notes==0 and s.race_key.key==nil and s.race_key.name=='none','none: coop race cp only')
+assert(#notes==0 and s.race_key.key==nil and s.race_key.name=='none','none: sbo race cp only')
 s,notes=Link.parse_settings('race_key=F10\n')
 assert(#notes==1 and s.race_key.name=='F9' and notes[1]:find("'F10' is not allowed for race_key (F10 opens the "
     ..'console); race_key stays F9',1,true),notes[1])
@@ -657,7 +657,7 @@ assert(#notes==0 and s.partner_bar==false and s.partner_arrow==false and s.partn
 assert(Link.parse_settings('').status_overlay=='compact')
 assert(Link.DEFAULT:find('\ncard_details=on\n# status_overlay[^\n]*\nstatus_overlay=compact\n'))
 assert(Link.parse_settings(Link.DEFAULT).status_overlay=='compact')
--- shortcut_load (coop shortcut load, a test tool, no menu row): on or off in any case, on by default, in a new file
+-- shortcut_load (sbo shortcut load, a test tool, no menu row): on or off in any case, on by default, in a new file
 -- (after its comment, which names the achievement risk) and in an old one; a bad value keeps on, with a line.
 assert(Link.parse_settings('').shortcut_load==true and Link.parse_settings(Link.DEFAULT).shortcut_load==true)
 -- daynight (world/daynight/daynight.lua): on or off in any case, on by default, in a new file after status_overlay with
@@ -727,7 +727,7 @@ assert(Link.parse_settings('shortcut_load=OFF').shortcut_load==false)
 s,notes=Link.parse_settings('shortcut_load=yes')
 assert(#notes==1 and notes[1]=="settings: line 1: 'yes' is not allowed for shortcut_load (use on or off); "
     .."shortcut_load stays on" and s.shortcut_load==true,notes[1])
--- pvp_spike (coop pvp, a test tool, no menu row): on or off in any case, on by default, before sbo_lobby in a new
+-- pvp_spike (sbo pvp, a test tool, no menu row): on or off in any case, on by default, before sbo_lobby in a new
 -- file after shortcut_load, with its comment (which still names shared_enemies=off); a bad value keeps on, with a line.
 assert(Link.parse_settings('').pvp_spike==true and Link.parse_settings(Link.DEFAULT).pvp_spike==true)
 assert(Link.DEFAULT:find('\nshortcut_load=on\n# PvP test, a test tool: on or off, on by default.',1,true)
@@ -1484,11 +1484,11 @@ assert(summary(GUEST..'friend=1 1 Kaanta\n')=="Co-op: in Kaanta's game. Connecti
 assert(summary(GUEST..'friend=0 1 Kaanta\n')=='Co-op: Kaanta is connecting. Connection lost.')
 assert(summary(GUEST)=='Co-op: your friend is connecting.')
 -- A worker stopped for good: a fault, or another Steamworks build.
-assert(summary('stopped=fault 0xc0000005\n')=='Co-op: the Steam link stopped; coop status says why.')
-assert(summary('missing=SteamAPI_ISteamMatchmaking_JoinLobby\n')=='Co-op: the Steam link stopped; coop status says why.')
+assert(summary('stopped=fault 0xc0000005\n')=='Co-op: the Steam link stopped; sbo status says why.')
+assert(summary('missing=SteamAPI_ISteamMatchmaking_JoinLobby\n')=='Co-op: the Steam link stopped; sbo status says why.')
 assert(summary(GUEST)=='Co-op: your friend is connecting.','Only as long as the status says so')
 -- Paused by her photo mode (the photo line's frozen=1 with peer_photo=1): said after the session part; not for a
--- coop freeze alone, nor from a line that does not start the status line. paused() says it alone (the status strip).
+-- sbo freeze alone, nor from a line that does not start the status line. paused() says it alone (the status strip).
 local PHOTO='photo=0 peer_photo=1 frozen=1 sync=both\n'
 assert(summary(GUEST..'friend=1 0 Kaanta\n'..PHOTO)=="Co-op: in Kaanta's game. Paused by Kaanta." and fresh.paused())
 assert(summary(GUEST..'friend=0 0 Kaanta\n'..PHOTO)=='Co-op: Kaanta is connecting.' and fresh.paused()==false,
@@ -1505,7 +1505,7 @@ assert(summary(HEAD..'friend=1 0 Kaanta\n')=='Co-op: hosting Kaanta.' and fresh.
 local Words=require('ui.text')
 local function french(status) files[STATUS]=status; fresh.changes(); return fresh.summary(Words.fr) end
 assert(french(nil)=='Co-op : en attente de Steam.')
-assert(french('stopped=fault 0xc0000005\n')=="Co-op : le lien Steam s'est arrêté ; coop status dit pourquoi.")
+assert(french('stopped=fault 0xc0000005\n')=="Co-op : le lien Steam s'est arrêté ; sbo status dit pourquoi.")
 assert(french('mod=v steam=ready\nlink=none lobby=0 held=7000\n')
     =='Co-op : invitation en attente du chargement de votre sauvegarde.')
 assert(french('mod=v steam=ready\nlink=none lobby=0 rejoin=2/3\n')
@@ -1591,7 +1591,7 @@ for _,line in ipairs(fresh.changes()) do assert(not line:find('^sky='),'sky= sta
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nwx=on r=xion k=rain a=0.512 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1\n'
     ..'wxf=now=1763380000;xion:rain:1763380920:1763381370\n'
 for _,line in ipairs(fresh.changes()) do assert(not line:find('^wx'),'wx= and wxf= stay out of the log') end
--- coop lion's line, coop gardener fight's, coop tendril fight's, the Shock Bolt's and coop mxiii's too: their spawns=
+-- sbo lion's line, sbo gardener fight's, sbo tendril fight's, the Shock Bolt's and sbo mxiii's too: their spawns=
 -- moves with every enemy that spawns or goes; fight/bosses/enemy.lua and core/enemy.lua log what they read.
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nlion=rows added=78/78 asks=1 spawns=7 char=2/2 skills=15/15 stance=1/1\n'
     ..'gardener=waiting added=0/13 asks=0 spawns=7 why=busy ticks=2\ntendril=off\n'
@@ -1704,7 +1704,7 @@ chat=link.take_chat()
 assert(#chat==5 and chat[1].race=='track 7 2 1 0 0 0 90 /game/map' and not chat[1].text and chat[2].text=='Coucou'
     and not chat[2].race and chat[3].race=='cps 7 1 4000 0 0 1200 8000 0 0 1200' and chat[4].text=='race 9'
     and not chat[4].race and chat[5].race=='go 7 4000','Race lines apart from the chat, in order')
--- Gift lines (coop gift, cutmenus/mailbox.lua): hers, or ours that could not go, apart from the chat and the race.
+-- Gift lines (sbo gift, cutmenus/mailbox.lua): hers, or ours that could not go, apart from the chat and the race.
 files[CHAT]='gift s 17 HP_Potion 3\nin 2002 gift a 9\ngift \nrace gift a 1\ngift n 18 nolink\n'
 chat=link.take_chat()
 assert(#chat==4 and chat[1].gift=='s 17 HP_Potion 3' and not chat[1].text and chat[2].text=='gift a 9'

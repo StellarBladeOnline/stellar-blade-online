@@ -877,7 +877,7 @@ local tests = {
             same(r.o.toggles().s, {[3] = false, [4] = true, [5] = false, [6] = false}, 'and follows it off')
         end)
     end,
-    -- coop closet option <fit> toggle <i> on|off: a set value that cannot show says why (a follower's value is its
+    -- sbo closet option <fit> toggle <i> on|off: a set value that cannot show says why (a follower's value is its
     -- leader's; two toggles on one slot show it only when both are on). StageFighter_sf_fighter's 33 follows Collar
     -- (29) and Top (37).
     a_set_toggle_that_cannot_show_says_why = function()
@@ -994,7 +994,7 @@ local tests = {
             r.o.tick() r.o.tick()
             same(r.o.toggles().s, {[3] = true, [4] = false, [5] = true, [6] = false}, 'slot 9 ignored, slot 4 kept')
             eq(r.o.variant('s'), 1, 'a gone variant: the first')
-            Fits.use({s = suit('s')}) -- coop closet rescan
+            Fits.use({s = suit('s')}) -- sbo closet rescan
             r.o.tick()
             eq(count(r.log, 'no toggle on slot 9'), 1, 'said once')
             eq(count(r.log, 'gone is not installed'), 1, 'said once')
@@ -1060,7 +1060,7 @@ local tests = {
             eq(r.o.variant('s'), 1, 'the first worn') eq(Fits.get('s').Mesh, '/Game/P/V1.V1')
             eq(count(r.log, 's variant 2: its mesh does not load'), 1, 'said once')
             eq(r.file, 's variant=2', 'the value stays in the file')
-            Fits.use({s = suit('s')}) -- coop closet rescan: the chosen variant tried again
+            Fits.use({s = suit('s')}) -- sbo closet rescan: the chosen variant tried again
             r.o.tick()
             eq(Fits.get('s').Mesh, '/Game/P/V1.V1', 'still the first')
             eq(count(r.log, 's variant 2: its mesh does not load'), 1, 'said once')

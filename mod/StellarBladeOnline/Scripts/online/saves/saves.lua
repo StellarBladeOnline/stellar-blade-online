@@ -302,13 +302,13 @@ function Saves.new(o)
             kit.input(false,'saves')
         end
     end
-    -- coop ui reset: closed as Decide later. keep (the focus watchdog, which the player did not ask for): a pass under
+    -- sbo ui reset: closed as Decide later. keep (the focus watchdog, which the player did not ask for): a pass under
     -- way is followed on instead, as when the title is left.
     function self.close(keep)
         if keep and phase=='wait' then return close() end
         if open then answer('later') end
     end
-    -- coop off: nothing more (kit.stop gives the game its input back). Not coop ui off: always still asks then.
+    -- sbo off: nothing more (kit.stop gives the game its input back). Not sbo ui off: always still asks then.
     function self.stop() stopped,open,back_at,phase=true,false,nil,nil end
     return self
 end

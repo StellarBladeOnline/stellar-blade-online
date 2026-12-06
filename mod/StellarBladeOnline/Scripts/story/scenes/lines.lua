@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop lines [adam|warrior|quinn|skyhall|enya|stop]: the subtitles of four cut scenes that were never voiced, said line
+-- sbo lines [adam|warrior|quinn|skyhall|enya|stop]: the subtitles of four cut scenes that were never voiced, said line
 -- by line in the co-op UI's feed (main.lua's say: online/session/chat.lua's feed, whose game font draws Korean and the
 -- game's other scripts; the line above EVE draws Latin-1 only, so it is never used) at the times their level sequences
 -- give them; and enya, voice takes of Quest_Sub_008 that nothing plays, their voices played one after another with the
@@ -17,8 +17,8 @@
 -- of the whole game, or copies in the mod), and the answer says how many lines show so. Sky Hall is Korean placeholder
 -- text in every language. Two of Quest_Sub_015's keys are missing from the game's table: those lines are skipped, as is
 -- any line that cannot be read, each logged. Nothing is spawned, saved or sent to the friend, and nothing played but
--- enya's voices (UGameplayStatics' SpawnSound2D, a 2D sound of EVE's world); any save. A new scene, coop lines stop,
--- coop off, the feed going (the co-op UI off) and the next Lua load end one, and all but the Lua load cut the voice
+-- enya's voices (UGameplayStatics' SpawnSound2D, a 2D sound of EVE's world); any save. A new scene, sbo lines stop,
+-- sbo off, the feed going (the co-op UI off) and the next Lua load end one, and all but the Lua load cut the voice
 -- playing.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -127,7 +127,7 @@ end
 local EN=scene('enya',"Enya's and Su's unused takes (Quest_Sub_008)")
 voiced(EN,'/Game/Sound/Dialogue/Quest/','Seq_Quest_Sub_008_','Enya 02_05 Enya 02_06 Enya 02_09 Enya 02_10 Su 02_11 '
     ..'Enya 02_15 Enya 02_16')
-Lines.USE='Use: coop lines ['..table.concat(Lines.ORDER,'|')..'|stop]'
+Lines.USE='Use: sbo lines ['..table.concat(Lines.ORDER,'|')..'|stop]'
 
 local function name_of(path) return path:match('[^/]+$') end
 -- s as '3 min 7 s', '27 s'.
@@ -259,7 +259,7 @@ function Lines.new(o)
     end
     local function start(s)
         if not ready() then
-            return false,"coop lines needs the co-op UI's feed (the Steam link, with the co-op UI on): the line above "
+            return false,"sbo lines needs the co-op UI's feed (the Steam link, with the co-op UI on): the line above "
                 ..'EVE cannot draw every language the game has'
         end
         local ok,lines,missing,source,culture,length,alone=pcall(read,s)
@@ -280,7 +280,7 @@ function Lines.new(o)
         end
         if missing>0 then notes[#notes+1]=missing..' lines the game lacks skipped' end
         if s.note then notes[#notes+1]=s.note end
-        notes[#notes+1]='coop lines stop ends it.'
+        notes[#notes+1]='sbo lines stop ends it.'
         local where=s.voiced and string.format(', voiced, %d of them with a subtitle in the feed',#lines-alone)
             or ' in the feed'
         return true,(was and was..' stopped. ' or '')..string.format('%s: %d lines over %s%s; %s',s.title,#lines,
@@ -296,7 +296,7 @@ function Lines.new(o)
                     s.voiced and 'voiced' or duration(s.length))
             end
             return true,'Cut scene lines: '..table.concat(list,'; ')..(run and '; now '..run.s.name..', line '..run.k
-                ..' of '..#run.lines or '')..". coop lines <name> shows one in the co-op UI's feed, coop lines stop "
+                ..' of '..#run.lines or '')..". sbo lines <name> shows one in the co-op UI's feed, sbo lines stop "
                 ..'ends it.'
         end
         if sub=='stop' then
@@ -304,7 +304,7 @@ function Lines.new(o)
             local s=run.s
             hush(run)
             run=nil
-            log(s.name..' stopped (coop lines stop)')
+            log(s.name..' stopped (sbo lines stop)')
             return true,s.title..' stopped.'
         end
         local s=Lines.SCENES[sub]
@@ -343,11 +343,11 @@ function Lines.new(o)
             log(r.s.name..' ended')
         end
     end
-    -- coop off.
+    -- sbo off.
     function self.stop()
         if not run then return end
         hush(run)
-        log(run.s.name..' stopped (coop off)')
+        log(run.s.name..' stopped (sbo off)')
         run=nil
     end
     return self

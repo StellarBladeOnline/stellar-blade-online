@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The ghost bench (coop bench, a developer command): up to 64 local ghosts on rings around EVE that replay her own pose
+-- The ghost bench (sbo bench, a developer command): up to 64 local ghosts on rings around EVE that replay her own pose
 -- with no Steam link. UE4SS.log gets one line a second: the frame time, the native tick's own time, Lua's time in the
 -- bench ghosts, how many are drawn and rendered. It measures what a ghost of each tier costs (design A10, 5.8).
 -- Each bench ghost is an online/partner/puppet.lua ghost on files of the bench (make(files, slot, look, name_tag)). Its
@@ -16,14 +16,14 @@
 -- past it) with no shadow, no cloth, no dyes and no tag, written every 4th frame. nocloth and noshadow take cloth or
 -- shadows off any tier. Bench ghosts use ghost slots 101 to 164 (online/partner/assets.lua's keys), never 0 to 6.
 -- tick() each frame before the native tick, place() after it, sync() every 250 ms (online/partner/wiring.lua runs them
--- with M.ghosts'); each returns a list of {ok, message}. off(why) at coop bench off and coop off. A map change needs
+-- with M.ghosts'); each returns a list of {ok, message}. off(why) at sbo bench off and sbo off. A map change needs
 -- nothing here: each ghost goes and is built again on the new table, as any ghost is. A Lua reload ends the bench: the
 -- next load's first tick or pass destroys the actors sbo-bench-ghosts.txt lists and writes "bench off".
 local U=require('core.unreal')
 local Bench={}
 Bench.MAX,Bench.FIRST_SLOT=64,101
--- main/input.lua passes six words after coop bench: ring and its metres take two of them.
-Bench.USAGE='Use: coop bench ghosts <0-64> [full|mid|far] [ring <1-300 m>] [nocloth] [noshadow] [add] | off'
+-- main/input.lua passes six words after sbo bench: ring and its metres take two of them.
+Bench.USAGE='Use: sbo bench ghosts <0-64> [full|mid|far] [ring <1-300 m>] [nocloth] [noshadow] [add] | off'
 Bench.FILE,Bench.TABLE,Bench.OUT,Bench.LIST='sbo-bench.txt','sbo-bench-table.txt','sbo-bench-out.txt',
     'sbo-bench-ghosts.txt'
 -- stride: the native part writes the ghost every stride-th frame. tag: it has a name tag. The rest goes into its look.
@@ -32,7 +32,7 @@ Bench.TIERS={
     mid={stride=2,lod=2,shadow=false,cloth=false},
     far={stride=4,lod=99,shadow=false,cloth=false,dyes=false,basesuit=true,bare=true},
 }
--- coop bench ghosts' words: {n, tier, ring (m), nocloth, noshadow, add}, or nil and the usage. 0 ghosts gives the lines
+-- sbo bench ghosts' words: {n, tier, ring (m), nocloth, noshadow, add}, or nil and the usage. 0 ghosts gives the lines
 -- alone, for a baseline.
 function Bench.parse(count,...)
     local o={n=type(count)=='string' and count:match('^%d+$') and tonumber(count),tier='full',ring=5}
@@ -196,11 +196,11 @@ function Bench.new(o)
         return drawn,rendered
     end
     local function named() return table.concat(groups,', ') end
-    -- coop bench ghosts ...: a new set, or a group added to it (add).
+    -- sbo bench ghosts ...: a new set, or a group added to it (add).
     function self.ghosts(...)
         local a,why=Bench.parse(...)
         if not a then return false,why end
-        if not o.active() then return false,'turn the ghost on first: coop puppet' end
+        if not o.active() then return false,'turn the ghost on first: sbo puppet' end
         local out={}
         sweep(out)
         if a.add and #ghosts+a.n>Bench.MAX then
@@ -231,7 +231,7 @@ function Bench.new(o)
             on,spent,frames=true,0,0
             seq=(Bench.parse_out(link.read_file(Bench.OUT)) or {}).seq
         end
-        return true,string.format('Bench on: %d ghost%s%s; a line a second goes to UE4SS.log (coop bench off ends it).',
+        return true,string.format('Bench on: %d ghost%s%s; a line a second goes to UE4SS.log (sbo bench off ends it).',
             #ghosts,#ghosts==1 and '' or 's',groups[1] and ' ('..named()..')' or '')..failures(out)
     end
     function self.off(why)
@@ -245,7 +245,7 @@ function Bench.new(o)
     end
     function self.status()
         if not on then return 'Bench off.' end
-        return string.format('Bench on: %d ghosts%s, %d drawn (coop bench off ends it).',#ghosts,
+        return string.format('Bench on: %d ghosts%s, %d drawn (sbo bench off ends it).',#ghosts,
             groups[1] and ' ('..named()..')' or '',(counts()))
     end
     function self.tick()

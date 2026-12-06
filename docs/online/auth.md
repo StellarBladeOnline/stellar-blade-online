@@ -21,17 +21,17 @@ The mod signs in when you do one of these without a valid sign-in:
   [Create a session screen](../players/interface.md#create-a-session-screen), so Host a session signs in unless you
   pick Friends only, Invitation or Private;
 - open the Public tab of [Find a session](../players/playing-with-a-friend.md#finding-a-session), or run
-  `coop list public`;
-- join a Public online session or a Public match lobby, from a row, a Steam invite, the Friends tab or `coop join`;
+  `sbo list public`;
+- join a Public online session or a Public match lobby, from a row, a Steam invite, the Friends tab or `sbo join`;
 - start Search in the SBO lobby with free-for-all, score attack or Doro race picked, or run
-  `coop match search <mode>`.
+  `sbo match search <mode>`.
 
 The notice `Signing in to SBO for public play.` shows. The request waits for the sign-in, then goes on: the session is
 hosted, the list searches or Search starts. Only the newest public request waits: a later host, join, list, match or
 leave request drops it. A join waits in another way: you enter the lobby at once, then your game holds its first
 message to the host until the sign-in ends. If the sign-in fails, you leave that lobby.
 
-After `coop off` no sign-in starts until the game restarts.
+After `sbo off` no sign-in starts until the game restarts.
 
 ## What the mod sends
 

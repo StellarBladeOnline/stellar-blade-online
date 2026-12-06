@@ -27,15 +27,15 @@
 -- A dismount runs it backward: the part hidden, the rig unhooked (each part pointed back at her main mesh) then gone,
 -- or "anim stop"; "bike gate off", the drive off, her mesh's rotation and location back, the file cleared. A rig
 -- unhooked while photo mode holds the world goes at the first 250 ms pass with it closed. A dismount comes from the
--- key, the pad, coop bike, coop off, bike=off, a new EVE, a check every 250 ms (self.slow) and a failure; the next Lua
+-- key, the pad, sbo bike, sbo off, bike=off, a new EVE, a check every 250 ms (self.slow) and a failure; the next Lua
 -- load replays the file at its first tick (self.restore) when this one could not (Ctrl+R), the rig of fields 8 and 9
 -- first. The native part turns the gate off and stops the clip itself at a new Lua load.
 -- The parked bike is a second actor (vehicles/bike/stand.lua), one per EVE, made hidden after her part under the same 2
 -- s gate.
--- A dismount by the key, the pad or coop bike leaves it where she stands when her floor counts (walkable, its base not
+-- A dismount by the key, the pad or sbo bike leaves it where she stands when her floor counts (walkable, its base not
 -- Movable). Any other dismount leaves it at the last ground pose the 250 ms checks kept, else where it stood before
 -- the mount. Its actor's path goes to sbo-bike-stand.txt: after Ctrl+R the new Lua load's first tick sweeps that
--- actor; when she rode, it parks the bike where she stands if her floor counts. coop off and bike=off take it out of
+-- actor; when she rode, it parks the bike where she stands if her floor counts. sbo off and bike=off take it out of
 -- the world with its place kept; bike=on puts it back. Its place is kept per Steam account and save in
 -- sbo-bike-<steamid>-<saves><index>.txt (vehicles/bike/park.lua's key and line), written at each park that moves it;
 -- the 250 ms pass reads it once each time that key changes, while she does not ride, so a park forced by a load writes
@@ -65,7 +65,7 @@
 -- answer from that pass's status text: the clip played again when SB ended it, unless the photo mode, a skill or a
 -- root-motion move holds her; three ends within 1 s take her off the bike (SB uses the slot).
 -- Once a second the part and the parked bike take the paint vehicles/bike/paint.lua lists for EVE's body mesh (the
--- outfit she wears); coop off puts the part's own materials back.
+-- outfit she wears); sbo off puts the part's own materials back.
 -- What it writes on the player's own EVE: the part, her main mesh's relative rotation (and its location back at the
 -- end), what vehicles/bike/drive.lua writes, the rig's leader on her main mesh and her outfit parts (rig way); through
 -- the native part SB's per-action switches and the custom animation slot (hold way).
@@ -99,7 +99,7 @@ Ride.SPARE='/Game/Art/Character/PC/CH_P_EVE_InnerSuit/CH_P_EVE_InnerSuit.CH_P_EV
 Ride.POSES={rig=true,hold=true} -- bike_pose's words: the two ways to show her riding pose.
 -- The kit pak's get-on and get-off clips (tools/bike/kit_pak.py, from Eve On Wheels 2.5.0), on CH_P_EVE_01_Skeleton.
 -- The rig plays them once, the rig way only: the get-on at the mount, then the riding clip; the get-off at a dismount
--- by the key, the pad or coop bike at OFF_SLOW cm/s or less on the ground, then the dismount. Meanwhile her drive
+-- by the key, the pad or sbo bike at OFF_SLOW cm/s or less on the ground, then the dismount. Meanwhile her drive
 -- reads the stick as released. A second press during either ends it at once. Without the pak nothing changes.
 Ride.GET_ON='/Game/Mods/SBO_Bike/Eve_BikeGetOn.Eve_BikeGetOn'
 Ride.GET_OFF='/Game/Mods/SBO_Bike/Eve_BikeGetOff.Eve_BikeGetOff'
@@ -222,7 +222,7 @@ end
 -- screens); photo() ('0', '1' in photo mode, 's' in the selfie mode); frozen() (the partner's photo mode holds our
 -- game); life() (link.life's {state}, or nil; only the fallback for the status line's bike_life=, since it reads only
 -- in a session); armed() (online/modes/race/run.lua's: a race is armed here; nil when there is none); busy() (why SBO's
--- own state forbids a mount: the Doro look, coop emote, a hall seat, coop fly or glide, Night Operation, an SBO menu or
+-- own state forbids a mount: the Doro look, sbo emote, a hall seat, sbo fly or glide, Night Operation, an SBO menu or
 -- the chat; nil when none); words() (ui/text.lua's table for the screen); tell(build) (a notice build(words) puts
 -- together); worlds (core/worlds.lua's table, for a map's name); file (the place's record: read(name) and write(name,
 -- text), link.read_file and link.write_file; nil without the link); lobby() (whether an SBO lobby is open);
@@ -236,7 +236,7 @@ function Ride.new(o)
     local none={save=function() end,load=function() end,clear=function() end}
     local store,stand_store=o.store or none,o.stand_store or none
     local self={}
-    local values=B.clamp(B.DEFAULTS) -- coop bike tune changes them for this Lua load.
+    local values=B.clamp(B.DEFAULTS) -- sbo bike tune changes them for this Lua load.
     -- The part on the EVE seen last: {at, path, since (os.clock), part, part_path, failed}, with her parked bike there
     -- (stand, or stand_failed), the map it was made on (map) and whether her feet were within its reach at the last
     -- 250 ms pass (near; true while she rides, so getting off tells nothing).
@@ -258,14 +258,14 @@ function Ride.new(o)
     -- of each end).
     local ride=nil
     -- Rigs a dismount unhooked while photo mode held the world, removed at the first 250 ms pass with it closed.
-    -- shortcut: a Ctrl+R before that pass leaves one hidden and unhooked until the map changes (coop off too, as it
+    -- shortcut: a Ctrl+R before that pass leaves one hidden and unhooked until the map changes (sbo off too, as it
     -- stops the passes until the game restarts); keep its path for the next Lua load if the log shows it.
     local left={}
     local pose_told=nil -- The last bike_pose word that is neither rig nor hold, logged once.
     local preload=nil -- What the setting last asked of the native part: true (bike load), false (bike free).
     local load_asked=0 -- os.clock of the last bike load.
     local restored=false
-    local serial=2000000000+os.time()%1000000 -- Apart from coop emote's ids, which start under 1000000.
+    local serial=2000000000+os.time()%1000000 -- Apart from sbo emote's ids, which start under 1000000.
     local sent=nil -- Her bike line as the link last took it.
     local offer=nil -- The paid fetch offered at the last refusal: {due (os.clock), pose, camp}.
     local paying=nil -- The offer being paid for, while o.fetch runs.
@@ -358,7 +358,7 @@ function Ride.new(o)
             return log('bike stand not made: '..here.stand_failed)
         end
         here.stand,here.map=d,map
-        -- New to the paint even at the freed address and path of a parked bike removed before (coop off). Never raises.
+        -- New to the paint even at the freed address and path of a parked bike removed before (sbo off). Never raises.
         paint.clear({d.mesh})
         stand_store.save(d.path) -- For the next Lua load's sweep (Ctrl+R).
         log(('bike stand made in %.1f ms'):format((os.clock()-began)*1000))
@@ -642,7 +642,7 @@ function Ride.new(o)
     local function busy()
         if drive.active() or o.drove and o.drove() then return 'a race or the drive probe drives EVE' end
         -- At GO the race's drive would replace the bike's.
-        if o.armed and o.armed() then return 'a race is armed: coop race quit leaves it' end
+        if o.armed and o.armed() then return 'a race is armed: sbo race quit leaves it' end
         return o.busy and o.busy() or nil
     end
     -- Where the bike would come at the paid fetch: her pose as a park takes it, else her feet with her actor's yaw.
@@ -684,7 +684,7 @@ function Ride.new(o)
         end
         offer={due=now+Fetch.WINDOW,pose=here_pose(e),camp=alias}
         local key=o.settings and o.settings.bike_key
-        key=key and key.name~='none' and key.name or 'coop bike'
+        key=key and key.name~='none' and key.name or 'sbo bike'
         local line=refusal(words)..' '..words.bike.offer:format(key,Fetch.PRICE,money(words))
         -- A long map name and SB's money name may pass the feed's line: Fetch.WORD then, which ui/text_test fits.
         if #line>FEED then line=refusal(words)..' '..words.bike.offer:format(key,Fetch.PRICE,Fetch.WORD) end
@@ -799,7 +799,7 @@ function Ride.new(o)
             (os.clock()-began)*1000,rot.Pitch,rot.Yaw,rot.Roll,at.X,at.Y,at.Z,
             left[1]==path and ' (kept in sbo-bike.txt)' or ''))
         send()
-        return true,'On the bike: coop bike gets her off.'
+        return true,'On the bike: sbo bike gets her off.'
     end
 
     -- Adapted from Eve On Wheels' mesh tilt (handling.lua): her main mesh's relative rotation is its base rotation,
@@ -929,7 +929,7 @@ function Ride.new(o)
         local r=ride
         return r and r.at==at and r.rig and r.rig.mesh or nil
     end
-    -- The key, the pad gesture and coop bike: on the bike, or off it. ok and a line for the screen.
+    -- The key, the pad gesture and sbo bike: on the bike, or off it. ok and a line for the screen.
     function self.toggle(why)
         if ride then
             -- A pose that does not read parks as a forced dismount does: the key always gets her off.
@@ -939,20 +939,20 @@ function Ride.new(o)
             if r.rig and not (r.intro or r.outro) and not look.air and math.abs(look.v or 0)<=OFF_SLOW then
                 local len,not_played=once(r,Ride.GET_OFF)
                 if len then
-                    r.outro,r.outro_why,r.outro_live=os.clock()+len,why or 'coop bike',read and live or nil
+                    r.outro,r.outro_why,r.outro_live=os.clock()+len,why or 'sbo bike',read and live or nil
                     log(('bike get-off clip plays (%.2f s)'):format(len))
                     return true,'Off the bike.'
                 end
                 if not_played then log('bike get-off clip not played: '..not_played) end
             end
-            stop(why or 'coop bike',read and live or nil)
+            stop(why or 'sbo bike',read and live or nil)
             return true,'Off the bike.'
         end
         return mount()
     end
-    -- coop off, bike=off, the guest's race: off the bike. The log line, or nil when she did not ride.
-    function self.stop(why) return stop(why or 'coop off') end
-    -- coop off and bike=off, after stop: her parked bike out of the world, its place kept. Logs nothing.
+    -- sbo off, bike=off, the guest's race: off the bike. The log line, or nil when she did not ride.
+    function self.stop(why) return stop(why or 'sbo off') end
+    -- sbo off and bike=off, after stop: her parked bike out of the world, its place kept. Logs nothing.
     function self.leave()
         local h=here
         local d=h and h.stand
@@ -1103,7 +1103,7 @@ function Ride.new(o)
         log('bike restored from sbo-bike.txt: '..(ok and said or 'failed ('..why_of(said)..')')
             ..(kept and ', sbo-bike.txt kept' or ''))
     end
-    -- coop bike status: the preload, the part, the ride (with its way), the values, where the bike is (its distance
+    -- sbo bike status: the preload, the part, the ride (with its way), the values, where the bike is (its distance
     -- only from her feet on its map) and the paint for her body mesh, named by its whole path (the key a modder
     -- copies).
     function self.status()
@@ -1132,7 +1132,7 @@ function Ride.new(o)
             table.concat(list,' '),at,
             paint_word)
     end
-    -- coop bike tune [<name> <value>]: the values, or one changed (clamped) for the next rides of this Lua load.
+    -- sbo bike tune [<name> <value>]: the values, or one changed (clamped) for the next rides of this Lua load.
     function self.tune(name,text)
         if name==nil then
             local list={}

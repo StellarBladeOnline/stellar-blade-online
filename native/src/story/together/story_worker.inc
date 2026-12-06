@@ -7,7 +7,7 @@
 
 namespace coop::pose {
 namespace {
-// shared_story: on, its default, while no Lua setting or coop scenes command reaches this side.
+// shared_story: on, its default, while no Lua setting or sbo scenes command reaches this side.
 bool story_setting = true;
 bool story_tried = false; // The swaps were made or refused this run.
 // The three slots: hook 1, the ActionTheater node's run; hooks 2 and 3, the QTE's and the InputCounter's
@@ -35,7 +35,7 @@ std::vector<std::string> story_waiting; // Not handed over yet: the game thread 
 uint64_t story_dropped = 0;
 world::Outbox story_outbox; // Our lines the link refused wait there for the next pass.
 
-// Once a run, when the gates first open on the pinned build before coop off: each slot swapped from the game's
+// Once a run, when the gates first open on the pinned build before sbo off: each slot swapped from the game's
 // function to our hook by a compare-and-swap; a slot holding anything else is refused and left as it is.
 void story_install() {
   story_tried = true;
@@ -62,7 +62,7 @@ void story_install() {
   story_hooked = story_trips_on || std::any_of(std::begin(story_slots), std::end(story_slots),
                                                [](const StorySlot &k) { return k.state == Filter::on; });
 }
-// coop off (block()) and the first fault: each slot back to the game's function, by a compare-and-swap from our hook
+// sbo off (block()) and the first fault: each slot back to the game's function, by a compare-and-swap from our hook
 // only. A hook the swap leaves in place runs the game's function alone: story_hooked is false.
 void story_off(const char *why) {
   story_hooked = false, story_trips_on = false; // sbo_off swaps the ZoneEvent action's slot back.
@@ -104,7 +104,7 @@ bool story_together() { return pinned && !blocked && !story_faulted && story_tog
 
 std::string ask_scenes(const coop::Request &request) {
   if (!pinned || blocked)
-    return "scenes refused: " + (blocked ? std::string("coop off") : engine_reason);
+    return "scenes refused: " + (blocked ? std::string("sbo off") : engine_reason);
   if (request.world == coop::WorldAsk::status)
     return "scenes status: " + story_status();
   story_setting = request.world == coop::WorldAsk::on;
@@ -127,7 +127,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
     } else {
       ++it;
     }
-  // story_undo's fault and lines come after coop off or a fault too.
+  // story_undo's fault and lines come after sbo off or a fault too.
   if (story_undo_faulted && !std::exchange(story_undo_logged, true)) {
     const std::string where = story_undo_code ? fault_where(story_undo_rva) : std::string("out of memory");
     char text[300];

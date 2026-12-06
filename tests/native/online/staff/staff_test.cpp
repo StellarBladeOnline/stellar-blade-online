@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/staff/staff.h against SBO-Server docs/api.md "Staff routes": the stf claim, each coop gm request with its
+// online/staff/staff.h against SBO-Server docs/api.md "Staff routes": the stf claim, each sbo gm request with its
 // path and body, every refusal before a request, every answer of the table as its word, one fresh sign-in after a 401,
 // a POST with no answer never sent again, one request at a time, the status line; G7's teleport (tp) and its answers;
 // a developer test word in Online (dev): its body, its form, the server's yes and every other answer.
@@ -191,7 +191,7 @@ int main() {
   assert(!d.answer(401, R"({"error":"fresh_token"})") && d.status_line("admin").find(":refused ") != std::string::npos);
   d.ask("kick 3 6162", "admin", slots), d.next();
   assert(!d.answer(0, "") && !d.due() && d.status_line("admin").find(":unknown ") != std::string::npos);
-  // coop gm keeps the role the server names; a failed sign-in ends a waiting request as unreachable.
+  // sbo gm keeps the role the server names; a failed sign-in ends a waiting request as unreachable.
   d.ask("me", "moderator", slots), d.next(), d.answer(200, R"({"role":"moderator","powers":[]})");
   assert(d.role_seen() == "moderator");
   d.ask("me", "moderator", slots);

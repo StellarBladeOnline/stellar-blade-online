@@ -7,7 +7,7 @@
 -- Tints.world paints the palette (closet/colour.lua's painter) on SB's suit on the world EVE's body while she wears no
 -- closet body: only when the suit, its component or the palette changes. It gives SB's values back before a closet
 -- body goes on (dress unpaint), while the dress is paused or stopped, while a game look (Tachy Mode) is on, at colours
--- off (the palette's empty paint) and at coop off.
+-- off (the palette's empty paint) and at sbo off.
 local U=require('core.unreal')
 local Made=require('closet.head.made')
 local Pace=require('closet.pace')
@@ -293,7 +293,7 @@ function Tints.world(o)
         paint(parts,not painted_on or painted.key~=key)
         painted.c,painted.mesh,painted.key,painted_on=body,path,key,true
     end
-    -- coop off: SB's values back, then nothing kept.
+    -- sbo off: SB's values back, then nothing kept.
     function self.stop() self.unpaint() end
     return self
 end

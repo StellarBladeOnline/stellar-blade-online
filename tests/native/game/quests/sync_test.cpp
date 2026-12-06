@@ -673,7 +673,7 @@ void holds() {
 }
 
 // Together only, for a kill task too: one the host's kill completed while she stood elsewhere is not hers. Nothing
-// of that quest is planned, and coop quests force does not apply it either: the target stays alive in her world
+// of that quest is planned, and sbo quests force does not apply it either: the target stays alive in her world
 // until her own play gets there.
 void kill_elsewhere() {
   auto link = std::make_unique<Link>();

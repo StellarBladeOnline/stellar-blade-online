@@ -12,7 +12,7 @@
 -- no rebuild storm; the root an earlier Lua load left swept; the first engine error, in a build's own update too,
 -- turning the kit off (off(): the notice line above EVE is the fallback); a look that cannot be had only degrading;
 -- an image's texture made at run time, refused without turning the kit off; the mouse cursor for a group that asks;
--- nothing while the world is hidden or after coop off; the veil (the root collapsed, the warm-up faster).
+-- nothing while the world is hidden or after sbo off; the veil (the root collapsed, the warm-up faster).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
@@ -570,11 +570,11 @@ n=#calls; k.slow(false); assert(#calls==n,'Nothing while hidden')
 k.slow(true)
 assert(vis(r)==4 and k.view('card') and viewport[1]==r)
 
--- coop off: the root goes, its path too; nothing after.
+-- sbo off: the root goes, its path too; nothing after.
 k.stop()
 assert(#viewport==0 and saved==nil and k.view('card')==nil)
 n=#calls; k.slow(true); k.tick(clock+1); k.sound('open'); k.show('menu',true,clock); k.scale(90); k.stop()
-assert(#calls==n and k.slow(true)==nil,'Nothing after coop off')
+assert(#calls==n and k.slow(true)==nil,'Nothing after sbo off')
 
 -- A texture only LoadAsset brings in (the lobby's art in a world), warmed while the root built without it is up: held
 -- by a collapsed image of that root, so the engine's GC, which frees what nothing references, leaves it to the build
@@ -888,7 +888,7 @@ up(k)
 assert(vis(viewport[1])==3 and vis(of('Border')[1])==nil)
 
 -- Addresses reused after a map change (the root and the menu's canvas now other objects): a sound, hidden, moved,
--- shown with its tween, coop off: not one call reaches them.
+-- shown with its tween, sbo off: not one call reaches them.
 reset()
 k=kit()
 up(k)
@@ -944,7 +944,7 @@ assert(#logs==2 and logs[2]:find('^UI built: '),logs[2])
 
 
 -- The menu's input: the game's keys off while open (UIOnlyEx on our root, no mouse lock), back on at close; each once;
--- not before the root is up; back on when the kit turns off by a fault, or at coop off.
+-- not before the root is up; back on when the kit turns off by a fault, or at sbo off.
 reset()
 k=kit()
 local LIB='WidgetBlueprintLibrary.'
@@ -967,8 +967,8 @@ reset()
 k=kit()
 up(k)
 k.input(true); k.stop()
-assert(count(LIB..'SetInputMode_GameOnly')==1,'coop off too')
--- coop ui reset: given back now whoever holds it, even when the kit thinks the game has it; without a player
+assert(count(LIB..'SetInputMode_GameOnly')==1,'sbo off too')
+-- sbo ui reset: given back now whoever holds it, even when the kit thinks the game has it; without a player
 -- controller, still due (the menu's next input(false) tries again); the kit off too.
 reset()
 k=kit()
@@ -1088,9 +1088,9 @@ k.input(true); k.input(false)
 assert(count(LIB..'SetInputMode_GameAndUIEx')==2 and count(LIB..'SetInputMode_GameOnly')==2,'A world: GameOnly')
 k.slow(true,true)
 k.input(true); k.reset()
-assert(count(LIB..'SetInputMode_GameAndUIEx')==3,'coop ui reset at the title too')
+assert(count(LIB..'SetInputMode_GameAndUIEx')==3,'sbo ui reset at the title too')
 -- The menu's mouse cursor: shown while the menu holds the game's input (set after its input mode), never for a group's
--- field; the value found put back when it gives the input back, when a field takes it, at coop ui reset and when the
+-- field; the value found put back when it gives the input back, when a field takes it, at sbo ui reset and when the
 -- kit stops. paused() never reads our own cursor as a game screen.
 reset()
 k=kit()
@@ -1114,7 +1114,7 @@ pc.bShowMouseCursor=true
 k.input(true); k.input(false); assert(pc.bShowMouseCursor==true,'The value found: shown stays shown')
 assert(k.paused()==true,'Not ours: a game screen')
 pc.bShowMouseCursor=false
-k.input(true); k.reset(); assert(pc.bShowMouseCursor==false,'coop ui reset')
+k.input(true); k.reset(); assert(pc.bShowMouseCursor==false,'sbo ui reset')
 -- SB gives the game its input back on its own (a window activation, an input device switch): it applies GameOnly and
 -- clears bShowMouseCursor. While a holder that asked for it (again: the closet menu's) holds the input, the next frame
 -- takes it again, once; the value found still goes back at the end. Every other holder is left alone, as before: the
@@ -1162,7 +1162,7 @@ pc.bShowMouseCursor=false; k.tick(clock+11.2)
 assert(count(LIB..'SetInputMode_UIOnlyEx')==taken,'Nothing taken while hidden')
 k.slow(true)
 k.input(false,'closet')
--- coop ui reset with no player controller leaves the kit thinking it holds the input: no take-again for a UI that holds
+-- sbo ui reset with no player controller leaves the kit thinking it holds the input: no take-again for a UI that holds
 -- nothing.
 k.input(true,'closet',true,true)
 local held_pc=pc
@@ -1171,7 +1171,7 @@ k.reset()
 pc=held_pc
 taken=count(LIB..'SetInputMode_UIOnlyEx')
 pc.bShowMouseCursor=false; k.tick(clock+20)
-assert(count(LIB..'SetInputMode_UIOnlyEx')==taken,'Nothing taken after coop ui reset')
+assert(count(LIB..'SetInputMode_UIOnlyEx')==taken,'Nothing taken after sbo ui reset')
 -- Our root gone (a map change, until the next step rebuilds it) while the input is still ours: nothing taken, nothing
 -- said.
 k.input(false)
@@ -1203,7 +1203,7 @@ assert(dot and k.view('card').dot.texture(made)==true and stores[dot].brush.Reso
 raise['Image.SetBrushFromTexture']='refused'
 assert(k.view('card').dot.texture(made)==false and not k.off() and k.view('card'),'Refused: false, the kit on')
 raise['Image.SetBrushFromTexture']=nil
-k.input(true); k.stop(); assert(pc.bShowMouseCursor==false,'coop off')
+k.input(true); k.stop(); assert(pc.bShowMouseCursor==false,'sbo off')
 -- The game paused or showing the mouse cursor (a screen of its own), or not (false when unread), and its language
 -- (nil when unread); nothing once off, where the language is the last one read (the fallback notices keep it), and
 -- the pause only when asked always.

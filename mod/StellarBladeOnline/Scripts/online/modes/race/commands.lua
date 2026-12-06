@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Doro races' console command, coop race: look on|off and probe doro here (online/modes/race/doro.lua), the co-op
+-- The Doro races' console command, sbo race: look on|off and probe doro here (online/modes/race/doro.lua), the co-op
 -- save check of start and drive probe, match (alone or with status: race_match, the count of official tracks in
 -- online/modes/race/match/tracks.lua and the round's state line; pick: the host's pick for the next round by word,
 -- random, a track's name or the number of a track the room offers, as the lobby menu's Track row will), and the rest
@@ -23,24 +23,24 @@ function Race.new(o)
         if sub=='look' and (a=='on' or a=='off') and extra==nil then
             if a=='off' then
                 puppet.doro(false)
-                return doro.off('coop race look off')
+                return doro.off('sbo race look off')
             end
-            local ok,why=coop_slot('coop race look')
+            local ok,why=coop_slot('sbo race look')
             if not ok then return false,why end
-            if o.riding and o.riding() then return false,'EVE rides the bike: coop bike gets her off first' end
+            if o.riding and o.riding() then return false,'EVE rides the bike: sbo bike gets her off first' end
             ok,why=doro.on()
             if not ok then return false,why end
             local _,ghost_why=puppet.doro(true,doro.log)
             return true,why..(ghost_why and ' '..ghost_why or '')
         end
         if sub=='probe' and a=='doro' and extra==nil then
-            local ok,why=coop_slot('coop race probe')
+            local ok,why=coop_slot('sbo race probe')
             if not ok then return false,why end
             return doro.probe()
         end
-        if sub=='look' or sub=='probe' then return false,'Use: coop race look on|off | probe doro' end
+        if sub=='look' or sub=='probe' then return false,'Use: sbo race look on|off | probe doro' end
         if sub=='match' then
-            local use='Use: coop race match [status | pick <name>|<number>|random]'
+            local use='Use: sbo race match [status | pick <name>|<number>|random]'
             if a=='pick' and extra==nil or a~='pick' and extra~=nil or a~=nil and a~='status' and a~='pick' then
                 return false,use
             end
@@ -56,7 +56,7 @@ function Race.new(o)
                 :format(o.match_on() and 'on' or 'off',n,o.round and '; '..o.round.status() or '; no Steam link.')
         end
         if sub=='start' and a~=nil and extra==nil or sub=='drive' and a=='probe' and extra==nil then
-            local ok,why=coop_slot('coop race '..sub)
+            local ok,why=coop_slot('sbo race '..sub)
             if not ok then return false,why end
         end
         return race.command(sub,a,extra)

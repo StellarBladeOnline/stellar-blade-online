@@ -853,7 +853,7 @@ return run('page', {
     end,
     -- SB's detail panel keeps SB's last item on our small tiles (Schizo: 'Chain-Type Exospine Mk2' under Presets). Our
     -- tile focused or under the mouse: its name and one line about it, SB's other lines Hidden. An SB tile focused
-    -- again, a page opened over it or coop off: SB's texts and lines back.
+    -- again, a page opened over it or sbo off: SB's texts and lines back.
     our_tile_writes_sbs_detail_panel = function()
         local p, s, _, _, _, B = on_button({FullOutfit = 'x'}, 'presets')
         local W = s.W
@@ -872,7 +872,7 @@ return run('page', {
         eq(W.title.t, 'Head')
         B.hover_id = nil; p.tick()
         eq(W.title.t, 'SB name')
-        -- A page over the grid gives SB's texts back; coop off too.
+        -- A page over the grid gives SB's texts back; sbo off too.
         B.focus_id = 'presets'; p.tick()
         eq(W.title.t, 'Presets')
         p.pad('select') eq(p.showing(), true)
@@ -881,7 +881,7 @@ return run('page', {
         p.pad('back') p.tick()
         eq(W.title.t, 'Presets')
         p.stop()
-        eq(W.title.t, 'SB name', 'coop off') eq(skill.vis, 0)
+        eq(W.title.t, 'SB name', 'sbo off') eq(skill.vis, 0)
     end,
     -- Game check (a photo Schizo took): SB's suit tile focused showed SB's worn 'Keyhole Suit' in the detail panel while
     -- the closet dressed EVE in a pack outfit. SB's tile (buttons' sb_tile) with a closet suit worn: the closet's row
@@ -1122,7 +1122,7 @@ return run('page', {
         hook(F.obj('WB_DetailSelect'), 'UnEquipedDetail') -- Another panel: ours keeps its layout.
         for _ = 1, 3 do s.now = s.now + 0.1; p.tick() end
         same(sent, {'InfoDetail'}, 'nothing sent again')
-        -- coop closet debug on: each event and each send logs its panel, place and state.
+        -- sbo closet debug on: each event and each send logs its panel, place and state.
         require('closet.debug').on = true
         hook(F.obj('WB_DetailSelect'), 'InfoDetail')
         hook(W.detail, 'UnEquipedDetail')

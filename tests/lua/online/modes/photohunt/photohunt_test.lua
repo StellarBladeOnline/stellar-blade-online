@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop photohunt (online/modes/photohunt/commands.lua): alone and with status it answers the round's state line; start
+-- sbo photohunt (online/modes/photohunt/commands.lua): alone and with status it answers the round's state line; start
 -- starts one on the host or says why not in words (each refusal of the design's section 1); stop cancels it on the
 -- host only; try hands up to 3 rows to the game side or says why not; status adds the photo checks' state and our
 -- map's targets; another word is refused with the use line; without the link it says so.
@@ -17,7 +17,7 @@ local round=require('online.modes.photohunt.round').new({link=link,clock=functio
     check=function() if refused then return nil,refused end return true end,
     targets=function() if not offered then return nil,'read' end return offered,'Xion' end})
 local Cmd=require('online.modes.photohunt.commands').new({round=round})
-local USE='Use: coop photohunt [status | start [<minutes>] | stop | try [<row> ...]]'
+local USE='Use: sbo photohunt [status | start [<minutes>] | stop | try [<row> ...]]'
 local ok,line=Cmd.photohunt()
 assert(ok and line=='photohunt: no photo hunt yet',line)
 ok,line=Cmd.photohunt('status')

@@ -23,11 +23,11 @@
 -- Now want(d, name) sends name whenever the panel's last layout is not name or SB touched the panel since our send
 -- (a touch alone at most once a Layout.AGAIN s, so an event SB sent each frame costs no send a frame): every order of
 -- SB's events ends in ours. back(d) sends SB's own last layout when ours differs from it.
--- Each send logs once a name and cause (say); with coop closet debug on each hooked event and each send logs (name,
+-- Each send logs once a name and cause (say); with sbo closet debug on each hooked event and each send logs (name,
 -- whose panel, the place o.where() names, the state) and each send the widgets the panel draws then (each TextBlock
 -- with its text).
 -- o: {log, say=fn(key, line) (once a key), register_hook (default RegisterHook), debug=fn -> bool, where=fn -> text,
---     changed=fn() (SB's event on the panel: the page writes it again), off=fn -> bool (coop off: the hook idles),
+--     changed=fn() (SB's event on the panel: the page writes it again), off=fn -> bool (sbo off: the hook idles),
 --     clock=fn (default os.clock)}
 -- Layout.new(o) -> {hook(d), want(d, name, cause) -> bool sent, back(d, cause) -> bool sent,
 --     stale(name) -> bool, tick() (the page each frame: the toggle read when due), state() -> text, forget()}
@@ -82,7 +82,7 @@ Layout.seen={} -- [layout] = drawn(d) a LEARN s after our first send of it this 
 -- Stars, Measured in game ('the panel keeps SB's last item's EnumRarity 3, Equip true, Text_Grade 'Rare' not drawn';
 -- the stars still drawn): ESBItemRarityType reads None 0, Common 1, Uncommon 2, Rare 3, Epic 4, Legendary 5 [V Ghidra
 -- 26123051: its names table at 0x145e2bba0]. How the Blueprint draws the stars from EnumRarity is BP data, not in the
--- exe, so nothing hides them yet. With coop closet debug on, a Layout.LEARN s after the first send of a Lua load,
+-- exe, so nothing hides them yet. With sbo closet debug on, a Layout.LEARN s after the first send of a Lua load,
 -- WB_DetailSelect's whole widget tree is dumped once (nested user widgets too, Layout.DUMP_CAP widgets at most,
 -- Layout.DUMP_LINE a log line): each widget's depth, name, class and visibility, a text's text, an image's brush
 -- resource. The next game run names the stars' widget from it.
@@ -257,7 +257,7 @@ function Layout.new(o)
         end
         return fine
     end
-    -- The stars tree dump (coop closet debug), a Layout.LEARN s after the send that asked it.
+    -- The stars tree dump (sbo closet debug), a Layout.LEARN s after the send that asked it.
     local function dump(x)
         local ok,lines=pcall(Layout.tree,x.d)
         if not ok then log('equip layout: WB_DetailSelect tree not read: '..tostring(lines)); return end

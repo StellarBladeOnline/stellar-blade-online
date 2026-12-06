@@ -191,7 +191,7 @@ for n,why in ipairs({'host','void'}) do
     board.tick()
     assert(told[#told]==en.scoreattack.cancelled and #told==2+n,why)
 end
-for n,why in ipairs({'left','replaced','reload','coop off'}) do
+for n,why in ipairs({'left','replaced','reload','sbo off'}) do
     round={n=7+n,ids={'1001','2002'},me='2002',def=nil,phase='over',why=why,board={}}
     board.tick()
 end
@@ -239,7 +239,7 @@ assert(#logs==1 and #told==0,'The start was marked said in the failed tick')
 state.s.phase,state.s.wave='wave',1
 board.tick()
 assert(#told==1 and told[1]:find('wave 1/',1,true),'Notices now')
--- stop hides every group (coop off: no tick may come after it).
+-- stop hides every group (sbo off: no tick may come after it).
 local b2=Board.new({round=function() return round end,run=function() return state.s,state.now end,name=name,
     level=level,clock=function() return clock end,log=function() end})
 b2.hud({kit=kit,theme=theme,settings=settings})

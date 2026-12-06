@@ -61,16 +61,16 @@ local function open_box()
 end
 LoopInGameThreadWithDelay(1,function()
     local began=os.clock()
-    if not M.off then M.gap_line(began) end -- The native part's gap lines stop at coop off too.
+    if not M.off then M.gap_line(began) end -- The native part's gap lines stop at sbo off too.
     -- The status as of the last 250 ms pass is dropped even when that pass raised before its own settle().
     if M.link then M.link.settle() end
-    -- At the first tick, coop off or not: EVE whole again after a reload with the look on.
+    -- At the first tick, sbo off or not: EVE whole again after a reload with the look on.
     M.guarded('doro',M.doro.restore)
     M.guarded('leviathan',M.leviathan.restore) -- Likewise for a cut Naytiba display an earlier load left.
     M.guarded('drive',M.drive.restore) -- Likewise for her movement after a reload with the driving on.
-    M.guarded('wear',M.wear.restore) -- Likewise for her own meshes after a reload with a coop wear look on.
-    M.guarded('closet',M.closet.restore) -- Likewise after a reload with a coop closet mix on.
-    M.guarded('flight',M.flight.restore) -- Likewise for the flight keys after a reload with coop fly on.
+    M.guarded('wear',M.wear.restore) -- Likewise for her own meshes after a reload with a sbo wear look on.
+    M.guarded('closet',M.closet.restore) -- Likewise after a reload with a sbo closet mix on.
+    M.guarded('flight',M.flight.restore) -- Likewise for the flight keys after a reload with sbo fly on.
     -- Likewise for a scene an earlier load left playing, and the farewell take it lent.
     M.guarded('scene',M.scene.restore)
     M.guarded('glide',M.glide.restore) -- Likewise for a bGlide an earlier load left on.
@@ -137,10 +137,10 @@ LoopInGameThreadWithDelay(1,function()
     ok,message=M.guarded('notice',M.notice.tick)
     if message then M.report(ok,message) end
     M.guarded('probe',M.nightop.tick) -- A due probe follow-up: it logs its own lines.
-    M.guarded('recruiter',M.recruiter.tick) -- Likewise for coop recruiter.
+    M.guarded('recruiter',M.recruiter.tick) -- Likewise for sbo recruiter.
     ok,message=M.guarded('wear',M.wear.tick) -- Once a second at most: a worn look the game replaced goes on again.
     if message then M.report(ok,message) end
-    M.guarded('closet',M.closet.tick) -- Likewise for a coop closet mix; it logs its own lines.
+    M.guarded('closet',M.closet.tick) -- Likewise for a sbo closet mix; it logs its own lines.
     -- The open and close tweens, the game's input back after a close, the chat box focused again, the partner's marker
     -- (each frame, from the ghost's place just set).
     if M.kit then

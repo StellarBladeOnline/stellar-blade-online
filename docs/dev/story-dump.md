@@ -7,7 +7,7 @@ share. It only reads. Nothing in it writes a save or changes the running game.
 
 It has three parts:
 
-- `coop story`, in game, reads the game's save object in memory (`SBSaveGame`) and writes its story lines to
+- `sbo story`, in game, reads the game's save object in memory (`SBSaveGame`) and writes its story lines to
   `StellarCoopStory.txt` in the mod folder (`story/together/snapshot.lua`).
 - `tools/story_lines.py` reads a `.sav` file and prints the same lines, so that two saves, or a save and an in-game
   dump, compare line by line.
@@ -16,15 +16,15 @@ It has three parts:
 The tools run on the build machine with Python 3 and are not in the release zip. The save files are where
 [players/saves.md](../players/saves.md#where-the-saves-are) says. Copy one out before reading it while the game runs.
 
-## In game: `coop story`
+## In game: `sbo story`
 
 | Command | What it does |
 | --- | --- |
-| `coop story` or `coop story dump` | Write the story lines of the fullest live save object to `StellarCoopStory.txt` |
-| `coop story find` | Write a list of the objects that may hold the story state to the same file, and no story lines |
+| `sbo story` or `sbo story dump` | Write the story lines of the fullest live save object to `StellarCoopStory.txt` |
+| `sbo story find` | Write a list of the objects that may hold the story state to the same file, and no story lines |
 
 Any other word, or a second one, gets the usage line and writes nothing. The command works on any save, with or
-without the Steam link, and is refused after `coop off` like every other command. It runs on the game thread, so the
+without the Steam link, and is refused after `sbo off` like every other command. It runs on the game thread, so the
 game waits until the file is written. Its result is a `[StellarCoop] OK:` or `STOP:` line in `UE4SS.log`, and its
 progress goes to `[StellarCoop][ST]` lines: which enum objects were found, each candidate object and its zone count,
 the line count after each part, and at the end the total, the time taken and the file's path.
@@ -35,7 +35,7 @@ A player without the UE4SS console can ask for the same run with a file. Put `sb
 (`Mods/StellarBladeOnline/`, next to `Scripts`). While a world is loaded, the mod checks for it every 250 ms, removes it
 and runs once. A file whose first word is `find` (any case, after any blank space) asks for the list; anything else, an
 empty file included, asks for the dump. At the title screen and while a map loads the file stays where it is, and it
-is acted on once a world is loaded. The check runs only with the Steam link loaded and stops after `coop off`. A file
+is acted on once a world is loaded. The check runs only with the Steam link loaded and stops after `sbo off`. A file
 the mod cannot remove gives one `STOP:` line and no run.
 
 ### Which object it reads
@@ -65,7 +65,7 @@ works in parts (the quests, the mission records, one part per zone that has a `Z
 rewrites the whole file after each one, so if the game crashes during a run the file holds every part finished up to
 then, and its header names the last one.
 
-When no candidate is found, or for `coop story find`, the file holds comment lines only: the candidates' names (for
+When no candidate is found, or for `sbo story find`, the file holds comment lines only: the candidates' names (for
 `find`), then for each of `SBSaveGame`, `SBSaveManager`, `SBSaveGameComponent`, `SBGameInstance` and `SBGameState` its
 number of live instances and the names of up to five, and for a class whose objects hold one of the three story
 properties, which ones and the class's property names (60 at most). With no candidate, the result says so.
@@ -95,7 +95,7 @@ python3 tools/save_read.py diff OLD NEW
 Both tools also take `selftest`, and print their usage line with exit code 2 for anything else. A file that is not a
 save, or whose CRC-32 does not match, stops `save_read.py`, `snapshot`, `diff` and `digest` with a Python error.
 
-To check an in-game dump against a save: load the save, type `coop story`, copy the save file and
+To check an in-game dump against a save: load the save, type `sbo story`, copy the save file and
 `StellarCoopStory.txt` out, then run `python3 tools/story_lines.py compare <save> StellarCoopStory.txt`.
 
 ## The line format

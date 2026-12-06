@@ -5,7 +5,7 @@
 -- once (lockswitch as the lock-on's Off); a lasting switch On runs its row and reads On once the game took it; Off runs
 -- clear, after which every lasting switch but the lock-on reads Off; enemyclear ends the enemies' switches; the
 -- lock-on's Off runs lockswitch only; buttons say they ran; a refusal comes back with nothing read On; the panel steps
--- Off, Quests, Player info and back as the native part takes it; coop off ends every switch.
+-- Off, Quests, Player info and back as the native part takes it; sbo off ends every switch.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local pc={ServerRequest_Cheat=function() end}
 package.loaded['core.player']={her=function() return {} end,controller=function() return pc end}
@@ -61,9 +61,9 @@ assert(ok and note=='Asked of the game.' and value('attack30')=='' and not row('
 -- Off a co-op save: refused, nothing read On.
 slot=false
 ok,note=row('gauges').select()
-assert(not ok and note=='coop devmenu gauges: not a co-op save' and value('gauges')=='Off')
+assert(not ok and note=='sbo devmenu gauges: not a co-op save' and value('gauges')=='Off')
 ok,note=row('heal').select()
-assert(not ok and note=='coop devmenu heal: not a co-op save')
+assert(not ok and note=='sbo devmenu heal: not a co-op save')
 slot=true
 -- The panel: Off, Quests, Player info, Off; left goes back; a refusal keeps it.
 assert(value('devinfo')=='Off' and row('devinfo').select()==true and asked[#asked]=='devinfo quest'
@@ -75,7 +75,7 @@ devinfo_refused='not the pinned game build'
 ok,note=row('devinfo').step(1)
 assert(not ok and note=='not the pinned game build' and value('devinfo')=='Player info')
 devinfo_refused=nil
--- coop off: every switch Off.
+-- sbo off: every switch Off.
 row('tachy').select()
 dm.stop()
 assert(value('tachy')=='Off' and value('stealth')=='Off')

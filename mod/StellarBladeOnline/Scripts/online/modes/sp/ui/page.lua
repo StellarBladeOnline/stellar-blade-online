@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's page on the SBO menu's Modes tab (ui/kit/model.lua says a module page's shape): Open Survival
 -- Protocol (closes the SBO menu, then opens SP's own menu, ui/menu.lua), SP's tiers
--- (Select starts an open one through coop sp start), Leave the run while a trip is on, the online rows (host, join,
--- invite, leave through coop sp), the wallet and SP's rewards (Select twice within 3 s buys through coop sp buy).
+-- (Select starts an open one through sbo sp start), Leave the run while a trip is on, the online rows (host, join,
+-- invite, leave through sbo sp), the wallet and SP's rewards (Select twice within 3 s buys through sbo sp buy).
 -- Its title is nil while SP has no SBO mode installed: the Modes tab then shows no row for it.
 -- Tier and reward names come from SP's catalogue at run time. The rows are made anew at each draw. economy.list
 -- reads the files at most every 2 s.
@@ -82,7 +82,7 @@ function Page.new(o)
                 local value=of.owned and s.owned or not of.price and s.no_sale or of.locked and s.locked
                     or #of.missing>0 and s.needs or s.price:format(of.price)
                 local id='buy '..of.id
-                -- coop sp buy takes an id with an underscore, else the offer's number.
+                -- sbo sp buy takes an id with an underscore, else the offer's number.
                 local word=of.id:find('_') and not of.id:find('[^%w_-]') and of.id or tostring(of.n)
                 local buy=twice(id,s.confirm:format(of.price or 0),function()
                     local done,m=o.run('sp','buy',word)

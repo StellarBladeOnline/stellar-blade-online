@@ -4,7 +4,7 @@
 // The Online flow's title stage (online/entry/title.h) on the build machine: the tag-Load blacks of a fake auto list
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
 // the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map
-// change repaired once (never while the map loads), coop off, the fault latch.
+// change repaired once (never while the map loads), sbo off, the fault latch.
 #include "online/entry/title.h"
 
 #include <cassert>

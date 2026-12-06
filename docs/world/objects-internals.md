@@ -14,7 +14,7 @@ The code is split as for the shared quests:
   and game calls that other modules' parts read in `native/src/glue/tick/world_game_shared.inc`;
 - `native/src/world/objects/world_worker.inc`: Lua's request, the slot swaps, channel 2 and the status line on the
   worker;
-- `mod/StellarBladeOnline/Scripts/world/objects/commands.lua` and `world/objects/wiring.lua`: the setting, `coop world`
+- `mod/StellarBladeOnline/Scripts/world/objects/commands.lua` and `world/objects/wiring.lua`: the setting, `sbo world`
   and the notices.
 
 ## Roots
@@ -42,7 +42,7 @@ The worker swaps the R1, R2 and R4 slots once a run, when the gates first open (
 co-op save, no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte
 compare-and-swap from the game's run to our hook, as the spawn filter does, so a slot that holds another mod's value is
 left as it is and logged. R3's slot is the one the SBO lobby hooks for the recruiter's Join (`game/sbo.h`'s
-`kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook hands each ZoneEvent action to the shared world before its own Join test. `coop off` and the first fault swap our slots
+`kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook hands each ZoneEvent action to the shared world before its own Join test. `sbo off` and the first fault swap our slots
 back.
 
 Each hook reads the node before it calls the game's run and pushes a fixed-size root into a ring of 64. The hook
@@ -357,7 +357,7 @@ that, 7 guests asking at once after a group travel would cost 7 x 128 reads in o
 
 ## Status line
 
-`sbo-status.txt` holds one `world=` line, which `coop world status` prints:
+`sbo-status.txt` holds one `world=` line, which `sbo world status` prints:
 
 ```
 world=<on|off|waiting why=<friend|match|save|partner>> sent= skipped= denied= echoes= invalid= full= received=
@@ -365,7 +365,7 @@ applied= refused= gated= queued= overflow= bad= gaps= asked= caught= kept= same=
 elsewhere=
 ```
 
-It reads `world=off why=build` on another game build, `world=off why=coop_off` after `coop off` and `world=stopped`
+It reads `world=off why=build` on another game build, `world=off why=coop_off` after `sbo off` and `world=stopped`
 after a fault.
 
 | Field | Counts |
@@ -401,7 +401,7 @@ The line changes with its counters. Each change goes to `UE4SS.log` as a `[Stell
 judged the save slot, `world/objects/wiring.lua` sends the request `world on` when the setting is on; the native part
 starts off. The Options row sends `world on` at once, or `world off` each time it turns off (the `world=` line lags a
 `world on` by a worker pass and a frame, so it is not read there). `shared_world=off` at a reload sends `world off` when
-an earlier load turned it on. `coop world on|off` sends the request itself and leaves the setting alone. The notices
+an earlier load turned it on. `sbo world on|off` sends the request itself and leaves the setting alone. The notices
 come from the `world=` line: on with her each time it reads `on` after anything else and stopped when it changes to
 `stopped`.
 

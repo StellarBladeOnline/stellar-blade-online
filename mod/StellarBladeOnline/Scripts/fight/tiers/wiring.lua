@@ -4,9 +4,9 @@
 -- The wiring of world tiers (fight/tiers/): SP's world tier lines on the open world's enemies, their kills paid in Beta
 -- Seeds through online.modes.sp's sp_world export. Without SP installed it opens no file and sends the native part
 -- tiers off only.
--- main/pass.lua ticks M.tiers every 250 ms, also after coop off (the tick then takes the kills it saw and asks
--- nothing; its first tick after coop off gives the raised enemies their own look back). The page (ui/page.lua,
--- export tiers_page) is a page on the SBO menu's Modes tab while SP is installed. coop tiers is commands.lua's.
+-- main/pass.lua ticks M.tiers every 250 ms, also after sbo off (the tick then takes the kills it saw and asks
+-- nothing; its first tick after sbo off gives the raised enemies their own look back). The page (ui/page.lua,
+-- export tiers_page) is a page on the SBO menu's Modes tab while SP is installed. sbo tiers is commands.lua's.
 return {
 uses={'online.modes.sp','online.modes.race'},
 exports={'tiers','tiers_page'},

@@ -578,7 +578,7 @@ return run('hints', {
         F.paths[Parts.CLASS.hint].make = function() local w = made() tree(w, nil, KEY_ESC) return w end
         local asked = {}
         local logs = {}
-        require('closet.debug').on = true -- coop closet debug: the hint tree dump.
+        require('closet.debug').on = true -- sbo closet debug: the hint tree dump.
         local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
             sb_hints = function() return {sb} end, log = function(m) logs[#logs + 1] = m end,
             key_texture = function(k) asked[#asked + 1] = k return k == 'C' and KEY_C or nil end})

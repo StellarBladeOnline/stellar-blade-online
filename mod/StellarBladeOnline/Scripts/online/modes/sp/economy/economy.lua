@@ -180,7 +180,7 @@ function Economy.new(o)
         local _,why,unread=work()
         if unread and not said[why] then said[why]=true o.log(why) end
     end
-    -- coop sp pay: the work now.
+    -- sbo sp pay: the work now.
     function self.pay()
         last=o.clock()
         local ok,why=work()
@@ -270,7 +270,7 @@ function Economy.new(o)
         local r=text and Contract.result(text)
         if r and r.run==run and r.kind=='raid' then return {tier=r.tier,final=r.final,ended=r.ended} end
     end
-    -- coop sp seeds
+    -- sbo sp seeds
     function self.seeds()
         local id,why=self.ids()
         if not id then return false,why end
@@ -388,7 +388,7 @@ function Economy.new(o)
         -- The waves this player played, as Rules.earned counts them (a late joiner played fewer).
         return {tier=r.tier,name=name,waves=math.max(0,r.waves-r.joined+1),kind=r.kind,earned=earned,new=new}
     end
-    -- coop sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with
+    -- sbo sp shop: one offer a line, <n> <name> (tier <t>) <price> and owned, locked or needs <names>. An offer with
     -- no price says not for sale in place of the price.
     self.shop=guard(function()
         local id,why=self.ids()
@@ -405,7 +405,7 @@ function Economy.new(o)
         end
         return true,table.concat(rows,'\n')
     end)
-    -- coop sp buy <n|id>: offer n of coop sp shop, or the offer of that id, for its price in Beta Seeds.
+    -- sbo sp buy <n|id>: offer n of sbo sp shop, or the offer of that id, for its price in Beta Seeds.
     self.buy=guard(function(n)
         shown=nil
         local nb=busy()
@@ -416,7 +416,7 @@ function Economy.new(o)
         if not list then return false,why end
         local of=list[n]
         for _,x in ipairs(list) do if x.id==n then of=x end end
-        if not of then return false,'no reward '..tostring(n)..' in coop sp shop ('..#list..' listed)' end
+        if not of then return false,'no reward '..tostring(n)..' in sbo sp shop ('..#list..' listed)' end
         local have,pw=points()
         if not have then return false,pw end
         local ok,cw=Shop.check(of,have)
@@ -447,7 +447,7 @@ function Economy.new(o)
         end
         return id,index
     end
-    -- Whether request() would write now: true, or false and why. coop sp start asks it before EVE leaves SBO Xion.
+    -- Whether request() would write now: true, or false and why. sbo sp start asks it before EVE leaves SBO Xion.
     self.check=guard(function(tier,role)
         local id,why=ready(tier,role)
         if not id then return false,why end

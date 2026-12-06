@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Score attack (online/modes/scoreattack/): its round on the Steam link (round.lua, M.scoreattack, nil
--- without the link) with its game side (game.lua) and our run (run.lua), logging [SA] lines, and coop scoreattack.
--- main/pass.lua ticks M.scoreattack every 250 ms after the inbox; coop off stops it (main/commands.lua). The host's
+-- without the link) with its game side (game.lua) and our run (run.lua), logging [SA] lines, and sbo scoreattack.
+-- main/pass.lua ticks M.scoreattack every 250 ms after the inbox; sbo off stops it (main/commands.lua). The host's
 -- draw reads the challenges the lobby's room offers from online.lobby's sbo at each round's start; while that module
 -- is off its target is nothing: the room offers none, so the host voids the round. A guest sits out then. A Night
 -- Operation run on makes us sit out too; while that module is off none is. A death in a score attack match's lobby

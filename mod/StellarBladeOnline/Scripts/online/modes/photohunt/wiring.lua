@@ -4,8 +4,8 @@
 -- The wiring of Photo hunt (online/modes/photohunt/): its round on the Steam link (round.lua, M.photohunt, nil without
 -- the link) with its game side (game.lua: photohunt=on, a co-op save, the targets of the host's map read from SB's
 -- tables at each start, then SB's photo check of the three targets through the native part at each selfie photo from
--- GO to our end), logging [PH] lines, with coop photohunt as its console word. main/pass.lua ticks M.photohunt every
--- 250 ms after the inbox; coop off stops it (main/commands.lua). Our best photo hunt of each world goes in
+-- GO to our end), logging [PH] lines, with sbo photohunt as its console word. main/pass.lua ticks M.photohunt every
+-- 250 ms after the inbox; sbo off stops it (main/commands.lua). Our best photo hunt of each world goes in
 -- sbo-records.txt in the mod folder, written as the fishing tournament's wiring writes its records (a copy: .tmp,
 -- then a rename). Its screens (ui/board.lua, M.photohunt_board): the card, the result panel and the shot words, drawn
 -- after each pass; the round's and the game side's notices come in the menu's words (M.tell). It reads no other module.

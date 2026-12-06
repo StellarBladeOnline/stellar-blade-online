@@ -180,7 +180,7 @@ assert(#told==1 and told[1]==en.fishing.host_left and not kit.shown.fishing and 
 round={seed=11,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why='void'}
 board.tick(); board.tick()
 assert(#told==2 and told[2]=='The tournament was cancelled.',told[2])
-for _,why in ipairs({'left','replaced','out','coop off'}) do
+for _,why in ipairs({'left','replaced','out','sbo off'}) do
     round={seed=12,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why=why}
     board.tick()
 end
@@ -240,7 +240,7 @@ assert(#told==0,'GO was marked said before the HUD failed')
 round.board={row('2002',30,1,1),row('1001',0,0,2)}
 board.tick()
 assert(#logs==1 and #told==1 and told[1]=='Fishing tournament: place 1, 30 points.','Notices now')
--- stop hides every group (coop off: no tick may come after it).
+-- stop hides every group (sbo off: no tick may come after it).
 local b2=Board.new({round=function() return round end,name=name,clock=function() return clock end,
     log=function() end})
 b2.hud({kit=kit,theme=theme,settings=settings})

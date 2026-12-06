@@ -54,7 +54,7 @@ Hints.PAD,Hints.GLYPH,Hints.COLUMN,Hints.GAP=24,96,32,48
 -- icons to reflect the PlayStation button symbols'). SB draws a pad action's glyph for the pad it reads: PlayStation
 -- glyphs for a DualSense (closet/wiring.lua's ps). On any other pad each pad hint of ours gets SB's own PlayStation
 -- texture for its action. The exe names no glyph texture (Ghidra, build 26123051, 3 Dec 2026). The three steps are
--- game data read at run time (coop closet probe 11, game runs of 5ccd1f7b and afaff191, 3 Dec 2026):
+-- game data read at run time (sbo closet probe 11, game runs of 5ccd1f7b and afaff191, 3 Dec 2026):
 --   the hint's action -> SB's UI action: the hint's InputAction1 once SetResourceAction ran (Positive gave
 --     UI_FaceButton_Bottom, Negative UI_FaceButton_Right, each UI_ action itself). A second action is a UI_ action.
 --   UI action -> pad key: the engine's InputSettings ActionMappings, the action's first Gamepad_ key
@@ -704,7 +704,7 @@ function Hints.new(o)
                             pcall(function() w:SetText(FText((h.text or h.key)..'  '..label)) end)
                         end
                     end
-                    if h.key and Debug.on then dump(w) end -- coop closet debug
+                    if h.key and Debug.on then dump(w) end -- sbo closet debug
                     if h.id then w:SetButtonClickable(true) end
                 end
             end

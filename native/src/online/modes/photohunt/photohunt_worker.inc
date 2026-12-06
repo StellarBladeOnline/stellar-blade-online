@@ -8,7 +8,7 @@
 namespace coop::pose {
 
 namespace {
-// Why the last ask gets a none answer: another build, coop off, the latch's fault; nullptr while it is armed.
+// Why the last ask gets a none answer: another build, sbo off, the latch's fault; nullptr while it is armed.
 const char *photohunt_none() {
   return !game_pinned ? "unpinned" : blocked ? "off" : photohunt_faulted ? "fault" : nullptr;
 }
@@ -17,7 +17,7 @@ bool photohunt_fault_logged = false;
 
 // photohunt <ask> <index> <number> ... (online/modes/photohunt/game.lua): those rows checked at each selfie photo from
 // the game thread's next frame, replacing the last ask; photohunt off: no more checks. Refused off the pinned build,
-// after coop off and after the latch's fault: the field then reads that ask's none answer.
+// after sbo off and after the latch's fault: the field then reads that ask's none answer.
 std::string ask_photohunt(const coop::Request &request) {
   photohunt::Arm arm;
   if (!request.off) {

@@ -22,14 +22,14 @@
 -- not found, or cannot be hidden, closes the room as a whole: the rows hidden before it are put back and the log
 -- names the row and the reason. A facade with one piece of SB left in it is worse than a closed door. The other
 -- rooms open. A room whose levels are not there after WAIT looks is closed too.
--- Close: at a map change (coop xion leave ends in one), at coop off and at coop xion rooms off, each hidden row is
+-- Close: at a map change (sbo xion leave ends in one), at sbo off and at sbo xion rooms off, each hidden row is
 -- asked of the world once, the last hidden first. world.piece_back writes only on an object that is still the one
 -- found, so after a map change, which destroyed the world with its levels, nothing is called.
--- coop xion rooms [on|off]: off puts every row back until on or the next arrival, for a look at SB's closed doors.
+-- sbo xion rooms [on|off]: off puts every row back until on or the next arrival, for a look at SB's closed doors.
 -- on opens the rooms again.
 -- Copies: a room may list copies of ours (copies= in rooms/list.lua), pieces in a level of the pak that stand where a
 -- piece of SB that the room hides stands, as an edited copy of it. Both must never draw at once. So a copy is hidden
--- (with its collision) while its room waits, once it is closed, at coop xion rooms off and at every close. It is
+-- (with its collision) while its room waits, once it is closed, at sbo xion rooms off and at every close. It is
 -- shown again when the room opens, in the same look that hides the rows. A copy must be found for its room to open: a pak
 -- without it keeps the room shut with nothing hidden. The store keeps a hidden copy as it keeps a hidden row.
 -- A Lua reload (Ctrl+R) forgets what it hid. The values read before each hide are kept in the store, one line. The
@@ -276,7 +276,7 @@ function Rooms.new(o)
         on=true
         start()
     end
-    -- One part of coop xion status.
+    -- One part of sbo xion status.
     function self.status()
         if not on then return 'rooms off' end
         if not state then return 'rooms none in the pak' end
@@ -290,16 +290,16 @@ function Rooms.new(o)
         return string.format('rooms %d of %d open',open_ones,#held)..(waiting>0 and ', '..waiting..' waiting' or '')
             ..(#closed>0 and ', closed: '..table.concat(closed,', ') or '')
     end
-    -- coop xion rooms [on|off]: off puts every row back until on or the next arrival. on asks the pak and opens the
+    -- sbo xion rooms [on|off]: off puts every row back until on or the next arrival. on asks the pak and opens the
     -- rooms again. With no word, or on while on: the status part.
     function self.switch(word)
         if word==nil then return true,self.status() end
         if word=='off' then
             on=false
-            self.close('coop xion rooms off')
-            return true,'rooms off until coop xion rooms on or the next arrival'
+            self.close('sbo xion rooms off')
+            return true,'rooms off until sbo xion rooms on or the next arrival'
         end
-        if word~='on' then return false,'Use: coop xion rooms [on|off]' end
+        if word~='on' then return false,'Use: sbo xion rooms [on|off]' end
         if on then return true,self.status() end
         on=true
         start()

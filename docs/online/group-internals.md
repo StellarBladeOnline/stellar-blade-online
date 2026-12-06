@@ -75,7 +75,7 @@ call) moves only the guest's EVE and changes nothing in the host's game. It has 
 host's map it is [the spot warp](#the-spot-warp). On another map it is the camp travel below, then the spot warp once
 she stands on his map.
 
-- The guest's Lua sends `camps? <id>` when she presses F7 (`follow_key`) or types `coop travel host` while the host is
+- The guest's Lua sends `camps? <id>` when she presses F7 (`follow_key`) or types `sbo travel host` while the host is
   on another map. With `follow_host=always` it sends one 5 s after the host arrived somewhere new. It sends one at
   most each 2.5 s. A camp travel whose host came to her map before the call asks his spot instead.
 - In an online session of more than 2 players, each guest asks the host only and reads the host's map and place from the
@@ -103,7 +103,7 @@ she stands on his map.
   (a load, the title), the travel is refused with `no read of the camps this save has activated (<why>)`.
 - `online/group/wiring.lua` passes `follow=true` to `online/group/travel.lua`. Without it, every travel is refused
   before `camps?` is sent (`travel refused: the follow is off (no o.follow)` in `UE4SS.log`, and the failed notice), and
-  no offer shows. `coop travel probe` and `coop mxiii leave` use the same read.
+  no offer shows. `sbo travel probe` and `sbo mxiii leave` use the same read.
 - The read (`game/camps.h`) asks the game's own camp list. The camp list screen (`FUN_141f69530`) calls
   `FUN_141d1f860(zones, region, type, out, false)`, which returns the ZoneCampTable rows of that region and CampType
   that hold an active row: a camp's rows are the ZoneEnvSpawn rows whose `TargetCamp` names it (the zone manager's
@@ -126,7 +126,7 @@ she stands on his map.
   FSBActor's `+0x2738`, which the camp arrival (`FUN_141a8bef0`) writes only for a Tetrapod camp, so that job returns
   EVE to her last Tetrapod. The mod does not use it.
 - After an accepted call, the native part reads the game's warp block every 250 ms: `pending`, `warping`, `arrived`,
-  or `refused:stuck` when the warp has not started 10 s after the call. `coop status` shows it as `travel=` on the
+  or `refused:stuck` when the warp has not started 10 s after the call. `sbo status` shows it as `travel=` on the
   engine line, and `sbo-link.log` has one line per call and per state.
 - The guards, read before the request and again before each call: a guest in a session, on a co-op save, her EVE
   alive, no warp or respawn under way, the game not paused and not in photo mode or a menu, no Night Operation run, no
@@ -171,7 +171,7 @@ serves the follow on the host's map, the second hop after a camp travel and the
   leaves the respawn camp alone. `ServerRequest_WarpPosition` is never called.
 - `sbo-link.log` has `travel spot call <x> <y> <z> <yaw> ret=<0|1> other=<0|1>` or `travel spot refused: <why>`, then
   the watch's states as for a camp travel.
-- `coop travel spot [<world>] <x> <y> <z>` makes the same call alone, with yaw 0, under `coop travel probe`'s guards
+- `sbo travel spot [<world>] <x> <y> <z>` makes the same call alone, with yaw 0, under `sbo travel probe`'s guards
   (solo, a co-op save). With a world of `core/worlds.lua`, found with `FNAME_Find`, its FName goes to the record's
   `+0x00`. `FUN_141cdfe70` copies that to client `+0xa6c` and sets `+0xa26` when it is not None and differs from the
   client's world at `+0x60`. Where EVE lands then is a question for the in-game test.
@@ -217,7 +217,7 @@ Which camp a hold takes comes from `+0xb4`, which the handler `FUN_141f6c2b0` se
 `NotifyBlueprint` string. The Set's `Construct` binds its `EventFocusSlotN` chain for Tab_1 to Tab_7 only, so a focus on tab 8
 would leave `+0xb4` on the last vanilla tab and a keyboard or gamepad hold would travel to that tab's camp. The Lua hooks
 the Tab's `EventWidgetFocusActive`: for `TabCount` above 7 it calls `ParentWidget:NotifyBlueprint(TabName)`. The focus hook
-is registered before the `Construct` hook, and a failed send collapses that tab. The focus hook keeps running after coop
+is registered before the `Construct` hook, and a failed send collapses that tab. The focus hook keeps running after sbo
 off and after a failure, for tabs already on screen. A mouse press takes `+0xb4` from the slot's own `+0x2f4` through the slot's
 delegate. An out-of-range `+0xb4` can start no hold: `FUN_141f6b8e0` checks it against the array's count.
 
@@ -225,14 +225,14 @@ The game can unload a Blueprint class that nothing references, and a class loade
 instance of the Set class (`StellarCoop_RegionTabsKeeper`, never added to a screen) holds both classes. The asset load and
 the hooks run once a Lua load, at the first tick with a player controller.
 
-The slot goes back at coop off and after a fault in the hook, by a compare-and-swap from the hook only. The DLL is pinned
+The slot goes back at sbo off and after a fault in the hook, by a compare-and-swap from the hook only. The DLL is pinned
 and is never unloaded, so nothing restores the slot at unload, as with the spawn filter. The feature writes only to UI
 objects and the records list: no save, trophy, inventory or table write. The `0xb8` offset and the addresses here are
 build 26123051's, and the hook is never installed off the pinned build.
 
 ## A player down
 
-Each game reads its own EVE's life state with its vitals (`life=` in `coop status`) and the friend's from her vit line:
+Each game reads its own EVE's life state with its vitals (`life=` in `sbo status`) and the friend's from her vit line:
 down in life state 3 to 5 or at 0 HP, alive in 1 or 6, unknown in any other state or when no vit line came for 3 s. In
 an online session of more than 2 players, Lua reads each member's from her `vit=` status line (the slot-0 member's
 from `mate=`). The native worker hands the pair's state to the shared fight's job as a local message, on each change
@@ -281,7 +281,7 @@ none is near enough.
   state has not moved 2 s later and every condition holds again, `ServerRequest_ActorRevival` follows once. One call
   per death.
 - A death screen that still plays over a living EVE is hidden, as Survival Protocol hides it, and shown again at the
-  next death, at the end of the session, when the revive turns off for the run and at `coop off`. While it is hidden,
+  next death, at the end of the session, when the revive turns off for the run and at `sbo off`. While it is hidden,
   `sbo-death-screen.txt` keeps its visibility from before and its address. After a Lua reload (Ctrl+R), the new
   load's first tick reads that file. If SB's death screen is still the widget at that address and reads Hidden, the
   new load takes it over (`revive: death screen hidden by an earlier Lua load, taken over`) and shows it again at the
@@ -311,16 +311,16 @@ none is near enough.
 - A [solo area](#solo-areas) stops the revive: on her side it waits (`revive waits: solo area`). A friend in one does
   not count as near (`friend in a solo area` when no other friend is). The friend's down notice waits while either
   side stands in one.
-- `coop revive test` makes the same call alone, at the death screen of a co-op save outside a session, for the first
+- `sbo revive test` makes the same call alone, at the death screen of a co-op save outside a session, for the first
   in-game check.
 - With both players down, nobody can revive. Each respawns at a camp in their own game, each world resets on its own,
   and same spawns brings the guest's enemies back to the host's set.
 - During a Night Operation run (`online/modes/nightop/run.lua`), the run owns the revive. The 3 s rule and the friend's
   notices wait; the run says `You revived <name>.` itself when the partner's own hold was full. A death is a down only
   with `revive=on`. The run asks `online/group/group.lua` for the call (`night_revive`) when the partner's night line
-  says her interact key was held next to the downed EVE for 3 s, or for `coop nightop revive`, which first needs the
+  says her interact key was held next to the downed EVE for 3 s, or for `sbo nightop revive`, which first needs the
   body within 2 m across and 1 m up or down of the last place where the EVE's movement read walking. The call then has
-  `revive=on` and the guards of `coop revive test` (life 3 to 5, the death screen, `warp=idle`, standalone, no probe
+  `revive=on` and the guards of `sbo revive test` (life 3 to 5, the death screen, `warp=idle`, standalone, no probe
   rule), none of the friend's distance or the shared fight, and the same fallback, result line and hidden death screen.
   See [Down and revive](modes/nightop.md#down-and-revive).
 - Inside a Survival Protocol run, a member counts as in our run when her vitals' party id (the vit line's 14th
@@ -332,7 +332,7 @@ none is near enough.
     down until the next wave`, the notice `No revive now: you get up when the next wave starts.` The player stays on
     the held death screen.
   - Next wave: when the `seq` of SP's `sbo-wave.txt` rises while we are down, our own game makes the respawn call
-    with `coop revive test`'s guards (life 3 to 5, the death screen, `warp=idle`, standalone, no probe rule). A guard
+    with `sbo revive test`'s guards (life 3 to 5, the death screen, `warp=idle`, standalone, no probe rule). A guard
     that fails waits for the next tick. No `Revived by` notice follows.
   - All down: on the host, when our EVE and every linked member of our run are down for 1 s, the group calls
     `sp_party.all_down(true)`. `online/modes/sp/coop.lua` then adds ` fail=alldown` to the head line of
@@ -358,7 +358,7 @@ The way back runs on the dead player's side (`online/group/group.lua`), with the
   `follow_host=always` the notice says the 5 s. The call follows unless `follow_key` comes first.
 - `follow_key` reaches it through `online/group/travel.lua`'s press, which asks the group first: while the offer
   shows, the key is the way back (or cancels `always`'s 5 s). At any other time the key is the follow.
-- The call runs `coop revive test`'s guards held to life 3, then the revive's `ServerRequest_ActorRespawn(<her EVE's
+- The call runs `sbo revive test`'s guards held to life 3, then the revive's `ServerRequest_ActorRespawn(<her EVE's
   id>, false)` with its fallback, result line and hidden death screen. No `Revived by` notice follows: nobody revived
   her.
 - Once her life reads 1 or 6 with `warp=idle` and the game not paused (10 s at most), her Lua asks the spot warp next

@@ -7,27 +7,27 @@ uses={'online.partner','fight.scaling'},
 exports={'fight_notices','pilot_notices','fight_asks','spectate'},
 new=function(M)
 local print,log=M.print,M.log
--- shared_enemies=on: coop fight on asked once a load, as soon as the native part judged the slot (coop, main, or none
--- at the title: its build is pinned then); it then waits there for a friend, a co-op save and a loaded save. coop
+-- shared_enemies=on: sbo fight on asked once a load, as soon as the native part judged the slot (coop, main, or none
+-- at the title: its build is pinned then); it then waits there for a friend, a co-op save and a loaded save. sbo
 -- fight off before then cancels the ask. The co-op menu's row changes shared_enemies while the mod runs: on asks again
--- the same way, off asks coop fight off at once when coop fight on waits or runs (fight_wanted: the value last acted
+-- the same way, off asks sbo fight off at once when sbo fight on waits or runs (fight_wanted: the value last acted
 -- on); a probe, record or replay goes on, as at a reload below.
 local fight_auto=M.settings~=nil and M.settings.shared_enemies
 local fight_wanted=fight_auto
--- The co-op menu's same_place row while a mode that pairs (on, record, replay) waits or runs: off asks coop fight
--- pilot off at once, on coop fight pilot on (place_wanted: the value last acted on). With none asked, the next coop
+-- The co-op menu's same_place row while a mode that pairs (on, record, replay) waits or runs: off asks sbo fight
+-- pilot off at once, on sbo fight pilot on (place_wanted: the value last acted on). With none asked, the next sbo
 -- fight on carries the setting.
 local place_wanted=M.settings~=nil and M.settings.same_place
--- The co-op menu's hit_reactions and stagger_resist rows the same way: a change of either asks coop fight stagger with
+-- The co-op menu's hit_reactions and stagger_resist rows the same way: a change of either asks sbo fight stagger with
 -- both (stagger_wanted: the values last acted on).
 local stagger_wanted={M.settings~=nil and M.settings.hit_reactions,M.settings~=nil and M.settings.stagger_resist}
 -- spectate: the native part starts with it on. Once a load, as soon as the native part judged the slot, the loop asks
 -- spectate on or off only where the engine line's spectate= word disagrees with the setting (no word reads as on).
--- coop spectate on or off before then cancels that ask. The co-op menu's row asks spectate on or off at once;
+-- sbo spectate on or off before then cancels that ask. The co-op menu's row asks spectate on or off at once;
 -- spectate_wanted: the value last acted on.
 local spectate_auto=M.settings~=nil
 local spectate_wanted=M.settings~=nil and M.settings.spectate
--- shared_enemies=off is a kill switch at a reload too (Ctrl+R): the native part outlives Lua, so a coop fight on that an
+-- shared_enemies=off is a kill switch at a reload too (Ctrl+R): the native part outlives Lua, so a sbo fight on that an
 -- earlier load started ends here, waiting or running (its fight= line, from the start of its own line). A probe, record
 -- or replay goes on: shared_enemies does not gate them.
 if M.settings and not M.settings.shared_enemies and not M.off
@@ -35,7 +35,7 @@ if M.settings and not M.settings.shared_enemies and not M.off
     local ok,why=M.ask('fight off')()
     log((ok and 'OK: ' or 'STOP: ')..'shared_enemies=off: '..tostring(why))
 end
--- pvp_spike=off is the PvP test's kill switch at a reload the same way: coop pvp on from an earlier load ends here,
+-- pvp_spike=off is the PvP test's kill switch at a reload the same way: sbo pvp on from an earlier load ends here,
 -- waiting or running.
 if M.settings and not M.settings.pvp_spike and not M.off
     and ('\n'..(M.link.status() or '')):find('\nfight=%a+ mode=pvp ') then
@@ -43,7 +43,7 @@ if M.settings and not M.settings.pvp_spike and not M.off
     log((ok and 'OK: ' or 'STOP: ')..'pvp_spike=off: '..tostring(why))
 end
 -- same_place=off too, on the side that hosts: a same place an earlier load asked for ends here, running or waiting
--- (coop fight pilot off, until the next coop fight on). Only there: a guest's own value decides nothing at a start,
+-- (sbo fight pilot off, until the next sbo fight on). Only there: a guest's own value decides nothing at a start,
 -- so a reload never stops what the host's game shows her.
 if M.settings and not M.settings.same_place and not M.off then
     local raw='\n'..(M.link.status() or '')
@@ -55,7 +55,7 @@ end
 if M.link then
     -- Spectate (fight/enemies/spectate.lua), logging [SP] lines: the camera and the respawn while our EVE is down in a
     -- shared boss fight. It reads partner's ghosts late (M.ghost_of and the puppet view); partner off: no ghost anchor,
-    -- so the camera stays over our own EVE. Its tick runs first in fight_notices, after coop off too, so the view
+    -- so the camera stays over our own EVE. Its tick runs first in fight_notices, after sbo off too, so the view
     -- comes back on our EVE.
     M.spectate=require('fight.enemies.spectate').new({link=M.link,settings=M.settings,
         log=function(m) print('[StellarCoop][SP] '..tostring(m)..'\n') end,tell=M.tell,name=M.her_name,
@@ -64,8 +64,8 @@ if M.link then
     -- The shared enemies' notices, from the fight= line (an unread status changes nothing), in the menu's language
     -- (read only to say one): on with the count when its enemies go from none to some, and the host's scaling unless it
     -- is 100 % and 100 % (the line's scale=, which the guest has from the host); off, or stopped for the run, once it
-    -- ran or waited, in any mode, unless our own player ended it (coop fight off, the menu's row, coop off);
-    -- and while coop fight on waits or runs, one notice for what keeps it from sharing, said again only when that
+    -- ran or waited, in any mode, unless our own player ended it (sbo fight off, the menu's row, sbo off);
+    -- and while sbo fight on waits or runs, one notice for what keeps it from sharing, said again only when that
     -- changes, and FIGHT_HOLD seconds after the last at the soonest (her lines set her state, so a friend flipping it
     -- cannot flood them): your save or hers not a co-op one, her shared enemies off or stopped for the run, or the two
     -- of you on different maps. Waits that end by themselves (no friend yet, a load, photo mode) say nothing. Sharing
@@ -77,7 +77,7 @@ if M.link then
     local FIGHT_HOLD=5
     local fight_was,fight_count,fight_told,fight_hold=nil,0,nil,0
     local fight_maxhp,host_down=false,false
-    -- Same spawns' notices (stage 4), from the same line while coop fight on runs: on once a session when its spawns=
+    -- Same spawns' notices (stage 4), from the same line while sbo fight on runs: on once a session when its spawns=
     -- first reads on (the host's words or the guest's), stopped once when it reads stopped (the same-place error that
     -- stops same spawns too), and as guest once a session when its spawns_differ= first counts an enemy. Forgotten
     -- with fight_maxhp.
@@ -174,8 +174,8 @@ if M.link then
                 M.tell(function(w) return w.spawns.differ:format(M.her_name(w)) end)
             end
         elseif state=='off' or state=='stopped' then
-            if fight_was and (fight_was:find('^on ') or fight_was=='waiting') and why~='coop fight off'
-                and why~='coop off' then
+            if fight_was and (fight_was:find('^on ') or fight_was=='waiting') and why~='sbo fight off'
+                and why~='sbo off' then
                 M.tell(function(w) return w.fight[state] end)
             end
             fight_count,fight_maxhp,host_down=0,false,false
@@ -208,7 +208,7 @@ if M.link then
     end
     -- Same place's notices (stage 3a), from the pilot= line, in the menu's language (read only to say one): how many
     -- enemies it moves when they go from none to some, and why it went off once it was on (the host's game turned it
-    -- off, or an error stopped it); never for our own coop fight pilot off or the row (why=asked), the host's own
+    -- off, or an error stopped it); never for our own sbo fight pilot off or the row (why=asked), the host's own
     -- setting (why=setting) or the shared fight not running (why=fight: its own notices say so).
     local pilot_was,pilot_count=nil,0
     function M.pilot_notices()
@@ -233,7 +233,7 @@ if M.link then
         end
         pilot_was=state
     end
-    -- The co-op menu's shared_enemies, same_place, hit_reactions, stagger_resist and spectate rows, then coop fight on
+    -- The co-op menu's shared_enemies, same_place, hit_reactions, stagger_resist and spectate rows, then sbo fight on
     -- and the spectate ask once a load (main/pass.lua calls this).
     function M.fight_asks()
         if M.settings.shared_enemies~=fight_wanted and not M.off then -- The co-op menu's row.

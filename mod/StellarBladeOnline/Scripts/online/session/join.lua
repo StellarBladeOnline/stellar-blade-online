@@ -121,7 +121,7 @@ function Join.box(o)
             if v then v.box.focus() end
         end
     end
-    -- coop off: closed (kit.stop gives the game its input back).
+    -- sbo off: closed (kit.stop gives the game its input back).
     function self.stop() open,back_at,refocus_at=false,nil,nil end
     return self
 end
@@ -380,14 +380,14 @@ function Join.ask(o)
             kit.input(false,'ask')
         end
     end
-    -- coop ui reset: an open question denied; our open wait hidden for this lobby, which we stay in.
+    -- sbo ui reset: an open question denied; our open wait hidden for this lobby, which we stay in.
     function self.close()
         if not open then return end
         if not asking.wait then return answer('deny') end
         answered.wait,asking=true,nil
         hide('close')
     end
-    -- coop off: nothing more, no answer either (kit.stop gives the game its input back and takes the popup).
+    -- sbo off: nothing more, no answer either (kit.stop gives the game its input back and takes the popup).
     function self.stop() stopped,open,back_at,asking,pop,leaving=true,false,nil,nil,nil,nil end
     return self
 end

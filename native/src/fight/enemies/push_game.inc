@@ -257,7 +257,7 @@ __declspec(noinline) void push_body(uint64_t now_us) {
   }
 }
 
-// Each frame on the game thread, pinned, before coop off and the latch: enemies out of the ghosts while collide is on.
+// Each frame on the game thread, pinned, before sbo off and the latch: enemies out of the ghosts while collide is on.
 void push_tick() {
   if (!push_wanted || !session)
     return;

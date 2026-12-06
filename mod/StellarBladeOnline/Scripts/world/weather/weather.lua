@@ -5,26 +5,26 @@
 -- reads the map when EVE's address changes, decides the state with world/weather/rule.lua and asks the native part
 -- "weather want <state> <region> <exposed>" when it changes. While a toxic storm can hurt EVE it asks every second
 -- pass: the native part refuses an exposure older than 1.5 s (world/weather/toxic/toxic.lua). One log line per
--- change. coop off asks none once, then nothing. When solo ends it asks weather clear once. weather=off and
+-- change. sbo off asks none once, then nothing. When solo ends it asks weather clear once. weather=off and
 -- daynight=off count in solo only: when an
 -- online session, a match or the realm starts with one of them off, one log line and one notice say both stay on. o: log, ask(line) -> ok and why, status() -> the native status text, settings (weather), her() -> EVE or
 -- nil, address(eve), map_of(eve), solo() (no online session, match or realm), why() (day/night's reason or nil),
 -- tell(build) (a notice in the menu's language), parts (the drawn parts, world/weather/rain/, storm/ and air/:
 -- pass(s) each pass with s={amount (rain's, a storm's off a dry map), snow, sand, toxic (each its amount), wind,
 -- clouds (the amount of rain, a storm, snow or sand), covered, photo, held, bolt (the wx= line's), hurts (a toxic
--- storm can hurt her), aurora (the wx= line's au, or coop weather aurora's test),
+-- storm can hurt her), aurora (the wx= line's au, or sbo weather aurora's test),
 -- stopped, engine (the map's core/regions.lua flag), world (EVE's address), region (the region's name), map (EVE's
--- map or nil), forecast (Rule.forecast's list with its now, or nil)}, off() at coop off), members() (the region names
+-- map or nil), forecast (Rule.forecast's list with its now, or nil)}, off() at sbo off), members() (the region names
 -- of the session's members, optional), sb_sand() (SB's story sandstorm is on: it stands a sandstorm down; optional),
--- now() (seconds, os.time by default). coop weather bench, solo only: each kind of BENCH set
+-- now() (seconds, os.time by default). sbo weather bench, solo only: each kind of BENCH set
 -- for 2 game hours, BENCH_S of ramp, then weather bench starts the measured window (the native frame times start
--- again) and BENCH_S later one log line gives its wxt= numbers; the next kind follows. It stops with solo or coop off.
+-- again) and BENCH_S later one log line gives its wxt= numbers; the next kind follows. It stops with solo or sbo off.
 local Rule=require('world.weather.rule')
 local Regions=require('core.regions')
 local Toxic=require('world.weather.toxic.toxic')
 local Forecast=require('world.weather.ui.forecast')
 local Weather={}
-local USE='Use: coop weather [status | forecast | set <kind> [game hours] | clear | aurora | bench]'
+local USE='Use: sbo weather [status | forecast | set <kind> [game hours] | clear | aurora | bench]'
 local BENCH,BENCH_S={'clear','rain','storm','snow','sand','toxic'},60
 local DRAWN={on=true,held=true,still=true}
 local CLOUDY={rain=true,storm=true,snow=true,sand=true} -- The kinds that thicken a SkyCreator's clouds.
@@ -42,7 +42,7 @@ function Weather.new(o)
     local state,stopped=nil,false
     local was_solo,locked=nil,false -- Solo at the last pass; the lock on a setting that is off, outside solo.
     local bench=nil -- The running bench: i (its kind), at (when its step began), measuring.
-    local aurora_test=false -- coop weather aurora: Lua only, solo only, never saved.
+    local aurora_test=false -- sbo weather aurora: Lua only, solo only, never saved.
     local now=o.now or os.time
     -- The test aurora counts only on an aurora region: it follows EVE to another aurora region, never elsewhere.
     local function tested() return aurora_test and region~=nil and AURORA[region.name]==true end
@@ -83,7 +83,7 @@ function Weather.new(o)
             if not stopped then
                 stopped,state,region,bench=true,nil,nil,nil
                 asked=nil -- Asked once more whatever came before.
-                send('weather want none 127 0','weather: none (coop off)')
+                send('weather want none 127 0','weather: none (sbo off)')
                 for _,p in ipairs(o.parts or {}) do p.off() end
             end
             return
@@ -144,7 +144,7 @@ function Weather.new(o)
     -- What day/night's ask carries: wx and the region's index.
     function self.sky_bits() return Rule.sky_bits(state,region) end
 
-    -- coop weather status: the state, the region, the native line.
+    -- sbo weather status: the state, the region, the native line.
     function self.status()
         local n=self.now()
         if not n then return 'weather: '..tostring(state or 'no pass yet')..'; the native part gives no wx line' end
@@ -160,7 +160,7 @@ function Weather.new(o)
         return list
     end
 
-    -- coop weather forecast: the Online page's rows (world/weather/ui/forecast.lua), English words, local time; running
+    -- sbo weather forecast: the Online page's rows (world/weather/ui/forecast.lua), English words, local time; running
     -- or not by the line's shared clock.
     function self.forecast()
         local list=Rule.forecast(o.status())
@@ -179,38 +179,38 @@ function Weather.new(o)
         return 'weather: '..table.concat(parts,'; ')
     end
 
-    -- coop weather set <kind> [hours], clear and aurora: test tools, solo only, never saved. ok and the line to show.
+    -- sbo weather set <kind> [hours], clear and aurora: test tools, solo only, never saved. ok and the line to show.
     -- aurora turns the aurora on here until the same word, clear or the end of solo: Lua only, the calendar is left
-    -- as it is. It shows only in a dark sky (day/night's star fade): coop daynight hour 23 gives one.
+    -- as it is. It shows only in a dark sky (day/night's star fade): sbo daynight hour 23 gives one.
     function self.command(word,kind,hours)
         if word=='set' then
             local h=hours==nil and 4 or (type(hours)=='string' and hours:match('^%d+$') and tonumber(hours))
             if not Rule.KINDS[kind] or not h or h<1 or h>24 then return false,USE end
-            if not o.solo() then return false,'coop weather set: '..REFUSED end
+            if not o.solo() then return false,'sbo weather set: '..REFUSED end
             local ok,why=o.ask('weather set '..kind..' '..h)
-            if not ok then return false,'coop weather set: not asked: '..tostring(why) end
-            return true,string.format('weather: %s for %d game hours, a test until coop weather clear',kind,h)
+            if not ok then return false,'sbo weather set: not asked: '..tostring(why) end
+            return true,string.format('weather: %s for %d game hours, a test until sbo weather clear',kind,h)
         elseif word=='bench' then
-            if not o.solo() then return false,'coop weather bench: '..REFUSED end
-            if not region then return false,'coop weather bench: no weather region on this map' end
+            if not o.solo() then return false,'sbo weather bench: '..REFUSED end
+            if not region then return false,'sbo weather bench: no weather region on this map' end
             local ok,why=o.ask('weather set '..BENCH[1]..' 2')
-            if not ok then return false,'coop weather bench: not asked: '..tostring(why) end
+            if not ok then return false,'sbo weather bench: not asked: '..tostring(why) end
             bench={i=1,at=now(),measuring=false}
             return true,'weather: bench of '..#BENCH..' kinds, '..(#BENCH*2)..
                 ' minutes; stand still, one log line a kind'
         elseif word=='clear' then
-            if not o.solo() then return false,'coop weather clear: '..REFUSED end
+            if not o.solo() then return false,'sbo weather clear: '..REFUSED end
             local ok,why=o.ask('weather clear')
-            if not ok then return false,'coop weather clear: not asked: '..tostring(why) end
+            if not ok then return false,'sbo weather clear: not asked: '..tostring(why) end
             aurora_test=false
             return true,'weather: back to the calendar'
         elseif word=='aurora' then
-            if not o.solo() then return false,'coop weather aurora: '..REFUSED end
+            if not o.solo() then return false,'sbo weather aurora: '..REFUSED end
             if not (region and not region.engine and AURORA[region.name]) then
-                return false,'coop weather aurora: no aurora on this map'
+                return false,'sbo weather aurora: no aurora on this map'
             end
             aurora_test=not aurora_test
-            return true,aurora_test and 'weather: aurora on, a test until coop weather aurora or clear; it shows in '
+            return true,aurora_test and 'weather: aurora on, a test until sbo weather aurora or clear; it shows in '
                 ..'a dark sky' or 'weather: aurora test off, back to the calendar'
         end
         return false,USE

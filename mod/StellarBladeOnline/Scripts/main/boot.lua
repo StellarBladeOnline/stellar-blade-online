@@ -87,7 +87,7 @@ if loaded then
 end
 -- Enters tab (10: the Shop page, else the Online page): 'entered' (SB's page left, SBO's tab now open), 'shown' (it
 -- was already), 'none' (SB has no pause menu open), 'locked' (SB's tab lock is on: nothing changed), 'off' (not the
--- pinned game build, coop off, or after its fault).
+-- pinned game build, sbo off, or after its fault).
 function M.pause_enter(tab)
     local f,name,f_why=native_enter,'coop_pause_enter',enter_why
     if tab==10 then f,name,f_why=native_shop,'coop_pause_enter_shop',shop_why end
@@ -137,7 +137,7 @@ if M.link then
         server=function() return M.entry_rules and M.entry_rules() end})
     M.play_rules.tick()
 end
--- What the ghost shows: the settings', changed by coop look until the mod reloads (game start or Ctrl+R: the settings
+-- What the ghost shows: the settings', changed by sbo look until the mod reloads (game start or Ctrl+R: the settings
 -- again). The ghost holds this same table.
 local LOOKS={'cloth','dyes','effects','drone','sounds','faces'}
 M.look={}

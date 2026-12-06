@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The sandstorm's dust and sound (tests/lua/world/weather/sand_test.lua). world/weather/weather.lua calls pass(s) each
 -- 250 ms pass with s={sand (0 to 1), covered, stopped, world (EVE's address), region (the region's name or nil)},
--- off() at coop off and sb() before it decides the state.
+-- off() at sbo off and sb() before it decides the state.
 -- It spawns SB's thick dust and Matrix XI's sand wind once, attached to the player camera manager's root as the rain
 -- part does, with their spawn rates times the amount (written on a change of 0.02 or more). It plays the Great
 -- Desert's sandstorm sound as a 2D sound, spawned again when its component is gone. Stopped, covered or at 0, both

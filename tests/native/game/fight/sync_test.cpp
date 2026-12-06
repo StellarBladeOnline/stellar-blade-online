@@ -891,7 +891,7 @@ int main() {
     assert(w.lines().rfind("SBF35 world 1\nSBF35 place 1 1\nSBF35 up 1 101 ", 0) == 0);
     step(h, w, 3, 20);
     assert(!has(w.lines(), "place"));
-    h.set_place(false); // coop fight pilot off, or the pilot's latch.
+    h.set_place(false); // sbo fight pilot off, or the pilot's latch.
     step(h, w, 4, 30);
     assert(has(w.lines(), "SBF35 place 1 0\n"));
     step(h, w, 5, 40);
@@ -1508,7 +1508,7 @@ int main() {
     assert(g.count("unpaired", "charId") == 1 && g.count("unpaired", "maxhp") == 1 &&
            g.count("unpaired", "duplicate") == 3);
     assert(g.count("unpaired", "no host enemy") == 1);
-    // coop fight status lists them in the host's order, the first kMaxUnshared, and counts those for MaxHP apart.
+    // sbo fight status lists them in the host's order, the first kMaxUnshared, and counts those for MaxHP apart.
     Unshared list[kMaxUnshared];
     size_t maxhp = 9;
     assert(gu.unshared(list, kMaxUnshared, maxhp) == 5 && maxhp == 1 && gu.lonely() == 1);
@@ -1624,7 +1624,7 @@ int main() {
     gu.receive(msg("SBF35 hp 4 10 5 101:1:0:0"), g);
     step(gu, g, 21, 1400);
     assert(g.actor(501)->s.value[kShield] == 0 && g.actor(501)->s.value[kStamina] == 0 && g.hp(501) == 1);
-    // coop fight pilot test finish on 502, whose floor held it above the host's 1190, then left (the host's value
+    // sbo fight pilot test finish on 502, whose floor held it above the host's 1190, then left (the host's value
     // still 1190: no write): held at 1 HP, then the host's 1190 again, though a write stopped short of it before.
     g.actor(502)->floor = 0;
     step(gu, g, 22, 1500);
@@ -1776,7 +1776,7 @@ int main() {
     assert(g.place());
     g.receive(msg("SBF35 place 1 0"), w);
     assert(!g.place());
-    for (const char *end : {"SBF35 world 2", "SBF35 off coop fight off", "SBF35 on"}) {
+    for (const char *end : {"SBF35 world 2", "SBF35 off sbo fight off", "SBF35 on"}) {
       g.receive(msg("SBF35 world 1"), w);
       g.receive(msg("SBF35 place 1 1"), w);
       assert(g.place());
@@ -1799,7 +1799,7 @@ int main() {
     assert(g.host_only());
     g.receive(msg("SBF35 aggro 1 game"), w);
     assert(!g.host_only());
-    for (const char *end : {"SBF35 world 2", "SBF35 off coop fight off", "SBF35 on"}) {
+    for (const char *end : {"SBF35 world 2", "SBF35 off sbo fight off", "SBF35 on"}) {
       g.receive(msg("SBF35 world 1"), w);
       g.receive(msg("SBF35 aggro 1 host"), w);
       assert(g.host_only());
@@ -1836,7 +1836,7 @@ int main() {
     uint32_t guids[kMaxTracked];
     size_t maxhp = 0;
     assert(g.linked() == 1 && g.scaled(guids) == 1 && guids[0] == 501 && !g.unshared(nullptr, 0, maxhp));
-    for (const char *end : {"SBF35 world 2", "SBF35 off coop fight off", "SBF35 on"}) {
+    for (const char *end : {"SBF35 world 2", "SBF35 off sbo fight off", "SBF35 on"}) {
       g.receive(msg("SBF35 world 1"), w);
       g.receive(msg("SBF35 bosses 1 200"), w);
       assert(g.bosses() == 200);
@@ -3499,7 +3499,7 @@ int main() {
       const size_t fin = l.find("SBF35 fin 1 101 1\n");
       assert(has(l, "SBF35 up 1 101 5001 0 900 1600\n") && fin != std::string::npos);
       assert(fin == l.rfind("SBF35 fin ") && fin > l.rfind("SBF35 up "));
-      h.receive(msg("SBF35 off coop fight off"), 400, hw);
+      h.receive(msg("SBF35 off sbo fight off"), 400, hw);
       assert(h.finisher(101) == kNoMember);
       h.receive(msg("SBF35 on"), 500, hw);
       step(h, hw, 5, 500);
@@ -3607,7 +3607,7 @@ int main() {
       World hw;
       Host h;
       host(hw, h);
-      h.receive(msg("SBF35 off coop fight off"), 50, hw);
+      h.receive(msg("SBF35 off sbo fight off"), 50, hw);
       hw.hit(201, kHp, 2);
       step(h, hw, 2, 100);
       assert(!has(hw.lines(), " qte-own ") && hw.count("qte owner") == 1);

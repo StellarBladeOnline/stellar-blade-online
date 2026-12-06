@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop gift's inventory read (cutmenus/mailbox.lua): how many of one item our EVE carries, read through a read
+// sbo gift's inventory read (cutmenus/mailbox.lua): how many of one item our EVE carries, read through a read
 // function only (ReadProcessMemory on the worker, which fails rather than faults; a fake image in
 // tests/native/cutmenus/items_test.cpp).
 // It never calls the game and never writes. The game's own lookups, mirrored here, all on build 26123051:

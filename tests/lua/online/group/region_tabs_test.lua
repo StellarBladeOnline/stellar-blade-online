@@ -6,8 +6,8 @@
 -- hook; tabs 8 and 9 made collapsed with their count, name, slot and number, the trailing spacer last, the row clipped
 -- with its bar; a second Construct adds nothing; a row of another shape, a tab that keeps no name or a failed hook
 -- leaves 7 tabs with one log line; focus on tab 8 sends its name to the screen, focus on tab 7 sends nothing, a failed
--- send collapses the tab with one log line however often it fails, and focus still sends after coop off, which stops
--- new tabs; a coop off before the first tick registers and loads nothing.
+-- send collapses the tab with one log line however often it fails, and focus still sends after sbo off, which stops
+-- new tabs; a sbo off before the first tick registers and loads nothing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(fields)
     fields=fields or {}
@@ -100,7 +100,7 @@ local notyet=new(false)
 notyet.tick()
 assert(#hooks==0 and #loaded==0 and #constructed==0)
 
--- coop off before the first tick: nothing registered, nothing loaded, no keeper.
+-- sbo off before the first tick: nothing registered, nothing loaded, no keeper.
 reset()
 local early=new()
 early.stop()
@@ -197,7 +197,7 @@ tabs=new()
 tabs.tick()
 assert(#loaded==0 and #constructed==0 and #hooks==2)
 
--- coop off: no new tabs, while a tab on screen keeps sending.
+-- sbo off: no new tabs, while a tab on screen keeps sending.
 reset()
 tabs=new()
 tabs.tick()

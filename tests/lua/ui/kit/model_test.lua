@@ -266,7 +266,7 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
     ids(menu,NONE))
 -- The ones the mod takes at its next load only: the name tag is part of the ghost's build; gun mode reads gun_mode and
--- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks coop fight on or off).
+-- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or off).
 local AT_LOAD={name_tag=true,gun_mode=true,gun_key=true}
 for _,row in ipairs(M.OPTIONS) do
     assert((row.reload==true)==(AT_LOAD[row.key]==true),tostring(row.key))
@@ -297,7 +297,7 @@ on('auto_coop_save')
 assert(values.auto_coop_save=='ask' and select(3,menu.change(NONE,values,1))=='always'
     and select(3,menu.change(NONE,values,-1))=='off' and not menu.current(NONE).reload)
 assert(M.read('auto_coop_save=OFF\n').auto_coop_save=='off' and M.read('auto_coop_save=x\n').auto_coop_save=='ask')
--- Shared quests: on by default, a toggle in effect at once (main.lua asks coop quests on or off).
+-- Shared quests: on by default, a toggle in effect at once (main.lua asks sbo quests on or off).
 on('shared_quests')
 assert(values.shared_quests=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
 assert(M.read('shared_quests=OFF\n').shared_quests=='off' and M.read('shared_quests=x\n').shared_quests=='on')

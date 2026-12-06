@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode through main.lua (fixture.lua's fake fight/gunmode/mode.lua; fight/gunmode/hosted_test tests the mode): the
 -- mod folder it reads its gun_ lines from, the rounds' store (none without the native part), the menu's words, its
--- notice, its start, the new-controller hook, its restore at the first tick before its tick, coop off's stop and after
--- a Lua reload with coop off still on its restore alone. It has no hud build step: its HUD entry
+-- notice, its start, the new-controller hook, its restore at the first tick before its tick, sbo off's stop and after
+-- a Lua reload with sbo off still on its restore alone. It has no hud build step: its HUD entry
 -- (fight/gunmode/ui/dpad.lua) lives in SB's own HUD, not on the kit.
 dofile('tests/lua/main/fixture.lua')
 settings_text,status_text,in_world='',plain,true
@@ -30,12 +30,12 @@ load_main(true)
 assert(gm.restores==0 and gm.ticks==0)
 loops[1].f()
 assert(gm.restores==1 and gm.ticks==1)
-coop('off')
-assert(#gm.stops==1 and gm.stops[1]=='coop off',table.concat(gm.stops,'|'))
+sbo('off')
+assert(#gm.stops==1 and gm.stops[1]=='sbo off',table.concat(gm.stops,'|'))
 loops[1].f()
-assert(gm.ticks==1,'No tick after coop off')
--- coop off survives a Lua reload: the first tick still restores what an earlier load left; no tick.
-status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=coop_off\nlast=#9 coop off\n'
+assert(gm.ticks==1,'No tick after sbo off')
+-- sbo off survives a Lua reload: the first tick still restores what an earlier load left; no tick.
+status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=coop_off\nlast=#9 sbo off\n'
 load_main(true)
 loops[1].f()
 assert(gm.restores==1 and gm.ticks==0)

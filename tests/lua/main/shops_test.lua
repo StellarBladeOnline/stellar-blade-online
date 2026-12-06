@@ -16,7 +16,7 @@ assert(#l==2 and l[1].id=='team' and l[2].id=='night')
 local ok,why=l[1].open()
 assert(ok==false and why=='the team shop opens on a co-op save only (INSTALL.md: Co-op saves)',why)
 ok,why=l[2].open()
-assert(ok==false and why:find('coop nightop runs only on a co-op save',1,true)==1,why)
+assert(ok==false and why:find('sbo nightop runs only on a co-op save',1,true)==1,why)
 -- The slot check the tab calls with 'shop'.
 ok,why=M.coop_slot('shop')
 assert(ok==false and why:find('shop runs only on a co-op save',1,true)==1,why)

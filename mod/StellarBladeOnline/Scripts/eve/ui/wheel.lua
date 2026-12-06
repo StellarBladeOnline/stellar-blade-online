@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The emote wheel: coop emote's clips (eve/emote.lua's CATEGORIES) on the kit's wheel (ui/kit/wheel.lua, the runtime's
+-- The emote wheel: sbo emote's clips (eve/emote.lua's CATEGORIES) on the kit's wheel (ui/kit/wheel.lua, the runtime's
 -- M.wheel), a page a category and Pose's 11 on two, each named in the game's own words where it has them
 -- (StringTable_UI's UI_PhotoMode_Pose_<clip>; the waves' UI_PhotoMode_Pose_Hello_Selfie with their side; the pages'
 -- UI_Gesture_Category_*; the centre's UI_HUD_Gesture), else in SBO's (ui/text's emote and wheel: the Cut clips, and
 -- every name under ui_language=english). emote_key held (main/keys.lua) or D-pad Left held 0.3 s (main/input.lua, with
 -- emote_pad=dpad_left) opens it on the page last used in this Lua load; the release plays the slot pointed at through
--- coop emote's own path (run). While EVE is busy (eve/emote.lua's busy: the bike, the air, a skill, a fight, a
+-- sbo emote's own path (run). While EVE is busy (eve/emote.lua's busy: the bike, the air, a skill, a fight, a
 -- cutscene) it does not open; open, it closes with nothing played. Its refusals go on screen. Logs [EM] wheel: lines.
 local Emote=require('eve.emote')
 local Kit=require('ui.kit.wheel')
@@ -42,7 +42,7 @@ end
 local function none() end
 -- o: {wheel=function() -> the kit's wheel or nil (no Steam link), words=function() -> the player's words, game=SB's
 -- word for a StringTable_UI key or nil (main/base.lua's game_words), busy=eve/emote.lua's busy, run=main/commands.lua's
--- run (coop emote <id>, logged and refused at coop off as the console's), log=, say=function(text, en)}.
+-- run (sbo emote <id>, logged and refused at sbo off as the console's), log=, say=function(text, en)}.
 function EW.new(o)
     local self={}
     local last,cache=1,{}

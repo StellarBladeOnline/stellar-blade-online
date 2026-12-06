@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/run/run.lua: coop sp start <tier> and coop sp back over a fake native part, a fake economy and a
+-- online/modes/sp/run/run.lua: sbo sp start <tier> and sbo sp back over a fake native part, a fake economy and a
 -- fake clock. Refusals ask and write nothing. SP's request is written right before sprun start, after the way out of
 -- SBO Xion. It goes after a refusal, a result or the game leaving the run. The economy ticks only with no trip on. A
 -- Lua load mid-run takes the trip up from the sprun line and the request on disk.
@@ -227,7 +227,7 @@ f.status=SLOT..'sprun=fault asks=1 where=run_game x\n'
 f.run.tick()
 assert(phase(f)=='idle' and f.run.state().why:find('fault',1,true))
 
--- coop sp back during the run, before SP's result: asked at once, the request goes
+-- sbo sp back during the run, before SP's result: asked at once, the request goes
 f=fake()
 f.run.tick()
 ok,why=f.run.back()
@@ -263,7 +263,7 @@ f.now=Run.RETURN f.run.tick()
 assert(phase(f)=='idle' and f.run.state().why:find('did not end',1,true))
 f.run.tick()
 assert(phase(f)=='idle')
-assert(f.run.back()) -- coop sp back takes it up again
+assert(f.run.back()) -- sbo sp back takes it up again
 assert(phase(f)=='back')
 -- the reload ends on the title
 f.status=st({asks=2,verb='back',start='1',back='1',left='1'})
@@ -468,7 +468,7 @@ f.status=st({asks=1,why='newest'})
 f.run.tick()
 assert(phase(f)=='idle' and not f.run.left())
 -- run_sends_party_on_and_off: sprun party <FNV-1a 32 of the run id> once the phase is run (the native part's solo
--- area exemption between players of one run), sprun party off once it is idle again or after coop off. A guest's party
+-- area exemption between players of one run), sprun party off once it is idle again or after sbo off. A guest's party
 -- is the host's run id from his start line. An ask that failed goes again at the next tick.
 assert(Run.party_id('')==0x811c9dc5 and Run.party_id('a')==0xe40c292c and Run.party_id('foobar')==0xbf9cf968)
 f=fake()
@@ -515,7 +515,7 @@ f.run.tick()
 assert(#f.party==1 and f.party[1]=='sprun party '..Run.party_id('run1'))
 
 -- a won run: the way back waits for the win screen's confirm or Run.HOLD s (never before Run.WAIT); the shelf taken
--- after the request goes to won; a game that leaves the run or coop sp back during the wait end it as before
+-- after the request goes to won; a game that leaves the run or sbo sp back during the wait end it as before
 local function won_trip()
     local w=fake()
     w.shelf={t1a={name='Open Acc',price=25}}
@@ -568,7 +568,7 @@ f.now=15
 f.status=st({asks=1,tier='2',saved='1',start='1',left='1'})
 f.run.tick()
 assert(phase(f)=='idle' and f.run.state().won==nil)
--- coop sp back during the wait: the way back now
+-- sbo sp back during the wait: the way back now
 f=won_trip()
 f.now=15
 assert(f.run.back())

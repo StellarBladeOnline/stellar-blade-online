@@ -42,7 +42,7 @@ local SHUT={busy=true,net=true,unread=true}
 function Halls.new(o)
     local log=o.log
     local e=Enemy.new({log=function(m) log('halls '..m) end,ask=o.ask,status=o.status},
-        {word='halls',name='hall lobby',command='coop sbo',tag='[SB]',rows=Halls.ROWS,ids={}})
+        {word='halls',name='hall lobby',command='sbo lobby',tag='[SB]',rows=Halls.ROWS,ids={}})
     local version=nil -- The lobby pak's version (false: none), looked for once a Lua load.
     local asking=false -- This Lua load's ask under way: the halls line may read rows before the read-back.
     local verdict=nil -- true: the rows in; false: refused (said); nil: nothing decided yet.
@@ -77,7 +77,7 @@ function Halls.new(o)
         if verdict==nil and not asking then from_line() end
         return verdict
     end
-    -- coop off: the title's wait ended (the rows already in stay for the game run).
+    -- sbo off: the title's wait ended (the rows already in stay for the game run).
     function self.stop()
         title_stop()
         e.stop()

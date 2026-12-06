@@ -577,7 +577,7 @@ for _,line in ipairs({'fight=waiting mode=on why=friend','fight=off why=asked','
     assert(select(3,rows({fight=line}))==O.rate:format(60),line)
 end
 assert(select(3,rows({pilot='pilot=on piloted=4 owned=1 drawn=3'}))==facts(O.place:format(4),O.rate:format(60)))
-for _,line in ipairs({'pilot=off why=host','pilot=stopped','pilot=refused why=coop off'}) do
+for _,line in ipairs({'pilot=off why=host','pilot=stopped','pilot=refused why=sbo off'}) do
     assert(select(3,rows({pilot=line}))==O.rate:format(60),line)
 end
 assert(select(3,rows({quests='quests=on mode=on role=guest partner=on'}))==facts(O.quests,O.rate:format(60)))

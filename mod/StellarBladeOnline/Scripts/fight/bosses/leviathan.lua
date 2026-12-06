@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop leviathan, coop gardener and coop tendril: three cut Naytibas whose files are in pakchunk0's index but which the
+-- sbo leviathan, sbo gardener and sbo tendril: three cut Naytibas whose files are in pakchunk0's index but which the
 -- game never shows. Naytiba 10, the Leviathan (/Game/Art/Character/Monster/CH_M_NA_10/); Naytiba 1, the Gardener
 -- (CH_M_NA_01/), an artillery Naytiba about 20 m tall at scale 1, in the shipped prologue as distant scenery only;
--- Naytiba 6, the Tendril (CH_M_NA_06/CH_M_NA_06_test), a prototype whose one material slot is empty. coop mann, coop
--- nier, coop orcal and coop enya: four more cut models, the early Mann with his idle clips, the NieR collaboration's
+-- Naytiba 6, the Tendril (CH_M_NA_06/CH_M_NA_06_test), a prototype whose one material slot is empty. sbo mann, sbo
+-- nier, sbo orcal and sbo enya: four more cut models, the early Mann with his idle clips, the NieR collaboration's
 -- three blockout machines, and Orcal's and Enya's prototype statues (1-bone meshes, nothing to play). Shown with
 -- online/modes/race/doro.lua's display parts: a plain actor with one mesh component, collision off, the engine's
 -- single-node instance playing its clips. No SB character, no table row, no AI, nothing that can die, so nothing of it
@@ -18,12 +18,12 @@
 -- sphere radius, at least its creature's ahead: 6 m, 3 m for the Orcal and Enya statues; lifted so its lowest point is
 -- 5 m above her feet for the Leviathan, at her feet for the others), and plays each clip of its skeleton twice in turn;
 -- play holds one; move places it again from where EVE stands; skin sets every material slot to one material. off
--- removes it, and so do coop off, a map change, its first error and the next Lua load (sbo-leviathan.txt, read at the
+-- removes it, and so do sbo off, a map change, its first error and the next Lua load (sbo-leviathan.txt, read at the
 -- first tick).
 -- The free camera, for filming it: show and play turn it on, cam toggles it. A plain actor with one CameraComponent is
 -- the view target, placed where the game's camera was, and flies from the keys each frame (none read while the co-op
 -- menu or one of its boxes is open); the player controller ignores move and look input meanwhile, so EVE stays where
--- she is. Off (cam, off, coop off, a map change, its first error, the next Lua load): the view back on what it showed
+-- she is. Off (cam, off, sbo off, a map change, its first error, the next Lua load): the view back on what it showed
 -- before (EVE, or a camera of the game's) unless the game took it meanwhile, both ignore flags back as they were, the
 -- actor gone.
 local UE=require('UEHelpers')
@@ -41,7 +41,7 @@ local FIELDS={'Type','Flag','DeadAlias','DespawnShow','DefaultStanceAlias','Beha
 local AUTO=1.6 -- The automatic distance in bounding sphere radii.
 local FAR=5000 -- m: the farthest distance and height show and move take.
 local BLEND=0.3 -- s: the view's blend into and out of the free camera.
-local SPEED,FAST=1000,4 -- cm/s: the free camera's speed (coop leviathan cam <m/s> sets it), times FAST with Shift.
+local SPEED,FAST=1000,4 -- cm/s: the free camera's speed (sbo leviathan cam <m/s> sets it), times FAST with Shift.
 -- Degrees a second of an arrow key: a starting value, tuned in game.
 local TURN=90
 local MAX_DT=0.1 -- s: a longer frame (a hitch) moves the camera this much.
@@ -65,7 +65,7 @@ local function creature(name,c)
     local skins={}
     for _,s in ipairs(c.skins) do c.SKINS[s[1]],skins[#skins+1]=s[2],s[1] end
     skins[#skins+1]='default'
-    c.USE='Use: coop '..name..' [list] | show ['..table.concat(c.meshes,'|')..'] [<distance m>|auto] [<height m>|auto] '
+    c.USE='Use: sbo '..name..' [list] | show ['..table.concat(c.meshes,'|')..'] [<distance m>|auto] [<height m>|auto] '
         ..'[<scale>] | move <distance m>|auto [<height m>|auto] | skin '..table.concat(skins,'|')..' | cam [<m/s>] | '
         ..'play [<clip>] | off'
     Leviathan.CREATURES[name]=c
@@ -101,7 +101,7 @@ add(LV,'class',DIR..'Blueprints/','CH_M_NA_10_Blueprint CH_M_NA_10_AnimBP CH_M_N
 add(LV,'class','/Game/GameDesign/Level/BluePrintActor/Matrix_XI/','ME_Area04_SecretRoom_Leviathan')
 add(LV,'asset','/Game/Art/Show/Despawn/','M_Leviathan_Despawn')
 add(LV,'asset',DIR,'Default')
-Leviathan.LIST,Leviathan.SKINS=LV.LIST,LV.SKINS -- coop leviathan's, as before the other creatures.
+Leviathan.LIST,Leviathan.SKINS=LV.LIST,LV.SKINS -- sbo leviathan's, as before the other creatures.
 -- The Gardener: its own textured materials, so no other skin. Every clip below is on CH_M_NA_01_Skeleton (the pak's
 -- files, read offline 2026-10-23); the CharacterAppearanceTable names it M_Gardener (50010), the CharacterTable not.
 DIR=MONSTER..'CH_M_NA_01/'
@@ -642,7 +642,7 @@ function Leviathan.new(o)
             ..string.format('%s %s shown %s m ahead, %s m up, scale %g, %d clips in turn%s; [LV] lines in this log.',
             who.title,which,m(cm),m(up_cm),scale,#clips,with_cam())
     end
-    local function none(who) return 'no '..who.title..' is shown: coop '..who.name..' show first' end
+    local function none(who) return 'no '..who.title..' is shown: sbo '..who.name..' show first' end
     -- The shown display placed again from where EVE stands now: dist m (or 'auto') ahead, up m (or 'auto') up.
     local function move(who,dist,up)
         local s=current(who)
@@ -679,7 +679,7 @@ function Leviathan.new(o)
         if not pick then return false,'no clip of the shown '..s.name..' ends with or holds '..want end
         s.held,s.next=pick,0
         return true,who.title..' '..s.name..' holds '..pick.name..' looping'..with_cam()
-            ..'; coop '..who.name..' play goes back to the cycle.'
+            ..'; sbo '..who.name..' play goes back to the cycle.'
     end
     -- cam: the free camera on or off; cam <m/s>: its speed.
     local function cam_command(who,a)
@@ -688,11 +688,11 @@ function Leviathan.new(o)
             log('cam speed '..m(speed)..' m/s')
             return true,'Free camera speed '..m(speed)..' m/s, '..FAST..' times that with Shift.'
         end
-        if cam then return cam_off('coop '..who.name..' cam') end
+        if cam then return cam_off('sbo '..who.name..' cam') end
         local ok,why=cam_on()
         if not ok then return false,'no free camera: '..tostring(why) end
         return true,'Free camera on: W or Z, S, A or Q, D move it, Space or E up, LeftControl or C down, Shift '..FAST
-            ..' times faster, the mouse or the arrow keys turn it; coop '..who.name.." cam again gives the game's "
+            ..' times faster, the mouse or the arrow keys turn it; sbo '..who.name.." cam again gives the game's "
             ..'camera back.'
     end
     -- A distance or a height word: 'auto' when none or auto, else m within lo..hi; nil when it is not that.
@@ -728,9 +728,9 @@ function Leviathan.new(o)
                     local said={}
                     if shown then
                         said[1]=shown.who.title..' removed.'
-                        remove('coop '..who.name..' off')
+                        remove('sbo '..who.name..' off')
                     end
-                    if cam then said[#said+1]=select(2,cam_off('coop '..who.name..' off')) end
+                    if cam then said[#said+1]=select(2,cam_off('sbo '..who.name..' off')) end
                     return true,table.concat(said,' ')
                 end
             end
@@ -739,13 +739,13 @@ function Leviathan.new(o)
         end
         return false,who.USE
     end
-    -- Each creature's command, by its word (fight/bosses/commands.lua makes coop leviathan, coop gardener, coop
-    -- tendril, coop mann, coop nier, coop orcal and coop enya).
+    -- Each creature's command, by its word (fight/bosses/commands.lua makes sbo leviathan, sbo gardener, sbo
+    -- tendril, sbo mann, sbo nier, sbo orcal and sbo enya).
     self.commands={}
     for name,who in pairs(Leviathan.CREATURES) do
         self.commands[name]=function(sub,a,b,c,d,e) return command(who,sub,a,b,c,d,e) end
     end
-    self.command=self.commands.leviathan -- coop leviathan's, as before the other creatures.
+    self.command=self.commands.leviathan -- sbo leviathan's, as before the other creatures.
     -- EVE on another map (or none) removes it, and so does its actor no longer being the one spawned, with no call on
     -- it. Then a held clip, played once; else, once the last clip played twice, the next of the cycle, logged.
     local function step(now)
@@ -790,10 +790,10 @@ function Leviathan.new(o)
         if ok then return true,'Free camera off: '..why..'.' end
         return false,'Free camera off on an error: '..tostring(why)
     end
-    -- coop off.
+    -- sbo off.
     function self.stop()
-        if shown then remove('coop off') end
-        cam_off('coop off')
+        if shown then remove('sbo off') end
+        cam_off('sbo off')
     end
     return self
 end

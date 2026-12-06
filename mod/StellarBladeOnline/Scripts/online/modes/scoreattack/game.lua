@@ -37,7 +37,7 @@ function G.new(o)
         o.round.ready()
         return true
     end
-    -- The round ended for us (round.lua's reasons, coop off included): our run stops.
+    -- The round ended for us (round.lua's reasons, sbo off included): our run stops.
     function self.stop(why) o.run.stop(why) end
     -- Each pass after the round's: the run, then its score and wave while its waves play.
     function self.tick()

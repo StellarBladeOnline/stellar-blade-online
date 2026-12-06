@@ -408,7 +408,7 @@ function Data.new(g,native,opts)
     end
 
     -- SB's held NIKKE fields (Data.HOLD) go back Data.REFILL_HOLD s of play later (tick below), the rest at once. now:
-    -- those at once too (coop off: no tick runs after it).
+    -- those at once too (sbo off: no tick runs after it).
     function self.put_back(now)
         loud()
         self.cool_row=nil

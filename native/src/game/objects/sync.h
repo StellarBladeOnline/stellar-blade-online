@@ -277,7 +277,7 @@ private:
 
 // What the glue knows each pass.
 struct Gates {
-  bool setting = true;    // shared_world on (sbo-settings.txt, or coop world on|off until reload)
+  bool setting = true;    // shared_world on (sbo-settings.txt, or sbo world on|off until reload)
   uint64_t partner = 0;   // her SteamID while she is linked in a co-op session, else 0
   bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
   bool coop_save = false; // we play a co-op save (slot_coop())

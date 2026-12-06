@@ -7,11 +7,11 @@ uses={},
 exports={'world_notices','world_asks'},
 new=function(M)
 local print,log=M.print,M.log
--- shared_world=on: coop world on asked once a load, as soon as the native part judged the slot, as coop quests on is;
--- the native part starts off and then waits for a friend and a co-op save. coop world off before then cancels the ask.
--- The co-op menu's row asks it again (on) or asks coop world off at once (off), whatever the world= line says: that
+-- shared_world=on: sbo world on asked once a load, as soon as the native part judged the slot, as sbo quests on is;
+-- the native part starts off and then waits for a friend and a co-op save. sbo world off before then cancels the ask.
+-- The co-op menu's row asks it again (on) or asks sbo world off at once (off), whatever the world= line says: that
 -- line lags a world on asked a moment before. world_wanted: the value last acted on. shared_world=off at a reload
--- (Ctrl+R) ends a coop world on an earlier load asked.
+-- (Ctrl+R) ends a sbo world on an earlier load asked.
 local world_auto=M.settings~=nil and M.settings.shared_world
 local world_wanted=world_auto
 local function world_running(line) return (line or ''):find('^world=on') or (line or ''):find('^world=waiting') end
@@ -34,7 +34,7 @@ if M.link then
         end
         world_was=state
     end
-    -- The co-op menu's shared_world row, then coop world on once a load (main/pass.lua calls this).
+    -- The co-op menu's shared_world row, then sbo world on once a load (main/pass.lua calls this).
     function M.world_asks()
         if M.settings.shared_world~=world_wanted and not M.off then -- The co-op menu's row.
             world_wanted=M.settings.shared_world

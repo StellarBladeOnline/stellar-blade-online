@@ -7,7 +7,7 @@ namespace coop::pose {
 namespace {
 std::atomic<bool> world_faulted{false};
 std::atomic<uint64_t> world_fault_code{0}, world_fault_rva{0}, world_fault_address{0};
-// Set by the worker once its swaps are made, cleared at coop off: the hooks push only then.
+// Set by the worker once its swaps are made, cleared at sbo off: the hooks push only then.
 std::atomic<bool> world_hooked{false};
 // The FName "self" (index | number << 32) as the worker found it before the swaps; 0 when the game has none.
 std::atomic<uint64_t> world_self{0};

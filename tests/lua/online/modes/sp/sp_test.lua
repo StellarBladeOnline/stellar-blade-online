@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/commands.lua over coop.lua: coop sp status and host words. A bad word is the usage line.
+-- online/modes/sp/commands.lua over coop.lua: sbo sp status and host words. A bad word is the usage line.
 -- A host word asks the link for the normal SBO session: host <who>[ ask] <max_players> (4 when the setting is missing).
 -- friends_ask=on adds ask on a public host.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -33,7 +33,7 @@ assert(ok and reqs[#reqs]=='host closed 4',said)
 ok,said=Cmd.sp('join')
 assert(ok and reqs[#reqs]=='join',said)
 ok,said=Cmd.sp('stop')
-assert(not ok and said:find('Use: coop sp'),said)
+assert(not ok and said:find('Use: sbo sp'),said)
 local asked={}
 local asked_link={
     mode=function() return 'none' end,
@@ -67,7 +67,7 @@ assert(ok and called[#called]=='buy d1_c2',said)
 local n=#called
 for _,bad in ipairs({{'buy','x'},{'buy'},{'buy','0'},{'buy','d1.c2'},{'buy','d1c2'},{'buy','d1_c2 x'},{'buy','d1_c2!'},{'seeds','1'}}) do
     ok,said=Eco.sp(bad[1],bad[2])
-    assert(not ok and said:find('Use: coop sp') and said:find('buy <n|id>',1,true) and #called==n,said)
+    assert(not ok and said:find('Use: sbo sp') and said:find('buy <n|id>',1,true) and #called==n,said)
 end
 -- start <tier> reaches the run (online/modes/sp/run/run.lua) through the relay, which picks the role; back reaches
 -- the run; a bad word is the usage line
@@ -85,7 +85,7 @@ for _,bad in ipairs({{'start'},{'start','x'},{'start','2.5'},{'back','1'},{'star
     ok,said=Run.sp(bad[1],bad[2],bad[3])
     assert(not ok and said:find('start <tier>|back',1,true) and #runs==2,said)
 end
--- players_command_range: coop sp players <1-4> sets the fake count, off clears it; anything else is the usage line
+-- players_command_range: sbo sp players <1-4> sets the fake count, off clears it; anything else is the usage line
 local fake
 local Pl=require('online.modes.sp.commands').new({sp={set_fake=function(n) fake=n return n end}})
 for n=1,4 do
@@ -99,7 +99,7 @@ for _,bad in ipairs({{'players'},{'players','0'},{'players','5'},{'players','x'}
     ok,said=Pl.sp(bad[1],bad[2],bad[3])
     assert(not ok and said:find('players <1-4|off>',1,true) and fake==2,said)
 end
--- menu_command: coop sp menu [tab] opens SP's menu on that tab (no tab: the last one); a refusal is the menu's why; any
+-- menu_command: sbo sp menu [tab] opens SP's menu on that tab (no tab: the last one); a refusal is the menu's why; any
 -- other word is the usage line
 local opened={}
 local answer={true}

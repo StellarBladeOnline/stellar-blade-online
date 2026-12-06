@@ -11,7 +11,7 @@
 -- photo rose and gives each shot's words for our drawn targets (model.lua's feedback). The ask stays armed across a
 -- map change, a load or a respawn: the native part looks the rows up at each photo. A none answer of fault or
 -- unpinned stops our checks for this round and every later one of this Lua load, with one notice; we stay ranked
--- with our points. coop photohunt try arms up to three rows for 5 minutes with no round and no line. It logs each
+-- with our points. sbo photohunt try arms up to three rows for 5 minutes with no round and no line. It logs each
 -- shot. It writes no game memory itself and calls no game function: the native part does.
 -- tests/lua/online/modes/photohunt/game_test.lua covers it on fakes.
 local Ph=require('online.modes.photohunt.model')
@@ -58,7 +58,7 @@ function G.new(o)
     local self={}
     local feedback,tell=o.feedback or function() end,o.tell or function() end
     -- broken: fault or unpinned once our ask was answered so, for this Lua load. run: our round's checks from its start
-    -- to our end {t= the round's, arm= the native ask or nil, done= our end came}. try: coop photohunt try's {rows=,
+    -- to our end {t= the round's, arm= the native ask or nil, done= our end came}. try: sbo photohunt try's {rows=,
     -- ends=, arm=}. arm: {ask=, rows= (the row names armed, in the ask's order), ks= (their targets in the round), asked=,
     -- answered=, last= (the last answer of that ask)}.
     local broken,run,try=nil,nil,nil
@@ -97,7 +97,7 @@ function G.new(o)
             if again then a.ask,a.asked,a.last=again.ask,now,nil end
         end
     end
-    -- A none answer: off (coop off) ends nothing more; fault and unpinned stop the checks for this Lua load.
+    -- A none answer: off (sbo off) ends nothing more; fault and unpinned stop the checks for this Lua load.
     local function none(why)
         if why=='off' or broken then return end
         broken=why
@@ -135,12 +135,12 @@ function G.new(o)
         if run then disarm(run.arm) end
         run={t=t}
     end
-    -- The round's stop(why), coop off included: no more checks.
+    -- The round's stop(why), sbo off included: no more checks.
     function self.stop()
         if run then disarm(run.arm) end
         run=nil
     end
-    -- coop photohunt try [<row> ...]: true and the rows armed, or false and why (checks; on: a round's checks run; few:
+    -- sbo photohunt try [<row> ...]: true and the rows armed, or false and why (checks; on: a round's checks run; few:
     -- no row given and none on this map; read; names: no row has an FName).
     function self.try(rows)
         if broken then return false,'checks' end
@@ -232,7 +232,7 @@ function G.new(o)
         end
         for _,k in ipairs(valid) do o.round.claim(k) end
     end
-    -- One line for coop photohunt status: the native part's state for us.
+    -- One line for sbo photohunt status: the native part's state for us.
     function self.status()
         if broken then return 'photo checks stopped ('..broken..')' end
         local a=run and run.arm or try and try.arm

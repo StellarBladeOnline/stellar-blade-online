@@ -249,7 +249,7 @@ function Zones.new(o)
         if playing and not talks.cut(why) then talks.stop(why) end
         playing=nil
     end
-    -- From on_time.lua each tick with no save of ours to judge, and at coop off: no line, no body, no held object.
+    -- From on_time.lua each tick with no save of ours to judge, and at sbo off: no line, no body, no held object.
     function self.leave(why)
         self.drop(why)
         calm_since,envs,find_at=nil,{},-math.huge

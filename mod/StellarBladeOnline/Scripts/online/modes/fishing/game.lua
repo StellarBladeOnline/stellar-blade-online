@@ -91,7 +91,7 @@ function G.new(o)
     end
     -- The round's start(t): our tournament, read from its GO.
     function self.start(t) run={t=t,b=Fm.book()} end
-    -- The round's stop(why), coop off included: no more asks.
+    -- The round's stop(why), sbo off included: no more asks.
     function self.stop() run=nil end
     -- Each pass after the round's: while our tournament plays, the events that may rebuild the book, our ask's answer,
     -- then the next ask once a second (or once the last one is lost); at our end, one last ask and its answer. An

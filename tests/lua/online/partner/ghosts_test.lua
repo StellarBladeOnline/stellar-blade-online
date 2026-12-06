@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- One ghost per remote member of a match lobby, slots 1 to 6: made the first time her slot shows, toggled on once, fed
--- her slot's remote table every 250 ms, ticked and placed each frame, toggled off at coop off. Slot 0 is main.lua's.
+-- her slot's remote table every 250 ms, ticked and placed each frame, toggled off at sbo off. Slot 0 is main.lua's.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local members,remotes,made,vits={},{},{},{}
 local link={members=function() return members end,remote=function(k) return table.unpack(remotes[k] or {}) end,

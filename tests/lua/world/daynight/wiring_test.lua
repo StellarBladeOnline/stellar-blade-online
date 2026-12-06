@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle through main.lua (fixture.lua's fake world/daynight/daynight.lua; world/daynight/daynight_test
 -- tests the module): what it is built with (the native asks and status, the setting, SB's state it reads, the plugin's
--- path, the star material from the keep), its 250 ms pass with coop off, coop daynight and its words.
+-- path, the star material from the keep), its 250 ms pass with sbo off, sbo daynight and its words.
 dofile('tests/lua/main/fixture.lua')
-local USE='[StellarCoop] STOP: Use: coop daynight [on | off | status | hour <h>]\n'
+local USE='[StellarCoop] STOP: Use: sbo daynight [on | off | status | hour <h>]\n'
 settings_text,status_text,in_world='',plain,true
 load_main(true)
 local o=dn.o
@@ -45,17 +45,17 @@ do
     assert(o.stars_ready() and o.find(Rule.STARS)==star and o.load(Rule.STARS)==nil)
     Keep.reset()
 end
--- Each 250 ms pass, with coop off as it stands.
+-- Each 250 ms pass, with sbo off as it stands.
 quarter(); assert(dn.slows[#dn.slows]==false)
--- coop daynight: alone or status, on, off, hour <h>; anything else is its usage line.
-coop('daynight'); assert(last()=='[StellarCoop] OK: daynight: test\n',last())
-coop('daynight','status'); assert(last()=='[StellarCoop] OK: daynight: test\n',last())
-coop('daynight','hour','13.5')
+-- sbo daynight: alone or status, on, off, hour <h>; anything else is its usage line.
+sbo('daynight'); assert(last()=='[StellarCoop] OK: daynight: test\n',last())
+sbo('daynight','status'); assert(last()=='[StellarCoop] OK: daynight: test\n',last())
+sbo('daynight','hour','13.5')
 assert(dn.words[1][1]=='hour' and dn.words[1][2]=='13.5' and last()=='[StellarCoop] OK: dn hour\n')
-coop('daynight','off'); coop('daynight','on')
+sbo('daynight','off'); sbo('daynight','on')
 assert(dn.words[2][1]=='off' and dn.words[3][1]=='on' and #dn.words==3)
 for _,bad in ipairs({{'hour'},{'on','x'},{'status','x'},{'sometimes'},{'hour','3','x'}}) do
-    coop('daynight',table.unpack(bad))
+    sbo('daynight',table.unpack(bad))
     assert(last()==USE and #dn.words==3,last())
 end
 -- The SBO shared world (online/mmo): its joined flag in the status reads as not solo once its pass read it.
@@ -67,6 +67,6 @@ assert(o.solo()==false)
 status_text=was
 quarter()
 assert(o.solo()==true)
--- coop off: the next passes give off.
-coop('off'); quarter(); assert(dn.slows[#dn.slows]==true)
+-- sbo off: the next passes give off.
+sbo('off'); quarter(); assert(dn.slows[#dn.slows]==true)
 io.stdout:write('main daynight_test ok\n')

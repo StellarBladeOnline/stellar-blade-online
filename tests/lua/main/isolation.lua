@@ -6,13 +6,13 @@
 -- build raise in turn. Each time main.lua loads; the console handler, both loops and the key binds are registered;
 -- the log has that module's off line and no other's; every other module is on (its exports are not the stub);
 -- three frames and four passes, then a linked session in a world with the UI up for a frame and two passes, run with
--- no raised error and no "error (logged once" line; each key bind and each hook, called once, raise nothing; coop ui
--- reset and coop off raise nothing; coop off still asks the native part off; no line reads "OK: nil" or
+-- no raised error and no "error (logged once" line; each key bind and each hook, called once, raise nothing; sbo ui
+-- reset and sbo off raise nothing; sbo off still asks the native part off; no line reads "OK: nil" or
 -- "STOP: nil"; a pass with the kit ready says the notice with the module's English name; unless session (the booths'
 -- module) is off, a camp phone booth 2.5 m from EVE gives the menu its hint in the session and menu_key opens the co-op
 -- line there (the runtime reads her place from core/where.lua, not from partner); each late read with a guard
 -- in its reader's wiring.lua (the menu's in main/ui.lua, the bike press's in main/input.lua) gives a refusal while the
--- module it reads is off; coop status runs. The same run with every module on comes first, with the same checks and no
+-- module it reads is off; sbo status runs. The same run with every module on comes first, with the same checks and no
 -- off line. For bike, one more case: with bike off and the tagged bike part of an earlier Lua load on EVE, the
 -- capture's leave_out gives that part's address (partner's copy), so the ghost never shows a bike while EVE does not
 -- ride. For closet, one more case: with closet off, no tab of the SBO menu is the Closet tab. It returns main.lua's
@@ -110,8 +110,8 @@ local function case(name,how)
             ..tostring(why))
     end
     if M.commands.status then -- It reads the ghost's part late.
-        step('coop status',function() coop('status') end)
-        assert(printed[#printed]:find('[StellarCoop] OK: ',1,true)==1,at..': coop status: '..printed[#printed])
+        step('sbo status',function() sbo('status') end)
+        assert(printed[#printed]:find('[StellarCoop] OK: ',1,true)==1,at..': sbo status: '..printed[#printed])
     end
     local binds_now={}
     for i,b in ipairs(binds) do binds_now[i]=b end
@@ -124,10 +124,10 @@ local function case(name,how)
     for class in pairs(news) do paths[#paths+1]=class end
     table.sort(paths)
     for _,class in ipairs(paths) do step('the new object hook '..class,function() news[class]({}) end) end
-    step('coop ui reset',function() coop('ui','reset') end)
+    step('sbo ui reset',function() sbo('ui','reset') end)
     local asks=#asked
-    step('coop off',function() coop('off') end)
-    assert(#asked>asks and asked[#asked]=='off','coop off asks the native part off: '..at)
+    step('sbo off',function() sbo('off') end)
+    assert(#asked>asks and asked[#asked]=='off','sbo off asks the native part off: '..at)
     for i,line in ipairs(printed) do
         assert(not line:find('error (logged once',1,true),at..': '..line)
         assert(not line:find('%] OK: nil\n') and not line:find('%] STOP: nil\n'),at..': '..line)

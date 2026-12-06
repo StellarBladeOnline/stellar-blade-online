@@ -422,7 +422,7 @@ local tests={
         files[A]=pack('a','A')
         eq(env.loader.scan().a.DisplayName,'A','the same Lua load reads it again')
     end,
-    -- coop closet rescan: every pack read again, none taken from the last read or the index.
+    -- sbo closet rescan: every pack read again, none taken from the last read or the index.
     a_fresh_scan_reads_every_pack=function()
         local disk={}
         local index=Index.new({file='I',version='v1',read=function(p) return disk[p] end,

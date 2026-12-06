@@ -313,7 +313,7 @@ __declspec(noinline) void story_undo_body() {
     story_undo_faulted = true;
   }
 }
-// After coop off or the first fault, each frame. While her copy is still held or trips are kept, a try to give it back
+// After sbo off or the first fault, each frame. While her copy is still held or trips are kept, a try to give it back
 // and say them, unless the fault was in the game's code or another module's (an SB call broken half way, which a
 // second call could hang). Then the lines said are handed over, as story_tick no longer runs.
 void story_undo() {

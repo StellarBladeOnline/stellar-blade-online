@@ -250,7 +250,7 @@ function C.step(self, env)
         if env.hostEnded then env.hostEnded(won == true) end
     end
     -- (v13) SBO's group revived us (the same pawn): its count rose. (v14) Only a read, linked head counts: a failed
-    -- read or coop off's head (no rev) keeps the base, so the next good read is no false rise.
+    -- read or sbo off's head (no rev) keeps the base, so the next good read is no false rise.
     if s.online and s.linked then
         local rev = s.rev or 0
         if rev > (self.rev or 0) and env.revived then env.revived(rev) end

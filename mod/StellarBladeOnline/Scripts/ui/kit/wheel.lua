@@ -11,8 +11,8 @@
 -- LB and RB change the page; Esc and B cancel. It takes the game's input as the co-op menu does, with no mouse cursor:
 -- the camera stays still and the game runs on. The game's input comes back BACK s after any close, so the key that
 -- closed it never reaches the game. It closes with nothing played when the module's guard gives a reason (each
--- frame), when the game's window is no longer in front, when our HUD hides or the game pauses (each 250 ms), at coop
--- ui reset and at coop off. The module's closed(why, id, page) hears every close, with the slot's id when one plays.
+-- frame), when the game's window is no longer in front, when our HUD hides or the game pauses (each 250 ms), at sbo
+-- ui reset and at sbo off. The module's closed(why, id, page) hears every close, with the slot's id when one plays.
 -- Its key hints: the kit's own key icons for the keyboard, SB's hint widget (the player's last device's icons) for the
 -- pad and the page tabs. No engine call here: the kit makes them.
 local Parts=require('ui.kit.parts')
@@ -277,9 +277,9 @@ function Wheel.new(o)
         if not (open or back_at) then kit.input(false,'wheel') end
         draw()
     end
-    -- coop ui reset and the focus watchdog: closed, nothing played (the kit gives the input back).
+    -- sbo ui reset and the focus watchdog: closed, nothing played (the kit gives the input back).
     function self.close(why) close(why or 'closed') end
-    -- coop off: closed with nothing played and no call (kit.stop gives the input back).
+    -- sbo off: closed with nothing played and no call (kit.stop gives the input back).
     function self.stop()
         open,back_at=false,nil
         kit.show('wheel',false)

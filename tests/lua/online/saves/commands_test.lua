@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop saves online (online/saves/commands.lua): refused without shortcut_load=on and for words that are not a
+-- sbo saves online (online/saves/commands.lua): refused without shortcut_load=on and for words that are not a
 -- shortcut map and file; the first typing only says what it does; the second within 10 s writes the sample as
 -- sbo-online.txt, then asks "saves online <map> <n>"; a failed write asks nothing; off asks "saves online off" at once.
 -- The sample is the format online/saves/shell.h parses: its first and last lines, a place in SB's Xion, BetaCrystal.
@@ -19,7 +19,7 @@ assert(not ok and why:find('shortcut_load=on') and #asked==0 and #wrote==0,why)
 settings.shortcut_load=true
 for _,words in ipairs({{'E04','1'},{'B07','5'},{'B07'},{'B07','1','x'}}) do
     ok,why=cmd.saves('online',words[1],words[2],words[3])
-    assert(not ok and why:find('^Use: coop saves online'),why)
+    assert(not ok and why:find('^Use: sbo saves online'),why)
 end
 ok,why=cmd.saves('online','B07','1')
 assert(not ok and why:find('again within 10 s') and #asked==0 and #wrote==0,why)

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The forecast (tests/lua/world/weather/forecast_test.lua): the native part's wxf= spells (world/weather/rule.lua's
 -- Rule.forecast) for her region and the members' regions, in local real time. The Online page's forecast section
--- (ui/kit/online_page.lua through the forecast export of world/weather/wiring.lua) and coop weather forecast read it.
+-- (ui/kit/online_page.lua through the forecast export of world/weather/wiring.lua) and sbo weather forecast read it.
 local Forecast={}
 
 -- For each region name of names, once and in order: {r=, spells= its first two spells of list, in time order}.

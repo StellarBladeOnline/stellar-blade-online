@@ -8,7 +8,7 @@
 -- (at: the actor origin, world cm; yaw in degrees; a ladder's Meshes stack, StartUnit and
 -- CollisionBottomZAdd and the TotalHeight they give; a ledge's mesh; a rope's drop, its RopeDistanceB;
 -- env: the EnvActorName binding it to its row). BOSS: the boss spawn points world/maps/matrix13/level/boss.lua
--- watches. WARP: coop mxiii warp's arrival points (at, yaw). BREAK: the boxes and barrels
+-- watches. WARP: sbo mxiii warp's arrival points (at, yaw). BREAK: the boxes and barrels
 -- world/maps/matrix13/level/breakables.lua spawns in this order (key: the cooked proxy it replaces; alias: its
 -- ZoneEventActorTable row; delay: a barrel's fuse, min and max s; proxy_in_cook=false: no proxy to hide).
 local R={}

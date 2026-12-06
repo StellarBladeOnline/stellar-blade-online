@@ -6,7 +6,7 @@
 -- (world/teamshop/teamshop_rows.h: one ItemTable row per item, its ShopItemTable row <alias>_Buy, then the ShopTable
 -- row). They are asked at the title on the co-op save files only (core/enemy.lua's title_batch, from main/pass.lua's
 -- 250 ms loop), once a game run. The native part adds them on the game thread. Every patched field is then read back
--- through FindRow. coop teamshop (open) asks the native part's teamshop open (world/teamshop/shop_ui.h), which opens
+-- through FindRow. sbo teamshop (open) asks the native part's teamshop open (world/teamshop/shop_ui.h), which opens
 -- the screen at the game thread's next frame; tick() waits for the teamshopui answer and logs it. SB does the rest: its
 -- BuyItem takes the gold and adds the item to EVE's inventory, then the player equips the suit in SB's own menu. A suit
 -- EVE holds is not sold again: SB's screen checks its count against MaxAmount 1 before BuyItem runs. Never called here:
@@ -34,7 +34,7 @@ end
 function Shop.new(o)
     local log,status,ask,paused=o.log,o.status,o.ask,o.paused
     local e=Enemy.new({log=log,ask=ask,status=status},
-        {word='teamshop',name='team shop',command='coop teamshop',tag='[TS]',rows=Shop.ROWS,ids={}})
+        {word='teamshop',name='team shop',command='sbo teamshop',tag='[TS]',rows=Shop.ROWS,ids={}})
     local asking=false -- The title's ask under way: the teamshop line may read rows before the read-back.
     local verdict,refusal=nil,nil -- true: the rows in; false: refused, refusal says why (said once); nil: undecided.
     local opening=nil -- The open under way: the teamshopui line's asks before it and when it was asked.
@@ -77,7 +77,7 @@ function Shop.new(o)
                 s and s.line or 'no teamshopui line'))
         end
     end
-    -- coop teamshop: ok, message.
+    -- sbo teamshop: ok, message.
     function self.open()
         if not ('\n'..(status() or '')):find('\nslot=coop index=') then
             return false,'the team shop opens on a co-op save only (INSTALL.md: Co-op saves)'
@@ -102,7 +102,7 @@ function Shop.new(o)
         log('open asked ('..s.line..'): its answer is the next asks= past '..s.asks)
         return true,"team shop: SB's shop screen opens at the game thread's next frame ([TS] lines)"
     end
-    -- coop off: the title's wait and the open's wait ended (rows already in stay for the game run).
+    -- sbo off: the title's wait and the open's wait ended (rows already in stay for the game run).
     function self.stop()
         title_stop()
         e.stop()

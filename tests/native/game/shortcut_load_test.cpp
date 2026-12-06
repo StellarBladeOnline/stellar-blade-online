@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop shortcut load's cleaning (game/shortcut_load.h): on built GVAS bytes, SBAchievement dropped, the six gears out
+// sbo shortcut load's cleaning (game/shortcut_load.h): on built GVAS bytes, SBAchievement dropped, the six gears out
 // of Inventory and ItemOtaineSet with every size and count fixed, the rest byte for byte (items with no ItemTable row
 // included), a gear named anywhere else refused, the EVAS wrap and its CRC, the pin, cut bytes refused. Then the
 // offline proof on the 15 developer saves themselves when this machine has them (the research copies, read only;
@@ -235,7 +235,7 @@ int main() {
         kept.erase(t.start, t.end - t.start);
     assert(save == sc::wrap(kept));
     // saves export knows it by its stored CRC-32 (game/twins.h's kPlantedCrcs).
-    assert(coop::twins::developer(save) == "it is a developer save that coop shortcut load wrote");
+    assert(coop::twins::developer(save) == "it is a developer save that sbo shortcut load wrote");
     std::printf("  %s\n", sc::cleaned_line(file, done, save.size()).c_str());
   }
   assert(files == 0 || files == 15);

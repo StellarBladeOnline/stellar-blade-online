@@ -64,7 +64,7 @@ hidden(function(g) g.mode='none' end)
 hidden(function(g) g.phase='back' end)
 hidden(function(g) g.installed=false end) -- an SBO host without Survival Protocol
 hidden(function(g) g.off=true end)
--- coop off takes a shown line away.
+-- sbo off takes a shown line away.
 f=fake(); f.notice.tick(); assert(f.shown.sp_notice==true)
 f.off=true; f.notice.tick(); assert(f.shown.sp_notice==false)
 -- It goes when the state changes.

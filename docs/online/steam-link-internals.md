@@ -52,7 +52,7 @@ runs a pass every 50 ms, or every 5 ms while poses flow (the loopback, a recordi
 - An accepted invite arrives as a Steam callback, or as `+connect_lobby <id>` on the command line when Steam starts the
   game for it. Either way the game joins only once a save is loaded (Lua writes `world=1` in `sbo-state.txt`), so a
   launch never joins from the title screen. Until then the invite is held.
-- `coop join` without an id searches your Steam friends for one who is playing Stellar Blade in a lobby.
+- `sbo join` without an id searches your Steam friends for one who is playing Stellar Blade in a lobby.
 - The host leads. When the host leaves, every guest leaves too, even though Steam hands the lobby to one of them. A
   co-op lobby with more than 4 players is left. [Sessions of more than 2 players](#sessions-of-more-than-2-players)
   says what changes past 2.
@@ -168,7 +168,7 @@ printable ASCII without spaces, 1023 bytes at most.
 - Either search keeps its rows and joins none of them. A row is hidden when the lobby runs another version, is a match
   lobby (`sbo_mode`), has no `sbo_owner` (an Invitation or Private session), is the player's own, is full by its
   `sbo_players`, or when the player blocked its host on Steam (`GetFriendRelationship` Blocked, Ignored or
-  IgnoredFriend) or with `coop block`. The Public tab also hides a row whose `sbo_proof` does not pass the SBO proof
+  IgnoredFriend) or with `sbo block`. The Public tab also hides a row whose `sbo_proof` does not pass the SBO proof
   check for the SteamID in its `sbo_owner`. Each row's ping is Steam's estimate from the host's `sbo_ping`
   (`EstimatePingTimeFromLocalHost`). Once the search ends, the rows go best ping first, those without one last. The
   log line reads `list public done: <n> shown, <n> hidden`.
@@ -322,7 +322,7 @@ there:
   shared world's `SBW` line or story together's `SBS` line goes either way. The game sends none. Such a line that
   arrives on channel 0 is dropped with no log line. An `SBQ`, `SBW` or `SBS` line on channel 2 is dropped too. The log
   says `dropped fight data from <name>: shared quests are off in a match lobby`, `...: the shared world is off in a
-  match lobby` or `...: story together is off in a match lobby` at most once a minute. `coop gift` gets its items back
+  match lobby` or `...: story together is off in a match lobby` at most once a minute. `sbo gift` gets its items back
   at once (`gift n <id> nolink`), and a camps request ends with `camps line not sent: a match lobby` in the log.
   A Doro race of a match goes on the dr line instead of the race line (see [The dr line](#the-dr-line)).
   The spot lines and the rest line go neither way either (`spot line not sent: a match lobby`, `rest line not sent:
@@ -445,7 +445,7 @@ changes, at most 10 times a second, and once a second otherwise. During a sessio
 every 100 ms, or 500 ms after a read that took over 1 ms (game build 26123051 only). Each read is eight
 `ReadProcessMemory` calls on the worker, never on the game thread, on the EVE that the game's actor manager marks as the
 local player. A vit line is invalid if a value is over 10,000,000, HP is over its maximum, there are more than 64 shield
-blocks or the life state is over 255. The last line of the member in ghost slot 0 shows in `coop status` as `mate=`
+blocks or the life state is over 255. The last line of the member in ghost slot 0 shows in `sbo status` as `mate=`
 for 3 s. Each member's shows as `vit=<SteamID> ...`.
 
 The 13th number is the type of the zone the sender's EVE stands in, from the game's ZoneTable (0 to 6, see
@@ -470,7 +470,7 @@ none. The paks line comes last and ends the list. It carries the number of `.pak
 paths and sizes, and of their `.ucas` and `.utoc` files. The header of `sbo-link.log` names those `.pak` files
 (`paks <n> beyond the base game, hash <hash>: ...`).
 
-When your friend's hash differs from yours, `coop status` has `paks=differ <yours> <theirs>`; with the same hash it
+When your friend's hash differs from yours, `sbo status` has `paks=differ <yours> <theirs>`; with the same hash it
 has `paks=same`. When their list came with names, three lines follow it: `mods_missing=<n> <names>` (theirs that you
 lack), `mods_other=<n> <names>` (the same name with another hash: another version) and `mods_extra=<n> <names>`
 (yours that they lack). Each line has the count, then the first names separated by commas, 400 bytes at most.
@@ -484,7 +484,7 @@ for each pair).
 The same scan counts the CNS packs (`*.dekcns.json` files of the Custom Nanosuit System under `~mods`, 256 at most,
 the first MiB of each) and their outfits (their `UniqueFitID` keys). With at least one pack, the header of
 `sbo-link.log` has `cns <n> packs, <m> outfits, <k> assets`, the status a `cns=<n> <m>` line, and the Lua side logs
-`CNS detected (<n> packs, <m> outfits)` and adds those words to `coop status`.
+`CNS detected (<n> packs, <m> outfits)` and adds those words to `sbo status`.
 
 The scan also lists the assets the packs declare: each `/Game/...` string given as the value of an `OutfitPaths`,
 `Mesh`, `Materials`, `PonyPhysics`, `Textures` or `Value` key (or in an array under one), 255 printable bytes at most,
@@ -516,7 +516,7 @@ while the game runs counts from the next start. Each one goes in a dlc line: its
 gives it, cleaned like a chat line and cut to 100 bytes, or the app id when Steam gives no name. The dlcs line ends the
 list. In a match lobby every member gets them.
 
-Once your friend's list came, `coop status` has `dlcs=same <yours> <theirs>` or `dlcs=differ <yours> <theirs>`. A
+Once your friend's list came, `sbo status` has `dlcs=same <yours> <theirs>` or `dlcs=differ <yours> <theirs>`. A
 `dlc_missing=<app id> <name>` line follows for each DLC they have and you lack, then a `dlc_extra=<app id> <name>` line
 for each one you have and they lack. The two lists are compared by app id. `sbo-link.log` says it each time their list
 changes (`<name> has <n> DLCs installed, the same as ours` or `<name> has <n> DLCs installed; we lack <names>; she lacks
@@ -539,7 +539,7 @@ value out of range is dropped with one `New Game+ read refused` line. Either way
 The line is sent reliable once both values are read, after the dlcs line, to each player past the handshake. It goes
 again when a value changes (SB's Settings can change the difficulty during play) and after each hello of the other
 player. Until the first read, nothing is sent. `sbo-link.log` names each change of yours (`our game: New Game+ <n>,
-difficulty <d>`) and of each other player (`<name>'s game: New Game+ <n>, difficulty <d>`). `coop status` has
+difficulty <d>`) and of each other player (`<name>'s game: New Game+ <n>, difficulty <d>`). `sbo status` has
 `mycycle=<count> <difficulty>` once yours is read, then `cycle=<SteamID> <count> <difficulty> <name>` for each player
 past the handshake whose line came. A cycle line that comes before the handshake is ignored without a log line.
 
@@ -552,7 +552,7 @@ each 2 s from each guest and gives it a number of its own, 1 to 65535 in turn: t
 host's never do. Its status shows that number (`camps?=`) for the oldest request still waiting for an answer, else
 for the last one taken. His Lua answers each number once. The answer goes to the guest whose request had that
 number, alone, with her own number in place of the host's. A guest's link keeps only the answer to her last number. A
-world or camp name is letters, digits and `_`, at most 64 characters. Both lines show in `coop status` until the
+world or camp name is letters, digits and `_`, at most 64 characters. Both lines show in `sbo status` until the
 session ends: `camps=` on the guest, `camps?=` on the host.
 
 ### The spot lines
@@ -613,7 +613,7 @@ level and 129 at nightmare.
 
 ### The mark line
 
-The mark line is one `coop mark`, sent reliable to each friend past the handshake: its number in the sender's game
+The mark line is one `sbo mark`, sent reliable to each friend past the handshake: its number in the sender's game
 (from 1, one count per game process) and its text, cleaned as a say line is and cut to 100 bytes, maybe empty. A longer
 text from a friend is cut, not refused. The receiver counts mark lines with say lines against the same 10 a second and
 drops the rest, with one log line a minute (`dropped marks from <name>: over the rate limit`). Unlike a say line, the
@@ -627,7 +627,7 @@ it is: it reads no further, and only refuses a line with a byte outside printabl
 512 bytes in all. At most 40 lines a second are sent, and at most 40 a second are kept from a friend. Your friend's
 lines past that are dropped, with at most one line a minute per friend in `sbo-link.log` (`dropped race lines from
 <name>: over the rate limit` or `too many waiting`). Yours past it are only counted, in the session's end line. During
-`coop loopback` with no friend linked, your race lines come back as your friend's.
+`sbo loopback` with no friend linked, your race lines come back as your friend's.
 
 ### The score line
 
@@ -691,7 +691,7 @@ more: Lua checks the item. At most 8 lines a second go each way, and each one, s
 that cannot go (no session, past the rate, a send Steam refused) comes back to Lua at once as `gift n <id> nolink`;
 Lua gives the items back only when it was the gift's first line.
 Your friend's lines reach Lua in `sbo-chat.txt` as `gift <payload>`, beside the chat and race lines. During
-`coop loopback` with no friend linked, your gift lines come back as your friend's.
+`sbo loopback` with no friend linked, your gift lines come back as your friend's.
 
 ### The bike line
 
@@ -736,7 +736,7 @@ join after the start gets Steam's answer 3 and the notice `Could not join: that 
 a match that started).`
 
 `match end` on the owner ends the round: the lobby is joinable again, `sbo_state` goes back to `open` on a Public lobby,
-and each member gets the end line. While the minimum still holds, the next countdown starts at once. `coop status`
+and each member gets the end line. While the minimum still holds, the next countdown starts at once. `sbo status`
 shows the countdown as `match=countdown <mode> <players> 8 <seconds left>`, and the last round as `round=<n> start
 <mode> <map> <seed> <id>,...` while it plays, then `round=<n> end <why>`: `host` after `match end`, `left` when this
 game left the lobby during the round, `host_left` when the lobby changed owner, and `host_lost` after 10 s of silence
@@ -824,7 +824,7 @@ appended to, not rewritten:
   in place, with no new ghost. A later line for a key replaces the earlier one. A key the slot never named is refused.
   A file shorter than that offset, or gone, empties the slot's objects.
 
-While `coop loopback` runs outside a link session, our own names go to slot 0 too. In a link session slot 0 holds a
+While `sbo loopback` runs outside a link session, our own names go to slot 0 too. In a link session slot 0 holds a
 member's names, so the loopback ghost gets none of ours there. Every 60 s `sbo-link.log` counts them: `asset names,
 last 60 s: <n> taken, <n> refused; <n> loaded lines taken, <n> refused`. The native part deletes both files when it
 starts.
@@ -848,7 +848,7 @@ is refused instead of misread:
 | 11 | Same-place enemies: `SBE` on Steam channel 1; the show lines, the host's place, aggro and own lines and the guest's own-no lines on channel 2; same spawns' epoch, have, spawn and drop lines; the host's bosses, bstart and phase lines and its summons' spawn lines |
 | 12 | Shared quests: the `SBQ` lines on channel 2; the `camps?` and `camps` lines, the photo line's `c`, Night Operation's night line, the mark line and the Doro races' race line on channel 0 |
 | 13 | The pak lines: each mod container's name and hash, before the paks line; the table's cloth and mod lines, and mod paths outside the game's folders |
-| 14 | Night Operation's level on the host's night line (or `range` for a co-op Shooting Range), night line masks for a level's extra monsters, each side's down time and revive progress on both night lines, and the gift line for `coop gift` |
+| 14 | Night Operation's level on the host's night line (or `range` for a co-op Shooting Range), night line masks for a level's extra monsters, each side's down time and revive progress on both night lines, and the gift line for `sbo gift` |
 | 15 | Never released: development builds of Matrix XIII's world rows used it |
 | 16 | Never released: the table's value lines alone, before the hide lines joined them |
 | 17 | The table's value lines (the colours and textures set on a dynamic material) and hide lines (the material slots a part hides); a 0.7.5 test build |

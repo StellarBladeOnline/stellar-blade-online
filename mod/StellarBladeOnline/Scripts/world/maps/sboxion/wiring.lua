@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- SBO Xion's wiring (world/maps/sboxion/): its rows at the title, coop xion and the watch while EVE is there.
+-- SBO Xion's wiring (world/maps/sboxion/): its rows at the title, sbo xion and the watch while EVE is there.
 return {
 uses={'online.partner','world.weather'},
 exports={'sboxion','sboxion_wheel'},
@@ -12,7 +12,7 @@ local print=M.print
 -- under SB/Content/Paks (main/pass.lua: sboxion.title), their read-back, the native answers and the watch at each
 -- pass (sboxion.tick, with the recovery after a fall or a death and the rooms while EVE is there, the rooms' hidden
 -- rows kept in sbo-xion-rooms.txt for the next Lua load's sweep, the NPC bodies' actor paths in sbo-xion-npcs.txt
--- for that sweep too, an NPC's line said in the menu's words), coop xion
+-- for that sweep too, an NPC's line said in the menu's words), sbo xion
 -- [city|gate|leave|status|recover|rooms|tetrapod|npc] on a co-op save or the Online save (the title's Online flow
 -- warps there), solo.
 -- The respawn's wait for a friend's revive holds while a member past the handshake stands in SBO Xion: her ghost's
@@ -43,7 +43,7 @@ M.sboxion=M.link and require('world.maps.sboxion.sboxion').new({
     say=function(name)
         M.tell(function(w) return string.format(w.xion.says,w.xion[name],w.xion[name..'_hello']) end)
     end})
--- The function wheel's entry (main/functions.lua gathers it): Warp to Xion, coop xion. nil without the Steam link,
+-- The function wheel's entry (main/functions.lua gathers it): Warp to Xion, sbo xion. nil without the Steam link,
 -- which gives a blank slot.
 M.sboxion_wheel=M.sboxion and require('world.maps.sboxion.ui.wheel').new({run=function(...) return M.run(...) end,
     gate=M.sboxion.gate,words=M.words})

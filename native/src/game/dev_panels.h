@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop devinfo: two read-only panels of SB's developer UI that ship with their UI logic, opened and closed through the
+// sbo devinfo: two read-only panels of SB's developer UI that ship with their UI logic, opened and closed through the
 // game's own UI manager (FSBUMGManager, at the client's +0x48) with the calls SB's code makes for its own UIs. The
 // quest debugger (UI definition QuestDebuggerMaster, ESBUILogicType_HUDQuestDebugger 51): QuestDebugger_Master's rich
 // text, which the logic's tick (FUN_141e9bd80, at vtable +0x48, called by the manager each frame) fills with every

@@ -307,7 +307,7 @@ assert(ok and message:find('^Capture %d+: ') and not t:find('\nmaterial 1 ') and
 ok,message=step(1)
 assert(ok==false and message:find('^Capture: materials not read: .*no such array$'),tostring(message))
 assert(step(1)==nil,'Said once')
--- Dyes off again (coop look dyes off): a new generation with no material lines, and the line without its tail.
+-- Dyes off again (sbo look dyes off): a new generation with no material lines, and the line without its tail.
 looks.dyes=false
 ok,message=step(1)
 assert(ok and message:find(' ms$') and not published[#published]:find('\nmaterial '),tostring(message))

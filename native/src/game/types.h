@@ -559,6 +559,6 @@ private:
 };
 
 constexpr size_t kMail = 128; // Lines or events each way between two hand-overs; more are lost (counted).
-constexpr size_t kProbeTold = kMail / 4; // coop fight spawn probe's verdicts a census.
+constexpr size_t kProbeTold = kMail / 4; // sbo fight spawn probe's verdicts a census.
 
 } // namespace coop::fight

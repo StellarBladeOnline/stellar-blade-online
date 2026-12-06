@@ -34,7 +34,7 @@ void test_swap_all_refuses_and_gives_back() { // Review Focus 5
   assert(coop::sound::swap_all(at, original, ours, 4, swap) == 0);             // unrelocated originals never match
   mem[2] = runtime[2];
   assert(coop::sound::swap_all(at, runtime, ours, 4, swap) == 4 && mem[3] == 0xa3);
-  assert(coop::sound::swap_all(at, ours, runtime, 4, swap) == 4 && mem[0] == runtime[0]); // and back at coop off
+  assert(coop::sound::swap_all(at, ours, runtime, 4, swap) == 4 && mem[0] == runtime[0]); // and back at sbo off
   // A slot whose page would not become writable refuses the set too. The ones taken go back.
   auto locked = [&](uint64_t s, uint64_t from, uint64_t to, uint64_t &held) {
     if (s == 3) return false;

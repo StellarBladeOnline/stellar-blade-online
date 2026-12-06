@@ -61,12 +61,12 @@ public:
   // mode (not a selfie), photo_sync=both on both PCs, and photo_freeze_max has not run out since she entered it; or, as
   // the guest with cut, the host's cutscene plays and photo_freeze_max has not run out since it began.
   bool photo_freeze() const { return freeze_; }
-  // sbo-status.txt's photo line; frozen: our pause tag is held (glue/tick.cpp), which coop freeze holds too.
+  // sbo-status.txt's photo line; frozen: our pause tag is held (glue/tick.cpp), which sbo freeze holds too.
   std::string photo_status(bool frozen) const {
     return std::string("photo=") + photo_ + " peer_photo=" + theirs_ + " frozen=" + (frozen ? "1" : "0") +
            " sync=" + sync_name(sync_);
   }
-  // Chat and vitals (UI-DESIGN 4.2, 4.3, 5). A session is a friend past the handshake, or coop loopback (glue/tick.cpp,
+  // Chat and vitals (UI-DESIGN 4.2, 4.3, 5). A session is a friend past the handshake, or sbo loopback (glue/tick.cpp,
   // set before each tick()), where with no friend linked our lines come back as hers and our vitals stand in for hers
   // (5.4, the solo tests). Its end empties the lines waiting for Lua, forgets her vitals and logs the counts, never a
   // text: chat text never reaches an event, a notice or the status.
@@ -175,7 +175,7 @@ public:
     ++(ok ? mode_out_ : mode_dropped_);
     return ok;
   }
-  // coop gift's line (cutmenus/mailbox.lua, through a gift request): reliable to the friend past the handshake, or
+  // sbo gift's line (cutmenus/mailbox.lua, through a gift request): reliable to the friend past the handshake, or
   // back as hers ("gift <payload>" for Lua) in the loopback with no friend, at most kGiftPerSecond a second. Each one
   // goes in the log, as each of hers does: a gift moves items between two saves. A gift that cannot go (no session, a
   // match lobby, a send with more than 2 players, past the rate, Steam refused it) comes back to Lua at once as her

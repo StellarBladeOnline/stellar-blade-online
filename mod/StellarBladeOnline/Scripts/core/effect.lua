@@ -6,7 +6,7 @@ local N=require('core.player')
 local ChainSpin={}
 local MASK=0xFFFFFFFF
 -- The one call: SB's cheat request, SBApplyEffectMe with an EffectTable ID as its argument, on EVE's GUID; no player
--- ID (that word reads none). ChainSpin's effect, or one of coop devmenu's.
+-- ID (that word reads none). ChainSpin's effect, or one of sbo devmenu's.
 function ChainSpin.apply(pc,guid,id)
     assert(math.type(guid)=='integer' and guid>0 and guid<=MASK,'not a GUID')
     assert(math.type(id)=='integer' and id>0 and id<=0x7FFFFFFF,'not an effect ID')

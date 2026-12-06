@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop sp: status, host, join, leave, invite, start <tier>, back, players <1-4|off>, seeds, shop, buy <n|id>, pay,
+-- sbo sp: status, host, join, leave, invite, start <tier>, back, players <1-4|off>, seeds, shop, buy <n|id>, pay,
 -- clerk [status|here|go], menu [protocol|rewards|jukebox|online|settings].
 -- online/modes/sp/wiring.lua builds it with new(o) at each Lua load.
 -- o: sp (online/modes/sp/coop.lua's: start picks solo or host), economy (online/modes/sp/economy/economy.lua's), run
 -- (online/modes/sp/run/run.lua's), clerk (online/modes/sp/xion/clerk.lua's: status and here, the in-game checks), menu
 -- (online/modes/sp/ui/menu.lua's: open(tab) opens SP's menu on that tab, else on the last one).
 local Commands={}
-local USE='Use: coop sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|players <1-4|off>|seeds|shop|'
+local USE='Use: sbo sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|players <1-4|off>|seeds|shop|'
     ..'buy <n|id>|pay|clerk [status|here|go]|menu [protocol|rewards|jukebox|online|settings]]'
 local WHO={public=true,friends=true,invitation=true,closed=true}
 local TABS={protocol=true,rewards=true,jukebox=true,online=true,settings=true} -- online/modes/sp/ui/menu.lua's tabs.

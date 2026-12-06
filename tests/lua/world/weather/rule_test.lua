@@ -45,8 +45,8 @@ end
 for _,why in ipairs({'pinned','Night Operation','match hour'}) do
     assert(st({region=X,setting_on=true,solo=true,why=why})=='still',why)
 end
-for _,why in ipairs({'clock','fixed map','daynight=off','coop daynight off','Xion story night','no map',
-    'coop off'}) do
+for _,why in ipairs({'clock','fixed map','daynight=off','sbo daynight off','Xion story night','no map',
+    'sbo off'}) do
     assert(st({region=X,setting_on=true,solo=true,why=why})=='on',why)
 end
 assert(st({region=X,setting_on=true,solo=true})=='on','Day/night off: nil')

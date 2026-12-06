@@ -16,7 +16,7 @@ namespace coop::pose {
 namespace {
 std::atomic<bool> sounds_faulted{false};
 std::atomic<uint64_t> sounds_fault_code{0}, sounds_fault_rva{0}, sounds_fault_address{0};
-// The sounds look (sbo-state.txt's sounds, on until Lua says sounds=0) while the engine runs and before coop off: the
+// The sounds look (sbo-state.txt's sounds, on until Lua says sounds=0) while the engine runs and before sbo off: the
 // worker sets it, the hooks read it first.
 std::atomic<bool> sounds_wanted{false};
 // The originals relocated to the loaded image (base + original - kImageBase), written by the worker before its first
@@ -31,7 +31,7 @@ std::array<std::atomic<uint64_t>, kMaxParts> sound_parts{};
 std::atomic<uint32_t> sound_part_count{0};
 std::atomic<bool> sound_theater{false};
 // Her world effects (sound::kWorldSink): their latch, the effects look (her capture names effect lines or a ghost's
-// display names effect boxes, while the engine runs and before coop off: the worker sets it), the originals the sinks
+// display names effect boxes, while the engine runs and before sbo off: the worker sets it), the originals the sinks
 // call and the Niagara system's offset in a component (her capture's effects line, Table::Fx::asset; 0 while her
 // capture names no effect line, so the sinks record nothing).
 std::atomic<bool> worldfx_faulted{false}, worldfx_wanted{false};

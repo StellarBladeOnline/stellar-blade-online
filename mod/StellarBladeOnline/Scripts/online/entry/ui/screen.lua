@@ -260,7 +260,7 @@ function Screen.new(o)
             if who then kit.input(false,who) end
         end
     end
-    -- coop ui reset, the pad's menu and the focus watchdog: closed as Back.
+    -- sbo ui reset, the pad's menu and the focus watchdog: closed as Back.
     function self.close()
         flow.close()
         sync()

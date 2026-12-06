@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies fight/gunmode/g0.lua's capture and export (a spawned SceneCapture2D, an RTF_RGBA8 render target,
 -- CaptureScene, then ExportRenderTarget to a PNG, the folder made with mkdir when the export did not make it).
--- coop closet thumbs [redo] [<fit>]: a 256x256 picture of every piece of every installed outfit with a fit map
+-- sbo closet thumbs [redo] [<fit>]: a 256x256 picture of every piece of every installed outfit with a fit map
 -- (closet/fits.lua's Fits.all: the hand fits and the installed packs' suits, a pack suit with no hand map only its
 -- full picture, worn whole as Fits.shows says), made once in game and kept in <mod folder>\closet-thumbs\<fit>\<slot>.png, the whole outfit as
 -- full.png (our rows and tiles on the Equipment page show them: closet/equip/icons.lua). <fit> is the fit id, or for
@@ -22,7 +22,7 @@
 -- It logs a line a fit and the count. It waits (looked at once a second) while the SBO menu is open, the game is
 -- paused or shows a screen, EVE is not in the world, in a cutscene or in combat; a run refuses to start then, or while
 -- one runs. The Equipment page's Make preview pictures row (closet/equip/page_model.lua) starts one. The rig goes, its
--- target released, at the end, at coop off (stop) and with its world (a
+-- target released, at the end, at sbo off (stop) and with its world (a
 -- map change). Its path is kept in sbo-closet-thumbs.txt (link.store): the next Lua load's first tick removes a rig a
 -- reload left.
 -- o: {log=, folder=M.folder, installed=function(fit id) (dress.installed), store=link.store(Thumbs.FILE),
@@ -106,7 +106,7 @@ Thumbs.SCREEN={w=3840,h=2160}
 -- model (front at 1920 1080, 7200 units a tangent right and up). shortcut: a viewport that is not 16:9 maps the
 -- canvas to the view another way; measure it if a player reports a crop off on such a screen.
 Thumbs.VIEW_W,Thumbs.VIEW_H=1920,1080
--- The last full view, written at a Make preview press while coop closet debug is on (closet/debug.lua), for a game
+-- The last full view, written at a Make preview press while sbo closet debug is on (closet/debug.lua), for a game
 -- check to compare with a screenshot.
 Thumbs.MAKE_VIEW='make-view'
 Thumbs.MAKE_LAST='last.png'
@@ -211,10 +211,10 @@ local function curve_of(q)
         tostring(U.value_of(q.bOverride_AutoExposureBiasCurve)))
 end
 -- The world's PostProcessVolumes that carry an exposure curve, for the log. FindAllOf walks every object: only while
--- coop closet debug is on (closet/debug.lua). APostProcessVolume (ClassParams 0x146620060): Settings +0x320
+-- sbo closet debug is on (closet/debug.lua). APostProcessVolume (ClassParams 0x146620060): Settings +0x320
 -- (0x146620d38), Priority (0x146620d68), BlendWeight (0x146620d10), bEnabled (0x146620dd0), bUnbound (0x146620e08).
 function Thumbs.volumes()
-    if not Debug.on then return 'volumes not read (coop closet debug on reads them)' end
+    if not Debug.on then return 'volumes not read (sbo closet debug on reads them)' end
     local ok,got=pcall(function()
         local n,out=0,{}
         U.each(FindAllOf('PostProcessVolume') or {},function(_,v)
@@ -561,7 +561,7 @@ function Thumbs.frame_texture(world, tex, dest_dir, dest_name, crop)
     return Thumbs.frame_export(dest_dir,dest_name)
 end
 function Thumbs.framing_off() return frame.off end
--- A square drawn by frame_draw waits for its export; frame_drop lets it go unwritten (coop off).
+-- A square drawn by frame_draw waits for its export; frame_drop lets it go unwritten (sbo off).
 function Thumbs.framing_held() return frame.held~=nil end
 function Thumbs.frame_drop() frame.held=nil end
 
@@ -882,7 +882,7 @@ function Thumbs.new(o)
         shoot(job)
     end
 
-    -- coop closet thumbs: the pictures to make queued, the run started; or why not. menu: from the Equipment page's
+    -- sbo closet thumbs: the pictures to make queued, the run started; or why not. menu: from the Equipment page's
     -- row, which skips the SBO menu's wait.
     function self.run(redo,only,menu)
         if run then return false,'closet thumbs: already running' end
@@ -913,7 +913,7 @@ function Thumbs.new(o)
             if #jobs>=first then jobs[#jobs].last,outfits=stamp,outfits+1 end
         end
         if #jobs==0 then
-            return true,'closet thumbs: every picture is there ('..cached..'); coop closet thumbs redo makes them again'
+            return true,'closet thumbs: every picture is there ('..cached..'); sbo closet thumbs redo makes them again'
         end
         run={jobs=jobs,i=1,shoot=false,made=0,failed=0,check_at=0,dirs={}}
         local line=string.format('closet thumbs: %d picture(s) of %d outfit(s) to make, one a frame, %d cached',#jobs,
@@ -962,7 +962,7 @@ function Thumbs.new(o)
         if not ran then drop(p); return nil,why end
         return p
     end
-    -- The framing mode's end without a picture (closet/equip/page.lua), coop off: the warm capture gone.
+    -- The framing mode's end without a picture (closet/equip/page.lua), sbo off: the warm capture gone.
     function self.cool()
         if not warm then return end
         drop(warm)
@@ -971,7 +971,7 @@ function Thumbs.new(o)
     end
     -- Make preview's framing mode opened (closet/equip/page.lua): a WARM_W x WARM_H capture at the studio camera
     -- (shot), captured now, then each WARM_GAP ticks until WARM_N (tick); make takes it (header). The world's
-    -- volumes read while coop closet debug is on. true, or false and why.
+    -- volumes read while sbo closet debug is on. true, or false and why.
     -- shortcut: the warm-up looks where the camera was when the framing opened; the curve reads that luminance. Warm
     -- up again on a camera move if a game check finds pictures off after a long zoom.
     function self.warm(shot)
@@ -1055,7 +1055,7 @@ function Thumbs.new(o)
             :format(a.fit,(clock()-t0)*1000))
     end
     -- Make preview's third part, the tick after its draw: the square written (Thumbs.frame_export), last.png while
-    -- coop closet debug is on (the export's wait already paid), the capture gone, the mark, three log lines, then
+    -- sbo closet debug is on (the export's wait already paid), the capture gone, the mark, three log lines, then
     -- done(true, file) at the next tick (answer_make) or done(false, why) at once. Review: a capture gone
     -- since the draw (its world with it) lets the held square go unwritten.
     local function finish_make()
@@ -1097,7 +1097,7 @@ function Thumbs.new(o)
         log(('%s; took %.0f ms on the game thread (press %.0f, draw %.0f, export %.0f, last.png %.0f, mark %.0f, %d '
             ..'ticks apart); %s\\%s %s'):format(p.line,(p.press+p.draw+clock()-t0)*1000,p.press*1000,p.draw*1000,
             export*1000,last_s*1000,mark_s*1000,p.ticks,Thumbs.MAKE_VIEW,Thumbs.MAKE_LAST,
-            Debug.on and 'written (coop closet debug on)' or 'off (coop closet debug on writes it)'))
+            Debug.on and 'written (sbo closet debug on)' or 'off (sbo closet debug on writes it)'))
         log(p.view)
         log(p.look)
         if p.done then answering={fit=p.fit,done=p.done,file=file} end
@@ -1154,13 +1154,13 @@ function Thumbs.new(o)
         end)
         if not ran then finish('stopped: '..tostring(why)) end
     end
-    -- coop off: the run ends, its rig removed; a Make preview not yet written goes with its capture, a warm-up too; a
+    -- sbo off: the run ends, its rig removed; a Make preview not yet written goes with its capture, a warm-up too; a
     -- written square's answer not yet given is dropped (its file stays for the next list).
     function self.stop()
         if run then finish('stopped') end
         self.cool()
         if answering then
-            log('closet thumbs: '..answering.fit..' preview written, its answer dropped at coop off')
+            log('closet thumbs: '..answering.fit..' preview written, its answer dropped at sbo off')
             answering=nil
         end
         if pending then

@@ -32,7 +32,7 @@ assert(row('glide').step(-1)==true and row('glide').value=='Off')
 -- Refused: off a co-op save, or by the native part; the value stays, the refusal comes back.
 slot=false
 local ok,why=row('slowmo').select()
-assert(not ok and why=='coop slowmo on runs only on a co-op save' and row('slowmo').value=='Off')
+assert(not ok and why=='sbo slowmo on runs only on a co-op save' and row('slowmo').value=='Off')
 slot,refuse=true,'not the pinned game build'
 ok,why=row('slowmo').select()
 assert(not ok and why=='not the pinned game build' and row('slowmo').value=='Off' and asked[#asked]=='slowmo on')

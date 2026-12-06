@@ -290,7 +290,7 @@ public:
     case Answer::banned:
       banned_ = true, until_ = r.until;
       return close("banned");
-    case Answer::name_required: // Closed until named(): coop name or the Name block sets one.
+    case Answer::name_required: // Closed until named(): sbo name or the Name block sets one.
       return close("name_required");
     case Answer::update:
     case Answer::old_wire:

@@ -4,7 +4,7 @@
 -- The session chat's model: a line is cleaned (well-formed UTF-8 only, C0, DEL, C1, bidi and zero-width controls
 -- dropped, trimmed, at most 200 bytes and never cut inside a character); sent lines show at once and leave at most two
 -- a second, four waiting at most; received lines need a session and chat on; the history keeps its last 50 lines (or
--- fewer) in memory only and is cleared when the session ends, by coop off (clear) and by a reload (a new model); and
+-- fewer) in memory only and is cleared when the session ends, by sbo off (clear) and by a reload (a new model); and
 -- no chat text ever reaches a log, a file or the console: the model has no way to write one.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 -- Any write the model could make is trapped: print, io and os file calls fail the test.
@@ -117,7 +117,7 @@ assert(#chat.lines()==0 and chat.take(10)==nil,'Cleared, the waiting line too')
 assert(select(2,chat.send('x',10))=='no_session' and chat.receive('Kaanta','x',10)==nil)
 chat.session(true)
 assert(#chat.lines()==0 and chat.send('again',11) and chat.take(11)=='again')
--- coop off clears too.
+-- sbo off clears too.
 chat.clear()
 assert(#chat.lines()==0 and chat.take(12)==nil)
 -- A pasted megabyte costs the game thread no more than a line: only its first 4 KB is cleaned.
@@ -542,7 +542,7 @@ assert(got.quick==nil and got.plain=='x' and rows[12].s=='[21:04] Kaanta: x','un
 state.language='fr-FR'; view.open()
 assert(rows[11].s=='[21:04] Vous : Suis-moi' and rows[10].s=='[21:04] Kaanta : Merci !')
 view.close()
--- coop off: closed, nothing more asked of the kit (kit.stop gives the input back).
+-- sbo off: closed, nothing more asked of the kit (kit.stop gives the input back).
 n=#calls
 view.stop()
 clock=20; view.tick(clock)

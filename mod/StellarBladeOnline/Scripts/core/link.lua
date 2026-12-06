@@ -7,10 +7,10 @@
 -- ghost's object path, for the next load) and sbo-state.txt (a save loaded, the send rate). The native part writes
 -- sbo-remote.txt (the table the ghost is built from) the same way. Each line of the native sbo-status.txt that
 -- changed is returned once, for the log; peer lines change with every ping, the shared fight's counts (its fight= line)
--- every second and her vitals (mate=) and our life state (life=) up to 10 times a second, so they stay in coop status,
+-- every second and her vitals (mate=) and our life state (life=) up to 10 times a second, so they stay in sbo status,
 -- out of the log. The chat has two files of its own that live a moment only (sbo-say.txt and sbo-chat.txt, see
 -- say()), and the race one more (sbo-race.txt, see race()); her race lines come in sbo-chat.txt, and her gift lines
--- (coop gift, cutmenus/mailbox.lua, whose own lines go as gift requests). The same read gives
+-- (sbo gift, cutmenus/mailbox.lua, whose own lines go as gift requests). The same read gives
 -- the session's mode, the friend and the notices for the screen, each from the start of its own line: a Steam name is
 -- never at the start of one.
 -- While we host, the read also gives our join code and the joiners who wait for our answer, in the order the native
@@ -20,7 +20,7 @@
 -- host's place and rules for the list's rows with where() and rules(), each sent only when it changed.
 -- sbo-settings.txt's shared_enemies, fight_chars, guest_kills, enemy_hp_scale, enemy_balance_scale, kill_credit,
 -- same_place, aggro, same_spawns, enemy_extra, spawn_filter, bosses, boss_hp_scale, boss_finish, hit_reactions and
--- stagger_resist (Phase 11, phases 3 and 8, experimental) are fight/enemies/commands.lua's coop fight (main.lua's loop
+-- stagger_resist (Phase 11, phases 3 and 8, experimental) are fight/enemies/commands.lua's sbo fight (main.lua's loop
 -- asks it on or off); enemy_damage_scale, scaling_sp and scaling_online are fight/scaling/scaling.lua's, which also
 -- reads enemy_hp_scale, enemy_balance_scale and boss_hp_scale. These and revive and pvp_spike are the play rules
 -- (Link.PLAY_RULES): main/rules.lua puts in the settings the file's in solo, the host's on a guest of a Coop session
@@ -28,16 +28,16 @@
 -- its photo_sync, photo_freeze_max, photo_ghost and photo_name_tag the synced photo mode's (main.lua, and the native
 -- part through sbo-state.txt), photo_pause main.lua's own; its auto_coop_save the co-op saves'
 -- (online/saves/saves.lua), which also read saves() here; its shared_quests and quest_deny story/quests/commands.lua's
--- coop quests (Phase 12, experimental); main.lua's loop, which asks it on or off, reads quests() and quest_notes()
--- here; its shared_world world/objects/commands.lua's coop world (main.lua's loop asks it on or off and reads world()
--- here); its shared_story story/together/commands.lua's coop scenes (main.lua's loop asks it on or off and reads
+-- sbo quests (Phase 12, experimental); main.lua's loop, which asks it on or off, reads quests() and quest_notes()
+-- here; its shared_world world/objects/commands.lua's sbo world (main.lua's loop asks it on or off and reads world()
+-- here); its shared_story story/together/commands.lua's sbo scenes (main.lua's loop asks it on or off and reads
 -- story() here); its revive and cutscene_wait online/group/group.lua's (the friend's revive, the wait during the host's
 -- cutscene); its follow_host and follow_key online/group/travel.lua's and main.lua's (the guest's travel to the
 -- host), which reads camps() and spots() here; its collide online/partner/puppet.lua's (the solid partner); its
 -- drift_keys the Doro races' driving (online/modes/race/drive.lua); its mod_names the native part's (through
 -- sbo-state.txt: names=0 keeps the names of our .pak mods from the friend); its shortcut_load
--- online/saves/commands.lua's (coop shortcut load, a test tool with no menu row); its pvp_spike
--- fight/enemies/commands.lua's (coop pvp, the PvP test, a test tool with no menu row; main.lua's reload ends it when
+-- online/saves/commands.lua's (sbo shortcut load, a test tool with no menu row); its pvp_spike
+-- fight/enemies/commands.lua's (sbo pvp, the PvP test, a test tool with no menu row; main.lua's reload ends it when
 -- off); its sbo_lobby online/lobby/sbo.lua's (the SBO lobby in Xion, on by default, no menu row), which also reads
 -- sbo() here; its bike, bike_pose and bike_key vehicles/bike/ride.lua's and main.lua's (the bike); its gun_mode,
 -- gun_key and gun_ test lines fight/gunmode/mode.lua's (gun mode, which checks the test lines itself); its spectate
@@ -58,7 +58,7 @@ Link.DEFAULT=[[
 # in solo and Coop. In Online the SBO server decides them. The menus show no setting there.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the
 # SBO menu on its Online tab, whose first row hosts; host_key hosts at once, or none. follow_key travels to the host
-# (follow_host below), or none. race_key drops a checkpoint while you record a race track (coop race record). bike_key
+# (follow_host below), or none. race_key drops a checkpoint while you record a race track (sbo race record). bike_key
 # gets EVE on the bike or off it (bike below), or none. gun_key brings the rifle out or puts it away (gun_mode below),
 # or none. emote_key, held, opens the emote wheel; releasing it plays the emote you point at; or none. closet_key, held,
 # opens the function wheel (gun mode, the bike, SBO Xion, the last camp); releasing it runs the one you point at.
@@ -80,7 +80,7 @@ emote_pad=dpad_left
 # and B on the keyboard, which Stellar Blade leaves free.
 drift_keys=Gamepad_RightTrigger B
 # The bike: on or off, on by default. On, the mod keeps Stellar Blade's own bike loaded. bike_key, the function wheel's
-# Bike or the console command coop bike puts EVE on it or takes her off, on any save. The bike stays where she gets off:
+# Bike or the console command sbo bike puts EVE on it or takes her off, on any save. The bike stays where she gets off:
 # its place is kept for each save, in the mod folder. Off gets her off the bike, removes her parked bike from every
 # world (its place stays), hides the other players' parked bikes and frees the bike's files. bike_pose, a test of two
 # ways to show EVE's riding pose, read at each mount: rig (a hidden copy of her plays the pose, her body follows it) or
@@ -114,7 +114,7 @@ send_rate=60
 # For example: dyes=off
 # Shared enemies, experimental: on or off. On, the enemies you and your friend both fight share one HP bar and one
 # death, while both of you play a co-op save. fight_chars: auto (every common enemy, and with bosses=on the bosses
-# and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (coop fight probe logs them),
+# and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (sbo fight probe logs them),
 # for example fight_chars=15011001.
 shared_enemies=on
 fight_chars=auto
@@ -197,7 +197,7 @@ shared_story=on
 # full health and your recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on,
 # on a co-op save). It never happens during a boss fight on your side. In a co-op Night Operation run, on also turns
 # your death into a 30 s down: your friend revives you by holding the interact key next to your EVE, or you type
-# coop nightop revive.
+# sbo nightop revive.
 revive=on
 # Spectate, yours: on or off. Down in a shared boss fight, you watch a friend until the boss falls or changes phase.
 spectate=on
@@ -220,7 +220,7 @@ cutscene_wait=on
 # ground: at once on his map, from another map through the game's own fast travel to the camp nearest him first (one
 # of the camps you have found). always starts that travel by itself 5 s later unless you press follow_key; off does
 # neither. On the death screen, with revive=on and a friend alive on your map, follow_key takes you back to that
-# friend (always: by itself after 5 s). With follow_key=none, only the console command coop travel host travels.
+# friend (always: by itself after 5 s). With follow_key=none, only the console command sbo travel host travels.
 follow_host=ask
 # Solid partner, experimental: on or off, on by default. Yours: on, your EVE cannot walk through your friend's ghost
 # while she walks, runs or falls. The ghost lets her through while it overlaps her, while your feet are 60 cm or more
@@ -257,12 +257,12 @@ daynight_dark=50
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in an online session, a match or the realm the weather stays on.
 weather=on
-# Shortcut saves, a test tool: on or off, on by default. On, coop shortcut load <map> <1-4> writes one of the game's
+# Shortcut saves, a test tool: on or off, on by default. On, sbo shortcut load <map> <1-4> writes one of the game's
 # cut developer saves as your co-op slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
 shortcut_load=on
-# PvP test, a test tool: on or off, on by default. On, coop pvp on starts it while you and your friend both play a
+# PvP test, a test tool: on or off, on by default. On, sbo pvp on starts it while you and your friend both play a
 # co-op save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
 # take HP from your friend's EVE in their game, down to 1 HP.
 pvp_spike=on
@@ -280,13 +280,13 @@ hide_popups=on
 # sit out its rounds.
 scoreattack=on
 # Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your online session starts
-# with coop fish start. Off, you sit out its tournaments. As the host you cannot start one.
+# with sbo fish start. Off, you sit out its tournaments. As the host you cannot start one.
 fishing=on
 # Doro races in matches: on or off, on by default. On, you race each round of a Doro race match in the SBO lobby.
 # Off, you sit out its rounds. Doro races in an online session do not read it.
 race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
-# online session starts with coop photohunt start. Off, you sit out its rounds. As the host you cannot start one.
+# online session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
@@ -710,10 +710,10 @@ function Link.parse_settings(text)
             end
         end
     end
-    -- A file from before race_key whose own keys hold F9: race_key has none there (coop race cp still drops a
-    -- checkpoint), so the rule below never puts back the keys the player chose. The same for bike_key and F3 (coop bike
-    -- still gets her on the bike), for gun_key and F4 (coop gun and D-pad Right still bring the rifle out) and for
-    -- emote_key and F2 (coop emote and the pad still play the emotes) and for closet_key and F1 (coop closet menu
+    -- A file from before race_key whose own keys hold F9: race_key has none there (sbo race cp still drops a
+    -- checkpoint), so the rule below never puts back the keys the player chose. The same for bike_key and F3 (sbo bike
+    -- still gets her on the bike), for gun_key and F4 (sbo gun and D-pad Right still bring the rifle out) and for
+    -- emote_key and F2 (sbo emote and the pad still play the emotes) and for closet_key and F1 (sbo closet menu
     -- still opens the closet menu).
     for _,new in ipairs({'race_key','bike_key','gun_key','emote_key','closet_key'}) do
         if not named[new] then
@@ -762,7 +762,7 @@ Link.files={
     remove=os.remove,
     rename=os.rename,
 }
--- A join code as typed (the code box, coop join <code>): either case, the dash or a space after the third character or
+-- A join code as typed (the code box, sbo join <code>): either case, the dash or a space after the third character or
 -- nothing there, spaces around. Returned as the native part takes it, 'XXX-XXXX' in capitals with I and L read as 1
 -- and O as 0 (link/protocol.h's code_lobby does the same), so the request line UE4SS.log keeps is masked
 -- (core/mask.lua knows only the code's own characters); nil for anything else. Its letters and its check digit are the
@@ -797,7 +797,7 @@ function Link.new(folder,fs)
     -- handed out; fight: the shared fight's line; pilot: same-place enemies' line; photo: the photo line's {mine=,
     -- peer=,frozen=}; mate: her vitals; life: our life state and HP (life()); ping: the RTT in ms of the member the
     -- status line names (ping());
-    -- loopback: coop loopback runs; rejoined: a rejoin got her lobby back and waits for the handshake (kept across
+    -- loopback: sbo loopback runs; rejoined: a rejoin got her lobby back and waits for the handshake (kept across
     -- changes() until she is linked or we are no longer a guest); saves: the co-op saves' state (saves()); paks: her
     -- .pak mods against ours (paks()); mods: her mod containers against ours by name (mods()); dlcs: her installed
     -- DLCs against ours (dlcs()); cns: our CNS packs (cns()); quests: the shared quests' line; noted: their notes
@@ -823,7 +823,7 @@ function Link.new(folder,fs)
     -- online session's host and pair ({id=, pair=}, host()); vits, each member's vitals by SteamID (vitals()).
     -- strangers: each joiner seen waiting in the lobby strangers_in names (SteamID to her last name), none a Steam
     -- friend.
-    -- ponytail: Lua memory only: a Lua reload forgets them, and the Remove row with them (coop remove still works); a
+    -- ponytail: Lua memory only: a Lua reload forgets them, and the Remove row with them (sbo remove still works); a
     -- flag on her peer line from the native part would outlive the reload.
     local lobby,code,refused,pending,members,strangers,strangers_in=nil,nil,nil,{},{},{},nil
     local roster,session,vits={},nil,{}
@@ -840,7 +840,7 @@ function Link.new(folder,fs)
         return true
     end
     -- The native part takes one sbo-request.txt a pass, and a write before it took the last one replaced it: two
-    -- requests in one Lua tick (coop fight on and saves coop at a game start) lost the first. So a request waits here,
+    -- requests in one Lua tick (sbo fight on and saves coop at a game start) lost the first. So a request waits here,
     -- in order, while one is on disk, and changes() writes the next once the native part took it. While the native
     -- part reads the last one, Lua cannot read it either: the rename fails and the request waits the same way. The
     -- file on disk is never removed, since it may be a request the native part has not read yet.
@@ -1276,7 +1276,7 @@ function Link.new(folder,fs)
     -- 'none', 'host' or 'guest'; nil before Steam is ready.
     function self.mode() return mode end
     -- Her vitals for the partner card ({hp=, max_hp=, shield=, max_shield=, blocks=, beta=, max_beta=, burst=,
-    -- max_burst=, tachy=, max_tachy=, life=, zone= her zone's type}, whole units; your own during coop loopback), or
+    -- max_burst=, tachy=, max_tachy=, life=, zone= her zone's type}, whole units; your own during sbo loopback), or
     -- nil: none for 3 s.
     function self.mate() return mate end
     -- Our life state (1 Spawn, 6 Spawning; 3-5 dying or dead) and HP from our last vitals read ({state=, hp=}), or nil:
@@ -1284,13 +1284,13 @@ function Link.new(folder,fs)
     function self.life() return life end
     -- The photo line ({mine=, peer=, frozen=}: ours, hers, our pause held), or nil without one.
     function self.photo() return photo end
-    -- Whether coop loopback runs, as of the last changes(): with no friend linked, our race lines come back as hers.
+    -- Whether sbo loopback runs, as of the last changes(): with no friend linked, our race lines come back as hers.
     function self.loopback() return loopback end
     -- The round trip in ms of the member the status line names (the slot-0 one, else on the host the first one past
     -- the handshake), or nil before she is past it or before the first pong.
     function self.ping() return ping end
     -- A chat session holds once Steam is ready: a friend linked (lost or not; the slot-0 member, or any member past the
-    -- handshake while slot 0 is free), a rejoin under way (until she is linked again), or coop loopback. Its end clears
+    -- handshake while slot 0 is free), a rejoin under way (until she is linked again), or sbo loopback. Its end clears
     -- the chat (online/session/chat.lua's session()); the native part's own ends with the link, so a line typed during
     -- a rejoin fails. nil when the status was not read: that ends nothing.
     function self.chatting()

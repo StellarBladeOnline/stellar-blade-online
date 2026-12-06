@@ -188,7 +188,7 @@ coop::title::Answer title_call(TitleOp op) {
   return title_faulted ? coop::title::Answer::off : answer;
 }
 bool title_holding() { return title_stage.holding(); }
-// coop_tick's pass, each kTickMs while the title stage is entered: the repair after a map change; after coop off the
+// coop_tick's pass, each kTickMs while the title stage is entered: the repair after a map change; after sbo off the
 // exit once the view switch is done.
 void title_tick() {
   if (!title_stage.holding())

@@ -8,10 +8,10 @@
 -- once a Lua load while sbo-guide.txt is missing, once the kit has its whole look (waiting() meanwhile, which the
 -- co-op saves' question reads), never in a world by itself; the keys (rows, pages, select from 1 s, Esc), the mouse
 -- (hover every 100 ms, a click on the row under it) and the game's input given back 150 ms after a close; Don't show
--- again and a close on the last page writing sbo-guide.txt; open() from the menu and coop guide and its refusals; its
+-- again and a close on the last page writing sbo-guide.txt; open() from the menu and sbo guide and its refusals; its
 -- own closes (the place left, the kit hidden or off, the game paused, 3 minutes with no key); the art imported once
 -- with ImportFileAsTexture2D, set again on a new root, imported again once freed, a failure logged once with the guide
--- shown without it; coop off; and front(), the pair main.lua routes the co-op saves' question's keys and loops through.
+-- shown without it; sbo off; and front(), the pair main.lua routes the co-op saves' question's keys and loops through.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('ui.text.guide')
 local T=require('ui.text')
@@ -32,8 +32,8 @@ assert(G.en.next=='Next' and G.en.back=='Back' and G.en.close=='Close' and G.en.
 assert(G.en.pages[1].title=='Welcome to Stellar Blade Online' and G.en.pages[9].title=='Help')
 assert(G.en.pages[9].body:find('discord.gg/tvFApEEVfj',1,true) and G.en.pages[9].body:find('sbo-report.txt',1,true)
     and G.en.pages[9].body:find('\nMother Sphere art by timediffer24.$'),'The last page credits the art')
-assert(G.en.pages[5].body:find('coop nightop buy <n>',1,true) and G.en.pages[8].body:find('sbo-settings.txt',1,true))
-assert(G.en.pages[5].body:find('\ncoop nightop shop: open the shop screen\ncoop nightop buy: list the items\n',1,true),
+assert(G.en.pages[5].body:find('sbo nightop buy <n>',1,true) and G.en.pages[8].body:find('sbo-settings.txt',1,true))
+assert(G.en.pages[5].body:find('\nsbo nightop shop: open the shop screen\nsbo nightop buy: list the items\n',1,true),
     'shop opens the screen; buy alone lists')
 -- A table for each language ui/text.lua has, and no other; each with G.en's keys at every level and its placeholders.
 local function specs(s)
@@ -75,8 +75,8 @@ end
 -- Each translated string keeps what its English holds of the console commands, file names, keys, the Discord address
 -- and the names (KEEP, as written), and the keys B, C, E, Space, Ctrl, Shift and Enter as whole words, or under the
 -- name OWN gives one in that language (its keyboard's, as ui/text.lua writes Strg, Maiusc, Invio, Maj or Intro).
-local KEEP={'coop nightop start','coop nightop shop','coop nightop buy <n>','coop challenge','coop race record <name>',
-    'coop race save','coop race start <name>','coop leviathan show','coop leviathan off','sbo-settings.txt',
+local KEEP={'sbo nightop start','sbo nightop shop','sbo nightop buy <n>','sbo challenge','sbo race record <name>',
+    'sbo race save','sbo race start <name>','sbo leviathan show','sbo leviathan off','sbo-settings.txt',
     'sbo-report.txt','sbo-link.log','UE4SS.log','discord.gg/tvFApEEVfj','F1','F5','F6','F8','F9','F10','~','R2','View',
     'W A S D','Z Q S D','D-pad Left','Stellar Blade Online','Steam','Discord','EVE','Leviathan','Naytiba','Shift Up','Mother Sphere',
     'timediffer24'}
@@ -456,7 +456,7 @@ assert(not files['sbo-guide.txt'] and logged('sbo-guide.txt not written (cannot 
 quarter(true,false); title(); assert(not guide.is_open() and not guide.waiting())
 refuse=nil
 
--- 8. open() (the menu's Guide row, coop guide): on page 1 in the world or at the title with the root up; refused
+-- 8. open() (the menu's Guide row, sbo guide): on page 1 in the world or at the title with the root up; refused
 -- while loading, with the root hidden or the kit off, and in the world while the game is paused or shows a menu.
 files={['sbo-guide.txt']='x\n'}
 new()
@@ -546,14 +546,14 @@ settings.ui_language='english'; guide.open()
 assert(view().title.s==G.en.pages[1].title and view().rows[1].l=='Next')
 settings.ui_language,state.language,G.fr='game',nil,fr
 
--- 12. coop ui reset closes it (logged as such); coop off stops it: nothing more, its keys do nothing.
+-- 12. sbo ui reset closes it (logged as such); sbo off stops it: nothing more, its keys do nothing.
 guide.close(); guide.open(); guide.close()
-assert(not guide.is_open() and logged('(coop ui reset)'))
+assert(not guide.is_open() and logged('(sbo ui reset)'))
 guide.open(); guide.stop()
 n=#calls
 assert(not guide.is_open() and not guide.waiting())
 key('right'); title(); quarter(true,false); guide.tick(clock+1)
-assert(#calls==n and select(2,guide.open())=='coop off is active until the game restarts')
+assert(#calls==n and select(2,guide.open())=='sbo off is active until the game restarts')
 
 -- 13. front(): main.lua's pair for the co-op saves' question. A key to the guide while it is open, else to the
 -- question; open while either is; each slow and tick the guide's first (the question sees it open or still to open);

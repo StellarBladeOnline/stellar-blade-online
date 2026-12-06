@@ -58,7 +58,7 @@ constexpr size_t kCycleCount = 0xe4;
 inline bool cycle_ok(int64_t count, int64_t difficulty) {
   return count >= 0 && count <= 99 && difficulty >= 0 && difficulty <= 2;
 }
-// coop sbo seq (design-lobby 2.6): SB's RunZoneEvent (world, actor id, &FName alias, depth 0), as the ZoneEvent
+// sbo lobby seq (design-lobby 2.6): SB's RunZoneEvent (world, actor id, &FName alias, depth 0), as the ZoneEvent
 // action's run 0x141b7a3c0 calls it. It runs any row by alias, so the native part hands it only one of the four names
 // below, made by itself. In the 26123051 table they are IDs 2703, 2705, 2704 and 2711, each of type
 // ZoneEvent_PlayLevelSeq (RunEvent case 1) with empty AddEvents and FinishEvents, so nothing else runs; RunEvent

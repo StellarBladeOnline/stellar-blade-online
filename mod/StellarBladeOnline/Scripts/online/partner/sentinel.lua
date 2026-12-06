@@ -8,7 +8,7 @@
 -- Only that span is marked: a crash anywhere else finds the file empty. A file still full at the next Lua load means
 -- the game died inside such a call, so new() puts that asset on the set-aside list (sbo-cns-aside.txt, under the mod's
 -- version), empties the marker and returns the asset, for the log and a notice. The ghost draws a set-aside asset as
--- missing (aside()). reset() empties the list (coop cns reset), and a list written by another version is dropped at
+-- missing (aside()). reset() empties the list (sbo cns reset), and a list written by another version is dropped at
 -- load.
 local Sentinel={}
 Sentinel.MARKER,Sentinel.LIST='sbo-cns-call.txt','sbo-cns-aside.txt'

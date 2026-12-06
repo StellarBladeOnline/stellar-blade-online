@@ -73,7 +73,7 @@ function Notice.new()
         local camera=value_of(manager:GetCameraLocation())
         label:K2_SetWorldLocationAndRotation(at,{Pitch=0,Yaw=U.yaw_to(at,camera),Roll=0},false,{},true)
     end
-    -- coop off: a line on screen goes now, as the 1 ms loop that would hide it stops; no engine call after this one.
+    -- sbo off: a line on screen goes now, as the 1 ms loop that would hide it stops; no engine call after this one.
     function self.stop()
         if off then return end
         off,queue=true,{}

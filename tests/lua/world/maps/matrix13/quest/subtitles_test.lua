@@ -13,7 +13,7 @@
 -- 21 blank and the Stop row once window 17 and its hold are over, then done; holds off; a skip during a hold; a Pause
 -- that raises ending the holds; a sequence stuck after a hold stopped and failed; window 1 not rewritten in 1 s (the
 -- Stop row, then the kit's lines, each for its window or reading time); the theater's own sequence or no theater, then
--- the sequence with no theater; a hook that cannot be registered, and no kit (none); coop off. A cutscene of the game
+-- the sequence with no theater; a hook that cannot be registered, and no kit (none); sbo off. A cutscene of the game
 -- at the call: looked for every 0.5 s, the theater asked 0.5 s after it ended, or anyway after 20 s; a rewritten
 -- window given as alive; a hold on the player scene.player() finds with no seen(); a talk refused because our own
 -- sequence plays (theater or no theater) failed with no kit. The 2026-10-30 log: a Duration 0.035 s over each length
@@ -286,13 +286,13 @@ at(tk-0.01); P.tick(); assert(view.line.text==LINES.finale[2][3],'Line 2 for its
 at(tk); P.tick(); assert(view.line.text==LINES.finale[3][3])
 for k=3,19 do tk=tk+F[k]+more(k); at(tk); P.tick() end
 assert(done=='kit' and shown.talk==false and P.playing()==nil,tostring(done))
--- The kit version by hand (coop lily talk ... kit): no theater asked.
+-- The kit version by hand (sbo lily talk ... kit): no theater asked.
 talks,done={},nil
 at(500); ok,why=P.play('arrival',true,finished)
 assert(ok and why=='talk arrival: the kit version' and #talks==0 and shown.talk==true)
 P.tick(); assert(view.speaker.text=='EVE' and view.speaker.col=='white')
 P.stop()
-assert(shown.talk==false and P.playing()==nil and done==nil and last()=='coop off: talk arrival dropped',last())
+assert(shown.talk==false and P.playing()==nil and done==nil and last()=='sbo off: talk arrival dropped',last())
 
 -- The theater's own sequence, then the sequence with no theater (windows counted again); no theater seen there: kit.
 talks,done,stops={},nil,0
@@ -686,7 +686,7 @@ do
     at(7003.5); P.tick()
     assert(looks==1 and #talks==1 and not talks[1].o.direct)
     P.stop()
-    -- coop scene off (the loader's stub: ready() gives nothing): no wait.
+    -- sbo scene off (the loader's stub: ready() gives nothing): no wait.
     scene.ready=function() end
     talks,logs={},{}
     at(7100); assert(P.play('prologue',false,finished))

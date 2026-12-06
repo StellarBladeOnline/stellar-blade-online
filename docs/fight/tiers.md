@@ -12,7 +12,7 @@ are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 
 ## When it is on
 
-World tiers are on by default on every co-op save. `coop tiers off` turns them off for this save. They stay off while:
+World tiers are on by default on every co-op save. `sbo tiers off` turns them off for this save. They stay off while:
 
 - SP is not installed or has no world tier lines;
 - an online session is on;
@@ -52,7 +52,7 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
-- Off, `coop tiers off`, an online session, a race, Night Operation, an SP trip, a fault and coop off: the saved
+- Off, `sbo tiers off`, an online session, a race, Night Operation, an SP trip, a fault and sbo off: the saved
   materials go back at once. The stat raise stays on those actors until they leave the map. The colour does not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
@@ -68,7 +68,7 @@ A class with no `EmissiveColor` parameter keeps its look. That has not been chec
 
 A kill pays once. The first kill of a spawn pays in full: tier `n` pays `n` seeds, a boss `10 x n`. Later kills of the
 same spawn pay under a cap of 50 seeds an hour. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
-SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `coop tiers pay` pays them now.
+SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
 
 The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
 yet, the first kills and the cap's lines of the last hour.
@@ -77,10 +77,10 @@ yet, the first kills and the cap's lines of the last hour.
 
 | Command | What it does |
 | --- | --- |
-| `coop tiers` / `coop tiers status` | The state, this save's setting, the kills and the respawn seeds paid this hour. Then the nearest raised enemies (up to 4): tier, metres, clock hour from EVE's facing (12 ahead, 3 right) and height |
-| `coop tiers on` / `coop tiers off` | This save's setting |
-| `coop tiers pay` | Pays the open kills now |
-| `coop tiers force <1-3\|boss>` | The next spawn that can roll gets that tier (a test word) |
+| `sbo tiers` / `sbo tiers status` | The state, this save's setting, the kills and the respawn seeds paid this hour. Then the nearest raised enemies (up to 4): tier, metres, clock hour from EVE's facing (12 ahead, 3 right) and height |
+| `sbo tiers on` / `sbo tiers off` | This save's setting |
+| `sbo tiers pay` | Pays the open kills now |
+| `sbo tiers force <1-3\|boss>` | The next spawn that can roll gets that tier (a test word) |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
 setting over, says why the tiers are off or held, or pays now.

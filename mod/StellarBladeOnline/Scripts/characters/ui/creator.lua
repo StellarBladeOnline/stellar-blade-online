@@ -221,7 +221,7 @@ function Creator.new(o)
             end
         end
     end
-    -- Closed with nothing saved (coop off, a map change): the stage EVE restored, the stage left. On the title o.done
+    -- Closed with nothing saved (sbo off, a map change): the stage EVE restored, the stage left. On the title o.done
     -- gets nil.
     function self.close()
         if not open then return end

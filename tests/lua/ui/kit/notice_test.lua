@@ -6,7 +6,7 @@
 -- Latin-1 only (the engine's default font): a notice whose words go past it in English, '?' for what is left past it;
 -- hidden during our own photo mode, the queue kept;
 -- spawned again once invalid or once its address holds another object; a frame with a stale player controller skipped; the first engine error turns it off with
--- one line, and no engine call follows; so does coop off, which hides it first.
+-- one line, and no engine call follows; so does sbo off, which hides it first.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
@@ -207,7 +207,7 @@ n.say('moved'); n.tick()
 assert(#spawned==before+2 and spawned[#spawned].label.text=='moved' and freed.label.text=='again',
     'Spawned again, the other object left alone')
 
--- coop off: the line on screen goes at once, and no engine call follows.
+-- sbo off: the line on screen goes at once, and no engine call follows.
 local shown=spawned[#spawned]
 assert(not shown.hidden and shown.label.text=='moved')
 n.stop(); assert(shown.hidden==true)

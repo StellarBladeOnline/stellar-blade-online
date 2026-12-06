@@ -1,7 +1,7 @@
 # Team shop
 
 The team shop sells outfits made by SBO team members for gold, in Stellar Blade's own shop screen. Type
-`coop teamshop` in the console on a [co-op save](../players/saves.md#co-op-saves). The screen is the one the vending
+`sbo teamshop` in the console on a [co-op save](../players/saves.md#co-op-saves). The screen is the one the vending
 machines open. It lists the team's items with their prices in gold. Its lines go to `UE4SS.log` as
 `[StellarCoop][TS]`. It has not been tested in game yet.
 
@@ -25,11 +25,11 @@ ShopTable). They go in at the title screen, once a game run, when the co-op save
 never get them. The mod then reads every row back. Rows refused, stopped on a fault or read back other than written
 keep the shop shut for the game run. The log says why once.
 
-`coop saves export` refuses a save that names a team item in the inventory, in a pickup left in the world or on a
+`sbo saves export` refuses a save that names a team item in the inventory, in a pickup left in the world or on a
 quick slot. The game's record of limited buys (`SBShopHistory`) keeps the item's name after the buy, even after a sell.
 The export leaves that record out. Once EVE no longer holds the item, the save can be exported.
 
-## When `coop teamshop` refuses
+## When `sbo teamshop` refuses
 
 - On your own saves: the shop opens on a co-op save only.
 - The rows are not in: load the co-op save from the title, where they go in first.
@@ -37,6 +37,6 @@ The export leaves that record out. Once EVE no longer holds the item, the save c
 - Without the Steam link, or with a native part older than the shop.
 - After the shop screen's fault this game run.
 - While the game is paused or shows one of its screens.
-- While an earlier `coop teamshop` waits for its answer (5 s at most).
+- While an earlier `sbo teamshop` waits for its answer (5 s at most).
 
-After `coop off` a team shop screen left open stays the game's own screen until you close it.
+After `sbo off` a team shop screen left open stays the game's own screen until you close it.

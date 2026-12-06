@@ -90,8 +90,8 @@ Options > Session > Shared world (experimental) in the co-op menu turns it on or
 changes are not sent and your friend's are not made in your game. With the setting on, the mod turns it on by itself
 once a load.
 
-`coop world on` and `coop world off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
-says. `coop world status` answers with the `world=` line of [coop status](../usage.md#sbo-status).
+`sbo world on` and `sbo world off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
+says. `sbo world status` answers with the `world=` line of [sbo status](../usage.md#sbo-status).
 
 Two notices come in the feed: `Shared world on with <name>.` each time both sides come on, `Shared world stopped
 until the game restarts. sbo-link.log says why.` after an error. The ghost, the link and the other shared features go
@@ -99,13 +99,13 @@ on after such an error.
 
 ## Status line
 
-- `world=off`: the setting is off, or `coop world off` was typed.
+- `world=off`: the setting is off, or `sbo world off` was typed.
 - `world=waiting why=friend`: no friend linked. `why=match`: a match lobby or the SBO lobby. `why=save`: this game
   does not play a co-op save. `why=partner`: your friend's shared world is off, or her game does not play a co-op
   save.
 - `world=on`: running.
 - `world=stopped`: stopped for this run after an error.
-- `world=off why=build`: another game build. `world=off why=coop_off`: after `coop off`.
+- `world=off why=build`: another game build. `world=off why=coop_off`: after `sbo off`.
 
 The line goes on with counters: `sent=` your changes sent, `received=` and `applied=` hers, `refused=` the ones your game did not make and `queued=` those that wait while you load. The catch-up adds `asked=` (the zones
 your game asked for), `caught=` (her changes it took), `kept=` (your own state kept: the host's, a door opened with

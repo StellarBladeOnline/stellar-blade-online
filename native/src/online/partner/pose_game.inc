@@ -448,7 +448,7 @@ void stream(uint64_t now_us) {
       continue;
     Drawn &ghost = *slot;
     if (ghost.drawn() && !ghost.ghost_gone) {
-      // Lua destroys a ghost (a level change, coop puppet, coop basesuit) and withdraws its display in the same frame,
+      // Lua destroys a ghost (a level change, sbo puppet, sbo basesuit) and withdraws its display in the same frame,
       // but the worker reads that withdrawal only within 250 ms: a destroyed ghost is no refused write, just the end.
       if (!alive(objects, static_cast<uintptr_t>(ghost.display.puppet[0].object)))
         ghost.ghost_gone = true;

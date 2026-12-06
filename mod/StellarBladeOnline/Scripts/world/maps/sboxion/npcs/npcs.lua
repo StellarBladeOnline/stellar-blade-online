@@ -18,12 +18,12 @@
 -- When it is there: EVE within NEAR cm and the room's level loaded and visible (world.levels, asked again each WAIT
 -- passes while it is not). A room the pak does not hold (o.gate, asked at each arrival) has no NPC and reads no
 -- level. The body goes when she is FAR cm away. A body the engine dropped is removed and made again, DROPS times a
--- stay at most. A map change takes the actor with the world. coop off removes it.
+-- stay at most. A map change takes the actor with the world. sbo off removes it.
 -- The talk: EVE inside the room (past its door wall, by the room's frame) and within TALK cm of a body gets its line
 -- once (o.say, the feed or the line above EVE). She gets it again only after she went AGAIN cm away. From the street a
 -- wall stands between them, so nothing is said there. The plate's NPCs stand 3.7 m and more under the lower street
 -- (the gate guard at Z -596, the street at G18 at -228), past TALK.
--- coop xion npc: the clip (a number of the row's clips) and a turn of the mesh in degrees, picked by hand for the NPC
+-- sbo xion npc: the clip (a number of the row's clips) and a turn of the mesh in degrees, picked by hand for the NPC
 -- nearest to EVE, for this Lua load only, on its body at once. A pick also lets a body that failed try again.
 -- Shelter: rain, a storm, snow, sand or a toxic storm drawn at WET or more (world/weather's export, its wx= line) sends
 -- an NPC whose row has a dry spot there; below WET it goes back. Either move happens only while EVE is more than SIGHT
@@ -141,7 +141,7 @@ function Npcs.new(o)
     -- By row: {shown=<world.body's display>, failed=, spoke=, shut=<said>, wait=<passes>, drops=, absent=<no room>,
     -- dry=<at its dry spot>}.
     local state={}
-    local pick={} -- By row: {clip=<a number of its clips>, turn=<degrees>}, coop xion npc's choice.
+    local pick={} -- By row: {clip=<a number of its clips>, turn=<degrees>}, sbo xion npc's choice.
     local last=nil -- Where EVE was at the last pass.
     local self={}
     for i in ipairs(Npcs.LIST) do state[i],pick[i]={},{clip=1,turn=0} end
@@ -282,19 +282,19 @@ function Npcs.new(o)
         end
         save()
     end
-    -- A map change or coop off: every body gone. A body of a world that is gone is not called.
+    -- A map change or sbo off: every body gone. A body of a world that is gone is not called.
     function self.stop()
         for i in ipairs(Npcs.LIST) do pcall(remove,i) end
         last=nil
     end
-    -- One part of coop xion status.
+    -- One part of sbo xion status.
     function self.status()
         if off then return 'npcs off' end
         local n=0
         for i in ipairs(Npcs.LIST) do if state[i].shown then n=n+1 end end
         return string.format('npcs %d of %d shown',n,#Npcs.LIST)
     end
-    -- coop xion npc [<n> | turn <degrees>]: the clip or the turn of the NPC nearest to EVE.
+    -- sbo xion npc [<n> | turn <degrees>]: the clip or the turn of the NPC nearest to EVE.
     function self.command(what,value)
         local i,best=1,math.huge
         for k,n in ipairs(Npcs.LIST) do
@@ -304,7 +304,7 @@ function Npcs.new(o)
         local n,s,p=Npcs.LIST[i],state[i],pick[i]
         local names={}
         for k,c in ipairs(n.clips) do names[k]=k..' '..short(c) end
-        local usage='Use: coop xion npc [<n> | turn <-180 to 180>]; clips of the '..n.name..': '
+        local usage='Use: sbo xion npc [<n> | turn <-180 to 180>]; clips of the '..n.name..': '
             ..table.concat(names,', ')
         if what=='turn' then
             local x=tonumber(value)

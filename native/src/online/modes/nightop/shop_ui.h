@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The Night Operation shop in SB's own shop screen (coop nightop shop, online/modes/nightop/shop.lua): the vending
+// The Night Operation shop in SB's own shop screen (sbo nightop shop, online/modes/nightop/shop.lua): the vending
 // machine's screen (ESBUILogicType_Shop, 171) opened on one of the two ShopTable rows the shop rows batch adds
 // (online/modes/nightop/shop_rows.h's kShop: Shop_NightOperation_Coop, or Shop_NightOperation_CoopBolt once the Shock
 // Bolt can fire), with the calls SB's vending machine node makes (SBInteractionNode_ShopUI's execute, FUN_141b8aec0):
@@ -10,7 +10,7 @@
 // shop logic (the entry's +0x60) takes the shop alias, the instance alias (the same: the row keeps UnionLimitedItem)
 // and the title tag (None, as the cut Night Operation machine WLAN10_VendingMachine leaves it) through FUN_141f49ab0. A
 // close goes through FUN_141fc9340 with the entry's own type (the virtual at +0x38 of its +0x10), as that node closes
-// an open shop. The client, its UI manager, those three calls and the guard are coop devinfo's (game/dev_panels.h): the
+// an open shop. The client, its UI manager, those three calls and the guard are sbo devinfo's (game/dev_panels.h): the
 // client in game (flow 2) and playing (phase 0xe), as the client tick checks before it opens a UI of its own; a shop
 // screen already open refuses an open.
 // The client is read from its global, never through FUN_141a987d0, which allocates it when it is null.
@@ -57,7 +57,7 @@ inline const char *why_word(Why w) {
   return size_t(w) < sizeof kWords / sizeof *kWords ? kWords[size_t(w)] : "?";
 }
 
-// What the game thread read before the calls, and the first guard that fails (Why::none when none does): coop
+// What the game thread read before the calls, and the first guard that fails (Why::none when none does): sbo
 // devinfo's, whose whys up to phase are ours.
 using devinfo::Reads;
 static_assert(uint8_t(devinfo::Why::client) == uint8_t(Why::client) &&

@@ -7,7 +7,7 @@ Shared enemies and every option that builds on them are experimental. Their sett
 
 ## Shared enemies (experimental)
 
-`coop fight` is the first stage of shared enemies. Two players played with it on two PCs on 2026-10-21, with 0.4.0 on
+`sbo fight` is the first stage of shared enemies. Two players played with it on two PCs on 2026-10-21, with 0.4.0 on
 game build 24463856 (see [Features: Status](../features.md#status)). It has not been tested in game on build 26123051.
 With a friend linked, each enemy that both games spawned at the same spawn point, with the same character id and maximum
 HP, shares one HP bar, balance gauge and death, decided by the host. Each player who took part in its fight gets the
@@ -76,7 +76,7 @@ A change of either row in the host's game applies at once while shared enemies w
 their next start. As guest, your values are not used: your game takes the host's from its `stagger` line. Until that
 line comes, it reads both as off.
 
-- The `fight=` line of `coop fight status` ends with `stagger=<on|off>/<on|off> cc_poise=<n>
+- The `fight=` line of `sbo fight status` ends with `stagger=<on|off>/<on|off> cc_poise=<n>
   flinches=<told>/<mirrored>/<refused> windows=<started>/<refused> unrestored=<n> level_guess=<n>`: the side's
   `hit_reactions` and `stagger_resist` (the host's own, or as its line said), the other player's crowd controls refused
   under poise, the flinches, the poise windows, the windows the game never ended and the levels sent as the guess.
@@ -106,7 +106,7 @@ The mod changes the game's MaxHPValue and MaxStamina stats through the game's ow
 game has changed in another way keeps its own (the stats line of `sbo-fight.log` counts it as unscaled). The
 `Shared enemies on` notice names the values when they are not both 1.0, for example
 `Shared enemies on: 3 enemies linked. Enemy HP 135 %, balance 115 % (the host's setting).`, and the `fight=` line of
-`coop status` has `scale=135/115`.
+`sbo status` has `scale=135/115`.
 
 ### Kill credit
 
@@ -189,7 +189,7 @@ session, and 5 seconds after the last one at the soonest:
 Waiting for a friend, a load or the end of photo mode or of a pause shows nothing. `Shared enemies on: <n> enemies
 linked.` shows when enemies get linked after none (the host counts none until the friend's side is on).
 `Shared enemies off. sbo-link.log says why.` shows when it stops after it ran or waited, unless you stopped it yourself
-(the row, `coop fight off` or `coop off`). `Shared enemies stopped until the game restarts. sbo-link.log says why.`
+(the row, `sbo fight off` or `sbo off`). `Shared enemies stopped until the game restarts. sbo-link.log says why.`
 shows when a check of the game's memory turned it off for the run. These notices use the menu's language.
 
 When your friend's game loads other `.pak` mods than yours, a notice says so once a session. The mod compares the
@@ -203,7 +203,7 @@ each, then `(+n)` for the others:
 
 Without names (their `mod_names=off`), or when only you have mods they lack, it gives the counts instead:
 `Kaanta loads other .pak mods than you (1 there, 2 here). Enemies that differ stay unshared.` It is a warning only.
-`coop status` lists the three groups in full (`mods_missing=`, `mods_other=`, `mods_extra=`). With `mod_names=off`
+`sbo status` lists the three groups in full (`mods_missing=`, `mods_other=`, `mods_extra=`). With `mod_names=off`
 in `sbo-settings.txt`, your game sends only the count and the hash of your mods, never their names, and your capture
 leaves out every path from a mod's own folder (see [Mods and CNS outfits](../online/partner.md#mods-and-cns-outfits)).
 
@@ -223,32 +223,32 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
 
 ### Commands
 
-- `coop fight on` asks for it by hand (it needs `shared_enemies=on`) and `coop fight off` stops it until the mod reloads
+- `sbo fight on` asks for it by hand (it needs `shared_enemies=on`) and `sbo fight off` stops it until the mod reloads
   or the row is turned off and on again. It waits for a linked friend, a loaded save and a co-op save, and pauses while
   either player is in photo mode or has the game paused (the pause menu, a cutscene, the game window in the background).
   Loading your own save pauses it until you load a co-op save again. Setting `shared_enemies=off` in the file and pressing Ctrl+R also stops it (the solo test
   tools below keep running).
-- `coop fight status` prints the `fight=` line of `coop status`, for example
+- `sbo fight status` prints the `fight=` line of `sbo status`, for example
   `fight=on mode=on role=host enemies=3 ... her=on`. The guest's line has `unpaired=<n>` (the host's enemies it could
   not pair) and `maxhp=<n>` (those of them with another maximum HP), and the answer then lists up to 8 of them by spawn
   key and reason (`charId`, `maxhp` or `duplicate`), for example
   `; unpaired: 5003:0 charId, 5005:1 maxhp; 3 of ours not on the host's list`. The last count is the guest's own
   enemies that the host's list lacked since the host's last world change. While a friend is linked, `her=` gives
   their side: `on`, `own-save` (their own save), `off` (shared enemies off), `stopped` (stopped for the run),
-  `waiting` (a load, photo mode, a paused game, `coop off`, or a reason their `sbo-link.log` gives) or `?` (nothing heard from their
+  `waiting` (a load, photo mode, a paused game, `sbo off`, or a reason their `sbo-link.log` gives) or `?` (nothing heard from their
   game yet).
-- Solo test tools: `coop fight probe` is read only and logs each actor (character id, type, HP, Shield, Stamina) to
+- Solo test tools: `sbo fight probe` is read only and logs each actor (character id, type, HP, Shield, Stamina) to
   `sbo-fight.log`, where you find the ids for `fight_chars`. With no `fight_chars` list, the line of a Monster that
   `auto` leaves out has `left_out=charId` (the Gorgon or a turret) or `left_out=MaxHP` (more than 500,000
   maximum HP). A line adds `states=` when the actor holds one of the game states the mod reads: 3
   (NoDamageNoHit, during a grab), 4 (NoDamage), 6 (Down), 7 (Groggy), 8 (Airborne) or 27 (Immortal). A `cc=` part
   follows when a knockdown or launch effect the mod mirrors runs on it: 9900001 (Airborne), 3000300 (Down), 3000301
   (DownFaceUp), 3000303 (DownFaceDown) or 3000401 (WallHit). Once the log says `fight writes=armed`,
-  `coop fight test hp|sh|st <change>` (whole units, never 0) and `coop fight test kill` write to the shared enemy with
-  the lowest HP share. `coop fight record` keeps the host's side in `sbo-fight-record.txt` until `coop fight off`;
-  `coop fight replay` plays that file into the guest's side. Both change enemies (record through the host's scaling,
+  `sbo fight test hp|sh|st <change>` (whole units, never 0) and `sbo fight test kill` write to the shared enemy with
+  the lowest HP share. `sbo fight record` keeps the host's side in `sbo-fight-record.txt` until `sbo fight off`;
+  `sbo fight replay` plays that file into the guest's side. Both change enemies (record through the host's scaling,
   when it is above 1.0), so the mod refuses them until the log says `fight writes=armed`.
-- The test tools are typed on purpose. `coop fight test kill` kills only an enemy your EVE took part in, as for a
+- The test tools are typed on purpose. `sbo fight test kill` kills only an enemy your EVE took part in, as for a
   shared kill (you hit it, it targeted you, or it stands within 30 m of your EVE); its kill rewards and achievements
   then count in your save as if your EVE had killed it. Any other enemy is refused with
   `fight test <key> refused: not taken part`. A `test hp` drop larger than the enemy's HP kills it too, with no killer:
@@ -257,7 +257,7 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
   recorded deaths with the `kill_credit` rule of a live fight, so with `together` one within 30 m of your EVE dies with
   your EVE as its killer.
 - The solo test tools stop on another slot with
-  `STOP: coop fight runs only on a co-op save (INSTALL.md: Co-op saves); now <the slot line>`.
+  `STOP: sbo fight runs only on a co-op save (INSTALL.md: Co-op saves); now <the slot line>`.
 
 ## Same place (experimental)
 
@@ -300,27 +300,27 @@ component back and points the enemy at its own EVE with the game's force target 
 - While shared enemies wait or run, turning the row off stops same place at once on your side (as host, on both
   screens), and turning it on starts it again. Otherwise, as host, the next start of shared enemies takes the row's
   value. As guest, the host's value decides at every start.
-- `coop fight pilot off` stops it on your side until the next `coop fight on`. As host, the guest's copies go back
-  too. `coop fight pilot on` starts it again (it needs `same_place=on`). `coop fight off`, `shared_enemies=off` and
-  `coop off` stop it with shared enemies. As host, a reload (Ctrl+R) with `same_place=off` in sbo-settings.txt stops
+- `sbo fight pilot off` stops it on your side until the next `sbo fight on`. As host, the guest's copies go back
+  too. `sbo fight pilot on` starts it again (it needs `same_place=on`). `sbo fight off`, `shared_enemies=off` and
+  `sbo off` stop it with shared enemies. As host, a reload (Ctrl+R) with `same_place=off` in sbo-settings.txt stops
   it too while shared enemies run or wait. Each copy goes back to the game within a second and fights its own EVE
   again.
-- `coop fight pilot status` prints the `pilot=` line of `coop status`: `pilot=on piloted=<n> owned=<n> drawn=<n>`
+- `sbo fight pilot status` prints the `pilot=` line of `sbo status`: `pilot=on piloted=<n> owned=<n> drawn=<n>`
   (piloted: the enemies this game moves as host, or the copies it moves as guest; owned: the enemies whose AI runs in
   this game; drawn: the copies it draws from the other game), `pilot=off why=<why>`, `pilot=stopped` (an error
-  stopped it until the game restarts) or `pilot=refused why=<why>` (another game build, or `coop off`), with
+  stopped it until the game restarts) or `pilot=refused why=<why>` (another game build, or `sbo off`), with
   `probe=on` and `test=<step>` while those run. `why=` is `fight` (shared enemies are not running), `setting` (the
-  host's `same_place` is off), `host` (as guest: the host's game has it off) or `asked` (`coop fight pilot off`).
+  host's `same_place` is off), `host` (as guest: the host's game has it off) or `asked` (`sbo fight pilot off`).
 - Notices, in the menu's language: `Same place: <n> enemies piloted.` when enemies start to be moved after none,
   `Same place off: <name>'s game turned it off.` on the guest's screen when the host's game stops it, and
   `Same place off: stopped by an error until the game restarts. sbo-link.log says why.` Your own
-  `coop fight pilot off` and the row show nothing.
+  `sbo fight pilot off` and the row show nothing.
 - While it runs, `sbo-fight.log` gets a `pilot stats:` line each second (the `pilot=` line, the host's reads of its
   enemies and their cost, the show lines sent, and the bytes both ways with the rate a second, `-` on the first line
   after a pause) and a `pilot drawn:` line when the guest's side changed (copies moved, movement components taken out,
   releases, snaps, drift, Shows replayed, late or missing, those not replayed because the copy already plays them, and
   the game thread's time a frame while it holds copies).
-  `coop fight pilot probe` adds each `SBE` message and show line sent and received, until `coop fight pilot off`. The
+  `sbo fight pilot probe` adds each `SBE` message and show line sent and received, until `sbo fight pilot off`. The
   `SBE` messages take about 13 KB/s with 16 enemies.
 - The drawing game's `sbo-link.log` gets a line for each copy released (`pilot released hguid=<n>`), back on the
   stream (`pilot converged hguid=<n>`) or moved in one jump (`pilot snapped hguid=<n>`).
@@ -345,26 +345,26 @@ component back and points the enemy at its own EVE with the game's force target 
 To test it alone, record the host's side once, then play it into the guest's side after a camp
 rest:
 
-1. With `same_place=on`: `coop puppet`, then `coop fight probe` until `sbo-link.log` says `fight writes=armed`, then
-   `coop fight off`.
-2. `coop record` and `coop fight record`, fight one enemy (a few hits from different sides and a skill or two), then
-   `coop fight off` and `coop record off`.
+1. With `same_place=on`: `sbo puppet`, then `sbo fight probe` until `sbo-link.log` says `fight writes=armed`, then
+   `sbo fight off`.
+2. `sbo record` and `sbo fight record`, fight one enemy (a few hits from different sides and a skill or two), then
+   `sbo fight off` and `sbo record off`.
 3. Rest at a camp, so the enemy is back where it started.
-4. `coop fight pilot test <step>`, then `coop replay` and `coop fight replay`. Watch the enemy, then `coop fight off`
-   and `coop replay off`.
+4. `sbo fight pilot test <step>`, then `sbo replay` and `sbo fight replay`. Watch the enemy, then `sbo fight off`
+   and `sbo replay off`.
 
 The step says how far the guest's side goes: `freeze` (the BlockAI effect only: the enemy stands and plays its own
 animations), `cmc` (its movement component out of the game's manager too, nothing written: the `pilot drawn:` line's
 drift says how far the game still moves it), `drive` (its position, speed and velocity from the recording too, no Show
-replayed) or `replay` (all of it). It holds until the next `coop fight pilot test` or `coop fight on`.
+replayed) or `replay` (all of it). It holds until the next `sbo fight pilot test` or `sbo fight on`.
 
-`coop fight pilot test target` tests the force target alone, during step 2 (as host, every shared enemy runs in your
+`sbo fight pilot test target` tests the force target alone, during step 2 (as host, every shared enemy runs in your
 game). At the next frame it points the first of them at your EVE. `sbo-link.log` says
 `pilot target test hguid=<n>: forced` or `pilot target test hguid=<n> refused: <why>`, then
 `pilot target test hguid=<n> +<ms> ms: target <our EVE|another actor|none>, aggro level <n>, detect result <n>` each
 time one of the three changes during the next second.
 
-`coop fight pilot test exec` tests a takedown, during step 4 with `replay`. At the shared fight's next turn it empties
+`sbo fight pilot test exec` tests a takedown, during step 4 with `replay`. At the shared fight's next turn it empties
 the balance of the first frozen copy, so the copy goes groggy; take it down before that ends. `sbo-link.log` says
 `fight pilot test exec <key> hguid=<n> balance emptied: take it down`, or why not (`refused: no frozen copy drawn`,
 `refused: gone or dying`, `its balance is empty already`). Then come `pilot released hguid=<n>` as the copy goes
@@ -385,7 +385,7 @@ changed. When she enters a zone, her game spawns its own enemies first, so an en
 a few seconds later. The same happens after each reset of her zone, unless she turns the
 [spawn filter](#spawn-filter-experimental) on.
 
-- It needs shared enemies running. Only the host's value counts, from the next `coop fight on`: Options > Combat >
+- It needs shared enemies running. Only the host's value counts, from the next `sbo fight on`: Options > Combat >
   Same spawns (experimental) in the host's co-op menu, or `same_spawns=on` in its
   [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Record, replay and the probe never use it.
 - A zone counts as shared from 3 s after either game entered it or reset its enemies (a camp rest, a death), so the
@@ -409,7 +409,7 @@ a few seconds later. The same happens after each reset of her zone, unless she t
     them come back at once (`guids`). `fight spawns leave <spawnId>:0 save-row` (or `keep-row`) comes once a session for
     a row of a shared enemy that same spawns leave as it is. A game keeps the first 512 rows it reads, and rows past
     those are not logged.
-- The `fight=` line of `coop status` (and `coop fight status`) says `spawns=off`, `spawns=on` or `spawns=stopped` (the
+- The `fight=` line of `sbo status` (and `sbo fight status`) says `spawns=off`, `spawns=on` or `spawns=stopped` (the
   error of same place stopped them too), and on the guest's side `spawned=<n> despawned=<n> spawns_differ=<n>`: the
   enemies her game created and removed, and the refusals that show the two games differ (`no row`, `save-row`,
   `keep-row`, `event-row`, `another zone`, `row taken` and `not shared`, and enemies undone or kept).
@@ -422,14 +422,14 @@ a few seconds later. The same happens after each reset of her zone, unless she t
   <answered|sent>, <n> spawn and <n> drop lines, <n> spawned, <n> despawned (<n> undone), <n> refused, <n> differ,
   <n> stale, <n> over the rates`. `differ` is the count `spawns_differ=` shows, so it can exceed `refused`.
 
-`coop fight spawn probe` checks the reads of same spawns on one PC, with no friend: it runs on a co-op save, as
-`coop fight probe` does, whatever `same_spawns` says. At each probe census, `sbo-link.log` gets `fight spawns epoch
+`sbo fight spawn probe` checks the reads of same spawns on one PC, with no friend: it runs on a co-op save, as
+`sbo fight probe` does, whatever `same_spawns` says. At each probe census, `sbo-link.log` gets `fight spawns epoch
 <why>` when the zone changes or its enemies reset (rest at a camp to see `reset`, or `guids` when the reset fell
 between two probe censuses, which come once a second), and once an epoch for each shared enemy, 32 a census at most,
 `fight spawns probe <key> <how>`: `takes part` (same spawns would create or remove it), `save-row`, `keep-row`,
 `event-row`, `another zone` or `no row`. `fight spawns probe no zone` means the current zone has no ZoneTable ID. The
 probe reads two game tables and calls neither the spawn function nor the despawn job. The `fight=` line says
-`spawns=probe` while it runs; `coop fight off` ends it.
+`spawns=probe` while it runs; `sbo fight off` ends it.
 
 ## Spawn filter (experimental)
 
@@ -456,8 +456,8 @@ world changes in her game has not been tested yet; one that does is not covered 
 - It refuses spawns on the guest's side only, on game build 26123051, and its list fills only while the host's
   `same_spawns=on` runs. The setting is read when the mod loads and counts from the next start of shared enemies.
 - The pointer is changed once a run, when shared enemies first start with the filter on the guest's side (or at
-  `coop fight spawn probe`), and stays changed until `coop off` or the game exits. Between sessions every spawn passes.
-  `coop off` puts the game's pointer back at once. To turn the filter off, close the game and set `spawn_filter=off`.
+  `sbo fight spawn probe`), and stays changed until `sbo off` or the game exits. Between sessions every spawn passes.
+  `sbo off` puts the game's pointer back at once. To turn the filter off, close the game and set `spawn_filter=off`.
 
 The guest's `sbo-link.log` says:
 
@@ -470,13 +470,13 @@ The guest's `sbo-link.log` says:
   every spawn goes on as with it off. Nothing was written.
 - `spawn filter fault <code> in <where> reading <address>: off for this run`, then `spawn filter off (a fault): ...`:
   a fault in the filter's lookup turned it off until the game restarts.
-- `spawn filter off (coop off): 0x145c15ea0 holds the game's Execute again`. If another value is there by then, the
+- `spawn filter off (sbo off): 0x145c15ea0 holds the game's Execute again`. If another value is there by then, the
   line names it and the mod leaves it.
 
 While the filter is in place, the `fight stats:` lines in `sbo-fight.log` add `filter <n> seen, <n> refused`: the
 spawn requests it looked at and those it refused.
 
-`coop fight spawn probe` with `spawn_filter=on` puts the filter in place with an empty list, so every spawn passes and
+`sbo fight spawn probe` with `spawn_filter=on` puts the filter in place with an empty list, so every spawn passes and
 `seen` counts them. It checks the pointer change on one PC.
 
 ## Extra enemies (experimental)
@@ -489,7 +489,7 @@ common enemies stand within 120 m of either player, counting the extras: shared 
 once both players are more than 120 m from it, and every extra goes when shared enemies stop on either PC. Extras have
 not been tested in game yet, and the default is 0.
 
-- Only the host's value counts, from the next `coop fight on`, and only with `same_spawns=on`: Options > Combat >
+- Only the host's value counts, from the next `sbo fight on`, and only with `same_spawns=on`: Options > Combat >
   Extra enemies (host's) in the host's co-op menu, or `enemy_extra` in its [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
 - `sbo-link.log` names each extra by its key: `3758096641:1` is the first enemy's first extra. In both games: `fight
   extra made <key>` and, at the end, `fight extra despawned <key> end`. On the host: `fight extra refused <key> <why>`
@@ -524,10 +524,10 @@ copy (the arena events) only while her EVE stands within 30 m of it or has hit i
 [How it works](enemies-internals.md#shared-bosses) has the details, and
 [troubleshooting](../players/troubleshooting.md#a-shared-boss-differs-between-the-two-games) the log lines.
 
-- Only the host's values count, from the next `coop fight on`: Options > Combat > Shared bosses (experimental), Boss
+- Only the host's values count, from the next `sbo fight on`: Options > Combat > Shared bosses (experimental), Boss
   finisher (host's) and Boss HP (host's) in the host's co-op menu, or `bosses`, `boss_finish` and `boss_hp_scale` in
-  its [sbo-settings.txt](../players/settings.md#sbo-settingstxt). `coop fight record` keeps them in its file, and
-  `coop fight replay` uses the recorded ones.
+  its [sbo-settings.txt](../players/settings.md#sbo-settingstxt). `sbo fight record` keeps them in its file, and
+  `sbo fight replay` uses the recorded ones.
 - `boss_hp_scale` (default `2.0`, from `1.0` to `4.0`) multiplies a shared boss's maximum HP in place of
   `enemy_hp_scale`, the Alpha Naytibas' too; `enemy_balance_scale` still sets its balance gauge. The mod does not adjust
   a boss's phase thresholds yet. The game sets each one (a minimum HP) as a share of the maximum HP the boss has when
@@ -535,7 +535,7 @@ copy (the arena events) only while her EVE stands within 30 m of it or has hit i
   60 % can end it at 30 % of its scaled HP (not measured in game yet). Later ones start from the scaled maximum and can
   sit above the HP the boss has left, which then rises to the threshold the next time the boss is hit: at `2.0`,
   Tachy's first threshold leaves it at 75 % of its unscaled maximum, and its second one, 45 % of the scaled maximum, is
-  90 %. When the scaling ends during a fight (`coop fight off`, the end of the session), a threshold taken from the
+  90 %. When the scaling ends during a fight (`sbo fight off`, the end of the session), a threshold taken from the
   scaled maximum stays as it was and can be above the boss's own maximum HP.
 - A boss takes one of the 16 shared places before any common enemy, even the place of a common enemy in a fight, which
   then stops being shared, unless that enemy's death or takedown is under way. A common enemy never takes a boss's
@@ -543,7 +543,7 @@ copy (the arena events) only while her EVE stands within 30 m of it or has hit i
 - A boss that only one save still holds (the other player already killed it, for example) stays unshared. The host's
   game fights its own alone, at `boss_hp_scale` once the guest's side is on, as with common enemies; a boss that only
   the guest's save holds stays as it is in her game. Same spawns never create or remove a boss.
-- The `fight=` line of `coop status` carries `bosses=<percent>` (the host's `boss_hp_scale`) or `bosses=off`, on
+- The `fight=` line of `sbo status` carries `bosses=<percent>` (the host's `boss_hp_scale`) or `bosses=off`, on
   both PCs. While the shared fight runs it also carries `fin=<member|->` (the member whose finisher counts) and
   `qte=<member>:<try>|-` (the last QTE owner and its try). Member 0 is the host, member 1 the first guest.
 
@@ -579,7 +579,7 @@ decides whose press ends it:
   boss at 1 HP, so the host's finisher ends it. While the host's EVE is down, the host's game would take her press.
   Her game still hides her prompt in this mode (a known limit).
 
-If the boss stops being shared before the finisher (the link drops, the host's world changes, `coop fight off`), the
+If the boss stops being shared before the finisher (the link drops, the host's world changes, `sbo fight off`), the
 guest's game removes the Immortal it put back on her copy. Her own hit then ends that boss in her game. A boss without
 a Finish stance dies of her killing hit as a common enemy does, unless its own thresholds or Immortal hold it.
 
@@ -618,7 +618,7 @@ who fights on, in place of the death screen. It has not been tested in game yet.
   there is more than one. The A, Q and D keys do not switch. Neither do the arrows while the chat box is open.
 - The game's death screen comes back, with its camp respawn, when nobody else stands (every other member is down, or
   no vitals came from them for 3 s), when no boss fight has run on your side for 10 s with no death of your copy, when
-  the link drops, when spectate is turned off (the setting, `coop spectate off`, `coop off`), or when your respawn did
+  the link drops, when spectate is turned off (the setting, `sbo spectate off`, `sbo off`), or when your respawn did
   not come 4 s after its reason. A death screen given back stays until you are up: you watch once a death.
 - While you watch, the death screen's camp respawn button does nothing. The mod never holds back the WB Pump's
   button. Photo mode and a pause keep you watching, with the 10 s and the 4 s stopped.
@@ -637,10 +637,10 @@ A scene that holds the camera keeps it: the spectate camera takes the view only 
 When both EVEs are down, nobody watches: each player gets the game's death screen and respawns at a camp. While nobody
 stands, the host's game drops the guest's hits on a shared boss. The camp respawn resets the boss as in solo play.
 
-`coop spectate on` and `coop spectate off` change it until the next change of the Options row or a reload. `coop
+`sbo spectate on` and `sbo spectate off` change it until the next change of the Options row or a reload. `sbo
 spectate status` answers with the native part's state (`spectate=<on|off|faulted> hud=<n|->` on the `engine=` line), the
-death screen's press filter and what the camera does. `coop spectate test` runs alone, on a co-op save, at the death
-screen, with `coop loopback 0 0 0` running so that your life state is read: the native part keeps the death screen
+death screen's press filter and what the camera does. `sbo spectate test` runs alone, on a co-op save, at the death
+screen, with `sbo loopback 0 0 0` running so that your life state is read: the native part keeps the death screen
 hidden for up to 14 s while a camera looks down on your EVE, then the mod asks the in-place respawn. 12 s after the
 command, `UE4SS.log` says `[StellarCoop][SP] spectate test: hud <before> -> <after>, life <n>, camera <ours|pawn|other>,
 respawn <asked|refused: <why>>`. Back up your saves first: the respawn refills your recovery items in that save. The
@@ -650,43 +650,43 @@ respawn <asked|refused: <why>>`. Back up your saves first: the respawn refills y
 
 To test shared bosses alone, record the host's side of a boss fight as the [same place](#same-place-experimental)
 steps do, with `bosses=on`, load the save again so the boss is back, then play the recording into the guest's side
-with `coop replay` and `coop fight replay`. A recording keeps no boss start, phase or summon lines, so the guest's side
+with `sbo replay` and `sbo fight replay`. A recording keeps no boss start, phase or summon lines, so the guest's side
 of a shared boss does not run in a replay by itself. Four commands run it on the frozen boss copy nearest your EVE, at
-the shared fight's next turn, one test at a time. They work only while `coop fight replay` runs; otherwise
-`sbo-link.log` says `pilot test <name> refused: only while coop fight replay runs`. Each test logs `fight pilot test
+the shared fight's next turn, one test at a time. They work only while `sbo fight replay` runs; otherwise
+`sbo-link.log` says `pilot test <name> refused: only while sbo fight replay runs`. Each test logs `fight pilot test
 <name> <key> hguid=<n> ...` lines in `sbo-link.log` and ends with a `done` line, or with a `stopped` line when the
 copy goes. A test asked while another one runs is refused (`another test runs`).
 
-- `coop fight pilot test bstart` logs the copy's battle mode, first-time latch, on-battle flag, states 30 and 39 and
+- `sbo fight pilot test bstart` logs the copy's battle mode, first-time latch, on-battle flag, states 30 and 39 and
   whether its AI runs a task (`before: b58=<0|1> 45a=<n> 45b=<n> state30=<0|1> state39=<0|1> ai=<0|1>`), starts the boss
   fight on the copy as the host's game would (`SetBattleMode called`, or `SetBattleMode not called: <why>`, where
   `again` means it already ran on this copy and the copy is still in battle mode), then logs each change of those values
   for 1 s (`after <ms> ms: ...`, then `done: ...`). A replay has no host to repeat the boss start, so the copy leaves
   battle mode 10 s after the call (`fight battle off` in `sbo-link.log`), and a test after that calls it again. Once
-  the replay has played all its lines, the copy stays in battle mode until `coop fight off`. From the next `coop fight
-  replay` until the next `coop fight on`, boss copies get no `BattleMode_5s` from the recording, so a second run after a
+  the replay has played all its lines, the copy stays in battle mode until `sbo fight off`. From the next `sbo fight
+  replay` until the next `sbo fight on`, boss copies get no `BattleMode_5s` from the recording, so a second run after a
   reload shows the boss start alone. The replay that ran the test still gets it on its boss copies, so its other tests
   find the copy as the guest's side would.
-- `coop fight pilot test phase` sends the copy the first phase row of its boss that it lacks (5005115 for GorillaB),
+- `sbo fight pilot test phase` sends the copy the first phase row of its boss that it lacks (5005115 for GorillaB),
   and 5 s later the dispel of its HP threshold, as the host's phase lines would. Each line logs `line: <rows>; floor
   <stat 107>` and `cast: <n> taken, <n> refused`, and at the next turn `next turn: floor <stat 107>; rows <the rows
   it holds>`. `refused: every phase row held` means the copy holds them all already.
-- `coop fight pilot test finish` holds the copy at 1 HP for 10 s through the guest's HP correction, so none of the drop
+- `sbo fight pilot test finish` holds the copy at 1 HP for 10 s through the guest's HP correction, so none of the drop
   counts as your hit, then gives it the host's HP back. It logs `start: HP <n>, floor <n>, 2001101=<0|1>
   2001102=<0|1> state27=<0|1> state3=<0|1>` (Passive_DeathReady and Passive_FinishReady on the copy, then its
   Immortal and NoDamageNoHit states), each change as `after <ms> ms: HP <n> ...`, and `done: <n> guard turns, HP <n>;
   the host's HP from the next turn`. Run it after `phase`, so no threshold holds the copy above 1 HP. Back up your
   saves first ([players/saves.md](../players/saves.md)): a boss that dies here stays dead in that save once the game saves, and its kill,
   trophy and story events count there. Hit the copy once, and only after a line shows `state27=1` (its Immortal): with
-  the finish guard working, it stays at 1 HP. If the test stops before its `done` line (`coop fight off`, or the copy
+  the finish guard working, it stays at 1 HP. If the test stops before its `done` line (`sbo fight off`, or the copy
   no longer drawn), the copy gets back the HP it had when the test started.
-- `coop fight pilot test summon` makes a DollHead (SE_M_DollHead_02) 3 m in front of your EVE under the first summon
+- `sbo fight pilot test summon` makes a DollHead (SE_M_DollHead_02) 3 m in front of your EVE under the first summon
   key, `4026531841:0`, with its summon row's effects (5025010 and 5025013) and the guest's freeze, as her game does
   for a host's summon: `fight summon made 4026531841:0`, then `made 3 m ahead: life <n>, freeze taken`, or `the game
   froze it first` when its row's effects froze it already. For 10 s it logs each change of the DollHead's life state
   and state 39, and freezes it again when the game ends the freeze (`frozen again`). If the game refuses the guest's
   freeze, the mod removes the DollHead at once (`not made: freeze refused` or `stopped: freeze refused`, and `fight
   summon despawned 4026531841:0 freeze refused`). No host enemy pairs with it, so 3 s after its `done` line the mod
-  removes it (`fight summon despawned 4026531841:0 unpaired`), or at `coop fight off`. `refused: same place off`
+  removes it (`fight summon despawned 4026531841:0 unpaired`), or at `sbo fight off`. `refused: same place off`
   means same place does not run on this side. A DollHead you kill meanwhile counts in your save (its kill and album
   entry).

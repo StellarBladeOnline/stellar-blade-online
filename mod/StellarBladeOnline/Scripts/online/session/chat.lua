@@ -75,7 +75,7 @@ end
 -- partner card and holds chat lines and notices, newest at the bottom: while the box is closed, the last 6 rows of the
 -- lines under 8 s old; while open, the last 12 on the panel's glass, the box under them. Her lines are teal (the
 -- partner colour), ours white, notices grey, a line not sent red; lines wrap at a space, 70 columns a row. Enter
--- (main.lua's bind) opens the box in a world during a session (or coop loopback, or in the SBO lobby) with chat on,
+-- (main.lua's bind) opens the box in a world during a session (or sbo loopback, or in the SBO lobby) with chat on,
 -- never while the game is paused or shows the mouse cursor; outside a session it says so, once per 10 s. While open the
 -- game ignores its keys and the box has the keyboard (kit.input with the chat's field, focused again 50 ms later):
 -- Slate types the characters, so any layout, accents and dead keys work. Enter sends the line (shown at once; an empty
@@ -347,7 +347,7 @@ function Chat.view(o)
             if v then v.box.focus() end
         end
     end
-    -- coop off: closed (kit.stop gives the game its input back).
+    -- sbo off: closed (kit.stop gives the game its input back).
     function self.stop()
         open,back_at,refocus_at,mode=false,nil,nil,nil
         pad_view.hide()

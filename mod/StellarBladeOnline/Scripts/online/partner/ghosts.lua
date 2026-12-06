@@ -9,7 +9,7 @@
 -- ghost on slot k's files; solo() is true while the member in slot k now has a solo area's zone type in her vitals,
 -- unless she is in our SP run (Ghosts.solo). party(): our SP party id (online.modes.sp's sp_party.party), 0 or nil
 -- outside a run.
--- sync() every 250 ms after link.changes(), tick() each frame before the native tick, place() after it, off() at coop
+-- sync() every 250 ms after link.changes(), tick() each frame before the native tick, place() after it, off() at sbo
 -- off, get(k) slot k's ghost (nil before a member held it: the HUD rows, the revive and the follow read it). Each
 -- returns what the ghosts said, a {ok, message} each with its slot. A ghost that raises is said once a Lua
 -- load for that call, and the other ghosts still run.

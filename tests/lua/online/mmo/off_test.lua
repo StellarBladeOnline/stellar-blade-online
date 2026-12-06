@@ -2,14 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 dofile('tests/lua/main/isolation.lua')('online.mmo')
--- The realm sender's asks (online/mmo/acts/): with online.mmo on, a realm_outfit line gives realm outfit and coop realm
--- probe on and coop realm mirror 0 their asks (mmo_test checks realm at's extra words: the fixture has no pawn); with
+-- The realm sender's asks (online/mmo/acts/): with online.mmo on, a realm_outfit line gives realm outfit and sbo realm
+-- probe on and sbo realm mirror 0 their asks (mmo_test checks realm at's extra words: the fixture has no pawn); with
 -- it off, no realm probe, no realm outfit, no realm mirror and no realm at with extra words. sbo-realm-bodies.txt is the
 -- native worker's (online/mmo/bodies/feed.h): it writes none while no slot is drawn (feed_test's empty_never_writes),
 -- and with no realm mirror ask and no realm session none is. The realm bodies' pass (online/mmo/bodies/bodies.lua):
 -- on, its first pass sends realm view; off, no realm view, no realm display and no sbo-realm-display.txt written,
 -- even with a body in sbo-realm-bodies.txt and a realm_bodies line that trusts it; off, no show asset (rb_fx) and
--- no spawn UFunction or default object (DESIGN 10.10) looked up either. coop realm bench 32 mix and coop realm benchset
+-- no spawn UFunction or default object (DESIGN 10.10) looked up either. sbo realm bench 32 mix and sbo realm benchset
 -- ring 40 (the body bench, online/mmo/bodies/bench.h): on, both asked; off, neither. The frame export realm_frame
 -- (the bodies' name tags): on, the bodies' frame work, a function; off, the loader's stub (main/frame.lua's call
 -- does nothing).
@@ -42,10 +42,10 @@ local function run(off)
     -- The test words run with the realm left: joined, Online refuses them (main/lock.lua).
     status_text=status_text:gsub(' joined=1 ',' joined=0 ')
     quarter()
-    coop('realm','probe','on')
-    coop('realm','mirror','0')
-    coop('realm','bench','32','mix')
-    coop('realm','benchset','ring','40')
+    sbo('realm','probe','on')
+    sbo('realm','mirror','0')
+    sbo('realm','bench','32','mix')
+    sbo('realm','benchset','ring','40')
     local outfit,extra,probe,mirror,view,display,bench=0,0,0,0,0,0,0
     for _,line in ipairs(asked) do
         if line:find('^realm view ') then view=view+1 end

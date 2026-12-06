@@ -4,17 +4,17 @@
 -- The bike's copy of online/modes/race/drive.lua (November 2026): its own from then on.
 -- Doro races' driving on the game thread: vehicles/bike/drive_model.lua's car model fed into EVE's own movement each
 -- frame while a race drives (online/modes/race/run.lua turns it on at GO and off at our result) or the drive probe runs
--- (coop race drive probe).
+-- (sbo race drive probe).
 -- It also drives vehicles/bike/model.lua's motorcycle model while EVE rides the bike (vehicles/bike/ride.lua, why
 -- 'bike'). Each drive keeps its model.
 -- Her movement component's MaxAcceleration, GroundFriction, BrakingDecelerationWalking and BrakingFrictionFactor go to
 -- 0 meanwhile, so her movement neither accelerates, brakes nor turns the velocity it is given: each frame the model's
--- velocity reaches it as an impulse and her yaw is the model's heading. coop race drive feed struct, which writes the
+-- velocity reaches it as an impulse and her yaw is the model's heading. sbo race drive feed struct, which writes the
 -- Velocity instead, sets the races' copy only: this copy's feed stays the impulse. Floor, walls, slopes and gravity
 -- stay the game's. Nothing moves while the world's time stands still (the pause menu): impulses would pile up. A dodge
 -- or a hit (root motion) holds the model and writes nothing.
 -- The four values are kept in sbo-drive.txt before they change and written back at every end (our result, quit, a
--- DNF, coop off, a map change, a Lua error), or by the next Lua load (Ctrl+R) when this one could not. That and the
+-- DNF, sbo off, a map change, a Lua error), or by the next Lua load (Ctrl+R) when this one could not. That and the
 -- velocity and yaw are all it writes, on the player's own EVE: never a pawn spawned or possessed, never a save.
 -- The drift key: sbo-settings.txt's drift_keys, read through the player controller's IsInputKeyDown.
 local UE=require('UEHelpers')
@@ -54,7 +54,7 @@ function Drive.new(o)
     local log=o.log
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
     local self={}
-    local values=M.clamp(M.DEFAULTS) -- The host's for this Lua load: coop race drive <name> <value> changes them.
+    local values=M.clamp(M.DEFAULTS) -- The host's for this Lua load: sbo race drive <name> <value> changes them.
     local feed='impulse'
     -- While one drives: eve, path, move, kept (the four values), M (its model: vehicles/bike/drive_model.lua or
     -- vehicles/bike/model.lua), P (its model's values), state, why ('race', 'probe' or 'bike'), t (her world time at
@@ -185,7 +185,7 @@ function Drive.new(o)
         d.move:AddImpulse({X=ix,Y=iy,Z=0},true)
     end
     -- The probe's first 6 s: 1500 cm/s straight ahead along her yaw at the start, 3 s through each feed, logged each
-    -- frame; then the model drives as in a race until coop race drive off.
+    -- frame; then the model drives as in a race until sbo race drive off.
     local function probe_out(d,t,v)
         local p=d.probe
         p.til=p.til or t+PROBE_FOR
@@ -270,14 +270,14 @@ function Drive.new(o)
         end
         if not (valid(d.pc) and d.pc:IsA(find(PC))) then d.pc=controller() end
     end
-    -- coop race drive [probe | off | feed impulse|struct | <name> <value>]: the values (none), the probe on or off,
+    -- sbo race drive [probe | off | feed impulse|struct | <name> <value>]: the values (none), the probe on or off,
     -- how the velocity reaches her movement, or one of the host's values for this Lua load. online/modes/race/run.lua
     -- refuses the probe while a race is armed; the probe and its off wait while EVE rides the bike
     -- (vehicles/bike/ride.lua ends that drive).
     function self.command(a,b)
         if a==nil then return true,'drive: '..list(values)..' feed='..feed end
         if (a=='probe' or a=='off') and b==nil and drive and drive.why=='bike' then
-            return false,'EVE rides the bike: coop bike gets her off first'
+            return false,'EVE rides the bike: sbo bike gets her off first'
         end
         if a=='probe' and b==nil then
             local e=her(valid(UE.GetPlayer()))
@@ -288,19 +288,19 @@ function Drive.new(o)
             drive.probe,drive.feed={phase='impulse',yaw=yaw},'impulse'
             log('drive probe phase=impulse')
             return true,'Drive probe: 3 s straight ahead through impulses, 3 s through Velocity writes, then the race '
-                ..'model until coop race drive off; [DR] lines in the log.'
+                ..'model until sbo race drive off; [DR] lines in the log.'
         end
         if a=='off' and b==nil then
             if not drive then return false,'no drive probe runs' end
-            if drive.why=='race' then return false,'a race drives: coop race quit leaves it' end
-            return true,self.off('coop race drive off')
+            if drive.why=='race' then return false,'a race drives: sbo race quit leaves it' end
+            return true,self.off('sbo race drive off')
         end
         if a=='feed' and (b=='impulse' or b=='struct') then
             feed=b
             log('drive feed='..b)
             return true,'Drive feed: '..b..' from the next frame.'
         end
-        if b==nil then return false,'Use: coop race drive [probe | off | feed impulse|struct | <name> <value>]' end
+        if b==nil then return false,'Use: sbo race drive [probe | off | feed impulse|struct | <name> <value>]' end
         local set,why=M.set(values,a,b)
         if not set then return false,why end
         values=set

@@ -183,7 +183,7 @@ assert(#List[17].rows==2 and same(List[17].rows[1],{'E04_Area02_Object_A_01','Ac
 assert(#List[17].copies==1 and same(List[17].copies[1],{'Under_P2','P2S00001_A_SM_E2','StaticMeshComponent0',-1,
     '/Game/SBO_World/E2Bake/001_A_SM_E2',-5270.922,4159.724,94.003}),'The shell\'s copy of E2')
 for i=1,16 do assert(List[i].copies==nil,List[i].name..' holds no copy') end
--- The doors: coop xion status names the nearest one and the watch logs a stay of 5 s within 3 m of it.
+-- The doors: sbo xion status names the nearest one and the watch logs a stay of 5 s within 3 m of it.
 local D=require('world.maps.sboxion.data')
 local DOORS={D011={-10901.1,3360.9,411.6},D031={-5853.9,4.2,465.7},D081={-6971.5,1706.1,475.4},
     D107={8279.4,-5081.4,1374.1},D158={-4798.1,6916.7,595.5},D009={-12132.6,3785.0,541.9},

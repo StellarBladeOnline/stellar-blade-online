@@ -6,7 +6,7 @@
 -- shows no hint and the flow writes nothing.
 -- main/pass.lua ticks M.raid every 250 ms and asks M.raid_kiosk.hint for the menu's hint. main/keys.lua and
 -- main/input.lua ask M.raid_kiosk.press before they open the normal menu. The page (ui/page.lua, export raid_page) is a
--- page on the SBO menu's Modes tab while SP has raid lines. coop raid is commands.lua's.
+-- page on the SBO menu's Modes tab while SP has raid lines. sbo raid is commands.lua's.
 return {
 uses={'online.modes.sp','online.group'},
 exports={'raid','raid_page','raid_kiosk'},
@@ -34,7 +34,7 @@ M.raid=require('world.raids.raid').new({
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
     off=function() return M.off end,
-    slot=function() return M.coop_slot('coop raid') end,
+    slot=function() return M.coop_slot('sbo raid') end,
     mode=function() return M.link and M.link.mode() end,
     -- Photo mode here. The native part refuses a spawn in a cutscene; SP's run start does the same.
     blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,

@@ -5,7 +5,7 @@
 // tests/native/online/saves/pick_test.cpp checks it). Two wishes go to the game thread (online/saves/pick_game.inc):
 //
 // - pick: the detour on SB's newest-slot pick FUN_141cf3750, which answers slot 0 (StellarBladeOnln00.sav). Wanted from
-//   the shell's write ("held") or whenever the save name reads StellarBladeOnln, on the pinned build, until coop off.
+//   the shell's write ("held") or whenever the save name reads StellarBladeOnln, on the pinned build, until sbo off.
 //   Not released when a save loads: the title's slot list (client +0xa08, filled from the save files by
 //   FUN_141cd7310) is rebuilt only by StartClient FUN_141cc9b70, StartLobby FUN_141cca410, FUN_141cfe020 and step 0x10
 //   of the flow FUN_141ccd0d0, never by the load FUN_141cd8230. After the switch it still holds the Save or Coop
@@ -24,7 +24,7 @@ namespace coop::online_pick {
 
 // What the worker reads at each pass.
 struct Seen {
-  bool pinned = false, blocked = false; // The pinned build; coop off.
+  bool pinned = false, blocked = false; // The pinned build; sbo off.
   bool online = false;                  // The save name reads StellarBladeOnln (game/slot.h's Saves::online).
   bool title = false, world = false;    // sbo-state.txt's title and world.
   uint32_t answered = 0, redirected = 0; // The game thread's counts: the pick's answers, the title's loads sent to 0.
@@ -74,7 +74,7 @@ public:
     }
     if (s.blocked && held_) {
       held_ = false;
-      lines.push_back("online pick released: coop off");
+      lines.push_back("online pick released: sbo off");
     }
     Wants w;
     w.pick = s.pinned && !s.blocked && (held_ || s.online);

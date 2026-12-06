@@ -345,7 +345,7 @@ __declspec(noinline) void faces_body(uint64_t &dirty) {
   }
 }
 
-// Each frame on the game thread, pinned, with the engine on and before coop off: her sounds on every ghost under the
+// Each frame on the game thread, pinned, with the engine on and before sbo off: her sounds on every ghost under the
 // sounds latch, then her world effects under theirs, then her face under its own.
 void play_tick() {
   if (!session)

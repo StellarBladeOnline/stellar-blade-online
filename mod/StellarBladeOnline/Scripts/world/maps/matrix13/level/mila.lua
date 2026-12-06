@@ -10,7 +10,7 @@
 -- -144.94 and -156.29; a marker's yaw is where she faces, and a skeletal mesh faces its +Y [inference], so the mesh
 -- turns MESH_YAW more. One [LY] line a change. A failure says so once a Lua load and leaves her a voice. Her actor's
 -- path is kept in FILE, so the next Lua load (Ctrl+R) removes the one this load left. That sitting clip is dead Kara's
--- corpse pose, so coop mxiii mila (command()) picks another of POSES and her scale by hand, for this Lua load only;
+-- corpse pose, so sbo mxiii mila (command()) picks another of POSES and her scale by hand, for this Lua load only;
 -- vanilla Kara stands at scale 0.9.
 local Doro=require('core.actors')
 local Mila={}
@@ -92,13 +92,13 @@ function Mila.new(o)
         local ok,why=pcall(spawn,where,eve)
         if not ok then say_stop(why) end
     end
-    -- coop mxiii mila [<n> [<second>]] | scale <x>: her pose (a key of POSES; a held clip at that second, 0 unless
+    -- sbo mxiii mila [<n> [<second>]] | scale <x>: her pose (a key of POSES; a held clip at that second, 0 unless
     -- given) or her scale (0.5 to 1.5), on her body at once when she is shown, else when she next appears. Kept for
     -- this Lua load only; a new choice also lets a body that failed try again.
     function self.command(what,value)
         local list={}
         for i,p in ipairs(Mila.POSES) do list[#list+1]=i..' '..p.name end
-        local usage='Use: coop mxiii mila <n> [second] | scale <0.5-1.5>; poses: '..table.concat(list,', ')
+        local usage='Use: sbo mxiii mila <n> [second] | scale <0.5-1.5>; poses: '..table.concat(list,', ')
         if what=='scale' then
             local x=tonumber(value)
             if not x or x<0.5 or x>1.5 then return false,usage end

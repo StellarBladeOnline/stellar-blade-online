@@ -434,7 +434,7 @@ assert(look.log==log and not look.active())
 assert(look.tick()==nil,'Off: nothing')
 clock=100
 ok,why=look.on()
-assert(ok and why=='Doro look on: 4 parts of EVE hidden; coop race look off shows her again.',why)
+assert(ok and why=='Doro look on: 4 parts of EVE hidden; sbo race look off shows her again.',why)
 local doro=spawned[#spawned]
 local root=doro.components[1]
 assert(doro.collision==false and root.mesh==mesh_asset and root.scale.X==1.5 and not root.parent,'A Doro of its own')
@@ -540,8 +540,8 @@ look.tick()
 assert(root.rot.Pitch==0 and root.rot.Roll==0,'No tilt once the drive is gone')
 eve.Mesh.K2_GetComponentRotation=function() return {Pitch=0,Yaw=0,Roll=0} end
 -- Off: only the listed parts are shown again, the tick option asked back, the file and the Doro are gone.
-ok,why=look.off('coop race look off')
-assert(ok and why=='Doro look off (coop race look off): 4 parts shown again, tick option 3 asked back.',why)
+ok,why=look.off('sbo race look off')
+assert(ok and why=='Doro look off (sbo race look off): 4 parts shown again, tick option 3 asked back.',why)
 assert(asks[#asks]=='race tick off')
 for _,p in ipairs({body,face,hair,blade}) do assert(p.bHiddenInGame==false,p.name) end
 assert(pony.bHiddenInGame==true and pony.writes==0,'The game\'s own hidden part stays hidden')
@@ -721,7 +721,7 @@ end
 local failed=0
 for k=lines+1,#logs do if logs[k]:find('^probe phase=two_legs_%d+ failed: .*no instance$') then failed=failed+1 end end
 assert(failed==3 and last():find('^probe anim=%? bs=failed rate=ok '),last())
--- Another object where its Doro was (a map change): the probe ends at its next step with no call on it, and coop off
+-- Another object where its Doro was (a map change): the probe ends at its next step with no call on it, and sbo off
 -- destroys nothing.
 probe=new_look()
 assert(probe.probe())
@@ -740,12 +740,12 @@ p.GetFullName=function() return 'Other /Game/Other.Other:PersistentLevel.Other' 
 probe.stop()
 assert(not p.destroyed)
 
--- coop off: the look off (logged), the probe's Doro gone.
+-- sbo off: the look off (logged), the probe's Doro gone.
 local all=new_look()
 assert(all.on() and all.probe())
 p=spawned[#spawned]
 all.stop()
-assert(p.destroyed and not all.active() and last():find('^Doro look off %(coop off%)'),last())
+assert(p.destroyed and not all.active() and last():find('^Doro look off %(sbo off%)'),last())
 assert(body.bHiddenInGame==false and stored==nil)
 
 -- The drone that follows EVE (EVE's actor at 10, 20, 0): the nearest CH_Drone_BP_C within 30 m, shown or not; only its
@@ -840,10 +840,10 @@ assert(ok and why=='Doro look off (test): 4 parts shown again, tick option 3 ask
 drone.destroyed,other.destroyed,dm.bHiddenInGame=nil,nil,false
 other.Mesh.bHiddenInGame,other.Mesh.writes=false,0
 untouched()
--- coop off.
+-- sbo off.
 assert(flyer.on() and dm.bHiddenInGame==true)
 flyer.stop()
-assert(dm.bHiddenInGame==false and last():find('^Doro look off %(coop off%): 4 parts and the drone'),last())
+assert(dm.bHiddenInGame==false and last():find('^Doro look off %(sbo off%): 4 parts and the drone'),last())
 -- A map change: off, the drone shown while it is still the one it hid; once another object is at its place, no call.
 assert(flyer.on() and dm.bHiddenInGame==true)
 player=eve_of('EVE_4')

@@ -150,7 +150,7 @@ public:
   std::atomic<P> next{};
 
   // Ours on SB's game window, subclassed once: true while it holds. A window gone is replaced by the next one in front.
-  // After coop off (off) no window is subclassed.
+  // After sbo off (off) no window is subclassed.
   template <class Win> bool hook(Win &win, P mine, bool off) {
     if (off)
       return false;
@@ -169,7 +169,7 @@ public:
     window_ = front;
     return true;
   }
-  // coop off: the procedure ours replaced goes back while ours is still the window's. Another one put on top of ours
+  // sbo off: the procedure ours replaced goes back while ours is still the window's. Another one put on top of ours
   // keeps ours under it (taking ours out would cut that one's chain), so ours goes on handing messages on. Either way
   // the window is forgotten. true when the old procedure went back.
   template <class Win> bool give_back(Win &win, P mine) {

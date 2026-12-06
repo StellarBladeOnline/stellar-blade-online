@@ -10,9 +10,9 @@
 -- its .pak and .ucas beside it. With no pak nothing is asked and nothing is said: most players have none.
 -- The rows (native/src/world/maps/sboxion/sboxion_rows.h's sboxion batch, world/maps/sboxion/data.lua): one world row
 -- and one type-5 zone row, asked at the title while the game uses the co-op save files (core/enemy.lua's title_batch,
--- from main/pass.lua), then read back. On the Online save coop xion asks them in the world. A refusal is logged once
+-- from main/pass.lua), then read back. On the Online save sbo xion asks them in the world. A refusal is logged once
 -- a Lua load.
--- coop xion [city|gate]: on a co-op save or the Online save, solo or in an online session (each player warps alone,
+-- sbo xion [city|gate]: on a co-op save or the Online save, solo or in an online session (each player warps alone,
 -- the ghosts meet there), with the pak and the rows in, the request "sboxion enter <zone FName index> <x> <y> <z>
 -- <yaw>" for the native part (native/src/world/maps/sboxion/sboxion.h), which runs its guards and SB's URL warp in
 -- one frame and puts EVE at one of data.lua's two points. The zone is of type 5 (Boss Challenge): SB
@@ -37,28 +37,28 @@
 -- The rooms, each pass of the stay (world/maps/sboxion/rooms/rooms.lua): the test paks of 2026-11-24 to 26 add five,
 -- eleven or fifteen rooms behind closed doors of SB's Xion, each a level of the persistent level. The pak gate is asked
 -- once a Lua load for each room's level beside Xion_P. Each arrival hides the pieces of SB in the doorway of each room
--- the pak holds once the room's levels are loaded and visible, all rows of a room or none. A map change, coop off and
--- coop xion rooms off put them back. The pak of 2026-11-23 holds no room: one log line an arrival and nothing else.
+-- the pak holds once the room's levels are loaded and visible, all rows of a room or none. A map change, sbo off and
+-- sbo xion rooms off put them back. The pak of 2026-11-23 holds no room: one log line an arrival and nothing else.
 -- The follow of an online session (online/group/travel.lua) asks ready() first, then enter('host', point): the same
 -- request with the host's last ground point in place of one of data.lua's points. That point is the stay's arrival
 -- point for the recovery. Each arrival logs the pak's version, so two players can compare theirs. While another member
 -- stands in SBO Xion the death respawn waits data.lua's FRIEND s for a friend's revive (friend_wait()).
--- coop xion leave: the request "sboxion leave <zone FName index>". The native part compares the zone with the
+-- sbo xion leave: the request "sboxion leave <zone FName index>". The native part compares the zone with the
 -- client's and calls SB's reload of the co-op save only from SBO Xion, so the request is sent from any map.
--- coop xion status: the pak, the rows, the native part's last answer, EVE's place, the nearest waypoint, the
+-- sbo xion status: the pak, the rows, the native part's last answer, EVE's place, the nearest waypoint, the
 -- recovery's state, the rooms' state, the NPCs' state and the last look.
--- coop xion recover [on|death|off], inside SBO Xion: the recovery's mode until the next arrival, which sets it to on.
+-- sbo xion recover [on|death|off], inside SBO Xion: the recovery's mode until the next arrival, which sets it to on.
 -- death leaves falls alone, so EVE can die of one on purpose. off does nothing, as before the recovery existed.
--- coop xion rooms [on|off], inside SBO Xion: off puts SB's pieces back in the doorways until on or the next
+-- sbo xion rooms [on|off], inside SBO Xion: off puts SB's pieces back in the doorways until on or the next
 -- arrival, so a test sees SB's closed doors again. Alone, it prints the rooms' state.
 -- The Tetrapod's door, each pass of the stay (world/maps/sboxion/tetrapod.lua): EVE standing in the doorway of the
 -- Tetrapod of the hangar is put inside SB's own Tetrapod interior, 540 m away, and standing at its right door she is
 -- put back in front of the ship. SB ships that interior with no collision: the way in makes its parts solid and the
--- way out and coop off put them back. coop xion tetrapod [in|out], inside SBO Xion, asks the same move from
--- anywhere. Alone, it says whether she is inside. coop xion tetrapod probe [<n>|only <n>] makes the move with no part
+-- way out and sbo off put them back. sbo xion tetrapod [in|out], inside SBO Xion, asks the same move from
+-- anywhere. Alone, it says whether she is inside. sbo xion tetrapod probe [<n>|only <n>] makes the move with no part
 -- solid, then one more each pass, to find the part that kills her: a test tool whose lines go to the log.
 -- The NPCs, each pass of the stay (world/maps/sboxion/npcs/npcs.lua): a display body in a room while EVE is near and
--- the room's level is there. Its line shows when she comes close inside the room. coop xion npc picks its clip and
+-- the room's level is there. Its line shows when she comes close inside the room. sbo xion npc picks its clip and
 -- its turn.
 local Enemy=require('core.enemy')
 local PakGate=require('core.pak_gate')
@@ -96,11 +96,11 @@ function Xion.new(o)
     local recover=Recover.new({log=function(m) log('sboxion: '..m) end,status=o.status,photo=o.photo,world=world,
         together=o.together})
     local tetrapod=Tetrapod.new({log=function(m) log('sboxion: '..m) end,status=o.status,world=world})
-    -- The arrival point of the last coop xion asked, for the recovery of the stay it starts: its name. The point itself
+    -- The arrival point of the last sbo xion asked, for the recovery of the stay it starts: its name. The point itself
     -- is kept too when it is none of data.lua's (the host's for the follow).
     local asked_point,asked_at=nil,nil
     local e=Enemy.new({log=function(m) log('sboxion '..m) end,ask=o.ask,status=o.status},
-        {word='sboxion',name='SBO Xion',command='coop xion',tag='[SX]',rows=Xion.ROWS,ids={}})
+        {word='sboxion',name='SBO Xion',command='sbo xion',tag='[SX]',rows=Xion.ROWS,ids={}})
     local pak,pak_why=nil,nil -- The test pak's version (false: none, with why), looked for once a Lua load.
     local verdict=nil -- true: the rows in and read back; false: refused (said); nil: nothing decided yet.
     local self={}
@@ -127,7 +127,7 @@ function Xion.new(o)
     local npcs=Npcs.new({log=function(m) log('sboxion: '..m) end,world=world,say=o.say,store=o.npcs_store,
         gate=room_gate,weather=o.weather})
     local function refused(why)
-        log('sboxion rows: refused ('..why..'): coop xion stays off')
+        log('sboxion rows: refused ('..why..'): sbo xion stays off')
         verdict=false
     end
     -- How an ask of the batch ended: the rows in and read back, or a refusal that stays (a shut gate decides nothing).
@@ -143,7 +143,7 @@ function Xion.new(o)
     end
     local title,title_stop=e.title_batch(function()
         return self.gate() and 'the co-op save files and test pak '..pak or nil
-    end,'coop xion',decided)
+    end,'sbo xion',decided)
     -- title(at_title, coop): at each 250 ms pass while the title shows (main/pass.lua).
     self.title=title
     -- true once the rows are in and read back, false when refused, nil while nothing is decided.
@@ -380,7 +380,7 @@ function Xion.new(o)
     local function request(line,now)
         local s=Enemy.parse(o.status(),'sboxionwarp')
         if not s then
-            return false,'sbo-status.txt has no sboxionwarp line: the native part is off, or older than coop xion'
+            return false,'sbo-status.txt has no sboxionwarp line: the native part is off, or older than sbo xion'
         end
         if s.state=='fault' then return false,'stopped by a fault this game run ('..tostring(s.where)..')' end
         local asked,said=o.ask(line)
@@ -400,25 +400,25 @@ function Xion.new(o)
                 ..'): sbo-link.log says why')
         end
     end
-    -- Why coop xion cannot ask now, or nil: the co-op save, the pak, the rows, already inside, busy.
+    -- Why sbo xion cannot ask now, or nil: the co-op save, the pak, the rows, already inside, busy.
     function self.ready()
-        local ok,why=o.slot('coop xion')
+        local ok,why=o.slot('sbo xion')
         if not ok then return why end
         local version,none=self.gate()
         if not version then
-            return 'coop xion needs the zSBO_Xion test pak in Paks\\~mods or Paks\\LogicMods ('..tostring(none)
+            return 'sbo xion needs the zSBO_Xion test pak in Paks\\~mods or Paks\\LogicMods ('..tostring(none)
                 ..'): nothing was asked'
         end
         if verdict==false then
-            return 'coop xion: the SBO Xion rows were refused this game run ([SX] lines): nothing was asked'
+            return 'sbo xion: the SBO Xion rows were refused this game run ([SX] lines): nothing was asked'
         end
-        if stay then return 'coop xion: EVE is in SBO Xion already; way out: coop xion leave' end
+        if stay then return 'sbo xion: EVE is in SBO Xion already; way out: sbo xion leave' end
         return e.busy()
     end
     -- The s left of the death respawn's wait for a friend's revive (data.lua's FRIEND at most),
     -- or nil when no respawn of the recovery will come (recover.lua's friend_wait).
     function self.friend_wait() return recover.friend_wait() end
-    -- world/xionlift's lift: the checks of coop xion before its rows as true, or false and why (asked before its gate
+    -- world/xionlift's lift: the checks of sbo xion before its rows as true, or false and why (asked before its gate
     -- moves); then the warp to its bottom place at ({X,Y,Z,Yaw}), named label in the answer and the recovery.
     function self.can_enter()
         local refused=self.ready()
@@ -426,11 +426,11 @@ function Xion.new(o)
         return true
     end
     function self.enter_at(at,label) return self.enter(label,at) end
-    -- coop xion [city|gate], or name with point to ({X=,Y=,Z=,Yaw=} whole cm and degrees; the follow's 'host'): the
+    -- sbo xion [city|gate], or name with point to ({X=,Y=,Z=,Yaw=} whole cm and degrees; the follow's 'host'): the
     -- checks, the rows (asked when they are not in yet), then the native request.
     function self.enter(name,to)
         local at=to or D.ARRIVALS[name]
-        if not at then return false,'coop xion: no arrival point '..tostring(name) end
+        if not at then return false,'sbo xion: no arrival point '..tostring(name) end
         local refused=self.ready()
         if refused then return false,refused end
         return e.rows(function(fine,message)
@@ -438,31 +438,31 @@ function Xion.new(o)
             if not fine then return false,message end
             local index=guarded('zone name',world.zone_index,D.ZONE)
             if not index then
-                return false,'coop xion: the rows are in. '..D.ZONE..' is no name in this game: nothing was asked'
+                return false,'sbo xion: the rows are in. '..D.ZONE..' is no name in this game: nothing was asked'
             end
             local asked,said=request(string.format('sboxion enter %d %d %d %d %d',index,round(at.X),round(at.Y),
                 round(at.Z),round(at.Yaw)),os.clock())
-            if not asked then return false,'coop xion: '..said end
+            if not asked then return false,'sbo xion: '..said end
             asked_point,asked_at=name,to
-            return true,'coop xion: the rows are in and the warp to the '..name..' point is asked ([SX] lines follow); '
-                ..'way out: coop xion leave'
+            return true,'sbo xion: the rows are in and the warp to the '..name..' point is asked ([SX] lines follow); '
+                ..'way out: sbo xion leave'
         end)
     end
-    -- coop xion leave: the native part reloads the co-op save only from SBO Xion and refuses with zone elsewhere.
+    -- sbo xion leave: the native part reloads the co-op save only from SBO Xion and refuses with zone elsewhere.
     function self.leave()
-        local ok,why=o.slot('coop xion leave')
+        local ok,why=o.slot('sbo xion leave')
         if not ok then return false,why end
         local index=guarded('zone name',world.zone_index,D.ZONE)
         if not index then
-            return false,'coop xion leave: '..D.ZONE..' is no name in this game (its rows are not in): nothing was '
+            return false,'sbo xion leave: '..D.ZONE..' is no name in this game (its rows are not in): nothing was '
                 ..'asked'
         end
         local asked,said=request('sboxion leave '..index,os.clock())
-        if not asked then return false,'coop xion leave: '..said end
-        return true,'coop xion leave: SB\'s reload of the co-op save is asked; the native part refuses it outside SBO '
+        if not asked then return false,'sbo xion leave: '..said end
+        return true,'sbo xion leave: SB\'s reload of the co-op save is asked; the native part refuses it outside SBO '
             ..'Xion ([SX] lines follow)'
     end
-    -- The last look as one part of coop xion status: its age, the characters with the nearest one, the levels, then the
+    -- The last look as one part of sbo xion status: its age, the characters with the nearest one, the levels, then the
     -- zone, area and life state read at the last watch pass.
     local function seen()
         local v=stay.view
@@ -472,7 +472,7 @@ function Xion.new(o)
             v.nearest and ', nearest '..v.nearest or '',v.levels or 'levels unread',v.zone or 'zone unread',
             v.life or 'unread')
     end
-    -- coop xion status: one line.
+    -- sbo xion status: one line.
     function self.status()
         local version,none=self.gate()
         local rows,native=Enemy.parse(o.status(),'sboxion'),Enemy.parse(o.status(),'sboxionwarp')
@@ -498,31 +498,31 @@ function Xion.new(o)
         end
         return true,'sboxion: '..table.concat(parts,'; ')
     end
-    -- coop xion recover [on|death|off]: the recovery's mode, or its state with no word. on and death start a stopped
+    -- sbo xion recover [on|death|off]: the recovery's mode, or its state with no word. on and death start a stopped
     -- recovery again.
     function self.recover(word)
-        if not stay then return false,'coop xion recover: EVE is not in SBO Xion' end
+        if not stay then return false,'sbo xion recover: EVE is not in SBO Xion' end
         local ok,line=recover.mode(word)
-        return ok,ok and 'coop xion recover: '..line or line
+        return ok,ok and 'sbo xion recover: '..line or line
     end
-    -- coop xion rooms [on|off]: SB's pieces put back in the doorways or hidden again, or the rooms' state with no word.
+    -- sbo xion rooms [on|off]: SB's pieces put back in the doorways or hidden again, or the rooms' state with no word.
     function self.rooms(word)
-        if not stay then return false,'coop xion rooms: EVE is not in SBO Xion' end
+        if not stay then return false,'sbo xion rooms: EVE is not in SBO Xion' end
         local ok,line=rooms.switch(word)
-        return ok,ok and 'coop xion rooms: '..line or line
+        return ok,ok and 'sbo xion rooms: '..line or line
     end
-    -- coop xion tetrapod [in|out|probe [<n>|only <n>]]: EVE put inside the Tetrapod or back in front of it, the probe,
+    -- sbo xion tetrapod [in|out|probe [<n>|only <n>]]: EVE put inside the Tetrapod or back in front of it, the probe,
     -- or where she is with no word. The probe's words are the door's to check.
     function self.tetrapod(word,...)
-        if not stay then return false,'coop xion tetrapod: EVE is not in SBO Xion' end
+        if not stay then return false,'sbo xion tetrapod: EVE is not in SBO Xion' end
         local ok,line=tetrapod.go(word,...)
-        return ok,ok and 'coop xion tetrapod: '..line or line
+        return ok,ok and 'sbo xion tetrapod: '..line or line
     end
-    -- coop xion npc [<n> | turn <degrees>]: the clip or the turn of the NPC nearest to EVE, or its state with no word.
+    -- sbo xion npc [<n> | turn <degrees>]: the clip or the turn of the NPC nearest to EVE, or its state with no word.
     function self.npc(what,value)
-        if not stay then return false,'coop xion npc: EVE is not in SBO Xion' end
+        if not stay then return false,'sbo xion npc: EVE is not in SBO Xion' end
         local ok,line=npcs.command(what,value)
-        return ok,ok and 'coop xion npc: '..line or line
+        return ok,ok and 'sbo xion npc: '..line or line
     end
     -- Each 250 ms pass: the wait for the rows and their read-back, the native answer awaited, then the arrival, the
     -- watch, the recovery, the Tetrapod's door, the rooms and the NPCs while EVE's map is SBO Xion. In any other map,
@@ -552,17 +552,17 @@ function Xion.new(o)
             log('sboxion: left, map '..(me and me.map or 'none'))
         end
     end
-    -- coop off: the title's wait, the watch and the recovery ended, the Tetrapod's parts as SB ships them when the door
+    -- sbo off: the title's wait, the watch and the recovery ended, the Tetrapod's parts as SB ships them when the door
     -- made them solid, then the rooms' rows put back. The rooms come last, so a put-back that raises skips none of
     -- the others. Rows already in stay for the game run.
     function self.stop()
         off,stay,awaited=true,nil,nil
         npcs.stop()
-        recover.stop('coop off')
+        recover.stop('sbo off')
         tetrapod.stop()
         title_stop()
         e.stop()
-        rooms.close('coop off')
+        rooms.close('sbo off')
     end
     return self
 end

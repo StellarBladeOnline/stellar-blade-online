@@ -11,9 +11,9 @@
 -- link=<up|down> role=<host|guest|none> n=<players>[ rev=<k>][ fail=alldown] (rev: online.group's revives of us in
 -- this run, none while 0; fail: online.group's all_down() on the host), then
 -- <seq>|<line>, the newest 64. The seq only rises: a Lua load goes on after
--- the old file's highest. The first pass, the session's end and coop off write link=down, so SP never takes an old
+-- the old file's highest. The first pass, the session's end and sbo off write link=down, so SP never takes an old
 -- file's link=up for a session.
--- n is 2 while the pair is linked (in a run: 1 + the linked members of the run), else 1. coop sp players <1-4> sets a fake count for tests: it counts only while no one
+-- n is 2 while the pair is linked (in a run: 1 + the linked members of the run), else 1. sbo sp players <1-4> sets a fake count for tests: it counts only while no one
 -- is linked. SP's sbo-wave.txt (run=<id> wave=<n> seq=<k> state=<hold|run|end> [down=<0|1>]) is read by wave().
 -- Both files are rewritten whole through a .tmp, a remove and a rename. A reader takes the .tmp while the file is
 -- missing.
@@ -21,7 +21,7 @@
 -- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP). A spstart line
 -- or an SP line that speaks as host (h first) is taken only from the host of the online session (link.host()): any
 -- other member's is refused and logged once.
--- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (coop host or coop sp host).
+-- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host or sbo sp host).
 -- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
 -- Game calls are passed in (link, files, run), so tests run with plain Lua.
 local C={}
@@ -75,8 +75,8 @@ function C.fromLink(link)
 end
 
 -- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
--- sp_folder (SP's), run (run/run.lua's: start, state), off() true after coop off, settings (main.lua's, optional),
--- log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the passes after coop off), installed() (optional: true while SP is installed; the
+-- sp_folder (SP's), run (run/run.lua's: start, state), off() true after sbo off, settings (main.lua's, optional),
+-- log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is installed; the
 -- relay's files wait for it).
 function C.new(o)
     local link,files,log=o.link,o.files,o.log or function() end
@@ -87,7 +87,7 @@ function C.new(o)
     local incoming,starts={},{} -- Lines taken from the link by poll(), handled by the next pass.
     local inSeq,inLines,inHead,inDirty,inFailed=nil,{},nil,true,false -- inSeq: nil until the first pass.
     local outLast=nil -- SP's last seq taken: nil until the first pass.
-    local fake=nil -- coop sp players: a test player count, used while no one is linked.
+    local fake=nil -- sbo sp players: a test player count, used while no one is linked.
     local alldown=false -- online.group's all-down on the host (all_down()): SP fails the run on fail=alldown.
     local rev,revParty=0,0 -- Teammates' revives of us in the run of party id revParty (revived()): the head's rev=<k>.
     local pending=nil -- The host's tier, sent to the guest once SB's entry returned 1.
@@ -247,7 +247,7 @@ function C.new(o)
         return s
     end
     -- 'host' alone means friends. The host line is the normal SBO host's (online/session/commands.lua): it ends in the
-    -- max_players setting (4 when missing). friends_ask=on adds ask on public and invitation, as coop host does. True and
+    -- max_players setting (4 when missing). friends_ask=on adds ask on public and invitation, as sbo host does. True and
     -- the line sent, or false and why.
     function self.request(word)
         self.poll()
@@ -269,13 +269,13 @@ function C.new(o)
         log('SP request '..word)
         return true,word
     end
-    -- coop sp start <tier>: solo with no online session, the host's run in any SBO session we host that is not a match
+    -- sbo sp start <tier>: solo with no online session, the host's run in any SBO session we host that is not a match
     -- lobby (its mode lines do not pass). A guest's run starts from the host's.
     function self.start(tier)
         local mode=self.poll().mode
-        if mode=='guest' then return false,'coop sp start: in an online session the host starts the run' end
+        if mode=='guest' then return false,'sbo sp start: in an online session the host starts the run' end
         if link and link.match and link.match() then
-            return false,'coop sp start: a match lobby does not carry Survival Protocol: host a normal session'
+            return false,'sbo sp start: a match lobby does not carry Survival Protocol: host a normal session'
         end
         -- Stage 1 is pair-only: the host with 2 or more guests linked starts no run.
         if mode=='host' and #guests()>=2 then
@@ -302,7 +302,7 @@ function C.new(o)
         end
         return n
     end
-    -- coop sp players: n 1 to 4 sets the fake count, nil clears it. Returns the count.
+    -- sbo sp players: n 1 to 4 sets the fake count, nil clears it. Returns the count.
     function self.set_fake(n) fake=n return n end
     -- on true: every player of our run is down (online.group's read on the host); the head carries fail=alldown.
     function self.all_down(on) alldown=on==true end
@@ -324,7 +324,7 @@ function C.new(o)
         return string.format('sp: %s%s%s, n=%d%s, relay %d out %d in',s.mode,s.linked and ' linked' or '',
             s.friend and (' with '..s.friend) or '',self.n(),(fake and not linked) and ' (fake)' or '',self.sent,self.heard)
     end
-    -- The 250 ms pass (main/pass.lua), also after coop off.
+    -- The 250 ms pass (main/pass.lua), also after sbo off.
     function self.tick()
         local sp=not o.installed or o.installed()==true
         if sp then first() end

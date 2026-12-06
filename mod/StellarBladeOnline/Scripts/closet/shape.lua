@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies online/partner/capture.lua's morphs_of (a mesh's MorphTargets, each named by its GetFName, read once in a
 -- pcall; a list that does not read counts as none).
--- Stellar Closet's shape layer (coop closet shape, the menu's Body tab): the body shape by the morph targets of the
+-- Stellar Closet's shape layer (sbo closet shape, the menu's Body tab): the body shape by the morph targets of the
 -- worn meshes. Each worn mesh's morph names are read once per mesh path. A name is a row when her body's mesh has it
 -- or two worn meshes share it; each row holds a value from 0 to 100% in steps of STEP. A value goes on her body with
 -- SetMorphTarget when her body has the name: every added piece whose mesh has it follows (the engine's follower
@@ -20,8 +20,8 @@
 -- closet's names, a curve set from outside stays. A name the options layer wrote on that component (a pack ShapeKey,
 -- options.shaped) gets the pack's value back instead. Nothing while the dress is paused (Tachy Mode) or stopped.
 -- The values are kept in sbo-closet-shape.txt (link.store) as name=value words split by tabs, in name order, apart
--- from the look. They are read once at new: they survive a restart. off() (Reset Stellar Closet, coop closet shape off)
--- sets every value to 0 and clears the file. stop() (coop off) removes the closet's names from what it set: her body
+-- from the look. They are read once at new: they survive a restart. off() (Reset Stellar Closet, sbo closet shape off)
+-- sets every value to 0 and clears the file. stop() (sbo off) removes the closet's names from what it set: her body
 -- may wear the same mesh again, which keeps its curves.
 -- o: {dress=closet/dress.lua's (applied, parts), store=link.store(Shape.FILE), options=closet/options.lua's (shaped),
 -- log=, clock= (os.clock)}.
@@ -48,7 +48,7 @@ Shape.FILE='sbo-closet-shape.txt'
 Shape.STEP=10 -- %: a row's step.
 Shape.CHECK=1 -- s: how often the curves set are read back.
 Shape.ZERO=1e-5 -- FUN_14411b400 removes a curve at |Value| <= 1e-05; exec 0x14491efb0 then answers 0.
-Shape.USE='Use: coop closet shape <morph> <0-100> | coop closet shape off'
+Shape.USE='Use: sbo closet shape <morph> <0-100> | sbo closet shape off'
 -- A value in steps of STEP from 0 to 100.
 local function clamp(v) return math.max(0,math.min(100,math.floor(v/Shape.STEP+0.5)*Shape.STEP)) end
 
@@ -217,7 +217,7 @@ function Shape.new(o)
     -- The Body tab's rows: the morph names the rule allows on the look as last put on.
     function self.rows() return tick_state.listed end
     function self.get(name) return values[name] or 0 end
-    -- coop closet shape <morph> <0-100> and the Body tab: one name's value (in steps, from 0 to 100), kept at once.
+    -- sbo closet shape <morph> <0-100> and the Body tab: one name's value (in steps, from 0 to 100), kept at once.
     function self.set(name,v)
         v=clamp(v)
         values[name]=v>0 and v or nil
@@ -227,14 +227,14 @@ function Shape.new(o)
     end
     -- A step up (dir 1) or down (dir -1): left and right on its row.
     function self.step(name,dir) return self.set(name,self.get(name)+dir*Shape.STEP) end
-    -- Every value 0 and the file cleared (Reset Stellar Closet, coop closet shape off).
+    -- Every value 0 and the file cleared (Reset Stellar Closet, sbo closet shape off).
     function self.off()
         values={}
         keep()
         log('shape: every value 0')
         return true,'closet: shape off'
     end
-    -- coop off: the closet's names removed from what it set; the values stay for the next look.
+    -- sbo off: the closet's names removed from what it set; the values stay for the next look.
     function self.stop()
         for _,s in pairs(tick_state.set) do morph(s.c,s.name,0) end
         tick_state.set,seen,drawn={},nil,nil

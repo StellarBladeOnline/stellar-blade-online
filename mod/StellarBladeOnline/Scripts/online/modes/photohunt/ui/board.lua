@@ -269,7 +269,7 @@ function Board.new(o)
         end)
         if key=='starts' then tell(function(w) return w.photohunt.camera end) end
     end
-    -- coop off (or any stop): every group hidden now, as no tick may come after it to hide them.
+    -- sbo off (or any stop): every group hidden now, as no tick may come after it to hide them.
     function self.stop() if hud then pcall(hide) end end
     -- The groups on the Uplink kit, before its first build (main/ui.lua's hud step, after the fishing tournament's): h
     -- is {kit, theme=ui.THEME, settings= (main.lua's, ui_language read at each update)}.

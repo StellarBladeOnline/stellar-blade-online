@@ -1,24 +1,24 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The characters' wiring (characters/): coop character, which hands its words to M.characters, the wear of a
+-- The characters' wiring (characters/): sbo character, which hands its words to M.characters, the wear of a
 -- characters/roster.lua row on EVE (characters/wear.lua), logging [CH] lines. It is built with the Steam link only:
 -- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick;
--- coop off stops it. It reads the closet's worn() and coop wear's worn() (module eve) at each call: while either is on,
--- the wear puts no character on. coop character goes through characters/front.lua: a notice on screen for each
+-- sbo off stops it. It reads the closet's worn() and sbo wear's worn() (module eve) at each call: while either is on,
+-- the wear puts no character on. sbo character goes through characters/front.lua: a notice on screen for each
 -- answer (ui/text's characters words), and a Stellar Closet look set aside first through the closet's exports
--- (choices, off, wear; characters/aside.lua, kept in sbo-character-closet.txt) and worn again at coop character off.
--- An off module's stub reads nil: it holds nothing. The stage's DLL calls (coop character stage on|off) go through
+-- (choices, off, wear; characters/aside.lua, kept in sbo-character-closet.txt) and worn again at sbo character off.
+-- An off module's stub reads nil: it holds nothing. The stage's DLL calls (sbo character stage on|off) go through
 -- M.characters too: its tick runs wear's tick, then the stage's (the leave asked again, the menu show), then the
 -- character creator's, then the arrival's, each in its own M.guarded (an error in one stops none of the others); its
 -- stop closes the creator, gives EVE's look back on the stage and leaves it, then runs wear's stop.
 -- The character creator (M.character_creator, characters/ui/creator_view.lua over characters/ui/creator.lua) is built
--- at main/ui.lua's step creator with the Steam link only; coop character pick and the Online page's row
+-- at main/ui.lua's step creator with the Steam link only; sbo character pick and the Online page's row
 -- (M.character_block) open it on the Character tab. Its
 -- guards are read here and passed to the model as functions: EVE in the world, no map load, no cutscene, no photo
 -- mode, the game not paused, no fight, nothing of busy_of on, no match, no black hold of the lobby's arrival, no other
 -- screen of ours and no other holder of the game's input. Its pick goes to sbo-creator.txt, to the SBO server
--- (online.mmo's realm) when signed in, then on EVE through coop character.
+-- (online.mmo's realm) when signed in, then on EVE through sbo character.
 -- characters/arrival.lua opens the creator at the first Online arrival with no character stored, fills or follows the
 -- server's row, all from the tick. M.character_take(id) gives it the character of the slot played on the title. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
 -- realm (online.mmo's realm.look) at its first tick, then at each change.
@@ -40,10 +40,10 @@ local NEAR=3000 -- cm: an engaged enemy that near is a fight (the old closet men
 -- module's stub reads nil: it holds nothing.
 local function busy_of(M)
     if M.riding() then return 'bike','EVE rides the bike: bike_key gets her off' end
-    if M.doro.active() then return 'doro','the Doro look is on: coop race look off ends it' end
+    if M.doro.active() then return 'doro','the Doro look is on: sbo race look off ends it' end
     if M.gun.out() then return 'rifle','the rifle is out: put it away first' end
-    if M.emote.active() then return 'emote','coop emote plays: coop emote off ends it' end
-    if M.wear.worn() then return 'wear',"a coop wear suit is on: coop wear off suit gives the game's back" end
+    if M.emote.active() then return 'emote','sbo emote plays: sbo emote off ends it' end
+    if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 -- Signed in to SBO: the native part's auth= line says ok (online/auth/auth.lua reads the same line).
 local function signed(status)
@@ -112,7 +112,7 @@ if M.link then
         store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
 end
--- coop character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
+-- sbo character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
 -- NotifyBP_SetupTarget is registered the first time the stage is found and stays while the module is off.
 local stage=Stage.new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
     hook=function(path,cb)

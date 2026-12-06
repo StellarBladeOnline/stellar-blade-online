@@ -5,7 +5,7 @@
 -- colour.lua, shape.lua), a fake dress and fake stores: a preset is a snapshot of every closet choice, each worn fit's
 -- variant and values, the global colours and the shape; wear puts every layer back, then wears; a failed wear puts the
 -- layers as before; a gone fit is left out; overwrite keeps the name; an older file is backed up, then converted;
--- coop closet preset and coop closet favourite.
+-- sbo closet preset and sbo closet favourite.
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- closet/dress.lua needs it to load
 local Fits = require('closet.fits')
@@ -581,7 +581,7 @@ run('presets', {
             ok(cmd.closet('preset', 'delete', '2'))
             eq(#r.p.list(), 1, 'deleted')
             ok(cmd.closet('favourite', 's'))
-            eq(r.p.is_fav('s'), true, 'coop closet favourite marks it')
+            eq(r.p.is_fav('s'), true, 'sbo closet favourite marks it')
             eq((cmd.closet('preset', 'wear', 'x')), false, 'not a number')
             eq((cmd.closet('preset')), false, 'no word')
             eq((cmd.closet('favourite')), false, 'no fit')

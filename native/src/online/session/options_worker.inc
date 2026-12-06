@@ -9,7 +9,7 @@ namespace coop::pose {
 namespace {
 // Two aligned 8-byte stores into the options' vtables, as region_tabs_worker.inc makes: no instruction byte of the
 // game changes. Made once a run by a compare-and-swap from SB's save functions only, undone once nothing is forced
-// (coop off, after a fault) by a compare-and-swap from our wrappers only. While an option is forced the slots stay
+// (sbo off, after a fault) by a compare-and-swap from our wrappers only. While an option is forced the slots stay
 // ours, after a fault too, so SB's next settings save never writes our Off into the settings file.
 Filter options_hook_state = Filter::untried; // The worker's.
 uint8_t options_faults_logged = 0;
@@ -39,7 +39,7 @@ std::string options_give_back(size_t n) {
   }
   return kept;
 }
-// Once a run, on the pinned build before coop off: Tutorial's slot, then RecordPopup's. A slot that holds anything
+// Once a run, on the pinned build before sbo off: Tutorial's slot, then RecordPopup's. A slot that holds anything
 // else is refused and never written; the first one goes back then.
 void options_install() {
   options_hook_state = Filter::refused; // Until both slots are ours.
@@ -69,12 +69,12 @@ void options_undo(const char *why) {
   say(std::string("popups off (") + why + "): " +
       (kept.empty() ? std::string("0x145c98710 and 0x145c9a018 hold the game's saves again") : "except" + kept));
 }
-// coop off: nothing more is forced; the game thread puts a forced option back at its next pass in game.
+// sbo off: nothing more is forced; the game thread puts a forced option back at its next pass in game.
 void options_block() { options_want = false; }
 } // namespace
 
 // Each worker pass (steam.cpp, beside debug_pass): the swap once a run, the want, a line for each change the game
-// thread made, a skipped option once, each of the two faults once, the slots back once nothing is forced after coop
+// thread made, a skipped option once, each of the two faults once, the slots back once nothing is forced after sbo
 // off or a fault.
 void options_pass(bool linked) {
   using coop::options::kKinds;
@@ -117,7 +117,7 @@ void options_pass(bool linked) {
     say(text);
   }
   if (options_hook_state == Filter::on && (blocked || faults) && !options_holding())
-    options_undo(blocked ? "coop off" : "a fault");
+    options_undo(blocked ? "sbo off" : "a fault");
 }
 
 // Lua's popups on or off (the hide_popups setting): the game thread turns the two options Off during online play only

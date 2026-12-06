@@ -11,7 +11,7 @@
 // that does not, or has no line, was played in co-op and is never replaced. A missing or bad manifest keeps every copy.
 // The manifest is written after each copy, so a pass stopped half way never leaves a new copy without its line.
 // A refresh (saves refresh N) replaces one slot's copy even when it was played, after a backup of that copy into a new
-// folder of the backups' folder. A plant (coop shortcut load, game/shortcut_load.h) writes a save the mod built as one
+// folder of the backups' folder. A plant (sbo shortcut load, game/shortcut_load.h) writes a save the mod built as one
 // slot's copy the same way, while the game uses the copies, and gives it no manifest line, so it counts as played; it
 // leaves a mark beside that copy (StellarCoopShortcut0N.txt), which only a later copy of the player's own save there
 // removes.
@@ -70,7 +70,7 @@ inline std::string main_name(int n) { return "StellarBladeSave0" + std::to_strin
 inline std::string twin_name(int n) { return "StellarBladeCoop0" + std::to_string(n) + ".sav"; }
 // The shared quests' record beside co-op slot n: a .txt, which Steam Cloud never syncs.
 inline std::string quests_name(int n) { return "StellarCoopQuests0" + std::to_string(n) + ".txt"; }
-// A plant's mark beside co-op slot n: the copy there is a developer save coop shortcut load wrote, played since or not.
+// A plant's mark beside co-op slot n: the copy there is a developer save sbo shortcut load wrote, played since or not.
 // A .txt too.
 inline std::string shortcut_name(int n) { return "StellarCoopShortcut0" + std::to_string(n) + ".txt"; }
 // The SBO session record beside co-op slot n (game/sbo_record.h): a .bin, which Steam Cloud never syncs either.
@@ -184,7 +184,7 @@ constexpr ModItem kModItems[] = {{"HP2Burst_Potion", "Burst Stimpack"},
                                  {"Buff_HP2MP", "Beta Stimpack"},
                                  {"Bullet_Shock", "Shock Bolt"},
                                  {"Money_NightOperation", "Beta Seed"}};
-// coop mxiii's place: the Matrix XIII dungeon's map, and how every name of its rows starts. The game's tables have 162
+// sbo mxiii's place: the Matrix XIII dungeon's map, and how every name of its rows starts. The game's tables have 162
 // ZoneEnvSpawnTable rows named DLC02_, all in Zone_DLC02_10 to 40, and no ZoneCampTable row; the mod's camp there
 // (DLC02_10_Camp_01, a full camp: world/maps/matrix13/mxiii_rows.h's kMxiiiPatches keep its CampType 3) and its rows
 // (DLC02_10_EnvS_900, the kit 901 to 906) are named the same way, so no released-game save holds such a name as a camp.
@@ -344,7 +344,7 @@ inline std::string mod_only(const std::string &b) {
   if (!items[1].empty())
     add(why,
         "the mod's items " + items[1] + ": use them up or sell them, and take them off the quick slots (Beta Seeds go "
-                                        "back to the wallet when coop nightop shop closes)",
+                                        "back to the wallet when sbo nightop shop closes)",
         "; ");
   if (!teams[1].empty()) // Not the mod items' advice: it names the aliases and gives no way out.
     add(why, "the team shop's items " + teams[1] + ": this save stays a co-op save while EVE holds one", "; ");
@@ -413,7 +413,7 @@ inline std::string mod_only(const std::string &b) {
   return why;
 }
 
-// The CRC-32 each developer save coop shortcut load writes stores at its end: game/shortcut_load.h's clean() output for
+// The CRC-32 each developer save sbo shortcut load writes stores at its end: game/shortcut_load.h's clean() output for
 // the 12 distinct files of the pinned build (tests/native/game/shortcut_load_test.cpp checks the list against it).
 constexpr uint32_t kPlantedCrcs[] = {0xdf136ab8, 0xf2e883ca, 0x76c73f56, 0xdbb285f1, 0xe756fe5f, 0xa00c3d99,
                                      0x38cc8b79, 0x4cd82720, 0x2d33039c, 0x34458277, 0x0b0a0720, 0x3a69ec37};
@@ -432,10 +432,10 @@ inline std::string developer(const std::string &b) {
     std::memcpy(&stored, b.data() + b.size() - 4, 4);
   for (uint32_t crc : kPlantedCrcs)
     if (crc == stored)
-      return "it is a developer save that coop shortcut load wrote";
+      return "it is a developer save that sbo shortcut load wrote";
   for (const char *item : kDeveloperItems)
     if (b.find(fstring(item)) != std::string::npos)
-      return std::string("it holds ") + item + ", an item of the developer saves coop shortcut load writes, which the "
+      return std::string("it holds ") + item + ", an item of the developer saves sbo shortcut load writes, which the "
                                                "released game does not have";
   return {};
 }
@@ -564,7 +564,7 @@ public:
   // mark is refused at the start. The copies and the manifest stay as they are. Ready at its end when the save reads
   // back whole.
   template <class Fs> std::string export_to(Fs &fs, int n, int m) { return begin(fs, n, m); }
-  // coop shortcut load: slot n's copy replaced by bytes the caller built (game/shortcut_load.h's clean(), what names
+  // sbo shortcut load: slot n's copy replaced by bytes the caller built (game/shortcut_load.h's clean(), what names
   // them), while the game uses the copies (Switch::plant's check). The old copy is backed up first, as for a refresh;
   // the new one gets no manifest line, so it counts as played and no pass replaces it by itself (saves refresh N does,
   // after its own backup). Ready at its end when that copy was written and read back.
@@ -599,7 +599,7 @@ public:
     return ready_ ? "co-op saves ready: " + std::to_string(copied_) + " copied" : "co-op saves not ready: " + error_;
   }
 
-  // coop off, a load, or the name switched meanwhile: no further write; the temporary files go.
+  // sbo off, a load, or the name switched meanwhile: no further write; the temporary files go.
   template <class Fs> std::string stop(Fs &fs, const std::string &why) {
     next_ = jobs_.size();
     ready_ = false;
@@ -666,8 +666,8 @@ private:
         return stop(fs, "co-op slot " + std::to_string(only) + " has no co-op save to export");
       if (fs.stat(shortcut_name(only)).exists)
         return stop(fs, twin_name(only) + " was not exported: " + shortcut_name(only) + " marks it as a developer save "
-                        "that coop shortcut load wrote, and the developer's progress and cut items would land in "
-                        "your own save; coop saves refresh " + std::to_string(only) + " puts a copy of your own save "
+                        "that sbo shortcut load wrote, and the developer's progress and cut items would land in "
+                        "your own save; sbo saves refresh " + std::to_string(only) + " puts a copy of your own save "
                         "back in that co-op slot");
       backed_ = plan_.main[to];
       jobs_.push_back({Job::check, only, {}});
@@ -875,7 +875,7 @@ private:
 // The title's slot list is the game's, rebuilt from the files only at its own load points (0x141cd7310, at StartClient
 // and at each return to the title). The mod never calls that rebuild: it reads and loads every slot on the game thread,
 // and the game follows it with its own UI updates. So once a co-op save was loaded, the title lists the copies, and a
-// switch back would load the player's saves through that list: refused until the game restarts. coop off and a fault
+// switch back would load the player's saves through that list: refused until the game restarts. sbo off and a fault
 // never switch back: the name stays until the game exits.
 class Switch {
 public:
@@ -927,13 +927,13 @@ public:
     return line;
   }
 
-  // coop shortcut load (glue/steam.cpp): why a save may not be planted in a co-op slot now, or empty. Only while the
+  // sbo shortcut load (glue/steam.cpp): why a save may not be planted in a co-op slot now, or empty. Only while the
   // game uses the co-op copies, so the slot's next load reads the new copy and the player's own saves stay out of it,
   // at the title, with the account known and no pass under way.
   template <class Fs, class Game> std::string plant_refusal(Fs *fs, Game &game) {
     const slot::Saves now = game.saves();
     if (now == slot::Saves::main)
-      return "co-op saves are off: turn them on first (Convert and play co-op at the title, or coop saves coop)";
+      return "co-op saves are off: turn them on first (Convert and play co-op at the title, or sbo saves coop)";
     if (now != slot::Saves::coop)
       return std::string("the save name reads ") + slot::saves_name(now) +
              (game.why().empty() ? "" : ": " + game.why());
@@ -956,7 +956,7 @@ public:
     return convert_.plant(*fs, n, std::move(bytes), what);
   }
 
-  // Every worker pass: a running pass stops off the title, after coop off or once the name changed; else its next job,
+  // Every worker pass: a running pass stops off the title, after sbo off or once the name changed; else its next job,
   // then the switch asked at its end. The lines for the log.
   template <class Fs, class Game> std::vector<std::string> pass(Fs *fs, Game &game, bool off) {
     const slot::Saves now = game.saves();
@@ -964,7 +964,7 @@ public:
     std::vector<std::string> lines;
     if (!fs || !convert_.busy())
       return lines;
-    std::string why = off         ? "coop off"
+    std::string why = off         ? "sbo off"
                       : now != at_ ? "the save name changed"
                                    : slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
     if (!why.empty()) {

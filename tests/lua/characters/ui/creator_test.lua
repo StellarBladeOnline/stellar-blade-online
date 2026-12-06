@@ -213,7 +213,7 @@ guard_why=nil; assert(c.open(2)); assert(not c.open(2),'open once')
 c.press('right'); clear(); c.tick(); assert(c.is_open() and joined()=='')
 guard_why='map'; assert(c.tick()=='map')
 assert(not c.is_open() and joined()=='restore, leave',joined())
--- close() from the wiring (coop off): the same. Nothing happens when closed.
+-- close() from the wiring (sbo off): the same. Nothing happens when closed.
 c=new(); c.open(2); clear(); c.close('stop'); c.close('stop')
 assert(joined()=='restore, leave',joined())
 -- Keys on a closed creator do nothing.

@@ -21,7 +21,7 @@ Round.KEPT=10000
 -- room offers, as match/model.lua's Mm.offered lists them; nil for none), start(track, name, seed, slot) (our race
 -- starts: the track as match/model.lua's Mm.build makes it, its name, the round's seed, our grid slot from 0, the host
 -- 0), stop(why) (the round ended before its ranking: void, notrack, track, host, host_left, host_lost, left, replaced,
--- reload, coop off; or after it) and pass() (the game side's work, after the link's, each pass), all optional.
+-- reload, sbo off; or after it) and pass() (the game side's work, after the link's, each pass), all optional.
 function Round.new(o)
     local self={}
     local link,log=o.link,o.log or function() end
@@ -161,7 +161,7 @@ function Round.new(o)
         local q=table.remove(out,1)
         if q and q.dr then link.dr(q.dr) elseif q then link.request(q.ask) end
     end
-    -- coop off (or any reason): our round ends for us, with no line; o.stop hears it once, round or not.
+    -- sbo off (or any reason): our round ends for us, with no line; o.stop hears it once, round or not.
     function self.stop(why)
         if cur and cur.phase~='over' then return finish(why) end
         if o.stop then o.stop(why) end
@@ -201,7 +201,7 @@ function Round.new(o)
         pick=Mm.cycle(pick,offered())
         return pick
     end
-    -- One line for coop race match: the pick, the tracks the room offers, then our last round and its ranking.
+    -- One line for sbo race match: the pick, the tracks the room offers, then our last round and its ranking.
     function self.status()
         local names={}
         for i,each in ipairs(offered()) do names[i]=each.name end

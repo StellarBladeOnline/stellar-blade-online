@@ -20,7 +20,7 @@
 -- (NotifyBlueprint FinishComaRevivalAnimation, revived() below) with one log line, so SB gives back the mouse cursor
 -- it holds. A death screen that still plays once our life state reads 1 or 6 is hidden (visibility Hidden, as
 -- Survival Protocol hides its parts) and shown again as it was at the next death, once our life is no longer read
--- (no session), once the revive is off for the run, or at coop off (stop()). Its visibility before and its address
+-- (no session), once the revive is off for the run, or at sbo off (stop()). Its visibility before and its address
 -- stay in sbo-death-screen.txt while it is hidden. The first tick of the next Lua load (Ctrl+R) takes the screen
 -- over from it while SB's death screen has that address and reads Hidden, then shows it at the same moments. A Lua
 -- error turns the revive off for the run.
@@ -40,7 +40,7 @@
 -- before it started. follow_key=none or follow_host=off: one log line in its place. follow_host=always: its notice,
 -- then the call 5 s later; follow_key within those 5 s cancels it. The target: on a guest the host (his host line's
 -- member, else slot 0's); on the host the living guest on his map nearest his EVE (her ghost's feet). back() runs the
--- guards of coop revive test held to life 3 (a refusal: one log line, no call), then the revive's call with its
+-- guards of sbo revive test held to life 3 (a refusal: one log line, no call), then the revive's call with its
 -- fallback, result line and hidden screen (no revived notice: nobody revived us). Once our life reads 1 or 6 with
 -- warp=idle, the game not paused (10 s at most): o.go(her id), the spot warp next to her, if she is still linked,
 -- alive, on our map and outside a solo area; else one log line. The friend's 3 s revive marks nothing: no warp after it.
@@ -58,15 +58,15 @@
 -- ours and not 0. She revives us and we her with no boss=0 gate and no solo area, host and pair or not. Her solo
 -- stay is not said. While a member of our run is linked, a death bleeds out 20 s after the down: the wait and down
 -- notices give the seconds left, then no revive is taken (the held death screen) and no return is offered in a run.
--- When SP's wave seq rises while we are down, our game makes the respawn call with coop revive test's guards. On the
+-- When SP's wave seq rises while we are down, our game makes the respawn call with sbo revive test's guards. On the
 -- host, our EVE and every linked member of our run down for 1 s asks sp_party.all_down(true) (SP's fail=alldown).
 -- A teammate's revive of us in our run calls sp_party.revived() (SP's rev=<k>).
--- coop revive test, the solo probe: refused while linked, it makes the same call at the death screen with life 3 to 5,
+-- sbo revive test, the solo probe: refused while linked, it makes the same call at the death screen with life 3 to 5,
 -- with the same lines (online/group/commands.lua runs it on a co-op save only).
 -- During a Night Operation run (o.night()), the run owns the revive (online/modes/nightop/run.lua): the 3 s rule and
 -- its notices wait, our revive of her too (the run says it when its hold was full), and night_revive(by) makes the call
--- with revive=on and coop revive test's guards, when her interact key was held next to our EVE ('friend', on her night
--- line) or for coop nightop revive ('self'), with the same fallback, result line and hidden death screen; the revived
+-- with revive=on and sbo revive test's guards, when her interact key was held next to our EVE ('friend', on her night
+-- line) or for sbo nightop revive ('self'), with the same fallback, result line and hidden death screen; the revived
 -- notice only after the friend's revive.
 -- The host's cutscene, on both PCs once a second while linked: from the status line's theater= field when the native
 -- part gives it; else SB's theater observers (walked for as theater() says), a cutscene playing while one of them has
@@ -269,13 +269,13 @@ function G.new(o)
     end
     -- Why the revive waits, or nil when every condition holds now; 'friend far' when only the distance fails. Then our
     -- EVE's GUID, the controller, the metres to the nearest member within 2 m and her name (with 'friend far', the
-    -- name of the first member alive on our map). probe: coop revive test's (life 3 to 5; nothing of the friend's or
+    -- name of the first member alive on our map). probe: sbo revive test's (life 3 to 5; nothing of the friend's or
     -- of the shared fight's).
     local function blocker(probe)
         if not probe and not settings.revive then return 'revive=off' end
         local life=link.life()
-        if not life then return 'no life read (our life is read in a session only: start coop loopback 0 0 0 first)' end
-        -- The death screen's life state: 3 for a co-op revive, 3 to 5 for coop revive test.
+        if not life then return 'no life read (our life is read in a session only: start sbo loopback 0 0 0 first)' end
+        -- The death screen's life state: 3 for a co-op revive, 3 to 5 for sbo revive test.
         if life.state<3 or life.state>(probe and 5 or 3) then return 'life '..life.state end
         local near={} -- The members alive on our map, outside a solo area.
         if not probe then
@@ -307,7 +307,7 @@ function G.new(o)
         local warp,me=line:match(' warp=(%a+) me=(%d+)')
         if not warp then return 'no warp read' end
         if warp~='idle' then return 'a respawn or a warp is under way' end
-        if line:find(' nightop=rule',1,true) then return 'a coop no probe rule is set in this game run' end
+        if line:find(' nightop=rule',1,true) then return 'a sbo no probe rule is set in this game run' end
         local pc=N.controller()
         if not pc then return 'no SB player controller' end
         if U.find('/Script/Engine.Default__KismetSystemLibrary'):IsStandalone(pc)~=true then
@@ -333,7 +333,7 @@ function G.new(o)
             screen=s and (s:IsAnyAnimationPlaying()==true and 'up' or 'off') or 'gone',pawn=eve and U.address(eve)}
     end
     local function who()
-        return d.probe and 'coop revive test' or d.night=='self' and 'coop nightop revive' or d.waved and 'next wave'
+        return d.probe and 'sbo revive test' or d.night=='self' and 'sbo nightop revive' or d.waved and 'next wave'
             or d.back and 'follow_key return to '..d.back or d.by or (link.friend()) or '?'
     end
     local function call(me,pc,where,by)
@@ -399,7 +399,7 @@ function G.new(o)
         end
         if d.moved and not up then d=nil end
     end
-    -- The next wave's stand-up (SP's wave seq rose while we were down): coop revive test's guards, then the call. Its
+    -- The next wave's stand-up (SP's wave seq rose while we were down): sbo revive test's guards, then the call. Its
     -- run over first (party 0): dropped.
     local function wake()
         if party()==0 then d.wave=nil; return end
@@ -531,7 +531,7 @@ function G.new(o)
         if not m or why_not(m) or not playing() then return nil end
         return m
     end
-    -- The call of back() and of always's 5 s: the offer still holds, then coop revive test's guards (open() held them
+    -- The call of back() and of always's 5 s: the offer still holds, then sbo revive test's guards (open() held them
     -- to life 3), the revive's call with the death marked for the warp. nil when the offer no longer holds.
     local function go_back()
         local m=open()
@@ -894,10 +894,10 @@ function G.new(o)
         end
         rests.queue[#rests.queue+1]={zone=zone,from=from,at=now,next=now}
     end
-    -- coop off: the death screen we hid comes back.
-    function self.stop() if hidden then show('coop off') end end
+    -- sbo off: the death screen we hid comes back.
+    function self.stop() if hidden then show('sbo off') end end
     -- The Night Operation run's revive of our EVE (online/modes/nightop/run.lua), by 'friend' or 'self': revive=on (the
-    -- setting may turn off during the down), coop revive test's guards (life 3 to 5, the death screen, no respawn or
+    -- setting may turn off during the down), sbo revive test's guards (life 3 to 5, the death screen, no respawn or
     -- warp in flight, no probe rule, standalone), then the call. true, or false and why not; a Lua error turns the
     -- revive off for the run.
     function self.night_revive(by)
@@ -918,16 +918,16 @@ function G.new(o)
         end
         return true
     end
-    -- coop revive test (the console): true and what was asked, or false and why not.
+    -- sbo revive test (the console): true and what was asked, or false and why not.
     function self.test()
         if off.revive then return false,'the revive is off for this run (see the log)' end
         local mode=link.mode()
         if mode==nil then return false,'the Steam link is not ready yet: try again in a moment' end
-        if mode~='none' then return false,'coop revive test is solo only: leave the session first (coop leave)' end
+        if mode~='none' then return false,'sbo revive test is solo only: leave the session first (sbo leave)' end
         if d and d.call then return false,'a revive call is under way: its result follows in this log' end
         local ok,reason,me,pc=pcall(blocker,true)
         if not ok then return false,why(reason) end
-        if reason then return false,'coop revive test works only at the death screen: '..reason end
+        if reason then return false,'sbo revive test works only at the death screen: '..reason end
         d={probe=true}
         ok,reason=pcall(call,me,pc)
         if not ok then

@@ -88,9 +88,9 @@ with tempfile.TemporaryDirectory() as tmp:
     refused(root, 'unknown category online/lobby', 'online/lobby/nm_lanterns', '--title', 'Lanterns')
     refused(root, 'already exists', 'world/teamshop', '--title', 'Team shop')
     refused(root, 'already exists', 'online/modes', '--title', 'Modes')
-    refused(root, 'coop bike is already a console word', 'world/bike', '--title', 'Lanterns')
+    refused(root, 'sbo bike is already a console word', 'world/bike', '--title', 'Lanterns')
     # A word online/partner/commands.lua makes in a loop: only main.lua's load names it.
-    refused(root, 'coop replay is already a console word', 'world/replay', '--title', 'Replays')
+    refused(root, 'sbo replay is already a console word', 'world/replay', '--title', 'Replays')
     refused(root, 'has a namespace pose already', 'world/pose', '--title', 'Poses', '--native')  # In native/src.
     # The whole environment but PATH: Python does not start on Windows without SYSTEMROOT.
     refused(root, 'lua5.4 did not start', 'world/nm_lanterns', '--title', 'Lanterns', env={**os.environ, 'PATH': ''})

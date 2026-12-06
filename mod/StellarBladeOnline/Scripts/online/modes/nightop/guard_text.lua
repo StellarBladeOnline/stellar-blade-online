@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Xion guard's lines (coop recruiter's, online/modes/nightop/recruiter_text.lua) in the game's language: one
+-- The Xion guard's lines (sbo recruiter's, online/modes/nightop/recruiter_text.lua) in the game's language: one
 -- culture's seven lines go to the native part (online/modes/nightop/guard_text.h) as one guardtext request, and it
--- writes them into the game's text manager under his 12 text keys. Asked again when the game's language changes. coop
+-- writes them into the game's text manager under his 12 text keys. Asked again when the game's language changes. sbo
 -- off: main.lua stops ticking this, and the native part puts his Korean sources back. No log line holds one of his
 -- lines.
 local U=require('core.unreal')
@@ -25,7 +25,7 @@ function G.new(o)
     local function say(line)
         if line~=said then said=line; o.log(line) end
     end
-    -- Every 250 ms, until coop off.
+    -- Every 250 ms, until sbo off.
     local function tick()
         local state=('\n'..(o.status() or '')):match('\nguardtext=([^\r\n]*)')
         if not state or state=='off' then return end

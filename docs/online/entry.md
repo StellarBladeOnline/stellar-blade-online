@@ -5,7 +5,7 @@ the SBO server, the account ID, the three character slots, then the load into SB
 reaches it, for the game test of the title menu.
 
 It needs the Steam link and the native part. The flow needs the SBO sign-in, which only the owner's local test build
-has (`tools/install.py --auth-local`). `coop off` collapses the entry again.
+has (`tools/install.py --auth-local`). `sbo off` collapses the entry again.
 
 ## What it does on the title menu
 
@@ -53,7 +53,7 @@ flow closes.
    (online.saves: the shell built from that shortcut save, the save name switched to `Onln`, Continue's pick held on
    the shell). Once the slot line says `saves=online` it calls SB's own Continue on the title widget
    (`NotifyBlueprint("OnActionContinue")`, as the Continue button does). After the load it asks SBO Xion's enter warp
-   (`coop xion city`), then `realm on` once EVE stands in SBO Xion.
+   (`sbo xion city`), then `realm on` once EVE stands in SBO Xion.
 
 Back before Continue calls the load off and asks `saves online off`. So does a load that stops: no `saves=online`
 in 30 s, or the title still shown 60 s after Continue (SB refused it). The title then shows the failed message with
@@ -96,7 +96,7 @@ from the slot it loaded. The native part makes the same pick from the same list 
 newestsave=<slot> count=<entries> entered=<slot> list=<slot>@<time>,...
 ```
 
-`entered` is the slot the game loaded. `newestsave=off` means another build or `coop off`; `newestsave=? <why>` means a
+`entered` is the slot the game loaded. `newestsave=off` means another build or `sbo off`; `newestsave=? <why>` means a
 read failed. Once a stay in SBO Xion the module copies that line to the log.
 
 ## Log lines
@@ -123,4 +123,4 @@ in `sbo-link.log` as `entry api <n>: <verb> <path>: http <status>`, never its bo
 | `entry: title visit <n> left: ...` | The counts of the visit |
 | `entry: SBO Xion: newestsave=...` | Once a stay in SBO Xion |
 
-`coop entry` prints the module's state: its hooks, the visit and the counts.
+`sbo entry` prints the module's state: its hooks, the visit and the counts.

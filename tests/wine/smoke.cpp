@@ -9,12 +9,12 @@
 // pilot=refused with the engine's reason, and the shared quests' quests=off), that coop_tick is exported and one call
 // returns 0, that coop_pad is exported and returns 0 (no event: smoke.exe has no window in front), that
 // coop_pause_close is exported and answers 3 (off: smoke.exe is not the pinned build); that the
-// nightop, fight probe, pilot test, pilot test target, coop freeze and quests probe requests are refused on an
+// nightop, fight probe, pilot test, pilot test target, sbo freeze and quests probe requests are refused on an
 // unpinned exe (sbo-link.log, within 3 s each), as
-// the save name's probe is, at load and on request, and saves coop, while coop fight pilot off is taken;
+// the save name's probe is, at load and on request, and saves coop, while sbo fight pilot off is taken;
 // that the chat files a previous run left are deleted at start, and a typed line is taken within 3 s with no session,
 // its text never in sbo-link.log; that a request the worker cannot delete (here read-only) is never run, so never run
-// twice, and runs once when it can be (coop report before Steam). It also checks ReadProcessMemory on its own process,
+// twice, and runs once when it can be (sbo report before Steam). It also checks ReadProcessMemory on its own process,
 // as the Night Operation poller uses it: equal bytes from the stack, false at 0x1000, no crash on a PAGE_NOACCESS page
 // (whose result Wine may differ on, so it is only printed), and the cost of one read; and that the copy request's
 // clipboard call (glue/clipboard.h) puts a join code there for any program to read. Exit code 0 on success.
@@ -166,21 +166,21 @@ int wmain(int argc, wchar_t **argv) {
           read_text(folder + L"sbo-link.log").find("pilot test target refused: build stamp") != std::string::npos;
     }
 
-  // coop fight pilot off is the runtime kill switch: it calls nothing in SB, so it is taken on any exe.
+  // sbo fight pilot off is the runtime kill switch: it calls nothing in SB, so it is taken on any exe.
   bool pilot_off = false;
   if (target && write_request(folder, "fight pilot off"))
     for (ULONGLONG end = GetTickCount64() + 3000; !pilot_off && GetTickCount64() < end;) {
       Sleep(50);
-      pilot_off = read_text(folder + L"sbo-link.log").find("same-place enemies off until the next coop fight on") !=
+      pilot_off = read_text(folder + L"sbo-link.log").find("same-place enemies off until the next sbo fight on") !=
                   std::string::npos;
     }
 
-  // The photo pause calls SB only on the pinned build: coop freeze is refused with the same reason.
+  // The photo pause calls SB only on the pinned build: sbo freeze is refused with the same reason.
   bool freeze = false;
   if (pilot_off && write_request(folder, "freeze 5"))
     for (ULONGLONG end = GetTickCount64() + 3000; !freeze && GetTickCount64() < end;) {
       Sleep(50);
-      freeze = read_text(folder + L"sbo-link.log").find("coop freeze refused: build stamp") != std::string::npos;
+      freeze = read_text(folder + L"sbo-link.log").find("sbo freeze refused: build stamp") != std::string::npos;
     }
 
   // The shared quests call SB only on the pinned build: their probe is refused with the same reason.

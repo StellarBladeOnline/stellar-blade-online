@@ -412,7 +412,7 @@ function ComradeWorld.new(o)
         log(kind..': costume '..p..' seen on the studio, sought in the world')
         seek=nil
     end
-    -- coop off: its palette and SB's own look back while it lives, then nothing kept.
+    -- sbo off: its palette and SB's own look back while it lives, then nothing kept.
     function self.stop()
         if live() then
             unpaint()

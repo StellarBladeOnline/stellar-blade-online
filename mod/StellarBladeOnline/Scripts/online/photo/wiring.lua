@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The synced photo mode's wiring (online/photo/): the photo pause setting and its coop off lines.
+-- The synced photo mode's wiring (online/photo/): the photo pause setting and its sbo off lines.
 return {
 uses={},
 exports={'photo_pause','photo_off'},
@@ -14,7 +14,7 @@ local U=require('core.unreal')
 -- fight). full is 0, the game's default. Each 250 ms with a save loaded or the title shown, the console variable is
 -- read and set only when it differs from the setting (with the player controller), then read back: full on an
 -- untouched game changes nothing. SB reads it as each photo mode opens, so a change applies from the next. The first
--- engine error, or a set that does not take (another game build), stops it for this Lua load. coop off sets 0 again
+-- engine error, or a set that does not take (another game build), stops it for this Lua load. sbo off sets 0 again
 -- unless 0 was the last value matched, and logs a line when no player controller lets it.
 local PAUSE_METHOD='SB.PhotoMode.PauseMethod'
 local pause={synced=nil,failed=false} -- The method last matched (read or set); off for this load.
@@ -36,12 +36,12 @@ function M.photo_pause(want,why)
         log('photo pause: off until the mod reloads: '..tostring(result))
     elseif result then pause.synced=want end
 end
--- coop off's photo lines: main/commands.lua calls this where they stood.
+-- sbo off's photo lines: main/commands.lua calls this where they stood.
     function M.photo_off()
         if pause.synced~=0 then -- The game's own photo pause back (a reload may not have read it yet).
-            M.photo_pause(0,'coop off')
+            M.photo_pause(0,'sbo off')
             if pause.synced~=0 and not pause.failed then
-                log('photo pause: no player controller at coop off: '..PAUSE_METHOD..' stays as it is until the game '
+                log('photo pause: no player controller at sbo off: '..PAUSE_METHOD..' stays as it is until the game '
                     ..'exits')
             end
         end

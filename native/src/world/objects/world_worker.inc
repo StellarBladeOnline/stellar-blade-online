@@ -45,7 +45,7 @@ uint64_t world_find_self() {
     return 0;
   }
 }
-// Once a run, when the gates first open on the pinned build before coop off: "self" found, then each slot swapped from
+// Once a run, when the gates first open on the pinned build before sbo off: "self" found, then each slot swapped from
 // the game's run to our hook; a slot holding anything else is refused and left as it is.
 void world_install() {
   world_tried = true;
@@ -74,7 +74,7 @@ void world_install() {
   say("world: hooks in " + std::to_string(on + world_event_slot) + " of 4 slots" +
       (world_self ? std::string() : std::string("; the game has no FName self, so a graph's own env is not read")));
 }
-// coop off (block()) and the first fault: each slot of ours back to the game's run, by a compare-and-swap from our
+// sbo off (block()) and the first fault: each slot of ours back to the game's run, by a compare-and-swap from our
 // hook only. A hook the swap leaves in place runs the game's function alone: world_hooked is false.
 void world_off(const char *why) {
   world_hooked = false;
@@ -115,7 +115,7 @@ std::string world_status() {
 
 std::string ask_world(const coop::Request &request) {
   if (!pinned || blocked)
-    return "world refused: " + (blocked ? std::string("coop off") : engine_reason);
+    return "world refused: " + (blocked ? std::string("sbo off") : engine_reason);
   if (request.world == coop::WorldAsk::status)
     return "world status: " + world_status();
   world_setting = request.world == coop::WorldAsk::on;

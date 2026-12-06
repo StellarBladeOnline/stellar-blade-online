@@ -216,7 +216,7 @@ h.tick()
 assert(logged('halls: rows refused (they read back other than written), lobby stays in Xion') and h.ok()==false
     and count('lobby stays in Xion')==1,logs[#logs])
 tables.ZoneTable.rows=fresh('ZoneTable')
--- coop off: the title's wait ended, nothing asked after.
+-- sbo off: the title's wait ended, nothing asked after.
 line='halls=off'
 h=new()
 h.title(true,true)

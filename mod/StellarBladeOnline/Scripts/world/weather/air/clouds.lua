@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SkyCreator clouds in bad weather (tests/lua/world/weather/clouds_test.lua). world/weather/weather.lua calls pass(s)
 -- each 250 ms pass with s={clouds (the amount of rain, a storm, snow or sand, else 0), stopped, world (EVE's address:
--- a new one is a new world, or her respawn)} and off() at coop off. Once a world it lists the SkyCreators and saves
+-- a new one is a new world, or her respawn)} and off() at sbo off. Once a world it lists the SkyCreators and saves
 -- each new one's cloud block (WeatherSettings +0x838, its VolumetricCloudSettings at +0x70, so actor +0x8A8 to +0x934,
 -- 26 fields; weather/ghidra/skycreator.md #22, #39, build read of stage 5). At amount a it calls
 -- SetVolumetricCloudSettings (thunk 0x1414FBCF0 -> setter 0x1414EDFC0, which copies the block to +0x8A8 and returns

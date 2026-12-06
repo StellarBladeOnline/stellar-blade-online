@@ -6,7 +6,7 @@
 -- again and Close) and the game's key hints.
 -- It opens by itself once a Lua load on the title screen while sbo-guide.txt is missing beside sbo-settings.txt (the
 -- mod's first run), before the co-op saves' question, which waits while waiting() says so; and at any time from the
--- co-op menu's Guide row and with coop guide, on the title screen or in the game world (there not while the game is
+-- co-op menu's Guide row and with sbo guide, on the title screen or in the game world (there not while the game is
 -- paused or shows a menu); never while another co-op panel is open (busy), whose input it would take and then give to
 -- the game as it closes, so the first run's waits. Don't show again, or a close on the last page, writes sbo-guide.txt
 -- (one line, through the link), and from then on it no longer opens by itself. While it is open the game ignores its
@@ -202,11 +202,11 @@ function Guide.new(o)
     function self.is_open() return open end
     -- The first run's guide open or still to open: the co-op saves' question waits meanwhile.
     function self.waiting() return open or due() end
-    -- The co-op menu's Guide row and coop guide: open on its first page, on the title screen or in the game world with
+    -- The co-op menu's Guide row and sbo guide: open on its first page, on the title screen or in the game world with
     -- the kit's root up; true, or false and why.
     function self.open()
         if open then return true,'the guide is open' end
-        if stopped then return false,'coop off is active until the game restarts' end
+        if stopped then return false,'sbo off is active until the game restarts' end
         if kit.off() then return false,'the guide needs the co-op UI, which is off (see the log)' end
         if not (here and kit.ready()) then return false,'the guide opens on the title screen or in the game world' end
         if here=='world' and kit.paused() then
@@ -288,9 +288,9 @@ function Guide.new(o)
             end
         end
     end
-    -- coop ui reset and the focus watchdog; why: who else closed it (the host's question as it opens).
-    function self.close(why) close(why or 'coop ui reset') end
-    -- coop off: nothing more (kit.stop gives the game its input back).
+    -- sbo ui reset and the focus watchdog; why: who else closed it (the host's question as it opens).
+    function self.close(why) close(why or 'sbo ui reset') end
+    -- sbo off: nothing more (kit.stop gives the game its input back).
     function self.stop() stopped,open,back_at=true,false,nil end
     -- The guide in front of the co-op saves' question (online/saves/saves.lua), for main.lua, which routes that
     -- question's keys, pad events, left clicks, ticks, slows, closes and stops to the pair: a key to the guide while it

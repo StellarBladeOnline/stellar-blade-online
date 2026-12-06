@@ -20,7 +20,7 @@
 // The detour: the function's first 12 bytes (whole instructions; its jumps land at 0x141cf3768, 0x141cf3792 and
 // 0x141cf37f2, none inside them) become "mov rax, imm64; jmp rax" to pick_detour, which answers the shell's index while
 // pick_want holds and else does what FUN_141cf3750 does (online_shell::newest, the same reads), so no trampoline runs
-// SB's bytes. It is written on the game thread between frames while the worker wants it (the name on Onln, before coop
+// SB's bytes. It is written on the game thread between frames while the worker wants it (the name on Onln, before sbo
 // off), through map changes, cutscenes and photo mode, where it only answers SB's calls; the original bytes go back
 // as soon as the worker stops wanting it. Its first fault answers -1 for that call and latches it off.
 //
@@ -102,7 +102,7 @@ __declspec(noinline) void pick_guard_body() {
   *reinterpret_cast<int32_t *>(client + slot::kLoadMode) = mode;
   ++pick_redirected;
 }
-// Each frame: the detour written while the worker wants it, the original bytes back once it does not, after coop off
+// Each frame: the detour written while the worker wants it, the original bytes back once it does not, after sbo off
 // too. Bytes that are not the pinned build's refuse it for the run. Then the title guard while it is wanted.
 void pick_tick() {
   if (pick_guard && !pick_faulted && !blocked) {

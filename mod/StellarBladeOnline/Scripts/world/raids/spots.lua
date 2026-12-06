@@ -3,12 +3,12 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/spots.lua: where each tier's raid boss stands and where the kiosk is. One spot per tier: tiers 1 to 3 in
 -- the Wasteland (WasteLandA), 4 to 6 in the Great Desert (WasteLandB). at={x,y,z} in cm and yaw in degrees are read in
--- game with coop raid spot; nil until then. A spot with no coordinates is fought in SP's arena. how='world' is set
+-- game with sbo raid spot; nil until then. A spot with no coordinates is fought in SP's arena. how='world' is set
 -- only after the spot passed the open-world spawn test in game.
 local Spots={}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Spots.XION='/game/sbo_world/xion_p'
--- The kiosk in SBO Xion, beside SP's cabinet and vending spots. at: read in game with coop xion status; nil until
+-- The kiosk in SBO Xion, beside SP's cabinet and vending spots. at: read in game with sbo xion status; nil until
 -- then, which shows no hint.
 Spots.KIOSK={map=Spots.XION,at=nil,radius=150}
 -- world: the world FName online.group's travel.spot takes. Its value: the map's word in the raids word table.

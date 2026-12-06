@@ -17,7 +17,7 @@ holds an `sbo=` line of 1 or more (`economy.installed()`). Otherwise:
   added.
 - The cabinet and vending spots in SBO Xion show no hint. F5 there opens the SBO menu on its Online tab. View held
   there does nothing.
-- `coop sp start` refuses: `no reward list yet: start Survival Protocol once` with no catalogue, or `this Survival
+- `sbo sp start` refuses: `no reward list yet: start Survival Protocol once` with no catalogue, or `this Survival
   Protocol has no SBO mode: update it` with a catalogue that has no `sbo=` line. Nothing is written.
 - The relay neither reads `sbo-link-out.txt` nor writes `sbo-sp-link-in.txt`. The economy writes no file:
   `sbo-sp-player.txt` and the ledger wait for SP. Only the catalogue is looked for, at most every 2 s.
@@ -26,7 +26,7 @@ The check reads the catalogue at most every 2 s. Installing or removing SP shows
 
 One case still shows SP's parts without a working SP: SP turned off in UE4SS's `Mods\mods.txt` while its catalogue
 file stays. The row, page and spots show. A start goes to SP's stage without SP's scripts: no result comes.
-The game's own Exit or `coop sp back` bring EVE back.
+The game's own Exit or `sbo sp back` bring EVE back.
 
 ## Without RoguelikeMode_P
 
@@ -36,7 +36,7 @@ Until then the SP assets archive leaves it out and `tools/install.py --sp-assets
 (see [assets/sp/README.md](../../../assets/sp/README.md)).
 
 Without its `.pak`, `.ucas` or `.utoc` in `SB\Content\Paks\~mods`, every start refuses before anything is asked or
-written: `coop sp start`, the page, the cabinet and the raids. The refusal names the missing files and goes to
+written: `sbo sp start`, the page, the cabinet and the raids. The refusal names the missing files and goes to
 `UE4SS.log`. No other part checks for the pak. SP's menu, the reward shop and the spots have not run in game
 without it yet.
 
@@ -44,24 +44,24 @@ without it yet.
 
 | Command | What it does |
 | --- | --- |
-| `coop sp` / `coop sp status` | `sp: <mode>[ linked][ with <friend>], n=<players>[ (fake)], relay <n> out <m> in`: the link role, the partner, the player count and the SP lines relayed each way |
-| `coop sp host` / `coop sp host friends` | Host the normal online session, friends only. It sends `coop host`'s line: `host friends <max_players>` |
-| `coop sp host public` | Host the normal online session, public |
-| `coop sp host invitation` | Host the normal online session, invitation only |
-| `coop sp host closed` | Host the normal online session, closed |
-| `coop sp join` | Join a friend's online session |
-| `coop sp leave` | Leave the session |
-| `coop sp invite` | Open Steam's invite dialog |
-| `coop sp start <tier>` | Start a run of SP's tier 1 to 6 from the co-op save. Alone with no session, or as the host of any online session that is not a match lobby |
-| `coop sp players <1-4>` / `coop sp players off` | Set a fake player count for tests, or clear it. It counts only while no one is linked: a linked pair is always 2. The status line shows `n=<n> (fake)` |
-| `coop sp back` | Leave the run now: SB reloads the co-op save |
-| `coop sp seeds` | The Beta Seeds on this co-op save |
-| `coop sp shop` | SP's rewards, one a line: number, name, tier, price, then `owned`, `not for sale`, `locked` or `needs …` |
-| `coop sp buy <n>` / `coop sp buy <id>` | Buy reward `n` of `coop sp shop`, or the reward of that id, with Beta Seeds. The reply names the reward |
-| `coop sp pay` | Pay the last run now instead of at the next 2 s check |
-| `coop sp menu` / `coop sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox`, `online` or `settings`. A refusal gives the reason |
+| `sbo sp` / `sbo sp status` | `sp: <mode>[ linked][ with <friend>], n=<players>[ (fake)], relay <n> out <m> in`: the link role, the partner, the player count and the SP lines relayed each way |
+| `sbo sp host` / `sbo sp host friends` | Host the normal online session, friends only. It sends `sbo host`'s line: `host friends <max_players>` |
+| `sbo sp host public` | Host the normal online session, public |
+| `sbo sp host invitation` | Host the normal online session, invitation only |
+| `sbo sp host closed` | Host the normal online session, closed |
+| `sbo sp join` | Join a friend's online session |
+| `sbo sp leave` | Leave the session |
+| `sbo sp invite` | Open Steam's invite dialog |
+| `sbo sp start <tier>` | Start a run of SP's tier 1 to 6 from the co-op save. Alone with no session, or as the host of any online session that is not a match lobby |
+| `sbo sp players <1-4>` / `sbo sp players off` | Set a fake player count for tests, or clear it. It counts only while no one is linked: a linked pair is always 2. The status line shows `n=<n> (fake)` |
+| `sbo sp back` | Leave the run now: SB reloads the co-op save |
+| `sbo sp seeds` | The Beta Seeds on this co-op save |
+| `sbo sp shop` | SP's rewards, one a line: number, name, tier, price, then `owned`, `not for sale`, `locked` or `needs …` |
+| `sbo sp buy <n>` / `sbo sp buy <id>` | Buy reward `n` of `sbo sp shop`, or the reward of that id, with Beta Seeds. The reply names the reward |
+| `sbo sp pay` | Pay the last run now instead of at the next 2 s check |
+| `sbo sp menu` / `sbo sp menu <tab>` | Open SP's menu on its last tab, or on `protocol`, `rewards`, `jukebox`, `online` or `settings`. A refusal gives the reason |
 
-`friends_ask=on` adds `ask` to a public host or an invitation host. `coop host` does the same.
+`friends_ask=on` adds `ask` to a public host or an invitation host. `sbo host` does the same.
 
 ### SP's menu
 
@@ -71,10 +71,10 @@ SP has a full-screen menu of its own in Stellar Blade's Settings-page widgets (`
 - the first row of SP's page, Open Survival Protocol (it closes the SBO menu first);
 - the cabinet spot (PROTOCOL) and the vending spot (REWARDS) in SBO Xion;
 - the SP clerk's Survival Protocol (PROTOCOL) and Beta Seeds shop (REWARDS) choices;
-- `coop sp menu [tab]` in the console.
+- `sbo sp menu [tab]` in the console.
 
 It opens in the game world only. It refuses with the game paused or showing a menu, in photo mode, during a cutscene
-or while another screen holds the input. The same reasons close it, as do a map change and `coop ui reset`.
+or while another screen holds the input. The same reasons close it, as do a map change and `sbo ui reset`.
 
 | Tab | Left list | Rows |
 | --- | --- | --- |
@@ -101,13 +101,13 @@ fall back to the catalogue or to one row that says why.
 The SBO menu's Modes tab has a Survival Protocol row while SP's SBO mode is installed, in every session state.
 Select opens SP's page and puts its title on the status line. Back returns to that row. LB and RB (Q and E) reach the
 tab like any other. Every row works by pad and by keyboard and mouse. Each row runs its
-`coop sp` word through the console's checks, so `coop off` refuses it and the log line is the console's. The answer
+`sbo sp` word through the console's checks, so `sbo off` refuses it and the log line is the console's. The answer
 shows as the note under the rows.
 
 | Heading | Rows |
 | --- | --- |
 | (none) | Open Survival Protocol: closes the SBO menu, then opens SP's menu on PROTOCOL |
-| Runs | Leave the run, while a run is on: a second Select within 3 s runs `coop sp back`. Then one row per tier of SP's catalogue, its name and Open or Locked. Select on an open tier runs `coop sp start <tier>`. A locked tier says to clear the one before it in SP |
+| Runs | Leave the run, while a run is on: a second Select within 3 s runs `sbo sp back`. Then one row per tier of SP's catalogue, its name and Open or Locked. Select on an open tier runs `sbo sp start <tier>`. A locked tier says to clear the one before it in SP |
 | Runs | Not available now, when the catalogue cannot be read or the save is not a co-op save: Select shows why |
 | Online | With no session: Host a session and Join a friend. Host opens the normal online session with the Who can join and Players settings. As the host: Invite a friend (Steam) and Leave the session. As a guest: Leave the session. Leave needs a second Select within 3 s. No rows before the Steam link is up |
 | Beta Seeds: n | SP's rewards under a heading per tier, each with Owned, Not for sale, Locked, Needs another reward or its price. A refused buy answers at once. Otherwise the first Select asks and a second Select of the same row within 3 s buys |
@@ -160,20 +160,20 @@ and saves nothing:
    Then `CreateSBZoneEvent(0, row)`. He is looked for every 3 s until +30 s and moved to the kiosk at
    (-484.6, 6624.0, -962), yaw 159.
 
-Leaving SBO Xion takes him with the map and asks `spclerk off`. `coop off` fires `CreateSBZoneEvent(5, filter)` while
-EVE is in SBO Xion. The native part takes no request after `coop off`: his list keeps our four names until the game
+Leaving SBO Xion takes him with the map and asks `spclerk off`. `sbo off` fires `CreateSBZoneEvent(5, filter)` while
+EVE is in SBO Xion. The native part takes no request after `sbo off`: his list keeps our four names until the game
 restarts. Only his test graph shows that list. No other SBO module edits these rows.
 
-`coop sp clerk` (or `coop sp clerk status`) gives his step and the `spclerk` line. `coop sp clerk here` moves him to
-EVE and logs the place as a `KIOSK={...}` line, to set his place after a game test. `coop sp clerk go`, a test tool,
+`sbo sp clerk` (or `sbo sp clerk status`) gives his step and the `spclerk` line. `sbo sp clerk here` moves him to
+EVE and logs the place as a `KIOSK={...}` line, to set his place after a game test. `sbo sp clerk go`, a test tool,
 moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines start with
 `[StellarCoop][SP] clerk:`.
 
 ## A run from the co-op save
 
-`coop sp start <tier>`, the page's tier rows and the cabinet start a run the same way:
+`sbo sp start <tier>`, the page's tier rows and the cabinet start a run the same way:
 
-1. SBO checks first. A refusal writes no file and asks nothing of the native part. It refuses after `coop off`, off a
+1. SBO checks first. A refusal writes no file and asks nothing of the native part. It refuses after `sbo off`, off a
    co-op save, before the Steam link is up, in an online session as a guest (the host starts the run), for a tier SP
    does not list or has locked, while a run is under way, while Night Operation's shop screen is open or its run is
    on, while an SBO lobby session record is open or while `sbo-result.txt` holds an unpaid run. It also refuses when
@@ -192,7 +192,7 @@ moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines 
    for now (a cutscene, photo mode, the death screen past its prompt) is asked again every 2 s.
 6. The run's Beta Seeds are paid on that save once (see [Payout](#payout)).
 
-`coop sp back` and the page's Leave the run end a run at once. The game's own Exit buttons still lead to the title:
+`sbo sp back` and the page's Leave the run end a run at once. The game's own Exit buttons still lead to the title:
 load the co-op save there.
 
 SBO removes the request after a refusal, a result, the game leaving the run and at each Lua load with no run on. It
@@ -215,8 +215,8 @@ and Return rows. The status line counts the seconds to the way back.
 Select (A or Cross on a pad, Enter on a keyboard) or a mouse click anywhere confirms. Back, the menu key and the tabs
 do nothing there. Without a confirm the way back goes 30 s after the result. The screen opens with the menu's own
 guards: a pause closes it and it opens again after. A cutscene or a missing game world that lasts over 3 s skips the
-screen. Eve goes home. `coop sp back`, the game leaving the run and
-`coop off` end it as before. Host and guest each see their own screen and leave on their own confirm. After a Lua
+screen. Eve goes home. `sbo sp back`, the game leaving the run and
+`sbo off` end it as before. Host and guest each see their own screen and leave on their own confirm. After a Lua
 reload mid-run the screen has no shop line.
 
 ### The native part's words
@@ -251,15 +251,15 @@ spclerk=fault asks=<n> where=<text>
 
 `off` is the list's own four rows. `absent` means SB's select cache has no entry for the list. `other` is an entry
 that holds anything else: it is never touched. The swap runs on the game thread from the `sprun` part's tick, under
-its own fault latch and the rows' gate (net mode 0, no logic task in flight), so not after `coop off` or after a
+its own fault latch and the rows' gate (net mode 0, no logic task in flight), so not after `sbo off` or after a
 fault of the run part.
 
 ## Online sessions
 
-A run is played in the normal SBO online session: any session we host that is not a match lobby (`coop host`, the
-menu's Host a session or `coop sp host`). A match lobby does not carry SP's lines: `coop sp start` refuses there.
+A run is played in the normal SBO online session: any session we host that is not a match lobby (`sbo host`, the
+menu's Host a session or `sbo sp host`). A match lobby does not carry SP's lines: `sbo sp start` refuses there.
 
-- The host's `coop sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO sends
+- The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO sends
   `spstart <tier> <run id>` on the mode line.
 - Stage 1 is pair-only. With 2 or more guests linked the host's start is refused with the on-screen line
   `Survival Protocol takes 2 players for now` (`sp.start.pair_only` in every `ui/text/` file). A guest who joins
@@ -278,8 +278,8 @@ The relay's files:
 - SBO writes `sbo-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
   `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
   while 0) and ` fail=alldown` when they apply, then `<seq>|<line>` for each `sp` line heard, the newest 64. The seq
-  only rises. The first pass, the session's end and `coop off` write `link=down`. Without SP installed the file is not
-  written. `n` is 2 while the pair is linked. Otherwise it is the fake count of `coop sp players`, or 1.
+  only rises. The first pass, the session's end and `sbo off` write `link=down`. Without SP installed the file is not
+  written. `n` is 2 while the pair is linked. Otherwise it is the fake count of `sbo sp players`, or 1.
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end>`, with `down=<0|1>` once SP writes it. The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
   the phase is `run`) and that line (`{run, wave, seq, state, down}`, `down` a boolean, nil when the file is missing
@@ -322,7 +322,7 @@ The wallet is not changed and no notice shows.
 A colour version costs 15, an accessory version 25 and a track 15.
 Each price is multiplied by the tier factor and rounded down: tier 1 x1, 2 x1.5, 3 x2, 4 x2.5, 5 x3, 6 x4.
 A reward of kind `prime` costs 150.
-A reward of a kind other than `colour`, `accessory`, `track` or `prime` has no price: `coop sp shop` shows it as
+A reward of a kind other than `colour`, `accessory`, `track` or `prime` has no price: `sbo sp shop` shows it as
 `not for sale`.
 
 A reward is for sale only when its tier was cleared at least once.
@@ -334,7 +334,7 @@ With SBO installed a won run unlocks no outfit version: SP owns a colour or acce
 here. Wins in SP alone (SP's `progress.txt`) no longer own versions inside SBO, so the shop sells them. SP's DekCNS list
 `survival_protocol_outfits.dekcns.json` names only the bought versions. Tracks are earned as before.
 
-`coop sp buy` takes the reward's number in `coop sp shop` or its id.
+`sbo sp buy` takes the reward's number in `sbo sp shop` or its id.
 An id is a word with an underscore, as `d1_c2`. A number is read first.
 While a payout or a purchase is still pending, a buy answers that it is still being settled. Try again in a moment.
 
@@ -366,11 +366,11 @@ The 2 s check parses the ledger only when the ledger or `sbo-result.txt` changed
 
 A ledger line that does not parse stops the ledger. Nothing is paid or bought. The file is not rewritten, so the line is
 not lost.
-The check logs `<ledger file> needs a look` once. `coop sp pay` and `coop sp buy` answer the same.
+The check logs `<ledger file> needs a look` once. `sbo sp pay` and `sbo sp buy` answer the same.
 
 A file of SBO's that exists but cannot be opened is never written over.
 The check logs why once and tries again at each later check.
-`coop sp pay`, `shop`, `buy` and `economy.request` answer false and why. They do not raise.
+`sbo sp pay`, `shop`, `buy` and `economy.request` answer false and why. They do not raise.
 
 `economy.request(tier, role)` writes SP's run request with a new run id, `<steamid>-<index>-<time>-<counter>`.
 The tier is a whole number from 1 to 6. The role is `solo`, `host` or `guest`.
@@ -401,7 +401,7 @@ Seeds belong to a co-op save. Bought rewards belong to the SteamID.
 
 SP reads `sbo-sp-player.txt` to find `sbo-sp-bought-<steamid>.txt`.
 SBO writes it the first time the economy reads this player's SteamID and co-op slot in a Lua load.
-`coop sp seeds` and `coop sp shop` write it too when it is not written yet.
+`sbo sp seeds` and `sbo sp shop` write it too when it is not written yet.
 A later check, buy or request writes it again only when the SteamID changed.
 
 ## How it works
@@ -409,8 +409,8 @@ A later check, buy or request writes it again only when the SteamID changed.
 | File | Job |
 | --- | --- |
 | `wiring.lua` | Builds the economy, the run, the relay (`M.sp`), the page (`M.sp_page`), the spots (`M.sp_spots`) and the clerk. `uses` Night Operation (the wallet), the SBO lobby (its record) and raid bosses (its `raid_page`, for the clerk) |
-| `commands.lua` | `coop sp` and its words |
-| `coop.lua` | The relay of SP's lines and SBO's `spstart`. `coop sp start` picks the role here: solo, or host in a session |
+| `commands.lua` | `sbo sp` and its words |
+| `coop.lua` | The relay of SP's lines and SBO's `spstart`. `sbo sp start` picks the role here: solo, or host in a session |
 | `run/run.lua` | The run: the checks, the way out of SBO Xion, the request, `sprun start`, SP's result, `sprun back`, the request's removal |
 | `economy/` | Beta Seeds: the catalogue and result files, the ledger, the shop, the payout, the run request |
 | `ui/page.lua` | SP's page on the SBO menu's Modes tab |
@@ -419,8 +419,8 @@ A later check, buy or request writes it again only when the SteamID changed.
 | `native/src/online/modes/sp/xion/clerk.h` | The clerk's select cache swap with no Windows call, a copy of Night Operation's `roxanne.h`. `run_game.inc` runs it on the game thread, `run_worker.inc` takes `spclerk on` and `off` |
 | `native/src/online/modes/sp/run.h` | The native trip with no Windows call: the guards, the stage pick by its word, the trip's states, the status line. `run_game.inc` reads the game and calls SB on the game thread. `run_worker.inc` takes Lua's requests |
 
-`main/pass.lua` calls `M.sp.tick` every 250 ms, also after `coop off` (the relay then writes `link=down` once and
-does nothing more). The clerk ticks after the relay, also after `coop off`. The relay runs the run's tick after its own. The run's tick runs the economy's payout only while
+`main/pass.lua` calls `M.sp.tick` every 250 ms, also after `sbo off` (the relay then writes `link=down` once and
+does nothing more). The clerk ticks after the relay, also after `sbo off`. The relay runs the run's tick after its own. The run's tick runs the economy's payout only while
 no run is under way.
 
 The shared menu code reaches the module only through its exports. `main/ui.lua` hands `M.sp_page` to the menu.
@@ -448,7 +448,7 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - The installed SP must be off: `RoguelikeMode : 0` in UE4SS's `Mods\mods.txt` and no `Mods\RoguelikeMode\enabled.txt`.
   With it on, or without a `Mods\RoguelikeMode` folder, nothing loads and `UE4SS.log` gets one line that says why.
 - SP's timers run from `main/frame.lua` through the `sp_frame` export, once a frame.
-- `coop off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
+- `sbo off`, or this module off in SBO's settings, pauses SP: its hooks, keys, map hooks and timers return at once.
 - SP's test switch files in `Mods\RoguelikeMode` are not read inside SBO: `open_tiers.txt` (tiers and rewards open
   without clears), `debugflags.txt` and `benchflags.txt` (aggro, gates and safety off, among others) and `beta.txt`.
   They change play and a player edits them. The SBO server decides the play rules. `UE4SS.log` gets one line for each
@@ -519,7 +519,7 @@ file.
 ## Tests
 
 `tests/lua/online/modes/sp/off_test.lua` checks load isolation.
-`tests/lua/online/modes/sp/sp_test.lua` checks `coop sp`.
+`tests/lua/online/modes/sp/sp_test.lua` checks `sbo sp`.
 `tests/lua/online/modes/sp/coop_test.lua` checks the relay on a fake link and in-memory files: the seq rules, the
 lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start.
 `tests/lua/online/modes/sp/run/run_test.lua` checks the run: each refusal with no file written (a missing
@@ -535,7 +535,7 @@ errors and `sbo-sp-player.txt` (`economy_test`).
 `tests/native/online/modes/sp/run_test.cpp` checks the native trip's guards, stage pick, states and status line.
 `tests/lua/online/modes/sp/xion/clerk_test.lua` checks the clerk over a fake game side: his rows (none of another
 module's, in `clerk.h`'s order), the labels, no spawn before `spclerk=on`, the look and the kiosk, a pick and its page,
-nothing without SP, `spclerk off` on leaving, the despawn on `coop off` and `coop sp clerk`.
+nothing without SP, `spclerk off` on leaving, the despawn on `sbo off` and `sbo sp clerk`.
 `tests/native/online/modes/sp/xion/clerk_test.cpp` checks the swap against fake memory: on, off, a moved element
 array, an entry the game rebuilt and the refusals.
 `tests/lua/main/menu_test.lua` checks the Modes tab, the page and the spots with the real `main.lua`, with SP and

@@ -29,7 +29,7 @@ end
 
 -- o: sp (online.modes.sp's sp_raid), travel(world, x, y, z) (online.group's travel.spot: ok and why), me() EVE's
 -- {map, at} or nil (core/where.lua), status() the native status text, ask(line) a native request (ok and why), off()
--- true after coop off, slot() ok or false and why off a co-op save, mode() none, host, guest or nil, blocked() why
+-- true after sbo off, slot() ok or false and why off a co-op save, mode() none, host, guest or nil, blocked() why
 -- while a cutscene or photo mode runs or nil, path() the pending file's path or nil, files (core/link.lua's), tell(id,
 -- ...) a notice (near; paid amount total; back amount total), log(m), clock() in seconds, unix() the unix time, spots
 -- (tests only; default Spots.LIST).
@@ -68,14 +68,14 @@ function Raid.new(o)
         t.phase='back'
     end
 
-    -- coop raid go <tier> and the page's second Select: true and what happens, or false and why.
+    -- sbo raid go <tier> and the page's second Select: true and what happens, or false and why.
     function self.go(tier)
         if o.off() then return false,'coop is off until the game restarts' end
         local ok,why=o.slot()
         if not ok then return false,why end
         local mode=o.mode()
         if mode==nil then return false,'the Steam link is not ready yet: try again in a moment' end
-        if mode~='none' then return false,'raids are single play: leave the online session first (coop leave)' end
+        if mode~='none' then return false,'raids are single play: leave the online session first (sbo leave)' end
         local list,lw=o.sp.list()
         if not list then return false,lw end
         local r=nil
@@ -124,11 +124,11 @@ function Raid.new(o)
         return true,rw
     end
 
-    -- coop raid leave and the page's Leave the raid: true and what happens, or false and why. No refund.
+    -- sbo raid leave and the page's Leave the raid: true and what happens, or false and why. No refund.
     function self.leave()
         local p=t.phase
         if p=='idle' then return false,'no raid is under way' end
-        if p=='trip' then return false,'the raid is an arena run: coop sp back leaves it' end
+        if p=='trip' then return false,'the raid is an arena run: sbo sp back leaves it' end
         if p=='pay' or p=='back' then return false,'seeds are being paid: wait a moment' end
         if p=='spawn' or p=='up' then o.ask('raid drop') end
         finish('left')
@@ -136,7 +136,7 @@ function Raid.new(o)
     end
 
     function self.state() return {phase=t.phase,tier=t.tier,why=t.why} end
-    -- coop raid status: the flow's state and the native raid line.
+    -- sbo raid status: the flow's state and the native raid line.
     function self.status()
         local s=parse(o.status())
         return 'raid: '..t.phase..(t.tier and ' tier '..t.tier or '')..(t.why and ' ('..t.why..')' or '')..'\n'

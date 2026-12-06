@@ -11,7 +11,7 @@ namespace {
 // paths added since its last look, in one request at priority 100 as the bike's preload asks (bike_game.inc). It
 // keeps the handle. Once a handle's loaded flag is set it finds each of its paths in memory (a find, never a load)
 // and settles the batch. The handles are never released: they keep the assets from the garbage collector for the game
-// run, so nothing loads them on the game thread later. Every call runs in coop_tick on the pinned build before coop
+// run, so nothing loads them on the game thread later. Every call runs in coop_tick on the pinned build before sbo
 // off, under its own SEH latch: the first fault ends the keep for the run and leaves the handles as they are (a leaked
 // reference only keeps the assets in memory, as the bike's fault path).
 std::string fault_where(uint64_t rva); // fight_worker_shared.inc's, after this part.
@@ -81,7 +81,7 @@ __declspec(noinline) void keep_step(int first, int count) {
     keep_owed[0] += keep_count[b], keep_owed[1] += in;
   }
 }
-// Each frame on the pinned build before coop off until the latch; a look every keep::kPollMs. A busy lock waits a
+// Each frame on the pinned build before sbo off until the latch; a look every keep::kPollMs. A busy lock waits a
 // look: the new paths stay in the list, the settled counts in keep_owed.
 void keep_tick(uint64_t now) {
   if (now < keep_next)

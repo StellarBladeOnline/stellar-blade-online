@@ -11,7 +11,7 @@ How the mod loads the bike, puts it on EVE, parks it and turns the game's action
 ## Getting on and off
 
 Press F3 (`bike_key`), pick Bike on the [function wheel](../players/interface.md#function-wheel) (D-pad Right held 1 s
-on a pad, or F1 held), or type `coop bike`. The same again gets her off. The function wheel opens in a world while none
+on a pad, or F1 held), or type `sbo bike`. The same again gets her off. The function wheel opens in a world while none
 of the mod's screens (the co-op menu, the chat box, the lobby's screens) is open and the game is not paused or showing
 one of its menus, such as the inventory or the map. Otherwise the log says why it did nothing. With Eve On Wheels
 installed too, both mods react to D-pad Right.
@@ -36,8 +36,8 @@ A mount is refused, with the reason on screen and in `UE4SS.log` (`[StellarCoop]
 - she is in the air, in a skill (an attack or a dodge), in combat, fishing or aiming, or the free camera is on;
 - she stands on one of the game's lifts or trains;
 - she is down;
-- a race is armed or drives her, the Doro look is on, `coop emote` plays, she sits on a hall seat, `coop fly` or
-  `coop glide` is on, a Night Operation run is on, or she holds gun mode's rifle;
+- a race is armed or drives her, the Doro look is on, `sbo emote` plays, she sits on a hall seat, `sbo fly` or
+  `sbo glide` is on, a Night Operation run is on, or she holds gun mode's rifle;
 - the co-op menu, the chat box or another of the mod's screens is open;
 - `bike=off`.
 
@@ -55,7 +55,7 @@ At a camp of Xion the first two add an offer to bring the bike there (see
 She gets off by herself, with `Off the bike: <reason>` on screen, on a load or warp, a cutscene, an interaction, the
 game's hold on her movement, water, a ladder, rope or other special move, a lift or train, fishing, when she goes down,
 in selfie mode, when her EVE changes (a map change) and when her riding pose fails (see [Riding pose](#riding-pose)).
-`coop off` and `bike=off` take her off too. Combat does not. While she rides, `coop fly on` and `coop glide on` are
+`sbo off` and `bike=off` take her off too. Combat does not. While she rides, `sbo fly on` and `sbo glide on` are
 refused. Each of these leaves the bike on the ground (see [Where the bike stays](#where-the-bike-stays)).
 
 While she rides, 54 of the game's actions are off: attacks, dodge, guard, the Beta and Burst skills, scan, aiming,
@@ -68,7 +68,7 @@ mod plays it again once photo mode closes.
 
 ## Where the bike stays
 
-Getting off with F3, the pad or `coop bike` leaves the bike where she stands, its nose where it pointed, tilted to the
+Getting off with F3, the pad or `sbo bike` leaves the bike where she stands, its nose where it pointed, tilted to the
 slope of the ground. In the air or on one of the game's lifts or trains, it goes instead to the last spot on the ground
 she rode over. While she rides, the mod keeps that spot every 250 ms, so it is at most one pass of riding behind her:
 about 6 m at the default top speed, 21 m at the highest `top` (8333 cm/s). When she is taken off, the bike also stays at
@@ -99,7 +99,7 @@ Lua load.
 In the SBO lobby (the Xion lobby or one of the halls) the bike starts with no place, so her first ride there comes out
 under her. Nothing she parks there is written. When she leaves the lobby, her save's bike is back where she left it.
 
-`coop off` takes the bike out of the world and keeps its place. Since `coop off` holds until the game restarts, the bike
+`sbo off` takes the bike out of the world and keeps its place. Since `sbo off` holds until the game restarts, the bike
 comes back at the next game start. `bike=off` also takes it out and keeps its place; `bike=on` brings it back (see
 [Settings](#settings)).
 
@@ -107,13 +107,13 @@ comes back at the next game start. `bike=off` also takes it out and keeps its pl
 
 A bike she cannot walk back to, on another map or on a spot she cannot reach, can be brought to her at Xion for 500
 betacrystal, the money of the game's shops (Gold in the English game). This works only on Xion's map, within 10 m of
-a Xion camp that your save has activated (one that `coop status` lists on its `activated=` line). It never works in
+a Xion camp that your save has activated (one that `sbo status` lists on its `activated=` line). It never works in
 the SBO lobby.
 
 There, when F3 is refused because the bike is out of reach or on another map, the refusal adds an offer:
 `Your bike is on another map: WasteLandA. Press F3 again within 5 s to pay 500 Gold to bring it here.` With
-`bike_key=none` it names `coop bike` instead. Pressing F3 again within 5 s (or picking Bike on the function wheel, or
-typing `coop bike`) pays. `Paying 500 Gold for your bike.` shows while the game takes the money. Every press meanwhile
+`bike_key=none` it names `sbo bike` instead. Pressing F3 again within 5 s (or picking Bike on the function wheel, or
+typing `sbo bike`) pays. `Paying 500 Gold for your bike.` shows while the game takes the money. Every press meanwhile
 says the same and pays nothing more. Then `Your bike was brought here for 500 Gold.`: the bike stands where she
 stood at the first press. The next F3 gets her on. Within reach of the bike, F3 gets her on as anywhere else and
 nothing is paid.
@@ -156,7 +156,7 @@ story scene, looped, until a better pose exists.
 
 With the bike kit pak installed (see [Sounds and the kit pak](#sounds-and-the-kit-pak)) and `bike_pose=rig`, EVE plays
 the get-on animation of Eve On Wheels when she mounts, then the riding pose. When she gets off with F3, the pad or
-`coop bike` at 150 cm/s or less on the ground, she plays its get-off animation first. While either plays the bike does
+`sbo bike` at 150 cm/s or less on the ground, she plays its get-off animation first. While either plays the bike does
 not move and the stick does nothing. A second press ends it at once. Faster, in the air, on the hold way or without the
 pak, she gets on and off as before. The somersault and backflip versions of those animations are in the pak but are not
 played yet.
@@ -185,7 +185,7 @@ engine starts at the mount and every sound stops when she gets off.
 
 The mod has two ways of showing the riding pose, for a test in game. The one that does worse will be removed.
 `bike_pose` in `sbo-settings.txt` picks the way at each mount (in the co-op menu: Options, Controls, Riding pose
-(test)). A change during a ride counts from the next mount. `coop bike status` names the way: `riding for 12 s (rig)`.
+(test)). A change during a ride counts from the next mount. `sbo bike status` names the way: `riding for 12 s (rig)`.
 
 - `rig` (Hidden copy), the default: a hidden copy of EVE plays the pose. Her body and her outfit parts copy its bones,
   so the game's own animations of hers do not show while she rides. An outfit changed during the ride takes the pose
@@ -201,26 +201,26 @@ How each way works is in [vehicles/bike-internals.md](bike-internals.md#the-ridi
 ## Paint
 
 The bike takes a paint while EVE wears an outfit listed in the bike's paint table. The table holds one example today: in
-Gothic Rose (`coop wear gothic`) the table sets a dark red tint on one of the bike's four materials. Nobody has checked
+Gothic Rose (`sbo wear gothic`) the table sets a dark red tint on one of the bike's four materials. Nobody has checked
 in game whether the tint shows or which part of the bike that material covers. The paint follows her outfit within a
-second. Another outfit puts the bike's own colours back, as does `coop off`.
+second. Another outfit puts the bike's own colours back, as does `sbo off`.
 
-Your friend's ghost shows the paint of the bike you ride when `dyes` is on for both of you (`coop look dyes on`, the
+Your friend's ghost shows the paint of the bike you ride when `dyes` is on for both of you (`sbo look dyes on`, the
 default). The paint of your parked bike shows on your own screen only: the line that tells other players where your
 bike stands carries its map and pose only.
 
-`coop bike status` ends with `paint on for <mesh>` or `paint off for <mesh>`. `<mesh>` is the object path of EVE's body
+`sbo bike status` ends with `paint on for <mesh>` or `paint off for <mesh>`. `<mesh>` is the object path of EVE's body
 mesh, the key of an entry in the table. How to add an entry is in
 [dev/modding/bike-paint.md](../dev/modding/bike-paint.md).
 
-## coop bike
+## sbo bike
 
 | Command | What it does |
 | --- | --- |
-| `coop bike` | EVE on the bike, or off it |
-| `coop bike status` | The preload's state, whether the bike is on EVE, whether she rides (with the way of her riding pose: `riding for 12 s (rig)`), the four riding values, where the bike is parked (`parked on <map>`, with `<n> m away` on her map, or `no place yet`), the paint for EVE's body mesh (`paint on for <mesh>` or `paint off for <mesh>`) |
-| `coop bike tune` | The four riding values |
-| `coop bike tune <name> <value>` | One value changed for your next rides, until the mod reloads. Refused on the guest of a Coop session and in Online |
+| `sbo bike` | EVE on the bike, or off it |
+| `sbo bike status` | The preload's state, whether the bike is on EVE, whether she rides (with the way of her riding pose: `riding for 12 s (rig)`), the four riding values, where the bike is parked (`parked on <map>`, with `<n> m away` on her map, or `no place yet`), the paint for EVE's body mesh (`paint on for <mesh>` or `paint off for <mesh>`) |
+| `sbo bike tune` | The four riding values |
+| `sbo bike tune <name> <value>` | One value changed for your next rides, until the mod reloads. Refused on the guest of a Coop session and in Online |
 
 The riding values are whole numbers, kept within these bounds:
 

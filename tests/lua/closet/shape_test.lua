@@ -5,7 +5,7 @@
 -- names read once per mesh path, the rows only for the names the body has or two worn meshes share, the values in
 -- steps of 10 from 0 to 100, SetMorphTarget on her body for its names and on each added component for the names her
 -- body lacks, the shape put on again when dress.applied() changes and when a value changes, her own look given back,
--- the shape kept in its file and read back, off() clearing it, stop() giving the curves back; coop closet shape
+-- the shape kept in its file and read back, off() clearing it, stop() giving the curves back; sbo closet shape
 -- (closet/commands.lua).
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- closet/dress.lua (commands.lua) needs it to load
@@ -339,7 +339,7 @@ local tests = {
         local r = rig()
         r.s.set('Butt', 50)
         r.s.tick()
-        r.s.stop() -- coop off: the dress gave her look back first; her body may wear the same mesh.
+        r.s.stop() -- sbo off: the dress gave her look back first; her body may wear the same mesh.
         same(r.body.curves, {}, 'the closet\'s curve removed')
         eq(r.file, 'Butt=50', 'the shape stays for the next look')
         r.s.tick()

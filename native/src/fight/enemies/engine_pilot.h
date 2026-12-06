@@ -20,7 +20,7 @@ template <class Game> void Engine::pilot_turn(Game &g, uint64_t logic, size_t n,
   size_t drawn = 0, kept = 0;
   const uint32_t *refused = flags_.refused,
                  *refused_end = refused + std::min<size_t>(flags_.refused_count, kMaxPairs);
-  // Why same-place enemies do not run on this side, or null: the pilot's latch, coop fight pilot off, then the host's
+  // Why same-place enemies do not run on this side, or null: the pilot's latch, sbo fight pilot off, then the host's
   // same_place (its own, or its place line on the guest's side) and, on the host's side, her side off. On the
   // guest's, "host" only once the host's list came (its world line, with its place line in the same step): before
   // it (the host's off or on line, or our own world fence) the shared fight is not running, not the host's choice.

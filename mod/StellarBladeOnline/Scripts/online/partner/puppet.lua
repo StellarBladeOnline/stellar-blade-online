@@ -16,7 +16,7 @@
 -- with no fallback is left out, with its followers. A part of a mod's outfit (its mod line) that is not drawn on its
 -- own mesh is named on screen once a generation. Parts hang as the table says (parent part, socket, placement) and
 -- followers follow their leader (SetMasterPoseComponent). With look.cloth (on unless
--- sbo-settings.txt says cloth=off, or coop look), a follower whose mesh has clothing assets (her ponytail) is a
+-- sbo-settings.txt says cloth=off, or sbo look), a follower whose mesh has clothing assets (her ponytail) is a
 -- SkeletalMeshComponent whose cloth swings on its leader's bones, as hers does in solo: the bones only anchor the
 -- strands. Else it is a rigid Poseable like the rest, which draws her ponytail as one block. Its collision is the one
 -- the table's cloth line names, else the one named from her body. With look.dyes, and always on a mod's mesh, a part
@@ -39,7 +39,7 @@
 -- place() moves it there and shows it while the box and the table say so, with a SpotLight on its lens (no shadows).
 -- With the look off, the free part and the parts on it are not drawn.
 -- The CNS part (a mod's meshes and materials, the value and hide lines) runs under its own guard: a Lua error there
--- turns it off until coop cns reset or the next Lua load, and the ghost is built again without it (the base suit where
+-- turns it off until sbo cns reset or the next Lua load, and the ghost is built again without it (the base suit where
 -- a part has one), with one log line, instead of failing. Each engine call with an asset your CNS packs declare goes
 -- through the crash sentinel (online/partner/sentinel.lua), and an asset it set aside after a crash is drawn as
 -- missing.
@@ -54,7 +54,7 @@
 -- generation (her outfit) is a new ghost. The ghost's path is kept in a file, so the next Lua load (a hot reload)
 -- finds and destroys one left standing; after a level change it comes back once EVE has been in the world 2 s.
 -- collide=on adds one capsule that blocks your EVE alone (Puppet.solid); no other part of the ghost has collision.
--- In Doro mode (self.doro, coop race look) every part is hidden and a Doro (online/modes/race/doro.lua) hangs on the
+-- In Doro mode (self.doro, sbo race look) every part is hidden and a Doro (online/modes/race/doro.lua) hangs on the
 -- main mesh, her feet, animated from the speed of her feet between poses; the ghost's own hiding covers it too.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -273,7 +273,7 @@ end
 -- character past U+00FF shows as '?'. Of the names given (her Steam name, then the partner card's word for her in the
 -- player's language, then in English), the first that loses at most half its characters, or none for the words after
 -- her name; each cleaned as the card cleans her name. nil when none does.
--- At coop off: every slot's sbo-loaded file removed (online/partner/assets.lua's off()).
+-- At sbo off: every slot's sbo-loaded file removed (online/partner/assets.lua's off()).
 function Puppet.assets_off() if assets then assets.off() end end
 function Puppet.tag_text(...)
     for i=1,select('#',...) do
@@ -295,7 +295,7 @@ end
 -- shows ({cloth=,dyes=,effects=,drone=,faces=true|false}, read at each build; nil: nothing more). The ghost bench's
 -- tiers (online/partner/bench.lua) add four keys, each nil for today's ghost: lod, the LOD forced on every part
 -- (SetForcedLOD's argument: 2 is LOD 1, past the mesh's LOD count its lowest); shadow=false, no part casts a shadow;
--- basesuit=true, as coop basesuit; bare=true, a part with no fallback is left out. words: the words for
+-- basesuit=true, as sbo basesuit; bare=true, a part with no fallback is left out. words: the words for
 -- the screen now (ui/text.lua's T.en or T.fr; English when nil). sentinel: online/partner/sentinel.lua's (none: nothing
 -- marked or set aside). solo: true while her vitals' zone type is a solo area (core/link.lua's Link.solo): her ghost
 -- stays hidden, as a Boss Challenge can sit on a story map, apart from SBO Xion's (nil: never). slot: the ghost slot
@@ -321,7 +321,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     local cache={}
     local value_names,value_name_count={},0 -- The FNames made for value lines, by name.
     local value_note -- Why a value was ignored, until said (then false): once per Lua load.
-    local cns_off -- Why the CNS part is off (a Lua error in it): until coop cns reset or the next Lua load.
+    local cns_off -- Why the CNS part is off (a Lua error in it): until sbo cns reset or the next Lua load.
     local doro_on,doro_log,doro_emote=false,nil,nil -- Doro mode, where its [DR] lines go, the race's emote.
     local doro_top=nil -- While a race drives: its top speed (cm/s), for her Doro's dash, play rate and tilt.
     -- Whose ghost: a friend's Steam name, else where her table comes from ('loopback', 'replay').
@@ -436,7 +436,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     end
     local function cns_tripped()
         clear('CNS part off')
-        return false,'CNS part of the ghost off until coop cns reset or the next Lua load ('..tostring(cns_off)..'): '
+        return false,'CNS part of the ghost off until sbo cns reset or the next Lua load ('..tostring(cns_off)..'): '
             ..'the ghost is built again without mod meshes, mod materials, material values or hidden slots.'
     end
     -- An asset a peer named (a part's mesh, one of its materials, its cloth's collision, the one named from her body,
@@ -445,7 +445,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     -- folders, and its FX folders for a NiagaraSystem) resolved as any; anything else never looked up or loaded (nil,
     -- and why). Neither a set-aside asset nor, with the CNS part off, a mod's.
     local function fetch(path,counts,class,peek)
-        if sentinel.aside(path) then return nil,'set aside after a crash (coop cns reset)' end
+        if sentinel.aside(path) then return nil,'set aside after a crash (sbo cns reset)' end
         if cns_off and modded(path) then return nil,'not loaded with the CNS part off' end
         if files.mod_assets()[path] then return resolve(path,counts,class,true,peek) end
         if Capture.base_path(path) or class==NIAGARA_SYSTEM and Capture.fx_path(path) then
@@ -1065,7 +1065,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
         end
     end
     -- A failed build or ghost: her table is built again 2 s later, 3 tries in all, then not by itself (said on screen).
-    -- A new table, a new EVE, coop puppet on or a rebuild tries again.
+    -- A new table, a new EVE, sbo puppet on or a rebuild tries again.
     local function retry()
         tries=tries+1
         failed=tries<3 and os.clock()+2 or math.huge
@@ -1158,7 +1158,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
     end
     -- Her map's package path, from her table; nil without one.
     function self.her_map() return remote and remote.map end
-    -- Doro mode on or off (coop race look), kept across rebuilds and new tables; log takes its [DR] lines. Returns
+    -- Doro mode on or off (sbo race look), kept across rebuilds and new tables; log takes its [DR] lines. Returns
     -- false, why when the Doro could not be made: the ghost is then drawn as her.
     function self.doro(on,log)
         on=on==true
@@ -1190,12 +1190,12 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
             wanted=false
             -- tick() stops looking for a new EVE while off: the assets found go too.
             for k,v in pairs(cache) do if v then cache[k]=nil end end
-            return true,clear('coop puppet') or 'Ghost off.'
+            return true,clear('sbo puppet') or 'Ghost off.'
         end
         wanted,failed,tries=true,nil,0 -- A table whose build failed is tried again.
         return true,(swept and swept..' ' or '')..'Ghost on: her capture goes to the native part, and a ghost is drawn '
-            ..'once a table comes back (a linked friend\'s; coop loopback 0 0 0 shows yours, coop replay a recording); '
-            ..'coop puppet again ends it.'
+            ..'once a table comes back (a linked friend\'s; sbo loopback 0 0 0 shows yours, sbo replay a recording); '
+            ..'sbo puppet again ends it.'
     end
     -- The ghost removed to be built again at once (a failed table too): what it is drawn with changed.
     function self.rebuild(why)
@@ -1209,21 +1209,21 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
         return true,basesuit and 'Base suit on: the body and hair are drawn on the base suit, driven by bone name.'
             or 'Base suit off: each part on its own mesh again.'
     end
-    -- coop cns: the CNS part on or off (and why), and the assets the crash sentinel set aside. reset: the list emptied
+    -- sbo cns: the CNS part on or off (and why), and the assets the crash sentinel set aside. reset: the list emptied
     -- and the CNS part on again, the ghost built again at once.
     function self.cns(arg,extra)
-        if extra~=nil or arg~=nil and arg~='reset' then return false,'Use: coop cns [reset]' end
+        if extra~=nil or arg~=nil and arg~='reset' then return false,'Use: sbo cns [reset]' end
         if arg=='reset' then
             local n=sentinel.reset()
             cns_off=nil
-            self.rebuild('coop cns reset')
+            self.rebuild('sbo cns reset')
             return true,string.format('CNS reset: %d set-aside asset%s cleared, the CNS part is on; the ghost is built '
                 ..'again.',n,n==1 and '' or 's')
         end
         local names={}
         for _,a in ipairs(sentinel.list()) do names[#names+1]=a.path..' ('..a.outfit..')' end
         return true,'CNS part '..(cns_off and 'off ('..cns_off..')' or 'on')..'; set aside after a crash: '
-            ..(names[1] and table.concat(names,', ') or 'none')..' (coop cns reset clears both).'
+            ..(names[1] and table.concat(names,', ') or 'none')..' (sbo cns reset clears both).'
     end
     -- Ghost parts in the world that are not this Lua load's ghost (one the game restored would show here).
     local function strays()
@@ -1501,7 +1501,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
             if stamp>1 and stamp~=g.stamp then
                 g.stamp,g.stamp_at=stamp,os.clock()
                 local at,rotation=value_of(box.RelativeLocation),value_of(box.RelativeRotation)
-                g.seen={x=at.X,y=at.Y,z=at.Z,yaw=rotation.Yaw,at=os.clock()} -- For coop where: hers, before any offset.
+                g.seen={x=at.X,y=at.Y,z=at.Z,yaw=rotation.Yaw,at=os.clock()} -- For sbo where: hers, before any offset.
                 local x,y=at.X,at.Y
                 if source=='loopback' then -- Her right: Unreal is left-handed.
                     if g.hidden or not g.side then g.side=math.rad(rotation.Yaw+capture.yaw_delta()) end
@@ -1530,7 +1530,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
                     if not reset then -- Its cloth still simulates (only a rebuild removes it): said as it is.
                         g.cloth={}
                         said[#said+1]='Cloth reset failed: '..tostring(reset_why)..'; this ghost\'s cloth still '
-                            ..'simulates but is never reset again (coop look cloth off removes it)'
+                            ..'simulates but is never reset again (sbo look cloth off removes it)'
                     end
                 end
                 if next(g.free) then -- Its own pcall: a failure hides her drone on this ghost, never stops the ghost.
@@ -1609,7 +1609,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
         end
         return line
     end
-    -- coop where: one line to compare between the two PCs (camps and spawn points are placed in the levels, so their
+    -- sbo where: one line to compare between the two PCs (camps and spawn points are placed in the levels, so their
     -- ids and positions match on both; a map can stream every camp out, Spire IV does, while its spawn points stay
     -- loaded). FindAllOf walks every object: on demand only, never per tick. Needs neither a link nor a ghost.
     function self.where()
@@ -1640,7 +1640,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
         return true,string.format('where map=%s eve=%s yaw=%.1f mesh=%s camp=%s spawn=%s origin=%s %s ghost=%s',map,
             xyz(at),value_of(body:K2_GetComponentRotation()).Yaw,xyz(mesh),camp,spawn,origin,flags,other)
     end
-    -- coop near [metres]: the zone objects the game holds within that range of EVE (8 m by default), nearest first,
+    -- sbo near [metres]: the zone objects the game holds within that range of EVE (8 m by default), nearest first,
     -- at most 30, each '<row>:<class>@x,y,z m=<metres> state=<tag> hidden=<bool> collide=<bool>' (<row> the
     -- ZoneEnvSpawnTable row, or for a breakable its ZoneEventActorTableAlias). A test tool for the Matrix XIII map
     -- checks: what spawned and where, against what the cooked map holds. FindAllOf walks every object: on demand only.
@@ -1650,7 +1650,7 @@ function Puppet.new(link,capture,say,name_tag,look,words,sentinel,solo,slot)
         'BP_Destruction_Box_01_C','BP_Destruction_Box_02_C','BP_Barrel_01_Child_C'}
     function self.near(range,extra)
         local m=range==nil and 8 or tonumber(range)
-        if extra~=nil or not m or m<=0 or m>100 then return false,'Use: coop near [1-100 metres]' end
+        if extra~=nil or not m or m<=0 or m>100 then return false,'Use: sbo near [1-100 metres]' end
         local eve=her(valid(UE.GetPlayer()))
         if not eve then return false,'no EVE in the world' end
         local at=value_of(eve:K2_GetActorLocation())

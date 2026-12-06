@@ -10,7 +10,7 @@
 -- the SBCharacter actors of EVE's world (core/unreal.lua's actors_of, one scan a second at most) and colours them as SP
 -- does: tier n gets SP's TIERS[n] colour, a boss its tier's. A class with a body tint gets the tint x 1.8 and the glow
 -- colour; any other class the glow colour at glow power 4. SB makes each slot a MaterialInstanceDynamic on the first
--- call. The slot materials are saved before the first paint: off, faulted or stop() (coop off) set them back at once,
+-- call. The slot materials are saved before the first paint: off, faulted or stop() (sbo off) set them back at once,
 -- an actor that left the list gets them back 8 s later (its death dissolve done; SB pools bodies). Held and a status
 -- with no tiers state (a refused read) make no call. UE4SS gives a new object for each property read, so a mesh is
 -- known by its address.
@@ -199,7 +199,7 @@ function Paint.new(o)
             o.log(string.format('paint: slow pass %.1f ms (%d actors listed)',ms,#(list or {})))
         end
     end
-    -- coop off: every look back.
+    -- sbo off: every look back.
     function self.stop() restore_all() end
     return self
 end

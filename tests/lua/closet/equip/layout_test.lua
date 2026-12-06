@@ -153,7 +153,7 @@ return run('layout', {
         if not good then error(why, 0) end
     end,
     -- Stars (our tiles and Custom rows drew the three stars of SB's last item; the stars' widget is
-    -- Blueprint data): with coop closet debug on, a Layout.LEARN s after the first send of a Lua load, WB_DetailSelect's
+    -- Blueprint data): with sbo closet debug on, a Layout.LEARN s after the first send of a Lua load, WB_DetailSelect's
     -- whole tree is dumped once: each widget's depth, name, class, visibility, a text's text and an image's brush.
     the_detail_tree_is_dumped_once_with_debug_on = function()
         Layout.dumped = nil

@@ -114,8 +114,8 @@ Options > Session > Story together (experimental) in the co-op menu turns it on 
 [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own. Off, your game sends no scene and plays
 none of the host's. The host's cutscenes then pause the guest as before.
 
-`coop scenes on` and `coop scenes off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
-says. `coop scenes status` answers with the `story=` line of [coop status](../usage.md#sbo-status).
+`sbo scenes on` and `sbo scenes off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
+says. `sbo scenes status` answers with the `story=` line of [sbo status](../usage.md#sbo-status).
 
 Two notices come in the feed: `Story together on with <name>.` each time both sides come on, `Story together stopped
 until the game restarts. sbo-link.log says why.` after an error. The ghost, the link and the other shared features go
@@ -123,13 +123,13 @@ on after such an error.
 
 ## Status line
 
-- `story=off`: the setting is off, or `coop scenes off` was typed.
+- `story=off`: the setting is off, or `sbo scenes off` was typed.
 - `story=waiting why=friend`: no friend linked. `why=match`: a match lobby or the SBO lobby. `why=save`: this game
   does not play a co-op save. `why=partner`: your friend's story together is off, or her game does not play a co-op
   save.
 - `story=on`: running.
 - `story=stopped`: stopped for this run after an error.
-- `story=off why=build`: another game build. `story=off why=coop_off`: after `coop off`.
+- `story=off why=build`: another game build. `story=off why=coop_off`: after `sbo off`.
 
 `scene=` follows: `none`, `starting` (her copy was asked for and has not shown yet), `shared` (her copy follows the
 host's) or `out` (the host's scene ended and hers plays out). Then come counters: `sent=` the host's lines sent,

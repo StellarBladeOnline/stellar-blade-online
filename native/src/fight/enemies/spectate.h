@@ -30,7 +30,7 @@
 //   read at the steps after enter. Each counts one in up_n, which the Lua respawn call is keyed on. Our life 1 or 6
 //   ends spectate with no release: SB's own event sets the screen to 0.
 // - Leave to the game's screen ("Leave"): nobody up by her vitals (nobody), boss=0 for kEndMs with no death of our
-//   copy (ended), the pair gone (link), spectate off or coop off (off), no life change kReviveMs after a reason
+//   copy (ended), the pair gone (link), spectate off or sbo off (off), no life change kReviveMs after a reason
 //   (revive: the respawn was refused or failed). release() then gives SB's own value once: 1 at life 3, 4 at life 2.
 // - A pause of the shared fight (photo mode, a pause tag, hers) keeps spectate on: no reason, no leave but link and
 //   off, kEndMs and kReviveMs not counted.
@@ -57,7 +57,7 @@ constexpr uint8_t kNoHud = 0xFF;
 struct Facts {
   int32_t life = 0;           // our EVE's life state (FSBActor +0x2600)
   uint8_t hud = kNoHud;       // HUDDead +0xb0; kNoHud: not found
-  bool setting = true;        // spectate=on (the native ask); false from coop off on
+  bool setting = true;        // spectate=on (the native ask); false from sbo off on
   bool paired = false;        // the Steam pair is there (Link::partner() != 0), whatever the fight's state
   bool running = false;       // the shared fight runs: not waiting, not paused (photo mode, a pause tag, hers)
   bool boss = false;          // the fight= line's boss=1

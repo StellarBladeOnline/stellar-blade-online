@@ -113,7 +113,7 @@ __declspec(noinline) bool sky_moved() {
 }
 // Each frame one clock read; while the array holds our values, the watch too (two SB calls, six reads). A pass each
 // kPassMs, in the frame the array changed, or each frame while a glide or a lightning flash runs on our array. A map
-// with no element glides its printed light at the kPassMs passes. coop off asks for SB's light back: tick.cpp calls this after it only
+// with no element glides its printed light at the kPassMs passes. sbo off asks for SB's light back: tick.cpp calls this after it only
 // while the array still holds our values. The first fault latches the cycle off for the run, after one try to put
 // SB's values back.
 void sky_tick() {

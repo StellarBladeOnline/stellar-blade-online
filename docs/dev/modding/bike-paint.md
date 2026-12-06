@@ -43,8 +43,8 @@ slot at a time.
 
 ## Finding the key
 
-1. Put the outfit on EVE, from the game's wardrobe or with `coop wear` for a cut suit.
-2. Type `coop bike status` in the UE4SS console.
+1. Put the outfit on EVE, from the game's wardrobe or with `sbo wear` for a cut suit.
+2. Type `sbo bike status` in the UE4SS console.
 3. The line ends with `paint off for <path>`. Copy `<path>` whole: it is the key.
 
 Once the mod runs with the new entry, the same line ends with `paint on for <path>`.

@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's two runtime lines through main.lua: the 250 ms loop reads its score lines once a pass and plays
--- its round (a guest who is not in the lobby room sits out the host's go with one [SA] line); coop off ends the round
+-- its round (a guest who is not in the lobby room sits out the host's go with one [SA] line); sbo off ends the round
 -- for it. No pass reads its lines after that. Then its wiring on a fake run: scoreattack=off, the bike, a Night
 -- Operation run and SB's own hall chair each sit a round out with its notice; a hall seat is left first and the run
 -- starts at our spot, then ready goes; each pass ticks the run; the run's end goes as the done line; the run's reads
--- (status, pause, life, the lobby room) and its records file; coop off stops the run. The screens
+-- (status, pause, life, the lobby room) and its records file; sbo off stops the run. The screens
 -- (online/modes/scoreattack/ui/board.lua) are built on the kit's hud step and tick each pass.
 dofile('tests/lua/main/fixture.lua')
 local Round=require('online.modes.scoreattack.round')
@@ -43,10 +43,10 @@ local function sat_out(why)
 end
 assert(sat_out('EVE is not in the lobby room'),'The go line reached the game side')
 assert(round.status()=='pick random; round 1 (targets): play',round.status())
-coop('off')
-assert(round.status()=='pick random; round 1 (targets): coop off',round.status())
+sbo('off')
+assert(round.status()=='pick random; round 1 (targets): sbo off',round.status())
 loops[2].f()
-assert(takes==2,'No pass after coop off')
+assert(takes==2,'No pass after sbo off')
 
 -- The wiring on the fake run. Each round: its start line, the host's go and one pass.
 local ROOM={key='xion',spots={{X=100,Y=0,Z=0,Yaw=180},{X=-100,Y=0,Z=0,Yaw=0}}}
@@ -134,7 +134,7 @@ do
     assert(not pcall(fake.o.records.read),'It raises')
     disk.fail[P]=nil
 end
-coop('off')
-assert(fake.stops[#fake.stops]=='coop off',tostring(fake.stops[#fake.stops]))
+sbo('off')
+assert(fake.stops[#fake.stops]=='sbo off',tostring(fake.stops[#fake.stops]))
 for _,l in ipairs(printed) do assert(not l:find('scoreattack: error',1,true),l) end
 io.stdout:write('main scoreattack_test ok\n')

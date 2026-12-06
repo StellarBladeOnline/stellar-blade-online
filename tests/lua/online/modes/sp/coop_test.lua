@@ -5,7 +5,7 @@
 -- sp (the first read sends none, each later line once in seq order, 2 a pass, a bad line dropped, nothing while no one
 -- is linked, the .tmp while the file is missing, SP's seq kept while neither is there, SP's seq starting over, no out
 -- file at the first pass); mode line sp to sbo-sp-link-in.txt (the link line, a seq that goes on after the old
--- file's, the newest 64, link=down at the first pass, at the session's end and at coop off, a failed write tried
+-- file's, the newest 64, link=down at the first pass, at the session's end and at sbo off, a failed write tried
 -- again); the start on mode word spstart (the host's once SB's entry returned 1, the guest's own run with role guest);
 -- the host words. The lines here are made up.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -197,7 +197,7 @@ assert(starts[#starts]=='3 guest R3',tostring(starts[#starts]))
 n=#starts
 L._mode='host'
 
--- start_from_normal_session: a host session opened by the normal session path (coop host's line), one guest linked:
+-- start_from_normal_session: a host session opened by the normal session path (sbo host's line), one guest linked:
 -- the start sends spstart once SB's entry returned 1. In a match lobby (link.match()) the start is refused.
 trip={phase='idle'}
 L._mode,L._linked,L._members='none',false,nil
@@ -274,7 +274,7 @@ assert(#L._sent==sent+2)
 trip={phase='idle'}
 R.tick()
 
--- coop off: link=down role=none, nothing relayed, the run's tick not called.
+-- sbo off: link=down role=none, nothing relayed, the run's tick not called.
 L._mode,L._linked='guest',true
 R.tick()
 assert(lines(disk[IN])[1]=='link=up role=guest n=2')
@@ -325,7 +325,7 @@ dead.poll(); assert(not dead.status.online)
 ok,why=dead.request('find'); assert(not ok and why:find('Steam link'))
 dead.tick()
 
--- Without SP installed nothing is opened or written: no in file, no read of SP's out file, linked or not, after coop
+-- Without SP installed nothing is opened or written: no in file, no read of SP's out file, linked or not, after sbo
 -- off too. The pass still goes on to after(). Once SP is there, the first pass writes the link line and sends none of
 -- SP's old lines.
 disk={}
@@ -351,7 +351,7 @@ out(1,4); D.tick()
 assert(#L._sent==sent+1 and L._sent[#L._sent]=='sp g sp line 4',tostring(L._sent[#L._sent]))
 L._mode,L._linked='none',false
 
--- after_off: the passes after coop off call it (not after()), also with SP not installed; normal passes do not.
+-- after_off: the passes after sbo off call it (not after()), also with SP not installed; normal passes do not.
 local offs=0
 local OFF=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,log=function() end,off=function() return off end,
     installed=function() return false end,after=function() afters=afters+1 end,after_off=function() offs=offs+1 end})
@@ -360,7 +360,7 @@ OFF.tick(); assert(offs==0 and afters==a_before+1)
 off=true; OFF.tick(); off=false
 assert(offs==1 and afters==a_before+1,offs)
 
--- n: the head line carries the player count; a fake count counts only while no one is linked (coop sp players).
+-- n: the head line carries the player count; a fake count counts only while no one is linked (sbo sp players).
 L._mode,L._linked='none',false
 local P=C.new({link=L,files=files,folder='SBO',sp_folder='SP',run=run,log=function() end})
 disk={}

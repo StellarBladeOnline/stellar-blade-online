@@ -1,39 +1,39 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop closet: Stellar Closet's console words, on any save (nothing of it is saved). closet/wiring.lua builds it with
+-- sbo closet: Stellar Closet's console words, on any save (nothing of it is saved). closet/wiring.lua builds it with
 -- new(o) at each Lua load and main/loader.lua merges it into the command table. o: dress (closet/dress.lua's), fits
 -- (closet/fits.lua), probe (closet/ui/probe.lua's), thumbs (closet/thumbs.lua's), colour (closet/colour.lua's), shape
 -- (closet/shape.lua's), packs (closet/packs.lua's loader), options (closet/options.lua's), presets
 -- (closet/presets.lua's), closet_open (closet/wiring.lua's M.closet_open: open() -> ok, line).
---   coop closet [status]                              what is worn
---   coop closet wear <fit>[:<Slot>,<Slot>...] ...     pieces of one or more outfits by fit map; a fit alone wears
+--   sbo closet [status]                              what is worn
+--   sbo closet wear <fit>[:<Slot>,<Slot>...] ...     pieces of one or more outfits by fit map; a fit alone wears
 --                                                      every piece its pack shows by default (the outfit as is)
---   coop closet off                                   her own look back
---   coop closet fits                                  the fit maps and their pieces' slots
---   coop closet menu                                  opens the pause menu on its Equipment page
---   coop closet thumbs [redo] [<fit>]                 a picture of each piece of every installed outfit (or one),
+--   sbo closet off                                   her own look back
+--   sbo closet fits                                  the fit maps and their pieces' slots
+--   sbo closet menu                                  opens the pause menu on its Equipment page
+--   sbo closet thumbs [redo] [<fit>]                 a picture of each piece of every installed outfit (or one),
 --                                                      the ones not cached yet, or all again with redo
---   coop closet probe <1-11|off>                      one in-game test of the game's widget parts or reads (UE4SS.log)
---   coop closet body <auto|shoes|first|<fit>>         the body rule of the next wears in this Lua load (dress.lua)
---   coop closet skin <fit> <slot> on|off              shows or hides one material slot of that outfit's mesh now,
+--   sbo closet probe <1-11|off>                      one in-game test of the game's widget parts or reads (UE4SS.log)
+--   sbo closet body <auto|shoes|first|<fit>>         the body rule of the next wears in this Lua load (dress.lua)
+--   sbo closet skin <fit> <slot> on|off              shows or hides one material slot of that outfit's mesh now,
 --                                                      until the next wear (for trying setups in game)
---   coop closet colour <role> <on|off|swatch|r g b>   one role on or off, or on with a named colour or R G B
+--   sbo closet colour <role> <on|off|swatch|r g b>   one role on or off, or on with a named colour or R G B
 --                                                      (0-255) on every worn piece (closet/colour.lua), kept in
 --                                                      sbo-closet-colour.txt
---   coop closet colour off                            every role back to the packs' own colours
---   coop closet shape <morph> <0-100>                 one body shape value in % (steps of 10) on the worn meshes
+--   sbo closet colour off                            every role back to the packs' own colours
+--   sbo closet shape <morph> <0-100>                 one body shape value in % (steps of 10) on the worn meshes
 --                                                      (closet/shape.lua), kept in sbo-closet-shape.txt
---   coop closet shape off                             every body shape value back to 0
---   coop closet rescan                                reads every installed pack again (closet/packs.lua)
---   coop closet option <fit> variant <n>              the variant a pack outfit wears (closet/options.lua)
---   coop closet option <fit> toggle <slot> on|off     shows or hides one piece of a pack outfit in its variant,
+--   sbo closet shape off                             every body shape value back to 0
+--   sbo closet rescan                                reads every installed pack again (closet/packs.lua)
+--   sbo closet option <fit> variant <n>              the variant a pack outfit wears (closet/options.lua)
+--   sbo closet option <fit> toggle <slot> on|off     shows or hides one piece of a pack outfit in its variant,
 --                                                      both kept in sbo-closet-options.txt; says when the value
 --                                                      cannot show (a follower, a slot shared with an off toggle)
---   coop closet preset save [name]                    EVE's whole closet look as a preset (closet/presets.lua)
---   coop closet preset wear|overwrite|delete <n>      wears preset n, gives it the look now or deletes it
---   coop closet preset rename <n> [name]              names preset n (no name: "Preset n" again)
---   coop closet favourite <fit>                       marks an outfit as a favourite or not, both kept in
+--   sbo closet preset save [name]                    EVE's whole closet look as a preset (closet/presets.lua)
+--   sbo closet preset wear|overwrite|delete <n>      wears preset n, gives it the look now or deletes it
+--   sbo closet preset rename <n> [name]              names preset n (no name: "Preset n" again)
+--   sbo closet favourite <fit>                       marks an outfit as a favourite or not, both kept in
 --                                                      sbo-closet-presets.txt
 local Dress=require('closet.dress')
 local Probe=require('closet.ui.probe')
@@ -44,7 +44,7 @@ local Options=require('closet.options')
 local Presets=require('closet.presets')
 local Commands={}
 -- main/commands.lua's M.run passes six words, nil-padded: an extra word is a first one that is not nil.
-Commands.USE='Use: coop closet [status|wear <fit>[:<Slot>,...] ...|off|fits|menu|thumbs [redo] [<fit>]|'..
+Commands.USE='Use: sbo closet [status|wear <fit>[:<Slot>,...] ...|off|fits|menu|thumbs [redo] [<fit>]|'..
     'probe <1-11|off>|body <auto|shoes|first|<fit>>|skin <fit> <slot> on|off|colour <role> <on|off|swatch|r g b>|'..
     'colour off|shape <morph> <0-100>|shape off|rescan|option <fit> variant <n>|option <fit> toggle <slot> on|off|'..
     'preset save [name]|preset wear|overwrite|delete <n>|preset rename <n> [name]|favourite <fit>|debug on|off]'

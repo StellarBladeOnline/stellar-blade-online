@@ -229,7 +229,7 @@ assert(f.menu.open())
 nav(f,'right','select')
 assert(#f.runs==0,'Select before ARM does nothing')
 
--- Leave the run: first row while a trip is on, a second Select within 3 s runs coop sp back.
+-- Leave the run: first row while a trip is on, a second Select within 3 s runs sbo sp back.
 f=fake(); f.phase='run'; ready(f)
 nav(f,'right')
 assert(focused(f).label=='Leave the run')
@@ -380,7 +380,7 @@ for _,k in ipairs({'world','photo'}) do
     assert(not f.menu.is_open(),k)
 end
 
--- open while open switches the tab; close() (coop ui reset) closes; stop() keeps it closed.
+-- open while open switches the tab; close() (sbo ui reset) closes; stop() keeps it closed.
 f=fake(); ready(f)
 assert(f.menu.open('online') and f.s.tab==4)
 f.menu.close(); assert(not f.menu.is_open())
@@ -553,17 +553,17 @@ ready(f,'rewards')
 assert(f.menu.is_open() and f.s.title~=S.won_title,'the normal open after the run closed as a win screen')
 nav(f,'back')
 assert(not f.menu.is_open(),'the menu kept the win screen input after the run')
--- coop ui reset and the focus watchdog close with a reason: the win screen closes and confirms (the game has the
+-- sbo ui reset and the focus watchdog close with a reason: the win screen closes and confirms (the game has the
 -- input back, so the way home goes); close() with no reason still leaves it up
 f=fake()
 f.won=WON
 f.now=1 f.menu.tick(f.now)
 f.menu.close()
 assert(f.menu.is_open() and not f.confirms,'close() left the win screen')
-f.menu.close('coop ui reset')
-assert(not f.menu.is_open() and f.confirms==1,'coop ui reset kept the win screen')
+f.menu.close('sbo ui reset')
+assert(not f.menu.is_open() and f.confirms==1,'sbo ui reset kept the win screen')
 f.now=1.3 f.menu.tick(f.now)
-assert(not f.menu.is_open(),'reopened after coop ui reset')
+assert(not f.menu.is_open(),'reopened after sbo ui reset')
 -- out of the world (or a cutscene) for GIVE_UP s: the win screen confirms so the way home goes; a pause never does
 f=fake()
 f.won=WON
@@ -587,7 +587,7 @@ f.now=1 f.menu.tick(f.now)
 f.now=10 f.menu.tick(f.now)
 assert(not f.confirms,'a pause gave the win screen up')
 
--- coop off: stop() and it never opens
+-- sbo off: stop() and it never opens
 f=fake()
 f.menu.stop()
 f.won=WON

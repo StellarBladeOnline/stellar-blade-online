@@ -107,9 +107,9 @@ sessions=function(M,Ui)
         act=function(a) M.report(M.link.request(a.request)) end,game_text=M.game_words})
 end,
 create=function(M,Ui)
-    -- The Create a session screen (online/session/ui/create.lua), which Host a session and coop host alone open
+    -- The Create a session screen (online/session/ui/create.lua), which Host a session and sbo host alone open
     -- (online/session/commands.lua reads create()): the settings in effect, written back as the Options page writes
-    -- them; Start hosts with its Who can join word through coop host.
+    -- them; Start hosts with its Who can join word through sbo host.
     local Options=require('ui.kit.model')
     M.create=require('online.session.ui.create').new({kit=M.kit,words=M.words,log=M.ui_log,
         view=function()

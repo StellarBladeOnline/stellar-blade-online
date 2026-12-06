@@ -93,7 +93,7 @@ making of the look's own Doro are not counted: the counter starts at 0 once that
 
 Turning the look off destroys its Doro, clears `bHiddenInGame` on the listed parts only, asks `race tick off` so the
 native part puts the tick option back, clears it on the drone's mesh if the look hid that mesh, the drone is still there
-and the mesh still has it, and deletes the file. That runs at the race's end, on `coop race look off` and `coop off`,
+and the mesh still has it, and deletes the file. That runs at the race's end, on `sbo race look off` and `sbo off`,
 after a map change and at the look's first error, after which the look stays off until the mod reloads. If one of those
 steps fails, the file stays. A Lua load that finds `sbo-look.txt` (after Ctrl+R, or a Lua state that stopped) uses it
 at its first game-thread tick: it destroys the Doro named there if that actor still shows Doro's mesh, clears
@@ -162,7 +162,7 @@ pause menu), nothing is written, since impulses would pile up. Under root motion
 model holds and writes nothing. It starts again from her yaw and velocity.
 
 The four values are the native part's: `drive.lua` asks `race hold on` when the drive starts and `race hold off` at
-each end (our result, a quit, a DNF, `coop off`, a map change, the race's first error). With no drive on, a hold the
+each end (our result, a quit, a DNF, `sbo off`, a map change, the race's first error). With no drive on, a hold the
 status line still says applied is asked off again every 250 ms, so an off lost in `core/link.lua`'s request queue (8
 requests) cannot leave EVE unable to move. `sbo-drive.txt` is no longer the races' (the bike's copy still keeps it).
 
@@ -191,15 +191,15 @@ A part that applies keeps the values it finds once, then sets 0 each frame, coun
 (a stance push writes the four fields; SB's significance manager writes the tick option). A part that stops applying
 (the ask gone, EVE gone, a scene) writes the kept values back on the same live object at once. After a map change her
 component is another object: the kept values are dropped unwritten when the old object is gone. They are taken again
-from the new one while the ask holds. A pause changes nothing. `coop off` (`block()` in `glue/tick/status.inc`) and a new Lua
+from the new one while the ask holds. A pause changes nothing. `sbo off` (`block()` in `glue/tick/status.inc`) and a new Lua
 load (the `sbo-session.txt` block of `glue/tick/worker.inc`) clear both asks. The game thread then puts back what it
-kept at its next frame, after `coop off` too. It holds nothing more until Lua asks again. An ask `on` is refused off
-the pinned build, after `coop off` and after a fault. The first fault closes the part's latch for the game run after
+kept at its next frame, after `sbo off` too. It holds nothing more until Lua asks again. An ask `on` is refused off
+the pinned build, after `sbo off` and after a fault. The first fault closes the part's latch for the game run after
 one try to put back what is kept, on live objects only.
 
 The status line's `engine=` line carries ` race_hold=<0|1> race_tick=<0|1> race_retick=<n>` (applied or not, then the
 tick option's re-sets this game run), or ` race_hold=fault` after the latch. `sbo-link.log` gets the asks' answers
-(`race hold on: applied at the game thread's next frame`, `race hold refused: coop off`), a line at each change of what
+(`race hold on: applied at the game thread's next frame`, `race hold refused: sbo off`), a line at each change of what
 applies (`race hold: fields 0 (none), tick option game's (none)`, the word in brackets `eve` or `scene` for an asked
 part that does not apply), `race hold: <field> written by the game: 0 again (<n> this run)`,
 `race hold: kept values dropped unwritten, their object gone (a map change), <n> this run` and, once, the fault with
@@ -231,7 +231,7 @@ The guest's game refuses a track with fewer than 2 or more than 64 checkpoints, 
 fails a check is dropped and counted. A track whose `drive` line does not follow its last `cps` line is refused with
 `have <id> no track`. The guest's countdown starts when `go` arrives, less half the round trip of the link's pings. A host that gets no `have` line within 10 s sends `abort <id> track` and races alone.
 
-In `coop loopback` with no friend linked, the host's lines come back as the friend's. A second, guest instance of the
+In `sbo loopback` with no friend linked, the host's lines come back as the friend's. A second, guest instance of the
 race model answers them, run on the loopback ghost's feet. Its lines go straight to the host's.
 
 Each PC logs a `[StellarCoop][DR] result` line per race that reaches its results there, with the race's length by
@@ -259,7 +259,7 @@ line, which a match lobby refuses both ways.
 | `match/round.lua` | The round on the Steam link: the start line, the dr lines sent and read, the host's draw and arbitration. Its first line says it is the race's copy of `online/modes/scoreattack/round.lua` |
 | `match/game.lua` | Between the round and our race: the sit-out checks, the hall seat, the ghosts by SteamID, ready, cp and done, the records write |
 | `match/tracks.lua`, `match/tracks/*.txt` | The official tracks, by room key (`xion` or a hall's), in the `SBR 1` format of [Track files](race.md#track-files) |
-| `run.lua` | A third role, `match`, beside host and guest: the teleport onto the slot at the start and back at GO (a racer that SB's chair seats then sits out with a DNF `quit`), every round player's ghost as a Doro, the round's tick at the start of the race's 250 ms pass, no crowd DNF, `coop race start` refused in a match lobby |
+| `run.lua` | A third role, `match`, beside host and guest: the teleport onto the slot at the start and back at GO (a racer that SB's chair seats then sits out with a DNF `quit`), every round player's ghost as a Doro, the round's tick at the start of the race's 250 ms pass, no crowd DNF, `sbo race start` refused in a match lobby |
 | `ui/hud.lua` | POS among up to 8 racers, the 8 result rows, the note before the ranking, `Not ranked.` and `New personal best.` |
 
 Lua cannot list a folder, so `match/tracks.lua` names each official track. The wiring finds the folder with
@@ -274,7 +274,7 @@ room's official tracks, else among all offered. It sends the track as the sessio
 (without the `drive` line) and a `go` line, at most 8 lines. The round hands one of its lines or asks to the link each
 250 ms pass, in order: `core/link.lua`'s request queue keeps 8 and drops the oldest. The host's lines with its ready
 can be 9. Each game builds the track from the owner's lines of one seed, kept 10 s. It checks that its sum is
-the go line's. A match race drives with `drive_model.lua`'s defaults, never the host's `coop race drive` values.
+the go line's. A match race drives with `drive_model.lua`'s defaults, never the host's `sbo race drive` values.
 
 Each dr line carries one text. The seed is the round's, from the start line, the same in every game:
 
@@ -318,7 +318,7 @@ writes a `.tmp` file, deletes the old file and renames, as score attack's does.
 
 The wiring lists `online.lobby` in `uses` and reads its `sbo` export through `view(M,'sbo')`: the room, its spots and
 fence, the hall seat. It exports `race_match`, the round, nil without the Steam link. The race's 250 ms pass ticks it
-through `run.lua`'s `round_tick` hook. `coop off` stops it after our race through `round_stop`. No runtime line was
+through `run.lua`'s `round_tick` hook. `sbo off` stops it after our race through `round_stop`. No runtime line was
 added. The lobby reads `race_match`'s pick and cycle for its Track row through `Loader.get`, so the row is locked
 while the module is off. It opens its menu again at the end line of a round its player took part in.
 

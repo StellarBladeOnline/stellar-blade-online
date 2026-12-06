@@ -32,10 +32,10 @@ std::string bike_status() {
 } // namespace
 
 // Lua's bike load <clip>, bike free, bike gate on or bike gate off: for the game thread's next frame. Refused off the
-// pinned build, after coop off and after the latch.
+// pinned build, after sbo off and after the latch.
 std::string ask_bike(const coop::Request &request) {
   if (!game_pinned || blocked || bike_faulted)
-    return "bike refused: " + (blocked        ? std::string("coop off")
+    return "bike refused: " + (blocked        ? std::string("sbo off")
                                : bike_faulted ? std::string("the bike's native side stopped for this run (a fault)")
                                               : engine_reason);
   switch (request.bike) {

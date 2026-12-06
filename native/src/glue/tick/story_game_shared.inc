@@ -7,7 +7,7 @@ namespace coop::pose {
 namespace {
 std::atomic<bool> story_faulted{false};
 std::atomic<uint64_t> story_fault_code{0}, story_fault_rva{0}, story_fault_address{0};
-// Set by the worker once its swap is made, cleared at coop off: the hook records only then.
+// Set by the worker once its swap is made, cleared at sbo off: the hook records only then.
 std::atomic<bool> story_hooked{false};
 // The game thread's ID as of the last pass; a hook on another thread records nothing and is counted.
 std::atomic<uint32_t> story_thread{0};
@@ -15,7 +15,7 @@ std::atomic<uint64_t> story_elsewhere{0};
 // The game thread's own.
 bool story_applying = false; // While a pass applies her lines: a talk her copy starts is hers, not ours to send.
 bool story_trip_lead = false; // The lead gates, in game or not: hook 4 keeps rows while they held at the last pass.
-// Hook 4: set by the worker once the ZoneEvent action's slot holds the shared hook, cleared at coop off. While the
+// Hook 4: set by the worker once the ZoneEvent action's slot holds the shared hook, cleared at sbo off. While the
 // lead gates hold, each row that action runs and our zone then (FNames, index | number << 32), kept for the next pass
 // in game, kStoryTripKeepMs at most (since the first pass out of game that kept them); past kStoryTrips kept they are
 // counted. The limit lets a trip's own map load through (34 of the 70 story PlayerWarp rows load another map).

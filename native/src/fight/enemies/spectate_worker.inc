@@ -10,7 +10,7 @@ namespace coop::pose {
 namespace {
 // One aligned 8-byte store into HUDDead's vtable (0x145c34250, its +0x70 in .rdata), as the pause tab's slot: no
 // instruction byte of the game changes. Made once a run by a compare-and-swap from SB's press handler only, undone at
-// coop off and after a fault by a compare-and-swap from our filter only, so another mod's value is never overwritten.
+// sbo off and after a fault by a compare-and-swap from our filter only, so another mod's value is never overwritten.
 // The DLL is pinned, so a thread still inside the filter after the undo is safe.
 Filter spectate_slot = Filter::untried; // The worker's.
 bool spectate_fault_logged = false;
@@ -38,7 +38,7 @@ int spectate_swap(uint64_t from, uint64_t to, uint64_t &held) {
     return 3;
   }
 }
-// Once a run, on the pinned build before coop off with spectate on. A slot that holds anything else is refused and
+// Once a run, on the pinned build before sbo off with spectate on. A slot that holds anything else is refused and
 // never written: spectate then runs without the filter, its hold alone keeping the screen's buttons idle.
 void spectate_install() {
   const uint64_t press = spectate_press_address();
@@ -128,7 +128,7 @@ std::string ask_spectate(const coop::Request &request) {
   case Spectate::test:
     if (!game_pinned || blocked || spectate_faulted)
       return std::string("spectate test refused: ") +
-             (blocked ? "coop off" : spectate_faulted ? "spectate stopped for this run (a fault)" : engine_reason);
+             (blocked ? "sbo off" : spectate_faulted ? "spectate stopped for this run (a fault)" : engine_reason);
     if (spectate_paired)
       return "spectate test refused: the online session's pair is there (the test runs alone)";
     spectate_test_asked = true;

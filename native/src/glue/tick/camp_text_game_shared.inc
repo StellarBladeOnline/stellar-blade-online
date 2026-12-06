@@ -7,7 +7,7 @@ namespace coop::pose {
 namespace {
 // ---- Matrix XIII's camp names and records, the game thread's add to StringTable_UI and StringTable_Records
 // (game/camp_text.h) ----
-// Every 250 ms, at the title too, with coop off too (the entries stay for the run and a language change still needs
+// Every 250 ms, at the title too, with sbo off too (the entries stay for the run and a language change still needs
 // them rewritten): the culture, read here with no Lua round trip, each loaded table's first key, then a pass over each
 // table when its own game/camp_text.h Pass says so. A pass waits while the table is missing or not loaded. It adds each absent entry the way ImportStrings does
 // (14285fff2-142860143) and assigns each present one, which is what a language change finds. Out of line under its own

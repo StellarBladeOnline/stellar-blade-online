@@ -7,7 +7,7 @@
 -- a file that cannot be opened. The other lines of the file stay. Then its two runtime lines: the 250 ms loop ticks
 -- the round, its game side (the book asked once a second from GO) and its screens (online/modes/fishing/ui/board.lua,
 -- built on the kit's hud step: the round's start notice in the menu's words, the corner board each pass, hidden on the
--- title screen); coop off ends the tournament with no line and no ask after it and hides the board; the pass line is
+-- title screen); sbo off ends the tournament with no line and no ask after it and hides the board; the pass line is
 -- guarded; fishing=off and a save that is not a co-op one refuse the host's start.
 dofile('tests/lua/main/fixture.lua')
 local Round=require('online.modes.fishing.round')
@@ -53,7 +53,7 @@ disk.fail[P]=nil
 assert(disk.files[P]:find('\nbest_fish_10=500 1\n',1,true))
 
 -- The two runtime lines on a host's tournament over a fake clock and world: the 250 ms loop ticks the round, then its
--- game side, which asks for the book once a second from GO; coop off ends the tournament with no line and no ask
+-- game side, which asks for the book once a second from GO; sbo off ends the tournament with no line and no ask
 -- after it; the pass line is guarded.
 local T=1000
 local time=os.time
@@ -69,7 +69,7 @@ saves_info,chatting={steamid='1001'},true
 fake_link.host=function() return {id='1001'} end
 fake_link.members=function() return {{id='2002',linked=true,lost=false,name='P2'}} end
 status_text='mod=v proto=3 steam=ready\nlink=host lobby=7\nslot=coop 2\nengine=v1 pad=xinput\n'
-coop('fish','start','1')
+sbo('fish','start','1')
 assert(round.round().phase=='play' and fake_link.modes[#fake_link.modes]:find('^fish go %d+ 1 1001,2002$'),
     tostring(fake_link.modes[#fake_link.modes]))
 local starts=false
@@ -100,12 +100,12 @@ T=T+1
 loops[2].f()
 assert(books()==2,'Once a second')
 local lines=#fake_link.modes
-coop('off')
-assert(round.round().phase=='over' and round.round().why=='coop off' and #fake_link.modes==lines,'No line')
-assert(kit_shown.fishing==false,'coop off hides the board')
+sbo('off')
+assert(round.round().phase=='over' and round.round().why=='sbo off' and #fake_link.modes==lines,'No line')
+assert(kit_shown.fishing==false,'sbo off hides the board')
 T=T+1
 loops[2].f()
-assert(books()==2,'No pass and no ask after coop off')
+assert(books()==2,'No pass and no ask after sbo off')
 -- Guarded: a tick that raises is logged once and the loop goes on.
 load_main(true)
 round.tick=function() error('boom',0) end

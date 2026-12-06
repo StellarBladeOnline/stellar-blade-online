@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Raid bosses' native decisions on the build machine: the request parse and its bounds, the spawn guards in order, the
-// states, the death rule, the killer match, EVE's death and the map change, drop, coop off, the fault latch, the
+// states, the death rule, the killer match, EVE's death and the map change, drop, sbo off, the fault latch, the
 // despawn asked once and the status line. Neutral numbers.
 #include "world/raids/raid.h"
 
@@ -228,7 +228,7 @@ int main() {
     assert(r.state() == State::asked && r.guid() == 0 && r.turn(env()) == Do::spawn);
   }
 
-  { // coop off: despawn once, then raid=off; a spawn is refused until coop on.
+  { // sbo off: despawn once, then raid=off; a spawn is refused until coop on.
     Raid r = up();
     r.set_off(true);
     assert(r.state() == State::off && r.take_despawn() == kBoss && r.take_despawn() == 0);

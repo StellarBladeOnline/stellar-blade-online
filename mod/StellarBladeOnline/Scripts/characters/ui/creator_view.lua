@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The character creator's screen (coop character pick): characters/ui/creator.lua's model drawn with ui/kit parts over
+-- The character creator's screen (sbo character pick): characters/ui/creator.lua's model drawn with ui/kit parts over
 -- SB's menu stage, in the layout of the approved mock (1920x1080 px), doubled to the kit's 3840x2160 units. Kit group
 -- GROUP holds the tabs between Q and E, the "Username:" line under them, the list of Creator.SHOWN rows from y 452 at
 -- a 120-unit pitch (the mock's y 226 and 60 px) with the "more" arrow at y 1912 (the mock's 956), the name between two
@@ -16,7 +16,7 @@
 -- and on Confirm the SBO ID, the name, the character, the outfit and the slot.
 -- Open, the screen holds the game's input with the mouse cursor: as NAME on the Identity tab with the sign-in (the
 -- text box has the keys), else as GROUP. The game is not paused. The input comes back BACK s after a close. Select
--- does nothing for ARM s after the open: the console's Enter that typed coop character pick reaches the Enter bind too.
+-- does nothing for ARM s after the open: the console's Enter that typed sbo character pick reaches the Enter bind too.
 -- o: kit, model (Creator.new's), words() (ui/text's table), log(line), enter() (SB's menu stage entered: ok, why),
 -- signed() (signed in to SBO), steam() (the Steam name), stored() (sbo-creator.txt's id or nil), now() (os.clock).
 local Creator=require('characters.ui.creator')
@@ -261,12 +261,12 @@ function View.new(o)
         log('creator: open on tab '..(tab or 1)..' with '..model.id())
         return true,'The character creator is open.'
     end
-    -- Closed with nothing saved (coop ui reset, a map change, coop off).
+    -- Closed with nothing saved (sbo ui reset, a map change, sbo off).
     function self.close()
         if model.is_open() then model.close() end
         if open then finish('closed') end
     end
-    -- coop off: closed, the input back at once (no tick runs after coop off).
+    -- sbo off: closed, the input back at once (no tick runs after sbo off).
     function self.stop()
         self.close()
         back_at=nil

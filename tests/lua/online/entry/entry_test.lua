@@ -224,12 +224,12 @@ do
     assert(opened==2)
 end
 
--- coop off: ShortCut collapsed again; nothing after.
+-- sbo off: ShortCut collapsed again; nothing after.
 st.title,st.map=true,nil
 passes(4)
 assert(button.vis==0)
 e.stop()
-assert(button.vis==1 and has('entry: coop off: ShortCut collapsed again'))
+assert(button.vis==1 and has('entry: sbo off: ShortCut collapsed again'))
 n=#lines
 hooks.event(button,'PressAccept'); hooks.refresh(set); passes(8)
 assert(#lines==n and button.vis==1 and said==1,'Stopped: silent')

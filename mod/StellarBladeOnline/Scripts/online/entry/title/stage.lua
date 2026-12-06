@@ -14,11 +14,11 @@
 -- stage.open_creator(slot, first_time, done): the stage spawned at AT with its light volume, the title's widgets
 -- collapsed, then the characters module's creator (M.character_title) opened on it through the native title stage.
 -- done(result or nil) gets the creator's result. The creator then leaves the stage. Once the native part answers idle
--- the stage and its volume go and the title's widgets come back (also after stage.close(); at coop off once the native
+-- the stage and its volume go and the title's widgets come back (also after stage.close(); at sbo off once the native
 -- part holds the stage no more).
 -- Leaving the title drops it all: the actors went with the map.
 -- menu(hide): the title menu's widgets (online/entry/title/engine.lua's hide_menu) collapsed while the flow's list
--- shows, given back when it goes and at coop off.
+-- shows, given back when it goes and at sbo off.
 local Title={}
 Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
 Title.ENV='/Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV'
@@ -213,8 +213,8 @@ function Title.new(o)
             if a=='idle' or a=='missing' or a=='off' or a==nil then drop('creator left') end
         end
     end
-    -- coop off: the creator closed, the black lifted, the title's widgets and menu given back. The stage goes at once
-    -- only when the native part holds it no more. Else it stays: coop_tick's title pass sends SB's exit after coop off.
+    -- sbo off: the creator closed, the black lifted, the title's widgets and menu given back. The stage goes at once
+    -- only when the native part holds it no more. Else it stays: coop_tick's title pass sends SB's exit after sbo off.
     -- SB's finalizer (0x1424c6880, at the studio's next Tick) then ends the exit's black, gives the view back and puts
     -- the world flags back. A destroyed studio skips all of it. The tick after the next coop on (or the title left)
     -- drops it; until then the title's movie covers it.
@@ -231,7 +231,7 @@ function Title.new(o)
             log('title: stage kept until SB\'s exit ran ('..a..')')
             return
         end
-        drop('coop off')
+        drop('sbo off')
     end
     return self
 end

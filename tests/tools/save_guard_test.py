@@ -132,7 +132,7 @@ def save(body, head=b'EVAS\x01\0\0\0', magic=b'GVAS'):
 # 12. The marker grammar: the same table as the native slot::marker test, plus tabs and the 4096-byte edge (case 3
 # checks that the tool writes TOOL_TEXT).
 TOOL_TEXT = b'''StellarBladeSave04.sav
-# StellarCoop's manual co-op slot for this Steam account: coop no (and later shared features) run only on it.
+# StellarCoop's manual co-op slot for this Steam account: sbo no (and later shared features) run only on it.
 # Copied from StellarBladeSave00.sav at 2026-10-15T20:01:02Z by tools/save_guard.py. Never copied back to a main slot.
 # To make it a main slot again: close the game, then move this file out of this folder.
 '''
@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 3. The copy: marker and Save04 added, nothing else changed, one backup taken before them, no temporary file left.
     code, out = run(*opt, 'slot', 0, 4)
     assert code == 0 and out.endswith('Copied StellarBladeSave00.sav onto StellarBladeSave04.sav in 76561198000000000 '
-                                      'and marked it the co-op slot (StellarCoopSlot.txt). Load it with Load Game; coop '
+                                      'and marked it the co-op slot (StellarCoopSlot.txt). Load it with Load Game; sbo '
                                       'status then shows slot=coop index=4 marker=4.\n'), out
     assert file[4].read_bytes() == file[0].read_bytes()
     tool_text = marker.read_bytes()

@@ -10,8 +10,8 @@
 -- shot with no valid photo, the shot's words for each drawn target (given before the host's own claim takes it); none
 -- answers (off ends the round's checks only,
 -- fault and unpinned stop them for the Lua load, a later check() refuses); a map change mid-round (the ask stays armed, no
--- target read again); the end at time, at a full board and at a ranked round (the ask taken back once); stop (coop
--- off); a round replaced; coop photohunt try (its rows, three of the map by default, its shot lines, its end at 5
+-- target read again); the end at time, at a full board and at a ranked round (the ask taken back once); stop (sbo
+-- off); a round replaced; sbo photohunt try (its rows, three of the map by default, its shot lines, its end at 5
 -- minutes, at a round's start and at a none answer, its refusals).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('online.modes.photohunt.game')
@@ -185,9 +185,9 @@ assert(asked[#asked]:match('^photohunt %d+ 502 0 501 0$') and said('row Cat2 has
 answer('1 0,1 03')
 pass(1)
 assert(table.concat(claims,' ')=='3','Position 2 is target 3')
--- stop (coop off): the ask taken back, nothing after.
+-- stop (sbo off): the ask taken back, nothing after.
 n=#asked
-g.stop('coop off')
+g.stop('sbo off')
 assert(asked[#asked]=='photohunt off' and #asked==n+1)
 pass(1)
 assert(#asked==n+1)
@@ -211,7 +211,7 @@ assert(#asked==n+1,'Before its GO')
 pass(2)
 assert(asked[#asked]:match('^photohunt %d+ 505 0 506 0 501 0$'))
 
--- None answers: off (coop off) ends this round's checks only; fault stops them for the Lua load with one notice.
+-- None answers: off (sbo off) ends this round's checks only; fault stops them for the Lua load with one notice.
 answer('none off')
 pass(1)
 assert(asked[#asked]=='photohunt off' and #told==1 and g.check()==true)
@@ -275,7 +275,7 @@ hg.pass()
 assert(table.concat(words,',')=='1 counts' and board[1].id=='1001',table.concat(words,','))
 hg.stop()
 
--- coop photohunt try: three of this map by default, a shot line per new shot, over at 5 minutes.
+-- sbo photohunt try: three of this map by default, a shot line per new shot, over at 5 minutes.
 local k=G.new({round={round=function() return nil end},status=function() return status end,
     request=function(line) asked[#asked+1]=line; return true end,clock=function() return now end,
     log=function(m) logged[#logged+1]=m end,on=function() return true end,coop=function() return false end,

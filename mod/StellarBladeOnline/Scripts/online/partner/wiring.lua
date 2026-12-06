@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The ghost's wiring (online/partner/): its capture, the crash sentinel, the ghosts, its HUD and its coop off lines.
+-- The ghost's wiring (online/partner/): its capture, the crash sentinel, the ghosts, its HUD and its sbo off lines.
 return {
 uses={'vehicles.bike','online.modes.sp'},
 exports={'capture','puppet','ghosts','ghost_of','ghosts_off','ghost_start','hud'},
@@ -16,7 +16,7 @@ M.capture=require('online.partner.capture').new(M.link and M.link.components or 
 local sentinel,crashed=require('online.partner.sentinel').new(M.link,M.VERSION)
 if crashed then
     log('Crash sentinel: the game crashed during a call with the mod asset '..crashed.path..' (outfit '..crashed.outfit
-        ..'). It is set aside: the ghost draws it as missing until coop cns reset or another mod version.')
+        ..'). It is set aside: the ghost draws it as missing until sbo cns reset or another mod version.')
     M.aside_note=(crashed.path:match('([^./]+)$') or crashed.path):sub(1,32)
 end
 -- The ghost hides while her vitals' zone type is a solo area (a Boss Challenge can sit on a story map), unless she is
@@ -35,7 +35,7 @@ M.ghosts=M.link and Ghosts.new(M.link,function(files,k,solo)
     return require('online.partner.puppet').new(files,M.capture,M.say,M.settings and M.settings.name_tag,M.look,M.words,
         sentinel,solo,k)
 end,party)
--- With the native part, the ghost bench (coop bench, online/partner/bench.lua): its ghosts tick, place and sync with
+-- With the native part, the ghost bench (sbo bench, online/partner/bench.lua): its ghosts tick, place and sync with
 -- the members' ghosts, so main/frame.lua and main/pass.lua run them where they run those. Its say only logs.
 local bench=M.ghosts and M.native_tick and require('online.partner.bench').new({link=M.link,
     make=function(files,slot,look,tag)
@@ -60,9 +60,9 @@ if bench then
 end
 -- Ghost slot k's puppet past slot 0 (the HUD rows, the revive, the follow), nil before a member held it.
 function M.ghost_of(k) return M.ghosts and M.ghosts.get(k) end
--- coop off's ghost lines: main/commands.lua calls this where they stood.
+-- sbo off's ghost lines: main/commands.lua calls this where they stood.
     function M.ghosts_off()
-        -- Logged like coop off's other stops: off is set, so a raise here must not skip ask('off').
+        -- Logged like sbo off's other stops: off is set, so a raise here must not skip ask('off').
         if M.puppet.active() then
             local gone,why=pcall(M.puppet.toggle)
             if not gone then log('ghost: '..tostring(why)) end
@@ -73,7 +73,7 @@ function M.ghost_of(k) return M.ghosts and M.ghosts.get(k) end
             for _,r in ipairs(said) do log((r[1] and 'OK: ' or 'STOP: ')..tostring(r[2])) end
         end
         if bench then -- The bench's ghosts and its native writes.
-            local gone,ok,said=pcall(bench.off,'coop off')
+            local gone,ok,said=pcall(bench.off,'sbo off')
             log(gone and (ok and 'OK: ' or 'STOP: ')..tostring(said) or 'bench: '..tostring(ok))
         end
         local gone,why=pcall(require('online.partner.puppet').assets_off) -- Her sounds' loaded files.
@@ -91,7 +91,7 @@ end)
 -- bike's pose_source is read at each look. While the bike module is off its stub answers nothing: no ride, no rig.
 M.capture.pose_source(function(at) return M.bike.pose_source(at) end)
 if M.link then
-    -- The ghost turns on when a session starts (main/pass.lua calls this then): once, so coop puppet off holds
+    -- The ghost turns on when a session starts (main/pass.lua calls this then): once, so sbo puppet off holds
     -- until the next.
     function M.ghost_start() M.report(M.puppet.toggle()) end
 end

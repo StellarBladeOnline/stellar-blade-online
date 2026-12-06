@@ -5,7 +5,7 @@
 fields are known with their offsets inside the row struct, and the checks refuse data the native part would refuse or
 misread: an unknown field, two patches on the same bytes, a batch of 256 rows, a name given twice, a list item with
 the separator in it, a string list of one empty item, a row whose strings overflow the native pool. The data file holds
-the rows the cooked map's manifest expects: the camps, the three bosses, no warp switch left (only coop mxiii warp's 72
+the rows the cooked map's manifest expects: the camps, the three bosses, no warp switch left (only sbo mxiii warp's 72
 arrival points), the doors that stand open with no opener and the others closed at the start, and the mechanism
 rows' names chained: every event a row fires that
 the data adds is a ZoneEvent row of the data, every EnvC row the data adds has its ZoneEvent row and targets an env
@@ -142,7 +142,7 @@ for boss, char in (('DLC02_20_E_CharS_904', 'M_Gardener'), ('DLC02_30_E_CharS_02
                    ('DLC02_40_E_CharS_051', 'M_LionC')):
     s = dict((f, v) for f, v, _ in rows[('EventSpawnTable', boss)]['set'])
     assert s['SpawnPointName'] == boss and s['CharacterAlias'] == [char] and s['SaveType'] == 1, boss
-# No warp switch, event or warp row is left; coop mxiii warp keeps the 72 arrival points.
+# No warp switch, event or warp row is left; sbo mxiii warp keeps the 72 arrival points.
 assert not [n for (t, n) in rows if t == 'EventZoneWarpTable' or '_E_ZoneWarp_' in n]
 assert not [n for (t, n) in rows if t == 'ZoneEnvSpawnTable' and n[-3:].isdigit() and 970 <= int(n[-3:]) <= 993]
 assert len(data['warp']) == 72 and [w['n'] for w in data['warp']] == list(range(1, 73))

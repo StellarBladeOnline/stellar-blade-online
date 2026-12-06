@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- A photo hunt without a game call, in the shapes of online/modes/fishing/model.lua: the length coop photohunt start
+-- A photo hunt without a game call, in the shapes of online/modes/fishing/model.lua: the length sbo photohunt start
 -- takes, a round's clock, the host's draw of three targets, the texts of the mode line's photohunt word and who may
 -- send each, the host's checks of each claim, the board of the three targets, the ranking with shared places, the end
 -- at the third point or at the time, the native part's answer, what a new answer brings (valid photos, the last shot's
@@ -12,7 +12,7 @@ local Ph={}
 -- the go line (score attack's Sa.READY); the host takes claims this long past its end, then ranks; a guest says no
 -- ranking came this long after her end.
 Ph.COUNTDOWN,Ph.READY,Ph.LATE,Ph.WAIT=5,10,10,30
--- Minutes: coop photohunt start's length when none is typed, then the longest it takes. Targets a round draws. Players:
+-- Minutes: sbo photohunt start's length when none is typed, then the longest it takes. Targets a round draws. Players:
 -- the most a go line names, the link's kMatchMembers (an online session holds 4 today).
 Ph.MINUTES,Ph.LONGEST,Ph.ROWS,Ph.PLAYERS=15,60,3,8
 local SEED,BIG,ASK=0x7FFFFFFF,0xFFFFFFFF,65535
@@ -33,7 +33,7 @@ local function words(text,sep)
     for w in (text..sep):gmatch('([^'..sep..']*)'..sep) do out[#out+1]=w end
     return out
 end
--- The length of coop photohunt start's word: Ph.MINUTES without one, else a whole number of minutes from 1 to
+-- The length of sbo photohunt start's word: Ph.MINUTES without one, else a whole number of minutes from 1 to
 -- Ph.LONGEST, or nil.
 function Ph.minutes(word)
     if word==nil then return Ph.MINUTES end

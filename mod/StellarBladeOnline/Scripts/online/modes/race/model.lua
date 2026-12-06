@@ -95,7 +95,7 @@ function R.format_track(t)
 end
 local function round(v) return math.floor(v+0.5) end
 local function at(pos) return {x=round(pos.x),y=round(pos.y),z=round(pos.z)} end
--- coop race record: the grid at EVE's feet and facing, one lap, no checkpoint yet.
+-- sbo race record: the grid at EVE's feet and facing, one lap, no checkpoint yet.
 function R.record(map,pos,yaw)
     local g=at(pos)
     g.yaw=(round(yaw)+180)%360-180
@@ -359,7 +359,7 @@ local function false_start(m)
     m.me.ms,m.me.why,m.me.passed=nil,nil,0
     emit(m,{what='false_start'})
 end
--- coop race quit or a map change (why): before GO the host cancels the race and the guest leaves it; during it, a DNF.
+-- sbo race quit or a map change (why): before GO the host cancels the race and the guest leaves it; during it, a DNF.
 -- With our result already in, the dnf line still goes out once: online/modes/race/run.lua closes the race here, so a
 -- guest waiting for the host's rank ranks herself on it, and the other side's ghost stops being a Doro.
 local function quit(m,now,why)

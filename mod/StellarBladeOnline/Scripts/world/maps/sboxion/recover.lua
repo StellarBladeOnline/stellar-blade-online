@@ -29,7 +29,7 @@
 -- her under the floor. A black that is up at once is asked after it, only when the game took the teleport. SB ends each
 -- black by itself, so the part keeps nothing of it and has nothing to lift. The first walking read within CHECK s of
 -- the world's time is the success. A refused teleport or CHECK s without that read is a failure. A success and a full
--- streak set the failures to 0. Two failures with neither between them stop the recovery until the next arrival or coop
+-- streak set the failures to 0. Two failures with neither between them stop the recovery until the next arrival or sbo
 -- xion recover on. An error in a pass counts as a failure, so an error on every pass is logged twice.
 -- The guards: no EVE, photo mode and a theater= word of the status text's engine line other than none. When that line
 -- has a warp= word: a warp under way, another zone or another zone type than SBO Xion's. Two words are no guard, since
@@ -115,7 +115,7 @@ function Recover.new(o)
         log(string.format('%s: failure %d of %d',what,fails,MOST))
         if fails<MOST then return end
         stopped,check,dead,lead=true,nil,nil,nil
-        log('recovery stopped after '..MOST..' failures in a row; coop xion recover on starts it again; way out: coop '
+        log('recovery stopped after '..MOST..' failures in a row; sbo xion recover on starts it again; way out: sbo '
             ..'xion leave')
         if hidden then show('the recovery stopped') end -- No pass reads a new death from here on.
     end
@@ -184,7 +184,7 @@ function Recover.new(o)
         local warp,me=line:match(' warp=(%a+) me=(%d+)')
         if not warp then return 'no warp read' end
         if warp~='idle' then return 'a respawn or a warp is under way' end
-        if line:find(' nightop=rule',1,true) then return 'a coop no probe rule is set in this game run' end
+        if line:find(' nightop=rule',1,true) then return 'a sbo no probe rule is set in this game run' end
         local pc=world.controller()
         if not pc then return 'no SB player controller' end
         if not world.standalone(pc) then return 'the game is not standalone' end
@@ -341,7 +341,7 @@ function Recover.new(o)
         ring,point,first,last,prev,waiting,bare,check,dead,lead={},nil,false,nil,nil,nil,false,nil,nil,nil
         log(string.format('recovery on: floor Z %d, arrival point %s %s',D.FLOOR,arrival,place(spot)))
     end
-    -- A map change or coop off (reason): a put-back that waits under the black, one being checked and a respawn not
+    -- A map change or sbo off (reason): a put-back that waits under the black, one being checked and a respawn not
     -- asked yet are dropped and a death screen this part hid is shown again.
     function self.stop(reason)
         check,dead,lead=nil,nil,nil
@@ -351,7 +351,7 @@ function Recover.new(o)
     -- pass. Then EVE as that pass read her (world.move's table), or nil when it read nothing (a stopped recovery, an
     -- error before the read).
     function self.busy() return waiting~=nil or check~=nil or lead~=nil or dead~=nil,here end
-    -- One part of coop xion status.
+    -- One part of sbo xion status.
     function self.status()
         return string.format('recovery %s, %s, failures %d',stopped and 'stopped' or mode,
             point and string.format('ground %s %.1f s old',place(point.at),(last or point.time)-point.time)
@@ -365,11 +365,11 @@ function Recover.new(o)
         local left=math.ceil(D.FRIEND-(dead and dead.ticks*TICK or 0))
         return left>0 and left or nil
     end
-    -- coop xion recover [on|death|off]: the mode, kept until the next arrival. on and death set the failures to 0 and
+    -- sbo xion recover [on|death|off]: the mode, kept until the next arrival. on and death set the failures to 0 and
     -- end a stop. With no word: the status part.
     function self.mode(word)
         if word==nil then return true,self.status() end
-        if not MODES[word] then return false,'Use: coop xion recover [on|death|off]' end
+        if not MODES[word] then return false,'Use: sbo xion recover [on|death|off]' end
         mode=word
         if word=='off' then check,dead,lead=nil,nil,nil else stopped,fails=false,0 end
         local line='recovery mode '..word..': '..MODES[word]

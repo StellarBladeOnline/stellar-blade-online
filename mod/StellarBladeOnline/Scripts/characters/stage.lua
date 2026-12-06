@@ -75,7 +75,7 @@ Stage.MISSING='no menu stage in this map: it waits for the next map'
 Stage.BUSY='the menu stage is busy: SB is entering or leaving it, try again'
 Stage.NONE='no stage in this map'
 Stage.TWO='two menu stages in this map: it waits for one'
-local REFUSED='the native part refused the menu stage (not the pinned game build, coop off, or after its fault)'
+local REFUSED='the native part refused the menu stage (not the pinned game build, sbo off, or after its fault)'
 local function name_of(path) return tostring(path):match('[^.]+$') end
 local function need(x,path) return assert(x,name_of(path)..' cannot be loaded') end
 local WRITE={
@@ -357,7 +357,7 @@ function Stage.new(o)
         still_on(s)
         size(row,p)
         log('stage: '..id..' shown')
-        return true,row.name..' is on the menu stage. coop character stage off gives EVE back.'
+        return true,row.name..' is on the menu stage. sbo character stage off gives EVE back.'
     end
     -- The view held by a camera at Stage.VIEW from the studio s. A refusal is logged once per entry.
     local function pin_view(s)
@@ -450,7 +450,7 @@ function Stage.new(o)
             log('stage: '..id..' not shown again after SB rebuilt the stage: '..why)
         end
     end
-    -- coop character stage on: SB's menu stage entered from the DLL. A new entry plays the menu show from its start.
+    -- sbo character stage on: SB's menu stage entered from the DLL. A new entry plays the menu show from its start.
     function self.enter()
         local a,why=ask('enter')
         if a=='on' or a=='entering' then
@@ -458,7 +458,7 @@ function Stage.new(o)
             entered=true
             still_on(again())
             log('stage: entered ('..a..')')
-            return true,'The menu stage is on. coop character stage off closes it.'
+            return true,'The menu stage is on. sbo character stage off closes it.'
         end
         if a=='busy' then return false,Stage.BUSY end
         if a=='missing' then return false,Stage.MISSING end
@@ -481,7 +481,7 @@ function Stage.new(o)
         if a=='idle' then return true,'The menu stage is not on.' end
         return false,a=='off' and REFUSED or why or ('coop_stage_leave answered '..tostring(a))
     end
-    -- coop character stage off and coop off: EVE's look back on the stage, then the leave.
+    -- sbo character stage off and sbo off: EVE's look back on the stage, then the leave.
     function self.close()
         local ok,line=self.off()
         if not o.native then return ok,line end

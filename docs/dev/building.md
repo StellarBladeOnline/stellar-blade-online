@@ -154,8 +154,8 @@ other build. The test DLL:
 - adds `X-Forwarded-Proto: https` to each request. The proxy in front of the server sets that header in production;
   without it `sbo-api` answers 400 `https_required`;
 - writes `auth: LOCAL TEST BUILD: the SBO sign-in goes to http://127.0.0.1:8787, never to the SBO server` into
-  `sbo-link.log` when it loads. `coop report` lists the line too;
-- writes `auth=local <state> ...` in place of `auth=<state> ...` into `sbo-status.txt`, so `coop status` shows the
+  `sbo-link.log` when it loads. `sbo report` lists the line too;
+- writes `auth=local <state> ...` in place of `auth=<state> ...` into `sbo-status.txt`, so `sbo status` shows the
   word. `online/auth/auth.lua` reads the line after the word, so the sign-in's notices are those of a release.
 
 The mod checks that a proof's issuer is `https://auth.stellarbladeonline.com`, which `sbo-api` writes wherever it runs.
@@ -260,7 +260,7 @@ loads the DLL under Proton's `wine` in a scratch prefix with no `steam_api64.dll
 attaches, waits for Steam, answers `coop_tick` and `coop_pad` (no pad event, with no window of its own in front),
 answers `coop_pause_close` with 3 (off, as on any exe that is not the game), refuses the
 engine, the Night Operation poller, the save name's probe, `saves coop` and same-place enemies (`pilot=refused` in
-`sbo-status.txt`, and a refused `coop fight pilot test`) on an exe that is not the game, takes `coop fight pilot off`
+`sbo-status.txt`, and a refused `sbo fight pilot test`) on an exe that is not the game, takes `sbo fight pilot off`
 there, logs `save name: saves=off` once, and logs a clean process exit. It also checks that `ReadProcessMemory` behaves
 as the poller needs, that the chat files an earlier run left are deleted at start, that a typed line is taken and never
 logged, that a request file the worker cannot delete is never run twice, and that the `copy` request's clipboard call
@@ -385,46 +385,46 @@ mod/StellarBladeOnline/            the UE4SS mod folder
   Assets/                   MotherSphere.png, the guide's art by timediffer24 (not covered by the SBO License)
   Scripts/                  the Lua side (see dev/architecture.md); category folders group the modules
     main.lua                the entry UE4SS runs: the state table M, the module list, the runtime's steps in order
-    main/                   the runtime every module plugs into: boot, base, the module loader, coop ui and coop off,
+    main/                   the runtime every module plugs into: boot, base, the module loader, sbo ui and sbo off,
                             the UI's build order, input, the frame loop, the 250 ms loop, the key binds
     core/                   helpers that read no module: the files shared with the native part, settings, keys,
                             UE4SS helpers, EVE and her world, the display actors, text lines, the row batches' flow
     ui/kit/                 the on-screen kit, the co-op menu and its model, the guide, notices, the pause menu's
-                            Online tab, coop guide and coop keys
+                            Online tab, sbo guide and sbo keys
     ui/text.lua             the text tables' entry: each language's words from ui/text/<language>.lua
     ui/text/                one file per language, the guide's words, the game language's culture pick
     online/                 what the link shares or runs between players:
       session/              hosting and joining, the chat, the code box, the camp booths, the Sessions and Create a
                             session screens
-      lobby/                the SBO lobby, its hall maps' rows, the arrival's hold, its screens, coop match and sbo
+      lobby/                the SBO lobby, its hall maps' rows, the arrival's hold, its screens, sbo match and sbo
       partner/              the ghost: capture, the drawn model, its HUD marker, the crash sentinel
       group/                group play: the revive, the follow, the teleport screen's tabs
-      saves/                the co-op saves and their question, coop shortcut
+      saves/                the co-op saves and their question, sbo shortcut
       photo/                the synced photo mode's pause setting
       modes/nightop/        Night Operation: the probe, the run, its waves, shop and challenges, the recruiter
       modes/race/           Doro races: the run, the track model, the Doro look, the driving, its HUD in ui/, races
                             in a match in match/ (the round, its model, the official tracks)
     fight/
-      enemies/              shared enemies: coop fight and their notices
-      bosses/               the cut model viewer (coop leviathan and six more); coop lion, gardener fight, tendril
+      enemies/              shared enemies: sbo fight and their notices
+      bosses/               the cut model viewer (sbo leviathan and six more); sbo lion, gardener fight, tendril
                             fight; lion_rows.lua, the Lua list of the lion, gardener, tendril, bolt and shop rows
-      gunmode/              gun mode: the NIKKE rifle in EVE's hands, coop gun (parked while it is rebuilt)
+      gunmode/              gun mode: the NIKKE rifle in EVE's hands, sbo gun (parked while it is rebuilt)
     world/
-      maps/matrix13/        the cut Matrix XIII area, by place then quest: level/ (coop mxiii's travel, rows,
+      maps/matrix13/        the cut Matrix XIII area, by place then quest: level/ (sbo mxiii's travel, rows,
                             boss_rows.lua, ladders, bosses, drone light), quest/ ("On Time" and its words, the talk
                             player subtitles.lua), talks/ (the talks' lines, one file per talk or zone), culture.lua,
                             words.lua and text/ (the words in the 21 languages past English and French, generated)
-      objects/              shared world: coop world
+      objects/              shared world: sbo world
       daynight/             the day and night cycle
     story/
-      together/             story together's coop scenes, the story dump (snapshot.lua, see story-dump.md)
-      quests/               shared quests: coop quests
-      scenes/               coop scene and coop lines
+      together/             story together's sbo scenes, the story dump (snapshot.lua, see story-dump.md)
+      quests/               shared quests: sbo quests
+      scenes/               sbo scene and sbo lines
     vehicles/bike/          the bike: the ride, its riding model and its own copy of the races' drive, the parked
                             bike, the fetch, the other players' bikes
-    eve/                    coop chainspin, wear, emote, fly, slowmo and glide; chainspin_rows.lua
-    cutmenus/               the cut menus: coop devmenu, devinfo and gift (the cut mailbox)
-    closet/                 Stellar Closet: coop closet, its menu and the CNS pack catalogue
+    eve/                    sbo chainspin, wear, emote, fly, slowmo and glide; chainspin_rows.lua
+    cutmenus/               the cut menus: sbo devmenu, devinfo and gift (the cut mailbox)
+    closet/                 Stellar Closet: sbo closet, its menu and the CNS pack catalogue
 native/                     the DLL (CMake)
   CMakeLists.txt
   src/                      platform-free headers, tested on the build machine; glue/ is the Windows side
@@ -512,12 +512,12 @@ Platform-free headers, tested on the build machine:
 | `game/stream.h` | The loopback's delay line, the receiving clock and interpolation |
 | `game/events.h` | When the ghost's features may call the game, a pose's events, the sender's `Outbox` and asset keys, the SBA lines |
 | `online/partner/record.h` | The recording, its check and its replay |
-| `online/modes/nightop/probe.h` | The `coop no` poller's reads, lines and verdict |
+| `online/modes/nightop/probe.h` | The `sbo no` poller's reads, lines and verdict |
 | `online/modes/nightop/roxanne.h` | Roxanne's Night Operation choices and Lily's signal choice: a choice list's entry in SB's select cache pointed at rows of ours followed by the list's own, and put back; the checks and the `roxanne=` and `lily=` lines |
 | `online/modes/nightop/shop_ui.h` | The Night Operation shop in SB's own shop screen: the guard, the answer word, the `nightshop=` line and the log lines |
 | `world/teamshop/shop_ui.h` | The team shop in SB's own shop screen, open only: the guard, the answer word, the `teamshopui=` line and the log lines |
 | `rows/rows.h` | The row engine of the sixteen batches: the tables they write (`kTables`, its first 25 described by a generator outside the repository), the build of each row and its AddRow call, the read-back, the answer word, the `lion=`, `gardener=`, `tendril=`, `bolt=`, `mxiii=`, `shop=`, `signal=`, `mxspawn=`, `mxenv=`, `mxupper=`, `mxmiddle=`, `mxlower=`, `mxnames=`, `mxlily=`, `mxrecords=` and `halls=` lines and the log lines; one line per batch word naming the header that holds it |
-| `fight/bosses/lion_rows.h`, `eve/bolt_rows.h`, `online/modes/nightop/shop_rows.h` | Batches written by that generator: `coop lion`'s 237 (the Lion's 222, the cut stimpacks' 4 and the cut Tachy ChainSpin's 11), `coop gardener fight`'s 13, `coop tendril fight`'s 107; the cut Shock Bolt's 4; the Night Operation shop screen's 6 |
+| `fight/bosses/lion_rows.h`, `eve/bolt_rows.h`, `online/modes/nightop/shop_rows.h` | Batches written by that generator: `sbo lion`'s 237 (the Lion's 222, the cut stimpacks' 4 and the cut Tachy ChainSpin's 11), `sbo gardener fight`'s 13, `sbo tendril fight`'s 107; the cut Shock Bolt's 4; the Night Operation shop screen's 6 |
 | `world/maps/matrix13/signal_rows.h` | Lily's signal's 24 quest rows and 1 shipped choice row patched in place, written by hand |
 | `world/maps/matrix13/mxiii_rows.h` | Matrix XIII's nine batches (`mxiii` 75 rows, `mxspawn` 51, `mxenv` 172, `mxupper` 168, `mxmiddle` 106, `mxlower` 105, `mxlily` 6, `mxnames` 11, `mxrecords` 100), written by `tools/mxiii_rows.py` from `data/mxiii-world.json`: do not edit it by hand |
 | `online/lobby/halls_rows.h` | The SBO hall lobbies' `halls` batch: 5 WorldTable rows, 5 ZoneTable rows, then 171 ZoneEnvSpawnTable rows, one per kept seat but the 2 camp seats, written by `tools/sbo_lobby_rows.py` from `data/sbo-lobby.json`: do not edit it by hand |
@@ -526,10 +526,10 @@ Platform-free headers, tested on the build machine:
 | `online/saves/watch.h` | The save watcher |
 | `game/slot.h` | The entered slot's read, the marker's grammar, the save file name's lookup and switch, the probe and the `slot=` line |
 | `game/twins.h` | The co-op save copies, their manifest and backup, the export to a save of the player's with its scan for the mod's items and Matrix XIII, and the `saves` requests |
-| `game/shortcut.h` | `coop shortcut`: the cut Load Shortcut menu's 16 paths, the read of each save's map, camp and date, and the lines |
+| `game/shortcut.h` | `sbo shortcut`: the cut Load Shortcut menu's 16 paths, the read of each save's map, camp and date, and the lines |
 | `game/rotation.h` | The SBO lobby's copies before each save: the rotation folder's names, the keep-10 drop, the save queue's fall |
 | `game/sbo_record.h` | The SBO session record beside each co-op save: its text, its write with backup and read-back, `NewGameCreateTime` |
-| `game/shortcut_load.h` | `coop shortcut load`: the 15 files' CRC-32 pin, the GVAS walk that drops `SBAchievement` and six gears, the EVAS wrap, the check and the log line |
+| `game/shortcut_load.h` | `sbo shortcut load`: the 15 files' CRC-32 pin, the GVAS walk that drops `SBAchievement` and six gears, the EVAS wrap, the check and the log line |
 | `game/fight/sync.h` | The shared enemies' host and guest rules, and channel 2's text |
 | `fight/enemies/engine.h` | The shared enemies' side inside the game (`Engine`), and the vitals read for the partner card. The class holds the declarations; the bodies are in `fight/enemies/engine_run.h` (settings, arming, the turn), `engine_read.h` (reads of the game), `engine_write.h` (stat writes, crowd controls, captures), `engine_pilot.h` (same-place enemies), `engine_spawns.h` (same spawns, extra enemies), `engine_bosses.h` (shared bosses), `engine_trial.h` (the solo boss trial) and `engine_lines.h` (her lines) |
 | `game/types.h` | The types around `Engine`: the pair table, the job, its counts and snapshot, the logic actors, the ring queues |
@@ -541,8 +541,8 @@ Platform-free headers, tested on the build machine:
 | `game/pilot.h` | Same-place enemies: `SBE` and the show lines, an enemy's samples, the drawn copy's states, the owner's capture and the drawn side's writes and Show replay |
 | `game/spawn_sync.h` | Same spawns: the rows that take part, each side's epoch, the host's and the guest's rounds, extra enemies' keys, and the spawn filter's blocked keys and table |
 | `online/photo/photo_freeze.h` | The synced photo mode's pause |
-| `eve/debug_keys.h` | `coop fly` and `coop slowmo`: the lookup of SB's two developer gates in its settings map and the passes that set them and put them back; the level flight's hold of the flight key |
-| `cutmenus/items.h` | `coop gift`'s inventory read: how many of one item EVE carries, through `ReadProcessMemory` along SB's item bucket manager and its hash sets |
+| `eve/debug_keys.h` | `sbo fly` and `sbo slowmo`: the lookup of SB's two developer gates in its settings map and the passes that set them and put them back; the level flight's hold of the flight key |
+| `cutmenus/items.h` | `sbo gift`'s inventory read: how many of one item EVE carries, through `ReadProcessMemory` along SB's item bucket manager and its hash sets |
 | `online/modes/fishing/fishing.h` | The fishing tournament's read of SB's fishing log book: each fish's catch count, through `ReadProcessMemory` along SB's logic actor map and the book's hash set |
 | `ui/pad.h` | The controller's events for the co-op menu, the game's controller key events as one read (`PadKeys`), Slate's handler slots and which XInput slots each read asks |
 | `game/memory.h` | The game image's base and globals block, `plausible()` and `get()` |
@@ -553,8 +553,8 @@ Platform-free headers, tested on the build machine:
 | `game/camp_text.h` | Matrix XIII's camp names: the 12 entries added to the live `StringTable_UI`, the calls and offsets, the language pick, when a pass is due and the `camptext=` and `recordtext=` status lines |
 | `game/record_text.h` | The 25 records' words for the `mxrecords` batch: the 50 entries added to the live `StringTable_Records` |
 | `game/camps.h` | The camps the save has activated, as SB's own camp list builds them, and the camp EVE respawns at: the calls and offsets, the guard, when to read and the `activated=` status line |
-| `game/dev_panels.h` | `coop devinfo`: the guard, the plan that opens one of SB's two read-only developer panels (the quest debugger, the player info) and closes the other, and their logic types and names |
-| `game/anim.h` | `coop emote`'s native clips: which clip paths pass, the path as the game's string, the call's arguments, the custom animation slot as read, our EVE and the check that she is still the object played on, what each frame does, and the track of the last play (its answer, the watch, the stop) with its log lines |
+| `game/dev_panels.h` | `sbo devinfo`: the guard, the plan that opens one of SB's two read-only developer panels (the quest debugger, the player info) and closes the other, and their logic types and names |
+| `game/anim.h` | `sbo emote`'s native clips: which clip paths pass, the path as the game's string, the call's arguments, the custom animation slot as read, our EVE and the check that she is still the object played on, what each frame does, and the track of the last play (its answer, the watch, the stop) with its log lines |
 | `game/keep.h` | The keep: the object paths Lua lists in `sbo-keep.txt` (at most 256, each under `/Game/`, `/Engine/` or `/SkyCreatorPlugin/`), each asked once of SB's async loader, and the `keep=` status word |
 | `game/theater.h` | SB's theater for Lua: whether SB's theater manager plays a theater and the name of its sequence, read every 100 ms the way SB's widgets read them, and the `theater=` status word |
 | `link/pak_list.h` | The `.pak` mods a game loads beyond the base game, as a count and a hash and as mod containers by name; the CNS packs, their outfits and the assets they declare; the assets a mod's `.utoc` indexes and those of the mods both players have |
@@ -565,5 +565,5 @@ The Windows side:
 | --- | --- |
 | `glue/steam.cpp` | Steam callbacks, the worker thread, files and fault containment |
 | `glue/version.rc` | The DLL's version resource: the release (`git describe`) and "SBO License 1.0 or later" |
-| `glue/tick.cpp`, `glue/tick.h` | `coop_tick`, and the worker's side of the pose path: what is sent and received, the files shared with Lua; `coop_pad` and its XInput reads; the spawn filter's slot swap and hook; the Lion's, the Gardener's and the Tendril's rows through the game's AddRow (`rows/rows_game.inc`); SB's developer gates and the level flight's slot swap and hook in the player controller's input pass (`eve/debug_game.inc`); `coop emote`'s clips through SB's custom animation play and stop (`eve/anim_game.inc`); `coop shortcut`'s reads through the game's file manager, and the one file a load keeps (`online/saves/shortcut_game.inc`); `coop gift`'s inventory read on the worker (`cutmenus/items_worker.inc`); the read of the camps the save has activated (`online/group/camps_game.inc`); Matrix XIII's camp names (`world/maps/matrix13/camp_text_game.inc`); the teleport screen's slot swap and hook (`online/group/region_tabs_worker.inc`); the SBO lobby's Join slot swap and hook, and the copies of the co-op saves before each game save, from SB's save queue to the rotation folder (`online/lobby/sbo_game.inc`, `online/lobby/sbo_worker.inc`); the lift of the SBO lobby arrival's black (`online/lobby/loading_game.inc`, `online/lobby/loading_worker.inc`). `tick.cpp` is one translation unit made of the parts, in order: each module's `<part>_game.inc` and `<part>_worker.inc` in its own folder, `glue/tick/worker.inc` and `glue/tick/status.inc`. `*_game.inc` run on the game thread (or SB's logic thread), `*_worker.inc` on our worker. What another module's part reads of a part is in `glue/tick/<part>_shared.inc`, which `tick.cpp` includes right before that part. The DLL has no load isolation like the Lua modules' (see [Structure](structure.md)): a part's game calls run under its own SEH latch (64 `__try` blocks, 36 `*_faulted` flags): a fault there turns that feature off for the run |
+| `glue/tick.cpp`, `glue/tick.h` | `coop_tick`, and the worker's side of the pose path: what is sent and received, the files shared with Lua; `coop_pad` and its XInput reads; the spawn filter's slot swap and hook; the Lion's, the Gardener's and the Tendril's rows through the game's AddRow (`rows/rows_game.inc`); SB's developer gates and the level flight's slot swap and hook in the player controller's input pass (`eve/debug_game.inc`); `sbo emote`'s clips through SB's custom animation play and stop (`eve/anim_game.inc`); `sbo shortcut`'s reads through the game's file manager, and the one file a load keeps (`online/saves/shortcut_game.inc`); `sbo gift`'s inventory read on the worker (`cutmenus/items_worker.inc`); the read of the camps the save has activated (`online/group/camps_game.inc`); Matrix XIII's camp names (`world/maps/matrix13/camp_text_game.inc`); the teleport screen's slot swap and hook (`online/group/region_tabs_worker.inc`); the SBO lobby's Join slot swap and hook, and the copies of the co-op saves before each game save, from SB's save queue to the rotation folder (`online/lobby/sbo_game.inc`, `online/lobby/sbo_worker.inc`); the lift of the SBO lobby arrival's black (`online/lobby/loading_game.inc`, `online/lobby/loading_worker.inc`). `tick.cpp` is one translation unit made of the parts, in order: each module's `<part>_game.inc` and `<part>_worker.inc` in its own folder, `glue/tick/worker.inc` and `glue/tick/status.inc`. `*_game.inc` run on the game thread (or SB's logic thread), `*_worker.inc` on our worker. What another module's part reads of a part is in `glue/tick/<part>_shared.inc`, which `tick.cpp` includes right before that part. The DLL has no load isolation like the Lua modules' (see [Structure](structure.md)): a part's game calls run under its own SEH latch (64 `__try` blocks, 36 `*_faulted` flags): a fault there turns that feature off for the run |
 | `glue/clipboard.h` | The `copy` request's clipboard call, also built into the Wine smoke test |

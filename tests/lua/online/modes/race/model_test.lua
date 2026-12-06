@@ -532,7 +532,7 @@ host,guest,log,said=sim({pos=function(side,m,now,pos)
     if side=='guest' and m.phase=='race' and now-m.t_go>6000 then return {x=pos.x,y=pos.y+3000,z=pos.z} end
 end})
 assert(guest.me.why=='teleport' and host.her.why=='teleport' and result(host):find('^host=%d+#1 guest=nil#nil$'))
--- coop race quit mid-race (the host's) and a map change (the guest's): DNFs; the other one finishes and wins.
+-- sbo race quit mid-race (the host's) and a map change (the guest's): DNFs; the other one finishes and wins.
 host,guest,log,said=sim({dnf=function(side,m,now)
     return side=='host' and m.phase=='race' and now-m.t_go>3000 and 'quit' or nil
 end})

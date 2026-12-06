@@ -65,7 +65,7 @@ end
 -- IsAttachedToLevelSequenceWithoutPlayable and IsRunningInteraction are SBCharacter natives (exec 0x142686f40,
 -- 0x14268cc20; among the 236 natives 0x14cef8000 registers from 0x145d8a760), bEnableInteractionBlock an SBCharacter
 -- bool (params 0x145d77b78). The tick's held check reads the same three with the rifle out. No other state keeps the rifle away, as
--- in luke's version: a swim, the photo and selfie modes, SB's movement modes, a hall seat, coop fly and the bike allow
+-- in luke's version: a swim, the photo and selfie modes, SB's movement modes, a hall seat, sbo fly and the bike allow
 -- it. IsMoveInputBlock is not read: the game raises it around its own drone aim, gun mode's firing mode (ad9dbe19).
 function GunMode.blocked(e)
     if e:IsAttachedToLevelSequenceWithoutPlayable()==true then return 'a cutscene holds EVE' end
@@ -287,7 +287,7 @@ function GunMode.new(env)
     -- Masked keys given back ({name, key, to, at}: the action, its key, the key it was masked to (None unless to), its
     -- index), each on a mapping of its action that still has the masked key: the one at its index, else the first not
     -- yet given back. Then the keymaps rebuilt. How many. The array is walked again at each call, its rows written in
-    -- that call only: coop fly's AddActionMapping (its exec at 0x14478b400 on 26123051, an AddUnique on
+    -- that call only: sbo fly's AddActionMapping (its exec at 0x14478b400 on 26123051, an AddUnique on
     -- InputSettings' array) grows it through 0x140e6c0d0, which reallocates its buffer. A row kept from an earlier
     -- frame can point into freed memory (48e10f34).
     local function keys_back(want)
@@ -782,7 +782,7 @@ function GunMode.new(env)
         g.log('off ('..why..'), '..s.shots..' shots'
             ..(hold and '; the drone aim is on: its key and SB\'s rows wait for its end' or ''))
     end
-    -- Everything back, SB's rows too: a start that failed (67ea7e8c L2), or coop off (now: SB's held fields at once).
+    -- Everything back, SB's rows too: a start that failed (67ea7e8c L2), or sbo off (now: SB's held fields at once).
     local function give_all_back(now)
         put_away()
         pcall(single.release) -- The rifle put away goes too (fight/gunmode/rifle.lua), whatever the stance now.
@@ -1714,7 +1714,7 @@ function GunMode.new(env)
     end
 
     function self.out() return s.on==true end
-    -- coop off (main/commands.lua): the rifle away at once with no departure, everything back. SB's held NIKKE fields
+    -- sbo off (main/commands.lua): the rifle away at once with no departure, everything back. SB's held NIKKE fields
     -- go back too, as no tick runs after it (4389defd, 6f1ef41e). A new controller's reset still waiting runs now. The
     -- HUD entry and the crosshair come off SB's HUD. From then on gun mode does nothing (no key, no toggle, no reset)
     -- until the mod reloads (67ea7e8c H3).

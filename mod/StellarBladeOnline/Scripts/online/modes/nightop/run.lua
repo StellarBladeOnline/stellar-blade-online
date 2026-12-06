@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop nightop: Night Operation's run on a co-op save (online/modes/nightop/commands.lua checks the slot), on the game
+-- sbo nightop: Night Operation's run on a co-op save (online/modes/nightop/commands.lua checks the slot), on the game
 -- thread. Five timed waves of the game's base monsters come at EVE where she stands, at one of four levels
 -- (online/modes/nightop/waves.lua's W.LEVELS: the monsters a wave holds, the time limit, the shop points; the host's
--- level in a co-op run, which his night line carries). coop challenge runs the challenges of
+-- level in a co-op run, which his night line carries). sbo challenge runs the challenges of
 -- online/modes/nightop/challenges.lua the same way, each with its best run in sbo-records.txt, solo only but the
 -- Shooting Range, which the host can also run for both players (its id in place of the level on his line); its score
 -- also goes to the cut shooting test's widget (online/modes/nightop/board.lua).
@@ -21,12 +21,12 @@
 -- has not done to the pilot while same-place enemies draw at least one copy. In a co-op run a death is a down, the cut
 -- mode's revive, when the downed player's revive setting is on: the line carries each side's down time left and its
 -- revive of the other (the interact key held next to the downed EVE's ghost), and the downed side asks
--- online/group/group.lua for the game's in-place respawn, which a friend's full hold or coop nightop revive (the
+-- online/group/group.lua for the game's in-place respawn, which a friend's full hold or sbo nightop revive (the
 -- level's self revives, for a body that lies where EVE last walked) starts; both down with no revive call that can
 -- still land, or the time out, ends the run as a death did. The card and the notices use the cut mode's own words for
 -- it (StringTable_UI). A solo run keeps the death.
 -- A run of ours that went from its countdown to a success or a time up credits its final score as points to this
--- player's wallet (a challenge credits none); coop nightop shop and buy spend them (online/modes/nightop/shop.lua,
+-- player's wallet (a challenge credits none); sbo nightop shop and buy spend them (online/modes/nightop/shop.lua,
 -- which holds the one grant call). Never called here:
 -- a table row added, a rule or remain-time request, EndRule, ResetZone, a zone event other than
 -- online/modes/nightop/probe.lua's heal, EnterZone, a hide, a collision or pool flag write, a destroy, a save,
@@ -81,7 +81,7 @@ local SLOW=5 -- ms: a live-list refresh this slow gets its own line.
 -- five rows: a label at the left, its value at the right).
 local HUD_W,CARD_H,RESULT_H,HUD_Y=1040,160,506,96 -- 1040: clear of the chat's feed (x 96 to 1396).
 local MIDDLE,LEFT,RIGHT={X=0.5,Y=0.5},{X=0,Y=0.5},{X=1,Y=0.5}
--- ui/text.lua's words for each abort reason (stop and coop off: stop); the same word names an abort reason on the
+-- ui/text.lua's words for each abort reason (stop and sbo off: stop); the same word names an abort reason on the
 -- night line. The result's own words are the game's (StringTable_UI, in its 23 cultures: U.game_text).
 local WHY={['map change']='map',left='left',slot='slot',link='link',error='error',lost='lost',mate='mate'}
 -- A co-op run: ticks the host waits for her answer (and she for his countdown), ticks a partner's line may stay the
@@ -984,7 +984,7 @@ function Run.new(o)
         end
         step(input)
     end
-    local USE='Use: coop nightop [start [easy|normal|hard|nightmare] [noaggro|nomove] | stop | revive | shop | buy [<n> '
+    local USE='Use: sbo nightop [start [easy|normal|hard|nightmare] [noaggro|nomove] | stop | revive | shop | buy [<n> '
         ..'[count]]]'
     -- A new run of def (Night Operation's when nil) at game time now around at (whole cm) facing yaw (whole degrees):
     -- the run byte and seed give the gate order, so the host's and the guest's runs put each monster on the same spot.
@@ -1006,14 +1006,14 @@ function Run.new(o)
     local function start(flag,def)
         def=def or W.NIGHT
         if r and r.s.phase~='result' then
-            return false,'a run is on: coop '..(def.level and 'nightop' or 'challenge')..' stop ends it'
+            return false,'a run is on: sbo '..(def.level and 'nightop' or 'challenge')..' stop ends it'
         end
         if shop.busy() then return false,"the Night Operation shop's screen is open: close it first" end
         local raw='\n'..(status() or '')
         local linked=raw:match('\nlink=(%a+)')
         if not linked then return false,'the Steam link is not ready yet: try again in a moment' end
         if not def.level and not def.coop and linked~='none' then
-            return false,name_of(def)..' is solo for now: leave the Steam session first (coop leave)'
+            return false,name_of(def)..' is solo for now: leave the Steam session first (sbo leave)'
         end
         if linked=='guest' then return false,'the host starts a co-op run' end
         if crowd(raw)>1 then return false,'Night Operation runs with 2 players at most; this session has '..(crowd(raw)+1) end
@@ -1024,7 +1024,7 @@ function Run.new(o)
         local token=(raw:match('\nengine=[^\r\n]*') or ''):match(' nightop=(%a+)')
         local read,row=pcall(N.rule_row)
         if token=='rule' or (read and row) then
-            return false,'a coop no probe rule is set in this game run: restart the game first'
+            return false,'a sbo no probe rule is set in this game run: restart the game first'
         end
         local eve=N.her()
         if not eve then return false,'no EVE in the world' end
@@ -1212,7 +1212,7 @@ function Run.new(o)
     -- challenge's name or number: its start, with Night Operation's checks. stop: ends any run, a challenge or Night
     -- Operation.
     function self.challenge(sub,extra)
-        if extra~=nil then return false,'Use: coop challenge [<name>|stop]' end
+        if extra~=nil then return false,'Use: sbo challenge [<name>|stop]' end
         if sub=='stop' then
             local name=stop('stop')
             if not name then return false,'no run to stop' end
@@ -1220,7 +1220,7 @@ function Run.new(o)
         end
         if sub~=nil then
             local def=C.find(sub)
-            if not def then return false,'unknown challenge: coop challenge lists them' end
+            if not def then return false,'unknown challenge: sbo challenge lists them' end
             return start(nil,def)
         end
         local text,out=stored(),{}
@@ -1316,7 +1316,7 @@ function Run.new(o)
         end
         local sent,se=pcall(night_out)
         if not sent then log('STOP: night line: '..why(se)) end
-        shop.tick() -- The shop's screen, if coop nightop shop runs it: it logs its own lines.
+        shop.tick() -- The shop's screen, if sbo nightop shop runs it: it logs its own lines.
         if not hud then return end
         local ok,e=pcall(draw)
         if not ok then
@@ -1352,8 +1352,8 @@ function Run.new(o)
             return v
         end)
     end
-    -- coop off (or any reason): the shop's screen closed and its seeds back in the wallet, and the run ends as aborted;
-    -- true when one was on. The board goes now, the result's too: after coop off no tick comes to hide it, and
+    -- sbo off (or any reason): the shop's screen closed and its seeds back in the wallet, and the run ends as aborted;
+    -- true when one was on. The board goes now, the result's too: after sbo off no tick comes to hide it, and
     -- kit.stop takes only the kit's own root.
     function self.stop(reason)
         shop.stop()

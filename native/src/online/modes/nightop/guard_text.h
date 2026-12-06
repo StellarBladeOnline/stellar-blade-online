@@ -103,13 +103,13 @@ inline bool parse(std::string_view text, Lines &out) {
   return true;
 }
 
-// wait: no lines written yet; ready: a culture's lines are in his 12 display strings; off: coop off ran, nothing is
+// wait: no lines written yet; ready: a culture's lines are in his 12 display strings; off: sbo off ran, nothing is
 // written again; fault: a write faulted.
 enum class State : uint8_t { wait, ready, off, fault };
 // What the game thread writes: nothing, the lines it holds, or the 12 Korean sources back.
 enum class Write : uint8_t { none, lines, sources };
 
-// undo: coop off asked for the sources; due: new lines wait. The sources go back only over written lines.
+// undo: sbo off asked for the sources; due: new lines wait. The sources go back only over written lines.
 constexpr Write next(bool undo, bool due, State state) {
   return undo ? (state == State::ready ? Write::sources : Write::none)
               : (due && state != State::off ? Write::lines : Write::none);

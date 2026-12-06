@@ -5,14 +5,14 @@
 // tick.cpp includes this file right before it.
 namespace coop::pose {
 namespace {
-// Why the shared fight may not run now, or empty: the pinned build, before coop off, on a co-op save (a save loaded
+// Why the shared fight may not run now, or empty: the pinned build, before sbo off, on a co-op save (a save loaded
 // from the co-op copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a co-op
-// save the reason starts with fight::kNoCoopSave, which coop fight on waits out.
+// save the reason starts with fight::kNoCoopSave, which sbo fight on waits out.
 std::string fight_gate(int marker) {
   if (!pinned)
     return engine_reason;
   if (blocked)
-    return "coop off";
+    return "sbo off";
   const std::string where = slot::line(loaded_slot(), marker, lua.world, saves_now());
   return where.rfind("slot=coop ", 0) == 0 ? std::string() : std::string(fight::kNoCoopSave) + " (" + where + ")";
 }

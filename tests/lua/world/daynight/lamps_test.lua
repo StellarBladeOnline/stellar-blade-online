@@ -86,7 +86,7 @@ assert(night_side() and writes()==6 and count_logged('daynight: lamps lit, 2 lev
 L.pass(true,false,false)
 assert(day_side() and writes()==10 and count_logged('daynight: lamps out, 4 levels written')==1)
 
--- 6. An off at night (coop off, sky off): the day side given back; a level SB changed meanwhile is left to it.
+-- 6. An off at night (sbo off, sky off): the day side given back; a level SB changed meanwhile is left to it.
 L.pass(true,true,false); assert(night_side() and writes()==14)
 levels[night2].shown=false -- SB's own write.
 L.pass(false,false,false)

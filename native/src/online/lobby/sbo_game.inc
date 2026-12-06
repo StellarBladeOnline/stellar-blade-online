@@ -83,7 +83,7 @@ void sbo_copy_tick() {
   }
 }
 
-// ---- The entry (design-lobby 3.3 E1 to E7), the warp (E9), the return (3.5, R4 to R9) and coop sbo seq ----
+// ---- The entry (design-lobby 3.3 E1 to E7), the warp (E9), the return (3.5, R4 to R9) and sbo lobby seq ----
 // One job at a time, sbo enter, warp, leave or seq, SB's own reload, C1 or C2, handed between the threads by sbo_step:
 // the worker fills sbo_job and sets one of the game thread's steps; the game thread runs it, writes what it found and
 // sets one of the worker's steps. Neither touches the job while the other holds it. The game thread's steps run in
@@ -340,7 +340,7 @@ __declspec(noinline) SboStep sbo_step_body(SboStep step) {
     sbo_job.lines.push_back(text);
     return SboStep::warped;
   }
-  case SboStep::seq: { // coop sbo seq: one of the four rows on our EVE's actor id (client +0x58), by our own FName.
+  case SboStep::seq: { // sbo lobby seq: one of the four rows on our EVE's actor id (client +0x58), by our own FName.
     for (size_t k = 0; k < std::size(sbo_seq_names); ++k)
       if (!sbo_seq_names[k]) { // Made once, as sbo_preset_name is.
         const std::string_view alias = sbo::kSequences[k];
@@ -485,7 +485,7 @@ __declspec(noinline) SboStep sbo_step_body(SboStep step) {
     return step;
   }
 }
-// Each frame while a game step waits, on the pinned build. After coop off only C1 runs (L5-R1): any other job is
+// Each frame while a game step waits, on the pinned build. After sbo off only C1 runs (L5-R1): any other job is
 // handed back stopped, why off, with nothing read or called.
 void sbo_step_tick() {
   const SboStep step = sbo_step;
@@ -796,7 +796,7 @@ __declspec(noinline) void sbo_load_body() {
   ++sbo_loads;
 }
 
-// Each frame on the pinned build before coop off: the load edge; the watch only while the record reads warping or
+// Each frame on the pinned build before sbo off: the load edge; the watch only while the record reads warping or
 // arrived. The lines go out after the body, a faulted one's included.
 void sbo_arrival_tick() {
   __try {

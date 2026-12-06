@@ -1,30 +1,30 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The wiring of Stellar Closet (closet/): coop closet, which wears pieces of several outfits at once (M.closet,
--- closet/dress.lua), coop closet colour (M.closet_colour, closet/colour.lua), coop closet shape (M.closet_shape,
--- closet/shape.lua), coop closet option (M.closet_options, closet/options.lua), coop closet preset and favourite
+-- The wiring of Stellar Closet (closet/): sbo closet, which wears pieces of several outfits at once (M.closet,
+-- closet/dress.lua), sbo closet colour (M.closet_colour, closet/colour.lua), sbo closet shape (M.closet_shape,
+-- closet/shape.lua), sbo closet option (M.closet_options, closet/options.lua), sbo closet preset and favourite
 -- (M.closet_presets, closet/presets.lua),
--- coop closet probe (closet/ui/probe.lua), the Equipment page's studio EVE (closet/equip/studio.lua), our rows in its
+-- sbo closet probe (closet/ui/probe.lua), the Equipment page's studio EVE (closet/equip/studio.lua), our rows in its
 -- lists and tiles in its Hair Salon (closet/equip/list.lua, closet/equip/salon.lua), our Exterior buttons and region
 -- pages (closet/equip/buttons.lua, closet/equip/region_list.lua), the page's controller
 -- (M.closet_equip, closet/equip/page.lua, built at main/ui.lua's step equip with the native part loaded (M.link)),
--- coop closet thumbs (M.closet_thumbs, closet/thumbs.lua), the pack catalogue (M.closet_packs, closet/packs.lua, coop
+-- sbo closet thumbs (M.closet_thumbs, closet/thumbs.lua), the pack catalogue (M.closet_packs, closet/packs.lua, sbo
 -- closet rescan) and the SBO menu's Closet row (M.closet_open, which opens the pause menu on its Equipment page
 -- through closet/native.lua's M.pause_open_equip). main/frame.lua runs its restore at the first tick and its tick each
--- frame; coop off stops it.
+-- frame; sbo off stops it.
 local stopped=false -- M.closet.stop ran: closet_open.shown answers nil, so the SBO menu drops the Closet row.
 local equip -- The Equipment page's parts made in new ({list, salon, studio, model, rows, log, read_parts}), handed to build.equip.
--- SBO's own state that holds EVE's body or her rig, read at each call: coop closet wear and the dress refuse while it
--- is on. Its key, then the console's words. An off module's stub reads nil: it holds nothing. A coop wear hair
--- alone holds nothing the closet sets (SBHair). coop wear refuses a suit the other way round (eve/wiring.lua reads
+-- SBO's own state that holds EVE's body or her rig, read at each call: sbo closet wear and the dress refuse while it
+-- is on. Its key, then the console's words. An off module's stub reads nil: it holds nothing. A sbo wear hair
+-- alone holds nothing the closet sets (SBHair). sbo wear refuses a suit the other way round (eve/wiring.lua reads
 -- M.closet.worn).
 local function busy_of(M)
     if M.riding() then return 'bike','EVE rides the bike: bike_key gets her off' end
-    if M.doro.active() then return 'doro','the Doro look is on: coop race look off ends it' end
+    if M.doro.active() then return 'doro','the Doro look is on: sbo race look off ends it' end
     if M.gun.out() then return 'rifle','the rifle is out: put it away first' end
-    if M.emote.active() then return 'emote','coop emote plays: coop emote off ends it' end
-    if M.wear.worn() then return 'wear',"a coop wear suit is on: coop wear off suit gives the game's back" end
+    if M.emote.active() then return 'emote','sbo emote plays: sbo emote off ends it' end
+    if M.wear.worn() then return 'wear',"a sbo wear suit is on: sbo wear off suit gives the game's back" end
 end
 return {
 uses={'eve','fight.gunmode','online.modes.race'},
@@ -108,7 +108,7 @@ M.closet=require('closet.dress').new({
     pin=require('closet.pin').new({log=log})})
 -- The options layer (closet/options.lua): each pack outfit's variant and piece toggles in sbo-closet-options.txt; the
 -- dress's plans take its toggles. Its tick runs each frame right after the dress's, before the colour layer's, so a
--- variant or toggle change shows before the palette paints. The Colour and options page and coop closet option set
+-- variant or toggle change shows before the palette paints. The Colour and options page and sbo closet option set
 -- it.
 local Options=require('closet.options')
 local options=Options.new({dress=M.closet,store=M.link and M.link.store(Options.FILE),head=head,
@@ -120,7 +120,7 @@ M.closet_options=options
 -- The colour layer (closet/colour.lua): its palette in sbo-closet-colour.txt; its tick runs each frame right after the
 -- dress's, page open or not, so a look the dress puts on gets the palette in the same frame. A restore or mix again
 -- stage (M.closet.held) holds the options, colour and shape layers to the next frame. The Colour and
--- options page and coop closet colour set it. A slot whose pack colour control is set away from the pack's colour is
+-- options page and sbo closet colour set it. A slot whose pack colour control is set away from the pack's colour is
 -- the options layer's (options.owns): options ticks before colour, so on a slot on the pack's colour the palette writes
 -- last. The palette paints again in the frame of each options paint (options.revision).
 local Colour=require('closet.colour')
@@ -128,14 +128,14 @@ local colour=Colour.new({dress=M.closet,store=M.link and M.link.store(Colour.FIL
     log=log})
 M.closet_colour=colour
 -- Global colours on SB's own suit on the world EVE while she wears no closet body (closet/tints.lua): its own
--- painter, ticked right after the colour layer's, given back before a closet body and at coop off.
+-- painter, ticked right after the colour layer's, given back before a closet body and at sbo off.
 local Tints=require('closet.tints')
 local room -- Below.: a world comrade's wear waits for a pass with room too;:
 -- the world tint's read of a new suit too.
 world_tint=Tints.world({dress=M.closet,colour=colour,fits=require('closet.fits'),room=function() return room() end,
     game_looks=require('closet.dress').GAME_LOOKS,log=log})
 -- The shape layer (closet/shape.lua): its values in sbo-closet-shape.txt; its tick runs each frame right after the
--- colour layer's, page open or not. The Shape page and coop closet shape set it. A name its row lets go of gets
+-- colour layer's, page open or not. The Shape page and sbo closet shape set it. A name its row lets go of gets
 -- back the value the options layer wrote there (options.shaped).
 local Shape=require('closet.shape')
 local shape=Shape.new({dress=M.closet,store=M.link and M.link.store(Shape.FILE),options=options,
@@ -143,7 +143,7 @@ local shape=Shape.new({dress=M.closet,store=M.link and M.link.store(Shape.FILE),
 M.closet_shape=shape
 -- Presets and favourites (closet/presets.lua) in sbo-closet-presets.txt (an older file copied to
 -- sbo-closet-presets-v1.txt before it is converted): the Equipment page's Presets button and page, G or R3 on an
--- outfit's row, coop closet preset and coop closet favourite. A preset takes the dress's choices (SB's equipped
+-- outfit's row, sbo closet preset and sbo closet favourite. A preset takes the dress's choices (SB's equipped
 -- items in the slots the closet leaves to SB among them) and the options,
 -- colour and shape layers, so it is made after them. Its one step a pass is warm (packs_tick below).
 local Presets=require('closet.presets')
@@ -178,7 +178,7 @@ local studio=Studio.new({pass=closet_pass,stores=comrade_stores,log=log,
     colour=colour,colours=comrade_colours,shape=shape,parts=true,read_parts=read_parts,
     sb_mesh=function(kind,mesh) local w=comrade_worlds[kind]; if w then w.learn(mesh) end end})
 -- Lily, Adam and the Drone in the world (closet/comrade_world.lua): each one's closet choice and own palette on
--- the world comrade's body, ticked after the world tint, stopped at coop off. Never on EVE: the player is never a
+-- the world comrade's body, ticked after the world tint, stopped at sbo off. Never on EVE: the player is never a
 -- candidate. The comrades that search in one pass share one walk. Adam and the Drone keep the costumes learnt off the
 -- studio in sbo-closet-<kind>-world.txt.
 local ComradeWorld=require('closet.comrade_world')
@@ -200,7 +200,7 @@ end
 -- (closet/equip/salon.lua), over closet/equip/rows.lua's rows of a model with no filter (Rows applies it) and the
 -- icons of closet/equip/icons.lua. The page ticks both at most every EquipPage.TICK s from M.closet.tick, the list
 -- only on the Equipment page. The salon's page may not read as tab 1, so its walk (two FindAllOf) runs at most every
--- FIND s while the game stays paused since the Equipment page showed, never while SB's list shows. coop off takes their rows out of
+-- FIND s while the game stays paused since the Equipment page showed, never while SB's list shows. sbo off takes their rows out of
 -- SB's lists. The filter is the page's (M.closet_equip.filter); until the page is built it reads 'all'. While a closet
 -- page hides SB's list (showing) the list keeps its state.
 local Rows=require('closet.equip.rows')
@@ -415,12 +415,12 @@ equip={list=paced,salon=salon,studio=studio,comrade_colours=comrade_colours,read
     room=room, -- The rested row's studio wear waits for a pass with room.
     -- The pause menu's tab, asked only while a paused pause menu lives (never each frame in a world).
     pause_page=function() if menu_up() and M.pause_page then return (M.pause_page()) end end}
--- coop closet probe (closet/ui/probe.lua): its tick runs each frame after the dress watchdog's, under main/frame.lua's
--- guard of its own, so one that raises never skips the others. coop off stops it with the dress.
+-- sbo closet probe (closet/ui/probe.lua): its tick runs each frame after the dress watchdog's, under main/frame.lua's
+-- guard of its own, so one that raises never skips the others. sbo off stops it with the dress.
 local probe=require('closet.ui.probe').new({kit=function() return M.kit end,world=function() return M.hud_shown end,
     own=function() return M.closet.own() end,
     log=log})
--- coop closet thumbs: its rig's path in sbo-closet-thumbs.txt; it waits while the SBO menu is open on any tab (it
+-- sbo closet thumbs: its rig's path in sbo-closet-thumbs.txt; it waits while the SBO menu is open on any tab (it
 -- covers the left of the screen), the game is paused or shows a screen, or our HUD is not shown (no game world).
 local Thumbs=require('closet.thumbs')
 local thumbs=Thumbs.new({log=log,folder=M.folder,
@@ -435,7 +435,7 @@ M.closet_thumbs=thumbs -- The Equipment page's Make preview pictures row starts 
 -- Each pack's outfits are kept across game sessions in closet-index.txt beside closet-thumbs (closet/cache/index.lua,
 -- keyed by the pack parser's format, closet/packs.lua's Packs.FORMAT: an install that keeps the parser keeps the
 -- index): an unchanged pack is not parsed again. The read runs in steps from the first closet
--- tick (the title screen), PACKS_BUDGET s a frame, so it ends before the pause menu opens; coop closet rescan and a
+-- tick (the title screen), PACKS_BUDGET s a frame, so it ends before the pause menu opens; sbo closet rescan and a
 -- page that opens before it ended read it whole at once. Each later load (our HUD shown again: a save load, a map
 -- change) runs the load check: each listed pack's size again, a gone pack out, a resized one read again.
 local Index=require('closet.cache.index')
@@ -791,11 +791,11 @@ M.closet_packs.once=function(wait)
     M.guarded('closet packs',M.closet_packs.scan)
     return ready
 end
--- The SBO menu's Closet row (ui/kit/hub_online.lua's has.closet, main/ui.lua) and coop closet menu: open closes the
+-- The SBO menu's Closet row (ui/kit/hub_online.lua's has.closet, main/ui.lua) and sbo closet menu: open closes the
 -- SBO menu, then the next closet tick (the game thread) asks closet/native.lua's M.pause_open_equip once for the pause
 -- menu on its Equipment page. 'opened' (SB took the request; its next UI tick may still refuse, SB's own behaviour) and
 -- 'shown' (the open menu now on Equipment) tell nothing; any other answer, or no export, tells closet.equip.no_open.
--- shown answers true until coop off's M.closet.stop.
+-- shown answers true until sbo off's M.closet.stop.
 local open_asked=false
 M.closet_open={shown=function() if not stopped then return true end end,
     open=function()
@@ -864,7 +864,7 @@ M.closet.tick=function()
     timer.finish()
     in_pass=false
 end
--- coop off: each part stopped under a guard of its own, as the tick does, so one that raises never skips the others.
+-- sbo off: each part stopped under a guard of its own, as the tick does, so one that raises never skips the others.
 -- The Closet row goes first, a waiting open with it.
 M.closet.stop=function()
     stopped,open_asked=true,false
@@ -896,7 +896,7 @@ build={
 equip=function(M,Ui)
     -- SB's own list close for Back on the Custom list (native/src/closet/equip_hold.h close_verdict), the closet's own
     -- export (Schizo 1 Dec 2026): 'asked' (SB's next Equipment tick closes its list), 'off' (not the pinned game build,
-    -- coop off, or after its fault), or nil and why (an older DLL, no native part). How many of two arguments come back
+    -- sbo off, or after its fault), or nil and why (an older DLL, no native part). How many of two arguments come back
     -- is the answer, as closet/native.lua's M.pause_hold.
     local function list_close(M)
         local f,no=nil,'no native part'

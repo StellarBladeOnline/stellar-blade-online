@@ -115,7 +115,7 @@ inline Why refuse(const Reads &r, bool spot = false) {
 // EVE's GUID, +0x38 -1.0 (the fade), +0x54 the location and +0x60 the rotation (pitch, yaw, roll), each 12 bytes.
 // FUN_141cdfe70 copies +0x18 to client +0xa40, +0x34 plus +0x38 to +0xa38, +0x54 to +0xa4c, +0x60 to +0xa58 and +0x00
 // to +0xa6c; it sets +0xa26 (another world) only when the FName at +0x00 is not None and differs from client +0x60.
-// WarpSBActor leaves +0x00 zero; only `coop travel spot <world> ...` puts a world's FName there (index, then number).
+// WarpSBActor leaves +0x00 zero; only `sbo travel spot <world> ...` puts a world's FName there (index, then number).
 constexpr size_t kArgsBytes = 0x78;
 using Args = std::array<uint8_t, kArgsBytes>;
 inline Args args(uint32_t guid, float x, float y, float z, float yaw, uint64_t world = 0) {

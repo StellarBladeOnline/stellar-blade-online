@@ -26,12 +26,12 @@
 --   Glasses, Headwear, Mask: one component each that the closet makes (closet/head/made.lua): on the head socket, or
 --     master-posed to her body for a piece on the body mesh's skeleton. A new piece in the slot makes a new one and
 --     destroys the last (never two of one slot, no material of the last). It has no game original: taking it off,
---     coop closet off, coop off and a new EVE destroy it. The line names its mesh, so the next Lua load (restore)
+--     sbo closet off, sbo off and a new EVE destroy it. The line names its mesh, so the next Lua load (restore)
 --     sweeps a leftover by the closet's component tag and that mesh before the dress wears the kept look again.
 --     A Glasses fit with no mesh (closet/head/stock.lua's FACE_NONE, a preset's empty face accessory slot) makes none:
 --     it hides SB's own face accessory, each skinned component of hers that wears a stock Glasses fit's mesh and is
 --     neither one of her named components nor tagged as the closet's, at the wear and again each second (SB makes a
---     new one at each equip). Another choice, give_back, coop closet off and coop off show them again.
+--     new one at each equip). Another choice, give_back, sbo closet off and sbo off show them again.
 --     shortcut: a Lua reload while one is hidden leaves it hidden until SB equips again or the kept look hides it
 --     again; write them in line() if that shows in game.
 -- Giving a component back puts the game's own mesh, AnimBP class and materials back: none clears the class and the
@@ -40,7 +40,7 @@
 -- its toggles turn off (the options layer's, else its pack's Toggles) hidden after its mesh and materials (cut()).
 -- Every slot shows again for a piece with none off after one with some. A piece with none off after none gets no call.
 -- Before the first change the game's own pieces are read (line(), which the dress writes as field 6 of
--- sbo-closet.txt before each wear), so give_back, coop off and the next Lua load (restore) put them back.
+-- sbo-closet.txt before each wear), so give_back, sbo off and the next Lua load (restore) put them back.
 -- Once a second (tick), unless the game is paused or shows one of its screens: a worn component the game changed (the
 -- salon, photo mode, a map load: a new EVE's components) for 2 s takes the game's new look as the one to give back and
 -- gets the closet's piece again. FIGHT: something outside that undoes every re-wear makes the closet leave it until the

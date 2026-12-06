@@ -135,7 +135,7 @@ constexpr uint64_t kPingPerSecond = 4, kRoundPerSecond = 8;
 // long a member stays over one of her channel windows (0, 1 or 2) in a match lobby before she is refused. Each receive
 // reads 16 messages a channel for all members together.
 constexpr uint64_t kLinesPerSecond = 128, kFloodMs = 5000;
-// coop gift's lines a second, each way: a gift, its answer and a resend each 10 s are a few a minute.
+// sbo gift's lines a second, each way: a gift, its answer and a resend each 10 s are a few a minute.
 constexpr uint64_t kGiftPerSecond = 8;
 // A hello we send unasked, or to answer a repeated one, waits this long after our last to the same member.
 constexpr uint64_t kHelloAgainMs = 10000;
@@ -217,7 +217,7 @@ private:
   std::string tag_, my_name_;
   bool started_ = false;
   uint64_t create_call_ = 0, join_call_ = 0, joining_ = 0; // Pending call results, and the lobby being joined.
-  bool cancel_ = false, report_ = false;                  // coop leave while a call was pending; coop report.
+  bool cancel_ = false, report_ = false;                  // sbo leave while a call was pending; sbo report.
   uint64_t lobby_ = 0, host_id_ = 0;
   bool host_ = false;
   // An online session: the players it holds at most (max_players: ours as we host it, from the host's let line on a
@@ -257,7 +257,7 @@ private:
   } rejoin_;
   std::vector<Peer> peers_;
   std::set<uint64_t> strangers_; // Non-members already logged once.
-  std::set<uint64_t> muted_;     // The players coop mute named, in any lobby, for the game run (my call 18).
+  std::set<uint64_t> muted_;     // The players sbo mute named, in any lobby, for the game run (my call 18).
   // The block list (block_hash()es, sbo-blocked.txt), kept across lobbies and game runs.
   std::set<uint64_t> blocked_;
   std::map<uint64_t, std::string> blocked_now_; // The players blocked in this game run, by SteamID: their names.
@@ -355,7 +355,7 @@ private:
   uint32_t photo_max_ = 0;
   bool freeze_ = false, capped_ = false, cut_ = false;
   uint64_t freeze_since_ = 0;
-  // Chat and vitals: coop loopback runs; a session held at the last pass; the lines for Lua and this session's counts;
+  // Chat and vitals: sbo loopback runs; a session held at the last pass; the lines for Lua and this session's counts;
   // our rate window; ours as last sent and when; ours back as hers in the loopback and when (a member's are her
   // Peer's).
   bool loopback_ = false, chat_session_ = false;
@@ -381,7 +381,7 @@ private:
   Window gift_window_; // Our gift lines.
   Vitals vitals_{}, mate_{}, own_{}; // own_: our last read, sent or not.
   uint32_t party_ = 0, vitals_party_ = 0; // Our SP run's party id (set_party()); the one our last vit line sent.
-  // coop mark: our marks this run (one count a game process, never reset) and the last mark's status line, or empty.
+  // sbo mark: our marks this run (one count a game process, never reset) and the last mark's status line, or empty.
   uint32_t marks_ = 0;
   std::string mark_;
   uint64_t vitals_at_ = 0, mate_at_ = 0, own_at_ = 0;

@@ -6,7 +6,7 @@
 local Spots={}
 -- SBO Xion's map. Copy of world.maps.sboxion's D.MAP (world/maps/sboxion/data.lua).
 Spots.MAP='/game/sbo_world/xion_p'
--- at={x,y,z} in cm, read in game with coop xion status (the same actor read as core/where.lua's me()) on 3 December
+-- at={x,y,z} in cm, read in game with sbo xion status (the same actor read as core/where.lua's me()) on 3 December
 -- 2026 in the underground district: vending in front of the vending kiosk's two machines (plate_stall_keeper_2 beside
 -- it), the cabinet 3.8 m away between the pillars next to it. rows: the page's row ids the cursor lands on
 -- (ui/page.lua).

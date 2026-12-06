@@ -15,7 +15,7 @@
 // side, own lines on hers, give-backs, place 0 and clears) with random hand-overs across a delayed link, the capture
 // that never tells a replay of ours on a pair just taken over (R35), and the take-over itself (Taker: the copy put back
 // first, then SB's force target, its net mode and logic task gates, a stale copy, the refusals named for the job's
-// own-no, the latch, coop fight pilot test target); and two worlds through a fake Steam
+// own-no, the latch, sbo fight pilot test target); and two worlds through a fake Steam
 // (120 +/- 30 ms, 2 % loss): the guest's copies against the host's enemies at the same host time, the show lines in
 // order, and restore at host loss.
 #include "game/pilot.h"
@@ -1951,7 +1951,7 @@ int main() {
     assert(s.since(seen).empty() && s.writes == 0 && d3.counts.unresolved == 1 && d3.holding());
     assert(d3.counts.not_drawn == 1 && d3.counts.shows == 0);
   }
-  // coop fight pilot test (T11d-solo, from a recording): how far the drawn side goes. freeze: the copy never touched
+  // sbo fight pilot test (T11d-solo, from a recording): how far the drawn side goes. freeze: the copy never touched
   // here (our freeze is the job's); cmc: its movement component out too, nothing written, and the drift probe reads how
   // far the game moves the copy at rest; drive: root, speed and Velocity too, but no Show replayed (counted as a Show
   // for a copy not driven); replay: all of it, the default. A change puts each pair back once at its next frame, so
@@ -2618,7 +2618,7 @@ int main() {
     t.step(g, kBase, 7, &fifteen, 1, true, 7000);
     assert(s.since(seen).empty() && notes(t).empty());
   }
-  // coop fight pilot test target: SB's force target on the first pair this side owns (here the host's own, epoch 0),
+  // sbo fight pilot test target: SB's force target on the first pair this side owns (here the host's own, epoch 0),
   // then its target, aggro level and detect result each frame for a second, noted when they change.
   {
     Takeover s;

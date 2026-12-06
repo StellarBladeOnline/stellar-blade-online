@@ -227,7 +227,7 @@ assert(not kit.shown.photohunt_result)
 round={seed=11,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why='void',rows=ROWS,board={}}
 board.tick(); board.tick()
 assert(#told==2 and told[2]=='The photo hunt was cancelled.',told[2])
-for _,why in ipairs({'left','replaced','out','coop off'}) do
+for _,why in ipairs({'left','replaced','out','sbo off'}) do
     round={seed=12,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why=why,rows=ROWS,board={}}
     board.tick()
 end
@@ -298,7 +298,7 @@ assert(#told==0,'GO was marked said before the HUD failed')
 clock=165
 board.tick()
 assert(#logs==1 and #told==1 and told[1]=='Photo hunt over: 0 points.','Notices now')
--- stop hides every group (coop off: no tick may come after it).
+-- stop hides every group (sbo off: no tick may come after it).
 local b2=Board.new({round=function() return round end,name=name,clock=function() return clock end,
     log=function() end})
 b2.hud({kit=kit,theme=theme,settings=settings})

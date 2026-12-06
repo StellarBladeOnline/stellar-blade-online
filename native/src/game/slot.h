@@ -4,7 +4,7 @@
 // The co-op save slot (Phase 7, D2): the slot the game entered, read through a read function like the Night Operation
 // probe's (ReadProcessMemory on the worker, which fails rather than faults; a fake image in
 // tests/native/game/slot_test.cpp), the slot StellarCoopSlot.txt names beside the saves (tools/save_guard.py writes
-// it), and the slot= status line made from both. coop no runs only on slot=coop. Nothing here writes a save or a file.
+// it), and the slot= status line made from both. sbo no runs only on slot=coop. Nothing here writes a save or a file.
 // No Windows types.
 //
 // The co-op saves (AUTO-COOP-SAVE): every slot file name starts with the GameSaveFileName string of SB's constant
@@ -37,7 +37,7 @@ constexpr int kNotRead = -3, kBad = -2, kNone = -1; // marker: not looked up yet
 // The client's fields this file reads: the entered slot; the load the title asked for, its slot and its mode (the
 // Continue and Load Game handlers set them, 2 for a load; 0 at boot [L]); the count of the title's slot list (rebuilt
 // from the save files by 0x141cd7310 at StartClient and at each return to the title); our EVE's GUID, the key the
-// world's player map holds for the local player (the revive guard and coop gift's inventory read take it).
+// world's player map holds for the local player (the revive guard and sbo gift's inventory read take it).
 constexpr uint64_t kEntered = 0x54, kLoadSlot = 0x868, kLoadMode = 0x86c, kCacheCount = 0xa10, kPlayerGuid = 0x58;
 // SB's in-game reload under way: a byte, set to 1 by the reload call 0x141cf2610 and read by StartLobby (0x141cca410)
 // to load the save again. That call also writes +0x2f9e, and +0x2f9d and +0x2f9f are flags of their own, so an int32
@@ -67,7 +67,7 @@ constexpr int32_t kNameChars = 17;          // "StellarBladeSave" and its NUL, a
 constexpr uint64_t kSave = 0x0065007600610053, kCoop = 0x0070006f006f0043, kOnln = 0x006e006c006e004f;
 
 // Which save files the game uses: not read yet (or no table yet), the player's own, the co-op copies, none of ours
-// (another build, coop off, or a check failed), or the Online save.
+// (another build, sbo off, or a check failed), or the Online save.
 enum class Saves { unread, main, coop, off, online };
 inline const char *saves_name(Saves s) {
   return s == Saves::main     ? "main"

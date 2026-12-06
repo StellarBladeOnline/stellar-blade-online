@@ -32,10 +32,10 @@ Sbo.LOBBY={world='Xion',zone='Zone_Xion_Boss_Mann',point='Xion_Boss_Mann',room='
 Sbo.SPOTS={{X=-63228.5,Y=151213.6,Yaw=180},{X=-63462.8,Y=151779.3,Yaw=-135},{X=-64028.5,Y=152013.6,Yaw=-90},
     {X=-64594.2,Y=151779.3,Yaw=-45},{X=-64828.5,Y=151213.6,Yaw=0},{X=-64594.2,Y=150647.9,Yaw=45},
     {X=-64028.5,Y=150413.6,Yaw=90},{X=-63462.8,Y=150647.9,Yaw=135}}
-Sbo.ARENA={zone='Zone_NK_Boss_Scarlet',point='NK_Boss_Scarlet'} -- coop sbo hop's.
+Sbo.ARENA={zone='Zone_NK_Boss_Scarlet',point='NK_Boss_Scarlet'} -- sbo lobby hop's.
 -- The lobby targets, each in online/lobby/sbo_maps.lua's shape: key, name, zone, start point, spots with their Z, the
 -- fence (centre X, Y, radius R, Z range) and the menu camera (FOV: the camera manager's when it has none). Xion's adds
--- what only it has: its row set, the training room and its region, and coop sbo seq's sequences.
+-- what only it has: its row set, the training room and its region, and sbo lobby seq's sequences.
 local L=Sbo.LOBBY
 Sbo.XION={key='xion',name='Xion',zone=L.zone,point=L.point,spots={},camera=L.camera,rows='lobby',room=L.room,
     region=L.region,seqs=true,fence={X=L.centre.X,Y=L.centre.Y,R=L.fence.radius,zmin=L.fence.zmin,zmax=L.fence.zmax}}
@@ -150,14 +150,14 @@ end
 local VERBS={enter=true,warp=true,leave=true,sb=true}
 local ACTIVE={starting=true,open=true,warping=true,arrived=true,leaving=true}
 local BUSY='an SBO entry is already running'
-local HOP='coop sbo hop: only in the SBO lobby with no match lobby open'
-local BACK='coop sbo back: only in an arena of the SBO session'
--- coop sbo seq's aliases: Zone_Xion_10's light phases (design-lobby 2.6). Their FName number is 0: a suffix with a
+local HOP='sbo lobby hop: only in the SBO lobby with no match lobby open'
+local BACK='sbo lobby back: only in an arena of the SBO session'
+-- sbo lobby seq's aliases: Zone_Xion_10's light phases (design-lobby 2.6). Their FName number is 0: a suffix with a
 -- leading zero stays in the name.
 local SEQS={'Xion_10_E_Seq_011','Xion_10_E_Seq_013','Xion_10_E_Seq_012','Xion_10_E_Seq_019'}
-local SEQ_USE='coop sbo seq: one of '..table.concat(SEQS,', ')
-local SEQ_WHERE='coop sbo seq: only in the SBO lobby'
-local SEQ_XION='coop sbo seq: only in the SBO lobby in Xion'
+local SEQ_USE='sbo lobby seq: one of '..table.concat(SEQS,', ')
+local SEQ_WHERE='sbo lobby seq: only in the SBO lobby'
+local SEQ_XION='sbo lobby seq: only in the SBO lobby in Xion'
 -- cm: a seat's reach for menu_key (from EVE to where she stands on it: the seat point plus 100).
 local NEAR=150
 local NONE,WALKING=0,1 -- EMovementMode.
@@ -210,20 +210,20 @@ function Sbo.new(o)
     local seen=nil -- The sbo line as last read: {join=, record=, n=, verb=, result=}; nil before the first.
     local entry=false -- An entry runs: from its start to the arrival or its end word.
     local held=false -- Our move-input hold is on (an entry's or a return's).
-    local rerun=false -- The return closed: coop recruiter once EVE is back.
+    local rerun=false -- The return closed: sbo recruiter once EVE is back.
     local turned_on=false
     -- The waiting room: our spot (nil before one is known), a teleport asked {k=spot, tries=refusals}, EVE to be placed
-    -- once her spot is known, the fence and its word (off, on, stopped), the room's word for coop sbo status, and the
+    -- once her spot is known, the fence and its word (off, on, stopped), the room's word for sbo lobby status, and the
     -- ids of the last round start seen in this Lua run (R18).
     local spot,want,placing,fence,fenced,room_word,kept=nil,nil,false,nil,'off','-',nil
     local placed=nil -- The spot of the last teleport the game took: where EVE stands is logged on the next pass.
     -- The menu camera (design-lobby 2.6): ue.camera's, nil before the first; viewing: to_menu has the view and the
-    -- move input; framed: the views coop sbo view set kept, by lobby key ({X=, Y=, Z=, Pitch=, Yaw=, FOV=}, until the
+    -- move input; framed: the views sbo lobby view set kept, by lobby key ({X=, Y=, Z=, Pitch=, Yaw=, FOV=}, until the
     -- mod reloads); left: sbo-sbo.txt's path from an earlier Lua load, swept at the first pass on the game thread.
     local cam,viewing,framed=nil,false,{}
     local store=link.store('sbo-sbo.txt')
     local left=store.load()
-    local arrived_in=nil -- The lobby of the last lobby arrival, where coop sbo back returns from an arena.
+    local arrived_in=nil -- The lobby of the last lobby arrival, where sbo lobby back returns from an arena.
     local creating=nil -- A Private match asked on another lobby, {request=, to=, minute=}: its warp runs.
     local pak=nil -- The lobby pak gate's answer, {version} or {nil, why}, read once a Lua load.
     local fallback=nil -- Why the lobby is Xion, as last logged.
@@ -274,7 +274,7 @@ function Sbo.new(o)
     local function running(s)
         return entry or s~=nil and s.last.result=='running' and (s.last.verb=='enter' or s.last.verb=='warp')
     end
-    -- R9 seen (leave or sb done, or the record closed after leaving): EVE back, and coop recruiter once she is in Xion.
+    -- R9 seen (leave or sb done, or the record closed after leaving): EVE back, and sbo recruiter once she is in Xion.
     local function home()
         if held then release() end
         rerun=true
@@ -286,7 +286,7 @@ function Sbo.new(o)
         Sbo.put_back(ue.rows)
     end
     -- design-lobby 3.3: the checks, then EVE held, the saving notice and sbo enter with SB's save manager. A refusal
-    -- says its notice (the gate's too, for coop sbo enter with sbo_lobby=off) and asks nothing.
+    -- says its notice (the gate's too, for sbo lobby enter with sbo_lobby=off) and asks nothing.
     local function start()
         if running(link.sbo()) then return false,BUSY end
         local key=Sbo.checks({gate=settings.sbo_lobby,saves=link.saves() or {},steam=link.mode()~=nil,link=link.mode(),
@@ -379,7 +379,7 @@ function Sbo.new(o)
             if at_zone(s,t.zone) then return t end
         end
     end
-    -- A warp from the lobby world to zone and point (FName texts): coop sbo hop and back, and a match lobby's map. All
+    -- A warp from the lobby world to zone and point (FName texts): sbo lobby hop and back, and a match lobby's map. All
     -- but the hop's go to a lobby and arm the arrival's hold.
     local function warp(zone,point)
         local z,p=ue.index_of(ue.find_name(zone)),ue.index_of(ue.find_name(point))
@@ -729,7 +729,7 @@ function Sbo.new(o)
         if r and r.kind=='start' then kept=r.ids end
         if rerun and ue.eve() then
             rerun=false
-            log('sbo: back in Xion: coop recruiter: '..tostring(select(2,o.recruiter.run())))
+            log('sbo: back in Xion: sbo recruiter: '..tostring(select(2,o.recruiter.run())))
         end
         if not was then -- The first line read: what came before this Lua load is not new.
             if s.record=='arrived' then arrive(s,true) end -- Review Focus 2.
@@ -754,7 +754,7 @@ function Sbo.new(o)
             local ok,err=pcall(after_up)
             if not ok then log('lobby seat: where she stood up did not read: '..tostring(err)) end
         end
-        if seated and not o.emote.active() then rise('the loop ended') end -- coop emote's end rules ended it.
+        if seated and not o.emote.active() then rise('the loop ended') end -- sbo emote's end rules ended it.
         chair_pass(s,now)
         local t=self.target()
         if t then
@@ -792,7 +792,7 @@ function Sbo.new(o)
         if not settings.sbo_lobby then return false,Sbo.OFF end
         if not self.in_lobby() or link.mode()~='none' then return false,HOP end
         local ok,why=Sbo.edit_set('NK_Boss_Scarlet',ue.rows)
-        if not ok then log(why); return false,'coop sbo hop: '..why end
+        if not ok then log(why); return false,'sbo lobby hop: '..why end
         return warp(Sbo.ARENA.zone,Sbo.ARENA.point)
     end
     function self.back()
@@ -850,9 +850,9 @@ function Sbo.new(o)
     function self.view()
         if not settings.sbo_lobby then return false,Sbo.OFF end
         local pc=ue.pc()
-        if not pc then return false,'coop sbo view: no player controller' end
+        if not pc then return false,'sbo lobby view: no player controller' end
         local ok,v=pcall(view_of,pc)
-        if not ok then return false,'coop sbo view: '..tostring(v) end
+        if not ok then return false,'sbo lobby view: '..tostring(v) end
         return true,string.format('sbo view: X=%.1f Y=%.1f Z=%.1f Pitch=%.1f Yaw=%.1f FOV=%.1f',v.X,v.Y,v.Z,v.Pitch,
             v.Yaw,v.FOV),v
     end
@@ -882,7 +882,7 @@ function Sbo.new(o)
         if not t then return false,SEQ_WHERE end
         if not t.seqs then return false,SEQ_XION end
         local index=ue.index_of(ue.find_name(alias))
-        if index==0 then return false,'coop sbo seq: '..alias..' is not a name in this game run' end
+        if index==0 then return false,'sbo lobby seq: '..alias..' is not a name in this game run' end
         return link.request(string.format('sbo seq %d 0',index))
     end
     function self.status()
@@ -904,10 +904,10 @@ function Sbo.new(o)
     end
     -- Each time the title shows, whatever sbo_lobby says.
     function self.title() Sbo.put_back(ue.rows) end
-    -- coop off: the rows put back and EVE given back; the record stays for C1 at the title (the native off logs it).
+    -- sbo off: the rows put back and EVE given back; the record stays for C1 at the title (the native off logs it).
     function self.off()
-        arrival.disarm('coop off')
-        if seated then rise('coop off') end -- Before the rows: a put-back that raises leaves her standing.
+        arrival.disarm('sbo off')
+        if seated then rise('sbo off') end -- Before the rows: a put-back that raises leaves her standing.
         Sbo.put_back(ue.rows)
         entry=false
         self.to_room()
@@ -969,7 +969,7 @@ function Sbo.new(o)
     -- she rides the bike, before anything is written. ok and why.
     function self.sit(seat)
         if seated then return false,'EVE is already seated' end
-        if o.riding and o.riding() then return false,'EVE rides the bike: coop bike gets her off first' end
+        if o.riding and o.riding() then return false,'EVE rides the bike: sbo bike gets her off first' end
         local her=ue.eve()
         if not her then return false,'no EVE in the world' end
         local now=link.sbo()
@@ -991,7 +991,7 @@ function Sbo.new(o)
         log(string.format('lobby seat %d (%s): sat',seat.n,seat.kind))
         return true,string.format('seat %d: sat',seat.n)
     end
-    -- EVE up from her seat (the menu key while she sits); she also stands up when the loop ends and at coop off.
+    -- EVE up from her seat (the menu key while she sits); she also stands up when the loop ends and at sbo off.
     function self.stand()
         if not seated then return false,'EVE is not seated' end
         local n=seated.n

@@ -5,11 +5,11 @@
 // tick.cpp includes this file right before it.
 namespace coop::pose {
 namespace {
-// ---- coop devinfo, SB's two read-only developer panels (game/dev_panels.h), the game thread's calls ----
+// ---- sbo devinfo, SB's two read-only developer panels (game/dev_panels.h), the game thread's calls ----
 // The worker hands over the panel asked (or off) with an ask number; the next frame takes it with try_lock only, reads
 // the client and its UI manager, finds both panels, closes the one not wanted and opens the one asked, through the
-// game's own find, open and close, out of line under its own latch. It runs after coop off too, so coop off's own
-// devinfo off still closes them. The first fault ends coop devinfo for the run. The UI calls and ui_reads serve the
+// game's own find, open and close, out of line under its own latch. It runs after sbo off too, so sbo off's own
+// devinfo off still closes them. The first fault ends sbo devinfo for the run. The UI calls and ui_reads serve the
 // Night Operation shop's screen too (online/modes/nightop/nightop_game.inc).
 using FindUi = void *(*)(void *manager, int32_t type);
 struct EmptyName { // An FString with no data, which the open copies and frees only when it holds data.

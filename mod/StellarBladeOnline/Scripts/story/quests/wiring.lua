@@ -7,10 +7,10 @@ uses={},
 exports={'quest_notices','quests_asks'},
 new=function(M)
 local print,log=M.print,M.log
--- shared_quests=on: coop quests on asked once a load, as soon as the native part judged the slot, as coop fight on is;
--- it then waits there for a friend and a co-op save. coop quests off before then cancels the ask. The co-op menu's row
--- asks it again (on) or asks coop quests off at once while it waits or runs (off); quests_wanted: the value last acted
--- on. shared_quests=off at a reload (Ctrl+R) ends a coop quests on an earlier load asked, waiting or running; a probe,
+-- shared_quests=on: sbo quests on asked once a load, as soon as the native part judged the slot, as sbo fight on is;
+-- it then waits there for a friend and a co-op save. sbo quests off before then cancels the ask. The co-op menu's row
+-- asks it again (on) or asks sbo quests off at once while it waits or runs (off); quests_wanted: the value last acted
+-- on. shared_quests=off at a reload (Ctrl+R) ends a sbo quests on an earlier load asked, waiting or running; a probe,
 -- record or replay goes on.
 local quests_auto=M.settings~=nil and M.settings.shared_quests
 local quests_wanted=quests_auto
@@ -21,11 +21,11 @@ if M.settings and not M.settings.shared_quests and not M.off
 end
 if M.link then
     -- The shared quests' notices (Phase 12), in the menu's language: from the quests= line, on with her each time both
-    -- sides come on, her side off while ours runs, a wait for a co-op save (coop quests on, a friend linked and a main
+    -- sides come on, her side off while ours runs, a wait for a co-op save (sbo quests on, a friend linked and a main
     -- save loaded, so not at the title or during a load) and stopped for the run, each once as it starts; and each
     -- quest note once (link.quest_notes): her quest ahead (in the host's words or hers, by our role), behind the host,
-    -- a step waiting for its zone, a Request to hand in at her board, a kill step, and coop quests force's answers. A
-    -- Request not on her board yet and a step no zone can place show in coop quests status only. With several guests,
+    -- a step waiting for its zone, a Request to hand in at her board, a kill step, and sbo quests force's answers. A
+    -- Request not on her board yet and a step no zone can place show in sbo quests status only. With several guests,
     -- the host's on notice names the first whose side is on (with=) and his ahead notice the guest whose line it is.
     local QUEST_NOTES={ahead=true,behind=true,zone=true,board=true,kill=true,forced=true,forced_warp=true,
         not_forced=true}
@@ -64,7 +64,7 @@ if M.link then
             end
         end
     end
-    -- The co-op menu's shared_quests row, then coop quests on once a load (main/pass.lua calls this).
+    -- The co-op menu's shared_quests row, then sbo quests on once a load (main/pass.lua calls this).
     function M.quests_asks()
         if M.settings.shared_quests~=quests_wanted and not M.off then -- The co-op menu's row.
             quests_wanted=M.settings.shared_quests

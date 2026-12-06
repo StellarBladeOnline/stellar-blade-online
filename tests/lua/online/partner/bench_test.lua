@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/partner/bench.lua's ghost bench over fake ghosts and files: coop bench ghosts' words (0 to 64 ghosts, the
+-- online/partner/bench.lua's ghost bench over fake ghosts and files: sbo bench ghosts' words (0 to 64 ghosts, the
 -- tiers, ring 1 to 300 m, nocloth, noshadow, add; anything else refused with the usage); her ghost on first; the
 -- ghosts on their ring with their tier's look on slots 101 on; their table from sbo-bench-table.txt at the native
 -- part's count; their displays in sbo-bench.txt with offset and stride; their paths in sbo-bench-ghosts.txt; one log
 -- line a window, its format; add up to 64; off removes all; a map change; the next Lua load's sweep. Then the wiring:
--- the bench ticks with the members' ghosts and coop off ends it.
+-- the bench ticks with the members' ghosts and sbo off ends it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
@@ -86,14 +86,14 @@ assert(#b.tick()==0 and next(writes)==nil,'No earlier bench: nothing written')
 assert(b.status()=='Bench off.')
 her_on=false
 local ok,why=b.ghosts('8')
-assert(ok==false and why=='turn the ghost on first: coop puppet' and #made==0)
+assert(ok==false and why=='turn the ghost on first: sbo puppet' and #made==0)
 her_on=true
 ok,why=b.ghosts('65')
 assert(ok==false and why==USAGE and #made==0)
 
 -- 16 full ghosts, cloth and shadows off: slots 101 to 116, on, on a 5 m ring, with the name tag.
 ok,why=b.ghosts('16','full','nocloth','noshadow')
-assert(ok and why=='Bench on: 16 ghosts (16 full at 5 m nocloth noshadow); a line a second goes to UE4SS.log (coop '
+assert(ok and why=='Bench on: 16 ghosts (16 full at 5 m nocloth noshadow); a line a second goes to UE4SS.log (sbo '
     ..'bench off ends it).',why)
 assert(#made==16 and made[1].slot==101 and made[16].slot==116)
 for _,g in ipairs(made) do
@@ -161,7 +161,7 @@ assert(mid[1].shows.asked[1]==0.2,'WasRecentlyRendered(0.2)')
 assert(#mid[1].remotes==3 and mid[1].remotes[3][2]==3,'Fed at each pass: the ghost reads a new count only')
 b.sync()
 assert(#logged==2,'the same window: no line')
-assert(b.status()=='Bench on: 16 ghosts (16 mid at 40 m), 15 drawn (coop bench off ends it).',b.status())
+assert(b.status()=='Bench on: 16 ghosts (16 mid at 40 m), 15 drawn (sbo bench off ends it).',b.status())
 
 -- add: a group of far ghosts on a 120 m ring, up to 64 in all.
 ok,why=b.ghosts('48','far','ring','120','add')
@@ -213,22 +213,22 @@ assert(last(mid[1]).n==0 and last(far[48]).n==0,'remote() with nothing: her tabl
 -- off removes every ghost and stops the native part.
 mid[2].files.store().save('/Game/Map.Map:PersistentLevel.Actor_2')
 b.sync()
-ok,why=b.off('coop bench off')
-assert(ok and why=='Bench off (coop bench off): 64 ghosts removed.',why)
+ok,why=b.off('sbo bench off')
+assert(ok and why=='Bench off (sbo bench off): 64 ghosts removed.',why)
 for _,g in ipairs(mid) do assert(not g.on) end
 for _,g in ipairs(far) do assert(not g.on) end
 assert(files[Bench.FILE]=='bench off\n' and files[Bench.LIST]=='')
 local places=mid[1].places
 assert(#b.place()==0 and #b.sync()==0 and mid[1].places==places,'Off: nothing runs')
 assert(b.status()=='Bench off.')
--- coop off ends it the same way (online/partner/wiring.lua's M.ghosts_off): bench 0 is the lines alone.
+-- sbo off ends it the same way (online/partner/wiring.lua's M.ghosts_off): bench 0 is the lines alone.
 ok,why=b.ghosts('0')
-assert(ok and why=='Bench on: 0 ghosts; a line a second goes to UE4SS.log (coop bench off ends it).',why)
+assert(ok and why=='Bench on: 0 ghosts; a line a second goes to UE4SS.log (sbo bench off ends it).',why)
 files[Bench.OUT]=nil
 b.sync()
 assert(files[Bench.FILE]=='bench 0\n','The lines with no ghost (no table since the last window)')
-ok,why=b.off('coop off')
-assert(ok and why=='Bench off (coop off): 0 ghosts removed.' and files[Bench.FILE]=='bench off\n')
+ok,why=b.off('sbo off')
+assert(ok and why=='Bench off (sbo off): 0 ghosts removed.' and files[Bench.FILE]=='bench off\n')
 -- A window left from an earlier run is not logged; the next one is.
 files[Bench.OUT]='bench 9 ghosts 0 taken 0 frames 60 gap 1 1 tick 1 1 written 0 refused 0 table 8 4\n'
 local lines=#logged
@@ -307,8 +307,8 @@ do
     assert(own[Bench.FILE]==nil,'never run: no file')
 end
 
--- The wiring: with the native part, the bench's ghosts tick, place and sync with the members' ghosts; coop bench
--- reaches it; coop off ends it. A fake ghost and capture stand for the module's own files.
+-- The wiring: with the native part, the bench's ghosts tick, place and sync with the members' ghosts; sbo bench
+-- reaches it; sbo off ends it. A fake ghost and capture stand for the module's own files.
 package.loaded.UEHelpers={}
 local wired={}
 package.loaded['online.partner.capture']={new=function()
@@ -342,8 +342,8 @@ M.ghosts.sync()
 assert(files[Bench.FILE]=='bench 3\nghost 500 0 4\ndisplay 3\n' and wired[1].remotes[1][1]==3,files[Bench.FILE])
 lines=#logged
 M.ghosts_off()
-assert(not wired[1].on and not wired[2].on and files[Bench.FILE]=='bench off\n' and not slot0.on,'coop off')
-assert(logged[lines+1]=='OK: Bench off (coop off): 2 ghosts removed.',tostring(logged[lines+1]))
+assert(not wired[1].on and not wired[2].on and files[Bench.FILE]=='bench off\n' and not slot0.on,'sbo off')
+assert(logged[lines+1]=='OK: Bench off (sbo off): 2 ghosts removed.',tostring(logged[lines+1]))
 -- Without the native tick: no bench.
 M.native_tick=nil
 words=dofile('mod/StellarBladeOnline/Scripts/online/partner/wiring.lua').new(M)

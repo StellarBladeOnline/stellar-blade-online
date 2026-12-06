@@ -536,7 +536,7 @@ assert(said_en[1]=='Co-op now plays StellarBladeCoop02.sav. With the game closed
 state.language=nil
 
 -- Another game build (a game update: link.saves()'s build): the co-op saves are off; with ask or always, said once a Lua
--- load at the title, nothing asked; with off, nothing. saves=off for another reason (coop off) says nothing.
+-- load at the title, nothing asked; with off, nothing. saves=off for another reason (sbo off) says nothing.
 for _,want in ipairs({'ask','always'}) do
     settings.auto_coop_save=want
     saves=new()
@@ -604,7 +604,7 @@ state.language=nil
 for k in pairs(T.en.saves) do assert(T.fr.saves[k],k) end
 for k in pairs(T.fr.saves) do assert(T.en.saves[k],k) end
 
--- coop ui reset closes it as Decide later (a request out: withdrawn); coop off stops it with no kit call.
+-- sbo ui reset closes it as Decide later (a request out: withdrawn); sbo off stops it with no kit call.
 saves=new()
 info=at()
 quarter(false,true); pick('select')

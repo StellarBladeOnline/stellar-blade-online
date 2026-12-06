@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike's paint for the outfit EVE wears. Paint.BY_MESH, written by hand, maps EVE's body mesh (the SkeletalMesh of
--- her main mesh, which eve/wear.lua sets for coop wear) to vector parameter values per material slot of SB's bike mesh
+-- her main mesh, which eve/wear.lua sets for sbo wear) to vector parameter values per material slot of SB's bike mesh
 -- Adam_Vehicle_02. Its four slots and their material instances, read in the game's paks on build 26123051:
 -- 0 MI_Adam_vehicle_02_03, 1 MI_Adam_vehicle_02_01, 2 MI_Adam_vehicle_02_04, 3 MI_Adam_vehicle_02_02. All four are
 -- children of the material MA_AdamVehicle, whose vector parameters are EmissiveColor, Eye Core HDR Tint,
@@ -10,7 +10,7 @@
 -- Tint. Once a second (vehicles/bike/ride.lua's 250 ms pass) each bike component whose outfit changed gets its mesh's
 -- own materials back, then a dynamic material instance made from the mesh's own material on each listed slot, with
 -- the values set on it. Those components are the part EVE rides and her parked bike. The ridden part reaches ghosts
--- through the capture's dyes (coop look dyes). The parked bike's paint stays on this screen: the bike line carries its
+-- through the capture's dyes (sbo look dyes). The parked bike's paint stays on this screen: the bike line carries its
 -- map and pose only. tests/lua/vehicles/bike/paint_test.lua covers it; docs/dev/modding/bike-paint.md says how to add
 -- an entry.
 local U=require('core.unreal')
@@ -18,10 +18,10 @@ local valid,each,address,why_of=U.valid,U.each,U.address,U.why
 local Paint={}
 Paint.SLOTS=4 -- Adam_Vehicle_02's material slots.
 Paint.MAX=1e5 -- online/partner/capture.lua's bound on a value it sends to ghosts.
-Paint.EVERY=1 -- s between two steps, as coop wear checks its look.
+Paint.EVERY=1 -- s between two steps, as sbo wear checks its look.
 -- [<EVE's body mesh object path>]={[<slot 0 to 3>]={[<vector parameter>]={r,g,b,a}}}
 Paint.BY_MESH={
-    -- Gothic Rose (coop wear gothic): a dark red tint on slot 1 (MI_Adam_vehicle_02_01). Base Color Tint is white
+    -- Gothic Rose (sbo wear gothic): a dark red tint on slot 1 (MI_Adam_vehicle_02_01). Base Color Tint is white
     -- (1,1,1,1) in MA_AdamVehicle and no slot's instance sets it.
     ['/Game/Art/Character/PC/CH_P_EVE_IberisCostume/CH_P_EVE_IberisCos.CH_P_EVE_IberisCos']={
         [1]={['Base Color Tint']={0.55,0.05,0.10,1}}},
@@ -144,7 +144,7 @@ function Paint.new(o)
         end
         seen=kept
     end
-    -- coop off and bike=off: parts back to the mesh's own materials, forgotten so the next step paints them again.
+    -- sbo off and bike=off: parts back to the mesh's own materials, forgotten so the next step paints them again.
     -- Never raises.
     function self.clear(parts)
         for _,c in pairs(parts) do

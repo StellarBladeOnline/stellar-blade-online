@@ -7,7 +7,7 @@ Bolt's as batches of their own. The player's side is in [Reward shop](nightop-sh
 
 ## The Night Operation shop screen
 
-`coop nightop shop` (`online/modes/nightop/shop.lua`) sells the shop's seven items in the game's own shop screen, the
+`sbo nightop shop` (`online/modes/nightop/shop.lua`) sells the shop's seven items in the game's own shop screen, the
 vending machine's. Three parts make it work: a rows batch with the currency and the shops, a native opener, and Lua that
 keeps the wallet file the record of the points.
 
@@ -66,7 +66,7 @@ with the client in game (flow 2, which the title screen fails) and inside the ro
 flight, since a purchase is a logic task), the bucket's seed count through the screen's own call (`FUN_141c3f910` on
 `FUN_141cc4020` of the player data, the world's `+0xe8`). The reads go on for the rest of the game run; whether a level
 load leaves the flow at 2 while the player data is torn down is not checked. The `nightshop=` status line carries both
-and the last request's answer. A close asked after `coop off` still runs.
+and the last request's answer. A close asked after `sbo off` still runs.
 
 ### The wallet
 
@@ -84,14 +84,14 @@ The wallet file (`sbo-night-<steamid>-<index>.txt`) stays the record.
   index): on another save, or during a load, Lua stops with no seeds added, no open and no removal, since the bucket may
   then be another save's.
 - A save made while seeds are in the bucket holds them: from the fill to the removal, or after a removal that failed,
-  which the next `coop nightop shop` corrects. A game restarted from that save loads them before the shop's rows are in.
+  which the next `sbo nightop shop` corrects. A game restarted from that save loads them before the shop's rows are in.
   A save restore does not change the points, as before. The run's start refuses while the screen runs. So does a
   guest's answer to the host's run, so no credit lands while seeds are out.
 - When a step fails, Lua asks for the close only once the game opened the screen for it, never after a refused open,
   when the screen up may be the game's own.
-- `coop off` also asks for it while the open's answer is not read yet (about 250 ms), so a game shop screen that came up
+- `sbo off` also asks for it while the open's answer is not read yet (about 250 ms), so a game shop screen that came up
   in that time closes too.
-- When the screen ends early (`coop off`, a fault, a step that times out), the seeds that go are the last count read
+- When the screen ends early (`sbo off`, a fault, a step that times out), the seeds that go are the last count read
   once open, and before that at least the count Lua added, since a read from before the add still says the old count.
 - After a fault the native part no longer reads or closes the screen, so those seeds leave the bucket at once and a
   screen left open sells nothing.
@@ -130,7 +130,7 @@ not listed either.
    (`Temp_TS_Select_Test_1` to `_3`, `TS_GoToTest_1`), in the game's language read each time the rows are armed
    (KismetInternationalizationLibrary `GetCurrentLanguage`, mapped by `culture()`: `fr-FR` to `fr`, an unknown or
    unreadable one to `en`; `online/modes/nightop/roxanne_text.lua` has the 23 languages). The rows are armed at a Lua
-   load, and again when her choices come back after `coop off` or after a save that is not a co-op save. Going to the
+   load, and again when her choices come back after `sbo off` or after a save that is not a co-op save. Going to the
    title and loading a co-op save keeps the labels. No text key is registered: KismetTextLibrary `PolyglotDataToText`
    takes the languages as a TMap inside its struct parameter. UE4SS 3.0.1 converts a Lua table there from the wrong
    stack slot (`Lua::for_each_in_table` walks slot 1, the outer struct's table), so the call raises, or reads the
@@ -159,12 +159,12 @@ not listed either.
    `SelectIndex`. A box found again keeps its last value (by address), so a box built for a later talk is watched
    while an older one is still valid. A change from -1 to a line is a pick; a box first seen on a line holds an old
    pick. The line's `DisplayText` (from `DataArray`) is matched against the labels in every language. A level is
-   booked and started through `coop nightop start <level>` once EVE is out of Xion (every 5 s, with that command's
+   booked and started through `sbo nightop start <level>` once EVE is out of Xion (every 5 s, with that command's
    co-op save and race checks). A host's start only asks the guest (the run's phase `ask`), so the booking holds until
    the run leaves that phase: it goes once the run counts down. A dropped ask is tried again 30 s later. The
-   supplies call `coop nightop shop` 5 s after the pick.
-5. Off: on `coop off` and on a save that is not a co-op save, `roxanne off`, asked again every 10 s while the `roxanne=`
-   line reads `on` (Lua's tick goes on after `coop off` for that alone; the native part still takes an off then).
+   supplies call `sbo nightop shop` 5 s after the pick.
+5. Off: on `sbo off` and on a save that is not a co-op save, `roxanne off`, asked again every 10 s while the `roxanne=`
+   line reads `on` (Lua's tick goes on after `sbo off` for that alone; the native part still takes an off then).
    The rows get their shipped values only once the line reads `off` after an off it took, or `absent`: while her entry
    may still list them, they keep `Success2`, which only plays her goodbye. After a fault they keep it until the
    game exits. Going off writes each row's Korean source (from `online/modes/nightop/roxanne_text.lua`'s keys) back into
@@ -200,9 +200,9 @@ from that row's dump:
 
 The generator checks that each consumable, condition group, effect, skill, icon, blueprint and Show the rows name exists
 in the dumps or the pak listing. `online/modes/nightop/shop.lua` sells both items. Before a buy of one, it calls
-`fight/bosses/lion.lua`'s `Lion.rows`, which takes the same steps as `coop lion rows` (the tables, the request or the
+`fight/bosses/lion.lua`'s `Lion.rows`, which takes the same steps as `sbo lion rows` (the tables, the request or the
 rows already in, the wait, the read-back) and then hands the end to the shop: the shop checks the buy again and grants
-it, or says why the rows are not in. The answer of a buy that waited comes from `coop lion`'s tick.
+it, or says why the rows are not in. The answer of a buy that waited comes from `sbo lion`'s tick.
 
 ## The cut Shock Bolt
 
@@ -225,8 +225,8 @@ table's numbering:
 ProjectileTable is the fifteenth table every rows request names. Only this batch has a row in it. The batch is apart
 from the Lion's because nothing in it had run in game when it was added: a refusal stops a batch at its first row that
 fails. The Lua read-back stops at its first value that differs. In the lion rows batch a Shock Bolt row would
-have stopped `coop lion`, `coop chainspin` and the stimpack buys. Only the shop (`online/modes/nightop/shop.lua`,
-through `Lion.rows` with the word `bolt`) asks for it: a Shock Bolt buy, and `coop nightop shop` before it opens the
+have stopped `sbo lion`, `sbo chainspin` and the stimpack buys. Only the shop (`online/modes/nightop/shop.lua`,
+through `Lion.rows` with the word `bolt`) asks for it: a Shock Bolt buy, and `sbo nightop shop` before it opens the
 screen. Its line in `sbo-status.txt` is `bolt=`, in the same forms as `lion=` (`bolt=rows added=4/4 asks=<a> spawns=<s>
 char=0/0 skills=<k>/1 stance=0/0`). `fight/bosses/lion.lua` reads its 87 fields back as it does the Lion's.
 
@@ -238,7 +238,7 @@ projectile the skill's shipped steps fire is a row, and the projectile's bluepri
 The rows alone do not let EVE fire it: her two gun stances (`P_Eve_Gun`, 100104, and `P_Eve_GunBlockSword`, 100110)
 list only the failed shot. The game's ammo list stops at five. `rows/shock.h` grows both in place, in the same
 game-thread call as the bolt batch's last AddRow (so inside its gate), under a latch of its own. No other batch runs
-it, so `coop lion`, `coop chainspin` and the stimpack buys leave both lists as the game ships them:
+it, so `sbo lion`, `sbo chainspin` and the stimpack buys leave both lists as the game ships them:
 
 - The game reads a stance's `CommandArray` (a `TArray<FName>` at row `+0x90`) in one place: when the stance starts, it
   copies each command into nodes of its own and keeps no pointer into the array. The native part takes the row the

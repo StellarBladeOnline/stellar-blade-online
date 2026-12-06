@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The aurora on the nights the calendar gives one (tests/lua/world/weather/aurora_test.lua). world/weather/weather.lua
 -- calls pass(s) each 250 ms pass with s={aurora (the wx= line's au, or the solo test), engine (the map's
--- core/regions.lua flag), stopped, world (EVE's address)} and off() at coop off. SB's aurora mesh is added as one
+-- core/regions.lua flag), stopped, world (EVE's address)} and off() at sbo off. SB's aurora mesh is added as one
 -- StaticMeshComponent of ours, tagged SBO_Aurora, on day/night's sky host (its sky_host(): the first dome's actor,
 -- Xion's night dome's or a SkyCreator), made at the first aurora night of that host. A Lua reload finds it by its tag.
 -- A new host destroys the old host's one. It fades in over 60 s once the aurora runs, out over 60 s once it stops.

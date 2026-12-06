@@ -8,7 +8,7 @@
 // VisibilityBasedAnimTickOption is kept and set to AlwaysTickPoseAndRefreshBones, so her pose, notifies and root-motion
 // moves run while the look hides her; SB's significance manager writing it back is counted. Each applies only while
 // EVE is in the world and no scene stands still (a theater plays, or photo mode with any camera but the selfie's).
-// The kept values go back at once otherwise, as they do once the ask goes (Lua's off, coop off, a new Lua load), on the
+// The kept values go back at once otherwise, as they do once the ask goes (Lua's off, sbo off, a new Lua load), on the
 // same live object only: after a map change the component is another object, so the kept values are dropped unwritten
 // and taken again from the new one while the ask holds. tests/native/online/modes/race/hold_test.cpp covers it on a
 // fake memory.
@@ -68,12 +68,12 @@ struct Part {
 class Hold {
 public:
   Part fields, tick;
-  // One pass with Lua's asks (both false after coop off or a new Lua load) and the sight.
+  // One pass with Lua's asks (both false after sbo off or a new Lua load) and the sight.
   template <class Mem> void step(Mem &m, bool want_fields, bool want_tick, const Sight &s) {
     part(m, fields, want_fields, s.movement, s, true);
     part(m, tick, want_tick, s.mesh, s, false);
   }
-  // Whether anything is still kept: the game thread runs after coop off until it went back.
+  // Whether anything is still kept: the game thread runs after sbo off until it went back.
   bool holding() const { return fields.applied() || tick.applied(); }
 
 private:

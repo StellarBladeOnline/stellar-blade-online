@@ -4,7 +4,7 @@
 -- Copies online/partner/puppet.lua's dynamic instance code (tint: CreateDynamicMaterialInstance with the slot's own
 -- material and FName('None'), then SetVectorParameterValue with {R,G,B,A}, in a pcall; plain: SetMaterial with the
 -- material from before; value_name's FNames made once).
--- Stellar Closet's colour layer (coop closet colour, the menu's Colour tab): one palette over every piece worn. Four
+-- Stellar Closet's colour layer (sbo closet colour, the menu's Colour tab): one palette over every piece worn. Four
 -- roles: Primary (main garments), Secondary (gloves, shoes, bands, straps, belts), Accent (jewellery, piercings,
 -- rings, metal trims) and Glow (emissive). Each is off (the pack's own colours) or on with its own colour: linear R, G
 -- and B in 0..1, which the Colour tab's Red, Green and Blue sliders set in STEPs (a role turned on for the first time
@@ -27,7 +27,7 @@
 -- The palette is kept in sbo-closet-colour.txt (link.store) as words, one a role with a colour
 -- (primary=on:0.515,0.007,0.021 glow=off:0.888,0.888,0.888), apart from the look. It is read once at new: it survives a
 -- restart. A word of the swatch file before (primary=crimson) reads as that swatch's colour, on. off() (Reset Stellar
--- Closet, coop closet colour off) turns every role off, forgets the colours and clears the file. stop() (coop off)
+-- Closet, sbo closet colour off) turns every role off, forgets the colours and clears the file. stop() (sbo off)
 -- forgets the instances: the dress's off gave the body its own materials back and removed the added components.
 -- A slot whose pack colour control is set away from the pack's colour (o.options.owns, closet/options.lua) belongs to
 -- the options layer: the palette never paints it; a record of the palette's there is forgotten, its material and
@@ -63,12 +63,12 @@ local Pace=require('closet.pace')
 local Colour={}
 Colour.FILE='sbo-closet-colour.txt'
 Colour.ROLES={'primary','secondary','accent','glow'} -- The Colour tab's rows, in order.
-Colour.USE='Use: coop closet colour <primary|secondary|accent|glow> <on|off|swatch|<r> <g> <b>> | '..
-    'coop closet colour off (r, g, b: 0-255)'
+Colour.USE='Use: sbo closet colour <primary|secondary|accent|glow> <on|off|swatch|<r> <g> <b>> | '..
+    'sbo closet colour off (r, g, b: 0-255)'
 Colour.CHANNELS={'r','g','b'} -- The sliders under a role that is on, in order.
 Colour.STEP=1/20 -- A slider's step in 0..1, as closet/options.lua's colour channels.
 Colour.DEFAULT={R=0.888,G=0.888,B=0.888} -- A role's colour at its first on: the white swatch, which keeps the look.
--- Named colours (coop closet colour <role> <swatch>, the options layer's swatch cycle, the swatch file before): linear
+-- Named colours (sbo closet colour <role> <swatch>, the options layer's swatch cycle, the swatch file before): linear
 -- RGB (the sRGB colour after each, decoded), picked to read well as a tint on cloth. White and black stay off the ends
 -- of the scale, so a texture keeps its detail.
 Colour.SWATCHES={
@@ -526,7 +526,7 @@ function Colour.new(o)
         if not key then return false,Colour.USE end
         return self.channel(role,ch,c[key]+dir*Colour.STEP)
     end
-    -- coop closet colour <role> <on|off|swatch> or <role> <r> <g> <b> (each 0-255): the role on with that colour.
+    -- sbo closet colour <role> <on|off|swatch> or <role> <r> <g> <b> (each 0-255): the role on with that colour.
     function self.set(role,a,g,b)
         if not IS_ROLE[role] then return false,Colour.USE end
         local r=tonumber(a)
@@ -550,7 +550,7 @@ function Colour.new(o)
         palette[role]={on=true,R=tidy(r),G=tidy(g),B=tidy(b)}
         return changed(role)
     end
-    -- Every role off and the file cleared (Reset Stellar Closet, coop closet colour off).
+    -- Every role off and the file cleared (Reset Stellar Closet, sbo closet colour off).
     function self.off()
         if not ready() then return false,UNREAD end
         palette={}
@@ -558,7 +558,7 @@ function Colour.new(o)
         log('colour: every role off')
         return true,'closet: colours off'
     end
-    -- coop off: the instances forgotten (the dress gave back what wore them); the palette stays for the next look.
+    -- sbo off: the instances forgotten (the dress gave back what wore them); the palette stays for the next look.
     function self.stop() tick_state.slots,seen,drawn,viewed,revised={},nil,nil,nil,nil end
     return self
 end

@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop race: Doro races on a track the player records, on the game thread. online/modes/race/model.lua holds the track
--- file, the rules and the race lines; this file is the game side. coop race record <name> starts a track at EVE's feet
--- and facing, race_key (F9) or coop race cp drops a checkpoint at her feet, coop race save [laps] writes
--- sbo-track-<name>.txt beside sbo-settings.txt (through core/link.lua: a temporary file, then a rename) and coop race
--- cancel drops the recording. coop race start <name> arms a race on that file as the host, or alone with no friend
--- linked; coop race quit leaves it. With a friend linked, her game answers the host's lines as the guest. In coop
+-- sbo race: Doro races on a track the player records, on the game thread. online/modes/race/model.lua holds the track
+-- file, the rules and the race lines; this file is the game side. sbo race record <name> starts a track at EVE's feet
+-- and facing, race_key (F9) or sbo race cp drops a checkpoint at her feet, sbo race save [laps] writes
+-- sbo-track-<name>.txt beside sbo-settings.txt (through core/link.lua: a temporary file, then a rename) and sbo race
+-- cancel drops the recording. sbo race start <name> arms a race on that file as the host, or alone with no friend
+-- linked; sbo race quit leaves it. With a friend linked, her game answers the host's lines as the guest. In sbo
 -- loopback with no friend our own lines come back as hers: a second, guest model, run by the loopback ghost's feet,
 -- answers them, and its lines go straight to ours. Each player is drawn as a Doro (online/modes/race/doro.lua's look on
 -- EVE, online/partner/puppet.lua's Doro mode on the ghost) from the time that side is in the race until it ends. From
@@ -14,7 +14,7 @@
 -- movement each frame), with the host's driving values, which travel on the drive line (online/modes/race/model.lua),
 -- so both players race with the same. In a match round (online/modes/race/match/game.lua starts it) the race has a
 -- third role, match: EVE goes to her grid slot, the countdown runs from the round's start, every round player's ghost
--- is a Doro. Our splits and end go to the round (online/modes/race/match/model.lua's racer); coop race start is
+-- is a Doro. Our splits and end go to the round (online/modes/race/match/model.lua's racer); sbo race start is
 -- refused in a match lobby.
 -- What a race changes in the game: its own display Doros (online/modes/race/doro.lua's plain actors, collision off: one
 -- at the next checkpoint and one at the one after it, or one at the start line before GO), the look's two flags on EVE
@@ -45,9 +45,9 @@ local FAST,FAST_FOR,PAUSE_FOR=550,1,2
 local GONE_FOR=2 -- s with no EVE (a load, the title): she left the map.
 local GO_SHOW,MISSED_SHOW=1,2 -- s a banner stays: GO, a missed checkpoint.
 local NAME=20 -- Characters of her name shown, as the partner card.
-local USE='Use: coop race record <name> | cp | save [laps] | cancel | start <name> | quit'
+local USE='Use: sbo race record <name> | cp | save [laps] | cancel | start <name> | quit'
     ..' | match [status | pick <name>|<number>|random]' -- match: online/modes/race/commands.lua's.
--- coop race drive is a test and tuning tool, left out of USE (online/modes/race/drive.lua's command).
+-- sbo race drive is a test and tuning tool, left out of USE (online/modes/race/drive.lua's command).
 local NAMES='a track name is 1 to 24 of a-z, 0-9, _ and -'
 
 -- A race time as the panel shows it: 1:23.45 (online/modes/race/ui/hud.lua's).
@@ -70,8 +70,8 @@ local why_of=U.why
 -- through link.store; nil without the native part) and dismount(why) (vehicles/bike/ride.lua's stop: EVE off the bike,
 -- which also ends its drive), riding() (whether EVE rides the bike, which drives with its own copy of
 -- online/modes/race/drive.lua). No race starts while she rides; the guest's answer to a track line takes her off the
--- bike first. Optional: match_lobby() (we are in a match lobby: coop race start is refused), round_tick() (the match
--- round's 250 ms work, online/modes/race/match/round.lua's tick), round_stop(why) (its stop, at coop off),
+-- bike first. Optional: match_lobby() (we are in a match lobby: sbo race start is refused), round_tick() (the match
+-- round's 250 ms work, online/modes/race/match/round.lua's tick), round_stop(why) (its stop, at sbo off),
 -- resting() (SB's own interaction runs on EVE: a hall chair of SB seats her, read at GO of a match race) and
 -- saved(name) (a track saved: online/modes/race/wiring.lua adds it to sbo-tracks.txt).
 function Race.new(o)
@@ -84,7 +84,7 @@ function Race.new(o)
     -- map (the track's, or ours when a guest's track came), with (a friend's: the session's end is a DNF), loop (the
     -- loopback guest's model) and loop_in (our lines echoed for it), inbox (her lines for m), doros (key to display),
     -- banner ({build, color, til}), looked and ghost (what it turned on), the flags for the next tick and their
-    -- counters, dnf and ending (quit, map or coop off: the line goes out, then the race closes here), drove (the
+    -- counters, dnf and ending (quit, map or sbo off: the line goes out, then the race closes here), drove (the
     -- driving went on in this start: not again until a false start), pos (our feet),
     -- stop_ms (our time frozen at a DNF), go_clock, go_time, end_clock, end_time (os.clock and os.time at GO and at
     -- our end, for the result line).
@@ -102,9 +102,9 @@ function Race.new(o)
     -- The HUD (online/modes/race/ui/hud.lua): its groups once self.hud adds them.
     local H=Hud.new({clock=clock,name=her_name,anchor=function() return puppet.anchor() end})
     local shown,sound=H.shown,H.sound
-    -- A command closes the race here (coop race quit, coop off): its reply says it, so no notice. A map change does
+    -- A command closes the race here (sbo race quit, sbo off): its reply says it, so no notice. A map change does
     -- not: its DNF or the cancel is told, as the HUD goes with the race that frame.
-    local function quiet(r) return r.ending=='quit' or r.ending=='coop off' end
+    local function quiet(r) return r.ending=='quit' or r.ending=='sbo off' end
     -- A banner on the HUD (build(words) its text) for seconds, or until replaced; a notice instead while the kit is
     -- off, unless notice is false or a command closes the race.
     local function banner(r,build,seconds,color,notice)
@@ -335,7 +335,7 @@ function Race.new(o)
         end
     end
     -- One frame of the race: the model from EVE's feet and her lines (and the loopback guest's), our lines to the
-    -- native part, the events, the driving on or off, the Doros, the HUD. A race that ends here (quit, map, coop off)
+    -- native part, the events, the driving on or off, the Doros, the HUD. A race that ends here (quit, map, sbo off)
     -- sends its line first.
     local function frame(r)
         local now=clock()
@@ -404,17 +404,17 @@ function Race.new(o)
     local function start(name)
         if failed then return false,'the race stopped on an error ('..failed..'); none until the mod reloads' end
         if not R.name_ok(name) then return false,NAMES end
-        if race then return false,'a race is on: coop race quit leaves it' end
-        if rec then return false,'a track is being recorded: coop race save or coop race cancel first' end
+        if race then return false,'a race is on: sbo race quit leaves it' end
+        if rec then return false,'a track is being recorded: sbo race save or sbo race cancel first' end
         if o.match_lobby and o.match_lobby() then return false,'In a match lobby, races start from the lobby menu.' end
         if link.mode()=='guest' then return false,'the host starts a race; yours comes when the host starts one' end
         local others=link.crowd()
         if others>1 then return false,'Doro races are for 2 players at most; this session has '..(others+1) end
-        if o.night() then return false,'Night Operation is running: coop nightop stop ends it' end
+        if o.night() then return false,'Night Operation is running: sbo nightop stop ends it' end
         if drive.why()=='bike' or o.riding and o.riding() then
-            return false,'EVE rides the bike: coop bike gets her off first'
+            return false,'EVE rides the bike: sbo bike gets her off first'
         end
-        if drive.active() then return false,'the drive probe runs: coop race drive off ends it' end
+        if drive.active() then return false,'the drive probe runs: sbo race drive off ends it' end
         local e=eve()
         if not e then return false,'no EVE in the world' end
         local file=R.file(name)
@@ -445,20 +445,20 @@ function Race.new(o)
     end
     local function record(name)
         if not R.name_ok(name) then return false,NAMES end
-        if race then return false,'a race is on: coop race quit leaves it' end
+        if race then return false,'a race is on: sbo race quit leaves it' end
         local e=eve()
         if not e then return false,'no EVE in the world' end
         local at=feet(e)
         rec={name=name,track=R.record(U.map_of(e),at,value_of(e:K2_GetActorRotation()).Yaw),at=os.clock(),last=at,
             path=0}
         local key=o.settings.race_key
-        key=key.key and key.name or 'coop race cp'
+        key=key.key and key.name or 'sbo race cp'
         tell(function(w) return w.race.recording:format(name,key) end)
-        return true,'Recording track '..name..' from here: '..key..' or coop race cp at each checkpoint, then coop '
-            ..'race save [laps] (coop race cancel drops it).'
+        return true,'Recording track '..name..' from here: '..key..' or sbo race cp at each checkpoint, then sbo '
+            ..'race save [laps] (sbo race cancel drops it).'
     end
     local function drop()
-        if not rec then return false,'no track is being recorded: coop race record <name> starts one' end
+        if not rec then return false,'no track is being recorded: sbo race record <name> starts one' end
         local e=eve()
         if not e then return false,'no EVE in the world' end
         local map=U.map_of(e) -- A recording that left its map keeps what it had: saved, it is a track of that map.
@@ -469,7 +469,7 @@ function Race.new(o)
         local ok,why=R.drop(rec.track,feet(e))
         if not ok then
             tell(function(w) return why=='full' and w.race.full or w.race.too_close end)
-            return false,why=='full' and 'the track has 64 checkpoints already: coop race save writes it'
+            return false,why=='full' and 'the track has 64 checkpoints already: sbo race save writes it'
                 or 'too close: 15 m at least from the checkpoint before (the start for the first)'
         end
         local n=#rec.track.cps
@@ -478,9 +478,9 @@ function Race.new(o)
         return true,string.format('checkpoint %d at %d %d %d',n,c.x,c.y,c.z)
     end
     local function save(text)
-        if not rec then return false,'no track is being recorded: coop race record <name> starts one' end
+        if not rec then return false,'no track is being recorded: sbo race record <name> starts one' end
         local laps=text==nil and 1 or text:match('^%d$') and tonumber(text)
-        if not laps or laps<1 or laps>R.MAX_LAPS then return false,'Use: coop race save [laps 1-9]' end
+        if not laps or laps<1 or laps>R.MAX_LAPS then return false,'Use: sbo race save [laps 1-9]' end
         local t,name=rec.track,rec.name
         t.laps=laps
         local out,why=R.format_track(t)
@@ -497,13 +497,13 @@ function Race.new(o)
         rec=nil
         if o.saved then o.saved(name) end
         tell(function(w) return w.race.saved:format(name,#t.cps) end)
-        return true,'Track saved as '..file..' beside sbo-settings.txt: coop race start '..name..' races it.'
+        return true,'Track saved as '..file..' beside sbo-settings.txt: sbo race start '..name..' races it.'
     end
     -- record <name>, cp, save [laps], cancel, start <name>, quit; drive (online/modes/race/drive.lua's).
     function self.command(sub,a,extra)
         if not link then return false,'the race needs the native part' end
         if sub=='drive' then
-            if a=='probe' and race then return false,'a race is armed: coop race quit leaves it' end
+            if a=='probe' and race then return false,'a race is armed: sbo race quit leaves it' end
             local ok,why=drive.command(a,extra)
             if not drive.active() then pcall(look.drive,nil) end -- The probe off: the look walks again.
             return ok,why
@@ -558,7 +558,7 @@ function Race.new(o)
         r=new_race('guest',R.guest(),{map=me and me.map,with=true})
         r.inbox[1]=text
     end
-    -- Whether a race is armed here: main.lua reads the inbox each frame meanwhile, and coop nightop start refuses.
+    -- Whether a race is armed here: main.lua reads the inbox each frame meanwhile, and sbo nightop start refuses.
     function self.armed() return race~=nil end
     -- A match round's race (online/modes/race/match/game.lua's start): track t named name, the round's seed, our slot k
     -- from 0, the round's other players' ghosts ({[SteamID]=online/partner/puppet.lua's ghost}), line(l) for each of
@@ -659,21 +659,21 @@ function Race.new(o)
         local ok,e=pcall(slow,r)
         if not ok then return fail(e) end
     end
-    -- coop off: a recording dropped, a race left (its DNF or abort line out first) and closed, the drive probe off,
+    -- sbo off: a recording dropped, a race left (its DNF or abort line out first) and closed, the drive probe off,
     -- then the match round stopped. A bike drive stays: main.lua's off handler calls vehicles/bike/ride.lua's stop
     -- first.
     function self.stop()
         rec=nil
         local r=race
         if not r then
-            if drive.active() and drive.why()~='bike' then log(drive.off('coop off')) end
+            if drive.active() and drive.why()~='bike' then log(drive.off('sbo off')) end
             pcall(look.drive,nil)
         else
-            r.dnf,r.ending=r.dnf or 'quit','coop off'
+            r.dnf,r.ending=r.dnf or 'quit','sbo off'
             if not failed then pcall(frame,r) end
-            if race==r then pcall(close,r,'coop off') end
+            if race==r then pcall(close,r,'sbo off') end
         end
-        if o.round_stop then pcall(o.round_stop,'coop off') end -- After our race's DNF went to the round.
+        if o.round_stop then pcall(o.round_stop,'sbo off') end -- After our race's DNF went to the round.
     end
     -- The HUD's groups on the Uplink kit, before its first build (main.lua, after Night Operation's): h is {kit,
     -- theme=ui.THEME, settings=main.lua's}.

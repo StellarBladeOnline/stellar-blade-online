@@ -15,7 +15,7 @@
 -- the show played each tick while our entry is on, the shown row's hair bodies held kinematic and reset at off, a first tick with the stage still entered leaves it, a missing
 -- export logged once. The stage is found again by its name, not by a walk, while it holds that address; a gone stage
 -- is walked for anew; two stages in the player's world refuse; one in another world is passed over. The hook works on
--- its context's stage only. A leave answered off while entered calls o.stuck once. Then the wiring: coop character
+-- its context's stage only. A leave answered off while entered calls o.stuck once. Then the wiring: sbo character
 -- stage, the hook's M.off_modules check.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
@@ -192,7 +192,7 @@ for _,id in ipairs(Roster.list) do
     local s=w.studio
     local before=looks(s)
     local ok,line=w.st.show(id)
-    assert(ok and line==row.name..' is on the menu stage. coop character stage off gives EVE back.',id..': '..line)
+    assert(ok and line==row.name..' is on the menu stage. sbo character stage off gives EVE back.',id..': '..line)
     assert(path(s.MeshBody)==row.body,id..' body')
     assert(s.MeshBody.AnimClass.path==STUDIO_ANIM and not touched(w,'MeshBody:anim'),id..': the studio AnimBP stays')
     assert((s.MeshBody.PhysicsAssetOverride and s.MeshBody.PhysicsAssetOverride.path)==row.physics,
@@ -449,7 +449,7 @@ w=world()
 local d=dll(w)
 for n,want in pairs({[3]='the menu stage is busy: SB is entering or leaving it, try again',
     [4]='no menu stage in this map: it waits for the next map',
-    [5]='the native part refused the menu stage (not the pinned game build, coop off, or after its fault)'}) do
+    [5]='the native part refused the menu stage (not the pinned game build, sbo off, or after its fault)'}) do
     d.answer.enter=n
     ok,line=w.st.enter()
     assert(not ok and line==want,tostring(line))
@@ -457,7 +457,7 @@ end
 assert(w.Stage.MISSING=='no menu stage in this map: it waits for the next map')
 d.answer.enter=1
 ok,line=w.st.enter()
-assert(ok and line=='The menu stage is on. coop character stage off closes it.',line)
+assert(ok and line=='The menu stage is on. sbo character stage off closes it.',line)
 -- A leave answered wait: asked again at each tick until the DLL answers leaving.
 d.answer.leave,d.answer.state=7,1
 ok,line=w.st.leave()
@@ -645,7 +645,7 @@ assert(w.stuck==1,'The tick finds the stage off while entered')
 w.st.tick()
 assert(w.stuck==1,'Once')
 
--- The wiring: coop character stage <id>|eve|off reaches the stage; the hook checks M.off_modules first.
+-- The wiring: sbo character stage <id>|eve|off reaches the stage; the hook checks M.off_modules first.
 w=world()
 s=w.studio
 local hooked={}
@@ -654,7 +654,7 @@ local shown={}
 local M={off_modules={},print=function() end,tell=function(build) shown[#shown+1]=build(require('ui.text').en) end}
 local wired=require('characters.wiring').new(M)
 ok,line=wired.character('stage','lily')
-assert(ok and line=='Lily is on the menu stage. coop character stage off gives EVE back.',line)
+assert(ok and line=='Lily is on the menu stage. sbo character stage off gives EVE back.',line)
 assert(#hooked==1 and hooked[1][1]=='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C:NotifyBP_SetupTarget')
 s.MeshBody.SkeletalMesh=LoadAsset(EVE_BODY)
 M.off_modules.characters=true
@@ -666,7 +666,7 @@ assert(path(s.MeshBody)==Roster.get('lily').body,'characters on: Lily shown agai
 ok,line=wired.character('stage','nobody')
 assert(not ok and line=='no character nobody',line)
 ok,line=wired.character('stage')
-assert(not ok and line=='Use: coop character stage <name>|eve|on|off',line)
+assert(not ok and line=='Use: sbo character stage <name>|eve|on|off',line)
 ok,line=wired.character('stage','off')
 assert(ok and line=='EVE is on the menu stage.',line)
 assert(path(s.MeshBody)==EVE_BODY,'EVE back')
@@ -739,7 +739,7 @@ w.st.title(function(which) titled[#titled+1]=which; return which=='enter' and 'e
 assert(w.st.titled())
 w.st.tick() -- The creator view's enter ticks the stage first.
 ok,line=w.st.enter()
-assert(ok and line=='The menu stage is on. coop character stage off closes it.',line)
+assert(ok and line=='The menu stage is on. sbo character stage off closes it.',line)
 assert(w.st.show('kaya') and w.st.show('eve'))
 ok=w.st.close()
 assert(ok and table.concat(titled,',')=='state,enter,leave',table.concat(titled,','))

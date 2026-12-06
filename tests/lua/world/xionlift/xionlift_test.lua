@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop lift (world/xionlift/commands.lua): place, remove and ride go to their calls, status and the word alone to the
+-- sbo lift (world/xionlift/commands.lua): place, remove and ride go to their calls, status and the word alone to the
 -- status; another word or one too many is refused with the use line; without the Steam link every word says so. The
 -- wiring (world/xionlift/wiring.lua) builds the lift with the link's actors store and its notices in the menu's words,
 -- and builds none without the link.
@@ -10,7 +10,7 @@ local Commands=require('world.xionlift.commands')
 local calls={}
 local function call(name) return function() calls[#calls+1]=name; return true,name end end
 local Cmd=Commands.new({lift={place=call('place'),remove=call('remove'),press=call('press'),status=call('status')}})
-local USE='Use: coop lift [place|remove|ride|status]'
+local USE='Use: sbo lift [place|remove|ride|status]'
 for i,w in ipairs({{'place','place'},{'remove','remove'},{'ride','press'},{'status','status'},{nil,'status'}}) do
     local ok,line=Cmd.lift(w[1])
     assert(ok and line==w[2] and calls[i]==w[2],tostring(line))
@@ -20,7 +20,7 @@ for _,words in ipairs({{'up'},{'place','now'}}) do
     assert(not ok and line==USE and #calls==5,line)
 end
 local ok,line=Commands.new({}).lift('place')
-assert(not ok and line=='coop lift needs the Steam link and the native part',line)
+assert(not ok and line=='sbo lift needs the Steam link and the native part',line)
 -- wiring
 package.loaded.UEHelpers={}
 local built

@@ -6,8 +6,8 @@
 -- have a left list of SP's tiers; the rows are the focused tier's. PROTOCOL: Start run (a locked tier refuses with the
 -- reason; an accepted start closes the menu), Leave the run while a trip is on (Select twice within 3 s), the tier's
 -- record (best wave, clears) and its owned rewards. REWARDS: the wallet, then the tier's offers (Select twice within
--- 3 s buys through coop sp buy). JUKEBOX: a rolling Track row over SP's unlocked tracks, Play or Stop, Now playing; a
--- close stops the track the menu started. ONLINE: Status, then host, join, invite and leave (leave twice) through coop
+-- 3 s buys through sbo sp buy). JUKEBOX: a rolling Track row over SP's unlocked tracks, Play or Stop, Now playing; a
+-- close stops the track the menu started. ONLINE: Status, then host, join, invite and leave (leave twice) through sbo
 -- sp. SETTINGS: SP's two audio presets (right steps once, left twice, which steps back through the three values).
 -- Focus has two columns where a left list shows: right or Select on the list goes into the rows, left on an option
 -- row and back from the rows go to the list, back on the list closes. On a rolling row left and right change its
@@ -218,7 +218,7 @@ function Menu.new(o)
                     or #of.missing>0 and s.needs_names:format(table.concat(of.missing_names or of.missing,', '))
                     or s.price:format(of.price)
                 local id='buy '..of.id
-                -- coop sp buy takes an id with an underscore, else the offer's number (ui/page.lua's rule).
+                -- sbo sp buy takes an id with an underscore, else the offer's number (ui/page.lua's rule).
                 local word=of.id:find('_') and not of.id:find('[^%w_-]') and of.id or tostring(of.n)
                 local buy=twice(id,s.confirm:format(of.price or 0),function()
                     local done,why=o.run('sp','buy',word)
@@ -453,7 +453,7 @@ function Menu.new(o)
     -- tab: a tab id or number (default: the last one); pick: a tier to focus. true, or false, why (English), the
     -- player's words.
     function self.open(want,pick)
-        if stopped then return false,'coop off is active until the game restarts' end
+        if stopped then return false,'sbo off is active until the game restarts' end
         local i=type(want)=='number' and want or nil
         for n,id in ipairs(Menu.TABS) do if id==want then i=n end end
         if open then
@@ -489,7 +489,7 @@ function Menu.new(o)
         return true
     end
     -- F5 and pad Start call close() with no reason: the win screen stays until a confirm or its timeout. A close with
-    -- a reason (coop ui reset, the focus watchdog) also confirms: the game has the input back, the way home goes.
+    -- a reason (sbo ui reset, the focus watchdog) also confirms: the game has the input back, the way home goes.
     function self.close(why)
         if won_on and won then
             if why==nil then return end
@@ -497,7 +497,7 @@ function Menu.new(o)
         end
         close(why or 'closed')
     end
-    -- coop off: the menu closed with no engine call but the track's stop (kit.stop gives the game its input back).
+    -- sbo off: the menu closed with no engine call but the track's stop (kit.stop gives the game its input back).
     function self.stop()
         stop_track()
         stopped,open,back_at=true,false,nil

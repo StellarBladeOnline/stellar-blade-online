@@ -4,9 +4,9 @@
 -- The Xion lift's wiring (world/xionlift/): with the Steam link only, the lift (world/xionlift/lift.lua) with its
 -- record per account and co-op save (sbo-lift-<steamid>-<saves><index>.txt), its actors' paths kept in
 -- sbo-lift-actors.txt for the next Lua load's sweep, its notices in the menu's words, SBO Xion read late through
--- M.sboxion (its can_enter, enter_at and leave), the keep asked for every SB asset it shows or plays; coop lift.
+-- M.sboxion (its can_enter, enter_at and leave), the keep asked for every SB asset it shows or plays; sbo lift.
 -- main/pass.lua ticks it each 250 ms and asks its hint, main/frame.lua runs its ride each frame, main/keys.lua and
--- main/input.lua give it menu_key's press in its cabin, main/commands.lua stops it at coop off.
+-- main/input.lua give it menu_key's press in its cabin, main/commands.lua stops it at sbo off.
 return {
 uses={'world.maps.sboxion'},
 exports={'lift'},

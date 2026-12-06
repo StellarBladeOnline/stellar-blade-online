@@ -129,8 +129,8 @@ function Others.new(o)
         end
         save()
     end
-    -- coop off: every copy out of our world.
-    function self.clear(why) drop(why or 'coop off') end
+    -- sbo off: every copy out of our world.
+    function self.clear(why) drop(why or 'sbo off') end
     -- At the first tick of a Lua load, once: the copies an earlier load left in the world swept by their paths.
     function self.restore()
         if restored then return end

@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The SBO shared world's wiring (online/mmo/): its 250 ms tick (main/pass.lua) and coop realm. The export realm is
+-- The SBO shared world's wiring (online/mmo/): its 250 ms tick (main/pass.lua) and sbo realm. The export realm is
 -- online/mmo/mmo.lua's object: realm.state().joined is what world.weather and world.daynight read as not solo.
--- name_block: the Online page's SBO name block, coop name: her SBO name. The realm sender's Lua side (realm outfit,
--- realm at's extra words, coop realm probe) is in online/mmo/mmo.lua. The realm bodies' pass (online/mmo/bodies/
+-- name_block: the Online page's SBO name block, sbo name: her SBO name. The realm sender's Lua side (realm outfit,
+-- realm at's extra words, sbo realm probe) is in online/mmo/mmo.lua. The realm bodies' pass (online/mmo/bodies/
 -- bodies.lua) runs at the end of each realm tick: SB's tables for her outfit (ItemTable, EquipmentTable,
 -- EquipmentMaterialTable) read once a session through UE4SS (ForEachRow, then FindRow, each field turned plain), her
 -- view bits from photo mode and core/link.lua's Link.solo (bit 4, inside an interior, has no source yet: no module says

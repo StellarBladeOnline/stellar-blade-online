@@ -5,8 +5,8 @@
 -- way the shops spend it. Read in Ghidra on build 26123051: SB's buy (FSBActorLogicObject::BuyItem, FUN_141bbe480)
 -- checks the count of each MoneyItemAlias in bucket type 1 of the buyer (FUN_141be1580), then takes the price out with
 -- the remove by alias (FUN_141bdfb10). The player controller's ItemBucketItemRemove request (FUN_1423bfa00) queues that
--- same remove for SB's logic thread, as coop gift calls it (cutmenus/mailbox.lua); asked for more than she has, it
--- takes what there is, so the count comes first. The steps are coop gift's for one alias and one price: the native part
+-- same remove for SB's logic thread, as sbo gift calls it (cutmenus/mailbox.lua); asked for more than she has, it
+-- takes what there is, so the count comes first. The steps are sbo gift's for one alias and one price: the native part
 -- reads how many she carries (its items request, cutmenus/items.h, answered in the engine line's items=); under PRICE
 -- nothing is removed (poor); else the remove, then reads every POLL s until the count fell by PRICE (paid). The
 -- request (FUN_141afa620) builds an FSBItemBucketItemRemove (vtable 0x145c0c3f0) and queues it on SB's logic
@@ -16,7 +16,7 @@
 -- any other. SB's logic stops while the game is paused, so paused time does not count. After SETTLE+LATE s of play
 -- with no fall the payment failed. Where SB's logic runs its queue was not read, so a remove still queued then may take
 -- the money later; betacrystal she picks up meanwhile can also hide the fall. After the remove a read with no answer in
--- READ s or a read that fails goes again; before it, either is failed. The engine line holds the last items answer only, which coop
+-- READ s or a read that fails goes again; before it, either is failed. The engine line holds the last items answer only, which sbo
 -- gift's reads share, so a read with no answer in LOST s goes again with its number. One payment at a time; nothing of
 -- it is kept across Lua loads.
 -- Called here: the player controller's ItemBucketItemRemove request, on bucket type 1, EVE's GUID, BetaCrystal and
@@ -45,7 +45,7 @@ function Fetch.new(o)
     local log,ask,status,name_of,paused=o.log,o.ask,o.status,o.name,o.paused
     local self={}
     local s=nil -- The payment under way: step (count, gone), ask, at, asked, next, index, number, before, played, last.
-    -- coop gift's reads count from 1 (cutmenus/mailbox.lua), ours from 32768, so an answer with our number is ours.
+    -- sbo gift's reads count from 1 (cutmenus/mailbox.lua), ours from 32768, so an answer with our number is ours.
     -- shortcut: the two meet after 32767 gift reads in one Lua load; one counter for both if that ever matters.
     local asks=32767
     local function engine() return ('\n'..(status() or '')):match('\nengine=([^\r\n]*)') or '' end

@@ -8,13 +8,13 @@
 
 namespace coop::pose {
 
-// coop teamshop (world/teamshop/shop.lua): SB's shop screen opened on SBOTeam_Shop at the game thread's next frame; an
-// ask it has not taken yet is replaced. Refused off the pinned build, after coop off and after the latch's fault.
+// sbo teamshop (world/teamshop/shop.lua): SB's shop screen opened on SBOTeam_Shop at the game thread's next frame; an
+// ask it has not taken yet is replaced. Refused off the pinned build, after sbo off and after the latch's fault.
 std::string ask_teamshop() {
   if (!game_pinned || teamshop_faulted || blocked)
     return std::string("teamshop open refused: ") +
            (teamshop_faulted ? std::string("the team shop screen stopped for this run (a fault)")
-            : blocked        ? std::string("coop off")
+            : blocked        ? std::string("sbo off")
                              : engine_reason);
   {
     std::lock_guard<std::mutex> lock(teamshop_m);

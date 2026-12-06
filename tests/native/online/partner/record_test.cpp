@@ -160,7 +160,7 @@ int main() {
   const std::string keyed = kHead + entry('T', t1) + entry('P', k1) + entry('D', d1) + entry('P', k2) +
                             entry('D', d2) + entry('T', t2) + entry('P', bk1) + entry('D', bd1);
   assert(rec.bytes() == keyed && rec.rules().poses == 6 && !parse(keyed));
-  // Read back, a delta counts as a pose, and the loop runs to the last delta (coop replay's line).
+  // Read back, a delta counts as a pose, and the loop runs to the last delta (sbo replay's line).
   const Recording kr = recording(keyed);
   assert(kr.poses == 6 && kr.entries.size() == 8 && kr.first == 2'000'000 && kr.last == 2'116'667);
   // Same-place enemies (protocol 11): SBE and the show lines are kept after the first pose, on the poses' clock: an SBE
@@ -183,7 +183,7 @@ int main() {
     assert(rec.bytes() == mixed && rec.rules().poses == 2 && rec.rules().sbe == 2 && rec.rules().shows == 3);
     const Recording mr = recording(mixed);
     assert(mr.entries.size() == 8 && mr.poses == 2 && mr.first == 1'000'000 && mr.last == 1'050'000);
-    // Counted by kind for coop replay's line, whose loop runs to the show-stop after the last pose.
+    // Counted by kind for sbo replay's line, whose loop runs to the show-stop after the last pose.
     assert(mr.tables == 1 && mr.sbe == 2 && mr.shows == 3 && mr.end == 1'060'000);
     const uint64_t stamps[8] = {0, 1'000'000, 1'010'000, 1'020'000, 1'020'000, 1'050'000, 1'043'333, 1'060'000};
     for (size_t i = 0; i < 8; ++i)

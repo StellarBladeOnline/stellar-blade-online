@@ -5,7 +5,7 @@
 -- (fight/gunmode/rows.lua, the native part's nikke batch: 8 drop rows, the camp vending machines' shop item and the
 -- three camp shops that list it) is asked once a co-op save has loaded (the slot line reads slot=coop on the co-op save
 -- files, saves=coop), from main/pass.lua's 250 ms loop, once a game run, then read back through FindRow. From that
--- load on the native part refuses `coop saves main` until the game restarts (game/twins.h), so none of the player's own
+-- load on the native part refuses `sbo saves main` until the game restarts (game/twins.h), so none of the player's own
 -- saves loads with the rows in. The rows stay for the game run. No ask at the title and none on the manual co-op slot
 -- that StellarCoopSlot.txt names (slot=coop with saves=main): that slot is one of the player's own files, after which
 -- another of them may load. While the rows are in and a co-op save is loaded (the native part's slot=coop line), gun
@@ -18,7 +18,7 @@
 --     plays: SB's logic, and its remove with it, stops while it is paused or in photo mode. A take no read shows yet
 --     keeps lowering the count for SETTLE s of play (paused time not counted).
 -- Never called here: an item add, a save, a shop or drop call. SB's own BuyItem and drops add the rounds.
--- The items request's answer line is shared with coop gift's (cutmenus/mailbox.lua, asks from 1 up) and the bike's
+-- The items request's answer line is shared with sbo gift's (cutmenus/mailbox.lua, asks from 1 up) and the bike's
 -- paid fetch (vehicles/bike/fetch.lua, asks from 32768 up). Gun mode's asks run from ASKS to 32767, between the two.
 -- An answer for another number is ignored and asked again at the next poll.
 local Enemy=require('core.enemy')
@@ -27,7 +27,7 @@ local R=require('fight.gunmode.rows')
 local Nikke={}
 Nikke.POLL=1 -- s: between two reads of the count while the rifle is out.
 Nikke.SETTLE=10 -- s of play: a take that no read shows after this long no longer lowers the count.
-Nikke.ASKS,Nikke.LAST_ASK=20000,32767 -- Gun mode's ask numbers: above coop gift's, below the bike fetch's.
+Nikke.ASKS,Nikke.LAST_ASK=20000,32767 -- Gun mode's ask numbers: above sbo gift's, below the bike fetch's.
 Nikke.ROWS=Enemy.rows(R.ROWS)
 Nikke.ROUND=R.ROUND
 -- rows/rows.h's refusals of a gate that stayed shut (busy, net, unread): asked again RETRY s later, at most TRIES times
@@ -177,7 +177,7 @@ function Nikke.new(o)
         local ok=request(string.format('items %d %s %d %d',ask,R.ROUND,n.index,n.number))
         if ok~=false then asked={ask=ask,at=now} end
     end
-    -- coop off: the rows' wait ended (rows already in stay for the game run), no more reads.
+    -- sbo off: the rows' wait ended (rows already in stay for the game run), no more reads.
     function self.stop()
         e.stop()
         watching,asked,asking=false,nil,false

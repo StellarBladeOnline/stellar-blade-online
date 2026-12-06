@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop scoreattack: alone or with status, the round's state line (online/modes/scoreattack/round.lua's status: the
+-- sbo scoreattack: alone or with status, the round's state line (online/modes/scoreattack/round.lua's status: the
 -- host's pick, our last round and its ranking); pick sets the host's pick for the next round by word (random, a
 -- challenge's id or its number 1 to 5), as the lobby menu's Challenge row will. online/modes/scoreattack/wiring.lua
 -- builds it with new(o) at each Lua load and main/loader.lua merges it into the command table. o: round (nil without
 -- the Steam link).
 local Commands={}
-local USE='Use: coop scoreattack [status | pick random|swarm|skulls|gauntlet|targets|range|1-5]'
+local USE='Use: sbo scoreattack [status | pick random|swarm|skulls|gauntlet|targets|range|1-5]'
 function Commands.new(o)
     local self={}
     function self.scoreattack(sub,word,extra)

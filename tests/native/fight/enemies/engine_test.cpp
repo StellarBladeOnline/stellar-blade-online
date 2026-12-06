@@ -1244,7 +1244,7 @@ int main() {
     g.inbox.push_back(msg("SBF35 cc 1 101 2003000 1 200"));
     frame(g, *eg, 16);
     assert(g.timed.empty() && eg->guest.counts.flinch_refused == 1 && count(g, "flinch refused", "drawn") == 1);
-    // Her pilot off (coop fight pilot off, or its latch): no copy is drawn, so hers move by their own AI and the
+    // Her pilot off (sbo fight pilot off, or its latch): no copy is drawn, so hers move by their own AI and the
     // host's flinch starts there.
     eg->pilot_off(true);
     frame(g, *eg, 32);
@@ -1394,7 +1394,7 @@ int main() {
     g.inbox.push_back(msg("SBF35 down 1 102"));
     frame(g, *e, 64);
     assert(floor_of(502) == 0 && e->snapshot().floors == 1);
-    // Off (coop fight off, a lost host, a pause, coop off): the job's last run takes the rest off and pushes no more.
+    // Off (sbo fight off, a lost host, a pause, sbo off): the job's last run takes the rest off and pushes no more.
     e->set(false, false);
     frame(g, *e, 80);
     assert(floor_of(503) == 100 && e->snapshot().floors == 0 && g.queue.empty() && !e->latched());
@@ -1835,7 +1835,7 @@ int main() {
     assert(dispels(502) == 1 && drawn(g.table, rows) == 1 && count(g, "pilot refused") == 1);
   }
   // Every way out takes our freeze off with BlockAI_Dispel, the copy its own caster: same_place off, the host lost (its
-  // off), coop fight off, a new session, a latch in the same turn, the glue's lift after a fault in our code, the game
+  // off), sbo fight off, a new session, a latch in the same turn, the glue's lift after a fault in our code, the game
   // thread's pilot latch (none again this run), the pair's end (the host's down), her take-over (own G) and her
   // takedown's (own G with a marker on her copy). A freeze a fault in the game's code left is counted for the log. A
   // copy that held state 39 before our first freeze is the game's to free: a spawn effect's BlockAI_Infinite (a boss
@@ -1873,7 +1873,7 @@ int main() {
       lines(g);
       switch (way) {
       case 0: g.inbox.push_back(msg("SBF35 place 1 0")); break;
-      case 1: g.inbox.push_back(msg("SBF35 off coop fight off")); break;
+      case 1: g.inbox.push_back(msg("SBF35 off sbo fight off")); break;
       case 2: e->set(false, false); break;
       case 3: e->set(true, false); break;
       case 4: g.mem.put<float>(g.stat_at(501, kHp), std::nanf("")); break;
@@ -2080,7 +2080,7 @@ int main() {
   }
 
   // The host's same_place decides for both games: the guest's own is never read, so her copies are frozen only while
-  // the host's last place line says on. coop fight pilot off (pilot_off) turns same-place enemies off on either side
+  // the host's last place line says on. sbo fight pilot off (pilot_off) turns same-place enemies off on either side
   // until the next start, and the pilot's latch for the run: the host then tells her place 0 and its table stops its
   // capture. The snapshot says why they do not run ("host", "asked", "stopped"), or how many pairs they move.
   {
@@ -3029,7 +3029,7 @@ int main() {
     g.inbox.push_back(msg("SBF35 aggro 1 game"));
     assert(own("SBF35 own 1 101 G 7").empty() && row.owner == coop::pilot::kGuest &&
            casts() == std::to_string(kDispel) + " ");
-    e->pilot_off(true); // coop fight pilot off here: given back, her copy local.
+    e->pilot_off(true); // sbo fight pilot off here: given back, her copy local.
     frame(g, *e, t += 16);
     assert(lines(g) == "SBF35 own-no 1 101 7 off\n" && row.owner == coop::pilot::kHost && !g.table.on);
     e->pilot_off(false);
@@ -3417,7 +3417,7 @@ int main() {
       frame(g, *e, t += 16);
     assert(g.casts.size() == 2 && Game::held(g.body(501), kBlockAiState) && (g.table.pairs[0].bits & kRowFrozen));
   }
-  // coop fight pilot test exec (T11d-solo's probe of 3c): at the next turn the first copy this side draws and holds
+  // sbo fight pilot test exec (T11d-solo's probe of 3c): at the next turn the first copy this side draws and holds
   // frozen has its balance emptied, a drop with a number and no cause, which her side then claims as her hit. None
   // drawn and frozen: refused; an empty balance: said so.
   {
@@ -3724,7 +3724,7 @@ int main() {
     e->set(true, false, true); // The probe without spawns.
     assert(!e->filtering());
     e->same_spawns(true);
-    e->set(true, false, true); // coop fight spawn probe.
+    e->set(true, false, true); // sbo fight spawn probe.
     assert(e->filtering());
     e->set(false, false);
     assert(!e->filtering());
@@ -3754,7 +3754,7 @@ int main() {
     }
     assert(e->blocks().has(6, 0) && G.despawned.size() == 1);
     // The host's off: her side clears at once, and so does the table.
-    G.inbox.push_back(msg("SBF35 off coop fight off"));
+    G.inbox.push_back(msg("SBF35 off sbo fight off"));
     frame(G, *e, t += 16);
     assert(!e->blocks().has(6, 0));
     const SpawnKey left[] = {{6, 0}};
@@ -4387,7 +4387,7 @@ int main() {
     run(t + 600); // DeathReady runs out into FinishReady, which the guard ends too.
     assert(eh->finisher() == 1 && count(H, "finish guard") == 1 && H.body(130).immortal);
     assert(!Game::held(H.body(130), kNoDamageNoHit) && count(H, "finish guard ended") == 0);
-    H.inbox.push_back(msg("SBF35 off coop fight off"));
+    H.inbox.push_back(msg("SBF35 off sbo fight off"));
     run(t + 50);
     assert(eh->finisher() == kNoMember && count(H, "finish guard ended", "Immortal off") == 1);
     assert(!H.body(130).immortal && H.hp(130) == 1 && !H.dying(130));
@@ -4960,7 +4960,7 @@ int main() {
     };
     heard({"SBF35 world 3", "SBF35 qte-own 3 77 1410024156 1 0"});
     assert(w.qte_owners().size() == 1);
-    heard({"SBF35 off coop fight off"});
+    heard({"SBF35 off sbo fight off"});
     assert(has(w.detail(), " qte=-") && w.qte_owners().empty());
     heard({"SBF35 world 4", "SBF35 qte-own 4 77 1410024156 0 1"});
     assert(has(w.detail(), " qte=0:1") && w.qte_owners().size() == 1);
@@ -4980,7 +4980,7 @@ int main() {
   // 1, 1), the arguments of SB's own battle-off calls: 930 once no bstart came for 10 s (the host's boss left battle
   // mode; the host's repeats each second keep the others on), and its next bstart calls again; 931 at the host's down
   // (its pair goes); 930 again once the host's lines came for 10 s since that bstart, a 15 s silence of the host's not
-  // counted; 933 at her own Same place off (its pair stays, no longer drawn), then at the session's end (coop fight off)
+  // counted; 933 at her own Same place off (its pair stays, no longer drawn), then at the session's end (sbo fight off)
   // after the host's next bstart. 932, killed by the host's dead, gets none: the game's body refuses one on a dying
   // actor ----
   {
@@ -5046,7 +5046,7 @@ int main() {
     assert(G.battles_off.size() == 2 && flag(930));
     run(resume + 10000);
     assert(G.battles_off.size() == 3 && G.battles_off.back() == G.fsb(930) && !flag(930) && flag(933));
-    // Her Same place off (coop fight pilot off) with 933's pair kept: no longer drawn, so out of battle mode, and the
+    // Her Same place off (sbo fight pilot off) with 933's pair kept: no longer drawn, so out of battle mode, and the
     // host's bstart is refused (not drawn) until she draws it again.
     const size_t pairs = eg->guest.linked();
     eg->pilot_off(true);
@@ -5184,7 +5184,7 @@ int main() {
     assert((G.battles == std::vector<uint64_t>{G.fsb(930)}) && eg->counts.bstarts == 1);
   }
 
-  // ---- Bosses (stage 5), the guest's solo probes (coop fight pilot test bstart|phase|finish|summon) as in a replay:
+  // ---- Bosses (stage 5), the guest's solo probes (sbo fight pilot test bstart|phase|finish|summon) as in a replay:
   // the host's lines fed in, her GorillaB copies 931 (5 m from her EVE) and 932 (30 m) and a common enemy 933 paired,
   // drawn and frozen, BattleMode in the owner's stream for the three. Each test takes the nearer boss copy through the
   // stage's own guest path, logs what it reads, and ends by itself. bstart: its reads before, SetBattleMode once a
@@ -5192,7 +5192,7 @@ int main() {
   // session after it. phase: the copy's floor row and phase row 5005115 in one line, 5 s later the line without the
   // floor (MinimumHP_Dispel), stat 107 before each and the rows the turn after; refused once every phase row is held.
   // finish: the copy corrected to 1 HP for 10 s with no claim of hers, the stance read before the finish guard's turn,
-  // her hit leaving 1 HP, then the host's HP back; cut short by coop fight off, the HP it had at the start. summon:
+  // her hit leaving 1 HP, then the host's HP back; cut short by sbo fight off, the HP it had at the start. summon:
   // refused with same place off; a DollHead 3 m ahead of her EVE under the first summon key, its row's effects, then
   // our freeze, frozen again after the game's dispel, gone 3 s after the test by the unpaired summons' rule; none of
   // ours on one the game froze first; despawned at once when our freeze is refused. One test at a time ----
@@ -5361,7 +5361,7 @@ int main() {
     run(made + 10100);
     s = said("pilot test summon");
     assert(s.size() == 7 && s[6] == "pilot test summon 4026531841:0 done: 1 freezes again; unpaired, it goes in 3 s "
-                                     "or at coop fight off");
+                                     "or at sbo fight off");
     eg->boss_test(coop::PilotAsk::summon);
     run(t);
     assert(said("pilot test summon").back() == "pilot test summon 4026531841:0 refused: its summon is still here");
@@ -5394,7 +5394,7 @@ int main() {
     run(t + 1100);
     assert(said("pilot test summon").back() == "pilot test summon 4026531841:0 stopped: freeze refused");
     assert(G.despawned.back() == doll2 && count(G, "summon despawned", "freeze refused") == 2);
-    // A test cut short gives its copy back: coop fight off during finish, with the finish guard's capture of 931 from
+    // A test cut short gives its copy back: sbo fight off during finish, with the finish guard's capture of 931 from
     // the test above, leaves 931 at the HP it had at the start, its Immortal on.
     eg->boss_test(coop::PilotAsk::finish);
     run(t + 100);
@@ -5415,7 +5415,7 @@ int main() {
     const auto c931 = mirrors(931), c932 = mirrors(932), c933 = mirrors(933);
     run(t + 4000);
     assert(mirrors(931) == c931 && mirrors(932) == c932 && mirrors(933) > c933);
-    // calm(false), as coop fight on does, then its session: the mirror is back on boss copies.
+    // calm(false), as sbo fight on does, then its session: the mirror is back on boss copies.
     eg->calm(false);
     eg->set(false, false);
     run(t + 100);
@@ -5561,7 +5561,7 @@ int main() {
           far_copy = x.id == H.extras[0].id && x.index == H.extras[0].index ? x.guid : far_copy;
       }
       if (t == 20000) // The host's worker sends its off line.
-        eh->set(false, true), to_guest.queue.emplace_back(t + 120, "SBF35 off coop fight off");
+        eh->set(false, true), to_guest.queue.emplace_back(t + 120, "SBF35 off sbo fight off");
       if (t == 21504) { // Her extras went with the host's same spawns; her own end finds none left.
         assert(count(G, "extra despawned", "end") == 7 && G.despawned.size() == 8);
         eg->set(false, false);
@@ -5666,7 +5666,7 @@ int main() {
     run_to(8000);
     assert(count(H, "extra despawned", "far") == 1 && H.despawned == std::vector<uint32_t>{a});
     H.mem.put<uint8_t>(H.by_guid[b] + kPendingDeath, 1);
-    H.inbox.push_back(msg("SBF35 off coop fight off"));
+    H.inbox.push_back(msg("SBF35 off sbo fight off"));
     run_to(9000);
     assert(eh->on() && !eh->snapshot().spawning);
     assert(count(H, "extra despawned", "end") == 1 && (H.despawned == std::vector<uint32_t>{a, c}));
@@ -5783,7 +5783,7 @@ int main() {
     assert(eh->snapshot().spawns.answered == 0 && eg->snapshot().epoch == 1 && !eh->latched() && !eg->latched());
   }
 
-  // ---- coop fight spawn probe (fight probe spawns): same spawns' reads alone, on one game ----
+  // ---- sbo fight spawn probe (fight probe spawns): same spawns' reads alone, on one game ----
   // At each probe census: our epoch as same spawns count it, and once an epoch, for each Monster the shared fight
   // shares, how its spawn row stands in our zone: takes part, save-row, keep-row, another zone, event-row or no row.
   // Never an NPC's or a Monster fight_chars leaves out; nothing sent, nothing created or despawned. Our zone's reset (a
@@ -7097,10 +7097,10 @@ int main() {
     Snapshot s;
     Message m;
     uint64_t t = 0;
-    // The solo tools need the co-op save; a hard gate (another build, coop off) refuses on too.
+    // The solo tools need the co-op save; a hard gate (another build, sbo off) refuses on too.
     assert(ask("fight probe 900") == "shared fight off: " + why && ask("fight record") == "shared fight off: " + why);
-    why = "coop off";
-    assert(ask("fight on 900") == "shared fight off: coop off" && !e->on());
+    why = "sbo off";
+    assert(ask("fight on 900") == "shared fight off: sbo off" && !e->on());
     why.clear();
     assert(ask("fight off") == "shared fight is not on" && w.status().empty());
     // On with no friend linked: it waits. Her link with a save loaded starts it as the guest, the gate asked first.
@@ -7154,7 +7154,7 @@ int main() {
       w.pass(t, true, false, true, none, gate, io);
     assert(io.said.empty() && io.traced.size() == 2);
     assert(has(w.detail(), "fight=on mode=on role=guest pairs=1 ") && has(w.detail(), " her=waiting"));
-    // coop fight status lists the host's enemies left unpaired and ours the host lacks; the fight= line counts them.
+    // sbo fight status lists the host's enemies left unpaired and ours the host lacks; the fight= line counts them.
     s.unshared[0] = Unshared{5003, 0, "charId"}, s.unshared[1] = Unshared{5005, 1, "maxhp"};
     s.unshared_all = 2, s.maxhp = 1, s.lonely = 3;
     assert(mail.exchange(s));
@@ -7211,7 +7211,7 @@ int main() {
     assert(!e->on() && io.lines() == "SBF35 off photo mode\n" && io.said.back() == "shared fight paused: photo mode");
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=photo mode" &&
            mail.exchange(s) && !mail.receive(m));
-    assert(ask("fight off") == "shared fight off: coop fight off" && io.lines() == "SBF35 off coop fight off\n");
+    assert(ask("fight off") == "shared fight off: sbo fight off" && io.lines() == "SBF35 off sbo fight off\n");
     assert(ask("fight on 900") == "shared fight on: waiting for the end of photo mode" && !e->on());
     assert(io.lines() == "SBF35 off photo mode\n");
     w.pass(t += 16, true, false, true, none, gate, io);
@@ -7242,7 +7242,7 @@ int main() {
              true);
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=world paused" &&
            mail.exchange(s) && !mail.receive(m));
-    assert(ask("fight off") == "shared fight off: coop fight off");
+    assert(ask("fight off") == "shared fight off: sbo fight off");
     assert(ask("fight on 900") == "shared fight on: waiting for the end of the game's pause" && !e->on());
     io.lines();
     w.pass(t += 16, true, false, true, none, gate, io);
@@ -7271,7 +7271,7 @@ int main() {
     for (const uint64_t end = t + 300; !e->on() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
     assert(e->on() && io.lines() == "SBF35 on\n" && io.said.back() == "shared fight on: as guest");
-    // While on, the gate is asked every 250 ms, not at every pass; our own save pauses it; coop off turns it off.
+    // While on, the gate is asked every 250 ms, not at every pass; our own save pauses it; sbo off turns it off.
     asked = 0;
     for (const uint64_t end = t + 1000; t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
@@ -7285,17 +7285,17 @@ int main() {
     for (const uint64_t end = t + 300; !e->on() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
     assert(e->on() && io.lines() == "SBF35 on\n");
-    why = "coop off";
+    why = "sbo off";
     for (const uint64_t end = t + 300; e->on() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF35 off coop off\n" && io.said.back() == "shared fight off: coop off");
+    assert(!e->on() && io.lines() == "SBF35 off sbo off\n" && io.said.back() == "shared fight off: sbo off");
     // The lobby changes hands: a new session on the other side.
     why.clear();
     assert(ask("fight on 900") == "shared fight on: as guest" && io.lines() == "SBF35 on\n");
     w.pass(t += 16, true, true, true, none, gate, io);
     assert(e->on() && io.lines() == "SBF35 on\n" && io.said.back() == "shared fight on: as host");
-    assert(ask("fight off") == "shared fight off: coop fight off" && !e->on());
-    assert(io.lines() == "SBF35 off coop fight off\n");
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->on());
+    assert(io.lines() == "SBF35 off sbo fight off\n");
     // The latch: said once, she hears it after what the job handed over before, its later lines go nowhere, and
     // nothing starts again this run.
     assert(ask("fight on 900") == "shared fight on: as host" && io.lines() == "SBF35 on\n");
@@ -7326,11 +7326,11 @@ int main() {
     uint64_t t = 0;
     assert(ask("fight pvp off") == "the PvP test is not on");
     assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->on());
-    // coop pvp off ends a waiting test too (the reload's kill switch relies on it).
-    assert(ask("fight pvp off") == "shared fight off: coop pvp off");
+    // sbo pvp off ends a waiting test too (the reload's kill switch relies on it).
+    assert(ask("fight pvp off") == "shared fight off: sbo pvp off");
     assert(ask("fight pvp off") == "the PvP test is not on");
     assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->on());
-    assert(ask("fight on") == "shared fight refused: the PvP test is on; coop pvp off first");
+    assert(ask("fight on") == "shared fight refused: the PvP test is on; sbo pvp off first");
     w.pass(t, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
     assert(e->on() && e->pvp() && io.lines() == "SBF35 on\n" &&
            io.said.back() == "shared fight pvp: on with her (the PvP test)");
@@ -7368,18 +7368,18 @@ int main() {
            w.detail() == "fight=waiting mode=pvp spec=0 watch=- up=- upn=0 her_spec=- mem=0 why=no friend linked");
     w.pass(t += 16, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
     assert(e->on() && e->session() == session + 1);
-    assert(ask("fight pvp off") == "shared fight off: coop pvp off" && !e->on() && !e->pvp());
-    // Not on a co-op save: it waits, as coop fight on does.
+    assert(ask("fight pvp off") == "shared fight off: sbo pvp off" && !e->on() && !e->pvp());
+    // Not on a co-op save: it waits, as sbo fight on does.
     why = std::string(kNoCoopSave) + " (slot=main index=0 marker=4 saves=main)";
     assert(ask("fight pvp").rfind("shared fight pvp: waiting for a co-op save", 0) == 0);
     why.clear(); // Back on a co-op save, it starts within 250 ms, nothing asked.
     for (const uint64_t end = t + 300; !e->on() && t < end;)
       w.pass(t += 16, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
     assert(e->on() && e->pvp());
-    assert(ask("fight off") == "shared fight off: coop fight off");
+    assert(ask("fight off") == "shared fight off: sbo fight off");
     // Shared enemies first: the PvP test is refused; in on mode her pvp lines are dropped.
     ask("fight on");
-    assert(ask("fight pvp") == "PvP test refused: the shared fight is on (on); coop fight off first");
+    assert(ask("fight pvp") == "PvP test refused: the shared fight is on (on); sbo fight off first");
     w.pass(t += 16, true, false, true, {"SBF35 pvp 1 1001001 45"}, gate, io, false, coop::Life::unknown, false, kHer);
     assert(mail.exchange(s));
     while (mail.receive(m))
@@ -7491,7 +7491,7 @@ int main() {
     assert(count(g, "pvp proxy gone") == 1 && g.extras.size() == 1);
     frame(g, *e, t += 100);
     assert(g.extras.size() == 2 && g.extras[1].at[0] == 500.f);
-    // The end: coop pvp off despawns it at the job's last run, through SB's despawn job.
+    // The end: sbo pvp off despawns it at the job's last run, through SB's despawn job.
     const uint32_t second = g.extras[1].guid;
     e->set(false, false);
     frame(g, *e, t += 16);
@@ -7726,7 +7726,7 @@ int main() {
         {"SBF35 off not on a co-op save", "own-save"},
         {"SBF35 off not on the co-op save (slot=main index=1 marker=none)", "own-save"}, // An older build's gate.
         {"SBF35 off shared enemies off", "off"},
-        {"SBF35 off coop fight off", "off"},
+        {"SBF35 off sbo fight off", "off"},
         {"SBF35 off stopped for this run (fault)", "stopped"},
         {"SBF35 off photo mode", "waiting"},
         {"SBF35 off no save loaded", "waiting"},
@@ -7888,12 +7888,12 @@ int main() {
     };
     g.spawn(101, 5001, 0);
     g.state(101, 27, 1); // Immortal: the probe's line names the states it holds among those read.
-    assert(ask("fight test hp -10") == "shared fight test refused: only while coop fight probe runs");
+    assert(ask("fight test hp -10") == "shared fight test refused: only while sbo fight probe runs");
     assert(ask("fight probe 900") == "shared fight probe: waiting for a loaded save" && !e->on());
     assert(w.detail() == "fight=waiting mode=probe spec=0 watch=- up=- upn=0 her_spec=- mem=0 why=no save loaded" &&
            w.status() == " fight=waiting");
     w.pass(t, false, false, true, none, gate, io);
-    assert(e->on() && io.said.back() == "shared fight probe: read only, a census each second (coop fight test once "
+    assert(e->on() && io.said.back() == "shared fight probe: read only, a census each second (sbo fight test once "
                                         "fight writes=armed)");
     assert(ask("fight test hp -10") ==
            "shared fight test refused: writes not armed yet (the probe has not found our EVE)");
@@ -7927,14 +7927,14 @@ int main() {
     assert(io.tracing("guid=101 key=5001:0 chr=900 type=3 life=1 hp=1490/") == 1);
     assert(has(w.detail(), "fight=on mode=probe actors=2 eve=1 turn=") && has(w.detail(), " writes=armed sim_us="));
     assert(w.status() == " fight=probe");
-    // coop fight status: the fight line, and a stats line at once.
+    // sbo fight status: the fight line, and a stats line at once.
     const size_t stats = io.tracing("fight stats: probe");
     assert(ask("fight status").rfind("shared fight status: fight=on mode=probe actors=2", 0) == 0);
     assert(io.tracing("fight stats: probe") == stats + 1);
-    assert(ask("fight off") == "shared fight off: coop fight off" && !e->on());
-    assert(w.detail() == "fight=off why=coop fight off" && w.status().empty());
-    assert(ask("fight test kill") == "shared fight test refused: only while coop fight probe runs");
-    assert(ask("fight status") == "shared fight status: fight=off why=coop fight off");
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !e->on());
+    assert(w.detail() == "fight=off why=sbo fight off" && w.status().empty());
+    assert(ask("fight test kill") == "shared fight test refused: only while sbo fight probe runs");
+    assert(ask("fight status") == "shared fight status: fight=off why=sbo fight off");
     // With no list, the line of a Monster that fight_chars=auto leaves out says why.
     g.spawn(102, 5002, 0, 50330, 100000);
     g.spawn(103, 5003, 0, 7003, 999999);
@@ -7944,7 +7944,7 @@ int main() {
     assert(io.tracing("chr=7003 type=3 life=1 hp=999999/999999 sh=100/100 st=200/200 left_out=MaxHP") == 1);
     assert(!io.tracing("chr=900 type=3 life=1 hp=1490/1600 sh=100/100 st=200/200 left_out"));
     assert(io.tracing("chr=900 type=3 life=1 hp=1490/1600 sh=100/100 st=200/200") == 2);
-    // coop fight spawn probe: the probe with same spawns' reads, said in its fight= line.
+    // sbo fight spawn probe: the probe with same spawns' reads, said in its fight= line.
     assert(!has(w.detail(), "spawns="));
     ask("fight off");
     g.spawns(), g.zone(0xA1, 40), g.enter(0xA1);
@@ -8026,7 +8026,7 @@ int main() {
       uint64_t t = 0;
       w.pass(t, false, false, true, none, gate, io);
       assert(w.ask(coop::parse_request("fight record 900"), gate, io) ==
-             "shared fight record: as host, into sbo-fight-record.txt when coop fight off ends it");
+             "shared fight record: as host, into sbo-fight-record.txt when sbo fight off ends it");
       const std::vector<std::string> her = {"SBF35 on", "SBF35 hit 1 1 101 10 0 0 1600 0"}; // Her guest's claim.
       for (; t < 2500; t += 16) {
         if (t == 512)
@@ -8042,7 +8042,7 @@ int main() {
       assert(H.calls.size() == 2 && !H.calls[0].ignore && !H.calls[1].ignore && !io.saying("malformed"));
       assert(has(w.detail(), "fight=on mode=record role=host enemies=1 "));
       const std::string said = w.ask(coop::parse_request("fight off"), gate, io);
-      assert(said.rfind("shared fight off: coop fight off; ", 0) == 0);
+      assert(said.rfind("shared fight off: sbo fight off; ", 0) == 0);
       assert(has(said, " lines written to sbo-fight-record.txt"));
       // The friend linked for a pass heard only that we do not share with her.
       assert(io.has_file && io.lines() == "SBF35 off shared enemies off\n" && !e->on());
@@ -8064,7 +8064,7 @@ int main() {
       assert(has(w.detail(), "fight=on mode=record role=host enemies=1 ") && w.status() == " fight=on 1");
     }
     { // Same-place enemies: the request's place word is the host's same_place, which the recording keeps as a place
-      // line; the pilot line says off why=fight until a mode that pairs runs, then the job's word. coop fight pilot
+      // line; the pilot line says off why=fight until a mode that pairs runs, then the job's word. sbo fight pilot
       // off holds until the next start.
       Game H;
       auto mail = std::make_unique<Mail>();
@@ -8111,7 +8111,7 @@ int main() {
       w.ask(coop::parse_request("fight off"), gate, io);
       assert(has(io.file, " SBF35 place 1 1\n") && !has(io.file, "aggro"));
       // reactions and resist: the host's hit_reactions and stagger_resist, from the start's words (each off without
-      // its word), kept as a stagger line. coop fight stagger changes them while it runs: a new line at the next turn.
+      // its word), kept as a stagger line. sbo fight stagger changes them while it runs: a new line at the next turn.
       assert(w.ask(coop::parse_request("fight record reactions"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(200);
       assert(w.ask(coop::parse_request("fight stagger 0 1"), gate, io) == "stagger: reactions off, resist on");
@@ -8159,15 +8159,15 @@ int main() {
     G.spawn(902, 5002, 0);
     uint64_t t = 0;
     w.pass(t, false, false, true, none, gate, io);
-    assert(ask("fight replay 900") == "shared fight replay refused: writes not armed yet (coop fight probe first)");
+    assert(ask("fight replay 900") == "shared fight replay refused: writes not armed yet (sbo fight probe first)");
     // The probe first: its census finds our EVE, which arms writes for the run.
     assert(ask("fight probe").rfind("shared fight probe: ", 0) == 0 && !w.replaying());
     for (; !io.saying("fight writes=armed: ") && t < 1000; t += 16) {
       frame(G, *e, t);
       w.pass(t, false, false, true, none, gate, io);
     }
-    assert(io.saying("fight writes=armed: ") == 1 && ask("fight off") == "shared fight off: coop fight off");
-    assert(ask("fight replay 900") == "shared fight replay refused: no sbo-fight-record.txt (coop fight record makes "
+    assert(io.saying("fight writes=armed: ") == 1 && ask("fight off") == "shared fight off: sbo fight off");
+    assert(ask("fight replay 900") == "shared fight replay refused: no sbo-fight-record.txt (sbo fight record makes "
                                       "one)");
     io.has_file = true;
     io.file = "0 SBF35 hp 1 1 0 101:1600:100:200\n";
@@ -8193,13 +8193,13 @@ int main() {
            !io.saying("malformed"));
     assert(has(w.detail(), "fight=on mode=replay role=guest pairs=1 ") && has(w.detail(), " kills=1 "));
     // guest_kills=confirmed came with the request: both copies held our floor, 901's came off right before its kill,
-    // and 902's comes off with coop fight off.
+    // and 902's comes off with sbo fight off.
     std::vector<int> on901;
     for (const Game::Call &c : G.calls)
       if (c.la == G.by_guid[901] && (c.type == kFloorStat || c.cause))
         on901.push_back(c.type == kFloorStat ? int(c.delta) : 0);
     assert((on901 == std::vector<int>{1, -1, 0}) && G.mem.get<float>(G.fsb(902) + kMinimumHp) == 1);
-    assert(ask("fight off") == "shared fight off: coop fight off" && !w.replaying());
+    assert(ask("fight off") == "shared fight off: sbo fight off" && !w.replaying());
     for (const uint64_t from = t; t < from + 100; t += 16) {
       frame(G, *e, t);
       w.pass(t, false, false, true, none, gate, io);
@@ -8230,14 +8230,14 @@ int main() {
       const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
       // Its scaling writes: refused before fight writes=armed, as a replay is; a boss's scaling alone too.
       assert(ask("fight record scale 135 115 900") == "shared fight record refused: its scaling writes, and writes are "
-                                                       "not armed yet (coop fight probe first)");
+                                                       "not armed yet (sbo fight probe first)");
       assert(ask("fight record bosses 200").rfind("shared fight record refused: its scaling writes", 0) == 0);
       assert(ask("fight probe").rfind("shared fight probe: ", 0) == 0);
       for (; !io.saying("fight writes=armed: ") && t < 1000; t += 16) {
         frame(H, *e, t);
         w.pass(t, false, false, true, none, gate, io);
       }
-      assert(ask("fight off") == "shared fight off: coop fight off");
+      assert(ask("fight off") == "shared fight off: sbo fight off");
       assert(ask("fight record scale 135 115 bosses 200").rfind("shared fight record:", 0) == 0);
       for (const uint64_t from = t; t < from + 1500; t += 16) {
         frame(H, *e, t);
@@ -8267,7 +8267,7 @@ int main() {
       frame(G, *e, t);
       w.pass(t, false, false, true, none, gate, io);
     }
-    assert(ask("fight off") == "shared fight off: coop fight off" && max_hp(G, 901) == 1600);
+    assert(ask("fight off") == "shared fight off: sbo fight off" && max_hp(G, 901) == 1600);
     io.has_file = true;
     io.file = recording;
     assert(ask("fight replay fought scale 200 200 bosses 300").rfind("shared fight replay: ", 0) == 0);
@@ -8277,7 +8277,7 @@ int main() {
     }
     assert(count(G, "paired") == 2 && max_hp(G, 901) == 2160 && has(w.detail(), " scale=135/115 sim_us="));
     assert(max_hp(G, 902) == 3200 && has(w.detail(), " bosses=200"));
-    assert(ask("fight off") == "shared fight off: coop fight off");
+    assert(ask("fight off") == "shared fight off: sbo fight off");
     for (const uint64_t from = t; t < from + 100; t += 16) {
       frame(G, *e, t);
       w.pass(t, false, false, true, none, gate, io);

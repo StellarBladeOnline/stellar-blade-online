@@ -3,7 +3,7 @@
 # the defaults back.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the
 # SBO menu on its Online tab, whose first row hosts; host_key hosts at once, or none. follow_key travels to the host
-# (follow_host below), or none. race_key drops a checkpoint while you record a race track (coop race record). bike_key
+# (follow_host below), or none. race_key drops a checkpoint while you record a race track (sbo race record). bike_key
 # gets EVE on the bike or off it (bike below), or none. gun_key brings the rifle out or puts it away (gun_mode below),
 # or none. emote_key, held, opens the emote wheel; releasing it plays the emote you point at; or none. closet_key, held,
 # opens the function wheel (gun mode, the bike, SBO Xion, the last camp); releasing it runs the one you point at.
@@ -25,7 +25,7 @@ emote_pad=dpad_left
 # and B on the keyboard, which Stellar Blade leaves free.
 drift_keys=Gamepad_RightTrigger B
 # The bike: on or off, on by default. On, the mod keeps Stellar Blade's own bike loaded. bike_key, the function wheel's
-# Bike or the console command coop bike puts EVE on it or takes her off, on any save. The bike stays where she gets off:
+# Bike or the console command sbo bike puts EVE on it or takes her off, on any save. The bike stays where she gets off:
 # its place is kept for each save, in the mod folder. Off gets her off the bike, removes her parked bike from every
 # world (its place stays), hides the other players' parked bikes and frees the bike's files. bike_pose, a test of two
 # ways to show EVE's riding pose, read at each mount: rig (a hidden copy of her plays the pose, her body follows it) or
@@ -109,7 +109,7 @@ cutscene_wait=on
 # ground: at once on his map, from another map through the game's own fast travel to the camp nearest him first (one
 # of the camps you have found). always starts that travel by itself 5 s later unless you press follow_key; off does
 # neither. On the death screen, with revive=on and a friend alive on your map, follow_key takes you back to that
-# friend (always: by itself after 5 s). With follow_key=none, only the console command coop travel host travels.
+# friend (always: by itself after 5 s). With follow_key=none, only the console command sbo travel host travels.
 follow_host=ask
 # Solid partner, experimental: on or off, on by default. Yours: on, your EVE cannot walk through your friend's ghost
 # while she walks, runs or falls. The ghost lets her through while it overlaps her, while your feet are 60 cm or more
@@ -146,7 +146,7 @@ daynight_dark=50
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
 # player. Off keeps the sky clear in solo only: in an online session, a match or the realm the weather stays on.
 weather=on
-# Shortcut saves, a test tool: on or off, on by default. On, coop shortcut load <map> <1-4> writes one of the game's
+# Shortcut saves, a test tool: on or off, on by default. On, sbo shortcut load <map> <1-4> writes one of the game's
 # cut developer saves as your co-op slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
@@ -165,11 +165,11 @@ hide_popups=on
 # sit out its rounds.
 scoreattack=on
 # Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your online session starts
-# with coop fish start. Off, you sit out its tournaments. As the host you cannot start one.
+# with sbo fish start. Off, you sit out its tournaments. As the host you cannot start one.
 fishing=on
 # Doro races in matches: on or off, on by default. On, you race each round of a Doro race match in the SBO lobby.
 # Off, you sit out its rounds. Doro races in an online session do not read it.
 race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
-# online session starts with coop photohunt start. Off, you sit out its rounds. As the host you cannot start one.
+# online session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on

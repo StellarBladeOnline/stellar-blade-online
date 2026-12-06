@@ -65,7 +65,7 @@ function Loader.run(M,list)
             if ok then
                 local words={}
                 for word,handler in pairs(handlers or {}) do
-                    assert(M.commands[word]==nil,'coop '..word..' is defined twice')
+                    assert(M.commands[word]==nil,'sbo '..word..' is defined twice')
                     M.commands[word]=handler
                     words[#words+1]=word
                 end

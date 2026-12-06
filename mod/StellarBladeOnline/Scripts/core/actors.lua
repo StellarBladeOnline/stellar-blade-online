@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Doro look's actor and display helpers, moved out of online/modes/race/doro.lua for every module to read.
--- resolve, attach, spawn, sweep, remove, apply and same also show another mesh (fight/bosses/leviathan.lua's coop
+-- resolve, attach, spawn, sweep, remove, apply and same also show another mesh (fight/bosses/leviathan.lua's sbo
 -- leviathan); attach, spawn, sweep and remove also make and remove its free camera, a plain actor with one
 -- CameraComponent.
 local U=require('core.unreal')
@@ -35,14 +35,14 @@ local function same(o,path)
 end
 Doro.same=same
 -- Doro's own assets (under DIR) found or loaded again after the engine collected them: their count and ms, for the
--- look's minute line. Another mesh's (coop leviathan's) are not counted. A Doro made after none stood for a while loads
+-- look's minute line. Another mesh's (sbo leviathan's) are not counted. A Doro made after none stood for a while loads
 -- them again, at its making, so the look sets both to 0 once its Doro is made; its keepers (attach) then hold every
 -- clip while it stands, and this stays 0.
 Doro.reloads={n=0,ms=0}
 local cache={}
 -- An asset by its object path: in memory already, else loaded (LoadAsset, synchronous); nil when neither gives one of
 -- that class. A cached one is used again only while it is still that object (online/partner/puppet.lua's rule), and its
--- class is checked at each call: coop leviathan list caches a path as any Object before show asks for a mesh.
+-- class is checked at each call: sbo leviathan list caches a path as any Object before show asks for a mesh.
 -- A path the keep serves (core/keep.lua) is never loaded here: its object is the keep's, or nil when it is missing on
 -- this PC. Before the keep is ready, the find and the load as before, so a Doro made in the first seconds is made as
 -- today.

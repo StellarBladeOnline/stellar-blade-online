@@ -8,13 +8,13 @@ exports={'story','story_notices','scenes_asks'},
 new=function(M)
 local print,log=M.print,M.log
 -- shared_story: the native part starts with it on. Once a load, as soon as the native part judged the slot, the loop
--- asks coop scenes off for shared_story=off, or coop scenes on for shared_story=on while the story= line reads off by
--- the setting (an earlier load's off, or coop scenes off). It asks nothing when the line already agrees. coop scenes on
--- or off before then cancels the ask. The co-op menu's row asks coop scenes on or off at once; scenes_wanted: the value
+-- asks sbo scenes off for shared_story=off, or sbo scenes on for shared_story=on while the story= line reads off by
+-- the setting (an earlier load's off, or sbo scenes off). It asks nothing when the line already agrees. sbo scenes on
+-- or off before then cancels the ask. The co-op menu's row asks sbo scenes on or off at once; scenes_wanted: the value
 -- last acted on.
 local scenes_auto=M.settings~=nil
 local scenes_wanted=M.settings~=nil and M.settings.shared_story
--- coop story (story/together/snapshot.lua), logging [ST] lines: the live save object's story lines; its request file is
+-- sbo story (story/together/snapshot.lua), logging [ST] lines: the live save object's story lines; its request file is
 -- polled in the 250 ms loop of main/pass.lua, with the Steam link only.
 M.story=require('story.together.snapshot').new({log=function(m) print('[StellarCoop][ST] '..tostring(m)..'\n') end,
     folder=M.folder})
@@ -31,7 +31,7 @@ if M.link then
         end
         story_was=state
     end
-    -- The co-op menu's shared_story row, then coop scenes on or off once a load (main/pass.lua calls this).
+    -- The co-op menu's shared_story row, then sbo scenes on or off once a load (main/pass.lua calls this).
     function M.scenes_asks()
         if M.settings.shared_story~=scenes_wanted and not M.off then -- The co-op menu's row.
             scenes_wanted=M.settings.shared_story

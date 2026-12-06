@@ -78,7 +78,7 @@ private:
         api_.invite_dialog(friends_, lobby_);
         event("invite dialog opened");
       } else {
-        event("not in a lobby: use coop host first");
+        event("not in a lobby: use sbo host first");
       }
       break;
     case Command::join:
@@ -134,7 +134,7 @@ private:
         notice(p->name + " was let in.");
       } else if (r.command == Command::deny) {
         refuse(p->id, "you were not let in", p->name + " was not let in.");
-      } else { // Removed for good: kept out of every lobby we host from now on, until coop unblock.
+      } else { // Removed for good: kept out of every lobby we host from now on, until sbo unblock.
         block(p->id, true);
         refuse(p->id, "you were removed from this session", p->name + " was removed and blocked.");
       }
@@ -235,8 +235,8 @@ private:
         notice("No join code to copy.");
       }
       break;
-    // The pose path's, the shared fight's, the photo pause's, the saves', the shared quests', the rows', coop emote's,
-    // the bike's, coop shortcut's and the race's hold: the caller's.
+    // The pose path's, the shared fight's, the photo pause's, the saves', the shared quests', the rows', sbo emote's,
+    // the bike's, sbo shortcut's and the race's hold: the caller's.
     case Command::off:
     case Command::loopback:
     case Command::record:

@@ -26,7 +26,7 @@
 -- SB's close (coop_pause_close, what SB's Back runs). A row of the page that needs the game world (the page's 'away',
 -- a shop of the Shop page too) runs SB's close, then that row (o.away) once the game is unpaused, with the same
 -- give-up and a notice naming the step; a step that raises then is logged with one line, the tab goes on. The
--- page hides at coop off (with SB's close) and when the master is gone. With no page (it did not load or build, or an
+-- page hides at sbo off (with SB's close) and when the master is gone. With no page (it did not load or build, or an
 -- older DLL without the exports) the tab does what it did before the page: SB's close, then the co-op menu (on its
 -- Shop tab for tab 10) once the game is unpaused, as menu_key does; still paused after WAIT s, it gives up with one
 -- log line and one notice. A page that turns off while shown hides, closes the pause menu and opens the co-op menu,
@@ -469,10 +469,10 @@ function Tab.new(o)
         end
         return took
     end
-    -- coop off: the page hidden with SB's close, as Back; no more buttons. The native part puts its slot back.
+    -- sbo off: the page hidden with SB's close, as Back; no more buttons. The native part puts its slot back.
     function self.stop()
         if showing then
-            hide('coop off')
+            hide('sbo off')
             local ok,why=o.close()
             if not ok then log('pause tab: nothing closed: '..tostring(why)) end
         end

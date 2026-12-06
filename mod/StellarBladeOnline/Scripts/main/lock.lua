@@ -8,7 +8,7 @@
 -- starts, the bike's ride, gun mode, emotes.
 -- The developer test words (Lock.DEV, her decision of 2026-12-06) take one more path in Online: main/commands.lua asks
 -- online.staff's staff_dev export, which runs the word only after the SBO server logs it for a staff member with the
--- dev power. The settings words, coop bike tune and the rules (Lock.WORDS) never take it.
+-- dev power. The settings words, sbo bike tune and the rules (Lock.WORDS) never take it.
 local Lock={}
 -- Each locked word: true (every use refused), or the first words it still takes (nil, alone, is always taken).
 local function only(...)
@@ -35,10 +35,10 @@ Lock.DEV={
     recruiter=true,revive=true,scene=true,lines=true,lily=true,mxiii=true,xion=only('status'),
     leviathan=true,lion=true,gardener=true,tendril=true,mann=true,nier=true,orcal=true,enya=true,
     gift=only(),saves=only('probe'),travel=never('spot','probe'),race=never('look','probe','drive'),
-    sbo=never('hop','back','view','seq','parts'),sp=never('players'),
+    lobby=never('hop','back','view','seq','parts'),sp=never('players'),
     -- The ghost's lag test, recording and replay, the ghost bench and the realm's one-PC group test, probes, mirror
     -- slot and body bench. Their off stays open: it stops a test started before Online began (the realm's join makes
-    -- Online). coop realm on, off and status serve play.
+    -- Online). sbo realm on, off and status serve play.
     loopback=only('off'),bench=only('off'),
     record=function(a) return a~='off' end,replay=function(a) return a~='off' end, -- Alone they start one.
     realm=function(sub,arg)
@@ -51,12 +51,12 @@ Lock.DEV={
     end,
 }
 local function hit(rule,...) return rule==true or type(rule)=='function' and rule(...) end
--- Whether coop <name> <a> ... is a developer test word that the lock refuses (Lock.DEV).
+-- Whether sbo <name> <a> ... is a developer test word that the lock refuses (Lock.DEV).
 function Lock.dev(name,...) return hit(Lock.DEV[name or ''],...)==true end
--- The reason coop <name> <a> ... is refused in Online, or nil when it runs.
+-- The reason sbo <name> <a> ... is refused in Online, or nil when it runs.
 function Lock.refused(name,...)
     if hit(Lock.WORDS[name or ''],...) or Lock.dev(name,...) then
-        return 'coop '..table.concat({name,...},' ')..' is refused in Online: the SBO server decides play there, '
+        return 'sbo '..table.concat({name,...},' ')..' is refused in Online: the SBO server decides play there, '
             ..'no player changes a setting or a rule'
     end
 end

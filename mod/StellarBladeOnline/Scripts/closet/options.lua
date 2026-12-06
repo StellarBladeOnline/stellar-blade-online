@@ -4,7 +4,7 @@
 -- Copies closet/colour.lua's dynamic instance code (instance, put, mine and the paint loop over dress.parts(); the tick
 -- that paints again when dress.applied() or the values change), without its values from before: this layer always
 -- writes the pack value or the kept one.
--- Stellar Closet's options layer (the Full outfit tab's options page, coop closet option): per pack outfit (its
+-- Stellar Closet's options layer (the Full outfit tab's options page, sbo closet option): per pack outfit (its
 -- UniqueFitID) the variant worn and, per variant, its values. A toggle (key 'toggle:<material slot>') starts
 -- from the pack's value (closet/fits.lua's Toggles: of two toggles on one slot an off one wins). The material values
 -- are keyed by the control's place in its UserConfigs list: 'colour:<n>' (VectorControls, {R, G, B, A}, custom=true
@@ -38,7 +38,7 @@
 -- The values are kept in sbo-closet-options.txt (link.store) as words split by tabs, '<fit> variant=<n>' and
 -- '<fit> <variant> <key>=<value>' (on|off, r,g,b,a with custom: before it for a Custom colour, a number), sorted, each
 -- fit id as Fits.word gives it. They are read once at new. reset(fit) gives one outfit its pack values back, off()
--- (Reset Stellar Closet) every outfit and clears the file. stop() (coop off) drops the changes not shown yet and
+-- (Reset Stellar Closet) every outfit and clears the file. stop() (sbo off) drops the changes not shown yet and
 -- removes the shape keys it set: the dress gave EVE her own look back.
 -- o: {dress=closet/dress.lua's (plan, again, reshow, loads, applied, parts), store=link.store(Options.FILE), log=,
 -- head=closet/head/wear.lua's (rewear, applied, worn), clock= (os.clock)}. A change of a worn head fit (Hair,
@@ -72,7 +72,7 @@ local Options={}
 Options.FILE='sbo-closet-options.txt'
 Options.CHECK=1 -- s: how often the shape keys written are read back.
 Options.ZERO=1e-5 -- FUN_14411b400 removes a curve at |Value| <= 1e-05; exec 0x14491efb0 then answers 0.
-Options.USE='Use: coop closet option <fit> variant <n> | coop closet option <fit> toggle <slot> on|off'
+Options.USE='Use: sbo closet option <fit> variant <n> | sbo closet option <fit> toggle <slot> on|off'
 -- A key's kind -> the UserConfigs list of its controls.
 local LISTS={colour='VectorControls',finish='TextureOptions',number='ScalarControls',shape='ShapeKeys'}
 local CHANNEL={r=1,g=2,b=3,a=4}
@@ -850,7 +850,7 @@ function Options.new(o)
         seen,seen_head,drawn,painted=gen,put,changed,Fits.PACKS
         if wrote>0 then log(('options: %d value(s) written'):format(wrote)) end
     end
-    -- coop off: the changes not shown yet dropped, the shape keys set removed; the values stay for the next look.
+    -- sbo off: the changes not shown yet dropped, the shape keys set removed; the values stay for the next look.
     function self.stop()
         redress,reshow={},{}
         for _,m in pairs(st.morphs) do morph(m.c,m.name,0) end

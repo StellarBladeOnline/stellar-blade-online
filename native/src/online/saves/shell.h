@@ -26,7 +26,7 @@
 // equips at all": an account that unequips everything keeps the template's equips; add an "equip none" word when the
 // server needs it.
 //
-// The template: one of coop shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
+// The template: one of sbo shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
 // the six gears). write() edits its GVAS body and wraps it as the game's writer does (shortcut::wrap: EVAS, 1, three
 // zero bytes, the body, CRC-32 0x1428e15e0's zlib CRC). A new inventory entry is a copy of the template's first entry
 // with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made

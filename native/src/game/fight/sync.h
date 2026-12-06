@@ -860,13 +860,13 @@ template <class Io> void heal(uint32_t guid, const float *max, const int32_t *va
     io.apply(Write{guid, kHp, whole(max[kHp]) - value[kHp], false, false, false}, after);
 }
 
-// A host enemy the guest could not pair, for coop fight status: its key and why ("charId", "maxhp", "duplicate").
+// A host enemy the guest could not pair, for sbo fight status: its key and why ("charId", "maxhp", "duplicate").
 struct Unshared {
   uint32_t spawn = 0;
   uint8_t index = 0;
   const char *why = "";
 };
-constexpr size_t kMaxUnshared = 8; // coop fight status lists this many.
+constexpr size_t kMaxUnshared = 8; // sbo fight status lists this many.
 
 // A reaction's hit level (the guess when SB's own could not be read) and its life in ms (Io::reaction).
 struct Reaction {
@@ -1134,7 +1134,7 @@ public:
   // line).
   void set_scale(uint16_t hp, uint16_t balance) { scale_[kScaleHp] = hp, scale_[kScaleBalance] = balance; }
   uint16_t scale(int which) const { return scale_[which]; }
-  // Each turn, before step(): our same_place as it stands (on, not turned off by coop fight pilot off or the pilot's
+  // Each turn, before step(): our same_place as it stands (on, not turned off by sbo fight pilot off or the pilot's
   // latch). The guest hears it with our list and at each change.
   void set_place(bool on) { place_ = on; }
   // Each turn, before step(): our aggro (stage 3b), true for aggro=host. She hears it after our place while it says
@@ -2078,7 +2078,7 @@ public:
       local = p->local;
     return why;
   }
-  // coop fight pilot test finish: our copy of the host's enemy hguid is corrected toward hp in place of the host's HP
+  // sbo fight pilot test finish: our copy of the host's enemy hguid is corrected toward hp in place of the host's HP
   // (at least 1, as always) while hp is not 0; 0 gives the host's back. Our writes are never claims, so a copy held
   // low this way costs the host nothing. A target a write stopped short of before is tried again: the test's write
   // may have passed the floor that held it. False when no copy is paired with it.
@@ -2327,7 +2327,7 @@ private:
     uint8_t fin = kNoMember;     // The member the host's fin names (phase 3).
     bool phased = false;         // A phase line was applied to the copy (stage 5): phase, phases its set.
     bool retry = false;          // The game refused a row of its last one: the next plans from the copy's list.
-    int32_t test_hp = 0;         // coop fight pilot test finish's HP for the copy (test_hp()); 0: the host's.
+    int32_t test_hp = 0;         // sbo fight pilot test finish's HP for the copy (test_hp()); 0: the host's.
     int32_t phase[kMaxPhaseIds] = {};
     uint8_t phases = 0;
     bool logged = false;         // Its unpaired reason was logged.

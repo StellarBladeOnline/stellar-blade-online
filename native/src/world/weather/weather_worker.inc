@@ -5,7 +5,7 @@
 // The weather, the worker's side: Lua's asks (world/weather/weather.lua), the log and sbo-status.txt's wx= and wxf=
 // lines (world/weather/weather.h). The weather is the shared calendar's at the shared clock (game/worldclock.h,
 // glue/tick/clock_shared.inc), with the overrides of glue/tick/weather_worker_shared.inc. Lua alone decides solo: it
-// asks set only in solo and clear when solo ends. coop weather bench (Lua, solo only) asks weather bench at the start
+// asks set only in solo and clear when solo ends. sbo weather bench (Lua, solo only) asks weather bench at the start
 // of each window it measures: the frame times start again (glue/tick/worker.inc's frame_bench) and, from the first
 // ask on, the status carries a third line wxt= with that window's frame p50, p95, p99 in us and its frame count.
 // The toxic storm's damage (world/weather/weather_game.inc, after this part): the worker hands the game thread the

@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm's bodies feed (DESIGN 10.1), on glue/steam.cpp's worker in realm_pass: who per slot (counted up when the
 // slot's SteamID changes, so Lua frees the old body and builds a new one), sbo-realm-bodies.txt for Lua's body pass
-// and the mirror slot (coop realm mirror <0-18>: her own sender drawn 3 m to her right, no wire). The file:
+// and the mirror slot (sbo realm mirror <0-18>: her own sender drawn 3 m to her right, no wire). The file:
 //   gen <n>
 //   b <slot> <f|s> <who> <look> <outfit: 48 hex> <name: hex of its UTF-8 bytes, or -> <gear>
 // one b line per slot with tier 1 (f) or 2 (s), slots ascending. gear (DESIGN 10.2): 1 the sword (combat, or a move

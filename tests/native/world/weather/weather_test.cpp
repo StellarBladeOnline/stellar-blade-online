@@ -111,7 +111,7 @@ int main() {
     i.exposed_at_ms = 8499;
     assert(stop(p, i) == Stop::stale);
     const char *words[] = {"none",          "calm",  "covered", "stale exposure", "no EVE", "pending death",
-                           "scene",         "talk",  "photo mode", "paused",       "fault",  "coop off"};
+                           "scene",         "talk",  "photo mode", "paused",       "fault",  "sbo off"};
     for (int k = 0; k < 12; ++k)
       assert(std::strcmp(weather::toxic::word(Stop(k)), words[k]) == 0);
   }

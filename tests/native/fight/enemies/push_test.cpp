@@ -55,7 +55,7 @@ int main() {
   // The frame's gates.
   assert(push_now(true, false, false, false, true, 16'667));
   assert(!push_now(false, false, false, false, true, 0));       // not in game, loading or a logic task
-  assert(!push_now(true, true, false, false, true, 0));         // coop off
+  assert(!push_now(true, true, false, false, true, 0));         // sbo off
   assert(!push_now(true, false, true, false, true, 0));         // paused: a menu, photo mode, the freeze tag
   assert(!push_now(true, false, false, true, true, 0));         // a cutscene
   assert(!push_now(true, false, false, false, false, 0));       // hidden, gone, another map

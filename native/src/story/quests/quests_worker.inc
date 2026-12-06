@@ -32,7 +32,7 @@ struct QuestIo {
 
 std::string ask_quests(const coop::Request &request) {
   if (!pinned || blocked)
-    return "quests refused: " + (blocked ? std::string("coop off") : engine_reason);
+    return "quests refused: " + (blocked ? std::string("sbo off") : engine_reason);
   QuestIo io;
   return quest_worker.ask(request, io);
 }
@@ -40,14 +40,14 @@ std::string ask_quests(const coop::Request &request) {
 // The mod's own quests (story/quests/own.h, world/maps/matrix13/quest/on_time.lua): signal watch, or one of the asks
 // (acquire, complete, prologue, talked, zone4, tell, next) at the game thread's next 250 ms pass; any of them starts
 // the reads.
-// Refused off the pinned build, after coop off and after its latch's fault.
+// Refused off the pinned build, after sbo off and after its latch's fault.
 std::string ask_signal(const coop::Request &request) {
   const auto ask = quest::own::Ask(uint8_t(request.signal) % quest::own::kAsks);
   const std::string word = std::string("signal ") + quest::own::ask_word(ask);
   if (!game_pinned || own_faulted || blocked)
     return word + " refused: " +
            (own_faulted ? std::string("the quest's calls stopped for this run (a fault)")
-            : blocked   ? std::string("coop off")
+            : blocked   ? std::string("sbo off")
                         : engine_reason);
   own_watching = true;
   if (ask == quest::own::Ask::watch)

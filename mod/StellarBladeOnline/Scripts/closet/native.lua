@@ -77,7 +77,7 @@ end
 -- The closet's hold on SB's Equipment and Hair Salon input (closet/equip/page.lua, native/src/closet/equip_hold.h), run
 -- by the native part on the game thread: one export a level, n 0 (coop_equip_hold_off: SB gets every action), 1
 -- (_all: none but the pause key), 2 (_camera: none of the triggers and Cancel) or 3 (_pick: none of Confirm and the
--- triggers). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, coop off, a
+-- triggers). How many of two arguments come back is the answer: 'set', or 'off' (not the pinned game build, sbo off, a
 -- slot that would not swap, or after its fault). Another mod's hook in a slot stays: ours calls it. An older DLL
 -- without the export: nil and why.
 local HOLDS={[0]='coop_equip_hold_off','coop_equip_hold_all','coop_equip_hold_camera','coop_equip_hold_pick'}
@@ -148,7 +148,7 @@ end
 -- on the game thread: SB's pause menu asked for on its Equipment page. How many of four arguments come back is the
 -- answer: 'opened' (SB took the request, or one already waits: the menu opens at its next UI tick unless SB's own check
 -- there refuses), 'shown' (the menu was open: now on Equipment), 'locked' (nothing changed: SB's tab lock, not playing,
--- a cutscene or photo mode) or 'off' (not the pinned game build, coop off, or after its fault). An older DLL without
+-- a cutscene or photo mode) or 'off' (not the pinned game build, sbo off, or after its fault). An older DLL without
 -- the export: nil and why.
 local OPEN={'opened','shown','locked','off'}
 local native_open,open_why=nil,why
@@ -163,7 +163,7 @@ function M.pause_open_equip()
 end
 -- The closet's presets (closet/presets.lua): the game's equipped suit, hair, earring and face accessory of our EVE
 -- (native/src/closet/sb_equip.h), read by the native part on the game thread, one character a call: how many of 129
--- arguments come back is 1 + the character, 1 at the text's end, 0 off (not the pinned game build, coop off, or after
+-- arguments come back is 1 + the character, 1 at the text's end, 0 off (not the pinned game build, sbo off, or after
 -- its fault). The text ('5=BS_05:0 8=- 10=- 11=-', 'none' with no EVE), or nil and why (off, an older DLL).
 local native_sb,sb_why=nil,why
 if loaded then native_sb,sb_why=package.loadlib(dll,'coop_closet_sb') end
@@ -173,7 +173,7 @@ function M.closet_sb()
     for i=1,129 do zeros[i]=0 end
     for _=1,600 do -- The native text holds 511 characters at most.
         local n=select('#',native_sb(table.unpack(zeros)))
-        if n==0 then return nil,'coop_closet_sb is off (not the pinned game build, coop off, or after its fault)' end
+        if n==0 then return nil,'coop_closet_sb is off (not the pinned game build, sbo off, or after its fault)' end
         if n==1 then return table.concat(out) end
         out[#out+1]=string.char(n-1)
     end

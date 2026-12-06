@@ -11,7 +11,7 @@ local U=require('core.unreal')
 local Keep=require('core.keep')
 local Rule=require('world.daynight.rule')
 -- The day/night cycle (world/daynight/daynight.lua): the request for the native part's env writer
--- (world/daynight/sky.h), decided in the 250 ms loop of main/pass.lua from the map, the setting and SB's state; coop
+-- (world/daynight/sky.h), decided in the 250 ms loop of main/pass.lua from the map, the setting and SB's state; sbo
 -- daynight reads and pins it (world/daynight/commands.lua).
 -- The lobby rule is Xion's training room only: a hall lobby has its own row.
 -- The weather's export (world/weather) gives the weather flag and the region the ask carries: none while it is off.

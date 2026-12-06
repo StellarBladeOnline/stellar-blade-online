@@ -407,7 +407,7 @@ function Hud.new(g)
     end
 
     -- From the closet's tick: the entry on the HUD with the key main/frame.lua's hud_key gives (key: 'Enter'; nil: no
-    -- key or one with Shift, Ctrl or Alt, the pad glyph only). Nothing once hide took the entry off (coop off).
+    -- key or one with Shift, Ctrl or Alt, the pad glyph only). Nothing once hide took the entry off (sbo off).
     function self.tick(key)
         if gone then return end
         hook()
@@ -428,7 +428,7 @@ function Hud.new(g)
             +ui.k*1.25+Hud.SPACE
     end
 
-    -- Taken off the HUD (coop off). The Construct hook stays registered: it does nothing from then on.
+    -- Taken off the HUD (sbo off). The Construct hook stays registered: it does nothing from then on.
     function self.hide()
         if alive(ui.holder,ui.holder_at) then pcall(function() ui.holder:RemoveFromParent() end) end
         ui,gone,fresh={},true,nil

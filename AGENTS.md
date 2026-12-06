@@ -66,7 +66,7 @@ checked by `tests/tools/modules_test.py`.
 - Comment each address you use with what it is.
 - Native code that touches game memory runs on the game thread behind its
   feature's fault guard. It handles map changes, cutscenes, photo mode and
-  `coop off`.
+  `sbo off`.
 
 ## Workflows and subagents
 

@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.nightop's copy of online/modes/nightop/shop_ui.h, cut to the open ask.
-// The team shop in SB's own shop screen (coop teamshop, world/teamshop/shop.lua): the vending machine's screen
+// The team shop in SB's own shop screen (sbo teamshop, world/teamshop/shop.lua): the vending machine's screen
 // (ESBUILogicType_Shop, 171) opened on the ShopTable row the teamshop rows batch adds (world/teamshop/teamshop_rows.h's
 // kTeamshopShop), with the calls SB's vending machine node makes (SBInteractionNode_ShopUI's execute, FUN_141b8aec0):
 // the UI manager (the client's +0x48) finds an open shop screen (FUN_141fc93f0, by its logic's type) or opens one
 // (FUN_141fc8cc0: the manager, the type, no child list, no parent, 0, an empty FString, 0; the new entry), then the
 // shop logic (the entry's +0x60) takes the shop alias, the instance alias (the same: the row keeps UnionLimitedItem)
 // and the title tag (None) through FUN_141f49ab0. An entry with no shop logic is closed again through FUN_141fc9340
-// with the entry's own type. The client, its UI manager, those calls and the guard are coop devinfo's
+// with the entry's own type. The client, its UI manager, those calls and the guard are sbo devinfo's
 // (game/dev_panels.h): the client in game (flow 2) and playing (phase 0xe); a shop screen already open refuses.
 // The client is read from its global, never through FUN_141a987d0, which allocates it when it is null.
 // The game does the rest: the screen lists the shop's goods and prices them in gold (BetaCrystal); a purchase is SB's
-// own local job (FSBActorBuyItem). Nothing here closes the screen or reads the bucket: gold needs no wallet. After coop
+// own local job (FSBActorBuyItem). Nothing here closes the screen or reads the bucket: gold needs no wallet. After sbo
 // off a team shop screen left open stays SB's own screen until the player closes it.
 // Pure, so tests/native/world/teamshop/shop_ui_test.cpp checks the guard, the answer word and the lines;
 // world/teamshop/teamshop_game.inc makes the calls on the game thread under its own SEH latch, on the pinned build
@@ -47,7 +47,7 @@ inline const char *why_word(Why w) {
 }
 
 // The reads the game thread made before the calls. refuse gives the first guard of an open that fails (Why::none when
-// none does): coop devinfo's, whose whys up to phase are ours.
+// none does): sbo devinfo's, whose whys up to phase are ours.
 using devinfo::Reads;
 static_assert(uint8_t(devinfo::Why::client) == uint8_t(Why::client) &&
                   uint8_t(devinfo::Why::manager) == uint8_t(Why::manager) &&

@@ -208,7 +208,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run('digest', a) == (0, digest + '\n', '') and run('digest', b) == (0, digest + '\n', '')
     # A dump as the game writes it: comment lines, blank lines, CRLF ends, the lines in another order.
     dump = tmp / 'StellarCoopStory.txt'
-    dump.write_bytes(('# coop story dump\r\n\r\n' + '\r\n'.join(reversed(expected)) + '\r\n  \r\n').encode())
+    dump.write_bytes(('# sbo story dump\r\n\r\n' + '\r\n'.join(reversed(expected)) + '\r\n  \r\n').encode())
     assert run('digest-lines', dump) == (0, digest + '\n', '')
     assert run('compare', a, dump) == (0, f'save {digest} {len(expected)} lines\ndump {digest} {len(expected)} lines\n'
                                           'same story: every line matches\n', '')

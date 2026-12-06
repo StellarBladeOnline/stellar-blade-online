@@ -36,7 +36,7 @@ constexpr int32_t kMenuType = 0x51;          // The pause menu's UI type, as FUN
 
 // What coop_pause_open_equip hands Lua, as its result count: SB's request made, the menu already open (now on
 // Equipment), locked (SB's tab lock, not playing, a request waiting or SB's own refusal) or off (not the pinned build,
-// coop off, or after the part's fault).
+// sbo off, or after the part's fault).
 enum class Open : uint8_t { opened = 1, shown = 2, locked = 3, off = 4 };
 // What the game thread does: ask SB for the menu, change the open menu's tab, or nothing.
 enum class Step : uint8_t { ask, enter, none };

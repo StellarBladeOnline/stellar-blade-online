@@ -24,7 +24,7 @@
 -- in every language; its English as main.lua says it; the New Game+ notice (T.cycle) within 200 bytes with every
 -- count word and difficulty on both sides; its English; the bike's refusals with each side word and a six-digit
 -- distance or another map's 32-byte name, the paid fetch's offer after them with the longest key name and betacrystal,
--- the fetch's other lines with a 32-byte money name, within 200 bytes; coop gift's notices with a 32-byte name and
+-- the fetch's other lines with a 32-byte money name, within 200 bytes; sbo gift's notices with a 32-byte name and
 -- alias within 200 bytes; the 30 module names in every table; the notice
 -- of a module that failed to load with the longest of them within 200 bytes; the Online page's words, one for each
 -- category and section of ui/kit/online_model.lua, each within its column; Stellar Closet's Equipment page words: a
@@ -132,7 +132,7 @@ local function notices(w)
     for _,place in pairs(w.group.places) do lines[#lines+1]=w.group.solo:format(NAME,place) end
     -- The bike's refusals (vehicles/bike/ride.lua) with the paid fetch's offer after them, as its mount joins them:
     -- each side word with a six-digit distance (positions reach 10,000,000 cm), another map with a 32-byte name; the
-    -- offer with the longest key name (Shift+F12, as long as coop bike when bike_key is none) and betacrystal, the word
+    -- offer with the longest key name (Shift+F12, as long as sbo bike when bike_key is none) and betacrystal, the word
     -- ride.lua puts when SB's name would pass 200 bytes (fill gives the other fetch lines a 32-byte name, fetch.lua's
     -- NAME_MAX).
     local offer=w.bike.offer:format('Shift+F12',500,'betacrystal')
@@ -743,7 +743,7 @@ for name in pairs(CULTURES) do
         assert(select(2,t:gsub('%%d',''))==2,name..'.sp.notice.'..k..': two %d')
         fits(name..'.sp.notice.'..k,t:format(1,2),40)
     end
-    -- The pair-only refusal of coop sp start (online/modes/sp/coop.lua), a notice within 200 bytes.
+    -- The pair-only refusal of sbo sp start (online/modes/sp/coop.lua), a notice within 200 bytes.
     local pair=w.sp and w.sp.start and w.sp.start.pair_only
     assert(type(pair)=='string' and #pair<=200,name..'.sp.start.pair_only is missing or too long')
     assert(name~='en' or pair=='Survival Protocol takes 2 players for now',pair)

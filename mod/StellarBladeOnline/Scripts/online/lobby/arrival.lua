@@ -34,7 +34,7 @@ function Arrival.new(o)
     function self.arm() armed,restarted=clock(),false end
     -- PlayerController:ClientRestart, from its hook: the new world's controller, if a lobby warp waits for one.
     function self.restart() if armed then restarted=true end end
-    -- Nothing more to wait for (the warp refused, coop off): a waiting warp dropped, a black up lifted now.
+    -- Nothing more to wait for (the warp refused, sbo off): a waiting warp dropped, a black up lifted now.
     function self.disarm(why)
         armed,restarted=nil,false
         if held then lift(why) end

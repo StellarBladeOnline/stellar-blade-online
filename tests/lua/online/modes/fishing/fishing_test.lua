@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop fish (online/modes/fishing/commands.lua): alone and with status it answers the tournament's state line; start
+-- sbo fish (online/modes/fishing/commands.lua): alone and with status it answers the tournament's state line; start
 -- starts one on the host or says why not in words; stop cancels it on the host only; another word is refused with the
 -- use line; without the link it says so.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -15,7 +15,7 @@ local fish=nil
 local round=require('online.modes.fishing.round').new({link=link,clock=function() return 100 end,
     fish=function() if fish then return nil,fish end return {[9220]=138} end})
 local Cmd=require('online.modes.fishing.commands').new({round=round})
-local USE='Use: coop fish [status | start [<minutes>] | stop]'
+local USE='Use: sbo fish [status | start [<minutes>] | stop]'
 local ok,line=Cmd.fish()
 assert(ok and line=='fishing: no tournament yet',line)
 ok,line=Cmd.fish('status')

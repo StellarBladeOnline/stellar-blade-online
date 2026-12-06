@@ -13,7 +13,7 @@ std::string sbo_refusal; // The first arm's refusal, answered again to each late
 uint64_t sbo_original_address() { return base + (sbo::kJoinOriginal - game::kImageBase); }
 uint64_t sbo_hook_address() { return reinterpret_cast<uintptr_t>(&sbo_join_hook); }
 // The ZoneEvent action's slot, shared by the SBO lobby's Join and the shared world's ZoneEvent roots (world_game.inc,
-// through the same hook): swapped once a run by whichever needs it first, on the pinned build before coop off. True
+// through the same hook): swapped once a run by whichever needs it first, on the pinned build before sbo off. True
 // once our hook is in it; else sbo_refusal says why, for both.
 bool join_slot_install() {
   if (sbo_slot != Filter::untried)

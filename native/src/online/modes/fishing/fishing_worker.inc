@@ -13,7 +13,7 @@ std::string fishbook_line, fishbook_said;
 } // namespace
 
 // The fishing tournament (Lua's fishbook <ask>): SB's fishing log book of our EVE, read now through ReadProcessMemory
-// (online/modes/fishing/fishing.h), her GUID too (client +0x58). Refused off the pinned build and after coop off; the
+// (online/modes/fishing/fishing.h), her GUID too (client +0x58). Refused off the pinned build and after sbo off; the
 // answer replaces the last one in the engine line.
 std::string ask_fishbook(const coop::Request &request) {
   const char *why = !game_pinned ? "unpinned" : blocked ? "off" : nullptr;

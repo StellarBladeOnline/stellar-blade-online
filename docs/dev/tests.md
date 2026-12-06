@@ -75,7 +75,7 @@ run the scripts, with fake UE4SS objects for those that call the engine. In the 
 fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stubbed for `main.lua`. Each module's
 `off_test` runs `main/isolation.lua` with its name.
 
-- `online/modes/race/commands_test` covers `coop race look on` refused while EVE rides the bike, with nothing asked of
+- `online/modes/race/commands_test` covers `sbo race look on` refused while EVE rides the bike, with nothing asked of
   the Doro look, then started once she is off; `online/modes/race/drive_test` covers the races' drive probe and its off
   refused while she rides;
 - the copies' tests (`vehicles/bike/drive_test`, `vehicles/bike/drive_model_test`, `online/partner/doro_pick_test`,
@@ -130,17 +130,17 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `Action1` reads 0, `P_Eve_GunNikke_BulletZero`'s `ConditionActive_ItemCount` -1 and `P_Eve_GunNikke_Reload`'s 0
   while the rifle is out, in both fire modes. They go back 3 s of play after the off or after a new world, a pause not
   counted. A rifle out during that time keeps the shipped values. It stays held while that rifle out lasts past the
-  old hold's end. `coop off` puts them back at once, also part way
+  old hold's end. `sbo off` puts them back at once, also part way
   through the 3 s. A missing row or a field that cannot be written is logged and the rifle still comes out. The rifle
   out writes cool time 0. The rate of fire follows the first round. The off gives the shipped cool time back. The
   input mask is lifted while the game is paused and put back at the first frame after it. An off during the game's
   aim holds the aim key on RMB and SB's rows with cool time 999 until that aim ends with the aim key and LT up, also
-  when the off comes on a frame the aim dropped; a new controller and `coop off` end the hold. The rifle does not
+  when the off comes on a frame the aim dropped; a new controller and `sbo off` end the hold. The rifle does not
   come out in a cutscene or an interaction. Out, either puts it away with a comeback. The game's hold of her
   movement, a jump, a swim and the other movement modes (0 on a hall seat) keep it out. A refused comeback after an interaction is tried again 2, 4 and 8 s later, then
   given up. It waits for the pause to end. A put-away press during the departure sets none;
 - `fight/gunmode/stop_test` covers what gun mode puts back over `fight/gunmode/fake.lua`. A start that fails at the
-  input mask or at the rifle, or raises once the layer is on, gives back the rows, the mask and the layer. `coop off`
+  input mask or at the rifle, or raises once the layer is on, gives back the rows, the mask and the layer. `sbo off`
   with the rifle out, 0.1 s after the press, gives back the rows, the keys, the rifle, her body's own post-process
   class and the FOV lock. It takes the HUD entry off. After it no key, toggle or new controller runs gun mode. With
   `gun_fire=own` it gives back the rows the rifle away still holds. During a new controller's waiting reset it takes
@@ -150,7 +150,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   A new map ends a waiting comeback. A comeback that raises once the layer is on gives back what it took and logs
   the raise;
 - `fight/gunmode/engine_test` covers the engine objects gun mode keeps across frames over `fight/gunmode/fake.lua`.
-  The masked keys go back into the action mappings as they are after coop fly moved them to a new buffer, with
+  The masked keys go back into the action mappings as they are after sbo fly moved them to a new buffer, with
   nothing written into the old one. The muzzle flash's asset collected between two rounds is found again by its path
   or loaded again, never spawned through a kept reference another object now sits behind;
 - `fight/gunmode/stock_test` runs the free magazines (`fight/gunmode/ammo.lua`) against a fake of SB's NIKKE shot
@@ -185,7 +185,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `fight/gunmode/data.lua` changes and the notice the parked key shows. It gives the grip's ease with the time
   constant `ik.lua` runs (`pin_blend`). While `mode.lua` ticks no HUD entry, neither
   the page nor `ammo.lua`'s header promises the `rounds | magazines` count. While it ticks one, the page says what the
-  entry shows and names its icon (`Icon_Nikke_LostItem_AssaultRifle`, row `Nikke_AR`). The page, its docs index row and `coop gun`'s comment speak of no crouching.
+  entry shows and names its icon (`Icon_Nikke_LostItem_AssaultRifle`, row `Nikke_AR`). The page, its docs index row and `sbo gun`'s comment speak of no crouching.
   The page has no ", and" or ", but", no bold-label bullet and no
   "co-op session". `ammo.lua`'s header and `facts.lua`'s note on the retired F11 have no ", and" or ", but" either.
   The same holds for each run of comment lines in `input.lua`, `ik.lua`, `mode.lua`, `aimrot.lua`, `ui/dpad.lua`,
@@ -207,7 +207,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   count comes from the engine line's `items=` answer for gun mode's own ask number (20000 to 32767, never the one the
   engine line shows), read once a second while watched, with the takes no read shows yet taken off. A take calls
   `ServerRequest_ItemBucketItemRemove` with bucket 1, EVE's GUID and `Bullet_Nikke`. It is refused before the rows,
-  while the game is paused, with no EVE or no GUID; `coop off` ends the rows' wait and the reads;
+  while the game is paused, with no EVE or no GUID; `sbo off` ends the rows' wait and the reads;
 - `vehicles/bike/ride_test` covers `vehicles/bike/ride.lua` over a fake EVE and native part: the preload asked once and
   released at `bike=off`, the part made once (at the seat, hidden, its tick off) or found again after a reload, every
   mount refusal with its reason and nothing written, the mount's order and the dismount backward, the lean (the math
@@ -217,7 +217,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   rig with no unhook, hook or remove, `pose_source`; on the hold way: the riding clip played again or ending the ride,
   read in the 250 ms pass only, as no frame reads the status), the 250 ms checks (EVE down read from the status line's
   `bike_life=` with no session, or from the session's life state without that word), `sbo-bike.txt` and its restore
-  after its own drive's (`vehicles/bike/drive.lua`), `coop bike status` and `tune`, a mount refused while the races'
+  after its own drive's (`vehicles/bike/drive.lua`), `sbo bike status` and `tune`, a mount refused while the races'
   drive runs, `idle_part` (the part the capture leaves out) before the part, on and off the bike, after a ride ended on
   a fault, after a reload and at `bike=off`, the part's `SBO_Bike` tag (a tag that does not hold makes no part), the
   earlier load's part found at a reload's first tick with the preload at `fault` and removed by the first pass at
@@ -229,14 +229,14 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   or where she stands when the teleport is refused; the prompt once each time she comes within reach; the record per
   account and save (a Load Game during a ride writes the old save's record, a park made before the first key is written
   at that key, an unreadable file, nothing read or written in an SBO lobby); the stand's path swept after a reload, a
-  reload while she rode parking at her feet, `coop off` and `bike=off` removing it with its place kept; its bike line at
+  reload while she rode parking at her feet, `sbo off` and `bike=off` removing it with its place kept; its bike line at
   each change, sent again after a failed write; the paid fetch at a Xion camp (offered after a far or another-map
   refusal, paid by a press within 5 s, one start for every press during the payment, too little money and a failure
   said, never within reach, in an SBO lobby or away from a camp; the money's name from `game_text` on the screen's
   words, `betacrystal` in the English copy of another language, for a name over 32 bytes and in an offer past 200
   bytes); the paint of the part and the parked bike for EVE's outfit within a second, put back for another outfit and on
-  the part at `coop off`; a parked bike made after `coop off` at the freed address and path of the removed one painted
-  again; the `paint on for <mesh>` or `paint off for <mesh>` end of `coop bike status`;
+  the part at `sbo off`; a parked bike made after `sbo off` at the freed address and path of the removed one painted
+  again; the `paint on for <mesh>` or `paint off for <mesh>` end of `sbo bike status`;
 - `vehicles/bike/rig_test` covers `vehicles/bike/rig.lua` with fake UE4SS objects: the follower rule (hung on her main
   mesh with no socket, no anim instance of its own and a mesh; the bike part left out by its address; address order),
   the rig made hidden, posing while hidden, its cloth off, snapped to her main mesh with the clip looped, a rig that
@@ -264,20 +264,20 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `vehicles/bike/others_test` covers `vehicles/bike/others.lua` over a fake stand and EVE: other players' parked bikes
   as copies on our map only once our EVE stood 2 s, one made a pass, moved in place, removed with their reason (none,
   another map, a member gone), never ours, none with `bike=off` or the mesh not ready, hidden in a cutscene, solid
-  against our EVE once she is clear, their paths kept for the next Lua load's sweep, all removed at `coop off`;
+  against our EVE once she is clear, their paths kept for the next Lua load's sweep, all removed at `sbo off`;
 - `vehicles/bike/fetch_test` covers `vehicles/bike/fetch.lua` over a fake EVE, player controller and native part: the
   price and its timings, the count asked first, one payment at a time, too little money refused with the count and
   nothing removed, an answer to an earlier ask never counted, the remove's five arguments (`1`, her GUID, `BetaCrystal`,
   `500`, `-1`), paid once the count fell by 500, paused time not counted, a late fall (after 10 s of play) still paid
   and logged, a failure after 60 s of play without the fall that names the last count read, a read after the remove with
   no answer or a failed read asked again, a failure when no answer comes before the remove, a read whose answer was lost
-  (`coop gift`'s answered after it) asked again with its number after 1 s, the numbers from 32768;
-- `cutmenus/mailbox_test` builds each `coop gift` notice through `tell` from a words table with a mark before and after
+  (`sbo gift`'s answered after it) asked again with its number after 1 s, the numbers from 32768;
+- `cutmenus/mailbox_test` builds each `sbo gift` notice through `tell` from a words table with a mark before and after
   every gift word and another mark around `friend`. It fails when a notice has text in front of or behind the word it
   was built from (an English literal, or English added to a word). With no name from the link, it checks that the
   notices for a gift got or kept carry the words' `friend`. It covers the loopback's own sentences and the reason of a
   stopped send in the log. It also
-  stops a send with `coop off` before and after the remove: after it, the items wait in the gift file as a back entry
+  stops a send with `sbo off` before and after the remove: after it, the items wait in the gift file as a back entry
   that a new mailbox (the next game start) gives back, or the log says they could not be given back.
   `main/boot_test` checks that `cutmenus/wiring.lua` hands it `M.tell`;
 - `online/partner/capture_test` also covers SBO's bike left out of the parts while EVE does not ride (`leave_out`, asked
@@ -286,7 +286,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   rig (`pose_source`, asked once a look): her main mesh, two followers and a ponytail with no leader give the table
   without the rig except part 0's `read` object, a new generation; on another mesh the rig's bone count, bone names
   and morph names; no table for a rig `pose_source` does not name or one without a mesh;
-- the ghost bench (`coop bench`): `online/partner/bench_test` over fake ghosts and files covers the command's words
+- the ghost bench (`sbo bench`): `online/partner/bench_test` over fake ghosts and files covers the command's words
   (0 to 64 ghosts, the three tiers, `ring` 1 to 300 m, `nocloth`, `noshadow`, `add`; any other word refused with the
   usage), the refusal while her ghost is off, the ghosts on their ring with their tier's look on slots 101 on, their
   table from `sbo-bench-table.txt` at the native part's count, their displays in `sbo-bench.txt` with offset and
@@ -295,15 +295,15 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   ghost that raises said once and the next Lua load's sweep. A lost `bench off` is written again at the next pass. A
   new Lua load writes it when it finds no bench file beside the out or table file, and writes nothing when none of
   them is there. Through `online/partner/wiring.lua` the bench ticks with the members' ghosts and
-  `coop off` ends it. `online/partner/puppet_test` covers the tiers' looks: `look.lod` on every part (followers too),
+  `sbo off` ends it. `online/partner/puppet_test` covers the tiers' looks: `look.lod` on every part (followers too),
   `look.shadow=false` on every part, `look.basesuit` (no mod-parts notice), `look.bare` leaving out a part with no
   fallback with its followers, `body()` nil before the first pose and once off. `online/partner/commands_test` covers
-  `coop bench ghosts`, `off`, the status, two wrong words and the refusal without the native part;
+  `sbo bench ghosts`, `off`, the status, two wrong words and the refusal without the native part;
 - the ghost's drone, sounds and faces looks: `core/link_test` reads `drone`, `sounds` and `faces` (each on unless set;
   a bad value keeps it on with a line) and gives a file with 0.11's ghost comment the new comment once, with a line that
   names no setting. `sbo-state.txt` gets `sounds=0` when the sounds look is off, nothing when it is on or not given.
-  `main/settings_test` passes the sounds look to the state, `coop look`'s change at the next pass.
-  `online/partner/commands_test` covers `coop look` for each of the six looks (the table the ghost holds changed, the
+  `main/settings_test` passes the sounds look to the state, `sbo look`'s change at the next pass.
+  `online/partner/commands_test` covers `sbo look` for each of the six looks (the table the ghost holds changed, the
   ghost built again) and any other word refused with the usage, nothing changed; its help names the six.
   `ui/kit/model_test` puts the three rows after `effects` on the Ghost page; `ui/text_test` checks their labels in
   every language table;
@@ -372,7 +372,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   with `max_players` (`main/session_ui_test` also the members' rows after the arrow in the kit's order);
   `ui/kit/model_test` the Players row on the Options page and its mute rows (one per other member past the handshake,
   under Chat, the same row each call, Select giving `mute`, her SteamID and whether she is muted); `main/menu_test` a
-  mute row's words and its `coop mute` or `coop unmute`; `online/session/ui/create_model_test` and
+  mute row's words and its `sbo mute` or `sbo unmute`; `online/session/ui/create_model_test` and
   `online/session/ui/create_test` the Players row of the Create a session screen (held at 2 and 4, the scroll window one
   row longer); `online/lobby/ui/lobby_model_test` a session counted against its host's `max_players`, against 4 while it
   is not known; `online/session/join_test` the host's queue (one question about the first joiner with the players
@@ -406,7 +406,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   hidden), his answers with their notices, the guards again at his answer, each member's spot answer (whole numbers,
   its reasons in order, a ground point older than 10 s read as air, a map change dropping it), the second hop 10 s
   after a camp travel to his map, `always` on his map, a solo area on either side refused, `go(id)` with its refusals
-  and `coop travel spot`; `online/group/group_test` the return after death (the offer once per death, `back()` with
+  and `sbo travel spot`; `online/group/group_test` the return after death (the offer once per death, `back()` with
   the in-place respawn then the warp, `always` and its 5 s, the host's own death, the warp waiting while paused, no
   offer for each refusal, a solo area on our side or hers included), the solo notices for the others only, the
   revive, her down notice and the guest's cutscene pause leaving out a solo area on either side, then the camp rests
@@ -414,12 +414,12 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   most, the stop after 4 starts within 30 s of a call, each refusal with its log line); `online/partner/ghosts_test`
   each ghost knowing from her zone type whether the member in its slot is in a solo area;
   `online/partner/puppet_test` her ghost hidden in a solo area with one line a stay, back at the next stamp;
-  `main/boot_test` her zone type reaching the ghost, a rest line reaching the group module once, `coop travel spot`
+  `main/boot_test` her zone type reaching the ghost, a rest line reaching the group module once, `sbo travel spot`
   and the return's press; `fight/enemies/wiring_notices_test` the same place and same spawns notices silent with
   `shared_world=on`, where the group module's rested notice says it;
-- `online/session/commands_test` covers `coop host` with each of the four words (`ask` added under `public` and
-  `invitation` with `friends_ask=on`), `coop host` alone (the Create a session screen when it opens, else
-  `who_can_join`), `coop list` (a search by tab; alone, the last list numbered or a Public search) and `coop join
+- `online/session/commands_test` covers `sbo host` with each of the four words (`ask` added under `public` and
+  `invitation` with `friends_ask=on`), `sbo host` alone (the Create a session screen when it opens, else
+  `who_can_join`), `sbo list` (a search by tab; alone, the last list numbered or a Public search) and `sbo join
   <row>`;
 - `core/unreal_test` covers `game_text`: nothing asked while the string table is not loaded or its id is no name, nil
   for a missing key, an empty text or an error, another table's key read by its path;
@@ -433,7 +433,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   passes with no progress; the roots `/Game/`, `/Engine/` and `/SkyCreatorPlugin/` only; 200 paths all kept, 256 at
   most; `LoadAsset` and `StaticFindObject` never called; `main/keep_test` the
   keep set up by `main.lua` with the link, `sbo-keep.txt` written by the 250 ms pass and the pass that turns it off
-  after `coop off`. It also reads `kMaxPaths` in `game/keep.h` and checks that `Keep.MAX` is the same. The paths the
+  after `sbo off`. It also reads `kMaxPaths` in `game/keep.h` and checks that `Keep.MAX` is the same. The paths the
   modules want while `main.lua` builds them fit in it, with no path refused. Most modules are fakes in
   `main/fixture.lua`, so that count covers only the real ones the fixture loads (53 paths today);
 - `core/class_at_test` covers `object_at`: no walk before the proof, the soft object path once proven, the walk once the
@@ -442,7 +442,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   following the keep and a Lua load's restore that loads no theater, then the theater field: no walk at a talk's start,
   the talk followed through the class hash, our own talk refused as ours, a faulted field walking as before;
   `world/maps/matrix13/quest/subtitles_test` a talk that waits for the keep with one line and no walk before it goes on
-  (no wait while `coop scene` is off);
+  (no wait while `sbo scene` is off);
 - `world/maps/matrix13/level/breakables_test` and `world/maps/matrix13/level/move_test` cover the keep's classes (and
   the ledge's mesh) wanted when the module is made, no spawn before the keep settled, then one find each for the game
   run with no lookup of a kept path and no `LoadAsset`, a second world included; `cutmenus/mailbox_test` the gift
@@ -478,7 +478,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `online/group/group_test` covers a Lua reload while the revive hides the death screen: `sbo-death-screen.txt`
   written at the hide with the visibility from before (Visible in the test) and the screen's address; the new load's
   first tick looking the screen up once and taking it over while it has that address and reads Hidden, at each of two
-  reloads; the screen shown again as it was at the next death, with no session and at `coop off`, the file removed
+  reloads; the screen shown again as it was at the next death, with no session and at `sbo off`, the file removed
   then. A file whose screen no longer reads Hidden is removed and the screen left as it is. A file whose address is not
   SB's death screen's is removed and the widget that reads Hidden left as it is, with no session too. No file, or a
   file without both numbers, means no lookup. A file that cannot be written gives one log line;
@@ -498,18 +498,18 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   read is bounded,
   and refuses a missing game folder, `.utoc`, `.pak` or `.ucas`, a map or folder missing from the directory index, and a
   `.utoc` whose header does not read as one;
-- `fight/enemies/wiring_test` also covers `coop fight pilot` (its `test target` and boss tests included), `coop fight
+- `fight/enemies/wiring_test` also covers `sbo fight pilot` (its `test target` and boss tests included), `sbo fight
   spawn probe`, the `spawn_filter` setting with the `filter` word it adds, and the `same_place`, `aggro`, `same_spawns`,
   `enemy_extra`, `bosses`, `boss_hp_scale`, `hit_reactions` and `stagger_resist` play rules (in solo a case's lines,
   as `sbo-settings.txt` holds them; `tests/lua/main/fixture.lua` turns `scaling_online` on unless a case names it),
   the 100 sent for the pair scales and the bosses while `scaling_online` is off; `main/menu_test` covers their rows,
   with the `shared_quests`,
-  `shared_world` and `shared_story` rows, and `coop pvp` (its words, the `pvp_spike` and `shared_enemies` refusals,
+  `shared_world` and `shared_story` rows, and `sbo pvp` (its words, the `pvp_spike` and `shared_enemies` refusals,
   status; `pvp_spike=off` ending an earlier load's PvP test at a reload). For phase 3 it covers `boss_finish=host`
   as `finish-host` right after the bosses percent, the `spectate` ask (at load only where the `engine=` line's word
-  disagrees with the setting, none for `faulted`, cancelled by `coop spectate on` or `off`; the Options row's ask at
-  once), `coop spectate` with its words (test on a co-op save only) and spectate's tick in fight's 250 ms work, after
-  `coop off` too;
+  disagrees with the setting, none for `faulted`, cancelled by `sbo spectate on` or `off`; the Options row's ask at
+  once), `sbo spectate` with its words (test on a co-op save only) and spectate's tick in fight's 250 ms work, after
+  `sbo off` too;
 - `fight/enemies/wiring_notices_test` covers the same place and same spawns notices in both languages, the finisher's
   notice (once a winner, never for ours) and the QTE notices at each change of `qte=`;
 - `fight/enemies/spectate_test` covers `fight/enemies/spectate.lua` over fakes of the link, the controller,
@@ -518,7 +518,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   cm up, aimed 130 cm above them, its direction kept), one respawn per reason with the revival once 2 s later while
   the life did not move, the 2 s stopped while the line reads `fight=waiting`, each refused respawn with its log
   line, the view back at `spec=0`, the native fault's fallback, the camera over our EVE with no ghost anchor, the
-  switch among the members alive on our map, the watching notice once and `coop spectate test`'s probe and line. The
+  switch among the members alive on our map, the watching notice once and `sbo spectate test`'s probe and line. The
   death screen is told once that its revival ended, by the event name SB's dead HUD compares, when our life reads
   alive 2 s after the respawn, after its fallback or at the probe's line; never while it stays down or was up in
   between only. No widget and a call that raises each give one log line. Lua hides no widget: any other touch of the
@@ -528,29 +528,29 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `online/session/wiring_cycle_test` covers the New Game+ notice: the guest compares with the host, the host with each
   member; one notice a member while the values differ, one more on a change, in the menu's language with its English
   beside. The same values, ours not read yet, a match lobby or the SBO lobby give none;
-- `story/quests/wiring_test` covers `coop quests` with the `shared_quests` and `quest_deny` settings and the shared
+- `story/quests/wiring_test` covers `sbo quests` with the `shared_quests` and `quest_deny` settings and the shared
   quests' notices;
 - `main/gun_test` covers gun mode's wiring through `main.lua` with a fake `fight/gunmode/mode.lua`: the mod folder
   it reads its `gun_` lines from, the rounds' store (none without the native part), its start, the words and the
   notice it gets, the new-controller hook, no unknown-setting line for its `gun_` lines, the restore at the first
-  tick, `coop off`'s stop, the restore alone after a Lua reload with `coop off` still on;
+  tick, `sbo off`'s stop, the restore alone after a Lua reload with `sbo off` still on;
 - `main/bike_test` covers the bike's wiring (`vehicles/bike/wiring.lua`) through `main.lua` with a fake
   `vehicles/bike/ride.lua`: the load line, what the ride gets (its asks, `sbo-bike.txt`, the driving, the settings,
-  SBO's busy reasons with coop fly, gun mode's rifle and our open screens), `coop bike` and its words, F3 with a refusal
+  SBO's busy reasons with sbo fly, gun mode's rifle and our open screens), `sbo bike` and its words, F3 with a refusal
   on screen, the pad's D-pad Right hold opening the function wheel, the hold ignored with its reason logged at the
   title, with one of our screens open or with the game paused, the restore, the frame and the 250 ms pass with an end
-  said on screen, the Options rows, `coop off`; `riding()` as `coop emote`, the race, the hall seats, `coop fly on` and
-  `coop glide on` read it; the ride's `idle_part` as the capture's `leave_out` and its `pose_source` as the capture's;
+  said on screen, the Options rows, `sbo off`; `riding()` as `sbo emote`, the race, the hall seats, `sbo fly on` and
+  `sbo glide on` read it; the ride's `idle_part` as the capture's `leave_out` and its `pose_source` as the capture's;
   what the parked bike gets (the menu's words, a notice, SB's text by table path, the travel worlds, its record through
-  the link's files, `sbo-bike-stand.txt`, its bike line through `link.bike`, the paid fetch with `coop gift`'s FName
+  the link's files, `sbo-bike-stand.txt`, its bike line through `link.bike`, the paid fetch with `sbo gift`'s FName
   and pause rules, the follow's `camp_near`); the other players' parked bikes built, restored at the first tick, run
-  after the ride's pass and cleared at `coop off`;
+  after the ride's pass and cleared at `sbo off`;
 - `world/daynight/wiring_test` covers the day and night cycle's wiring (`world/daynight/wiring.lua`) through `main.lua`
   with a fake `world/daynight/daynight.lua`: what it is built with (the native asks and status, the `daynight` setting
   (no cutscene or screen read), photo mode, Night Operation, the SBO lobby in Xion's training room only, the third-party
   plugin's path, `sbo-sky.txt`, the world's address, no streaming level asked with no EVE, the star material wanted
   by the keep, `stars_ready()` false until it settled, then found in the keep with no lookup or load) and its 250 ms
-  pass with `coop off`. It also covers `coop daynight` with each word and its usage line for the rest.
+  pass with `sbo off`. It also covers `sbo daynight` with each word and its usage line for the rest.
   `main/menu_test` covers the Day and night row: On by default, a change saved at once with no request. It covers the
   Online tab in the pause menu row too: On by default, a change saved at once, the next 250 ms pass asking
   `pausetab off` or `pausetab on`. The Hide popups online row: On by default, the load's first 250 ms pass asking
@@ -565,7 +565,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   give-up line and notice after 2 s, a close refused for now logged once with nothing opened, a close that can never
   work stopping the tab with one STOP line and `pausetab off`, `pause_tab=off` making nothing and asking `pausetab
   off`, a refused ask asked again and logged once, a pause menu of another shape stopping the tab with one STOP line
-  and `pausetab off`, then `coop off` stopping it; with the keep, the hook waiting until it settled, then installed from
+  and `pausetab off`, then `sbo off` stopping it; with the keep, the hook waiting until it settled, then installed from
   its class with no lookup and no `LoadAsset`. With a fake page: RB reading the tab, building the page, entering once
   and showing it, our button focused and the game's Settings button defocused, the shown line and the game's pages
   now and 0.5 s later; Back in the list closing the pause menu with no co-op menu; Open the co-op menu closing it, then
@@ -574,7 +574,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the shown page's Open the co-op menu; the page's mouse look each frame on tab 9; the page hidden when the game shows
   another tab or closes its menu, forgotten when the master is gone; the entry's `locked` and `none` changing nothing
   with one line each, `off` and a page that does not build taking the path before the page; a page that turns off
-  while shown (in its keys or in its mouse look) closing the pause menu and opening the co-op menu; `coop off` hiding
+  while shown (in its keys or in its mouse look) closing the pause menu and opening the co-op menu; `sbo off` hiding
   the page with one close of the game's. The page's nav and click get the clock; their `close` (the Online tab written
   off on the page) closes the pause menu with no co-op menu after it. An F-key goes to the page's capture only while
   the page shows; a page that turns off in it takes the fault path. Their `away` and a row's id close the pause menu,
@@ -650,7 +650,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the star fade for an elevation, a SkyCreator's time, the real minutes to the night and the third-party plugin's path;
 - `world/daynight/daynight_test` covers `world/daynight/daynight.lua` over a fake engine: one request per change, the
   map read once per EVE, the setting, each rule's case (Xion's story night read every 2 s), the command's words, a fixed
-  map and the title, the status with an older DLL (no request loop), `coop off`, a refused ask and the third-party
+  map and the title, the status with an older DLL (no request loop), `sbo off`, a refused ask and the third-party
   plugin's line once. Then the sky dressing: each dome looked up once per world and hidden once, a dome SB shows again
   hidden at the next 2 s look with one line, left to SB when shown at the next look too and tried again 30 s later, a
   missing one logged once, the star layer made once with its material loaded once a world and faded on change, the
@@ -669,12 +669,12 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   read, logged once); the Terrace hall left alone; with the keep, no star material
   loaded at dusk until it is in; a dome actor that comes back at the freed address of the old one, whose star layer
   went with the old actor, gets it looked for and made again;
-- `world/objects/wiring_test` covers `coop world` (its words, on and off whatever `shared_world` says, status), the
+- `world/objects/wiring_test` covers `sbo world` (its words, on and off whatever `shared_world` says, status), the
   start once a load with `shared_world=on`, the end at a reload with `shared_world=off`, and the shared world's two
   notices;
-- `story/together/wiring_test` covers `coop scenes` (its words, on and off whatever `shared_story` says, status, an on
+- `story/together/wiring_test` covers `sbo scenes` (its words, on and off whatever `shared_story` says, status, an on
   or off before the load's request that cancels it), the request once a load only where the `story=` line and
-  `shared_story` differ (none off the pinned build or after `coop off`) and story together's two notices;
+  `shared_story` differ (none off the pinned build or after `sbo off`) and story together's two notices;
 - `main/idle_test` counts the FindAllOf and StaticFindObject calls of the two loops (`main/frame.lua`, `main/pass.lua`)
   over one idle minute, each case from a fresh Lua load: 4 and 5 in a world with the UI up, 0 and 2 at the title, all in
   the first second;
@@ -686,13 +686,13 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   Online the server's rules with a refused value at its fixed default, a value set by hand gone at the next pass, no
   host line taken or sent, the fixed defaults without an answer, the file's values back out of Online.
 - `main/lock_test` covers the Online lock through `main.lua`: `main/lock.lua`'s words refused and its reads open; in
-  solo the file's rules, `coop bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
-  `coop bike tune`, `coop fight on` and `coop fly on` refused with one `STOP:` line each and nothing asked of the
-  native part, `coop bike status` open, the SBO menu without its Settings and Help tabs; the file's rules back on the
+  solo the file's rules, `sbo bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
+  `sbo bike tune`, `sbo fight on` and `sbo fly on` refused with one `STOP:` line each and nothing asked of the
+  native part, `sbo bike status` open, the SBO menu without its Settings and Help tabs; the file's rules back on the
   co-op save. `ui/kit/menu_lock_test` covers `ui/kit/menu.lua`'s write refused in Online (a rule, a preference, Reset
   all keys) and done out of it. `ui/kit/online_model_test`, `online/session/ui/create_model_test` and
   `online/lobby/ui/lobby_model_test` cover their pages without a setting row in Online. `vehicles/bike/commands_test`
-  covers `coop bike tune` refused on the guest of a Coop session.
+  covers `sbo bike tune` refused on the guest of a Coop session.
   `online/entry/rules_test` covers `GET /v1/rules`: no call before the sign-in or while the flow may call, one at a
   time, the answer kept, asked again after 600 s, 60 s after a failure with the last answer kept, a refused call
   retried. `core/link_test` covers `Link.play_rules` (values from JSON, refusals, its text read back),
@@ -705,14 +705,14 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `fight_asks` raising, the 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the
   kit's slow pass, the focus watchdog and the menu's slow pass. The error is logged once under `fight`. Then
   `quests_asks`, `world_asks`, `scenes_asks`, `puppet.active`, `ghost_start`, `race.armed` (in the pass and in the
-  frame), `sbo.active` (before and after `coop off`), `group.photo`, `group.cut`, `booth.near`, `hud.marking`,
+  frame), `sbo.active` (before and after `sbo off`), `group.photo`, `group.cut`, `booth.near`, `hud.marking`,
   `photo_pause` and `puppet.rebuild` each raise in two runs of their loop: no error leaves the loop and one line is
   logged under the module's name. So do `chat.fail` after a line `link.say` refused, the four `is_open` reads given to
   the menu's slow pass (`box`, `code_box`, `approval`, `saves_ui`) and, in the frame after Enter asked for the chat's
   box, `approval.is_open`, `lobby.is_open` and `box.open`. Each run still reaches the menu's slow pass or the end of
   the frame. `closet off` is asked at the load's first pass and never `closet on`, whether the kit or the closet
-  module is up or not, nothing after `coop off`;
-- `main/boot_test` checks that the usage line names `coop guide`, `coop teamshop` and `coop spectate`, which
+  module is up or not, nothing after `sbo off`;
+- `main/boot_test` checks that the usage line names `sbo guide`, `sbo teamshop` and `sbo spectate`, which
   `docs/usage.md` lists as player commands;
 - `main/loader_test` covers `main/loader.lua` alone with fake modules: every export the stub before any `new` runs (also
   the exports of a module whose require raises, read from its `wiring.lua`), the modules in list order, an on module's
@@ -722,7 +722,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - each module's `off_test` (`vehicles/bike/off_test`, `online/partner/off_test` and the rest) runs `main/isolation.lua`
   with its name: its require, the start and the end of its `new` and each of its build steps raise in turn. Each time
   `main.lua` must load with every other module on, run three frames and four passes, then a linked session with the UI
-  up, every key bind and hook, `coop ui reset`, `coop off` and `coop status`, with no other module's off line, no `OK:
+  up, every key bind and hook, `sbo ui reset`, `sbo off` and `sbo status`, with no other module's off line, no `OK:
   nil` or `STOP: nil`, the off notice with the module's English name and each guarded late read refused. The same run
   with every module on comes first. `vehicles/bike/off_test` also checks that the capture leaves out an earlier load's
   tagged bike part while the bike module is off;
@@ -733,7 +733,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nothing and saying nothing, only a log line, the chat box's left while it is open; event 15 (LB held, then D-pad
   Left) opening the chat box on its pad keyboard through `M.chat_wheel`, refused with one log line while the game is
   paused, one of our screens is open, our HUD is hidden or in a fight, the box's refusal said, a quiet refusal logged
-  only, the pad keyboard while SB's device still reads a keyboard, the chat module off logged, coop off reported; View
+  only, the pad keyboard while SB's device still reads a keyboard, the chat module off logged, sbo off reported; View
   held opening nothing with nothing open), the Online tab's
   close from a fake
   `coop_pause_close` (its three answers, an older DLL without it), the mouse in the menu and on the host's question (a
@@ -765,14 +765,14 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/functions_test` covers the function wheel's page (an off, absent or raising entry blank, Chat in slot 5), the
   open on a pad and a key, its refusals, the run at the release with the opener's device, a quiet refusal not said and
   an entry off since the open;
-- `main/match_test` covers `coop match` (search, create, cancel, end, join with a code, leave), search and create with
-  the SBO lobby's room and hall words, `coop mute` and `coop unmute` with their usage line, `coop block`,
-  `coop unblock` (a SteamID or `all`) with their usage lines and `coop blocked` (the count from the status for one
+- `main/match_test` covers `sbo match` (search, create, cancel, end, join with a code, leave), search and create with
+  the SBO lobby's room and hall words, `sbo mute` and `sbo unmute` with their usage line, `sbo block`,
+  `sbo unblock` (a SteamID or `all`) with their usage lines and `sbo blocked` (the count from the status for one
   player or more, or no status yet); a SteamID and a join code
   masked in the log; the 4 digits shown after `***` taken for the one member whose SteamID ends in them (by
-  `coop mute` and `coop remove`) and refused when two members or none have them;
-- `online/lobby/wiring_test` covers `coop sbo` and the SBO lobby's wiring (the arm at the recruiter, the tick, the
-  title's put-back, coop off) and the recruiter's auto spawn pass every 250 ms on any save; then the lobby's input
+  `sbo mute` and `sbo remove`) and refused when two members or none have them;
+- `online/lobby/wiring_test` covers `sbo lobby` and the SBO lobby's wiring (the arm at the recruiter, the tick, the
+  title's put-back, sbo off) and the recruiter's auto spawn pass every 250 ms on any save; then the lobby's input
   routing (menu_key, the pad's View, LB and RB, the keys with C's tabs on QWERTY and AZERTY, the mouse), the hall seats
   (menu_key and View held 1 s stand EVE up while she sits, sit her near a seat SB's chairs left to menu_key, else
   menu_key opens B and View held does nothing; the hint says Sit or Stand up and hides while B is open; a seat read
@@ -814,7 +814,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   line and not the result.
   `online/modes/scoreattack/board_test` covers the card, the in-round board and the result panel on a fake kit, their
   words in the game's language, the notices with the kit off and the HUD's STOP line. `main/scoreattack_test` covers
-  the pass line and the `coop off` stop through `main.lua`, then the wiring on a fake run, SB's chair sit-out with
+  the pass line and the `sbo off` stop through `main.lua`, then the wiring on a fake run, SB's chair sit-out with
   its notice included;
 - `online/modes/race/match/model_test` covers Doro races in matches without the game: the dr texts both ways with their
   refusals and sizes, who may send which text, the track coming whole from its lines, the tracks planted rooms offer
@@ -834,14 +834,14 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `New personal best.`) and the 8 result rows on a fake kit. `online/modes/race/run_test` adds the match role: the
   teleport onto the slot at the start and back at GO past 3 m with the runner starting from the slot, a racer that
   SB's chair seats at GO out of her slot sitting out with the seat notice and a DNF quit instead, every round
-  player's ghost as a Doro, `coop race start` refused in a match lobby, the round ticked from the 250 ms pass, the
+  player's ghost as a Doro, `sbo race start` refused in a match lobby, the round ticked from the 250 ms pass, the
   place notices with the kit off. `online/modes/race/drive_test` and `doro_test` cover the asks to the native part
   (`race hold`, `race tick`), the impulses only while the status says the hold is applied, a hold still applied with
   no drive asked off again, nothing written to the four values or the tick option from Lua. They also cover an
   older `sbo-look.txt` with a number in its tick field that writes nothing. `main/race_match_test` runs a round through
   `main.lua` and the wiring: the official track read from the Scripts folder, the host's lines one a pass, a hall's
-  own tracks from `sbo-tracks.txt`, `coop race save` and a pick by name adding to it, the sit-out notices, the host
-  gone, the records file, `coop off`, the wiring's adapters (SB's chair read by the race too). `main/isolation.lua`
+  own tracks from `sbo-tracks.txt`, `sbo race save` and a pick by name adding to it, the sit-out notices, the host
+  gone, the records file, `sbo off`, the wiring's adapters (SB's chair read by the race too). `main/isolation.lua`
   checks with the race module off that the lobby menu holds no race and refuses Select on Track;
 - `online/modes/fishing/model_test` covers the fishing tournament without the game: the start's length (10 minutes by
   default, 1 to 60), the clock, each fish text's round trip and every malformed one refused whole, who a game takes
@@ -851,9 +851,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   second and the rank text with its minutes for 2, 4 and 8 players. It covers the catches from book reads too (the
   baseline, a rise, a fall, a fish gone, two catches in one read, a jump of 3). It also checks the 40 row names of
   `rows.lua`. `online/modes/fishing/round_test` covers the tournament
-  on a fake link and clock: `coop fish start` and its refusals, the host's go, board, each refusal with one log line a
+  on a fake link and clock: `sbo fish start` and its refusals, the host's go, board, each refusal with one log line a
   sender and reason, the rank and its record, a guest's go, ready, catch, board, rank and record, her sit-out and the
-  lines she drops, a guest who is lost and comes back, the host leaving, another host's session, `coop fish stop`, a
+  lines she drops, a guest who is lost and comes back, the host leaving, another host's session, `sbo fish stop`, a
   guest's Lua reload (her notice at the first board that names her, her record from the rank's minutes), the host's
   (a void at the first catch of the old seed, `No ranking came from the host.` 30 s after the end), a pass whose status
   was not read and 2, 4 and 8 players. `online/modes/fishing/game_test` covers the fish table read from SB's two
@@ -865,9 +865,9 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   countdown, ours in teal, a pause, the title screen, the ranking, the panel closed 20 s after it), their words in the
   game's language, each notice with the kit up and with the kit off and the HUD's STOP line.
   `online/modes/fishing/records_test` holds the cases of score attack's records for the copy under `best_fish_`.
-  `online/modes/fishing/fishing_test` covers `coop fish`. `main/fishing_test` covers `sbo-records.txt` through
+  `online/modes/fishing/fishing_test` covers `sbo fish`. `main/fishing_test` covers `sbo-records.txt` through
   `main.lua` (no file, a write that fails, a refused rename, a file that cannot be opened), the pass line with the book
-  asked once a second from GO, the corner board built on the kit's hud step, the `coop off` stop with no line and no ask
+  asked once a second from GO, the corner board built on the kit's hud step, the `sbo off` stop with no line and no ask
   after it and the guard on the pass line;
 - `online/modes/photohunt/model_test` covers the photo hunt without the game: the start's length (15 minutes by
   default, 1 to 60), the clock, the host's draw of three distinct targets, each photohunt text's round trip and every
@@ -875,29 +875,29 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   taken, again, time), the first claim winning, the board, the ranking with shared places (0 points sharing the last
   place), leavers and a link that comes back, the end at the third point and at the time for 2, 4 and 8 players, the
   native part's answer, what a new answer brings (valid photos, the last shot's answers) and the words of a shot.
-  `online/modes/photohunt/round_test` covers the round on a fake link and clock: `coop photohunt start` and its
+  `online/modes/photohunt/round_test` covers the round on a fake link and clock: `sbo photohunt start` and its
   refusals, the host's go, board, each refusal of a claim with one log line a sender and reason, two claims of one
   target in one pass, the rank at the third point or at the time and its record, a guest's go, ready, claim, board,
   rank and record, her sit-out, her end at a full board and the lines she drops, a guest who is lost and comes back, a
   guest lost at the rank, the host leaving, a guest who leaves or whose rejoin gives up then comes back,
-  `coop photohunt stop`, a guest's and the host's Lua reload, a pass whose status was not read and 2, 4, 8 and 9
+  `sbo photohunt stop`, a guest's and the host's Lua reload, a pass whose status was not read and 2, 4, 8 and 9
   members. `online/modes/photohunt/game_test` covers the targets walk on fake tables (a row of the map, of another
   map, with no ZoneEnvSpawnTable row, with two zones, fewer than three rows, a read error, no world loaded), each
   sit-out, the ask at GO only with a number the engine line never shows, a lost answer asked again after 3 s,
   `M.fname` nil for one row and for all, the answer's valid photo rising (a claim) or jumping by 2, the shot's words
   given before the host's own claim, each `none` answer, a map change with the ask kept armed and no target read
-  again, the end at the time, at a full board and at a ranked round, `coop off` and `coop photohunt try`.
+  again, the end at the time, at a full board and at a ranked round, `sbo off` and `sbo photohunt try`.
   `online/modes/photohunt/targets_test` covers which rows of a fake walk lead to a map and a row's name on screen.
   `online/modes/photohunt/board_test` covers the card and the result panel on a fake kit (their places, the countdown,
   ours in teal, a pause, the title screen, the ranking, the panel closed 20 s after it), their words in the game's
   language, each target taken said once, the photo words queued until the selfie mode closes, each notice with the kit
   up and with the kit off and the HUD's STOP line. `online/modes/photohunt/records_test` holds the cases of score
   attack's records for the copy under `best_photohunt_`. `online/modes/photohunt/photohunt_test` covers
-  `coop photohunt` with each refusal and `try`. `main/photohunt_test` covers `sbo-records.txt` through `main.lua` (no
+  `sbo photohunt` with each refusal and `try`. `main/photohunt_test` covers `sbo-records.txt` through `main.lua` (no
   file, a write that fails, a refused rename, a file that cannot be opened), then a host's round over a fake clock: the
   ask at GO with the targets' FNames, the screens built on the kit's hud step (the start and Camera notices, the card
   each pass, hidden on the title screen), a valid photo in the engine line making the host's claim and board, the photo
-  words after the selfie mode, a fault answer's notice, the `coop off` stop with no line and the ask taken back, the
+  words after the selfie mode, a fault answer's notice, the `sbo off` stop with no line and the ask taken back, the
   guard on the pass line, `photohunt=off` and a save that is not a co-op one refusing the start;
 - `online/modes/sp/coop_test` covers the relay of SP's lines on a fake link and in-memory files (the seq rules, the
   lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start). `run/run_test`
@@ -906,7 +906,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   before `sprun start`, the result and the way back, a Lua reload mid-run, the party id sent as `sprun party` while
   the phase is `run` and `off` after it). `ui/page_test` covers SP's page and
   `xion/spots_test` the SBO Xion spots.
-  `online/modes/sp/sp_test` covers `coop sp` including a public host with `friends_ask=on`. It also covers the four
+  `online/modes/sp/sp_test` covers `sbo sp` including a public host with `friends_ask=on`. It also covers the four
   Beta Seeds words, `buy` by number or by id included;
 - `online/modes/sp/economy/` covers Survival Protocol's Beta Seeds. `rules_test` checks the seeds a run earns per tier
   and the prices. `contract_test` checks the file formats: SP's result and catalogue, the bought list, the run request
@@ -918,7 +918,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   that cannot be opened (logged once, no raise), a failed rename that keeps the `.tmp`, `sbo-sp-player.txt` written
   once a Lua load, the console words' bodies and `request()` with its refusals;
 - `online/modes/nightop/recruiter_test` also covers the auto spawn at each Xion load (waits while the spawn point is not
-  loaded or EVE is too far, one spawn a load, a guard kept after a Lua reload, none after `coop recruiter off`). It
+  loaded or EVE is too far, one spawn a load, a guard kept after a Lua reload, none after `sbo recruiter off`). It
   checks the arm call right after the spawn and at a guard already there, before any check. It runs the looks every 3 s
   until +30 s with a guard who comes at +9 s, one who never comes and one 4 m off the point;
 - `online/modes/nightop/recruiter_text_test` also checks that `ui/text/culture.lua`'s `CULTURES` holds exactly the
@@ -931,13 +931,13 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   slots, the stick's sectors, the pages split (11 emotes as 6 and 5), the game's piece sizes and pivots at 80 %, the
   open (the input taken with no cursor, the mouse centred), pointing with the stick and the mouse (past 60 units, once
   moved), the highlight that stays, the release that plays once or nothing, the input back 150 ms later, a click, A,
-  Esc, B, the pages, a guard, the window lost, the HUD hidden, the refusals and `coop off`;
+  Esc, B, the pages, a guard, the window lost, the HUD hidden, the refusals and `sbo off`;
 - `eve/ui/wheel_test` covers the emote wheel's pages (5, 5, 4, 5, 6, 5, 3 and 6 slots, each of the 39 emotes once),
   the game's words first and only for keys `StringTable_UI` holds, the waves' sides, SBO's words with
   `ui_language=english`, the refusals in the player's words with English for the line above EVE, a pick through
-  `coop emote`, its refusal on screen and the page used last; `main/input_test` the keys and the pad on the fixture
+  `sbo emote`, its refusal on screen and the page used last; `main/input_test` the keys and the pad on the fixture
   (F2, Q, A, E, Esc, the mouse buttons, the other keys dropped, D-pad Left's event, LB, RB, A, B, `emote_key=none`,
-  `emote_pad=off`, an older DLL, a wheel that does not build, `coop off`); `eve/emote_test` EVE's busy reasons;
+  `emote_pad=off`, an older DLL, a wheel that does not build, `sbo off`); `eve/emote_test` EVE's busy reasons;
 - `eve/ui/tools_test`, `cutmenus/ui/devmenu_test` and `fight/bosses/ui/viewer_test` cover the three TEST TOOLS pages:
   their rows, the commands each row runs, the values after accepted and refused commands (a devmenu switch's Off
   running `clear` and every lasting switch then Off, the lock-on's `lockswitch`), the viewer's parts and skins per
@@ -990,8 +990,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   Start and Back, the cursor and every setting locked with its reason while the file cannot be read;
 - `main/menu_test` also covers Find a session: the Sessions screen opens in place of the menu and takes the keys (F and
   Q, E included), the pad (Y, LB and RB included; the bike ignored with its log line) and the mouse; the menu key, View
-  held and `coop ui reset` close it; its view reads our protocol and game build from the status. It covers Host a
-  session the same way: the Create a session screen opens from the main page, the co-op line and `coop host` alone,
+  held and `sbo ui reset` close it; its view reads our protocol and game build from the status. It covers Host a
+  session the same way: the Create a session screen opens from the main page, the co-op line and `sbo host` alone,
   takes the keys (A, D and Q as Left and Right), the pad (the bike ignored) and the mouse; its view gives the settings
   in effect, its act writes a change as Options does and hosts Start's word; `host_key` still hosts at once;
 - `ui/text_test` checks each language's notices against the feed's 200-byte line, the SBO lobby's notices included. It
@@ -1002,7 +1002,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `T.en.join_refused`, then that `T.join_refused` turns each one into every language's words. The DLC notice (`T.dlcs`)
   stays within 200 bytes in every language with 100-byte DLC names. So do the bike's refusals with the paid fetch's
   offer after them, with each side word and a six-digit distance or another map's 32-byte name and the longest key
-  name. So do `coop gift`'s notices with a 32-byte name and alias, and the guest's Night Operation start notice with
+  name. So do `sbo gift`'s notices with a 32-byte name and alias, and the guest's Night Operation start notice with
   each level's word. Her card's title with each level's word stays within the card's 43 columns. Score attack's notices stay within 200 bytes too (each sit-out, a round without a ranking, the end and the
   place with the UI off). Its screens' words stay within their columns: a board row's name and its score with the wave
   or end word, the result panel's heading, its line with the longest end word, its notes and the difficulty words.
@@ -1021,7 +1021,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   controller; SB's black up and the kit veiled at the next pass; held while anything is missing, then lifted once with
   one line; the 8 s cap, which lifts whatever is missing and names it, also when the missing items cannot be read; a
   second warp under the hold (a guest following her host), which keeps the black and counts the cap from its own
-  controller; a disarm (a refused warp, coop off); the 60 s arm cap; a black that does not show; and a lift the native
+  controller; a disarm (a refused warp, sbo off); the 60 s arm cap; a black that does not show; and a lift the native
   part cannot take, which still removes the veil;
 - `online/session/chat_test` covers the Thai leading vowels at a row's end and the function wheel's Chat entry (its
   title, the box opened on its pad keyboard for a pad or no device and for typing for a key, a refusal's words, a
@@ -1032,7 +1032,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   keys, pad buttons or clicks, left and right moving as up and down do, a left click answering with the button under the
   mouse (SB's own buttons or the panel's rows, nothing elsewhere), the mouse cursor shown, each player asked once a
   lobby, the 60 s left to the native part. For the joiner's wait: Close (a key or a click) leaving the lobby, a let in
-  or a refusal closing it. Then `coop ui reset`, `coop off` and a name with `<` or `>`. It also covers the feed's join
+  or a refusal closing it. Then `sbo ui reset`, `sbo off` and a name with `<` or `>`. It also covers the feed's join
   and leave lines in SB's words (`Join.feed`), `Join.CHARS` against `kCodeDigits` in `native/src/link/protocol.h` (each
   character a valid code in each place) and the box's `join` with the box closed: a code run, a code with places not
   picked refused in English or French with nothing run, the run's refusal as its why;
@@ -1042,11 +1042,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   with one log line, also after a Lua reload, and a shut gate's refusal is asked again;
 - `world/teamshop/shop_test` checks that every row of `world/teamshop/rows.lua` goes into ItemTable, ShopItemTable or
   ShopTable with the ShopTable row last, then the team shop over a fake status text and tables: on your own save
-  `coop teamshop` refuses and the title asks nothing; on the co-op save files the title asks once with the three
+  `sbo teamshop` refuses and the title asks nothing; on the co-op save files the title asks once with the three
   tables in the native part's order, then reads the rows back; the shop stays shut before the read-back, after a
   refusal, a fault or rows that read back wrong (one log line, also after a Lua reload) and a shut gate's refusal
   decides nothing; no `teamshopui=` line, its fault, the pause and an open under way refuse; the open's answer is
-  logged (opened, refused, no answer in 5 s); `coop off` ends both waits; the command's argument and link checks;
+  logged (opened, refused, no answer in 5 s); `sbo off` ends both waits; the command's argument and link checks;
 - `world/teamshop/off_test` runs `main/isolation.lua` with `world.teamshop` (see the module tests above);
 - `world/maps/sboxion/rows_test` checks SBO Xion's two rows in `world/maps/sboxion/data.lua` against
   `world/maps/sboxion/sboxion_rows.h`: names, templates, each patched field, the IDs 7131 and 1000131 outside the
@@ -1054,55 +1054,55 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `world/maps/sboxion/title_test` covers the pak gate and the title's ask over fake files, tables and a status text:
   no pak or a container without `Xion_P.umap`, nothing asked or logged; with the pak, nothing on your own saves, one
   ask on the co-op save files with the two tables, read back; a taken ID or rows that read back wrong refuse with
-  one log line; a shut gate's refusal is asked again 10 s later; `coop off` ends the wait;
+  one log line; a shut gate's refusal is asked again 10 s later; `sbo off` ends the wait;
 - `world/maps/sboxion/world_test` runs `world/maps/sboxion/sboxion.lua` on a fake world of 72 env volumes and 95
-  streaming levels. `coop xion` refuses on your own save, in a session, without the pak, after refused rows, after a
+  streaming levels. `sbo xion` refuses on your own save, in a session, without the pak, after refused rows, after a
   fault and inside SBO Xion, each with nothing asked. Its request holds the zone's FName index, the point in whole
-  centimetres and the yaw, for each of the two points. `coop xion leave` asks from any map. The native answer is logged
+  centimetres and the yaw, for each of the two points. `sbo xion leave` asks from any map. The native answer is logged
   once. No answer in 10 s is logged once. At an arrival the 41 volumes of `E04_ENV_VOL` are set (21 writes), a volume of
   the same name in another level is left alone, the log reads 72, 65 and 41. The read-back comes 2 s and 10 s later. A
   write that does not hold shows in the read-back. A level not loaded is named. In another map nothing is read. A second
   arrival writes again. A change of a probe level is logged once. A waypoint is logged after 5 s within 3 m, once a
-  visit. A map change, a loading screen and `coop off` end the watch. The recovery is ticked only in SBO Xion. Each
-  arrival starts it again with the arrival point `coop xion` asked. Its ground point and its fall line hold the engine's
+  visit. A map change, a loading screen and `sbo off` end the watch. The recovery is ticked only in SBO Xion. Each
+  arrival starts it again with the arrival point `sbo xion` asked. Its ground point and its fall line hold the engine's
   read of EVE when `me()` names another place. At that fall SB's black is asked once through the module's own wiring,
   nothing moves in that pass and the move comes two passes later. A `life=3` word gets the respawn asked with the GUID
-  of the `engine=` line. A death screen it hid is shown again at a map change and at `coop off`. `coop xion recover` is
+  of the `engine=` line. A death screen it hid is shown again at a map change and at `sbo off`. `sbo xion recover` is
   refused outside SBO Xion, sets each of its three modes inside and prints the state alone. A stay left in the mode
-  `death` is followed by an arrival in the mode `on`. `coop xion status` ends with the recovery's part and the rooms'
+  `death` is followed by an arrival in the mode `on`. `sbo xion status` ends with the recovery's part and the rooms'
   part inside SBO Xion only. No wall call and no walls part are left. With the pak of 23 November an arrival logs one
   rooms line and asks no piece. With the five room levels in the pak one line says the pak holds 5 of the 15 rooms. The
-  arrival's pass opens those five, their hidden rows go to the store the wiring hands over, `coop xion rooms` is refused
-  outside SBO Xion and prints, closes and opens them inside. A map change that took the world calls no row. `coop off`
-  puts every row back. At a map change and at `coop off` the recovery ends before the rooms close. With two room levels
+  arrival's pass opens those five, their hidden rows go to the store the wiring hands over, `sbo xion rooms` is refused
+  outside SBO Xion and prints, closes and opens them inside. A map change that took the world calls no row. `sbo off`
+  puts every row back. At a map change and at `sbo off` the recovery ends before the rooms close. With two room levels
   in the pak those two open, the pak asked once a room a Lua load. With the full test pak's 161 levels the 34
   volume-streamed ones are counted apart and never named as missing, 155 characters beside EVE are counted by class with
   only the five nearest named (class and distance) and the eleven rooms of the third build's pak open, `D039` among
   them. The zone and area of the `engine=` line and EVE's life state are logged at the arrival and once at each change,
   within a second. The levels line and the characters line come again 10 s later. A look 10 s after that reads once and
   says nothing. The next look says the two levels that changed and the characters line with the two that spawned, once.
-  `coop xion status` ends with the last look. The fourth full test build (175 levels, 141 always loaded) opens the
+  `sbo xion status` ends with the last look. The fourth full test build (175 levels, 141 always loaded) opens the
   eleven rooms of the third build and no log line names `D111`, `D157`, `D109`, `D029`, `D030`, `D037`, `D163` or
   `D164`, whose closed rooms it holds. The fifth (171 levels, 137 always loaded) opens all fifteen with 62 rows. Its
-  four new doors and `D039` are waypoints of the status. `coop off` puts the 62 rows back;
+  four new doors and `D039` are waypoints of the status. `sbo off` puts the 62 rows back;
 - `world/maps/sboxion/tetrapod_test` runs `world/maps/sboxion/tetrapod.lua` over a fake world. SB's point inside
   the Tetrapod reads (81, 624, 332) in the ship frame. One pass in the doorway of the hangar moves nothing. The
   second asks SB's black. Two passes later EVE goes to the point inside plus 10 cm. Nothing is looked at for the next
   8 passes. Two passes in front of the ship's right door bring her to SB's point in front of the Tetrapod. A pass
   outside the box starts the count again. A busy recovery counts nothing. A refused teleport and a black that raises
-  change one log line. An error in a pass turns the door off until the next arrival. `coop xion tetrapod in` and
+  change one log line. An error in a pass turns the door off until the next arrival. `sbo xion tetrapod in` and
   `out` ask the move at once. The way in asks the engine to make the ship's parts solid before the move. The way out
-  and `coop off` put them back. While EVE reads 60 cm under the point she is put on it again, with a black every
+  and `sbo off` put them back. While EVE reads 60 cm under the point she is put on it again, with a black every
   6 passes. The ship is asked again on each pass while its last call wrote no part: not found, or 0 parts, then
   124 with one line. After 32 passes with no floor she is put back outside.
-  The door has no `busy()`: no other part waits for it. `coop xion tetrapod probe` refuses another word, a part out
+  The door has no `busy()`: no other part waits for it. `sbo xion tetrapod probe` refuses another word, a part out
   of 1 to 124 and one word too many. It waits for the watch after a way in. It puts the ship back as SB ships it,
   then makes the move with no part solid. It asks the ship's parts each pass and puts EVE outside after 32 passes
   without them. Then it makes one part solid a pass, in the engine's order, with one line each. A life of 3 or 5
   stops it with the last two parts named and nothing more written. A life of 6, 2 or 0 does not. Eight passes after
   the last part with EVE alive it says so. She is put outside then if she does not stand. `probe 3` starts at part
   3 and `probe only 2` writes part 2 alone. A ship with fewer parts, a part the engine names otherwise or a ship
-  gone from memory turns the door off. No `life=` word gives `life ?`. A recovery that moved her out, `coop off` and
+  gone from memory turns the door off. No `life=` word gives `life ?`. A recovery that moved her out, `sbo off` and
   an arrival end it;
 - `world/maps/sboxion/recover_test` runs `world/maps/sboxion/recover.lua` over a fake world and a fake status text.
   The ground point: three walking passes give none, four give the first of the four, a falling pass keeps it, a step
@@ -1174,30 +1174,30 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `D111` hiding a component and an instance numbered 3 on both twins. A room waits for a missing level and closes
   after 30 looks. A row that is not found closes its room with nothing hidden. A row that cannot be hidden closes
   its room with the rows before it put back, while the other rooms open. The put-back asks each hidden row once,
-  with a world that still stands and with one that is gone. `coop xion rooms off` puts the rows back and `on` opens
+  with a world that still stands and with one that is gone. `sbo xion rooms off` puts the rows back and `on` opens
   the rooms again. The store keeps one line of the values read before each hide, the next Lua load's sweep puts
   those rows back, a store that raises stops nothing and a level read that raises is logged once;
-- `world/maps/sboxion/sboxion_test` covers the words of `coop xion`: alone and `city`, `gate`, `leave`, `status`,
+- `world/maps/sboxion/sboxion_test` covers the words of `sbo xion`: alone and `city`, `gate`, `leave`, `status`,
   `recover` alone and with `on`, `death` or `off`, `rooms` alone and with `on` or `off`, the use line for `walls`,
   any other word or one too many and the answer without the Steam link. Then `world/maps/sboxion/wiring.lua`: SBO
   Xion is built with two of the Steam link's stores, `sbo-xion-rooms.txt` and `sbo-xion-npcs.txt`. An NPC's line is
-  said in the menu's words. `coop xion npc` hands its two words to the module. `coop xion tetrapod probe` hands
+  said in the menu's words. `sbo xion npc` hands its two words to the module. `sbo xion tetrapod probe` hands
   every word after it to the module. No store is asked without the link;
 - `world/maps/sboxion/npcs/npcs_test` runs `world/maps/sboxion/npcs/npcs.lua` over a fake world and a fake store:
   the list with its words in 22 languages and a line within 200 bytes, the repairer's spot worked out from D011's
   frame, no body far away, while the room's level is not there or with a pak that lacks the room, the body with its
   turn and first clip, the line once within 3 m inside the room and again after 6 m, nothing said through the door
   wall, the body gone past 35 m, a dropped body made again three times at most, a body or a clip that fails,
-  `coop xion npc` with its clips and its turn, the sweep of an earlier load's body, `stop()` and an error in a
+  `sbo xion npc` with its clips and its turn, the sweep of an earlier load's body, `stop()` and an error in a
   pass. `world/maps/sboxion/engine_test` covers the six body calls of the engine behind it;
 - `world/maps/sboxion/off_test` runs `main/isolation.lua` with `world.maps.sboxion` (see the module tests above);
 - `online/lobby/sbo_test` covers the lobby's spots, fence, row sets, notices and entry checks, and the entry and return
-  from the status line, a double Join, a late arrival, coop off while warping and a Lua load in the middle of an entry,
+  from the status line, a double Join, a late arrival, sbo off while warping and a Lua load in the middle of an entry,
   and a Join that enters again after SB's own reload cut an entry short (record open or warping); then the room shown,
   the spots and their re-place, the fence, hop and back, and a Lua reload in the lobby, with the log lines for the room,
   for where EVE stands one pass after a teleport and for each fence catch. It also covers an arrival whose status shows
   `arrivals=` one line before `record=arrived`, a room read that raises, and a new session that drops the last session's
-  round order. Then the menu camera, its sweep after a reload, the view and sequence tools (`coop sbo view`, `view set`,
+  round order. Then the menu camera, its sweep after a reload, the view and sequence tools (`sbo lobby view`, `view set`,
   `seq`). Last, the hall lobbies: Xion and one log line when the game folder, the lobby pak or the hall rows are missing
   (refused rows are logged by `halls_rows` only), a hall drawn at random with no Xion row edited, a hall zone that is
   not a name yet, and in a hall its spots' Z, its fence, its menu camera and FOV, no training room, no `seq`, its status
@@ -1224,15 +1224,15 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the menu_key sit on those seats: the nearest within 1.5 m, none in Xion, while EVE sits, while SB's interaction runs
   on her (an unbound seat 70 cm from the chair SB seats her on), before the bind check, on a bound seat, or at a low
   bench the generator left out; a sit turns her collision off, teleports her to the seat at her standing height, holds
-  her movement and plays the seat's loop, in that order; she stands up when the loop ends, on `stand()` and at coop off,
+  her movement and plays the seat's loop, in that order; she stands up when the loop ends, on `stand()` and at sbo off,
   with the teleport to the approach point while her collision is still off, then her collision and walking back, also
   when the teleport raises, and the next pass logs where she stands and how far from the approach point; a refused
   teleport or loop is undone the same way; an arrival forgets the seat, and so does a warp whose new EVE (or no EVE)
   ends the loop before the arrival, with no call to that EVE, even when the game puts the new EVE at the old one's
   address (the seat keeps the arrival count she sat at); a Lua load in a hall that finds her collision off stands her up
   at the approach point of the nearest seat, and in Xion changes nothing. Last, the arrival's hold: the entry's warp, a
-  guest's follow, a Private match's warp and `coop sbo back` arm it, the hop to an arena does not; a warp the native
-  part ends without an arrival, SB's own reload and coop off disarm it; `unready()` lists the arrival, EVE's spot, a
+  guest's follow, a Private match's warp and `sbo lobby back` arm it, the hop to an arena does not; a warp the native
+  part ends without an arrival, SB's own reload and sbo off disarm it; `unready()` lists the arrival, EVE's spot, a
   hall's bind check and the menu camera until each is done (no chairs in Xion); under the hold the chairs spawn on the
   100 ms budget;
 - `story/together/snapshot_test` holds the in-game story dump to `tests/tools/story_case.txt` and its floats to
@@ -1246,10 +1246,10 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
 ### Link
 
 - `link_protocol_test`: the sky request's tail (`<dark> <wx> <region>`) with its bounds, the weather requests (`want`,
-  `set`, `clear`, `bench`) and those it refuses; the text protocol, with a fuzz loop, the requests from Lua (`coop fight` with its `place`,
+  `set`, `clear`, `bench`) and those it refuses; the text protocol, with a fuzz loop, the requests from Lua (`sbo fight` with its `place`,
   `aggro-host`, `bosses <boss %>`, `finish-host` (only right after the bosses percent), `reactions`, `resist`,
   `spawns`, `extra <n>` and `filter` words,
-  `fight stagger <0|1> <0|1>` and its `pilot` requests, `test target` and the boss tests included; `coop fight pvp` and
+  `fight stagger <0|1> <0|1>` and its `pilot` requests, `test target` and the boss tests included; `sbo fight pvp` and
   `pvp off`; `lion rows`, `gardener rows`, `tendril rows`, `bolt rows`,
   `mxiii rows`, `shop rows` and `signal rows` with their 25 table words and bad addresses, the longest of them 813
   bytes; `fly` and `slowmo` on or off; `anim play` with its id, path and `once`, `loop` or `ride`, and `anim stop`;
@@ -1297,7 +1297,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   refuses her with a notice, or the guest leaves with one. A friend's session never asks. A join Steam refuses gets its
   notice for each answer Steamworks documents, or the number for any other. The block list: its fixed hash; its file
   with no SteamID in clear, written once for each change and read back with CRLF ends and other lines skipped; a removed
-  player refused in the next lobby before any hello, with one notice and her session request ignored; `coop block`
+  player refused in the next lobby before any hello, with one notice and her session request ignored; `sbo block`
   removing a member of the lobby we host; `unblock` and `unblock all` greeting her again at once; a guest's list never
   applied. The installed DLCs: read from the fake Steam at ready (installed ones only, the first 64, the app id for a
   name Steam leaves empty), sent after the paks line and again after her hello, hers ignored before the handshake and
@@ -1398,7 +1398,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   filters, its one row and no join; a player who is not the host's Steam friend joining from the list, `wait=` counting
   down, denied then let in, with `sbo_players` following; a friend let in at once; `friends_ask` making a friend wait; a
   Private session shut to joins, with no rows, code or invite dialog, refusing a member Steam let in; what the Public
-  tab hides (Friends only, Invitation, another version, full, no rows, match lobby, blocked on Steam or with `coop
+  tab hides (Friends only, Invitation, another version, full, no rows, match lobby, blocked on Steam or with `sbo
   block`, our own) and its order by ping; the Friends tab's walk (a lobby read only once Steam answered, dropped after 5
   s with no answer); the list search's refusals and a match search ending it; the row cleaner; `sbo_ping` waiting for
   Steam's ping location; a new Steam name reaching `sbo_host` within 5 s;
@@ -1580,10 +1580,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   closed record; the rotation copy against a fake folder (the oldest past 10 removed only after the copy reads back
   and the sidecar reads, the open record's session copy spared) and the restore (the replaced file kept first, no put
   without it);
-- `game_shortcut_test`: `coop shortcut`'s paths and its read of built GVAS bytes (the engine branch, `MapName`,
+- `game_shortcut_test`: `sbo shortcut`'s paths and its read of built GVAS bytes (the engine branch, `MapName`,
   `CampAlias` and `DateTime` within their maps, an EVAS header stripped, short and bad bytes), its copies, lines and
   summary;
-- `game_shortcut_load_test`: `coop shortcut load`'s cleaning on built GVAS bytes (`SBAchievement` dropped, six
+- `game_shortcut_load_test`: `sbo shortcut load`'s cleaning on built GVAS bytes (`SBAchievement` dropped, six
   gears out of `Inventory` and `ItemOtaineSet` with every size fixed, items with no row kept, a gear named anywhere
   else refused, the EVAS wrap and its CRC, the pin, cut bytes refused), then the 15 developer saves themselves when
   the machine holds the research copies under `~/.claude/project-notes/stellar-blade-minecraft/runtime/2026-10-26/`
@@ -1601,16 +1601,16 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   behind the borrowed row, a row twice, one of another list or one missing refused, and the `lily=` line;
 - `online_modes_nightop_guard_text_test`: the Xion guard's 12 text keys and the 23 cultures, a `guardtext` request's
   culture and seven lines into UTF-16 (Korean, the French no-break space, a character outside the BMP) and each refusal,
-  what the game thread writes before and after coop off, and the `guardtext=` line;
+  what the game thread writes before and after sbo off, and the `guardtext=` line;
 - `online_modes_nightop_shop_ui_test`: the Night Operation shop screen's guard (`online/modes/nightop/shop_ui.h`: a
   client and its UI manager always, in game and playing for an open only), its answer word's round trip, the
   `nightshop=` line and the log lines;
 - `world_teamshop_shop_ui_test`: the team shop screen's guard (`world/teamshop/shop_ui.h`: a client, its UI manager,
   in game and playing), its answer word's round trip, the `teamshopui=` line and the log lines;
 - `world_maps_sboxion_sboxion_test`: SBO Xion's two guards (`world/maps/sboxion/sboxion.h`), one case for each guard.
-  For `coop xion`: the client made, co-op saves, an entered slot, in game, playing, no warp, no camp request, no
+  For `sbo xion`: the client made, co-op saves, an entered slot, in game, playing, no warp, no camp request, no
   reload, client `+0x100` at 0, the logic actor, no theater, photo mode off, a current zone not of type 3, 5 or 6,
-  no Boss Challenge byte, the asked zone's row, its type 5 and its world row. For `coop xion leave`: the zone
+  no Boss Challenge byte, the asked zone's row, its type 5 and its world row. For `sbo xion leave`: the zone
   compared with the client's (another zone, another FName number, none asked), then the same flow guards, the
   theater, photo mode and the reload's two other sources. Then the answer word's round trip, the `sboxionwarp=` line
   and the log lines. Then the inside flag (an accepted enter sets it, an accepted leave clears it, a refusal keeps
@@ -1681,7 +1681,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   generation or a change of the table's on, not after a stale table), against fake memory.
   - Same place is the host's setting: the guest draws only while the host's last place line says on, and never reads her
     own;
-  - `coop fight pilot off` and the pilot's latch stop it on either side (the host then sends place 0), and the worker's
+  - `sbo fight pilot off` and the pilot's latch stop it on either side (the host then sends place 0), and the worker's
     `pilot=` words say why it does not run (on the guest's side, `host` only once the host's list came, `fight` after
     its off or on line);
   - stage 3b's hand-overs on both sides (the host's rule and its own lines, its freeze and thaw, her answers and
@@ -1692,7 +1692,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   - stage 3c's takedowns (her exec lines from the markers, exec 0 after 200 ms without one, the host's hand-over past
     the guards once its copy is kReady and its freeze despite Groggy, the host's own takedown, a BossMonster refused, a
     balance emptied by her claim in the turn of her exec 1, her lethal claim held until her exec 0 or for 6 s, a copy
-    frozen on its stream's takedown, `coop fight pilot test exec`) and in two worlds, where her takedown holds the
+    frozen on its stream's takedown, `sbo fight pilot test exec`) and in two worlds, where her takedown holds the
     host's kill until her exec 0 reaches it;
   - same spawns in two worlds: nothing while the host's `same_spawns` is off or the players stand 200 m apart, then her
     set becomes the host's (keys created where the host's stand and paired, keys the host lacks despawned, save, keep,
@@ -1724,7 +1724,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
     host's not counted, at the host's down, at her own same place off and at the session's end, a dying one left alone;
     a new copy paired in the turn its pair's old one went keeps its boss start);
   - the `bosses` word through a recording and its replay;
-  - and the boss tests of `coop fight pilot test` on the nearest frozen boss copy (SetBattleMode once a copy and no
+  - and the boss tests of `sbo fight pilot test` on the nearest frozen boss copy (SetBattleMode once a copy and no
     BattleMode_5s on boss copies from the next session, a phase line and the threshold's dispel 5 s later, the copy held
     at 1 HP with no claim and the host's HP back after 10 s, or its HP from the start when the test stops early, a
     summon made, frozen and frozen again, then removed as unpaired, or at once when the freeze is refused; one test at a
@@ -1747,7 +1747,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
     line taken at her owner epoch only and the `fight=` line's `stagger=` field;
   - the PvP test's mode in the worker (a co-op save and a linked friend, never beside the shared fight either way, her
     pvp lines alone reaching the job with her SteamID, its own sent reliable, no restart at a host change, a pause and a
-    new session when her link drops and comes back, `coop pvp off`);
+    new session when her link drops and comes back, `sbo pvp off`);
 - `game_fight_sync_test`:
   - the shared enemies' channel 2 text (with a fuzz),
   - the host's and the guest's rules (the place line sent after the world and at each change, and held by the guest
@@ -1840,13 +1840,13 @@ vectors, a flipped tag bit, another session and the other direction refused, the
     - a log line per release, convergence and snap;
     - restore's order on every way back, with Velocity zeroed and the class checked again before the component goes
       back, once after a fault and nothing after it;
-    - `coop fight pilot test`'s steps, each copy put back once at a change and driven only from the next frame;
+    - `sbo fight pilot test`'s steps, each copy put back once at a change and driven only from the next frame;
   - stage 3b's owners (the host's rule, its guards and hold, random hand-overs over a delayed link, the 30 s pause after
     an own-no);
   - stage 3c's takedowns (the rule giving a pair to its executor at once, the guest's exec lines, their spacing and the
     200 ms wait before exec 0, a drawn copy following the stream through a takedown) and the take-over (the copy put
     back first, then the game's force target, only on a pair a hand-over brought; its net mode and logic task gates, a
-    stale or missing copy, the refusals named for the job's own-no, the latch, `coop fight pilot test target`);
+    stale or missing copy, the refusals named for the job's own-no, the latch, `sbo fight pilot test target`);
   - and two worlds through a delayed, lossy line (120 ms, plus or minus 30, 2 % lost), where the guest's copies stay
     within 30 cm of the host's enemies at the same host time while they move (an 8 m/s lunge to a dead stop included)
     and 5 cm at rest, the show lines apply in the host's order with no Show held back by those two caps, and restore
@@ -1907,13 +1907,13 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   again set to 0 and counted, the kept values back at the ask's end; the tick option the same way with its re-sets
   counted; neither applied without EVE or while a scene stands still, both put back as such a scene starts and applied
   again after it; a pause that changes nothing; a map change dropping the kept values unwritten when the old object is
-  gone and putting them back on it when it still lives; `coop off` and a new Lua load putting everything back; the
+  gone and putting them back on it when it still lives; `sbo off` and a new Lua load putting everything back; the
   offsets as read in Ghidra;
 - `game_globals_test`: SB's globals as build 26123051 lays them out, checked at compile time: the block offsets the
   fight engine, the photo freeze, the lion gate and the Night Operation probe read land on the registry, the world,
   logic and the net-mode cache. Every header that names one of these globals by address names the same one. A port
   writes the new build's addresses there (see [Porting](porting.md#the-port-step-by-step));
-- `eve_debug_keys_test`: `coop fly`'s and `coop slowmo`'s gates against fake memory laid out like the pinned build: the
+- `eve_debug_keys_test`: `sbo fly`'s and `sbo slowmo`'s gates against fake memory laid out like the pinned build: the
   keys' hash, the lookup through inline and allocated buckets and along a chain of collisions, each refusal with no
   write, and the passes (a gate set with its old value kept, set again after the game built its map again, its old
   value back once unwanted, nothing read while neither gate is wanted or ours); the worker's side: no gate wanted off
@@ -1921,7 +1921,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   gate's state logged from the first pass that read its ask, never from an earlier one; the level flight's hold: the
   flight key set again only while the controller's pawn flies with none held, never after a press of the jump key
   in that flight until it ends (a jump key held from before the flight counts only once let go and pressed again);
-- `game_anim_test`: `coop emote`'s native clips: the clip paths that pass, the game's string built from one, the call's
+- `game_anim_test`: `sbo emote`'s native clips: the clip paths that pass, the game's string built from one, the call's
   arguments, the custom animation slot as read, and the track (a play answered with or without an id, the watch on
   our clip, another clip, a cleared slot, a gone EVE and a slot that takes no weight, with paused time left out,
   the stops, the fault, the status word and the log lines), our EVE as the controller's pawn and the check that she
@@ -1970,7 +1970,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   (`world/weather/weather.h`);
 - `game_frametime_test`: the frame time ring (`game/frametime.h`): 0 when empty, p50, p95 and p99 of 100 spacings in
   any order, the last 4096 of 5000 kept;
-- `cutmenus_items_test`: `coop gift`'s inventory read against a fake image laid out like the pinned build: the FName and
+- `cutmenus_items_test`: `sbo gift`'s inventory read against a fake image laid out like the pinned build: the FName and
   CityHash64 hashes checked against the game's, a count over two instances and along chains of collisions, an item
   EVE does not carry, no manager, bucket or owner, an instance the manager no longer holds, and hostile memory (a
   chain that loops, an index past the array, a hash size that is no power of two, an unreadable item) ending in
@@ -2014,15 +2014,15 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `1 +` one bit a key (right mouse, middle mouse, Shift, I, J, K, L, U, O; 1 alone with no window of the game's in
   front), the mouse wheel's notches as `65 +` the whole notches (a smooth wheel's small steps adding up, the part of a
   notch kept, 64 notches at most each way, nothing kept out of front), the menu's held up and down (Up arrow, W, Z; Down
-  arrow, S), the game window's subclass for the wheel over fake windows (nothing in front, another window class, coop
+  arrow, S), the game window's subclass for the wheel over fake windows (nothing in front, another window class, sbo
   off, a failed swap and a window already ours subclass nothing; ours once on the game window with the old procedure
-  kept; a window gone replaced by the next one in front; at coop off the old procedure back once while ours is the
+  kept; a window gone replaced by the next one in front; at sbo off the old procedure back once while ours is the
   window's, kept under another procedure put on top of ours, nothing for a window gone), X, L3 and R3 as `pad_bits`
   (1, 2, 4) and the right stick and triggers as `pad_level`'s `1 + 65 * which + level` (at rest, the ends, 260 at
   most);
 - `closet_equip_hold_test`: the closet's hold on the game's Equipment and Hair Salon input (`closet/equip_hold.h`):
   `all` keeps every action but the pause key from the game, `camera` keeps the two triggers and Cancel, `pick` keeps
-  Confirm and the two triggers and passes Cancel, `off` and a level never sent keep nothing, coop off keeps nothing at
+  Confirm and the two triggers and passes Cancel, `off` and a level never sent keep nothing, sbo off keeps nothing at
   any level; the event's FName mapped against the pause key, the two triggers and the Cancel and Confirm names (any
   other name and NAME_None are `other`); both pinned slots (each logic's
   vtable slot 14), their functions and the FName globals (the hooks chain through `ui/pause_tab.h`'s `may_swap`, which
@@ -2058,7 +2058,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   option still shown forced; a first fault with nothing forced running no more passes), their pinned keys, vtables and
   save slots, the registry lookup over a fake map (on the heap and inline buckets, a key further along its chain, an
   empty map, no bucket, an index out of range, a chain that loops, a read that fails) ending in 0, never in a hang;
-- `game_dev_panels_test`: `coop devinfo`'s guard (each read failing alone, refused with its own reason; a close needs
+- `game_dev_panels_test`: `sbo devinfo`'s guard (each read failing alone, refused with its own reason; a close needs
   neither the flow nor the phase), the client tick's other open tests (`+0xa21`, `+0xb60` with `+0xb61`, the zone
   row's type `+0x25`, `FUN_141cf29a0`) each failing alone in the tick's order, the plan over every mix of open panels
   and every ask (the other panel closes, the one asked opens unless it is open), and the two panels' logic types and
@@ -2067,14 +2067,14 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   reason (a respawn in flight included), the call count (three calls in 10 s, a 10 s wait after an accepted call, none
   after a refused one) and the watch over the warp block (pending, warping, arrived, a block cleared before it ran, and
   one that never ran: stuck). Then the spot warp's record and its bytes (our GUID, the fade, the place and the yaw; a
-  world's FName only from `coop travel spot <world>`), the spot guard (no camp name; `Why::solo` refused after every
+  world's FName only from `sbo travel spot <world>`), the spot guard (no camp name; `Why::solo` refused after every
   other guard, never for a camp travel) and `Rests`, the count of zone reset starts (one per start of type 1 or 2 held
   over several reads, ours by our GUID, type 0 not counted, SB's echo with GUID 0 never ours);
 - `game_sbo_test`: the SBO lobby's Join match, record states, why words and status line; the entry's guard in order, one
   entry at a time (`busy`, also while this run's warp still loads) and none while the slot's record is open (`record`),
   the save wait and its 30 s limit, the saved-file checks, the warp's guard, the arrival watch and its 60 s limit; the
   return's guard, the restore rule, the reload watch, SB's own reloads, the title recovery and the load of an open slot;
-  `seq_pick`, which lets `coop sbo seq` run only one of the four sequence names the native part made; the New Game+
+  `seq_pick`, which lets `sbo lobby seq` run only one of the four sequence names the native part made; the New Game+
   read's pins (0x1470373c8 and `+0xe4`) and `cycle_ok`, which keeps counts 0 to 99 and difficulties 0 to 2;
 - `online_lobby_preset_test`: the match loadout's call order, the slots it empties, refusals and read-back;
 - `online_group_region_tabs_test`: the teleport screen's record list: the sanity check, the name lookup, the append.
@@ -2319,13 +2319,13 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   one `ServerRequest_CreateActor` and its one `ServerRequest_ActorRespawn`: a plant that widens the guard, removes the
   file's guard or adds another request (`ServerRequest_ActorRevival`) fails the scan. Spectate's
   `fight/enemies/spectate.lua` holds 7 mentions of `ServerRequest_` (its `ActorRespawn` and `ActorRevival` on our own
-  EVE, a copy of group play's respawn, with their log lines, `coop spectate test`'s respawn and the header's two):
+  EVE, a copy of group play's respawn, with their log lines, `sbo spectate test`'s respawn and the header's two):
   another request planted there (`ServerRequest_ResetZone`) fails the scan. SBO Xion's
   `world/maps/sboxion/engine.lua` holds its one `ServerRequest_ActorRespawn` on our own EVE and its header's mention,
   and `world/maps/sboxion/recover.lua` holds that call's log line and its header's mention: another request planted
   in either file fails the scan.
   Stellar Blade's RunZoneEvent address is held once in `native/src/game/sbo.h` and called at two sites: once in
-  `native/src/online/lobby/sbo_game.inc` for `coop sbo seq`, and once in `native/src/glue/tick/world_game_shared.inc`.
+  `native/src/online/lobby/sbo_game.inc` for `sbo lobby seq`, and once in `native/src/glue/tick/world_game_shared.inc`.
   That second site serves the shared world's env control rows, which `game/objects/engine.h` checks against
   `game/objects/rows.h`'s list right before the call. It also serves story together's scene starts and trips
   (`game/story/engine.h`), whose rows are on `game/story/rows.h`'s lists (`scene_row()`, `trip_sent()`);
@@ -2446,7 +2446,7 @@ refused at the hello. Read `UE4SS.log` and `sbo-link.log` on every PC after each
 10. The guest dies with the host alive on her map: the notice, F7, up in place, then next to the host. No zone reset.
     Recovery items refilled. The host dies with the guest alive: the same toward her.
 11. A death in a kill volume: a second death within 10 s gives the game's own respawn only.
-12. `coop travel spot <world> <x> <y> <z>` across worlds, solo: where she lands, which zone, the respawn camp
+12. `sbo travel spot <world> <x> <y> <z>` across worlds, solo: where she lands, which zone, the respawn camp
     unchanged.
 13. A spot warp onto a lift or a train the host stands on: where she lands.
 14. Three players: guest 2 follows the host. Guest 1 rests: the host's zone resets. Guest 2's zone resets only when
@@ -2455,17 +2455,17 @@ refused at the hello. Read `UE4SS.log` and `sbo-link.log` on every PC after each
 
 ## Solo probe: spectate
 
-`coop spectate test` checks spectate's game parts on one PC, without a friend. It needs a co-op save, no online
-session, `coop loopback 0 0 0` running (so that your life state is read) and your EVE on the game's Dead screen (life
+`sbo spectate test` checks spectate's game parts on one PC, without a friend. It needs a co-op save, no online
+session, `sbo loopback 0 0 0` running (so that your life state is read) and your EVE on the game's Dead screen (life
 state 3). Back up the save first: the respawn refills your recovery items in it.
 
-1. Let EVE die, wait for the death screen, then type `coop spectate test`. The answer is `spectate test asked: its line
+1. Let EVE die, wait for the death screen, then type `sbo spectate test`. The answer is `spectate test asked: its line
    follows in this log in 12 s`.
 2. The death screen hides from the next frame and a camera looks down on your EVE from 4 m up.
 3. 10 s later the mod asks the game's in-place respawn. 2 s after that `UE4SS.log` says `[StellarCoop][SP] spectate
    test: hud <before> -> <after>, life <n>, camera <ours|pawn|other>, respawn <asked|refused: <why>>`. Expected: `hud
    2 -> 0` (or `1 -> 0`), `life 1`, `camera ours`, `respawn asked`, with EVE up where she fell.
-4. `sbo-link.log` has `spectate filter on: 0x145c34250 swapped ...` once a run. `coop spectate status` afterwards
+4. `sbo-link.log` has `spectate filter on: 0x145c34250 swapped ...` once a run. `sbo spectate status` afterwards
    answers `spectate: native on, hud -, not watching, camera pawn`.
 
 A `refused` result names the respawn's blocker (a warp under way, the Night Operation probe's rule, a game that is not

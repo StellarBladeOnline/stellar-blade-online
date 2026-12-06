@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Gun mode's wiring (fight/gunmode/): the NIKKE rifle in EVE's hands, logging [GM] lines; coop gun [status].
--- Gun mode reads its own gun_ lines of sbo-settings.txt. main/frame.lua ticks it each frame. coop off stops it
+-- Gun mode's wiring (fight/gunmode/): the NIKKE rifle in EVE's hands, logging [GM] lines; sbo gun [status].
+-- Gun mode reads its own gun_ lines of sbo-settings.txt. main/frame.lua ticks it each frame. sbo off stops it
 -- (main/commands.lua). Its notices and its reticle words come in the menu's words (ui/text.lua's gun). The bike asks
 -- out() before it starts. gunshot() -> the count of her shots and reloads, the last one's clip name: online.mmo replays
 -- them on her realm body.
@@ -36,7 +36,7 @@ local hooked,why=pcall(NotifyOnNewObject,'/Script/SB.SBPlayerController',functio
     M.gun.new_controller(pc)
 end)
 if not hooked then log('no reset on a new controller: the hook failed: '..tostring(why)) end
--- The function wheel's entry (main/functions.lua gathers it): the tap's toggle, run as coop gun.
+-- The function wheel's entry (main/functions.lua gathers it): the tap's toggle, run as sbo gun.
 M.gunmode_wheel=require('fight.gunmode.ui.wheel').new({run=function(...) return M.run(...) end})
 return require('fight.gunmode.commands').new(function() return M.gun end)
 end,

@@ -189,7 +189,7 @@ __declspec(noinline) bool spectate_after_fault() {
     spectate_set(hud, life == 3 ? 1 : 4);
   return true;
 }
-// coop_tick runs it while not blocked. After coop off it runs while the hold is ours (its Out::off gives it back).
+// coop_tick runs it while not blocked. After sbo off it runs while the hold is ours (its Out::off gives it back).
 bool spectate_holding() {
   return spectate_faulted ? !spectate_released : spectator.on() || spectate_held || spectate_test_until;
 }
@@ -227,7 +227,7 @@ __declspec(noinline) bool spectate_swallows(uintptr_t hud, uintptr_t msg) {
 }
 // The slot's target once swapped. A press spectate swallows returns with no call, counted for the worker's log (no
 // allocation, lock or log line here); any other press, one on another thread than the tick's, after a fault or after
-// coop off goes to SB's handler with the same arguments, outside the guard. The message is never written.
+// sbo off goes to SB's handler with the same arguments, outside the guard. The message is never written.
 void spectate_filter(void *hud, void *msg) {
   if (spectate_live && !spectate_faulted && !blocked && GetCurrentThreadId() == spectate_thread) {
     bool swallow = false;

@@ -61,7 +61,7 @@ constexpr size_t kDeactivate = 0x20;             // Its vtable's deactivate, as 
 enum class Close : uint8_t { closed = 1, none = 2, off = 3 };
 
 // What coop_pause_enter hands Lua: the page entered, already shown, SB has no pause menu open, SB's tab lock is on, or
-// off (not the pinned build, coop off, or after the tab's fault).
+// off (not the pinned build, sbo off, or after the tab's fault).
 enum class Enter : uint8_t { entered = 1, shown = 2, none = 3, locked = 4, off = 5 };
 // What coop_pause_page hands Lua past the tabs 1 to 10: another number, SB has no pause menu open, or off.
 enum class Tab : uint8_t { other = 11, none = 12, off = 13 };

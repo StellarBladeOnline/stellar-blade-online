@@ -51,7 +51,7 @@ inline std::string forecast_line(uint64_t now_ms, const worldclock::Coming *c, i
   return s;
 }
 
-// The wxt= row of coop weather bench, no newline: the window's frame p50, p95, p99 in us and its frame count.
+// The wxt= row of sbo weather bench, no newline: the window's frame p50, p95, p99 in us and its frame count.
 inline std::string bench_line(uint32_t p50, uint32_t p95, uint32_t p99, int n) {
   char b[96];
   std::snprintf(b, sizeof b, "wxt=p50=%u p95=%u p99=%u n=%d", unsigned(p50), unsigned(p95), unsigned(p99), n);
@@ -97,7 +97,7 @@ constexpr int32_t kShow = 6100025;
 enum class Stop : uint8_t { none, calm, covered, stale, no_eve, dying, scene, talk, photo, paused, fault, off };
 inline const char *word(Stop s) {
   static const char *const words[] = {"none",  "calm", "covered",    "stale exposure", "no EVE", "pending death",
-                                      "scene", "talk", "photo mode", "paused",         "fault",  "coop off"};
+                                      "scene", "talk", "photo mode", "paused",         "fault",  "sbo off"};
   return words[static_cast<int>(s)];
 }
 // The first reason no tick may run now (t as due() left it), none when one may.

@@ -196,7 +196,7 @@ local tests = {
         ok(good, why)
     end,
 
-    -- With pictures (coop closet thumbs given), Clear preview pictures is the row before Reset Stellar Closet.
+    -- With pictures (sbo closet thumbs given), Clear preview pictures is the row before Reset Stellar Closet.
     clear_preview_pictures_comes_before_reset = function()
         local rows = Model.new({slots = Slots, fits = Fits, installed = function() return true end, pictures = true})
             .rows('full')

@@ -16,7 +16,7 @@
 -- The floor: SB's blueprint gives the ship's 124 parts the profile NoCollision, so in the first game test (25
 -- November 2026) EVE fell through it twice and the recovery brought her back. The way in now asks world.ship(true)
 -- before the move: every part gets SB's profile BlockAll (engine.lua's ship says why the profile). The way out and
--- coop off ask world.ship(false): the ship as SB ships it.
+-- sbo off ask world.ship(false): the ship as SB ships it.
 -- E04_Area05_B_LD is streamed by volume as SB ships it (data.lua's VOLUMED), so the ship may come in after EVE. After
 -- the way in she is watched until she walks: DROP cm under the point she is put on it again, the ship is asked again
 -- on each pass while its last call wrote no part and a black that is up at once comes every AGAIN passes. The watch
@@ -26,7 +26,7 @@
 -- the watch.
 -- No part written is not only a ship not found: after a respawn in the game test of 26 November 2026 the actor was in
 -- memory and the call before the move wrote 0 parts. SB showed E04_Area05_B_LD only once she was inside.
--- The probe (coop xion tetrapod probe), a test tool to find what kills EVE in the ship: with the 124 parts made solid
+-- The probe (sbo xion tetrapod probe), a test tool to find what kills EVE in the ship: with the 124 parts made solid
 -- as she arrived she was dead one pass later in the third game test (26 November 2026), 7 cm from the point. With no
 -- part solid she fell and lived. The probe puts the ship back as SB ships it, then makes the same move under SB's
 -- black. It puts her on the point again as the watch does. Once the ship's parts are in memory (world.parts, asked
@@ -35,7 +35,7 @@
 -- log line with EVE's place, movement mode and life (the life= word of the status text's sboxionwarp line, the one
 -- recover.lua reads). At the first life read of 3 to 5 (recover.lua's death rule) it names the last two parts written
 -- and writes no more. The recovery handles the death. LIVE passes after the last part with her alive it says so and
--- ends. She is put back outside if she does not stand then. The way out and coop off put the ship back as SB ships it
+-- ends. She is put back outside if she does not stand then. The way out and sbo off put the ship back as SB ships it
 -- too. A probe that holds her in falling mode for 10 s may see SB's own fall timer kill her (recover.lua): its death
 -- line counts the passes she did not walk.
 -- busy: the recovery waits (photo mode, a cutscene, a warp, another zone) or handles a fall or a death
@@ -47,7 +47,7 @@ local U=require('core.unreal')
 local D=require('world.maps.sboxion.data')
 local T=D.TETRAPOD
 local Tetrapod={}
-local USE='Use: coop xion tetrapod [in|out|probe [<n>|only <n>]]'
+local USE='Use: sbo xion tetrapod [in|out|probe [<n>|only <n>]]'
 local GROUND={[1]=true,[2]=true} -- EMovementMode: Walking, NavWalking.
 local LIVE=8 -- Passes after the probe's last part before it says EVE lives: she died one pass after the parts.
 local function place(at) return string.format('(%.0f, %.0f, %.0f)',at.X,at.Y,at.Z) end
@@ -77,7 +77,7 @@ local function target(to)
     if to=='out' then return {X=T.OUT.X,Y=T.OUT.Y,Z=T.OUT.Z},T.OUT.Yaw end
     return Tetrapod.world(T.IN),(T.SHIP.Yaw+T.IN.yaw+180)%360-180
 end
--- coop xion tetrapod probe [<n>|only <n>]: the first part to make solid and whether it is the only one, or nil for
+-- sbo xion tetrapod probe [<n>|only <n>]: the first part to make solid and whether it is the only one, or nil for
 -- other words or a part out of 1 to PARTS.
 local function probe_words(a,b,c)
     local only=a=='only'
@@ -321,12 +321,12 @@ function Tetrapod.new(o)
         box,seen,lead,hold,off,settle,probe,solid,parts,unread=nil,0,nil,0,nil,nil,nil,false,nil,false
         log(string.format('tetrapod: door on: in at %s, out at %s',place(Tetrapod.world(T.IN)),place(T.OUT)))
     end
-    -- coop off: the ship as SB ships it, when this stay made it or one of its parts solid.
+    -- sbo off: the ship as SB ships it, when this stay made it or one of its parts solid.
     function self.stop()
         lead,settle,probe=nil,nil,nil
         if solid then back() end
     end
-    -- coop xion tetrapod [in|out|probe [<n>|only <n>]]: the move asked at once, wherever EVE stands. With no word:
+    -- sbo xion tetrapod [in|out|probe [<n>|only <n>]]: the move asked at once, wherever EVE stands. With no word:
     -- where she is. The probe waits for an idle door: no move, no watch and no probe under way.
     function self.go(word,a,b,c)
         local from,only
@@ -334,16 +334,16 @@ function Tetrapod.new(o)
             from,only=probe_words(a,b,c)
             if not from then return false,USE end
         elseif word~=nil and word~='in' and word~='out' or a~=nil then return false,USE end
-        if off then return false,'coop xion tetrapod: the door is off until the next arrival: '..off end
+        if off then return false,'sbo xion tetrapod: the door is off until the next arrival: '..off end
         local ok,m=pcall(world.move)
-        if not ok or not m then return false,'coop xion tetrapod: no EVE' end
+        if not ok or not m then return false,'sbo xion tetrapod: no EVE' end
         if word==nil then
             return true,'EVE is '..(within(Tetrapod.ship(m.at),T.CABIN,'x','y','z') and 'inside' or 'outside')
                 ..' the Tetrapod, door on'
         end
-        if lead or from and (settle or probe) then return false,'coop xion tetrapod: a move is under way' end
+        if lead or from and (settle or probe) then return false,'sbo xion tetrapod: a move is under way' end
         hold=0
-        start(word,'coop xion tetrapod '..table.concat({word,a,b},' '),from and {from=from,only=only})
+        start(word,'sbo xion tetrapod '..table.concat({word,a,b},' '),from and {from=from,only=only})
         return true,word..': the move is asked'
     end
     return self

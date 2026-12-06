@@ -236,7 +236,7 @@ inline NameParts split_number(const char *text) {
 // Why a run stopped. table: not SB's UDataTable (its vtable or AddRow slot); size: its row struct's size is not the
 // SDK's; fname: no FName for a name; name: a row of the new name is already in the table; id: the new ID is taken;
 // donor: the template row is missing; pool: the block's pool is full; busy, net, unread: the gate stayed shut for
-// kGateTicks (a logic task in flight, the net mode not 0, no logic or net-mode global yet); off: coop off.
+// kGateTicks (a logic task in flight, the net mode not 0, no logic or net-mode global yet); off: sbo off.
 enum class Why : uint8_t { none, table, size, fname, name, id, donor, pool, busy, net, unread, off };
 inline const char *why_word(Why w) {
   static const char *const kWords[] = {"none",  "table", "size", "fname", "name",   "id",
@@ -251,7 +251,7 @@ struct Answer {
   State state = State::off;
   Why why = Why::none;
   uint8_t added = 0;   // Rows in so far.
-  uint8_t row = 0;     // refused: the row it stopped at, the batch's count for the gate or coop off.
+  uint8_t row = 0;     // refused: the row it stopped at, the batch's count for the gate or sbo off.
   uint32_t detail = 0; // size: the size read (24 bits); net: the net mode read.
 };
 // One word for the worker, so it never reads half an answer: detail 0-23, row 24-31, added 32-39, why 40-43, state
@@ -615,7 +615,7 @@ inline std::string describe(const Batch &b, const Answer &a) {
   case Why::unread:
     std::snprintf(why, sizeof why, "no logic or net-mode global for %u frames", unsigned(kGateTicks));
     break;
-  case Why::off: std::snprintf(why, sizeof why, "coop off"); break;
+  case Why::off: std::snprintf(why, sizeof why, "sbo off"); break;
   default: std::snprintf(why, sizeof why, "?"); break;
   }
   return std::string(b.word) + " rows refused " + (row ? r.name : "-") + ": " + why + "; " + added + " added";

@@ -916,8 +916,8 @@ function Stock.env(log,find,async)
         end}
 end
 
--- Stock.read, Stock.build and Stock.wanted: Stock.steps run to its end in one call (coop closet rescan, a page that
--- opens before the read in steps ended, coop closet probe's test 7).
+-- Stock.read, Stock.build and Stock.wanted: Stock.steps run to its end in one call (sbo closet rescan, a page that
+-- opens before the read in steps ended, sbo closet probe's test 7).
 local function to_end(env, mode)
     local _, a, b = Stock.steps(env, {mode = mode})()
     return a, b

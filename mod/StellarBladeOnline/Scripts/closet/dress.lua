@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Copies online/partner/puppet.lua's resolve (find, LoadAsset, AssetRegistryHelpers:GetAsset for a mod pack's asset)
 -- and its SetSkeletalMesh skeleton guard (usable).
--- coop closet wear: pieces of several CNS-format outfits worn at once on EVE, by fit map (closet/fits.lua). Display
+-- sbo closet wear: pieces of several CNS-format outfits worn at once on EVE, by fit map (closet/fits.lua). Display
 -- only: her equipment, inventory and saves are never read or written. It works this way, tried in game on 25 Nov
 -- 2026:
 --   - One outfit goes on her body mesh (eve.Mesh, the animation leader), with its own skin. It shows its skin and its
@@ -23,7 +23,7 @@
 --     Materials and Parameters go on the mesh (wear_variant). reshow shows a toggle change on the same meshes, again
 --     puts a new variant on.
 -- Before the first change, her own body mesh and overridden materials go into sbo-closet.txt (link.store), with the
--- worn choices as console words, so coop closet off, coop off and the next Lua load (at its first tick) give her look
+-- worn choices as console words, so sbo closet off, sbo off and the next Lua load (at its first tick) give her look
 -- back and remove the added meshes.
 -- Once a second (tick), unless the game is paused or shows one of its screens: a body mesh in GAME_LOOKS (Tachy Mode's
 -- suit) pauses the mix (the added meshes hidden) until it goes; any other changed look for 2 s (a map load, a game
@@ -36,7 +36,7 @@
 -- state.kept (nil: the worn choices): the words sbo-closet.txt keeps in place of the worn ones (the restore's while a
 -- pack did not open), until the next wear.
 -- wear refuses while o.busy() names SBO's own state that holds EVE's body (closet/wiring.lua: the bike
--- ride, the Doro look, the rifle out, an emote, a coop wear suit): its key, then the words for the line.
+-- ride, the Doro look, the rifle out, an emote, a sbo wear suit): its key, then the words for the line.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local Fits=require('closet.fits')
@@ -47,7 +47,7 @@ local SKINNED,MID='/Script/Engine.SkeletalMeshComponent','/Script/Engine.Materia
 -- Body meshes the game puts on EVE that pause the mix while they are on: Tachy Mode's suit (seen in UE4SS.log at
 -- 11:33 and 11:39 on 25 Nov 2026, the mix paused and back as it ended).
 Dress.GAME_LOOKS={['/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10']=true}
-Dress.USE='Use: coop closet wear <fit>[:<Slot>,<Slot>...] [<fit>[:...]] | coop closet off | coop closet fits'
+Dress.USE='Use: sbo closet wear <fit>[:<Slot>,<Slot>...] [<fit>[:...]] | sbo closet off | sbo closet fits'
 local installed_cache={} -- mesh path -> whether it loads; once per path per Lua load (installed, loads).
 -- Tries of restore's wear of the kept look while EVE spawns, a second apart, before it is dropped.
 Dress.RETRIES=5
@@ -945,7 +945,7 @@ function Dress.new(o)
         if o.busy then key,why=o.busy() end
         return key and 'closet: not while '..tostring(why or key) or nil
     end
-    -- coop closet wear: the plan for choices, put on now.
+    -- sbo closet wear: the plan for choices, put on now.
     function self.wear(choices)
         local busy=held()
         if busy then return false,busy end
@@ -1025,7 +1025,7 @@ function Dress.new(o)
             return 'variant: its mesh does not load ('..why..'): the variant is left out'
         end)
     end
-    -- coop closet body: the body rule of the next wears in this Lua load: one of Dress.BODY_MODES, or a fit id with
+    -- sbo closet body: the body rule of the next wears in this Lua load: one of Dress.BODY_MODES, or a fit id with
     -- Skin (that body forced).
     function self.body_mode(word)
         local known=false
@@ -1037,7 +1037,7 @@ function Dress.new(o)
         log('body rule: '..word)
         return true,'closet: body rule '..word..' from the next wear'
     end
-    -- coop closet skin: one material slot of the component that wears fit_id's mesh shown or hidden now, on every LOD,
+    -- sbo closet skin: one material slot of the component that wears fit_id's mesh shown or hidden now, on every LOD,
     -- for trying a setup in game. The watchdog keeps it; the next wear's plan replaces it.
     function self.skin(fit_id,index,on)
         if not (state and state.plan) then return false,'closet: nothing worn' end
@@ -1066,7 +1066,7 @@ function Dress.new(o)
         local ran,e=pcall(head.restore,f[6])
         if not ran then log('restore: the head part failed: '..tostring(e)) end
     end
-    -- coop closet off and coop off: her own look back, the added meshes gone, the file cleared.
+    -- sbo closet off and sbo off: her own look back, the added meshes gone, the file cleared.
     function self.off()
         if not state and not restored then -- A kept look not worn again yet: dropped, its leftovers off EVE.
             local f=kept_fields()
@@ -1446,7 +1446,7 @@ function Dress.new(o)
                 return
             end
             -- apply keeps the state's own look and sweeps its added meshes (a forced body's plan adds other outfits). A
-            -- mix that fails keeps the state: the next second tries again. coop closet off still gives her look back.
+            -- mix that fails keeps the state: the next second tries again. sbo closet off still gives her look back.
             local ok,why=apply(plan,choices,kept)
             if not ok then log('mix again failed: '..tostring(why)) end
             return

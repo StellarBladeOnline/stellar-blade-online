@@ -124,7 +124,7 @@ function Subtitles.new(o)
     local cur=nil -- The talk under way (see play).
     local colors={} -- Speaker key -> AuthorColor {R,G,B,A}, as a capture saw it.
     local capture_until=-math.huge
-    local holds=true -- coop lily hold on|off: Lua memory only.
+    local holds=true -- sbo lily hold on|off: Lua memory only.
     local kit,theme=nil,nil
     local rewriting=false
     local calls,last_call=0,nil -- SB's UpdateText calls the hook saw this Lua load (ours left out), the last's clock.
@@ -208,7 +208,7 @@ function Subtitles.new(o)
     local function wait(c,now)
         if now<c.poll_at then return end
         c.poll_at=now+Subtitles.POLL
-        -- The keep (core/keep.lua) has not settled: nothing loads at the talk's start. Nil (coop scene off, its stub)
+        -- The keep (core/keep.lua) has not settled: nothing loads at the talk's start. Nil (sbo scene off, its stub)
         -- never waits.
         if scene.ready()==false then
             if not c.kept then c.kept=true; log('talk '..c.name..': waits for its assets to be in memory') end
@@ -482,7 +482,7 @@ function Subtitles.new(o)
             stop_row(c,'talk '..c.name..': the last line\'s window is over: the Stop row')
         end
     end
-    -- coop lily hold on|off.
+    -- sbo lily hold on|off.
     function self.holds(on) holds=on end
     function self.holding() return holds end
     -- The talk under way's name, or nil.
@@ -497,7 +497,7 @@ function Subtitles.new(o)
                 line=b.text(1600,64,'','body',theme.text,{X=0.5,Y=0})}
         end)
     end
-    -- coop off, or why: the talk dropped with no done (story/scenes/scene.lua's stop fires the Stop row), the kit's
+    -- sbo off, or why: the talk dropped with no done (story/scenes/scene.lua's stop fires the Stop row), the kit's
     -- lines hidden.
     function self.stop(reason)
         local c=cur
@@ -505,7 +505,7 @@ function Subtitles.new(o)
         cur=nil
         if c.hold and c.hold.paused then pcall(play_player,c,'Play') end
         if c.kit_on and kit then pcall(kit.show,'talk',false) end
-        log((reason or 'coop off')..': talk '..c.name..' dropped')
+        log((reason or 'sbo off')..': talk '..c.name..' dropped')
     end
     return self
 end

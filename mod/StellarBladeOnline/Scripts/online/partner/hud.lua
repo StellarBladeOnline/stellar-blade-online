@@ -61,7 +61,7 @@ function P.status_rows(words,s)
     return first..cut(s.summary,math.max(3,room-Chat.columns(first))),right,second
 end
 -- The partner HUD (UI-DESIGN 3.2, 4.3, D-UI5) on the Uplink kit (ui/kit/kit.lua), during a session (a friend linked or
--- rejoining, or coop loopback). Her card at the top left: her name in teal, then her HP, shield and Beta rows stacked
+-- rejoining, or sbo loopback). Her card at the top left: her name in teal, then her HP, shield and Beta rows stacked
 -- under it by the player cluster's rules above, and at the right end of her name's line her state: DOWN in red (life 3
 -- to 5, or no HP), elsewhere and her map, connection lost, or a dash when the native part has had no vitals from her
 -- for 3 s (it drops them then); the last two grey the card out, her last values kept. Otherwise that line holds the

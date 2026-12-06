@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/race/commands.lua: coop race look on is refused while EVE rides the bike, with nothing asked of the Doro
--- look; once she is off, the look starts. coop race match, alone or with status, says race_match, the count of
+-- online/modes/race/commands.lua: sbo race look on is refused while EVE rides the bike, with nothing asked of the Doro
+-- look; once she is off, the look starts. sbo race match, alone or with status, says race_match, the count of
 -- official tracks (online/modes/race/match/tracks.lua) and the round's state line; pick sets the round's pick and
 -- puts a name (not random or a number) into sbo-tracks.txt; other words after it get its use why. Without the Steam link there is no round: the status says so, pick is refused.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -24,10 +24,10 @@ local o={puppet={doro=function() return true end},
     index=function(name) indexed[#indexed+1]=name end}
 local Cmd=require('online.modes.race.commands').new(o)
 local ok,why=Cmd.race('look','on')
-assert(not ok and why=='EVE rides the bike: coop bike gets her off first' and looks==0,why)
+assert(not ok and why=='EVE rides the bike: sbo bike gets her off first' and looks==0,why)
 rides=false
 assert(Cmd.race('look','on') and looks==1)
--- coop race match: the setting read at each call; the race's own words never see it.
+-- sbo race match: the setting read at each call; the race's own words never see it.
 local STATUS='Doro races in matches: race_match=%s, official tracks: 1; %s'
 ok,why=Cmd.race('match')
 assert(ok and why==STATUS:format('on','pick random; no round yet'),why)
@@ -40,7 +40,7 @@ assert(ok and why=='Doro race: next track xion_eight' and picks[1]=='xion_eight'
 assert(indexed[1]=='xion_eight' and #indexed==1)
 assert(Cmd.race('match','pick','random') and Cmd.race('match','pick','2') and #indexed==1)
 picks={picks[1]}
-local USE='Use: coop race match [status | pick <name>|<number>|random]'
+local USE='Use: sbo race match [status | pick <name>|<number>|random]'
 local wrong={{'match','pick'},{'match','pick','Bad'},{'match','status','x'},{'match','x'},{'match','x','y'}}
 for _,args in ipairs(wrong) do
     ok,why=Cmd.race(table.unpack(args))

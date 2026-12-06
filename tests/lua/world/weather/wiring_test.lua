@@ -30,7 +30,7 @@ local M={log=function() end,print=function() end,settings={weather=true},off_mod
     link={status=function() return '' end,mode=function() return 'host' end,members=function() return {} end,
         match=function() return nil end}}
 local words=wiring.new(M)
-assert(M.weather and type(words.weather)=='function','The export and the coop weather word')
+assert(M.weather and type(words.weather)=='function','The export and the sbo weather word')
 assert(got.why()=='clock' and got.solo()==true)
 assert(#got.parts==11 and got.parts[11].pass and got.parts[11].off and got.parts[1].pass and got.parts[2].off and got.parts[3].pass and got.parts[4].off and
     got.parts[5].pass and got.parts[5].off and got.parts[6].pass and got.parts[6].off and got.parts[7].pass and

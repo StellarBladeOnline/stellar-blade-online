@@ -22,7 +22,7 @@
 --   hair lights and ours alone only dimmed her slightly. Each factor change logs 'camera: brightness <factor>'.
 --   game: SB's own, none added; studio: a white key, fill and rim; warm: a warm key and fill; cool: a cool key and
 --   fill; rim: two strong back lights and a weak key, SB's rim lights kept. Starting values to tune in game, not game
---   facts. Ours go on a preset change, on stop (page close, tab change, coop off) and with the studio (a map change
+--   facts. Ours go on a preset change, on stop (page close, tab change, sbo off) and with the studio (a map change
 --   frees it: no call then).
 --   The light pivot (rig): SB's yaw orbits the camera and Ch_Light_Root together, so SB's body lights (HELD) and ours
 --   hang under a SceneComponent of ours that SB's yaw never turns: the light stays where it is while the view turns.
@@ -57,7 +57,7 @@
 -- stick or drag once it stops) and read before the first tick or word.
 -- reset(): pose 0; in the camera mode also the lighting back to SB's own (logged, the file written).
 -- forget() (Reset Stellar Closet): pose 0, SB's lights back, Game at x1, the file cleared. stop() (the page forgets or
--- coop off): SB's lights and carrier back and our lights off a studio that still lives, pose 0, mode off; the preset
+-- sbo off): SB's lights and carrier back and our lights off a studio that still lives, pose 0, mode off; the preset
 -- stays and goes on again at the next tick. A studio that changed (by full name) is read again. The first engine
 -- error logs once.
 -- o: {studio=fn -> actor|nil, store (save, load, clear; nil: no file), pad_bits=fn -> bits (1 X: Square, 2 L3),

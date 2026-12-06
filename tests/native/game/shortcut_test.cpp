@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop shortcut's names for the cut menu's saves (game/shortcut.h), on built GVAS bytes: the paths, the header's
+// sbo shortcut's names for the cut menu's saves (game/shortcut.h), on built GVAS bytes: the paths, the header's
 // branch and the three map values, an EVAS header stripped as the game does, a value before or after its map ignored,
 // copies, the lines and the summary.
 #include "game/shortcut.h"

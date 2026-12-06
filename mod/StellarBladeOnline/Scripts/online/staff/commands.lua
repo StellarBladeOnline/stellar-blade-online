@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop gm: the staff tools' words (online/staff/staff.lua), the whole rest of the line as main/input.lua gives it.
--- coop staff (or coop staff status): the native part's gm= line. online/staff/wiring.lua builds it with new(o) at each
+-- sbo gm: the staff tools' words (online/staff/staff.lua), the whole rest of the line as main/input.lua gives it.
+-- sbo staff (or sbo staff status): the native part's gm= line. online/staff/wiring.lua builds it with new(o) at each
 -- Lua load and main/loader.lua merges it into the command table. o: staff (online/staff/staff.lua's), status().
 local Commands={}
-local USE='Use: coop staff [status]'
+local USE='Use: sbo staff [status]'
 function Commands.new(o)
     local self={}
     function self.gm(text) return o.staff.command(text) end

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Its respawn call (blocker(), call() and the fallback in after()) is a copy of online/group/group.lua's, made for
 -- spectate.
--- Spectate's Lua side (phase 3): the camera, the respawn, the switch and coop spectate test. The native part decides
+-- Spectate's Lua side (phase 3): the camera, the respawn, the switch and sbo spectate test. The native part decides
 -- (fight/enemies/spectate.h): it holds the death screen hidden while our EVE is down in a shared boss fight. It writes
 -- spec=, watch=, up=, upn=, her_spec= and mem= on the fight= line, with spectate= and hud= on the engine line. Lua
 -- hides no widget: the hold keeps SB's own Hidden state. Its one touch of the death screen widget is revived() below,
@@ -20,8 +20,8 @@
 -- pc:ServerRequest_ActorRevival(me, false) once. The AFTER wait stops while the fight= line reads fight=waiting (a
 -- pause): the respawn waits with the game. me is our EVE's GUID from the engine line. AFTER s after the respawn or
 -- after its fallback, a life read of 1 or 6 tells SB's death screen its revival ended (revived()), with one
--- log line, so SB gives back the mouse cursor it holds. coop spectate test's result does the same.
--- The fallback: the engine line reads spectate=faulted, or loses the word it had (coop off): the view goes back to our
+-- log line, so SB gives back the mouse cursor it holds. sbo spectate test's result does the same.
+-- The fallback: the engine line reads spectate=faulted, or loses the word it had (sbo off): the view goes back to our
 -- pawn. With our camera on and our life 2 or 3, one respawn call is made too, logged.
 -- Members: mem is ours; member 0 is link.host()'s id, member 1 its pair; outside an online session the other member is
 -- slot 0's. switch(dir) watches the next or the previous member alive on our map, camera only, logged.
@@ -30,7 +30,7 @@
 local Spectate={}
 local BACK,UP,CHEST,BLEND=400,160,130,0.5 -- cm, cm, cm, s.
 local AFTER=2 -- s: the fallback's wait, as online/group/group.lua's.
-local PROBE=10 -- s: coop spectate test's camera before its respawn.
+local PROBE=10 -- s: sbo spectate test's camera before its respawn.
 -- Copy of world/maps/sboxion/engine.lua's Engine.revived, made for spectate's respawn (fight/enemies owns it).
 -- revived(s): tells SB's death screen widget s that its revival animation ended, the event SB's own revival closes
 -- it with. The in-place respawn plays no such animation, so the dead HUD keeps its hold on the mouse cursor.
@@ -58,7 +58,7 @@ function Spectate.new(o)
     local had,fell=false,false -- The engine line had a spectate= word; its loss or fault was acted on.
     local cam=nil -- {actor=, path=, mesh=}: core/actors.lua's spawn, kept for the next spectate.
     local d=nil -- The last respawn call: {at= (clock), me=, before= (life), moved=, fallback= (its revival's read)}.
-    -- coop spectate test: {at= (now), hud=, after= (hud at the call), kind= (the view then), call= (now), why=}.
+    -- sbo spectate test: {at= (now), hud=, after= (hud at the call), kind= (the view then), call= (now), why=}.
     local probe=nil
     local failed=nil -- The camera's last error, logged once.
     local function engine()
@@ -144,7 +144,7 @@ function Spectate.new(o)
         local warp,me=(engine() or ''):match(' warp=(%a+) me=(%d+)')
         if not warp then return 'no warp read' end
         if warp~='idle' then return 'a respawn or a warp is under way' end
-        if (engine() or ''):find(' nightop=rule',1,true) then return 'a coop no probe rule is set in this game run' end
+        if (engine() or ''):find(' nightop=rule',1,true) then return 'a sbo no probe rule is set in this game run' end
         local pc=player.controller()
         if not pc then return 'no SB player controller' end
         if U.find('/Script/Engine.Default__KismetSystemLibrary'):IsStandalone(pc)~=true then
@@ -292,16 +292,16 @@ function Spectate.new(o)
         chosen=pick
         log('spectate: watching '..tostring(name_of(pick))..' ('..way..')')
     end
-    -- coop spectate test: alone at life 3, the native part's test hold, our camera over our EVE for PROBE s, then the
+    -- sbo spectate test: alone at life 3, the native part's test hold, our camera over our EVE for PROBE s, then the
     -- respawn and, AFTER s later, one result line.
     function self.test()
         local mode=link.mode()
         if mode==nil then return false,'the Steam link is not ready yet: try again in a moment' end
-        if mode~='none' then return false,'coop spectate test runs alone: leave the online session first' end
-        if probe then return false,'coop spectate test runs: its line follows in this log' end
+        if mode~='none' then return false,'sbo spectate test runs alone: leave the online session first' end
+        if probe then return false,'sbo spectate test runs: its line follows in this log' end
         local life=link.life()
         if not (life and life.state==3) then
-            return false,'coop spectate test works only at the death screen (life 3); now '
+            return false,'sbo spectate test works only at the death screen (life 3); now '
                 ..(life and 'life '..life.state or 'no life read')
         end
         local ok,why=link.request('spectate test')

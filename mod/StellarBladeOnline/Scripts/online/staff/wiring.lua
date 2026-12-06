@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The staff tools' wiring (online/staff/): coop gm and coop staff, the answers said in the 250 ms loop (main/pass.lua
+-- The staff tools' wiring (online/staff/): sbo gm and sbo staff, the answers said in the 250 ms loop (main/pass.lua
 -- calls staff_tick) and staff_block, the Online page's staff block (main/input.lua lists it). The requests are native
 -- (online/staff/staff.h, glue/realm.h). The teleport (G7) moves EVE through online.group's travel.place and checks
 -- the answer's map against online.mmo's realm. staff_dev: main/commands.lua's path of a developer test word in Online;

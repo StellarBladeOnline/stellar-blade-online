@@ -4,7 +4,7 @@
 // The closet's native reads as glue/tick.cpp's exports hand them to Lua (closet/keys.h), checked on the build machine
 // (no Windows): the camera's held keys (1 + one bit a key held, 1 alone when no window of SB's is in front), the mouse
 // wheel's notches, the menu's held up and down and the Up and Down arrow presses (counted, read, dropped), the game
-// window's subclass for the wheel with its give-back at coop off, the pad's X, L3 and R3 as bits and its right stick
+// window's subclass for the wheel with its give-back at sbo off, the pad's X, L3 and R3 as bits and its right stick
 // and triggers as levels.
 #include "closet/keys.h"
 
@@ -140,7 +140,7 @@ int main() {
     assert(!hook.hook(win, kMine, false) && win.sets == 0);
     win.front_ = 3;
     assert(!hook.hook(win, kMine, false) && win.sets == 0 && hook.window() == 0);
-    // After coop off nothing is subclassed, even SB's window in front.
+    // After sbo off nothing is subclassed, even SB's window in front.
     win.front_ = 1;
     assert(!hook.hook(win, kMine, true) && win.sets == 0 && win.procs[1] == 10);
     // SB's window: ours on it once, the old procedure kept as next; later reads swap nothing.
@@ -160,7 +160,7 @@ int main() {
     // The window gone: the next one in front is subclassed.
     win.gone = {1};
     assert(hook.hook(win, kMine, false) && hook.window() == 2 && win.procs[2] == kMine && hook.next == 20);
-    // coop off: the old procedure back while ours is the window's, once; the window forgotten.
+    // sbo off: the old procedure back while ours is the window's, once; the window forgotten.
     assert(hook.give_back(win, kMine) && win.procs[2] == 20 && hook.window() == 0);
     const int after = win.sets;
     assert(!hook.give_back(win, kMine) && win.sets == after);
@@ -170,7 +170,7 @@ int main() {
     assert(hook.hook(win, kMine, false) && win.procs[2] == kMine);
     win.procs[2] = 77;
     assert(!hook.give_back(win, kMine) && win.procs[2] == 77 && hook.window() == 0);
-    // A window gone before coop off: nothing to give back.
+    // A window gone before sbo off: nothing to give back.
     win.procs[2] = 20;
     assert(hook.hook(win, kMine, false));
     win.gone = {2};

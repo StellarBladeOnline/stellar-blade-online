@@ -6,7 +6,7 @@
 -- camera only, its place each frame, over our EVE with no ghost anchor), the respawn once per reason with its fallback
 -- 2 s later (the wait stopped while the fight= line reads waiting, refused with one log line), the death screen told
 -- its revival ended once our life reads alive after a respawn or its fallback, the native fault's fallback, the
--- switch, the two notices and coop spectate test. Members by link id: Ana id 7 slot 0, Bo id 9 slot 1.
+-- switch, the two notices and sbo spectate test. Members by link id: Ana id 7 slot 0, Bo id 9 slot 1.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local W -- One case's world.
@@ -257,7 +257,7 @@ do -- paused: the 2 s wait stops while the fight= line reads waiting.
 end
 do -- refused: no call, one log line each naming the reason.
     for _,case in ipairs({{function(w) w.engine=ENGINE:gsub('warp=idle','warp=busy') end,'a respawn or a warp'},
-            {function(w) w.engine=ENGINE..' nightop=rule' end,'a coop no probe rule'},
+            {function(w) w.engine=ENGINE..' nightop=rule' end,'a sbo no probe rule'},
             {function(w) w.standalone=false end,'the game is not standalone'},
             {function(w) w.life={state=4,hp=0} end,'life 4'}}) do
         local s=world(case[1])
@@ -315,7 +315,7 @@ do -- native_fault: spectate=faulted at life 3 with our camera on: the view back
     W.fight=line(false,nil,0); s.tick(0.25)
     for t=0.5,3,0.25 do s.tick(t) end
     assert(#W.calls==0 and logged('no respawn')==0,table.concat(W.calls,'|'))
-    -- The word lost (coop off): the same.
+    -- The word lost (sbo off): the same.
     s=world()
     W.fight=line(true,1,0); s.tick(0)
     W.engine='engine=on reason=pinned build 26123051 warp=idle me=228'
@@ -405,7 +405,7 @@ end
 do -- test_probe: alone at life 3, the ask, the camera over our EVE, 10 s later the respawn and one result line.
     local s=world()
     local ok,why=s.test()
-    assert(not ok and why=='coop spectate test runs alone: leave the online session first' and #W.requests==0,why)
+    assert(not ok and why=='sbo spectate test runs alone: leave the online session first' and #W.requests==0,why)
     s=world(function(w) w.mode='none'; w.life={state=1,hp=900} end)
     ok,why=s.test(); assert(not ok and why:find('life 1',1,true) and #W.requests==0,why)
     s=world(function(w) w.mode='none'; w.host=nil end)

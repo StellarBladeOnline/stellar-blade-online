@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop scaling: alone or with status, Enemy scaling's line (scaling=<on|off> n=<n> ...). fight/scaling/wiring.lua builds
+-- sbo scaling: alone or with status, Enemy scaling's line (scaling=<on|off> n=<n> ...). fight/scaling/wiring.lua builds
 -- it with new(o) at each Lua load and main/loader.lua merges it into the command table. o: scaling
 -- (fight/scaling/scaling.lua's).
 local Commands={}
-local USE='Use: coop scaling [status]'
+local USE='Use: sbo scaling [status]'
 function Commands.new(o)
     local self={}
     function self.scaling(sub,extra)

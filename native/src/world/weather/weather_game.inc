@@ -11,7 +11,7 @@
 // the mod accepts that, as for the fight's push. The job runs once in SB's logic turn: EVE's logic actor, her
 // pending death clear, then SB's LV_FireZone_Damage at 1 % of max HP with the tiny poison show while kToxicShow. It can
 // kill her, by design. A fault on either thread latches the toxic damage off for the run (one log line). Map
-// changes: no logic singleton, or a turn that stands still, give no push; the job finds EVE itself. coop off: no push.
+// changes: no logic singleton, or a turn that stands still, give no push; the job finds EVE itself. sbo off: no push.
 // A job still queued then does nothing. The drain calls slot 1 then slot 2 of each job (FUN_141accf80).
 #include "world/weather/effect_job.h"
 
@@ -153,7 +153,7 @@ __declspec(noinline) bool toxic_guarded(uint64_t now, uint8_t &why) {
 }
 } // namespace
 
-// Each frame on the pinned build until the toxic latch: the damage clock and its push; coop off stops both.
+// Each frame on the pinned build until the toxic latch: the damage clock and its push; sbo off stops both.
 void weather_tick() {
   using weather::toxic::Stop;
   uint8_t why = uint8_t(Stop::off);

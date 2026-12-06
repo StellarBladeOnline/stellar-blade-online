@@ -10,7 +10,7 @@
 -- (bind), checked against the other keys, or with Enter its default again; Reset all keys puts every key back, in
 -- effect at once except gun_key: gun mode reads it at its next load only (fight/gunmode/mode.lua). Leave and Remove
 -- <name> (a player let in who is not our Steam friend) ask for a second Select in model.lua; act answers the question's
--- note. A mute row runs coop mute or coop unmute; Copy my code asks the native part to copy our join
+-- note. A mute row runs sbo mute or sbo unmute; Copy my code asks the native part to copy our join
 -- code; Chat, Join with a code, Find a session and Guide (away) open the chat's box, the code box
 -- (online/session/join.lua), the Sessions screen (online/session/ui/sessions.lua) or the first-launch guide
 -- (ui/kit/guide.lua). No engine call here: the kit makes them.
@@ -101,7 +101,7 @@ function Menu.new(o)
         return ok,note
     end
     -- A row of M.AWAY, once the menu is closed: the chat's box, the code box, the Sessions screen (in place of the
-    -- menu), the guide, coop host or coop invite.
+    -- menu), the guide, sbo host or sbo invite.
     local function away(action)
         if action=='chat' then return o.chat.open()
         elseif action=='join_code' then return o.code.open()
@@ -145,7 +145,7 @@ function Menu.new(o)
         local taken,ok=rebind(key,name)
         return taken,ok,note
     end
-    -- coop keys reset: one key setting back to its default, as Enter while its row waits for a key, or every key with
+    -- sbo keys reset: one key setting back to its default, as Enter while its row waits for a key, or every key with
     -- key nil, as the Reset all keys row; true and the keys now, or false and why, in English.
     function self.reset(key)
         local file=link.settings_text()
@@ -157,7 +157,7 @@ function Menu.new(o)
             action,a,b=M.rebind(values,key,'Enter')
             if not action then
                 return false,key..' stays '..values[key]..': its default is '..b..'\'s key now; change '..b
-                    ..' first, or type coop keys reset all'
+                    ..' first, or type sbo keys reset all'
             end
         end
         local ok,why=set(a,b)

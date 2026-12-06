@@ -80,7 +80,7 @@ rules for it, including how to run a workflow of several agents.
 
 Native code that reads or writes the game's memory runs on the game thread
 behind its feature's fault guard. It stops cleanly on a map change, a
-cutscene, photo mode and `coop off`.
+cutscene, photo mode and `sbo off`.
 
 ## Tests
 

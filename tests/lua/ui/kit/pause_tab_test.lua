@@ -11,14 +11,14 @@
 -- opens at the first tick after the unpause, or after 2 s still paused a give-up line and notice; a close refused for
 -- now logs one line and waits for nothing, one that can never work stops the tab with one STOP line and asks pausetab
 -- off; pause_tab off makes nothing and asks pausetab off; the asks: once a change, a refused one again at the next slow
--- and logged once; a pause menu of another shape stops the tab with one STOP line and asks pausetab off; coop off stops
+-- and logged once; a pause menu of another shape stops the tab with one STOP line and asks pausetab off; sbo off stops
 -- it. With a page: RB and a hovered click read the tab, build the page, enter, show it, focus our button and defocus
 -- SB's button of the tab left, with the shown line and SB's pages now and 0.5 s later; each click logs both hovers in
 -- one line and SB's tab one frame later; on tab 9 the page's mouse look runs each frame (a page off there takes the
 -- fault path); the page hides when SB shows another tab or the menu closed; it forgets the master when that is gone;
 -- Open the co-op menu closes then opens the co-op menu, back in the list closes only; the entry's locked and none
 -- change nothing with one line each, off or a page that does not build take the path before the page; a page that turns
--- off while shown closes and opens the co-op menu; coop off hides it with SB's close. The page's nav and click get the
+-- off while shown closes and opens the co-op menu; sbo off hides it with SB's close. The page's nav and click get the
 -- clock; their 'close' (the Online tab written off on the page) closes the pause menu with no co-op menu. An F-key goes
 -- to the page's capture only while the page shows. Their 'away' and a row's id close the pause menu, then run that row
 -- once unpaused (o.away), or give up after 2 s; a run that raises is one line.
@@ -269,7 +269,7 @@ assert(#logs==2 and logs[2]:find('^STOP: ') and logs[2]:find('the pause menu has
 s.tab.slow(); assert(s.asks[#s.asks]=='pausetab off','Failed: off asked')
 s.tab.event(1); assert(s.closes==0 and m4.closes==0 and #logs==2,'Failed: RB does nothing')
 
--- coop off: no more buttons, not armed.
+-- sbo off: no more buttons, not armed.
 reset()
 s=new(); s.tab.tick(0)
 local m5,b5=menu(); construct(m5)
@@ -434,11 +434,11 @@ p.tick_off=true; s.tab.tick(75.1); p.tick_off=false
 assert(count(logs,'online page: off while shown; the pause menu closes and the co-op menu opens as before')==2
     and s.closes==7 and b20[9].defocus==1 and not s.tab.page_shown(),'Off in its mouse look: the same path')
 p.off=false
--- coop off with the page shown: hidden, SB's close once, one line; no more buttons.
+-- sbo off with the page shown: hidden, SB's close once, one line; no more buttons.
 local m19=menu(); construct(m19)
 s.tab.event(80)
 s.tab.stop()
-assert(not s.tab.page_shown() and s.closes==8 and logged('online page hidden: coop off') and not s.tab.armed())
+assert(not s.tab.page_shown() and s.closes==8 and logged('online page hidden: sbo off') and not s.tab.armed())
 -- The page's nav and click get the clock (a confirm row's 3 s window). The Online tab written off on the page (nav or
 -- a click answering close): SB's close, no co-op menu after it.
 reset()

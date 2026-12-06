@@ -9,10 +9,10 @@ namespace coop::pose {
 // The follow's travel (Lua's travel <alias> <index> <number>): the camp's FName for the game thread's next frame. Or
 // the spot warp (travel spot <x> <y> <z> <yaw>, then optionally <world> <index> <number>): the place, the yaw and the
 // world's FName (index 0 for none). An ask the game thread has not taken yet is replaced. Refused off the pinned build,
-// after coop off or after a fault.
+// after sbo off or after a fault.
 std::string ask_travel(const coop::Request &request) {
   if (!game_pinned || blocked || travel_faulted)
-    return "travel refused: " + (blocked          ? std::string("coop off")
+    return "travel refused: " + (blocked          ? std::string("sbo off")
                                  : travel_faulted ? std::string("travel stopped for this run")
                                                   : engine_reason);
   {

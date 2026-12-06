@@ -5,17 +5,17 @@
 -- component hung on a given parent (the ghost's main mesh), with collision off. No SB character, no table row, no AI,
 -- nothing that can die, so nothing of it reaches a quest, an achievement or a save. Doro's own anim Blueprint is never
 -- used: the engine's single-node instance plays its blend spaces and clips (SetAnimationMode 1), driven by Doro.pick.
--- The look (Doro.new): your EVE drawn as a Doro. Like coop wear (eve/wear.lua), it writes to the player actor:
+-- The look (Doro.new): your EVE drawn as a Doro. Like sbo wear (eve/wear.lua), it writes to the player actor:
 -- while it is on, EVE's mesh components carry bHiddenInGame (only those that did not already) and her main mesh's
 -- VisibilityBasedAnimTickOption is 0, so her pose, notifies and root-motion moves still run while she is not drawn.
 -- The tick option is the native part's to keep, set and put back (online/modes/race/hold.h, on the game thread behind
--- its fault guard): the look asks race tick on and race tick off. Both are restored when it goes off (coop race look
--- off, coop off, a map change, its first error); the parts by the next Lua load from sbo-look.txt when this one could
+-- its fault guard): the look asks race tick on and race tick off. Both are restored when it goes off (sbo race look
+-- off, sbo off, a map change, its first error); the parts by the next Lua load from sbo-look.txt when this one could
 -- not (Ctrl+R, a dead Lua state), the tick option by the native part at that load. Never a pawn spawned or possessed.
 -- The look also hides the drone that follows EVE (an SB character of the game's: bHiddenInGame on its main mesh only,
 -- when it does not have it) and shows it again on the same ways out; it writes nothing else on it.
 -- Each Doro carries hidden keepers that hold its clips, so the engine never unloads one in the middle of a race.
--- The probe (coop race probe doro): a Doro 3 m ahead of EVE plays each clip in turn, with a log line a step.
+-- The probe (sbo race probe doro): a Doro 3 m ahead of EVE plays each clip in turn, with a log line a step.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local valid,value_of,each,text,find,address=U.valid,U.value_of,U.each,U.text,U.find,U.address
@@ -366,7 +366,7 @@ function Doro.new(o)
                 log(string.format('look yaw_delta=%.1f',value_of(eve:K2_GetActorRotation()).Yaw-rot.Yaw))
             end)
         end
-        return true,string.format('Doro look on: %d parts of EVE hidden; coop race look off shows her again.',#l.parts)
+        return true,string.format('Doro look on: %d parts of EVE hidden; sbo race look off shows her again.',#l.parts)
     end
     -- Every 250 ms: the same EVE on the same map (else the look goes off), each listed part the game showed hidden
     -- again; each flag change the game made logged; once a minute the parts hidden again with the native part's
@@ -497,14 +497,14 @@ function Doro.new(o)
         local _,message=self.off('error')
         return false,'Doro look stopped until the mod reloads: '..failed..'. '..message
     end
-    -- coop off: the look off and the probe's Doro gone.
+    -- sbo off: the look off and the probe's Doro gone.
     function self.stop()
         if probe then
             local p=probe
             probe=nil
             pcall(function() local a=same(p.d.actor,p.d.path); if a then a:K2_DestroyActor() end end)
         end
-        if look then log(select(2,self.off('coop off'))) end
+        if look then log(select(2,self.off('sbo off'))) end
     end
     return self
 end

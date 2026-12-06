@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop closet wear (closet/dress.lua) over fake UE4SS objects: the plan (the shoes' outfit on the body with its skin,
+-- sbo closet wear (closet/dress.lua) over fake UE4SS objects: the plan (the shoes' outfit on the body with its skin,
 -- one added mesh per other outfit, covered skin hidden, the refusals), the mix on EVE, her own look kept and given
 -- back by off and by the next Lua load, and the watchdog: Tachy Mode's suit pauses the mix, a changed look for 2 s gets
 -- it again (an outside one becomes her own look, a closet mesh never does; after off nothing is watched), a section
 -- the game showed again is hidden again. The body rule: a single-skin body switched under foreign
 -- gloves (never under its own covering pieces), a picked BaseBody never switched, the modes, nails under foreign
 -- gloves, sections hidden by material slot.
--- The words of coop closet (closet/commands.lua).
+-- The words of sbo closet (closet/commands.lua).
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end} -- world() replaces it
 
@@ -668,7 +668,7 @@ local tests = {
         end)
     end,
     -- SBO's own state that holds EVE's body (closet/wiring.lua's busy: the bike, the Doro look, the rifle, an emote, a
-    -- coop wear suit): wear refuses with its words, nothing on EVE and no file; once it ends it wears.
+    -- sbo wear suit): wear refuses with its words, nothing on EVE and no file; once it ends it wears.
     -- worn() (eve/wear.lua refuses on it) also says yes for a kept look the next Lua load has not worn again yet.
     wear_refuses_while_sbo_holds_her_body = function()
         local w = world()
@@ -707,7 +707,7 @@ local tests = {
             eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'off gives her own look back, not the pack suit')
         end)
     end,
-    -- coop closet off before the kept look is worn again: the packs are read so the pack mesh counts as a closet mesh.
+    -- sbo closet off before the kept look is worn again: the packs are read so the pack mesh counts as a closet mesh.
     off_after_a_reload_takes_a_kept_pack_suit_off = function()
         with_packs(function(w)
             assert(w.d.wear({{fit = 'p.suit'}}))
@@ -1409,7 +1409,7 @@ local tests = {
             h.prepare = nil
         end)
     end,
-    -- Review: a coop closet off between the restore's head-pieces frame and its body frame gives the head
+    -- Review: a sbo closet off between the restore's head-pieces frame and its body frame gives the head
     -- pieces back; the body is never worn after it.
     an_off_between_the_restore_head_and_body_frames_gives_the_head_back = function()
         with_head(function(w, h, d)
@@ -1766,9 +1766,9 @@ local tests = {
         ok_, line = C.closet('wear', 'AiK_CH27_14595:Chest', 'AiK_CH46_xSH_14462:Shoes')
         ok(ok_, line)
         ok_, line = C.closet('wear')
-        ok(not ok_ and line:find('Use: coop closet wear'), line)
+        ok(not ok_ and line:find('Use: sbo closet wear'), line)
         ok_, line = C.closet('bogus')
-        ok(not ok_ and line:find('Use: coop closet'), line)
+        ok(not ok_ and line:find('Use: sbo closet'), line)
         ok_, line = C.closet('off')
         ok(ok_ and line == 'closet: off', line)
         -- As main/commands.lua's M.run calls it: six words, nil-padded.
@@ -1781,7 +1781,7 @@ local tests = {
         ok_, line = C.closet('fits', nil, nil, nil, nil, nil)
         ok(ok_, line)
         ok_, line = C.closet('wear', nil, nil, nil, nil, nil)
-        ok(not ok_ and line:find('Use: coop closet wear'), line)
+        ok(not ok_ and line:find('Use: sbo closet wear'), line)
         ok_, line = C.closet(nil, nil, nil, nil, nil, nil)
         ok(ok_ and line == 'closet: nothing worn', line)
     end,
@@ -2000,7 +2000,7 @@ local tests = {
         for _, i in ipairs({15, 44, 19, 47, 18, 16, 29, 30, 20, 22, 21, 31}) do top[i] = 'Chest' end
         same(parts[2].slots, top, 'the top')
         assert(w.d.skin(NINJA, 1, false))
-        eq(w.d.parts()[1].slots[1], nil, 'a slot coop closet skin hides is not listed')
+        eq(w.d.parts()[1].slots[1], nil, 'a slot sbo closet skin hides is not listed')
         -- Ocean Maid's nails under Kunoichi's gloves are hidden: not listed.
         assert(w.d.wear(GLOVES))
         parts = w.d.parts()

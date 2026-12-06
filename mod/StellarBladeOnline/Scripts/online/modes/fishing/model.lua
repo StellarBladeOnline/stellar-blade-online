@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- A fishing tournament without a game call: the length coop fish start takes, a round's clock, the texts of the mode
+-- A fishing tournament without a game call: the length sbo fish start takes, a round's clock, the texts of the mode
 -- line's fish word and who may send each, the host's checks of each catch, the board and the ranking with shared
 -- places, the host's wait and its end, and our catches from two reads of SB's fishing log book. The round (round.lua)
 -- and the game side (game.lua) feed it. tests/lua/online/modes/fishing/model_test.lua covers it with lua5.4 alone.
@@ -17,7 +17,7 @@ Fm.COUNTDOWN,Fm.READY,Fm.LATE,Fm.BOARD,Fm.WAIT=5,10,10,1,30
 Fm.BITE=2
 -- More catches than this in one book read is a rebuild the other checks missed: a read comes once a second.
 Fm.JUMP=2
--- Minutes: coop fish start's length when none is typed, then the longest it takes. Players: the most a go line
+-- Minutes: sbo fish start's length when none is typed, then the longest it takes. Players: the most a go line
 -- names, the link's kMatchMembers (an online session holds 4 today).
 Fm.MINUTES,Fm.LONGEST,Fm.PLAYERS=10,60,8
 local SEED,BIG=0x7FFFFFFF,0xFFFFFFFF
@@ -28,7 +28,7 @@ local function int(s,lo,hi)
     return v and v>=lo and v<=hi and v or nil
 end
 local function id_ok(s) return #s<=20 and s:find('^%d+$')~=nil end
--- The length of coop fish start's word: Fm.MINUTES without one, else a whole number of minutes from 1 to Fm.LONGEST,
+-- The length of sbo fish start's word: Fm.MINUTES without one, else a whole number of minutes from 1 to Fm.LONGEST,
 -- or nil.
 function Fm.minutes(word)
     if word==nil then return Fm.MINUTES end

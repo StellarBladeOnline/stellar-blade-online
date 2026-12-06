@@ -8,7 +8,7 @@
 -- ground); nothing while the world's time stands still, nor under root motion; the drift keys (a change logged, a read
 -- that fails said once, no controller this frame skips this frame only); a stance push undone at the next 250 ms; off
 -- writes the values back on that EVE only, and clears the file; a failing write keeps it; the next Lua load's restore;
--- the probe's two feeds and its free drive; coop race drive's words; and the bike's drive with its own model, lean and
+-- the probe's two feeds and its free drive; sbo race drive's words; and the bike's drive with its own model, lean and
 -- pitch, the probe and its off refused.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -237,7 +237,7 @@ local d4=Drive.new({log=log,store={save=function() return false,'cannot write sb
 ok,why=d4.on(M.DEFAULTS,'race')
 assert(not ok and why=='cannot write sbo-drive.txt' and move.MaxAcceleration==2048 and not d4.active())
 
--- 7. coop race drive: the values, one changed (clamped), the feed, refusals.
+-- 7. sbo race drive: the values, one changed (clamped), the feed, refusals.
 ok,message=d.command()
 assert(ok and message=='drive: top=2200 accel=950 brake=2400 coast=250 grip=80 drift_grip=15 turn_slow=220 '
     ..'turn_fast=75 drift_angle=45 feed=impulse',message)
@@ -250,7 +250,7 @@ ok,message=d.command('off')
 assert(not ok and message=='no drive probe runs')
 
 -- 8. The probe: 3 s of impulses toward 1500 cm/s along her yaw, 3 s of Velocity writes, then the model with her
--- stick until coop race drive off. A race's GO replaces it.
+-- stick until sbo race drive off. A race's GO replaces it.
 pc.IsInputKeyDown=function(_,key) return down[key.KeyName:ToString()]==true end
 eve.yaw,eve.velocity,eve.stick=90,{X=0,Y=0,Z=0},{X=0,Y=0,Z=0}
 local before=#eve.impulses
@@ -267,16 +267,16 @@ assert(find('^drive probe impulse target=1500 read=0,0,0 gave=0,1500$') and find
 assert(move.Velocity.Y==1500 and find('^drive probe struct target=1500 '))
 assert(find('^drive probe phase=free$'))
 ok,message=d.command('off')
-assert(ok and message:find('^drive off %(coop race drive off%)') and move.MaxAcceleration==2048)
+assert(ok and message:find('^drive off %(sbo race drive off%)') and move.MaxAcceleration==2048)
 assert(d.command('probe'))
 assert(d.on(M.DEFAULTS,'race') and d.racing() and find('^drive off %(replaced by a race%)'))
 ok,message=d.command('off')
-assert(not ok and message=='a race drives: coop race quit leaves it')
+assert(not ok and message=='a race drives: sbo race quit leaves it')
 d.off('done')
 
 -- 9. The bike (vehicles/bike/ride.lua): its own model per drive, why 'bike'. The log lists the bike's four values; each
 -- frame vehicles/bike/model.lua's step drives her and the look carries its lean and pitch; every 10 s the line adds
--- them with the stick and SB's raw axes. coop race drive probe and off wait while she rides; the race's model is
+-- them with the stick and SB's raw axes. sbo race drive probe and off wait while she rides; the race's model is
 -- untouched.
 local B=require('vehicles.bike.model')
 eve.LastMoveFowardInput,eve.LastMoveRightInput=0.75,-0.25
@@ -308,10 +308,10 @@ look.land=900
 assert(d.tick()==look and look.dt==0 and look.land==nil)
 for _,word in ipairs({'probe','off'}) do
     ok,message=d.command(word)
-    assert(not ok and message=='EVE rides the bike: coop bike gets her off first' and d.why()=='bike')
+    assert(not ok and message=='EVE rides the bike: sbo bike gets her off first' and d.why()=='bike')
 end
 assert(d.values().top==2600,'The race values stay the races\'')
-assert(d.off('bike coop bike'):find('^drive off %(bike coop bike%)') and d.why()==nil)
+assert(d.off('bike sbo bike'):find('^drive off %(bike sbo bike%)') and d.why()==nil)
 
 -- 10. One speed line every 10 s, not every second (players post UE4SS.log in public): 12 s at 60 fps give two.
 assert(d.on(M.DEFAULTS,'race'))

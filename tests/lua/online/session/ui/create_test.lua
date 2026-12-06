@@ -312,7 +312,7 @@ for _,case in ipairs({'world','paused','lobby','off'}) do
     else off=true; screen.nav('down'); off=false end
     assert(not screen.is_open(),case)
 end
--- Open refused: the kit off or not up, the game paused, in a lobby (coop host then asks the native part).
+-- Open refused: the kit off or not up, the game paused, in a lobby (sbo host then asks the native part).
 off=true
 assert(select(2,screen.open())=='Create a session is off: the UI stopped (see the log)')
 off,ready=false,false

@@ -6,15 +6,15 @@
 -- animation, warp=idle, the friend alive on our map with her ghost shown within 2 m across and 1 m up or down, boss=0,
 -- standalone, no nightop=rule, revive=on), once per death, ServerRequest_ActorRevival only when our life state did not
 -- move 2 s after the respawn and every condition holds again, the result line, the death screen hidden when it stays up
--- after a revive and shown again at the next death, with no session, at coop off and once the revive is off (after a
+-- after a revive and shown again at the next death, with no session, at sbo off and once the revive is off (after a
 -- Lua reload too, through sbo-death-screen.txt), a Lua error turning the revive off for the run. Together only: no
 -- call while the friend is farther than 2 m, down or missing, a dropped link starting the 3 s again, and no fallback
 -- call for a death that came after the revive took. The
 -- notices on both sides: the wait once per death, the revived line after a revive, her down once per death of hers on
 -- our map outside a boss fight while we are up, and our revive of her only while our EVE stands within 3 m of her
--- ghost. coop revive test: solo only, at the death screen with life 3 to 5, the same call and the same lines. During a
+-- ghost. sbo revive test: solo only, at the death screen with life 3 to 5, the same call and the same lines. During a
 -- Night Operation run: no 3 s rule and none of its notices on either side, our revive of her included (the run says
--- it); night_revive's call with revive=on and coop revive test's guards, its fallback with them too (the friend far
+-- it); night_revive's call with revive=on and sbo revive test's guards, its fallback with them too (the friend far
 -- changes nothing), refused with revive=off, the revived notice after the friend's only.
 -- The host's cutscene: SB's theater observers read once a second while linked (walked for only when the set of playing
 -- level sequence actors changes, the one found kept; no world, no read), a cutscene while one has a valid player that
@@ -380,10 +380,10 @@ end
 g=world(function(w) w.respawn=function() w.life={state=6,hp=1600} end end)
 run(g,5.25)
 assert(#W.calls==1 and W.vis==2 and logged('death screen up/hidden'),table.concat(W.logs,'|'))
--- The screen we hid comes back as it was with no session (no life read), at coop off and once the revive is off.
+-- The screen we hid comes back as it was with no session (no life read), at sbo off and once the revive is off.
 for _,case in ipairs({
     {'no session',function() W.life=nil end},
-    {'coop off',function(group) group.stop() end},
+    {'sbo off',function(group) group.stop() end},
     {'the revive is off',function() W.life=setmetatable({},{__index=function() error('bad read',0) end}) end},
 }) do
     g=world(function(w) w.respawn=function() w.life={state=1,hp=1600} end end)
@@ -397,12 +397,12 @@ end
 -- A Lua reload (Ctrl+R) while the screen is hidden: its visibility before (0 here, Visible) and its address are in
 -- sbo-death-screen.txt. The new load's first tick looks the screen up once and takes it over while it has that address
 -- and reads Hidden; a second reload does the same. It is shown again as it was at the next death, with no session or at
--- coop off. The file goes then.
+-- sbo off. The file goes then.
 local KEPT='0 '..U.address(dead)
 for _,case in ipairs({
     {'a new death',function() W.life={state=3,hp=0} end},
     {'no session',function() W.life=nil end},
-    {'coop off',function(group) group.stop() end},
+    {'sbo off',function(group) group.stop() end},
 }) do
     g=world(function(w) w.vis,w.respawn=0,function() w.life={state=1,hp=1600} end end)
     run(g,5.25)
@@ -517,11 +517,11 @@ end
 -- Its self revive, with the friend far: the call, its fallback with the same guards, no notice.
 g=world(function(w) w.night,w.ghost=true,{X=9000,Y=2000,Z=300} end)
 ok=g.night_revive('self')
-assert(ok and W.calls[1]==RESPAWN and logged('asked (coop nightop revive; life 3'),table.concat(W.logs,'|'))
+assert(ok and W.calls[1]==RESPAWN and logged('asked (sbo nightop revive; life 3'),table.concat(W.logs,'|'))
 run(g,2)
-assert(W.calls[2]==REVIVAL,'The fallback: coop revive test\'s guards')
+assert(W.calls[2]==REVIVAL,'The fallback: sbo revive test\'s guards')
 run(g,2)
-assert(logged('revive result (coop nightop revive): life 3/3') and #W.said==0 and #W.calls==2)
+assert(logged('revive result (sbo nightop revive): life 3/3') and #W.said==0 and #W.calls==2)
 -- Refused: alive, or a respawn under way.
 for _,case in ipairs({{function(w) w.life={state=1,hp=1600} end,'life 1'},
         {function(w) w.engine=ENGINE..' warp=busy me=4242' end,'a respawn or a warp is under way'}}) do
@@ -543,20 +543,20 @@ W.mate={life=1,hp=1600,max_hp=1600}
 run(g,0.25)
 assert(W.said[1]==DOWN and W.said[2]==YOU and #W.said==2,table.concat(W.said,'|'))
 
--- coop revive test: refused while linked or before Steam, without a life read (a session: coop loopback), alive, off
+-- sbo revive test: refused while linked or before Steam, without a life read (a session: sbo loopback), alive, off
 -- the death screen or while a respawn runs; at the death screen with life 3 to 5 alone, the same call and lines.
 for _,case in ipairs({
-    {function(w) w.mode='guest' end,'coop revive test is solo only: leave the session first (coop leave)'},
+    {function(w) w.mode='guest' end,'sbo revive test is solo only: leave the session first (sbo leave)'},
     {function(w) w.mode=nil end,'the Steam link is not ready yet: try again in a moment'},
-    {function(w) w.mode,w.life='none',nil end,'coop revive test works only at the death screen: no life read (our '
-        ..'life is read in a session only: start coop loopback 0 0 0 first)'},
-    {function(w) w.mode,w.life='none',{state=1,hp=100} end,'coop revive test works only at the death screen: life 1'},
-    {function(w) w.mode,w.life='none',{state=6,hp=100} end,'coop revive test works only at the death screen: life 6'},
-    {function(w) w.mode,w.playing='none',false end,'coop revive test works only at the death screen: no death screen'},
+    {function(w) w.mode,w.life='none',nil end,'sbo revive test works only at the death screen: no life read (our '
+        ..'life is read in a session only: start sbo loopback 0 0 0 first)'},
+    {function(w) w.mode,w.life='none',{state=1,hp=100} end,'sbo revive test works only at the death screen: life 1'},
+    {function(w) w.mode,w.life='none',{state=6,hp=100} end,'sbo revive test works only at the death screen: life 6'},
+    {function(w) w.mode,w.playing='none',false end,'sbo revive test works only at the death screen: no death screen'},
     {function(w) w.mode,w.engine='none',ENGINE..' warp=busy me=4242' end,
-        'coop revive test works only at the death screen: a respawn or a warp is under way'},
+        'sbo revive test works only at the death screen: a respawn or a warp is under way'},
     {function(w) w.mode,w.standalone='none',false end,
-        'coop revive test works only at the death screen: the game is not standalone'},
+        'sbo revive test works only at the death screen: the game is not standalone'},
 }) do
     g=world(case[1])
     local ok,why=g.test()
@@ -567,12 +567,12 @@ for _,state in ipairs({3,4,5}) do
     local ok,why=g.test()
     assert(ok and why=='ServerRequest_ActorRespawn asked: the result follows in this log in 2 to 4 s' and #W.calls==1
         and W.calls[1]==RESPAWN,tostring(why))
-    assert(logged('revive: ServerRequest_ActorRespawn(4242, false) asked (coop revive test; life '..state..', hp 0, '
+    assert(logged('revive: ServerRequest_ActorRespawn(4242, false) asked (sbo revive test; life '..state..', hp 0, '
         ..'death screen up)'),table.concat(W.logs,'|'))
     ok,why=g.test()
     assert(not ok and why=='a revive call is under way: its result follows in this log')
     run(g,4)
-    assert(#W.calls==2 and W.calls[2]==REVIVAL and logged('revive result (coop revive test): life '..state..'/'..state))
+    assert(#W.calls==2 and W.calls[2]==REVIVAL and logged('revive result (sbo revive test): life '..state..'/'..state))
     assert(#W.said==0,'The probe says nothing on screen')
 end
 

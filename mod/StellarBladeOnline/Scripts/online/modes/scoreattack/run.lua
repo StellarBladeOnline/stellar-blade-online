@@ -70,7 +70,7 @@ local function revived(s)
     s:NotifyBlueprint(REVIVED)
     return true
 end
--- The heal: its ZoneEventTable row (ID 2476, kind 2, FACTS 4) and the probe rule's table (a coop no rule set in this
+-- The heal: its ZoneEventTable row (ID 2476, kind 2, FACTS 4) and the probe rule's table (a sbo no rule set in this
 -- game run spends a life at each respawn and may refuse it: no run then).
 local HEAL='SE_10_E_ActorEff_011'
 local TABLE,RULE='/Game/Local/Data/MultiPlayRuleTable.MultiPlayRuleTable','CoopProbeRule'
@@ -605,7 +605,7 @@ function Run.new(o)
         local warp,me=line:match(' warp=(%a+) me=(%d+)')
         if not warp then return 'no warp read' end
         if warp~='idle' then return 'a respawn or a warp is under way' end
-        if line:find(' nightop=rule',1,true) then return 'a coop no probe rule is set in this game run' end
+        if line:find(' nightop=rule',1,true) then return 'a sbo no probe rule is set in this game run' end
         local pc=N.controller()
         if not pc then return 'no SB player controller' end
         if U.find('/Script/Engine.Default__KismetSystemLibrary'):IsStandalone(pc)~=true then
@@ -692,7 +692,7 @@ function Run.new(o)
     end
     local self={}
     -- A run of def on seed, EVE first moved to at (whole cm or not) facing yaw: true, or false and why not. Refused
-    -- while a run is on, while a death's respawn is under way or our life state reads down, with a coop no probe rule,
+    -- while a run is on, while a death's respawn is under way or our life state reads down, with a sbo no probe rule,
     -- with no EVE or controller, when the game refuses the teleport, with a living character within CLEAR m of the
     -- point, or every run byte taken.
     function self.start(def,seed,at,yaw)
@@ -701,7 +701,7 @@ function Run.new(o)
         local text=raw()
         local token=(text:match('\nengine=[^\r\n]*') or ''):match(' nightop=(%a+)')
         local looked,row=pcall(function() return U.find(TABLE):FindRow(RULE)~=nil end)
-        if token=='rule' or (looked and row) then return false,'a coop no probe rule is set in this game run' end
+        if token=='rule' or (looked and row) then return false,'a sbo no probe rule is set in this game run' end
         local eve=N.her()
         if not eve then return false,'no EVE in the world' end
         if not N.controller() then return false,'no SB player controller' end
@@ -754,12 +754,12 @@ function Run.new(o)
             end
         end
     end
-    -- Ends the run that is on as aborted for reason; true when one was on. coop off also drops a respawn not asked
+    -- Ends the run that is on as aborted for reason; true when one was on. sbo off also drops a respawn not asked
     -- yet and shows a death screen we hid.
     function self.stop(reason)
-        if reason=='coop off' then
+        if reason=='sbo off' then
             dead=nil
-            if hidden then show('coop off') end
+            if hidden then show('sbo off') end
         end
         if not r or r.s.phase=='result' then return false end
         r.input,r.killed={killed={},done={}},{}

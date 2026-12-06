@@ -235,7 +235,7 @@ int main() {
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(score_line("fish go 7")).kind == Kind::score);
 
-  // coop gift's line, reliable: s <id> <alias> <count>, a <id>, n <id> <why>, each field at its edge. Anything else is
+  // sbo gift's line, reliable: s <id> <alias> <count>, a <id>, n <id> <why>, each field at its edge. Anything else is
   // invalid, never cleaned into another line.
   assert(gift_line("s 1761480000123 HP_Potion 3") == p + " gift s 1761480000123 HP_Potion 3");
   m = parse_text(gift_line("s 1761480000123 HP_Potion 3"));
@@ -413,7 +413,7 @@ int main() {
     assert(parse_text(p + " night " + bad).kind == Kind::invalid);
   }
   assert(parse_text(p + " night").kind == Kind::invalid && parse_text("SBC11 night " + host_line).kind == Kind::invalid);
-  // The mark line (coop mark), reliable: its number, from 1, then a text or none. A peer's text is cleaned like a chat
+  // The mark line (sbo mark), reliable: its number, from 1, then a text or none. A peer's text is cleaned like a chat
   // line and cut to kMaxMark bytes, never inside a character; a longer one is cut, not refused.
   assert(mark_line(3, "boss start") == p + " mark 3 boss start");
   assert(mark_line(4294967295u, "") == p + " mark 4294967295");
@@ -847,7 +847,7 @@ int main() {
          parse_request("match search " + std::string(kMaxToken + 1, 'a') + " xion xion").command == Command::none);
   assert(parse_request("match search ffa " + std::string(kMaxToken, 'a') + " " + std::string(kMaxToken, 'b')).command ==
          Command::match);
-  // coop mark: "mark" alone or with a text, cleaned like a chat line and cut to kMaxMark bytes; the text may clean
+  // sbo mark: "mark" alone or with a text, cleaned like a chat line and cut to kMaxMark bytes; the text may clean
   // away.
   Request mk = parse_request("mark\n");
   assert(mk.command == Command::mark && mk.text.empty());
@@ -1003,7 +1003,7 @@ int main() {
   assert(f.fight == Fight::test && f.stat == 2 && f.change == 10000000);
   f = parse_request("fight test kill");
   assert(f.command == Command::fight && f.fight == Fight::test && f.stat == -1);
-  // The PvP test (coop pvp on|off): fight pvp, and fight pvp off.
+  // The PvP test (sbo pvp on|off): fight pvp, and fight pvp off.
   Request pr = parse_request("fight pvp");
   assert(pr.command == Command::fight && pr.fight == Fight::pvp && !pr.off);
   pr = parse_request("fight pvp off");
@@ -1082,7 +1082,7 @@ int main() {
                           "fight on spawns extra 2 extra 2", "fight on 1 extra 2", "fight off extra 2"})
     assert(parse_request(bad).command == Command::none);
   // The spawn filter (spawn_filter=on, the guest's own) as "filter" after spawns and extra, before the ids, with on
-  // and probe only (the probe's: coop fight spawn probe); none: off.
+  // and probe only (the probe's: sbo fight spawn probe); none: off.
   f = parse_request("fight on scale 135 115 spawns extra 2 filter 15011001");
   assert(f.fight == Fight::on && f.spawns && f.extra == 2 && f.filter && (f.chars == std::vector<uint32_t>{15011001}));
   f = parse_request("fight on filter");
@@ -1141,7 +1141,7 @@ int main() {
                           "fight test hp +", "fight test hp 1.5", "fight test mp -1", "fight test kill 1",
                           "fight probes", "fightoff", "fight  off", "fight dance"})
     assert(parse_request(bad).command == Command::none && parse_request(bad).fight == Fight::none);
-  // coop freeze: whole seconds from 1 to 3600 (in ms), or off.
+  // sbo freeze: whole seconds from 1 to 3600 (in ms), or off.
   Request z = parse_request("freeze 10\n");
   assert(z.command == Command::freeze && z.ms == 10000 && !z.off);
   z = parse_request("freeze 3600");
@@ -1151,7 +1151,7 @@ int main() {
   for (const char *bad : {"freeze", "freeze 0", "freeze 3601", "freeze -1", "freeze 1.5", "freeze on", "freeze  10",
                           "freeze 10 x", "freeze off now", "freezeoff", "freeze 99999999999999999999"})
     assert(parse_request(bad).command == Command::none);
-  // coop fly and coop slowmo: a gate on or off, nothing else.
+  // sbo fly and sbo slowmo: a gate on or off, nothing else.
   Request g = parse_request("fly on\n");
   assert(g.command == Command::gate && g.gate == 0 && !g.off);
   g = parse_request("slowmo off\r\n");
@@ -1159,7 +1159,7 @@ int main() {
   assert(parse_request("fly off").off && parse_request("slowmo on").gate == 1 && !parse_request("slowmo on").off);
   for (const char *bad : {"fly", "fly On", "fly on now", "flyon", "slowmo", "slowmo 1", "fly  on", "slow on"})
     assert(parse_request(bad).command == Command::none);
-  // coop emote's native clips: anim play <id> <path> once|loop, the id from 1 to 2^32-1, one of EVE's clip paths; or
+  // sbo emote's native clips: anim play <id> <path> once|loop, the id from 1 to 2^32-1, one of EVE's clip paths; or
   // anim stop.
   const std::string clip = "/Game/Art/Character/PC/CH_P_EVE_01/Animation/PhotoMode/Clap.Clap";
   Request an = parse_request("anim play 7 " + clip + " loop\r\n");
@@ -1190,7 +1190,7 @@ int main() {
         std::string("anim play 1 /Game/Art/Character/PC/CH_P_EVE_01/Animation/../X.X once"), "anim  play 1 " + clip +
         " once", std::string("anim"), std::string("anim stop now"), std::string("anim play")})
     assert(parse_request(bad).command == Command::none);
-  // coop shortcut: the list (slot -1), or a load of one file: a map of the four, slot 1 to 4, as game/shortcut.h counts
+  // sbo shortcut: the list (slot -1), or a load of one file: a map of the four, slot 1 to 4, as game/shortcut.h counts
   // them (map * 4 + slot - 1).
   Request sc = parse_request("shortcut list\r\n");
   assert(sc.command == Command::shortcut && sc.slot == -1);
@@ -1202,7 +1202,7 @@ int main() {
         "shortcut load F02 0", "shortcut load F02 5", "shortcut load f02 1", "shortcut load F02 1 now",
         "shortcut load F02  1", "shortcut load X 1", "shortcut load F02 01"})
     assert(parse_request(bad).command == Command::none);
-  // coop devinfo: a panel or off, nothing else.
+  // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);
   d = parse_request("devinfo player\r\n");
@@ -1834,7 +1834,7 @@ int main() {
     r = parse_request("sbo abort rows");
     assert(r.sbo == SboAsk::abort && r.why == "rows");
     assert(parse_request("sbo on").sbo == SboAsk::on && parse_request("sbo leave").sbo == SboAsk::leave);
-    r = parse_request("sbo seq 5123 0"); // coop sbo seq: a light sequence's FName.
+    r = parse_request("sbo seq 5123 0"); // sbo lobby seq: a light sequence's FName.
     assert(r.command == Command::sbo && r.sbo == SboAsk::seq && r.index == 5123 && r.number == 0);
     for (const char *bad : {"sbo", "sbo ON", "sbo arm", "sbo arm 0 0", "sbo arm x 0", "sbo arm 1 0 2", "sbo enter 123",
                             "sbo enter 0x0", "sbo enter 0x7", "sbo warp 1 0 0 0", "sbo warp 0 0 1 0", "sbo warp 1 0 1",
@@ -1843,7 +1843,7 @@ int main() {
       assert(parse_request(bad).command == Command::none);
   }
 
-  // coop gift's requests: gift <payload> goes to the friend as written, once gift_ok() took it; items <ask> <alias>
+  // sbo gift's requests: gift <payload> goes to the friend as written, once gift_ok() took it; items <ask> <alias>
   // <FName index> <FName number> is the worker's inventory read. Anything off is refused.
   Request gr = parse_request("gift s 1761480000123 PulseGrenade 2\n");
   assert(gr.command == Command::gift && gr.text == "s 1761480000123 PulseGrenade 2");
@@ -1904,8 +1904,8 @@ int main() {
         "photohunt off 1", "Photohunt 7 1 0", "photohunts 7 1 0"})
     assert(parse_request(bad).command == Command::none);
 
-  // coop lion's rows (batch 0), coop gardener fight's (batch 1), coop tendril fight's (batch 2), the Shock Bolt's
-  // (batch 3), coop mxiii's (batch 4), the Night Operation shop's (batch 5), Lily's signal's (batch 6), Matrix XIII's
+  // sbo lion's rows (batch 0), sbo gardener fight's (batch 1), sbo tendril fight's (batch 2), the Shock Bolt's
+  // (batch 3), sbo mxiii's (batch 4), the Night Operation shop's (batch 5), Lily's signal's (batch 6), Matrix XIII's
   // mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxnames, mxlily and mxrecords (batches 7 to 14) and the hall lobbies'
   // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 40 of them, in any order, each
   // once (the others stay 0); the addresses in 1 to 16 hex digits of either case, plausible (user space, 8-aligned).

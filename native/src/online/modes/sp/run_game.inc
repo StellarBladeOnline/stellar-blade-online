@@ -5,14 +5,14 @@
 
 namespace coop::pose {
 namespace {
-// ---- coop sp start and coop sp back (online/modes/sp/run.h), the game thread's reads and SB's calls ----
+// ---- sbo sp start and sbo sp back (online/modes/sp/run.h), the game thread's reads and SB's calls ----
 // The worker hands over a request with its number. While no start waits for its save, each frame takes the newest
 // request with try_lock only and runs its step in that frame, out of line under this part's own latch. A start that
 // passed its guards saves first: the next frames wait for the write without taking another request. Then they make
 // the start. Only then do they answer. Once a request was taken, each frame also steps the trip (the arrival, the game
 // leaving the run, the way back) and every sprun::kSnapMs makes the status line's plain reads. Every game read and SB
 // call goes into locals first; sprun_view_m is taken only to copy them (no game read under it, so a fault never leaves
-// it held). The first fault ends the part for the run. After coop off the tick is not called: no reload comes from
+// it held). The first fault ends the part for the run. After sbo off the tick is not called: no reload comes from
 // here.
 // SB's functions, each called as SB's own code calls it (addresses in run.h and game/sbo.h): the Boss Challenge entry
 // 0x141ce4150 (RCX the client, RDX and R8 pointers into this frame, R9B the difficulty), the full save 0x141ce8050,
@@ -156,7 +156,7 @@ bool sprun_key(uintptr_t client, const char *word, uint64_t &key) {
       sprun::walk_map(sprun_read, client + sprun::kStageMap, sprun_none_index(), found, sprun::kMaxStages, seen);
   return sprun::pick(found, n, word, sprun_text, key);
 }
-// coop sp list (sprun list): the stage map's key texts for the log.
+// sbo sp list (sprun list): the stage map's key texts for the log.
 __declspec(noinline) sprun::Why sprun_list() {
   const uintptr_t client = sprun_global(travel::kClientAt);
   const sprun::Reads r = sprun_reads(client, sprun_work.coop);
@@ -178,7 +178,7 @@ __declspec(noinline) sprun::Why sprun_list() {
   sprun_listed_count = uint32_t(n);
   return sprun::Why::none;
 }
-// coop sp start's first frame: the trip and the guards, the key, then SB's save with the queue 0 before and 1 after
+// sbo sp start's first frame: the trip and the guards, the key, then SB's save with the queue 0 before and 1 after
 // (online.modes.sp's copy of online/lobby/sbo_game.inc's E4). Why::none: the save is queued, the start waits for it.
 __declspec(noinline) sprun::Why sprun_save() {
   if (const sprun::Why w = sprun::trip_refusal(sprun_trip); w != sprun::Why::none)
@@ -250,7 +250,7 @@ __declspec(noinline) bool sprun_start(sprun::Why &why) {
   sprun_publish();
   return why = al == 1 ? sprun::Why::none : sprun::Why::game, true;
 }
-// coop sp back: the plan for this trip state, then from a run the nine writes (run.h) and SB's reload, or out of SBO
+// sbo sp back: the plan for this trip state, then from a run the nine writes (run.h) and SB's reload, or out of SBO
 // Xion the reload alone, in this frame.
 __declspec(noinline) sprun::Why sprun_back() {
   const uintptr_t client = sprun_global(travel::kClientAt);
@@ -344,7 +344,7 @@ __declspec(noinline) bool sprun_frame(bool fresh, sprun::Why &why) {
 // lion::kGateTicks shut frames), points the list's entry in SB's select cache at our names or puts the list's own back,
 // out of line under the clerk's own latch; reads go through safe_read, the find and the allocation are SB's. Every
 // spclerk::kReadMs after the first ask it looks at the entry again (a game rebuild of the cache shows as off). It runs
-// from sprun_tick, so not after coop off nor after SP's run's fault: the entry then stays as it is (only Barry's test
+// from sprun_tick, so not after sbo off nor after SP's run's fault: the entry then stays as it is (only Barry's test
 // graph, which the clerk alone plays in SBO Xion, shows that list). The first fault ends the clerk's choices for the
 // run, as they stand.
 struct WinClerkGame : WinShockGame {
@@ -431,7 +431,7 @@ void spclerk_tick() {
     spclerk_publish(shape);
 }
 
-// Each frame on the pinned build before coop off until the latch, once any request came. A request not taken yet is
+// Each frame on the pinned build before sbo off until the latch, once any request came. A request not taken yet is
 // taken only while no start waits for its save. The SP clerk's list first, under its own latch.
 void sprun_tick() {
   spclerk_tick();

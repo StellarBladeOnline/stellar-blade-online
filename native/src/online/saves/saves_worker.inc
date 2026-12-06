@@ -26,7 +26,7 @@ slot::Saves saves() {
     names.update(slot::find(base, rpm));
   return saves_now();
 }
-std::string saves_why() { return !pinned ? engine_reason : blocked ? std::string("coop off") : names.why(); }
+std::string saves_why() { return !pinned ? engine_reason : blocked ? std::string("sbo off") : names.why(); }
 int load_mode(bool after_off) {
   return pinned && (after_off || !blocked) ? slot::field(base, rpm, slot::kLoadMode) : slot::kUnread;
 }
@@ -42,7 +42,7 @@ std::string saves_online() {
 }
 std::string saves_probe() {
   if (!pinned || blocked)
-    return "saves probe: off: " + (blocked ? std::string("coop off") : engine_reason);
+    return "saves probe: off: " + (blocked ? std::string("sbo off") : engine_reason);
   return slot::probe(base, rpm);
 }
 bool loopback() { return engine_on && loopback_on; }

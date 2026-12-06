@@ -195,6 +195,6 @@ function Engine.put(at,yaw)
     if move then move:StopMovementImmediately() end
     return true
 end
--- SB's own word of its rooftop lift's prompt (Eidos 7's InteractionGraph DED02_RooftopLift), for coop lift status.
+-- SB's own word of its rooftop lift's prompt (Eidos 7's InteractionGraph DED02_RooftopLift), for sbo lift status.
 function Engine.word() return U.game_text('UI_Interaction_T_Operate') end
 return Engine

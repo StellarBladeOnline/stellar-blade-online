@@ -10,7 +10,7 @@
 -- arrival in SBO Xion with the gate rising and the input given back; a refusal of enter_at sends the cabin back up;
 -- the ride up calls leave and the E04 arrival puts EVE on the top cabin under SB's black, its gate rising even when
 -- the put is refused, after a slot line that lags the reload; no reload after the ride up sends the cabin back down;
--- a map change mid-ride that is not the lift's stops the ride; coop off mid-ride; the sweep of an earlier load's
+-- a map change mid-ride that is not the lift's stops the ride; sbo off mid-ride; the sweep of an earlier load's
 -- actors and the give-back of its holds.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local D=require('world.xionlift.data')
@@ -124,7 +124,7 @@ lift.tick()
 assert(#made==0,'Nothing spawns with no end placed')
 slot_ok=false
 local ok,why=lift.place()
-assert(not ok and why=='coop lift place runs only on a co-op save' and said[1]=='solo',why)
+assert(not ok and why=='sbo lift place runs only on a co-op save' and said[1]=='solo',why)
 slot_ok=true
 mode='guest'
 ok,why=lift.place()
@@ -132,7 +132,7 @@ assert(not ok and why:find('only the host',1,true) and said[2]=='guest',why)
 mode='host'
 me={at={X=0,Y=0,Z=0},map='/game/art/bg/worldmap/level_p/e05_greatdesert_p'}
 ok,why=lift.place()
-assert(not ok and why=='coop lift place: EVE is not in Xion or SBO Xion',why)
+assert(not ok and why=='sbo lift place: EVE is not in Xion or SBO Xion',why)
 in_e04()
 theater='MV_Xion04_OutsideLift_GoingDown_Enter'
 ok,why=lift.place()
@@ -140,21 +140,21 @@ assert(not ok and why:find('a cutscene plays',1,true),why)
 theater='none'
 photo='1'
 ok,why=lift.place()
-assert(not ok and why=='coop lift place: photo mode is on',why)
+assert(not ok and why=='sbo lift place: photo mode is on',why)
 photo='0'
 eve.walking=false
 ok,why=lift.place()
-assert(not ok and why=='coop lift place: EVE is not on the ground',why)
+assert(not ok and why=='sbo lift place: EVE is not on the ground',why)
 eve.walking=true
 -- SB's own lift trigger Xion_12_ZTrigger_001 (E04_Area04_A_LD_Visible): the cabin 150 cm from its box is refused.
 triggers={{alias='Xion_12_ZTrigger_001',at={X=3062.4,Y=2866.1,Z=-902.9},yaw=-139.64,ext={X=275,Y=150,Z=306.25}}}
 eve_at({X=3062.4,Y=2866.1+150+150,Z=-900},0)
 ok,why=lift.place()
-assert(not ok and why=='coop lift place: too close to SB\'s zone trigger Xion_12_ZTrigger_001' and said[#said]=='trigger',
+assert(not ok and why=='sbo lift place: too close to SB\'s zone trigger Xion_12_ZTrigger_001' and said[#said]=='trigger',
     why)
 eve_at(TOP_AT,-140)
 ok,why=lift.place()
-assert(ok and why=='coop lift place: the top end is placed here',why)
+assert(ok and why=='sbo lift place: the top end is placed here',why)
 local KEY='sbo-lift-76561198000000001-coop4.txt'
 local ends=S.read(files[KEY])
 assert(ends.top and ends.top.map==D.TOP_MAP and ends.top.at.X==TOP_AT.X and ends.top.yaw==-140 and not ends.bottom)
@@ -195,19 +195,19 @@ assert(alive()==3,'Again after FAR then NEAR')
 -- press: out of reach, then no bottom end.
 me.at={X=TOP_AT.X+300,Y=TOP_AT.Y,Z=TOP_AT.Z}
 ok,why=lift.press()
-assert(not ok and why=='coop lift: EVE is not in the lift\'s cabin',why)
+assert(not ok and why=='sbo lift: EVE is not in the lift\'s cabin',why)
 assert(lift.hint()==nil)
 in_e04()
 assert(lift.hint().word=='lift_operate','The hint in reach')
 ok,why=lift.press()
-assert(not ok and why=='coop lift: the lift has no bottom end yet' and said[#said]=='no_bottom',why)
+assert(not ok and why=='sbo lift: the lift has no bottom end yet' and said[#said]=='no_bottom',why)
 
 -- The bottom end, placed in SBO Xion (its cabin made there), then back in E04.
 me={at={X=BOTTOM_AT.X,Y=BOTTOM_AT.Y,Z=BOTTOM_AT.Z},map=D.BOTTOM_MAP}
 eve_at(BOTTOM_AT,45)
 lift.tick()
 ok,why=lift.place()
-assert(ok and why=='coop lift place: the bottom end is placed here',why)
+assert(ok and why=='sbo lift place: the bottom end is placed here',why)
 ends=S.read(files[KEY])
 assert(ends.top and ends.bottom and ends.bottom.yaw==45)
 in_e04()
@@ -217,7 +217,7 @@ assert(alive()==3)
 -- SBO Xion refusing its checks: nothing moves.
 x_can=false
 ok,why=lift.press()
-assert(not ok and why=='coop lift: no pak' and #holds==0,why)
+assert(not ok and why=='sbo lift: no pak' and #holds==0,why)
 x_can=true
 
 -- The ride down.
@@ -250,7 +250,7 @@ assert(made[#made-1].gate==0 and holds[3]==false and lift.hint().word=='lift_ope
 
 -- The ride up: leave at 10.667 s, then the E04 arrival under SB's black, EVE put on the top cabin.
 ok,why=lift.press()
-assert(ok and why=='coop lift: the ride up to Xion starts',why)
+assert(ok and why=='sbo lift: the ride up to Xion starts',why)
 run(lift,10.8)
 assert(x_calls[#x_calls]=='leave' and #blacks==2 and near(blacks[2][2],1.5),x_calls[#x_calls])
 me={at={X=0,Y=0,Z=0},map=D.TOP_MAP} -- SB's reload puts her where the save does.
@@ -300,7 +300,7 @@ assert(logged('the game refused the put at the top cabin') and #holds==held,'No 
 engine.refuse_put=nil
 run(lift,6) -- The top gate rises.
 
--- remove, then coop off mid-ride and the sweep at the next load.
+-- remove, then sbo off mid-ride and the sweep at the next load.
 ok,why=lift.remove()
 assert(ok and S.read(files[KEY]).top==nil and alive()==0,why)
 eve_at(TOP_AT,-140)
@@ -310,7 +310,7 @@ ok,why=lift.press()
 assert(ok and holds[#holds]==true,why)
 run(lift,1)
 lift.stop()
-assert(holds[#holds]==false and alive()==0 and store_text==nil,'coop off: input back, no actor, store cleared')
+assert(holds[#holds]==false and alive()==0 and store_text==nil,'sbo off: input back, no actor, store cleared')
 -- A move that raises mid-ride ends the ride with her input back and one line.
 for _=1,4 do lift.tick() end
 ok,why=lift.press()

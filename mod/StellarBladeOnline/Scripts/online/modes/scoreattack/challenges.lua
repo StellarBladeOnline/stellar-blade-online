@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's copy of online/modes/nightop/challenges.lua (2026-11-20): scoreattack owns it; a fix here does not
--- reach coop challenge's. The five definitions online/modes/scoreattack/waves.lua runs (the fields are listed above
+-- reach sbo challenge's. The five definitions online/modes/scoreattack/waves.lua runs (the fields are listed above
 -- W.most there), the lookup by id or number, the console list line, and each one's best match run in
 -- sbo-records.txt, one line best_match_<id>=<score> <whole seconds> read and rewritten through core/settings_file.lua.
 -- A match run keeps its own key: it plays with the lobby's Preset_Eve_Max in the lobby room. A solo best_<id> does not.

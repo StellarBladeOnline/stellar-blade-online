@@ -9,7 +9,7 @@
 -- and tracks Lily at every Tetrapod; Lily's choice list then offers one more line, "The other signal", above her
 -- Travel, Repair and End rows. Picking it plays her goodbye, then the prologue talk
 -- (world/maps/matrix13/quest/subtitles.lua), then completes the prologue and starts the mod's long quest "On Time"
--- (Quest_Sub_MX13_01, QuestTable 163) and sends EVE into Matrix XIII through coop mxiii's camp travel (the Tetrapod
+-- (Quest_Sub_MX13_01, QuestTable 163) and sends EVE into Matrix XIII through sbo mxiii's camp travel (the Tetrapod
 -- camp DLC02_00_Camp_00, beside the area's Lily; travel.lua refuses a test pak before v5). On Time has six steps:
 -- reach the station (M01) and zones 2 to 4 (M02 to M04, each SB's own EnterZone), the Fusion Drive room in zone 4 (M05,
 -- which this file completes), and telling Lily (M06), when her row returns as "About Matrix 13" and plays the end talk.
@@ -43,7 +43,7 @@
 --   (her goodbye; looked for every 0.5 s, the talk player waits for its end), 0.5 s after one of its screens closed,
 --   or AFTER s after the pick when neither showed. After the prologue talk (played, fallen back or failed): signal talked (the prologue's
 --   task's Complete), up to WAIT s for the prologue to complete, then signal acquire (story/quests/own.h, SB's acquire
---   by ID) and, once the quest unit holds it, coop mxiii (world/maps/matrix13/commands.lua's: the co-op save check, the
+--   by ID) and, once the quest unit holds it, sbo mxiii (world/maps/matrix13/commands.lua's: the co-op save check, the
 --   follow's guards, the test pak, the mxiii rows, the travel). After the end talk: signal tell (M06's task), and On
 --   Time is complete. A failed talk or a refused ask logs a STOP line and the flow goes on.
 -- - In Matrix XIII: the arrival talk once a Lua load (Lua memory only, nothing saved), ARRIVAL s after EVE's map turns
@@ -52,7 +52,7 @@
 --   Zone_DLC02_10 did not fire after the camp travel):
 --   signal complete, once a visit; the drive room (EVE inside its box with the quest at M05 for ROOM s): signal zone4,
 --   once a visit; the zone talks' look (world/maps/matrix13/quest/zone_talks.lua), when main.lua gives them.
--- Each step logs an [LY] line. coop lily signal [status|quest|travel|next], coop lily talk and coop lily hold run steps
+-- Each step logs an [LY] line. sbo lily signal [status|quest|travel|next], sbo lily talk and sbo lily hold run steps
 -- by hand. Nothing here runs on your own saves; a save loaded without the mod or without the test pak drops the quests
 -- (their rows are missing: "LoadQuest : QuestData Not Found"), and the aliases must never change, since the save keys
 -- quests, groups and tasks by alias.
@@ -166,14 +166,14 @@ end
 -- o: log (the [LY] lines), status() the native status text, ask(line) its request, mode() the link's mode ('none'
 -- when solo, nil before the link is ready), paused() whether the game is paused or shows one of its screens, held()
 -- whether SB's black is up over Matrix XIII's setup (world/maps/matrix13/level/travel.lua; nil: never), travel()
--- coop mxiii (world/maps/matrix13/commands.lua's: ok, message), paks (SB/Content/Paks, nil when unknown), read
+-- sbo mxiii (world/maps/matrix13/commands.lua's: ok, message), paks (SB/Content/Paks, nil when unknown), read
 -- (files.read), talks (world/maps/matrix13/quest/subtitles.lua's player), zones
 -- (world/maps/matrix13/quest/zone_talks.lua's, or nil).
 function Lily.new(o)
     local log,status,ask,talks=o.log,o.status,o.ask,o.talks
     local TEXT,culture_of=require('world.maps.matrix13.quest.text'),require('world.maps.matrix13.culture')
     local e=Enemy.new({log=log,ask=ask,status=status},
-        {word='signal',name="Lily's signal",command='coop lily signal',tag='[LY]',rows=Lily.ROWS,ids={}})
+        {word='signal',name="Lily's signal",command='sbo lily signal',tag='[LY]',rows=Lily.ROWS,ids={}})
     local rows_ok=false -- The rows read back as written in this Lua load (the title's batch or the one asked in game).
     local pak,pak_why=nil,nil -- The test pak's version (false: none), looked for once a Lua load and at each command.
     -- The test pak's version, or nil (pak_why says why); looked for again with again (a command).
@@ -242,7 +242,7 @@ function Lily.new(o)
         if raw:match('\nslot=(%a+)')~='coop' then return 'not a co-op save' end
         local mode=o.mode()
         if mode==nil then return 'the Steam link is not ready yet' end
-        if mode~='none' then return 'solo only: leave the session first (coop leave)' end
+        if mode~='none' then return 'solo only: leave the session first (sbo leave)' end
         if not test_pak() then return 'no zMXIII_P test pak ('..tostring(pak_why)..')' end
     end
     -- Why the quest unit's reads wait (the cheap gates, read first), or nil once they may start.
@@ -302,7 +302,7 @@ function Lily.new(o)
         log(reason..': signal '..word..' asked: '..(ran and tostring(said_ask) or why(ok)))
         if ran and ok then told={word=word,asks=q and q.asks or 0} end
     end
-    -- coop mxiii's travel, its end logged.
+    -- sbo mxiii's travel, its end logged.
     local function travel()
         local ran,ok,said_travel=pcall(o.travel)
         if not ran then ok,said_travel=false,why(ok) end
@@ -464,7 +464,7 @@ function Lily.new(o)
     end
     local self={}
     self.title=title
-    -- Every 250 ms on the game thread (main.lua's loop); stopped: after coop off, only off.
+    -- Every 250 ms on the game thread (main.lua's loop); stopped: after sbo off, only off.
     function self.tick(stopped)
         local now=os.clock()
         local done,message=e.tick()
@@ -498,7 +498,7 @@ function Lily.new(o)
             end
         end
         if stopped then
-            if armed or listed(line) and now-asked_at>=Lily.ASK_EVERY then off('coop off') end
+            if armed or listed(line) and now-asked_at>=Lily.ASK_EVERY then off('sbo off') end
             flow=nil
             return
         end
@@ -588,8 +588,8 @@ function Lily.new(o)
         if not cheap(raw,rows) then matrix(eve,q,now,quiet,raw)
         elseif o.zones then o.zones.leave('not solo on a co-op save') end
     end
-    -- coop lily signal [status|quest|travel|next]: status only reads; no word runs the pick's last steps (the quest,
-    -- then the travel), quest the acquire alone, travel coop mxiii alone, next a test word (the task of On Time's
+    -- sbo lily signal [status|quest|travel|next]: status only reads; no word runs the pick's last steps (the quest,
+    -- then the travel), quest the acquire alone, travel sbo mxiii alone, next a test word (the task of On Time's
     -- active group, to walk its groups without the cooked map). Ok, message.
     function self.command(what)
         local raw='\n'..(status() or '')
@@ -607,53 +607,53 @@ function Lily.new(o)
                 talks.holding() and 'on' or 'off')
         end
         if what~=nil and what~='quest' and what~='travel' and what~='next' then
-            return false,'Use: coop lily signal [status|quest|travel|next]'
+            return false,'Use: sbo lily signal [status|quest|travel|next]'
         end
         if what=='travel' then return travel() end
         if flow then
-            return false,'coop lily signal is busy (a pick, a talk or a command waits): try again soon'
+            return false,'sbo lily signal is busy (a pick, a talk or a command waits): try again soon'
         end
         if what=='next' then
             local why_not=cheap(raw,rows)
-            if why_not then return false,'coop lily signal next: '..why_not..': nothing was asked' end
+            if why_not then return false,'sbo lily signal next: '..why_not..': nothing was asked' end
             if not (q and q.held=='held' and q.state==1) then
-                return false,'coop lily signal next: On Time is not in progress ('..(q and q.line or 'no signalquest '
+                return false,'sbo lily signal next: On Time is not in progress ('..(q and q.line or 'no signalquest '
                     ..'line')..'): nothing was asked'
             end
-            ask_once('next',q,'coop lily signal next at group '..tostring(q.group))
+            ask_once('next',q,'sbo lily signal next at group '..tostring(q.group))
             return true,'signal next asked: [LY] lines follow'
         end
         local why_not=shared(raw,q,rows) or q.held~='none' and 'On Time is held ('..q.line..')'
         if why_not then
-            return false,'coop lily signal'..(what and ' '..what or '')..': '..why_not..': nothing was asked'
+            return false,'sbo lily signal'..(what and ' '..what or '')..': '..why_not..': nothing was asked'
         end
         return acquire(q,what==nil,os.clock())
     end
-    -- coop lily talk prologue|arrival|finale [kit] and coop scene lily: a talk by hand, no quest step. Ok, message.
+    -- sbo lily talk prologue|arrival|finale [kit] and sbo scene lily: a talk by hand, no quest step. Ok, message.
     function self.talk(name,extra)
         if not Subtitles.TALKS[name] or extra~=nil and extra~='kit' then
-            return false,'Use: coop lily talk prologue|arrival|finale [kit]'
+            return false,'Use: sbo lily talk prologue|arrival|finale [kit]'
         end
         test_pak(true)
         local stop=basic('\n'..(status() or ''))
-        if stop then return false,'coop lily talk: '..stop..': nothing was played' end
-        if flow or talks.playing() then return false,'coop lily talk is busy (a talk or a quest step waits)' end
+        if stop then return false,'sbo lily talk: '..stop..': nothing was played' end
+        if flow or talks.playing() then return false,'sbo lily talk is busy (a talk or a quest step waits)' end
         local ok,said_talk=talk(name,extra=='kit',nil)
         return ok,said_talk
     end
-    -- coop lily hold on|off: the talks' reading holds, Lua memory only.
+    -- sbo lily hold on|off: the talks' reading holds, Lua memory only.
     function self.hold(on)
         talks.holds(on)
         return true,'the talks\' reading holds are '..(on and 'on' or 'off')..' (until the mod reloads)'
     end
-    -- coop off: lily off asked (may raise; main.lua logs it and goes on), the waits and the talk ended.
+    -- sbo off: lily off asked (may raise; main.lua logs it and goes on), the waits and the talk ended.
     function self.stop()
         flow=nil
-        if o.zones then o.zones.leave('coop off') end
+        if o.zones then o.zones.leave('sbo off') end
         talks.stop()
         title_stop()
         e.stop()
-        if armed or listed(lily_line('\n'..(status() or ''))) then off('coop off') end
+        if armed or listed(lily_line('\n'..(status() or ''))) then off('sbo off') end
     end
     return self
 end

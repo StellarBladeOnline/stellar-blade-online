@@ -165,7 +165,7 @@ inline const char *hold_word(Hold h) {
   return w[size_t(h)];
 }
 
-// A kept actor's place for the status line's tw= (coop tiers' way to it): its tier and its FSBActor +0x4cc location
+// A kept actor's place for the status line's tw= (sbo tiers' way to it): its tier and its FSBActor +0x4cc location
 // (cm) at the last kill watch that found it alive.
 struct Spot {
   uint8_t tier = 0;

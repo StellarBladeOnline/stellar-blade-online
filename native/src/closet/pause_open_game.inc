@@ -7,7 +7,7 @@
 // ui/pause_tab_game.inc's pause_tab_menu finds it) run under this part's latch. SB's calls run outside it, as SB makes
 // them. A map change or a title screen reads as not playing; a cutscene and photo mode are SB's own refusals inside
 // FUN_141fcaa50, read back from the manager's +0xc0. 'opened' is SB taking the request: its next UI tick may still
-// refuse (SB's own behaviour), so the menu can stay shut. After coop off the export answers off before any read.
+// refuse (SB's own behaviour), so the menu can stay shut. After sbo off the export answers off before any read.
 
 namespace coop::pose {
 namespace {

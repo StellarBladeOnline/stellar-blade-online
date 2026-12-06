@@ -15,7 +15,7 @@ start with `coop`.
 | [Playing with a friend](players/playing-with-a-friend.md) | Hosting and joining, join codes, following the host, the revive, co-op saves, synced photo mode, shared quests |
 | [Interface](players/interface.md) | The co-op menu, the session chat, the partner HUD, the guide, the teleport screen, notices |
 | [Settings](players/settings.md) | `sbo-settings.txt` as the mod writes it, the files in the mod folder |
-| [Keys and commands](usage.md) | Every key and `coop` console command, the F6 and `coop status` lines, and the new place of each section that moved |
+| [Keys and commands](usage.md) | Every key and `coop` console command, the F6 and `sbo status` lines, and the new place of each section that moved |
 | [Saves](players/saves.md) | What the mod reads and writes, backups, Steam Cloud, the co-op saves, recovery |
 | [Troubleshooting](players/troubleshooting.md) | Where to look, problems grouped by topic, the 60 s link lines, which logs to send |
 
@@ -24,21 +24,21 @@ start with `coop`.
 | Page | What it covers |
 | --- | --- |
 | [SBO sign-in](online/auth.md) | When public play signs in to the SBO server, what the mod sends and keeps, bans, an outage, the notices |
-| [SBO shared world](online/mmo.md) | `coop realm`, `coop name`, the join, her character, what the game sends (the look among it), the map hash, the server's answers, the status lines |
+| [SBO shared world](online/mmo.md) | `sbo realm`, `sbo name`, the join, her character, what the game sends (the look among it), the map hash, the server's answers, the status lines |
 | [Realm bodies for modders](online/realm-bodies.md) | How other players are drawn in the shared world: the action and outfit records, the events, the rates, the body build, adding a move or a character, the debug words and status lines |
-| [Staff tools](online/staff.md) | `coop gm` for staff: profiles, kick, mute, ban, warn, note, unban, name reset, weather, the hidden watch |
+| [Staff tools](online/staff.md) | `sbo gm` for staff: profiles, kick, mute, ban, warn, note, unban, name reset, weather, the hidden watch |
 | [Online entry](online/entry.md) | The Online entry on SB's title menu (a probe in this build): what it shows, its hooks, the `newestsave=` status line, its log lines |
 | [SBO lobby and matches](online/lobby.md) | The recruiter's Join, the lobby menu, Search, private matches, the countdown, leaving, the hall lobbies, the PvP test, the link protocol |
 | [Ghost](online/partner.md) | The ghost's looks, .pak mods and CNS outfits, the solid partner |
 | [Night Operation](online/modes/nightop.md) | The cut mode, the plan, the solo run, the co-op run, credits |
 | [Reward shop](online/modes/nightop-shop.md) | The points, the seven items, the shop screen, Roxanne's choices, the cut Shock Bolt |
-| [Challenges](online/modes/challenges.md) | `coop challenge`, Target Practice, the Shooting Range alone and for two, score, best runs |
-| [Score attack](online/modes/scoreattack.md) | The SBO lobby's match mode where every player plays the same challenge: starting a round, the host's pick, the ranking and its checks, the screens, best match runs, `coop scoreattack`, the score line |
-| [Fishing tournament](online/modes/fishing.md) | The online session's mode where every player fishes for the same minutes: `coop fish start`, the points, the host's checks and their limits, the corner board and the result panel, best tournaments, the book read, the mode line |
-| [Photo hunt](online/modes/photohunt.md) | The online session's mode where every player photographs three of SB's photo targets: `coop photohunt start`, which maps have targets, SB's photo check, the host's checks and their limits, the card and the result panel, best photo hunts, the mode line |
-| [Survival Protocol](online/modes/sp.md) | Survival Protocol's runs from the co-op save (`coop sp start`, SP's page on the SBO menu's Modes tab, the SBO Xion cabinet), Beta Seeds and SP's reward shop, SP's lines relayed on the link. Shown only with SP's SBO mode installed |
-| [Night Operation previews](online/modes/nightop-previews.md) | The probe (`coop no`), the recruiter (`coop recruiter`), how the original matchmaking is blocked |
-| [Doro races](online/modes/race.md) | Recording a track, starting a race, driving, rules, results, the Doro look, races in a match of the SBO lobby (the Track row, the tracks a room offers, the ranking and its checks, best times, `coop race match`), track files |
+| [Challenges](online/modes/challenges.md) | `sbo challenge`, Target Practice, the Shooting Range alone and for two, score, best runs |
+| [Score attack](online/modes/scoreattack.md) | The SBO lobby's match mode where every player plays the same challenge: starting a round, the host's pick, the ranking and its checks, the screens, best match runs, `sbo scoreattack`, the score line |
+| [Fishing tournament](online/modes/fishing.md) | The online session's mode where every player fishes for the same minutes: `sbo fish start`, the points, the host's checks and their limits, the corner board and the result panel, best tournaments, the book read, the mode line |
+| [Photo hunt](online/modes/photohunt.md) | The online session's mode where every player photographs three of SB's photo targets: `sbo photohunt start`, which maps have targets, SB's photo check, the host's checks and their limits, the card and the result panel, best photo hunts, the mode line |
+| [Survival Protocol](online/modes/sp.md) | Survival Protocol's runs from the co-op save (`sbo sp start`, SP's page on the SBO menu's Modes tab, the SBO Xion cabinet), Beta Seeds and SP's reward shop, SP's lines relayed on the link. Shown only with SP's SBO mode installed |
+| [Night Operation previews](online/modes/nightop-previews.md) | The probe (`sbo no`), the recruiter (`sbo recruiter`), how the original matchmaking is blocked |
+| [Doro races](online/modes/race.md) | Recording a track, starting a race, driving, rules, results, the Doro look, races in a match of the SBO lobby (the Track row, the tracks a room offers, the ranking and its checks, best times, `sbo race match`), track files |
 
 ## Fight
 
@@ -46,60 +46,60 @@ start with `coop`.
 | --- | --- |
 | [Shared enemies](fight/enemies.md) | Shared enemies, same place, same spawns, the spawn filter, extra enemies, shared bosses |
 | [Cut enemies](fight/bosses.md) | The cut model viewer and its free camera, the Lion as a boss, the Gardener and Tendril fights |
-| [World tiers](fight/tiers.md) | Open-world enemies raised by Survival Protocol's world tier lines, their kills paid in Beta Seeds, `coop tiers`, the page on the SBO menu's Modes tab. Shown only with SP's SBO mode installed |
-| [Enemy scaling](fight/scaling.md) | Enemies raised by the player count (HP, balance, damage, boss HP) in Survival Protocol runs and while the pair of an online session is linked, `coop scaling` |
-| [Gun mode](fight/gunmode.md) | The NIKKE rifle outside its missions: parked while it is rebuilt, the rifle layer and its pak, the tables it changes, the keys, firing mode, the rounds, the frame cost, `coop gun`, the settings, credits |
+| [World tiers](fight/tiers.md) | Open-world enemies raised by Survival Protocol's world tier lines, their kills paid in Beta Seeds, `sbo tiers`, the page on the SBO menu's Modes tab. Shown only with SP's SBO mode installed |
+| [Enemy scaling](fight/scaling.md) | Enemies raised by the player count (HP, balance, damage, boss HP) in Survival Protocol runs and while the pair of an online session is linked, `sbo scaling` |
+| [Gun mode](fight/gunmode.md) | The NIKKE rifle outside its missions: parked while it is rebuilt, the rifle layer and its pak, the tables it changes, the keys, firing mode, the rounds, the frame cost, `sbo gun`, the settings, credits |
 
 ## World
 
 | Page | What it covers |
 | --- | --- |
-| [Shared world](world/objects.md) | Doors, levers, lifts and shortcuts one player works changing in the other's game; what stays each player's own; the setting and `coop world` |
-| [Matrix XIII](world/matrix13.md) | The cut area, `coop mxiii` and its test pak |
+| [Shared world](world/objects.md) | Doors, levers, lifts and shortcuts one player works changing in the other's game; what stays each player's own; the setting and `sbo world` |
+| [Matrix XIII](world/matrix13.md) | The cut area, `sbo mxiii` and its test pak |
 | [Lily's signal](world/lily-signal.md) | The mod's two quests that lead through Matrix XIII, their talks, lines and status lines |
-| [Team shop](world/teamshop.md) | `coop teamshop`: outfits made by the SBO team for gold in the game's own shop screen on a co-op save; when it refuses |
-| [SBO Xion](world/maps/sboxion.md) | An empty Xion in a world of SBO's own (experimental): `coop xion`, its test pak, its rows, the warp, the light, the log lines of its first test |
-| [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `coop raid`, the page on the SBO menu's Modes tab. The open-world spots and the SBO Xion kiosk have no place yet. Shown only with SP's SBO mode installed |
-| [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `coop weather` |
-| [Xion lift](world/xionlift.md) | A lift between SB's Xion and SBO Xion built from SB's own cabin (experimental): `coop lift`, placing its ends, the rides |
+| [Team shop](world/teamshop.md) | `sbo teamshop`: outfits made by the SBO team for gold in the game's own shop screen on a co-op save; when it refuses |
+| [SBO Xion](world/maps/sboxion.md) | An empty Xion in a world of SBO's own (experimental): `sbo xion`, its test pak, its rows, the warp, the light, the log lines of its first test |
+| [Raid bosses](world/raids.md) | Survival Protocol's raid lines fought for Beta Seeds: SP's arena, the warp price, the pay, the hour a boss stays down, `sbo raid`, the page on the SBO menu's Modes tab. The open-world spots and the SBO Xion kiosk have no place yet. Shown only with SP's SBO mode installed |
+| [Weather](world/weather.md) | Each region's weather from the shared clock (experimental, nothing drawn yet): the regions, `weather=off` in solo only, `sbo weather` |
+| [Xion lift](world/xionlift.md) | A lift between SB's Xion and SBO Xion built from SB's own cabin (experimental): `sbo lift`, placing its ends, the rides |
 
 ## Story
 
 | Page | What it covers |
 | --- | --- |
-| [Story together](story/together.md) | The host's cutscenes and talks played in the guest's game with his choices, QTE results and skips; story trips; quest steps the guest makes first; the setting and `coop scenes` |
-| [Cut scenes](story/scenes.md) | `coop scene`, `coop lines` |
+| [Story together](story/together.md) | The host's cutscenes and talks played in the guest's game with his choices, QTE results and skips; story trips; quest steps the guest makes first; the setting and `sbo scenes` |
+| [Cut scenes](story/scenes.md) | `sbo scene`, `sbo lines` |
 
 ## Vehicles
 
 | Page | What it covers |
 | --- | --- |
-| [The bike](vehicles/bike.md) | Getting on and off, the refusals, riding, `coop bike`, the settings, the ghosts, credits to Eve On Wheels and Eve Hoverbike |
+| [The bike](vehicles/bike.md) | Getting on and off, the refusals, riding, `sbo bike`, the settings, the ghosts, credits to Eve On Wheels and Eve Hoverbike |
 
 ## EVE
 
 | Page | What it covers |
 | --- | --- |
-| [EVE's cut moves](eve/eve.md) | `coop chainspin`, `coop wear`, `coop emote`, `coop fly`, `coop slowmo`, `coop glide` |
+| [EVE's cut moves](eve/eve.md) | `sbo chainspin`, `sbo wear`, `sbo emote`, `sbo fly`, `sbo slowmo`, `sbo glide` |
 
 ## Cut menus
 
 | Page | What it covers |
 | --- | --- |
-| [Cut menus and the mailbox](cutmenus/menus.md) | `coop shortcut`, `coop devmenu` and `coop devinfo`, `coop gift` |
+| [Cut menus and the mailbox](cutmenus/menus.md) | `sbo shortcut`, `sbo devmenu` and `sbo devinfo`, `sbo gift` |
 
 ## Stellar Closet
 
 | Page | What it covers |
 | --- | --- |
-| [Stellar Closet](closet/closet.md) | EVE's outfits as pieces in slots on the pause menu's Equipment page, `coop closet` |
+| [Stellar Closet](closet/closet.md) | EVE's outfits as pieces in slots on the pause menu's Equipment page, `sbo closet` |
 | [Importing CNS-format packs](closet/cns-import.md) | How `*.dekcns.json` packs map to items, the clean-room rules |
 
 ## Characters
 
 | Page | What it covers |
 | --- | --- |
-| [Characters](characters/characters.md) | `coop character`, the character creator, the Online page's Character row, where the choice goes, how it works |
+| [Characters](characters/characters.md) | `sbo character`, the character creator, the Online page's Character row, where the choice goes, how it works |
 
 ## Building and internals
 
@@ -135,7 +135,7 @@ left. The pages still name build 24463856 where a fact was read on that build, s
 | [EVE's cut moves: how they work](eve/eve-internals.md) | The cut ChainSpin, developer flight and slow motion, the cut glide, emotes |
 | [Cut menus and the mailbox: how they work](cutmenus/menus-internals.md) | The cut Load Shortcut menu, the developer menu and panels, the cut mailbox |
 | [Achievements and safety design](dev/safety.md) | Which kills and achievements count for each player, the safety design |
-| [Story dump](dev/story-dump.md) | `coop story`, `tools/story_lines.py` and `tools/save_read.py`: the story state of a save or of the running game, one line per value |
+| [Story dump](dev/story-dump.md) | `sbo story`, `tools/story_lines.py` and `tools/save_read.py`: the story state of a save or of the running game, one line per value |
 | [Bike paint](dev/modding/bike-paint.md) | Adding an outfit's paint to `Paint.BY_MESH`: the key, the bike's slots and parameters, the check |
 | [Map pipeline](dev/modding/maps.md) | What a map needs in the game's tables, the steps with and without the editor, which steps the repository holds |
 | [Team shop items](dev/modding/items.md) | Adding an item to the team shop: the data file, the ID ranges, the fields an item may set, the commands, what the checks refuse, the limits |

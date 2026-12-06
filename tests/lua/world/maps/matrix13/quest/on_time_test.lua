@@ -6,7 +6,7 @@
 -- native part writes them (FName fields by comparison index, the groups' TaskContainerArray as an array of structs each
 -- holding a TaskAliasArray of FNames, FText fields), the language library, a text library whose PolyglotDataToText
 -- raises as UE4SS does on a Lua-table map, EVE's world and place, the select widget through the widget library's lookup
--- (SelectIndex -1 until a pick, its DataArray lines' DisplayText), the test pak's files, coop mxiii's travel and the
+-- (SelectIndex -1 until a pick, its DataArray lines' DisplayText), the test pak's files, sbo mxiii's travel and the
 -- talk player (world/maps/matrix13/quest/subtitles.lua: play, arm, playing, cutscene, holds, stop). Covered: its 25
 -- rows against signal_rows.h's kSignalRecipe and kSignalPatches (names, templates, IDs, each patched field's kind and
 -- value, no field more, the quest rows last of their rows and the choice row patched in place last); the words in
@@ -27,8 +27,8 @@
 -- refused, or after 15 s), and the travel once the quest is held; the end talk and signal tell; a talk that does not
 -- play; the arrival talk once a Lua load, after 3 s in Matrix XIII with no screen; the fallback's signal complete once
 -- a visit at M01 after 10 s; the drive room's signal zone4 once a visit at M05 after 2 s inside its box; a refused
--- acquire with no travel; coop lily signal status, quest (refused with no test pak), travel, next and no word; coop
--- lily talk and hold; coop off.
+-- acquire with no travel; sbo lily signal status, quest (refused with no test pak), travel, next and no word; sbo
+-- lily talk and hold; sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
@@ -217,7 +217,7 @@ local function read(path,limit) return files[path] and files[path]:sub(1,limit) 
 local logs,asked,travels={},{},0
 local mode,paused='none',false
 local held=false -- SBO's black over Matrix XIII's setup.
-local travel_answer={true,'coop mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked'}
+local travel_answer={true,'sbo mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked'}
 -- The signalquest line: unread, or none with Quest_Sub_005 complete and Quest_Epic_11 at M04 in progress, unless said.
 local function quest_line(t)
     local d={'none',-1,-1,-1,0,3,'none',-1,-1,-1,3,1,0,'acquire','none'}
@@ -340,7 +340,7 @@ her=eve
 mode='host'
 ly.tick()
 assert(count('signal watch')==0 and count('lily on')==0
-    and last()=='her choice stays off: solo only: leave the session first (coop leave)',last())
+    and last()=='her choice stays off: solo only: leave the session first (sbo leave)',last())
 mode='none'
 ly.tick()
 assert(count('signal watch')==1 and logged('signal watch: asked the native part: signal watch')
@@ -437,7 +437,7 @@ assert(logged('the prologue is complete: signalquest=none') and count('signal ac
 clock=clock+0.25; ly.tick(); assert(count('signal acquire')==1 and travels==0,'Waits for the quest')
 lines.quest=quest_line({held='held',state=1,group=0,task=1,pro='held',prostate=3,progroup=0,protask=2,asks=3})
 clock=clock+0.25; ly.tick()
-assert(travels==1 and logged('the quest is held: signalquest=held') and logged('travel: coop mxiii: the rows are in'))
+assert(travels==1 and logged('the quest is held: signalquest=held') and logged('travel: sbo mxiii: the rows are in'))
 assert(count('lily off')==1 and logged('lily off (the prologue is not at its task'),last())
 lines.lily='lily=off asks=3 want=off why=none'
 -- In Matrix XIII: the arrival talk 4 s after the map turned with no screen; the fallback at M01 after 10 s, once a
@@ -483,7 +483,7 @@ lines.quest=quest_line({held='held',state=1,group=4,task=1,pro='held',prostate=3
     want='zone4',why='task'})
 clock=clock+0.25; ly.tick()
 assert(logged('STOP: signal zone4 refused: signalquest=held state=1 group=4'),last())
--- coop lily signal next: refused off On Time in progress, else asked.
+-- sbo lily signal next: refused off On Time in progress, else asked.
 local ok,why=ly.command('next')
 assert(ok and why=='signal next asked: [LY] lines follow' and count('signal next')==1,why)
 world,eve.at=XION,{X=0,Y=0,Z=0}
@@ -525,7 +525,7 @@ assert(logged('On Time is complete: signalquest=held state=3') and logged('lily 
     last())
 lines.lily='lily=off asks=5 want=off why=none'
 ok,why=ly.command('next')
-assert(ok==false and why:find('^coop lily signal next: On Time is not in progress'),why)
+assert(ok==false and why:find('^sbo lily signal next: On Time is not in progress'),why)
 
 -- A talk that does not play, then a refused signal talked: On Time and the travel go on all the same.
 ly=new()
@@ -564,15 +564,15 @@ travels=0
 clock=clock+0.25; ly.tick()
 assert(last()=='STOP: signal acquire refused: '..quest_line({asks=9,want='acquire',why='refused'}) and travels==0,
     last())
--- coop lily signal: usage, status, travel alone, no word (the quest then the travel), the test pak missing.
+-- sbo lily signal: usage, status, travel alone, no word (the quest then the travel), the test pak missing.
 ok,why=ly.command('now')
-assert(ok==false and why=='Use: coop lily signal [status|quest|travel|next]')
+assert(ok==false and why=='Use: sbo lily signal [status|quest|travel|next]')
 ok,why=ly.command('status')
 assert(ok and why:find("^Lily's signal: her choice off %(the prologue is not at its task") and why:find('words fr')
     and why:find('signal=rows added=25/25',1,true) and why:find('label 1') and why:find('test pak v2')
     and why:find('holds on'),why)
 ok,why=ly.command('travel')
-assert(ok and travels==1 and why:find('^coop mxiii'),why)
+assert(ok and travels==1 and why:find('^sbo mxiii'),why)
 ok,why=ly.command()
 assert(ok and why=='signal acquire asked: [LY] lines follow, then the travel',why)
 ok,why=ly.command('quest')
@@ -586,12 +586,12 @@ files={}
 lines.quest=quest_line({asks=10})
 n=#asked
 ok,why=ly.command('quest')
-assert(ok==false and why:find('^coop lily signal quest: no zMXIII_P test pak') and why:find('nothing was asked$')
+assert(ok==false and why:find('^sbo lily signal quest: no zMXIII_P test pak') and why:find('nothing was asked$')
     and #asked==n,why)
 ok,why=ly.talk('prologue')
-assert(ok==false and why:find('^coop lily talk: no zMXIII_P test pak'),why)
+assert(ok==false and why:find('^sbo lily talk: no zMXIII_P test pak'),why)
 pak_in()
--- coop lily talk: solo only; the kit flag; one at a time; a word it does not know. coop lily hold.
+-- sbo lily talk: solo only; the kit flag; one at a time; a word it does not know. sbo lily hold.
 mode='host'
 ok,why=ly.talk('arrival','kit')
 assert(ok==false and why:find('solo only',1,true),why)
@@ -600,7 +600,7 @@ ok,why=ly.talk('arrival','kit')
 assert(ok and plays[#plays].name=='arrival' and plays[#plays].kit==true,why)
 ok,why=ly.talk('finale'); assert(ok==false and why:find('busy'),why)
 talks.done('kit'); clock=clock+0.25; ly.tick()
-ok,why=ly.talk('end'); assert(ok==false and why=='Use: coop lily talk prologue|arrival|finale [kit]',why)
+ok,why=ly.talk('end'); assert(ok==false and why=='Use: sbo lily talk prologue|arrival|finale [kit]',why)
 ok,why=ly.talk('finale','now'); assert(ok==false and why:find('^Use'),why)
 ok,why=ly.hold(false); assert(ok and holds==false and why:find('off'),why)
 ly.hold(true)
@@ -614,7 +614,7 @@ assert(last():find('her choice stays off: Quest_Epic_12 is held',1,true),last())
 lines.quest=quest_line({held='held',state=1,group=2,task=1,asks=10})
 for _=1,120 do clock=clock+0.25; ly.tick() end
 assert(count('signal prologue')==1,'On Time held: no prologue')
--- Off a solo co-op save, in a load, and at coop off the zone talks leave.
+-- Off a solo co-op save, in a load, and at sbo off the zone talks leave.
 zone_calls={}
 lines.slot='slot=none index=4'
 clock=clock+0.25; ly.tick()
@@ -625,14 +625,14 @@ clock=clock+0.25; ly.tick()
 assert(zone_called('leave not solo on a co-op save'),'A session')
 mode='none'
 clock=clock+0.25; ly.tick()
--- coop off: lily off while her list reads on, asked again after 10 s; the talk dropped; nothing else.
+-- sbo off: lily off while her list reads on, asked again after 10 s; the talk dropped; nothing else.
 lines.quest=quest_line({pro='held',prostate=1,progroup=0,protask=1,asks=10})
 clock=clock+0.25; ly.tick() -- On again.
 n=count('lily off')
 local stops=talk_stops
 ly.stop()
-assert(zone_called('leave coop off'),'coop off')
-assert(count('lily off')==n+1 and talk_stops==stops+1,'coop off: lily off, the talk dropped')
+assert(zone_called('leave sbo off'),'sbo off')
+assert(count('lily off')==n+1 and talk_stops==stops+1,'sbo off: lily off, the talk dropped')
 lines.lily='lily=on asks=5 want=on why=none'
 clock=clock+1; ly.tick(true); assert(count('lily off')==n+1)
 clock=clock+10; ly.tick(true); assert(count('lily off')==n+2,'Asked again while it reads on')

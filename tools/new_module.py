@@ -5,7 +5,7 @@
 """Makes a new module in a category (docs/dev/structure.md, Adding a module) with the files it needs to load and the
 registrations the checks ask for, then runs those checks. docs/dev/modding/new-module.md describes it.
 
-Created: mod/StellarBladeOnline/Scripts/<path>/wiring.lua and commands.lua (coop <name> answers a status line),
+Created: mod/StellarBladeOnline/Scripts/<path>/wiring.lua and commands.lua (sbo <name> answers a status line),
 tests/lua/<path>/off_test.lua and <name>_test.lua, docs/<category>/<name>.md; with --native also
 native/src/<path>/<name>.h and tests/native/<path>/<name>_test.cpp.
 Edited: main.lua's MODULES, the modules table of every language file of ui/text/ (the English name in each),
@@ -117,7 +117,7 @@ end,
 }
 """)
 COMMANDS = Template("""local Commands={}
-local USE='Use: coop $name [status]'
+local USE='Use: sbo $name [status]'
 function Commands.new(o)
     local self={}
     function self.$name(sub,extra)
@@ -138,7 +138,7 @@ assert(ok and line=='$module: nothing built yet',line)
 ok,line=Cmd.$name('status')
 assert(ok and line=='$module: nothing built yet',line)
 ok,line=Cmd.$name('nope')
-assert(not ok and line=='Use: coop $name [status]',line)
+assert(not ok and line=='Use: sbo $name [status]',line)
 print('${name}_test ok')
 """)
 HEADER = Template("""#pragma once
@@ -164,13 +164,13 @@ def made(path, title, native):
                                        'in: what new builds and sets in M (each field in exports), the modules it '
                                        'reads later through M (in uses) and its kit groups in build, as '
                                        'docs/dev/structure.md (The manifest) says.') + WIRING.substitute(v),
-        f'{S}/{path}/commands.lua': head('--', f'coop {name}: alone or with status, the status line of {title}. '
+        f'{S}/{path}/commands.lua': head('--', f'sbo {name}: alone or with status, the status line of {title}. '
                                          f'{path}/wiring.lua builds it with new(o) at each Lua load and '
                                          'main/loader.lua merges it into the command table. o: nothing yet. To fill '
                                          'in: the words of the module and what new(o) gets from its wiring.lua.')
         + COMMANDS.substitute(v),
         f'tests/lua/{path}/off_test.lua': head('--', '') + OFF_TEST.substitute(v),
-        f'tests/lua/{path}/{name}_test.lua': head('--', f'coop {name} ({path}/commands.lua): alone and with status '
+        f'tests/lua/{path}/{name}_test.lua': head('--', f'sbo {name} ({path}/commands.lua): alone and with status '
                                                   'it answers the status line; another word is refused with the use '
                                                   'line.') + FIRST_TEST.substitute(v),
         f'docs/{category}/{name}.md': '\n\n'.join((
@@ -178,14 +178,14 @@ def made(path, title, native):
             fill(f'New module `{v["module"]}`, made by `tools/new_module.py`. It has one console word and no game code '
                  'yet.'),
             '## What players see',
-            fill(f'To fill in: what the module does in the game and its console words. `coop {name}` and '
-                 f'`coop {name} status` answer its status line for now.'),
+            fill(f'To fill in: what the module does in the game and its console words. `sbo {name}` and '
+                 f'`sbo {name} status` answer its status line for now.'),
             '## How it works',
             fill(f'To fill in: its files in `{S}/{path}/`{native_dir}, what its `wiring.lua` builds, the modules it '
                  'reads later and the fields of `M` it sets.'),
             '## Tests',
             fill(f'`tests/lua/{path}/off_test.lua` checks that a failure of this module at load turns this module off '
-                 f'alone. `tests/lua/{path}/{name}_test.lua` checks `coop {name}`.{native_test}'))) + '\n',
+                 f'alone. `tests/lua/{path}/{name}_test.lua` checks `sbo {name}`.{native_test}'))) + '\n',
     }
     if native:
         files[f'native/src/{path}/{name}.h'] = head('//', f'The native part of {title} ({path}/): nothing yet. To '
@@ -241,7 +241,7 @@ def plan(root, spec, title, native):
         raise Refused('main.lua does not load with tests/lua/main/fixture.lua, so the console words are unknown: '
                       + (done.stderr.strip().splitlines() or ['no error line'])[0])
     if name in re.findall(r'(?m)^word (\w+)$', done.stdout):
-        raise Refused(f'coop {name} is already a console word: pick another name')
+        raise Refused(f'sbo {name} is already a console word: pick another name')
     if native:
         for p in sorted((root / 'native/src').rglob('*')):
             if p.suffix in ('.h', '.inc', '.cpp') and re.search(rf'\bnamespace\s+(?:\w+::)*{name}\b',

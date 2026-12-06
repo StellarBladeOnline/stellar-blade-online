@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Enemy scaling (fight/scaling/): every enemy raised by the player count, n from online.modes.sp's
 -- sp_party export (SP runs, its fake count) or the online session's linked pair. main/pass.lua ticks M.scaling every
--- 250 ms; it asks nothing after coop off. coop scaling is commands.lua's. scaling_on: true while enemies are raised.
+-- 250 ms; it asks nothing after sbo off. sbo scaling is commands.lua's. scaling_on: true while enemies are raised.
 return {
 uses={'online.modes.sp'},
 exports={'scaling','scaling_on'},

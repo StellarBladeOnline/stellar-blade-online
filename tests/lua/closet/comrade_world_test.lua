@@ -4,7 +4,7 @@
 -- closet/comrade_world.lua over a fake world: the player EVE and two other SBCharacters, one of them Lily (her
 -- MeshInfoList body wears the costume SB's GetEquipLilyMeshAssetPath gives), the real closet/dress.lua and fake options
 -- and colour painters. Her closet choice goes on her body only, again after SB dresses her again and after a map
--- change; her own palette paints her; EVE is never dressed; coop off gives SB's Lily back.
+-- change; her own palette paints her; EVE is never dressed; sbo off gives SB's Lily back.
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end}
 

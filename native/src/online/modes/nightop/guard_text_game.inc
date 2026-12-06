@@ -6,8 +6,8 @@
 namespace coop::pose {
 namespace {
 // ---- The Xion guard's 12 texts (online/modes/nightop/guard_text.h), the game thread's write into SB's text manager
-// ---- Each frame, after coop off too: lines Lua asked for (ask_guard) are taken under guard_m with try_lock, then
-// written into his 12 live display strings; coop off writes the Korean sources back over written lines. Each display
+// ---- Each frame, after sbo off too: lines Lua asked for (ask_guard) are taken under guard_m with try_lock, then
+// written into his 12 live display strings; sbo off writes the Korean sources back over written lines. Each display
 // string comes from SB's FTextLocalizationManager::GetDisplayString (FUN_142882dd0, as the Base history load calls it
 // at 0x1428765e6) with the namespace "" and the key made by FUN_142880710, and his exact Korean source, so the entry's
 // source hash stays the asset's. The manager is *(FUN_142647d20() + 0x198) (0x14483372e, 0x14483374a); its lock is at

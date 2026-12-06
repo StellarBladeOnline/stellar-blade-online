@@ -94,7 +94,7 @@ function B.values(v)
     p.grip_g=2*p.turn_angle/35
     return p
 end
--- coop bike tune <name> <value>: a copy of v with that one changed and clamped, or nil and why.
+-- sbo bike tune <name> <value>: a copy of v with that one changed and clamped, or nil and why.
 function B.set(v,name,text)
     if not B.BOUNDS[name] then return nil,'no value '..tostring(name)..' (one of '..table.concat(B.NAMES,', ')..')' end
     local x=int(text)

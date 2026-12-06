@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop devmenu: the rows of SB's developer cheat menu that still work in the shipping build, on a co-op save only. SB
+-- sbo devmenu: the rows of SB's developer cheat menu that still work in the shipping build, on a co-op save only. SB
 -- ships the menu (WB_DebugCommand_Master, its tab and slot widgets, the DebugCommand UI definition) and its data
 -- (CheatCommandTable, 7,139 rows over 18 tabs), but no UI logic for it: ESBUILogicType_DebugCommand (191) is not in
 -- the game's logic registry, so the widget would open empty. Each row is a console command for USBCheatManager, and
@@ -25,14 +25,14 @@
 -- removes the TestEffect flag on each; every lasting row's effect has that flag but nolockswitch's (LockOnDelivery,
 -- which lockswitch removes). Their own flag lists (TestEffect, and Groggy for clear) most likely act on EVE, the
 -- effect's owner, as the game's P_Eve_Stance_GunTutorial_End does (it targets the drone and removes EVE's stances), so
--- enemyclear probably ends EVE's lasting rows too. coop off runs clear and lockswitch once more (stop, below), even
+-- enemyclear probably ends EVE's lasting rows too. sbo off runs clear and lockswitch once more (stop, below), even
 -- after a Lua reload (sbo-devmenu.txt).
 local U=require('core.unreal')
 local ChainSpin=require('core.effect')
 local DevMenu={}
 local EFFECTS='/Game/Local/Data/EffectTable.EffectTable'
 -- The rows: a name, its effects in the menu's order (one menu entry may run two), and what it does. Lasting ones stay
--- until clear (or enemyclear for enemies), coop off, a save load or the game's end; the others act once. The attack
+-- until clear (or enemyclear for enemies), sbo off, a save load or the game's end; the others act once. The attack
 -- rows add up (EffectOverlap_Overlap: +4 or +29 to the attack power rates at each run); the speed rows do not (Unique).
 DevMenu.ROWS={
     {'nodamage',{'Test_NoDamageMe'},'EVE takes no damage (lasting)'},
@@ -67,7 +67,7 @@ DevMenu.LASTING={'nodamage','stealth','speed150','speed200','gauges','tachy','no
 local ENDS={clear={'nodamage','stealth','speed150','speed200','gauges','tachy','enemynodamage','enemynoai',
     'enemyimmortal'},enemyclear={'enemynodamage','enemynoai','enemyimmortal'},lockswitch={'nolockswitch'}}
 function DevMenu.row(name) return BY[name] end -- The row of that name, or nil.
-local USE='Use: coop devmenu [list|<row>]'
+local USE='Use: sbo devmenu [list|<row>]'
 local why=U.why
 -- An effect's EffectTable ID by its row name, or nil when this game has no such row.
 function DevMenu.effect_id(name)
@@ -82,14 +82,14 @@ function DevMenu.list()
     return table.concat(out,'; ')
 end
 -- o: log(text) writes a [DM] line; status() is the native part's status text; store (sbo-devmenu.txt through
--- link.store; nil without the native part) keeps across Lua loads that a row reached the game. coop devmenu's slot
+-- link.store; nil without the native part) keeps across Lua loads that a row reached the game. sbo devmenu's slot
 -- check is cutmenus/commands.lua's.
 function DevMenu.new(o)
     local log,status=o.log,o.status
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
     local self={row=DevMenu.row}
     -- A row reached the game in this Lua load or an earlier one, so stop has something to end. shortcut: the file
-    -- outlives a game exit without coop off (the effects do not), so the next run's first coop off dispels once with
+    -- outlives a game exit without sbo off (the effects do not), so the next run's first sbo off dispels once with
     -- nothing to remove; a per-run token would end that.
     local asked=store.load()~=nil
     -- The lasting rows the game took in this Lua load and no dispel row ended since (the mod does not read the game's
@@ -126,11 +126,11 @@ function DevMenu.new(o)
     end
     function self.command(name,extra)
         if extra~=nil then return false,USE end
-        if name==nil or name=='list' then return true,'coop devmenu rows: '..DevMenu.list() end
-        if not BY[name] then return false,USE..'; rows: coop devmenu list' end
+        if name==nil or name=='list' then return true,'sbo devmenu rows: '..DevMenu.list() end
+        if not BY[name] then return false,USE..'; rows: sbo devmenu list' end
         return run(name)
     end
-    -- coop off, before it asks the native part off (the engine line still reads warp= and me=; after it no command
+    -- sbo off, before it asks the native part off (the engine line still reads warp= and me=; after it no command
     -- reaches this file): clear and lockswitch once, when a row was asked in this Lua load or an earlier one. A dispel
     -- with nothing to remove changes nothing, so any row counts. One try: refused (a warp under way, no EVE), the
     -- effects stay until a save load or the game's end, and clear reaches only the enemies near EVE then.
@@ -138,7 +138,7 @@ function DevMenu.new(o)
         if not asked then return end
         for _,name in ipairs({'clear','lockswitch'}) do
             local ok,said=run(name)
-            if not ok then log('coop off: devmenu '..name..' not asked: '..said) end
+            if not ok then log('sbo off: devmenu '..name..' not asked: '..said) end
         end
         asked,lasting=false,{}
         store.clear()

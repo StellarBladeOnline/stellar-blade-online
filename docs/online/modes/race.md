@@ -11,38 +11,38 @@ How the mod draws the Doros and drives EVE is in [online/modes/race-internals.md
 
 ## Recording a track
 
-1. Stand where the race starts, facing the way it goes. Type `coop race record <name>`. The name is 1 to 24
+1. Stand where the race starts, facing the way it goes. Type `sbo race record <name>`. The name is 1 to 24
    characters of `a-z`, `0-9`, `_` and `-`. The start line is where EVE's feet are, facing her way.
-2. Run the route. At each checkpoint, press F9 (`race_key`) or type `coop race cp`. The checkpoint is where EVE's feet
+2. Run the route. At each checkpoint, press F9 (`race_key`) or type `sbo race cp`. The checkpoint is where EVE's feet
    are at that moment, with a 12 m radius. It must be at least 15 m from the one before it (from the start line for
    the first), or it is refused with `Too close: 15 m at least between checkpoints.` A track holds at most 64
    checkpoints. The last one is the finish.
-3. Type `coop race save` to write the track to `sbo-track-<name>.txt` beside `sbo-settings.txt`. It replaces a
-   track of the same name. It needs 2 checkpoints at least. `coop race save <laps>` (1 to 9) makes a circuit,
-   which needs the last checkpoint within 30 m of the start line. `coop race cancel` drops the recording and writes
+3. Type `sbo race save` to write the track to `sbo-track-<name>.txt` beside `sbo-settings.txt`. It replaces a
+   track of the same name. It needs 2 checkpoints at least. `sbo race save <laps>` (1 to 9) makes a circuit,
+   which needs the last checkpoint within 30 m of the start line. `sbo race cancel` drops the recording and writes
    nothing.
 
 The log line `[StellarCoop][DR] track <name> saved: <n> checkpoints, <laps> laps, path <m> m in <s> s` gives the
-distance you ran and how long it took. `coop race save` also adds the name to `sbo-tracks.txt`, the list of your
+distance you ran and how long it took. `sbo race save` also adds the name to `sbo-tracks.txt`, the list of your
 tracks that a match lobby may offer (see [Tracks a room offers](#tracks-a-room-offers)). Recording works on any save. A
 checkpoint on another map than the start line's is refused. F9 does nothing while no track is being recorded. The
 mod ships one track, `xion_eight`, for races in a match in Xion's training room.
 
 ## Starting a race
 
-`coop race start <name>` arms a race on `sbo-track-<name>.txt`, on a co-op save only. The host starts every race: a
-guest's `coop race start` is refused. The guest's game takes part when the host starts one. The start is also
+`sbo race start <name>` arms a race on `sbo-track-<name>.txt`, on a co-op save only. The host starts every race: a
+guest's `sbo race start` is refused. The guest's game takes part when the host starts one. The start is also
 refused while a Night Operation run is on, while a track is being recorded, when the track is on another map than
 yours and when your friend is on another map or their map is not known yet. A session of more than 2 players refuses
 it too (`Doro races are for 2 players at most; this session has <n>`). In a match lobby it is refused with
-`In a match lobby, races start from the lobby menu.` `coop nightop start` is refused while a race is armed.
+`In a match lobby, races start from the lobby menu.` `sbo nightop start` is refused while a race is armed.
 
 - With no session, you race alone against the clock.
 - With a friend linked, your game sends the track to theirs, which checks it and joins the race. They need no track
   file. Their screen says `<host> starts a race: walk to your start.` When their game does not join, you race
   alone. Your notice says why: they are on another map, their game could not read the track, they do not play a
   co-op save, or no answer came within 10 s.
-- During `coop loopback` with no friend linked, the loopback ghost races as the second player, which tests the
+- During `sbo loopback` with no friend linked, the loopback ghost races as the second player, which tests the
   two-player race on one PC. It walks 2 m to your right as you faced when it appeared and keeps that side. Start the
   loopback facing the way the race goes: the ghost then stands in the guest's slot while you stand in yours.
 
@@ -89,17 +89,17 @@ To drive EVE, the race has four values of her movement component set to 0 (`MaxA
 `BrakingDecelerationWalking` and `BrakingFrictionFactor`), so her movement keeps the velocity the race gives it each
 frame. The race turns her to Doro's heading. Floors, walls, slopes and gravity stay the game's. The mod's native
 part holds the four values on the game thread (see [The native hold](race-internals.md#the-native-hold)). Your
-result, `coop race quit`, a DNF, `coop off`, a map change, a new Lua load (Ctrl+R) and the race's first Lua error put
+result, `sbo race quit`, a DNF, `sbo off`, a map change, a new Lua load (Ctrl+R) and the race's first Lua error put
 them back. A cutscene and photo mode (with any camera but the selfie's) put them back for as long as they last. The race
 gives EVE no velocity meanwhile. A pause keeps them at 0. If EVE no longer speeds up or stops after a race, press
 Ctrl+R.
 
 Test and tuning commands, left out of the usage line:
 
-- `coop race drive` shows the host's driving values.
-- `coop race drive probe`, on a co-op save with no race armed: EVE goes straight ahead at 15 m/s for 3 s through
-  impulses, then drives with your stick as in a race until `coop race drive off`.
-- `coop race drive <name> <value>` changes one driving value for your next races in an online session, until the mod
+- `sbo race drive` shows the host's driving values.
+- `sbo race drive probe`, on a co-op save with no race armed: EVE goes straight ahead at 15 m/s for 3 s through
+  impulses, then drives with your stick as in a race until `sbo race drive off`.
+- `sbo race drive <name> <value>` changes one driving value for your next races in an online session, until the mod
   reloads. The names are `top` (cm/s), `accel`, `brake` and `coast` (cm/s per second), `grip` and `drift_grip`
   (tenths a second: how fast a slide fades), `turn_slow` and `turn_fast` (degrees a second, standing and at top speed)
   and `drift_angle` (degrees). Each value is a whole number, kept within its range.
@@ -136,7 +136,7 @@ A DNF (did not finish) ends your race. A notice says why:
 | `Not finished 60 s after the winner.` | You were still racing 60 s after the first racer finished |
 | `Over the 15 min limit.` | You were still racing 15 min after GO |
 
-`coop race quit` and `coop off` end your race as a DNF too, with the command's answer instead of a notice. Before GO,
+`sbo race quit` and `sbo off` end your race as a DNF too, with the command's answer instead of a notice. Before GO,
 the host's quit or map change cancels the race for both players (`Race cancelled.`). A third player who gets into the
 session before GO cancels it too, with the notice `Doro races do not run in a session of more than 2 players.` A guest
 who quits or changes map before GO leaves the race. Before the countdown the host then races alone; during it, the
@@ -165,7 +165,7 @@ two different clocks (for a bug report), `flags` adds 1 for a fast run and 2 for
 and `rank` read `-` after a DNF. `track` reads `-` on the guest's PC.
 
 The panel, the banners and the results hide while the game is paused or shows one of its own screens. With the
-co-op UI off (`coop ui off`, or after an engine error), they do not show. The banners other than the countdown
+co-op UI off (`sbo ui off`, or after an engine error), they do not show. The banners other than the countdown
 come as notices on the line above EVE.
 
 ## The Doro look
@@ -180,7 +180,7 @@ tired hop when it hits a wall. Your friend's Doro does the same from their ghost
 
 To draw the Doro, the look hides EVE's mesh parts in game. The native part sets her main mesh to keep animating while
 hidden. The look also hides the body of the drone that follows EVE, when it is within 30 m of her as the look starts.
-The drone's light and signals keep working. The race's end, `coop race quit`, `coop off`, a map change and the look's
+The drone's light and signals keep working. The race's end, `sbo race quit`, `sbo off`, a map change and the look's
 first error undo these changes. While the look is on, `sbo-look.txt` holds the parts it hid, so the next Lua load
 (Ctrl+R) shows them again when this one could not. The native part puts the mesh's animation option back at that
 load. If EVE or the drone stays hidden, see
@@ -196,11 +196,11 @@ While the look is on, your friend's game receives your EVE's parts as hidden. In
 your ghost as a Doro. Otherwise your ghost on their screen shows its name and marker but no body until the look ends.
 After a race, it can show no body for about 1 s.
 
-Two test commands are left out of the usage line. Both need a co-op save, except `coop race look off`:
+Two test commands are left out of the usage line. Both need a co-op save, except `sbo race look off`:
 
-- `coop race look on` turns on the look on your EVE and the Doro on your friend's ghost, with no race.
-  `coop race look off` turns both off, on any save.
-- `coop race probe doro` shows a Doro 3 m in front of EVE that plays each of its animations in turn, for about 45 s,
+- `sbo race look on` turns on the look on your EVE and the Doro on your friend's ghost, with no race.
+  `sbo race look off` turns both off, on any save.
+- `sbo race probe doro` shows a Doro 3 m in front of EVE that plays each of its animations in turn, for about 45 s,
   with a `[StellarCoop][DR]` line in `UE4SS.log` for each step.
 
 ## Limits
@@ -239,7 +239,7 @@ Races in a match have not been tested in game. Their code has run only in the te
    characters with `…`. It lasts until the mod reloads. A guest's Track row is locked and reads `Host's pick`.
 4. The lobby's countdown starts once 2 players have linked: 10 s, or 5 s with 8 players. At 0 the round starts.
 
-`coop match search race` and `coop match create race` do steps 1 and 2 from the console. While `race_match=off`, or
+`sbo match search race` and `sbo match create race` do steps 1 and 2 from the console. While `race_match=off`, or
 while the module is off, the Doro race row is locked.
 
 Settings, tab MATCH, lists the rules of a race lobby (all locked): Players `2 to 8`, Track (the host's pick), Ranking
@@ -257,15 +257,15 @@ The tracks come from two places:
 - The official tracks ship in the mod, under `Scripts/online/modes/race/match/tracks/`. Xion's training room has
   `xion_eight`: a figure eight of 6 checkpoints of 4 m radius, 5 laps of about 129 m. It was computed from the room's
   floor and wall in the game's files. The hall lobbies have no official track yet.
-- The host's own tracks: the names in `sbo-tracks.txt` in the mod folder, the newest 32. `coop race save` adds the
-  track it writes. `coop race match pick <name>` adds that name. A name whose `sbo-track-<name>.txt` is gone or
+- The host's own tracks: the names in `sbo-tracks.txt` in the mod folder, the newest 32. `sbo race save` adds the
+  track it writes. `sbo race match pick <name>` adds that name. A name whose `sbo-track-<name>.txt` is gone or
   does not read as a track is dropped from the file as it is read. An own track named as an official one is not
   offered.
 
 The Track row lists Random, then the room's official tracks, then the host's own tracks it offers. Random draws one of
 the room's official tracks from the round's seed. With none, it draws among all the tracks offered. A pick the room
 does not offer draws as Random. A room that offers no track ends the round at once. The host then gets the notice
-`No track here: record one in this room with coop race record.` Only the host needs the track file: her game sends
+`No track here: record one in this room with sbo race record.` Only the host needs the track file: her game sends
 the track to the others.
 
 ### A round
@@ -304,7 +304,7 @@ her log. Her game sends nothing:
 | `Doro races are off in the SBO menu's Settings: you sit out this round.` | `race_match=off` |
 | `Get off the bike to race in the next round.` | EVE rides the [bike](../../vehicles/bike.md) |
 | `Get up from your seat to race in the next round.` | Stellar Blade's own chair seats EVE in a [hall lobby](../lobby.md#hall-lobbies) |
-| `A Night Operation run is on: you sit out this round.` | A [Night Operation](nightop.md) run or a challenge of `coop challenge` is on |
+| `A Night Operation run is on: you sit out this round.` | A [Night Operation](nightop.md) run or a challenge of `sbo challenge` is on |
 | `Doro races need a co-op save: you sit out this round.` | Her game does not play a co-op save |
 | `You are not in the waiting room: you sit out this round.` | EVE is not in the lobby room |
 | `The track is on another map: you sit out this round.` | The track's `map` line is not her map |
@@ -341,11 +341,11 @@ ranking.
 Once the ranking comes, the panel lists each player's place, name and time, or `DNF`, your row in blue. Under the
 heading it reads `Not ranked.` when the ranking came without you, or `New personal best.` when your finish set your
 best time on that track. The winner's Doro hops in place and the others play their tired animation. The panel closes
-at the round's end, or 20 s after the ranking. With `coop ui off` the ranking comes as notices:
+at the round's end, or 20 s after the ranking. With `sbo ui off` the ranking comes as notices:
 `Doro race: you placed <n> of <m>.` or `Not ranked.`, then `New personal best.`
 
 A round that ends before its ranking says why to the players who raced: `The host left. This round has no ranking.`
-when the host left or went silent, `The round was cancelled.` after the host's `coop match end` or when the host's
+when the host left or went silent, `The round was cancelled.` after the host's `sbo match end` or when the host's
 game cancelled the round. A player who sat out sees only her notice.
 
 ### What stops a round
@@ -354,8 +354,8 @@ game cancelled the round. A player who sat out sees only her notice.
 | --- | --- |
 | A player leaves the match lobby or the SBO lobby, or her link is lost | Her race closes. The host stops waiting for her and leaves her out of the ranking |
 | The host leaves, or goes silent for 10 s | The round ends in every game: `The host left. This round has no ranking.` The next host counts down and starts the next round, as the lobby does |
-| The host's `coop match end` | The round ends in every game: `The round was cancelled.` |
-| `coop off` | Your race ends as a DNF and closes. Your link goes with the mod, so the others count you as a player who left. The native part puts EVE's movement values back |
+| The host's `sbo match end` | The round ends in every game: `The round was cancelled.` |
+| `sbo off` | Your race ends as a DNF and closes. Your link goes with the mod, so the others count you as a player who left. The native part puts EVE's movement values back |
 | A map change, or no EVE in the world for 2 s | Your race ends as a DNF (`Left the map.`), which your game sends |
 | A death | The race asks no respawn. Your race ends when one of its rules sees it: EVE gone for 2 s (`Left the map.`), a respawn that moves her over 20 m (`Moved more than 20 m at once.`), else the late rule or the 15 min limit |
 | A Lua reload (Ctrl+R) | Your race's state is lost. After the reload a guest's game sends a DNF. The round goes on for the others. A host's game cancels the round (`The round was cancelled.` for the others) and ends it |
@@ -379,14 +379,14 @@ session keep no best time. The log says `[StellarCoop][DR] best on <name>: <ms> 
 
 | Command | What it does |
 | --- | --- |
-| `coop race match`, `coop race match status` | One line: the setting, the count of official tracks, the host's pick, the tracks the room offers, then your last round, its track, its state and its ranking, for example `OK: Doro races in matches: race_match=on, official tracks: 1; pick random; offered: xion_eight; round 2 (xion_eight): ranked; ranking: 1. Ann 41.20 s, 2. Bob 44.05 s, Cid DNF` |
-| `coop race match pick <name>\|<number>\|random` | Set the pick as the host's Track row does: `OK: Doro race: next track xion_eight`. A number is the place of a track in the room's list, from 1. A name goes into `sbo-tracks.txt`. Only the host's pick counts |
+| `sbo race match`, `sbo race match status` | One line: the setting, the count of official tracks, the host's pick, the tracks the room offers, then your last round, its track, its state and its ranking, for example `OK: Doro races in matches: race_match=on, official tracks: 1; pick random; offered: xion_eight; round 2 (xion_eight): ranked; ranking: 1. Ann 41.20 s, 2. Bob 44.05 s, Cid DNF` |
+| `sbo race match pick <name>\|<number>\|random` | Set the pick as the host's Track row does: `OK: Doro race: next track xion_eight`. A number is the place of a track in the room's list, from 1. A name goes into `sbo-tracks.txt`. Only the host's pick counts |
 
 Without the Steam link the status line ends with `no Steam link.` and `pick` answers
 `Doro races in matches need the Steam link.` The round's state is `wait` (for the host's track), `play` or `ranked`.
-Once the round is over it is why the round ended: `host` (the host's `coop match end`, which the host's game also asks
+Once the round is over it is why the round ended: `host` (the host's `sbo match end`, which the host's game also asks
 10 s after each ranking), `void`, `notrack`, `track`, `host_left`, `host_lost`, `left`, `replaced`, `reload` or
-`coop off`.
+`sbo off`.
 
 ### Log lines
 
@@ -430,4 +430,4 @@ cp -49676 -17231 -2472 1200
 checkpoint's centre (EVE's feet when it was set) and its radius in centimetres. With the game closed, you can change a
 radius by hand, from 300 to 3000. The file keeps this form: whole numbers, single spaces, 1 to 9 laps, 2 to 64
 checkpoints, each at least 15 m from the one before it (the first from the start line), at most 4096 bytes.
-`coop race start` refuses a file that breaks a rule, with the reason.
+`sbo race start` refuses a file that breaks a rule, with the reason.

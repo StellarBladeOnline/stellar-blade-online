@@ -4,13 +4,13 @@
 -- The wiring of Survival Protocol (online/modes/sp/): the relay (coop.lua) of SP's lines on mode line word sp and of
 -- SBO's start on word spstart.
 -- Ghosts, revive and shared enemies stay in online.partner, online.group and fight.enemies.
--- main/pass.lua ticks M.sp every 250 ms, also after coop off (the relay then writes link=down once).
+-- main/pass.lua ticks M.sp every 250 ms, also after sbo off (the relay then writes link=down once).
 -- The economy (economy/economy.lua) pays SP's runs in Beta Seeds and sells SP's rewards. The run (run/run.lua) ticks
 -- after the bridge and runs the economy's payout while no trip is on.
 -- The page (ui/page.lua, export sp_page) is a page on the SBO menu's Modes tab (main/ui.lua hands it over). Its first
 -- row closes the SBO menu and opens SP's own menu.
 -- SP's own menu (ui/menu.lua drawn by ui/menu_view.lua, export sp_menu): main/base.lua's open_screen hands it the keys
--- and pad words while it is open. The spots, the clerk, the page's first row and coop sp menu open it.
+-- and pad words while it is open. The spots, the clerk, the page's first row and sbo sp menu open it.
 -- After a won run it opens itself as the win screen (run.state().won) until a confirm (run.confirm) or 30 s.
 -- The function wheel's slot 6 (export sp_wheel, main/functions.lua): Survival Protocol opens SP's menu on PROTOCOL.
 -- The spots (xion/spots.lua, export sp_spots): the cabinet and vending kiosk in SBO Xion open SP's menu on its
@@ -19,13 +19,13 @@
 -- The raid export (sp_raid): SP's raid lines, the one ledger, the way out of SBO Xion and the arena trip, for
 -- world.raids.
 -- The waiting notice (ui/notice.lua) is a line on the screen's right edge in a solo run while we host with no one linked.
--- The party export (sp_party): the player count (a fake one from coop sp players), the run's phase and SP's wave file.
+-- The party export (sp_party): the player count (a fake one from sbo sp players), the run's phase and SP's wave file.
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
 -- PROTOCOL or REWARDS tab or world.raids' page (its raid_page export) on its raid rows. Ticked after SP's relay, after
--- coop off too.
+-- sbo off too.
 -- SP's own scripts (legacy/, loaded by legacy/host.lua in an env of their own) with SP's state and media in
 -- Mods\RoguelikeMode: the frame export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
--- Their hooks, keys and timers pause at coop off and while this module is off. Nothing loads while UE4SS also runs the
+-- Their hooks, keys and timers pause at sbo off and while this module is off. Nothing loads while UE4SS also runs the
 -- installed SP.
 return {
 uses={'online.modes.nightop','online.lobby','world.raids'},
@@ -56,7 +56,7 @@ local economy=require('online.modes.sp.economy.economy').new({
     log=log,
     clock=os.clock,
 })
--- coop sp start <tier> and coop sp back: SP's run from the co-op save through the native part's sprun words. Its tick
+-- sbo sp start <tier> and sbo sp back: SP's run from the co-op save through the native part's sprun words. Its tick
 -- runs the economy's payout only while no trip is on.
 run=require('online.modes.sp.run.run').new({
     status=function() return M.link and M.link.status() end,
@@ -90,7 +90,7 @@ local notice=require('online.modes.sp.ui.notice').new({
     world=function() return M.hud_shown==true end,
     log=log,
 })
--- The relay: SP's lines through SP's sbo-link-out.txt and our sbo-sp-link-in.txt; coop sp start's role (solo or
+-- The relay: SP's lines through SP's sbo-link-out.txt and our sbo-sp-link-in.txt; sbo sp start's role (solo or
 -- host) and the host's start sent to the guest.
 M.sp=require('online.modes.sp.coop').new({
     link=M.link,
@@ -101,9 +101,9 @@ M.sp=require('online.modes.sp.coop').new({
     off=function() return M.off end,
     settings=M.settings,
     log=log,
-    tell=M.tell, -- coop sp start's pair-only refusal on screen.
+    tell=M.tell, -- sbo sp start's pair-only refusal on screen.
     after=function() run.tick(); notice.tick() end,
-    after_off=notice.tick, -- The pass after coop off skips after(): the line must still go.
+    after_off=notice.tick, -- The pass after sbo off skips after(): the line must still go.
     installed=economy.installed, -- Without SP its two files are neither read nor written.
 })
 -- The SBO lobby's B screen shows its Survival Protocol row only while this is true (online/lobby/wiring.lua).
@@ -123,7 +123,7 @@ local function cutscene()
     return ok and yes==true
 end
 -- SP's own menu: its view and kit group are made at its first tick once M.kit exists (main/ui.lua has run), never at an
--- open. Its rows run the coop sp words through M.run.
+-- open. Its rows run the sbo sp words through M.run.
 local menu=require('online.modes.sp.ui.menu').new({
     kit=function() return M.kit end,
     view=function(kit) return require('online.modes.sp.ui.menu_view').new({kit=kit,log=log,sp_folder=sp_folder}) end,
@@ -151,7 +151,7 @@ end
 -- The page's open: SP's menu opens once the SBO menu has closed and given the input back (its give-back comes 0.15 s
 -- after its close), within 1 s; after that it opens or says why.
 local due
--- SP's page: its rows run the coop sp words through M.run (the console's checks and log line). Its first row closes the
+-- SP's page: its rows run the sbo sp words through M.run (the console's checks and log line). Its first row closes the
 -- SBO menu and opens SP's menu on PROTOCOL.
 M.sp_page=require('online.modes.sp.ui.page').new({
     close=function() M.menu.close() end,
@@ -198,7 +198,7 @@ M.sp_raid={list=economy.raids,points=economy.points,keys=economy.ledger_keys,pay
 -- all-down on the host (the head's fail=alldown), revived() online.group's teammate revive of us (the head's rev=<k>).
 M.sp_party={n=M.sp.n,in_run=function() return run.state().phase=='run' end,wave=M.sp.wave,party=run.party,
     all_down=M.sp.all_down,revived=M.sp.revived}
--- The SP clerk, logging [SP] lines: each 250 ms after the relay's pass (main/pass.lua ticks M.sp), after coop off too.
+-- The SP clerk, logging [SP] lines: each 250 ms after the relay's pass (main/pass.lua ticks M.sp), after sbo off too.
 local Clerk=require('online.modes.sp.xion.clerk')
 local raid_page=require('main.loader').get(M,'world.raids','raid_page')
 local open=function(page,rows)
@@ -231,14 +231,14 @@ local relay_tick=M.sp.tick
 M.sp.tick=function()
     local ok,e=pcall(relay_tick) -- The clerk ticks even when the relay raises; the error still reaches M.guarded.
     clerk.tick()
-    -- coop off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
+    -- sbo off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
     if M.off==true then pcall(menu.stop) end
     if not ok then error(e,0) end
 end
--- SP's own scripts, after the clerk: their hooks and timers stop at coop off or with this module off.
+-- SP's own scripts, after the clerk: their hooks and timers stop at sbo off or with this module off.
 legacy=require('online.modes.sp.legacy.host').start({folder=M.folder,log=log,words=M.words,
     off=function() return M.off==true or M.off_modules['online.modes.sp']~=nil end})
--- SP's menu each frame (not after coop off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
+-- SP's menu each frame (not after sbo off: M.sp.tick stops it then); the page's open once the SBO menu gave the input
 -- back.
 local function menu_tick()
     local now=os.clock()

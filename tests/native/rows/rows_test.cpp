@@ -871,7 +871,7 @@ int main() {
     for (const char *boss : {"DLC02_20_E_CharS_904", "DLC02_30_E_CharS_029", "DLC02_40_E_CharS_051"})
       assert(value(kMxspawn, row(kMxspawn, boss), 0x44) == 1); // SaveType Save.
     assert(text(kMxspawn, row(kMxspawn, "DLC02_30_E_CharS_029"), 0x20) == stalker.name);
-    // No warp switch, PlayerWarp event or warp row is left (coop mxiii warp replaces them).
+    // No warp switch, PlayerWarp event or warp row is left (sbo mxiii warp replaces them).
     for (const Batch *b : mx)
       for (size_t i = 0; i < b->count; ++i)
         assert(b->rows[i].table != Table::warp && !std::strstr(b->rows[i].name, "_E_ZoneWarp_"));

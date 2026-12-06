@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop challenge's list without a game call: the definitions online/modes/nightop/waves.lua runs (the fields are listed
+-- sbo challenge's list without a game call: the definitions online/modes/nightop/waves.lua runs (the fields are listed
 -- above W.NIGHT there), the lookup by id or number, the console list line, and each one's best run, Night Operation's
 -- levels' too, in sbo-records.txt, one line best_<id>=<score> <whole seconds> read and rewritten through
 -- core/settings_file.lua. Starting values, to tune after the first in-game runs. A definition with coop=true also runs
@@ -54,7 +54,7 @@ function C.line(def,score,s)
     local best=score and string.format('best %d in %s',score,clock(s)) or 'no best yet'
     if def.level then
         local word=def==W.NIGHT and '' or ' '..def.level
-        return string.format('%s: Night Operation%s (coop nightop start%s), %s',def.id,word,word,best)
+        return string.format('%s: Night Operation%s (sbo nightop start%s), %s',def.id,word,word,best)
     end
     for n,d in ipairs(C.LIST) do
         if d==def then return string.format('%d %s %s: %d waves, %s, %s',n,d.id,d.name,#d.waves,clock(d.limit),best) end

@@ -187,7 +187,7 @@ public:
       set(State::gone, Why::drop);
   }
 
-  // coop off and on. Off despawns a live boss once and refuses every spawn.
+  // sbo off and on. Off despawns a live boss once and refuses every spawn.
   void set_off(bool off) {
     if (state_ == State::fault || off == (state_ == State::off))
       return;

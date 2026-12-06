@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop fish: alone or with status, the tournament's state line (online/modes/fishing/round.lua's status: our last
+-- sbo fish: alone or with status, the tournament's state line (online/modes/fishing/round.lua's status: our last
 -- tournament, its clock, the board and the ranking); start [<minutes>] starts one on the host (10 minutes without a
 -- number, 1 to 60); stop cancels it on the host. The word is fish, as the players' rule writes it, not the module's
 -- name. online/modes/fishing/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the
 -- command table. o: round (nil without the Steam link).
 local Commands={}
-local USE='Use: coop fish [status | start [<minutes>] | stop]'
+local USE='Use: sbo fish [status | start [<minutes>] | stop]'
 -- round.lua's reasons, in words.
 local WHY={usage=USE,session='A fishing tournament runs in an online session.',
     guest='Only the host starts a fishing tournament.',alone='Nobody else is in the online session yet.',

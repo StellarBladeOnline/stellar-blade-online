@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The cut enemies' copy of core/enemy.lua (November 2026): its own from then on.
--- A cut monster spawned as a real enemy to fight, on the game thread: the flow coop lion (fight/bosses/lion.lua), coop
--- gardener fight (fight/bosses/gardener.lua) and coop tendril fight (fight/bosses/tendril.lua) share, each giving its
--- own spec (coop mxiii, world/maps/matrix13/level/travel.lua, uses its rows part only, as do the Night Operation shop's
+-- A cut monster spawned as a real enemy to fight, on the game thread: the flow sbo lion (fight/bosses/lion.lua), sbo
+-- gardener fight (fight/bosses/gardener.lua) and sbo tendril fight (fight/bosses/tendril.lua) share, each giving its
+-- own spec (sbo mxiii, world/maps/matrix13/level/travel.lua, uses its rows part only, as do the Night Operation shop's
 -- cut items, its Shock Bolt and its screen, through fight/bosses/lion.lua). The monster's rows
 -- are a batch of the native part (rows/rows.h, rows/rows_game.inc: SB's own AddRow on the game thread with no
 -- logic task in flight). This file finds the tables the spec's rows go into (of the native part's 40) by their fixed
@@ -29,7 +29,7 @@
 -- 30 ms here, a 50 ms frame each second (the frame rate check of 2026-10-24). Never called here: UE4SS's AddRow or
 -- RemoveRow (a raw RowMap insert or free that SB's ID maps miss), a despawn, a save, quest or inventory call. The
 -- monster goes when it dies or with the map; the rows stay for the game run, and a later command only reads them back.
--- coop off ends what this file does (a wait, a search, the lines) and leaves a living monster to the game. The
+-- sbo off ends what this file does (a wait, a search, the lines) and leaves a living monster to the game. The
 -- entrance: a single-node clip on the real mesh would replace the anim instance SB plays its skills on while its AI
 -- runs, so the spawn comes at once, or, with intro, after the spec's entrance clip played on a display copy
 -- (online/modes/race/doro.lua's plain actor with the spec's mesh, as fight/bosses/leviathan.lua shows its meshes); the
@@ -37,7 +37,7 @@
 -- entrance spawns nothing.
 --
 -- spec: word (the status line's, the request's and the follow lines' word: lion, gardener, tendril), name (its
--- messages: Lion), command (its console words: coop lion), tag (its log tag: [LI]), rows (its batch, as Enemy.rows
+-- messages: Lion), command (its console words: sbo lion), tag (its log tag: [LI]), rows (its batch, as Enemy.rows
 -- gives them), ids ({[id]=row name}: the only IDs the spawn call takes), class (its body's blueprint class), ahead(id)
 -- (cm ahead of EVE), up (cm above her middle, or above her feet with feet true), mesh_yaw (degrees the body's mesh
 -- turns once found; nil: none), material (a material's object path set on every slot of the body's mesh once found;
@@ -144,14 +144,14 @@ local function get(r,field,kind)
 end
 local function same_value(kind,got,want)
     if kind=='f' then return math.abs(got-want)<1e-4 end
-    -- An int32 or uint32 by its 32 bits: an ID above 2^31 (coop mxiii's 2800032900) reads the same signed or not.
+    -- An int32 or uint32 by its 32 bits: an ID above 2^31 (sbo mxiii's 2800032900) reads the same signed or not.
     if kind=='i' then return math.tointeger(got)~=nil and math.tointeger(got)&MASK==want&MASK end
     return got==((kind=='n' or kind=='N' or kind=='C') and want:lower() or want)
 end
 -- R4: every row of rows read back through its table's FindRow (tables: by name, as found), its ID then its checks, in
 -- order. Returns the count that match and, at the first that does not, what it reads; with every row matching, also
 -- the fields read and how many of them differ from the template. ponytail: about 3000 field reads in one frame, once a
--- coop lion; a read-back spread over frames if that hitch shows in game.
+-- sbo lion; a read-back spread over frames if that hitch shows in game.
 local function read_back(rows,tables)
     local fields,changed=0,0
     for n,r in ipairs(rows) do
@@ -658,7 +658,7 @@ function Enemy.new(o,spec)
         return true,name..' rows asked of the native part: the '..(rows_only and 'read-back' or 'spawn')
             ..' follows once they are in ('..tag..' lines).'
     end
-    -- A spawn of id through the same call and search with no rows asked (coop lion control's shipped Naytiba, found
+    -- A spawn of id through the same call and search with no rows asked (sbo lion control's shipped Naytiba, found
     -- among every SB character): ok, message.
     function self.control(id)
         local ok,e=pcall(function()
@@ -672,7 +672,7 @@ function Enemy.new(o,spec)
     -- The rows only, for another file's own use of them (the Night Operation shop's cut items,
     -- online/modes/nightop/shop.lua): the rows-only steps (the tables, the rows already in or the ask, the wait, the
     -- read-back), then done(ok, message) with how they ended; what done returns is the end said. Returns done's ok,
-    -- message when it ends at once, or ok, message, true while it waits: done then follows from tick() (not after coop
+    -- message when it ends at once, or ok, message, true while it waits: done then follows from tick() (not after sbo
     -- off, which drops the wait). title: start()'s (world/maps/matrix13/level/travel.lua's batch at the title).
     function self.rows(done,id,title)
         if job then return done(false,self.busy()) end
@@ -694,7 +694,7 @@ function Enemy.new(o,spec)
     -- giving nil, a fault, or an answer that is no shut gate. The rows flow is the commands' (the tables, the native
     -- part's gate and latch, the read-back), with no EVE and no map to keep, and nothing after. The end says whether
     -- the title still showed at the last call (shown), at most 250 ms before it; a save loads for longer than that.
-    -- Returns title(at_title, coop) and stop() for coop off, which ends the wait without its end, so a batch asked is
+    -- Returns title(at_title, coop) and stop() for sbo off, which ends the wait without its end, so a batch asked is
     -- free to ask again at the next call. after(ok), when given, hears how each asked batch ended (true once the rows
     -- are in and read back).
     local TRIES,RETRY=4,10
@@ -736,7 +736,7 @@ function Enemy.new(o,spec)
         local function stop() if early=='asked' then early=nil end end
         return title,stop
     end
-    -- The bodies followed, for the spec's own commands (coop lion unfreeze).
+    -- The bodies followed, for the spec's own commands (sbo lion unfreeze).
     function self.followed() return followed end
     -- Each frame, on the game thread: the job's step when due (ok, message when it ends, also on its first error), the
     -- spec's frame hook on each followed body, and each followed body once a second.
@@ -797,14 +797,14 @@ function Enemy.new(o,spec)
         perf.lua,perf.tick=perf.lua+spent,math.max(perf.tick,spent)
         return ok,message
     end
-    -- coop off: the job ended (an entrance copy removed), the bodies no longer followed. A living monster stays: it is
+    -- sbo off: the job ended (an entrance copy removed), the bodies no longer followed. A living monster stays: it is
     -- the game's enemy now, and nothing here despawns one.
     function self.stop()
         if job and job.display then pcall(Doro.remove,job.display) end
-        local said=job and 'coop off: '..job.what..' ended' or nil
+        local said=job and 'sbo off: '..job.what..' ended' or nil
         job=nil
         if followed[1] then
-            said=(said and said..'; ' or 'coop off: ')..#followed..' '..name..' bodies no longer followed (they stay)'
+            said=(said and said..'; ' or 'sbo off: ')..#followed..' '..name..' bodies no longer followed (they stay)'
         end
         followed={}
         if said then log(said) end

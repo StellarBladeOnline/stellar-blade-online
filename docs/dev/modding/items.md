@@ -135,12 +135,12 @@ An SB update that takes one of the team's names or IDs shows up there, never in 
 
 At the title, while the game uses the co-op save files, `world.teamshop` asks for the `teamshop` batch once a game
 run. The native part adds each row through SB's own AddRow on the game thread. Lua then reads every patched field
-back. `coop teamshop` opens SB's shop screen, the one the vending machines open, on `SBOTeam_Shop`. The game does the
+back. `sbo teamshop` opens SB's shop screen, the one the vending machines open, on `SBOTeam_Shop`. The game does the
 buy. It takes the gold and puts the item in EVE's inventory. The player equips the suit in the game's own menu. A suit
 EVE holds is refused before the gold goes. The buy counts toward no achievement.
 
 The module logs `[StellarCoop][TS]` lines in `UE4SS.log`. `sbo-status.txt` holds a `teamshop=` line for the rows and
-a `teamshopui=` line for the screen. [world/teamshop.md](../../world/teamshop.md) lists when `coop teamshop` refuses.
+a `teamshopui=` line for the screen. [world/teamshop.md](../../world/teamshop.md) lists when `sbo teamshop` refuses.
 Nothing of the shop has been tested in game yet.
 
 ## Limits
@@ -152,9 +152,9 @@ Nothing of the shop has been tested in game yet.
   shared latch of `native/src/rows/rows_game.inc`).
 - The rows live for one game run. They go in at the title before a co-op save loads. The next game run adds them
   again.
-- Co-op saves only. The title asks for the rows only while the game uses the co-op save files. `coop teamshop`
+- Co-op saves only. The title asks for the rows only while the game uses the co-op save files. `sbo teamshop`
   refuses on your own saves.
-- `coop saves export` refuses a save that names a team item anywhere: an `ItemAlias` name or a quick slot name that
+- `sbo saves export` refuses a save that names a team item anywhere: an `ItemAlias` name or a quick slot name that
   starts with `SBOTeam_` (`kTeamItems` in `native/src/game/twins.h`), in the save as played or in its New Game+ copy.
   The inventory and a pickup left in the world hold such names. SB's save record of limited buys, `SBShopHistory`
   (`SBSaveGameData_ShopLimitedItemHistory`: `Purchase`, a map from the shop to

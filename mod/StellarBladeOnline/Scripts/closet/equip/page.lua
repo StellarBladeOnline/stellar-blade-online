@@ -72,7 +72,7 @@
 --     (region_fav: its star marked in place, no new open).
 --     Back on the Custom list alone (Esc, B, a right click; Schizo 1 Dec 2026: one press) asks SB's own list close
 --     (o.list_close, SB's Cancel of its list state natively): SB's grid comes with the Nano Suit tile focused. Without
---     the native close (an older DLL, coop off) back shows SB's list as before.
+--     the native close (an older DLL, sbo off) back shows SB's list as before.
 --     The closet's sort comes back when its list opens again (Schizo 1 Dec 2026: 'remember what the sorting option
 --     was'). SB keeps one sort for its list, not one a slot: WB_Equip_Inven's C++ part holds it at +0x3c0, written by
 --     its sort step FUN_141dcda10; its refill FUN_141dc9810 keeps it when the slot's modes have it, else takes the
@@ -839,7 +839,7 @@ function EquipPage.new(o)
     local frame_watch=nil -- nil: not tried this Lua load; true: hooked; else why not (a string).
     local sb_event=nil -- SB's last 'InvenOpen' or 'InvenClose' the hook saw since the last pass read it.
     local sending=false -- Our own EventNotification runs: the hook leaves it.
-    local off=false -- coop off ran: the hook does nothing.
+    local off=false -- sbo off ran: the hook does nothing.
     local function watch_frame(set)
         if frame_watch~=nil then return end
         local ok,err=pcall(function()
@@ -1276,7 +1276,7 @@ function EquipPage.new(o)
     -- and back included). (game check of ffff77e3: SB's 'E Equipped' badge on our tiles): a tile is no item, so it
     -- takes 'InfoDetail', SB's layout of an item not worn, not 'EquipedDetail'. Back on SB's grid tile with no page of
     -- ours (the mouse leaving our tile moves no focus: SB sends none), SB's own last layout again. A page opened over
-    -- our tile keeps ours; a region page's row takes its own (pass). One line each; coop closet debug on logs every
+    -- our tile keeps ours; a region page's row takes its own (pass). One line each; sbo closet debug on logs every
     -- event and send.
     -- lay.said: the tiles whose switch was logged.
     local lay=Layout.new({log=log,say=function(k,line) why(k,line) end,register_hook=o.register_hook,
@@ -3659,7 +3659,7 @@ function EquipPage.new(o)
         if not ok then log('equip: camera stop: '..tostring(e)) end
         studio.forget()
     end
-    -- coop off: our rows and tiles out of SB's widgets, SB's look back on the studio; one that raises skips nothing.
+    -- sbo off: our rows and tiles out of SB's widgets, SB's look back on the studio; one that raises skips nothing.
     function self.stop()
         off=true -- The frame hook (watch_frame) does nothing from now on.
         pcall(tile_panel,nil) -- SB's detail panel back.

@@ -132,7 +132,7 @@ function Assets.new(sentinel,allowed)
     function self.unwatch(k)
         if slots[k] then slots[k].on=false end
     end
-    -- At coop off: every slot's loaded file removed, every slot forgotten.
+    -- At sbo off: every slot's loaded file removed, every slot forgotten.
     function self.off()
         for _,s in pairs(slots) do s.files.loaded(nil) end
         slots={}

@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The staff tools, Lua's side (GM-DESIGN section 7, her answer A of Q4): coop gm's words turned into the native part's
+-- The staff tools, Lua's side (GM-DESIGN section 7, her answer A of Q4): sbo gm's words turned into the native part's
 -- gm lines (online/staff/staff.h posts them to sbo-api's staff routes with the API token), each answer said once in
 -- the player's language, the Online page's staff block. Her role is the stf claim of her token, from the native gm=
--- line: without it every word but coop gm itself answers "not staff" with no request. An action on a player (kick,
+-- line: without it every word but sbo gm itself answers "not staff" with no request. An action on a player (kick,
 -- mute, ban, warn, note, name reset, unban, weather) runs only when the same command comes twice within CONFIRM s: the
 -- first one names the player of that slot. A reason is sent as the hex of its bytes.
--- coop gm tp <slot|steamid> (G7, confirmed the same way): sbo-api answers the target's place on the map of her realm
+-- sbo gm tp <slot|steamid> (G7, confirmed the same way): sbo-api answers the target's place on the map of her realm
 -- session (it moves her to the target's channel first when needed). That answer is acted on once: on the same map,
 -- within TP_FRESH s of the ask, through online.group's travel.place.
 -- A developer test word in Online (main/commands.lua's staff_dev path, her decision of 2026-12-06): the native part
@@ -22,12 +22,12 @@ local Staff={}
 Staff.CONFIRM=10
 Staff.TP_FRESH=15 -- s: a teleport answer older than this after its ask moves nothing (the target moved on).
 Staff.DEV_FRESH=30 -- s: a developer word's yes older than this after its ask runs nothing.
-Staff.USE='Use: coop gm | gm who <slot> | gm kick <slot> <reason> | gm mute <slot> 24h|7d <rule> <reason> | '
+Staff.USE='Use: sbo gm | gm who <slot> | gm kick <slot> <reason> | gm mute <slot> 24h|7d <rule> <reason> | '
     ..'gm ban <slot> 24h|3d|7d|30d|permanent <rule> <reason> | gm warn|note <slot> <rule> <reason> | '
     ..'gm unban <sanction id> <reason> | gm name reset <slot> <reason> | '
     ..'gm weather <region> <kind> <minutes> [peak] <reason> | gm weather end <id> <reason> | gm watch on|off | '
     ..'gm tp <slot|steamid>'
-Staff.REFUSED='coop gm: the staff tools need the SBO sign-in of the local test build'
+Staff.REFUSED='sbo gm: the staff tools need the SBO sign-in of the local test build'
 local function hex(text) return (text:gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
 local function unhex(h)
     if not h or h=='-' or #h%2==1 or h:find('[^0-9a-f]') then return nil end
@@ -110,7 +110,7 @@ function Staff.new(o)
             return o.log('staff: a dev answer with no ask of that word in the last '..Staff.DEV_FRESH..' s: '
                 ..tostring(msg)..' did not run')
         end
-        o.log('staff: the SBO server logged coop '..wait.line)
+        o.log('staff: the SBO server logged sbo '..wait.line)
         o.run(table.unpack(wait.words))
     end
     function self.tick()
@@ -123,7 +123,7 @@ function Staff.new(o)
             local wait=dev
             dev=nil -- Any answer ends the wait: a refusal of the native part or the server leaves the word refused.
             if info.word=='dev' then return run_dev(wait,info.msg) end
-            if wait then o.log('staff: coop '..wait.line..' did not run: '..info.word) end
+            if wait then o.log('staff: sbo '..wait.line..' did not run: '..info.word) end
             if info.word=='tp' then return arrive(info.msg) end
             o.tell(function(w) return w.staff and Staff.text(w.staff,info) end)
         end
@@ -151,7 +151,7 @@ function Staff.new(o)
     end
     -- The summary of an action on a slot: its words, the slot and its name.
     local function on_slot(verb,slot) return verb..' '..slot_name(slot) end
-    -- coop gm <text>: text is the whole rest of the line (main/input.lua).
+    -- sbo gm <text>: text is the whole rest of the line (main/input.lua).
     function self.command(text)
         local info=Staff.read(o.status())
         if info and not info.signin then return false,Staff.REFUSED end
@@ -159,7 +159,7 @@ function Staff.new(o)
         if text=='' then return ask('gm me') end
         if not (info and info.role) then
             o.tell(function(w) return w.staff and w.staff.not_staff end)
-            return false,'coop gm: not staff'
+            return false,'sbo gm: not staff'
         end
         local slot=text:match('^who%s+(%d+)$')
         if slot then return ask('gm who '..slot) end
@@ -218,7 +218,7 @@ function Staff.new(o)
         local ok,why=o.ask('gm dev '..line)
         if not ok then return false,why end
         dev={line=line,words=words,at=o.now()}
-        return true,'coop '..line..' waits for the SBO server: it runs once the server logs it for staff with the dev '
+        return true,'sbo '..line..' waits for the SBO server: it runs once the server logs it for staff with the dev '
             ..'power'
     end
     -- The Online page's staff block in words w, nil without the stf claim: her role, the hidden watch (a press turns

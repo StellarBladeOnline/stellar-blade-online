@@ -12,12 +12,12 @@ bool tiers_fault_logged = false;
 } // namespace
 
 // "tiers on", "tiers off", "tiers set <1-6> ..." and "tiers force <0-4>" (link/protocol.h's Request::tiers 1 to 4).
-// Off drops every line, as tiers.lua expects before a new group. Refused off the pinned build, after coop off and after
+// Off drops every line, as tiers.lua expects before a new group. Refused off the pinned build, after sbo off and after
 // the latch. Returns the line for the log, or an empty one for an accepted on, off or set (tiers.lua sends a group of
 // up to 8 of them at each change).
 std::string ask_tiers(const coop::Request &request) {
   if (!game_pinned || blocked || tiers_faulted || tiers_beat.latched())
-    return std::string("tiers: refused ") + (blocked ? "after coop off" : !game_pinned ? "off the pinned build" : "after its fault");
+    return std::string("tiers: refused ") + (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(tiers_m);
   switch (request.tiers) {
   case 1:

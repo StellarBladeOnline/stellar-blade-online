@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- EVE wet in the rain (tests/lua/world/weather/wet_test.lua). world/weather/weather.lua calls pass(s) each 250 ms
--- pass with s={amount (rain's, a storm's off a dry map), covered, stopped} and off() at coop off. Exposed to rain of ON
+-- pass with s={amount (rain's, a storm's off a dry map), covered, stopped} and off() at sbo off. Exposed to rain of ON
 -- or more, SB's own BP_RainAreaVol is spawned on EVE: its overlap sets her Blueprint's IsInsideRainVol, which goes
 -- with her body splash and rain haptic (no native code reads the flag: weather/ghidra/rain-eve.md #49). Her rain loop
 -- plays with it. Under cover or under OFF both go. If the flag reads false for WAIT passes after the volume came,

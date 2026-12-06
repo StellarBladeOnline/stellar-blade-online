@@ -52,7 +52,7 @@ local sound=Sound.new({log=function(m) print('[StellarCoop][BK] '..tostring(m)..
 -- the menu's words (words, tell), a map by its travel world's name (worlds). Its place is kept per account and save
 -- beside sbo-settings.txt (file), never while an SBO lobby is open (lobby). Its line goes to every member (send).
 -- At an activated Xion camp (camp: the follow's camp_near) its paid fetch spends betacrystal through
--- vehicles/bike/fetch.lua (fetch, with the Steam link only), as coop gift spends items: the same FName and pause rules.
+-- vehicles/bike/fetch.lua (fetch, with the Steam link only), as sbo gift spends items: the same FName and pause rules.
 -- Its lines name the money with SB's word (game_text).
 M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
     ask=function(line) return M.ask(line)() end,status=function() return M.link and M.link.status() end,
@@ -74,12 +74,12 @@ M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] 
     frozen=function() return M.link~=nil and M.link.paused() end,life=function() return M.link and M.link.life() end,
     armed=function() return M.race.armed() end,
     busy=function()
-        if M.doro.active() then return 'the Doro look is on: coop race look off ends it' end
-        if M.emote.active() then return 'coop emote plays: coop emote off ends it' end
+        if M.doro.active() then return 'the Doro look is on: sbo race look off ends it' end
+        if M.emote.active() then return 'sbo emote plays: sbo emote off ends it' end
         if M.sbo and M.sbo.seated() then return 'EVE sits on a hall seat: stand her up first' end
-        if M.flight.active() then return 'coop fly is on: coop fly off ends it' end
-        if M.glide.active() then return 'coop glide is on: coop glide off ends it' end
-        if M.night.running() then return 'Night Operation is running: coop nightop stop ends it' end
+        if M.flight.active() then return 'sbo fly is on: sbo fly off ends it' end
+        if M.glide.active() then return 'sbo glide is on: sbo glide off ends it' end
+        if M.night.running() then return 'Night Operation is running: sbo nightop stop ends it' end
         if M.gun.out() then return 'the rifle is out: put it away first' end
         if M.menu and (M.menu.is_open() or M.box.is_open() or M.code_box.is_open() or M.approval.is_open()
             or M.saves_ui.is_open() or M.lobby.is_open() or M.open_screen()~=nil) then
@@ -95,7 +95,7 @@ M.others=M.link and require('vehicles.bike.others').new({
     me=function() return (M.link.saves() or {}).steamid end,
     eve=function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end,status=M.link.status,settings=M.settings,
     store=M.link.store('sbo-bike-copies.txt')})
--- The function wheel's entry (main/functions.lua gathers it): the summon, run as coop bike.
+-- The function wheel's entry (main/functions.lua gathers it): the summon, run as sbo bike.
 M.bike_wheel=require('vehicles.bike.ui.wheel').new({run=function(...) return M.run(...) end})
 return require('vehicles.bike.commands').new({bike=M.bike,
     guest=function() return M.link~=nil and M.link.mode()=='guest' end})

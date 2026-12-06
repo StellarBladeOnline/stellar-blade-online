@@ -18,7 +18,7 @@ function Notice.which(st,phase,installed)
     if phase=='run' then return 'open' end
 end
 -- o: kit() (the UI kit or nil), theme (ui.kit.kit's THEME), settings (ui_language, max_players), status() (the SP relay's status),
--- installed() (true while SP is installed), off() (true after coop off: no line), phase() (the run's phase), world() (true while our HUD may show), log(line).
+-- installed() (true while SP is installed), off() (true after sbo off: no line), phase() (the run's phase), world() (true while our HUD may show), log(line).
 function Notice.new(o)
     local self={}
     local added,failed,line,shown,drawn=false,false,nil,nil,nil -- drawn: the view that has the line.

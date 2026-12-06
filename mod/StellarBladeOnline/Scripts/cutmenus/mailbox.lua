@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop gift: SB's cut in-game mailbox brought back as a co-op gift box, on a co-op save on both sides. A linked friend
+-- sbo gift: SB's cut in-game mailbox brought back as a co-op gift box, on a co-op save on both sides. A linked friend
 -- sends you consumables from her inventory, they wait in your mailbox, and you take them when you want.
 -- What SB kept of its mailbox: the widgets WB_MailBox_Set, _Detail, _ListSlot and _Toast_GetGift, their textures,
 -- BP_MailBoxItemData, the sound UI_MailBox_GetGift and MailBoxGiftTable's two rows (they enable a mailbox on an actor
@@ -12,15 +12,15 @@
 -- (FSBSaveGameData_EventGiftInfo.GiftList). That is a second grant path and a write of mod data into the save, so this
 -- file does not feed it. It shows the cut toast (WB_MailBox_Toast_GetGift; its In animation calls its Toast In Play
 -- Sound) when a gift arrives and keeps the rest on the console:
---   coop gift: what waits in your mailbox, what you sent that waits for an answer, and the items you can send;
---   coop gift send <item> [count]: 1 to 10 of one of ITEMS (its number or its alias) to the linked friend;
---   coop gift take [n]: every gift that waits, or the nth.
+--   sbo gift: what waits in your mailbox, what you sent that waits for an answer, and the items you can send;
+--   sbo gift send <item> [count]: 1 to 10 of one of ITEMS (its number or its alias) to the linked friend;
+--   sbo gift take [n]: every gift that waits, or the nth.
 -- A send: the native part reads how many she carries (its items request, cutmenus/items.h, answered in the engine
 -- line's items=); the game's own remove request takes them out (ServerRequest_ItemBucketItemRemove, FUN_1423bfa00,
 -- which queues SB's remove by alias for its logic thread: asked for more than she has, that remove takes what there is,
 -- so the count comes first); the native part reads again until the count fell by the gift's (SETTLE s of play at most:
 -- SB's logic, and its remove with it, stops while the game is paused or in photo mode, so that time does not count;
--- else nothing is sent and the items may be gone; coop off in that wait leaves them in the file to come back, see
+-- else nothing is sent and the items may be gone; sbo off in that wait leaves them in the file to come back, see
 -- stop()); the gift goes into the file, then its line ("s <id> <alias>
 -- <count>", link/protocol.h's gift line).
 -- Her game answers "a <id>" (kept in her mailbox) or "n <id> <why>": slot (not on a co-op save), full (BOX gifts wait
@@ -67,7 +67,7 @@ Mailbox.BOX,Mailbox.KEEP=20,64
 Mailbox.WAIT,Mailbox.AGAIN,Mailbox.SETTLE,Mailbox.POLL,Mailbox.READ,Mailbox.TOAST,Mailbox.RETRY,Mailbox.LOST=
     60,10,10,0.5,5,4,10,1
 local MASK=0xFFFFFFFF
-local USE='Use: coop gift [send <item> [count 1-'..Mailbox.MOST..']|take [n]]'
+local USE='Use: sbo gift [send <item> [count 1-'..Mailbox.MOST..']|take [n]]'
 local TOAST='/Game/Art/UI/Widget/GameMenu/MailBox/WB_MailBox_Toast_GetGift.WB_MailBox_Toast_GetGift_C'
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary'
 local TOAST_Z=40
@@ -175,7 +175,7 @@ end
 -- o: log(text) writes a [GF] line; tell(build) puts a notice on screen that build(words) makes from ui/text.lua's gift
 -- table (main/base.lua's M.tell: in the menu's words, in English above EVE); status() is the native part's status text;
 -- request(line) asks the native part (link.request); read(name) and write(name, text) are link.read_file and
--- link.write_file; friend() is link.friend (her name, linked, lost); loopback() whether coop loopback runs; paused()
+-- link.write_file; friend() is link.friend (her name, linked, lost); loopback() whether sbo loopback runs; paused()
 -- whether the game is paused (photo mode included, ours or the friend's that pauses ours) or shows one of its screens;
 -- name(alias) the FName this game holds for an alias, {index=, number=}, or nil; clock() seconds (os.clock); now()
 -- whole seconds that survive a reload (os.time); toast(text) Mailbox.toast unless given; store (sbo-gift-toast.txt
@@ -436,12 +436,12 @@ function Mailbox.new(o)
         if sending then step(raw,t) end
         if pending and file then settle(raw,t) end
     end
-    -- coop off: the toast goes. A send between its remove and its entry in the file stops here. Its items go into the
+    -- sbo off: the toast goes. A send between its remove and its entry in the file stops here. Its items go into the
     -- file as a back entry, which settle() gives back at the next game start on this co-op save: nothing ticks after
-    -- coop off. The remove may also still wait for SB's logic.
+    -- sbo off. The remove may also still wait for SB's logic.
     -- ponytail: a send stopped by a Lua reload in that wait (SETTLE s of play at most) loses its items; an entry
     -- written before the remove is the upgrade.
-    -- shortcut: the back entry is written with no proof the remove ran. coop off while the game is paused, then a quit
+    -- shortcut: the back entry is written with no proof the remove ran. sbo off while the game is paused, then a quit
     -- before it plays again, can give the items twice. Upgrade when a doubled gift is reported.
     function self.stop()
         local s=sending
@@ -453,7 +453,7 @@ function Mailbox.new(o)
                 st.back[#st.back+1]={id=new_id(),alias=s.alias,count=s.count}
                 ok,e=save(st)
             end
-            log(string.format('send stopped by coop off after the remove: %s x%d %s',s.alias,s.count,ok
+            log(string.format('send stopped by sbo off after the remove: %s x%d %s',s.alias,s.count,ok
                 and 'come back at the next game start' or 'could not be given back ('..tostring(e)..')'))
         end
         unshow()
@@ -557,7 +557,7 @@ function Mailbox.new(o)
         local to=peer(raw)
         local _,linked=friend()
         if not linked or not to then
-            if not loopback() then return false,'no friend is linked (coop loopback sends a gift to yourself)' end
+            if not loopback() then return false,'no friend is linked (sbo loopback sends a gift to yourself)' end
             to='0'
         end
         local st,_,e=load(raw)
@@ -579,7 +579,7 @@ function Mailbox.new(o)
         if not st.box[1] then return false,'your mailbox is empty' end
         local at=n~=nil and whole(n)
         if n~=nil and not (at and at>=1 and at<=#st.box) then
-            return false,string.format('coop gift take [1-%d]: %d gift(s) wait',#st.box,#st.box)
+            return false,string.format('sbo gift take [1-%d]: %d gift(s) wait',#st.box,#st.box)
         end
         local r,re=ready()
         if not r then return false,re..': nothing taken' end

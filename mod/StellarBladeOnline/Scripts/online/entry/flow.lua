@@ -276,7 +276,7 @@ function Flow.new(o)
         connect()
         return true
     end
-    -- Closed by Back, Esc, coop ui reset or the load's Continue. Before Continue a load is called off: the pick is
+    -- Closed by Back, Esc, sbo ui reset or the load's Continue. Before Continue a load is called off: the pick is
     -- released ("saves online off"); a save name already switched stays so until the game restarts. An open creator
     -- closes with nothing saved. SB's loading screen stays only for a load past Continue.
     function self.close()
@@ -383,7 +383,7 @@ function Flow.new(o)
             end
         end
     end
-    -- coop off: nothing more.
+    -- sbo off: nothing more.
     function self.stop()
         self.close()
         load=nil

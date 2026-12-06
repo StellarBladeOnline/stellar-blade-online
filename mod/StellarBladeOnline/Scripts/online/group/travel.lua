@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Follow the host's fast travel, on the game thread: main.lua ticks it every 250 ms with the Steam link; follow_key,
--- coop travel host, coop travel probe and coop travel spot reach it, the group's return through go().
+-- sbo travel host, sbo travel probe and sbo travel spot reach it, the group's return through go().
 -- The guest. When the host's map changes to another than hers, or he stands more than 150 m from her EVE on hers, an
 -- offer comes once (follow_host=ask, the default) and follow_key starts the travel; always starts it by itself 5 s
 -- later, after a notice, and follow_key then cancels it; off does neither, and follow_key does nothing. With
--- follow_key=none neither ask nor always shows or starts anything (a log line only): coop travel host still travels.
+-- follow_key=none neither ask nor always shows or starts anything (a log line only): sbo travel host still travels.
 -- No offer comes for the place a travel brought her to. On his map the travel is the spot warp: the guards (check:
 -- refused within 5 m of him, or with no distance when his ghost does not show), then spot? <id> <his SteamID> to his
 -- game, whose answer is his last ground point (whole cm, whole degrees of yaw) or none and why; the guards again, then
@@ -41,14 +41,14 @@
 -- its rules word (Link.rules) whenever a setting changes it. The link asks each only when it changed.
 -- Only the 120 camps of this table are ever sent or taken: no autosave volume, no camp of a developer test world, none
 -- that leads to several worlds. The travel moves her EVE only; nothing changes in the host's game.
--- coop travel probe <camp> (a test tool): solo, on a co-op save only, a camp of the table that the read lists as
--- activated, without the host's answer. coop mxiii (world/maps/matrix13/level/travel.lua) asks the same guards first
+-- sbo travel probe <camp> (a test tool): solo, on a co-op save only, a camp of the table that the read lists as
+-- activated, without the host's answer. sbo mxiii (world/maps/matrix13/level/travel.lua) asks the same guards first
 -- (ready), then probes its own camp, which is in no table, without the activation read: the camp achievements count
--- only named ZoneEnvSpawn rows turned On, and none names its row. coop mxiii leave takes camps() (the read's travel
--- camps and the camp EVE respawns at) and probes one of them as coop travel probe does. A Lua error turns the follow
+-- only named ZoneEnvSpawn rows turned On, and none names its row. sbo mxiii leave takes camps() (the read's travel
+-- camps and the camp EVE respawns at) and probes one of them as sbo travel probe does. A Lua error turns the follow
 -- off for the run. rested(), the function wheel's Warp to last camp, probes the camp EVE respawns at the same way, for
 -- the host too: his guests follow him as after any travel of his. A guest's press is refused.
--- coop travel spot [<world>] <x> <y> <z> (a test tool): the spot warp alone, under coop travel probe's guards; a world
+-- sbo travel spot [<world>] <x> <y> <z> (a test tool): the spot warp alone, under sbo travel probe's guards; a world
 -- of core/worlds.lua puts its FName in the warp's record.
 -- SBO Xion (world/maps/sboxion, read through o.xion): its zone row has type 5 for SB's arrival rules, so the host on
 -- its map and we in its area (the engine line's area=Zone_SBO_Xion) are in no solo area here. SB refuses its camp
@@ -167,7 +167,7 @@ function Travel.new(o)
     end
     local function named(w) return {o.name(w)} end
     local function line(name) return ('\n'..(link.status() or '')):match('\n('..name..'=[^\r\n]*)') or '' end
-    -- The native part's travel: the watch's state and the asks handled, or nil without them (engine off, coop off).
+    -- The native part's travel: the watch's state and the asks handled, or nil without them (engine off, sbo off).
     local function native()
         local state,n=line('engine'):match(' travel=(%S+) travel_calls=(%d+)')
         return state,tonumber(n)
@@ -275,7 +275,7 @@ function Travel.new(o)
         end
         if not line('slot'):find('^slot=coop ') then return 'not on a co-op save' end
         local state=native()
-        if not state then return 'no travel in the native part (engine off, or coop off)' end
+        if not state then return 'no travel in the native part (engine off, or sbo off)' end
         if state=='refused:fault' then return 'the native travel stopped by a fault (sbo-link.log)','failed' end
         if stuck and stuck==mine then return 'the last warp never started on this map','failed' end
         if not host then return target and 'their map is unknown' or "the host's map is unknown" end
@@ -684,7 +684,7 @@ function Travel.new(o)
         now=t
         guard(function() ground(); answer(); host(); rows(); follow(); second_hop(); pump() end)
     end
-    -- follow_key and coop travel host: the group's return first (o.back), then always's start cancelled, or the travel
+    -- follow_key and sbo travel host: the group's return first (o.back), then always's start cancelled, or the travel
     -- started.
     function self.press()
         if o.back then
@@ -700,17 +700,17 @@ function Travel.new(o)
             return start()
         end)
     end
-    -- Why coop travel probe cannot call now, or nil. any: a camp outside the table (coop mxiii's,
+    -- Why sbo travel probe cannot call now, or nil. any: a camp outside the table (sbo mxiii's,
     -- world/maps/matrix13/level/travel.lua). lead: the host may call too (rested(), the group follows him).
     local function refusal(alias,any,lead)
         local mode=link.mode()
         if mode==nil then return 'the Steam link is not ready yet: try again in a moment' end
         if mode~='none' and not (lead and mode=='host') then
-            return 'coop travel probe is solo only: leave the session first (coop leave)'
+            return 'sbo travel probe is solo only: leave the session first (sbo leave)'
         end
         local slot=line('slot')
         if not slot:find('^slot=coop ') then
-            return 'coop travel probe runs on a co-op save only (name slot 04 in StellarCoopSlot.txt); now '
+            return 'sbo travel probe runs on a co-op save only (name slot 04 in StellarCoopSlot.txt); now '
                 ..(slot~='' and slot or 'no slot status')
         end
         if not any and (type(alias)~='string' or not CAMP[alias]) then
@@ -723,7 +723,7 @@ function Travel.new(o)
             if not on then return alias..' is not activated in this save' end
         end
         local state=native()
-        if not state then return 'no travel in the native part (engine off, or coop off)' end
+        if not state then return 'no travel in the native part (engine off, or sbo off)' end
         if state=='refused:fault' then return 'the native travel stopped by a fault (sbo-link.log)' end
         if req or state=='pending' or state=='warping' then return 'a travel is under way' end
         if now-accepted<WAIT then return 'the last travel was under 10 s ago' end
@@ -740,7 +740,7 @@ function Travel.new(o)
             return ask(target,true)
         end)
     end
-    -- coop travel spot [<world>] <x> <y> <z>: the spot warp alone (yaw 0), under coop travel probe's guards; a world of
+    -- sbo travel spot [<world>] <x> <y> <z>: the spot warp alone (yaw 0), under sbo travel probe's guards; a world of
     -- core/worlds.lua goes as its FName, which FNAME_Find must know.
     function self.spot(a,b,c,d)
         return guard(function()
@@ -768,7 +768,7 @@ function Travel.new(o)
             return true,'travel spot asked: the result follows in this log and in sbo-link.log'
         end)
     end
-    -- coop mxiii leave's choice: the travel camps the read lists as activated, in its order, and the camp EVE respawns
+    -- sbo mxiii leave's choice: the travel camps the read lists as activated, in its order, and the camp EVE respawns
     -- at (any alias, nil when unknown); or nil and why without a read.
     function self.camps()
         return guard(function()
@@ -810,7 +810,7 @@ function Travel.new(o)
             local state=native()
             local me=Where.me()
             local mine=me and me.map
-            local text,kind=not state and 'no travel in the native part (engine off, or coop off)'
+            local text,kind=not state and 'no travel in the native part (engine off, or sbo off)'
                 or state=='refused:fault' and 'the native travel stopped by a fault (sbo-link.log)'
                 or stuck and stuck==mine and 'the last warp never started on this map'
             if not text then
@@ -852,14 +852,14 @@ function Travel.new(o)
             return true,'spot'
         end)
     end
-    -- coop mxiii's check before it adds its rows: true, or false and why a probe would be refused now.
+    -- sbo mxiii's check before it adds its rows: true, or false and why a probe would be refused now.
     function self.ready()
         return guard(function()
             local text=refusal(nil,true)
             return text==nil,text
         end)
     end
-    -- coop travel probe <camp>: the native call alone, for one of the table's camps (any: any camp, coop mxiii's;
+    -- sbo travel probe <camp>: the native call alone, for one of the table's camps (any: any camp, sbo mxiii's;
     -- lead: the host may call too, as refusal says).
     function self.probe(alias,any,lead)
         return guard(function()

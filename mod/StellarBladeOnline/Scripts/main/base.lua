@@ -26,7 +26,7 @@ function M.online_ctx()
     return {mode=link.mode(),chat=M.box~=nil and M.box.can()==true,code=link.code(),stranger=link.stranger(),
         values=values,members=link.members(),words=M.words(),online=M.online()}
 end
--- coop ui reset and the focus watchdog: the menu, the chat's box, the code box, the Sessions and Create a session
+-- sbo ui reset and the focus watchdog: the menu, the chat's box, the code box, the Sessions and Create a session
 -- screens and the lobby's screens closed, an open host's question denied, the co-op saves' question closed as Decide
 -- later, the game's input given back now and the menu's mouse cursor put back; a lobby screen closed in the lobby world
 -- gives the view back to EVE with the room's overlay, as Back does. With why (the watchdog's): it is logged. A co-op
@@ -36,7 +36,7 @@ function M.ui_reset(why)
     -- menu closed forced (its stop).
     M.closet_equip.forget()
     M.menu.stop(); M.box.close(); M.code_box.close(); M.approval.close(); M.saves_ui.close(why~=nil); M.wheel.close()
-    M.sessions.close(); M.create.close(); M.character_creator.close(); M.sp_menu.close('coop ui reset')
+    M.sessions.close(); M.create.close(); M.character_creator.close(); M.sp_menu.close('sbo ui reset')
     M.entry_flow.close()
     local was=M.lobby.is_open()
     M.lobby.close()
@@ -74,7 +74,7 @@ do
     end
 end
 M.aside_note=nil -- The set-aside asset's name for the notice, until said (online/partner/wiring.lua sets it).
--- coop off lasts until the game restarts, even across a Lua reload (Ctrl+R): the native part remembers it.
+-- sbo off lasts until the game restarts, even across a Lua reload (Ctrl+R): the native part remembers it.
 -- Read from the pose path's line only, as a peer's Steam name could say the same.
 function M.native_off()
     return M.link~=nil and ('\n'..(M.link.status() or '')):find('\nengine=[^\r\n]* reason=coop_off')~=nil
@@ -82,17 +82,17 @@ end
 M.off=M.native_off()
 -- The native part has it too: from then on its tick runs again, as it only releases a held photo pause tag.
 M.blocked=M.off
-M.USAGE='Use: coop puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | join [lobby id|code|row] | copy | allow|deny|remove|block <SteamID> | unblock <SteamID>|all | blocked | leave | match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | status | report | mark [text] | where | near [metres] | travel host | loopback <delay ms> <jitter ms> <loss %>|off | record [off] | replay [off] | basesuit | look [cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | scene [emil|orcal|stop] | lines [<name>|stop] | emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | no [heal|rule|spawnpt|actor] | nightop [start [easy|normal|hard|nightmare] [noaggro|nomove]|stop|revive|shop|buy [<n> [count]]] | challenge [<name>|stop] | scoreattack [status|pick <challenge>] | fish [status|start [<minutes>]|stop] | photohunt [start [<minutes>]|stop|try [<row> ...]|status] | sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|seeds|shop|buy <n|id>|pay] | tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | recruiter [off] | gift [send <item> [count]|take [n]] | race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | fight on|off|status|probe|test|record|replay|pilot|spawn | spectate on|off|status|test | quests on|off|status|probe|record|replay|force <number> | world on|off|status | teamshop | scenes on|off|status | guide | keys reset [<name>|all] | freeze <seconds>|off | ui reset|off | saves probe|convert|coop|main|refresh <0-4>|export <0-4> <0-4> | off'
+M.USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | join [lobby id|code|row] | copy | allow|deny|remove|block <SteamID> | unblock <SteamID>|all | blocked | leave | match search <mode>|create <mode> [hour]|cancel|end|join <code>|leave | mute|unmute <SteamID> | status | report | mark [text] | where | near [metres] | travel host | loopback <delay ms> <jitter ms> <loss %>|off | record [off] | replay [off] | basesuit | look [cloth|dyes|effects|drone|sounds|faces on|off] | cns [reset] | wear [<name>|off [hair|suit]] | scene [emil|orcal|stop] | lines [<name>|stop] | emote [list|<name>|off] | bike [status|tune [<name> <value>]] | gun [status] | no [heal|rule|spawnpt|actor] | nightop [start [easy|normal|hard|nightmare] [noaggro|nomove]|stop|revive|shop|buy [<n> [count]]] | challenge [<name>|stop] | scoreattack [status|pick <challenge>] | fish [status|start [<minutes>]|stop] | photohunt [start [<minutes>]|stop|try [<row> ...]|status] | sp [status|host [public|friends|invitation|closed]|join|leave|invite|start <tier>|back|seeds|shop|buy <n|id>|pay] | tiers [on|off|pay|force <1-3|boss>] | raid [status|list|go <tier>|leave|spot] | recruiter [off] | gift [send <item> [count]|take [n]] | race record <name>|cp|save [laps]|cancel|start <name>|quit|match [status|pick <track>] | fight on|off|status|probe|test|record|replay|pilot|spawn | spectate on|off|status|test | quests on|off|status|probe|record|replay|force <number> | world on|off|status | teamshop | scenes on|off|status | guide | keys reset [<name>|all] | freeze <seconds>|off | ui reset|off | saves probe|convert|coop|main|refresh <0-4>|export <0-4> <0-4> | off'
 function M.ask(line)
     return function()
         if not M.link then return false,'the Steam link needs the native part' end
         return M.link.request(line)
     end
 end
--- coop no, coop recruiter, coop fight, coop revive test, the Doro look and probe, coop lion's, coop gardener fight's
--- and coop tendril fight's words that spawn, show and cam turning the free camera on in coop leviathan and the other
+-- sbo no, sbo recruiter, sbo fight, sbo revive test, the Doro look and probe, sbo lion's, sbo gardener fight's
+-- and sbo tendril fight's words that spawn, show and cam turning the free camera on in sbo leviathan and the other
 -- viewer commands,
--- and a scene of coop scene run only on a co-op save (D2, N9): the native part's slot=coop, from the start of its own
+-- and a scene of sbo scene run only on a co-op save (D2, N9): the native part's slot=coop, from the start of its own
 -- line (a Steam name never starts one), for a co-op copy (saves=coop) or the manual co-op slot that StellarCoopSlot.txt
 -- names. The ghost, the Steam link and every other command are never locked to it. online true lets the Online save
 -- in too (slot=online: StellarBladeOnln, written again from the SBO server at each connection), for SBO Xion where the
@@ -115,7 +115,7 @@ function M.online()
     return M.realm~=nil and (M.realm.state() or {}).joined==true
 end
 function M.ui_log(m) print('[StellarCoop][UI] '..tostring(m)..'\n') end -- The UI kit's lines.
--- The bike (vehicles/bike/ride.lua), built by vehicles/bike/wiring.lua: coop emote, the race, the races' driving, the
+-- The bike (vehicles/bike/ride.lua), built by vehicles/bike/wiring.lua: sbo emote, the race, the races' driving, the
 -- hall seats and the Doro look read whether EVE rides through riding().
 function M.riding() return M.bike~=nil and M.bike.riding() end
 -- The session chat's clock: the 250 ms loop's ticks, which main/pass.lua counts. os.clock is CPU time under some C
@@ -155,8 +155,8 @@ end
 function M.logic_paused() return M.kit~=nil and M.kit.paused(true) or M.photo_state()~='0' or M.link.paused() end
 -- Roxanne's booking (online/modes/nightop/wiring.lua) reads it; main/pass.lua sets it at each 250 ms pass.
 M.at_title=false -- The title screen shown at the last tick's puppet.world: it drops her booking.
-M.OFF='coop off is active until the game restarts'
--- Enter with nothing open asks for the chat's box (chat_asked, os.clock), which opens 0.1 s later unless a coop command
+M.OFF='sbo off is active until the game restarts'
+-- Enter with nothing open asks for the chat's box (chat_asked, os.clock), which opens 0.1 s later unless a sbo command
 -- came from the console around then (typed_at): UE4SS calls our Enter bind whatever has the keyboard, so that Enter was
 -- the console's. Its own state is not reflected, so other console commands may still open the box.
 M.chat_asked,M.typed_at=nil,-math.huge

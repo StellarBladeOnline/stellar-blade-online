@@ -26,7 +26,7 @@
 //   SBC<protocol> rest <zone> <SteamID> (a member rested at a camp of that zone, which resets it in her game).
 //   SBC<protocol> night <payload> (Night Operation's run, online/modes/nightop/run.lua: "h ..." from the host, "g ..."
 //   from the guest, night_ok()).
-//   SBC<protocol> mark <n> [<text>] (coop mark: a numbered line in both players' logs).
+//   SBC<protocol> mark <n> [<text>] (sbo mark: a numbered line in both players' logs).
 //   SBC<protocol> race <text> (a Doro race line, online/modes/race/model.lua's, printable ASCII; the link reads no
 //   further).
 //   SBC<protocol> score <text> (a score attack line, online/modes/scoreattack/model.lua's, printable ASCII, in a match
@@ -36,7 +36,7 @@
 //   the link reads no further).
 //   SBC<protocol> dr <text> (a Doro race line of a match round, online/modes/race/match/model.lua's, the way the score
 //   line goes).
-//   SBC<protocol> gift <payload> (coop gift, cutmenus/mailbox.lua: "s <id> <alias> <count>" a gift sent, "a <id>" kept
+//   SBC<protocol> gift <payload> (sbo gift, cutmenus/mailbox.lua: "s <id> <alias> <count>" a gift sent, "a <id>" kept
 //   in the friend's mailbox, "n <id> <why>" refused; gift_ok()).
 //   SBC<protocol> bike park <map> <x> <y> <z> <pitch> <yaw> <roll> or SBC<protocol> bike none (her parked bike,
 //   vehicles/bike/ride.lua: its map, whole centimetres, hundredths of a degree; bike_ok()).
@@ -102,7 +102,7 @@ constexpr int kProtocol = 35; // Bump on any wire change. 1 was the first link (
                               // night line, which a protocol-13 guest would refuse, as she would the masks of a
                               // level's extra monsters, each side's down time left and revive progress at the end of
                               // both night lines (the co-op revive), which a protocol-13 game would refuse too, and the
-                              // gift line (coop gift), which a protocol-13 peer would count invalid; 15 was never
+                              // gift line (sbo gift), which a protocol-13 peer would count invalid; 15 was never
                               // released (development builds of Matrix XIII's rows used it); 16 adds the table's
                               // value lines (a dynamic material's colours), which a protocol-14 peer would refuse
                               // with the whole table, so her ghost of you would stop changing; 17 adds the table's
@@ -575,7 +575,7 @@ inline bool night_ok(std::string_view payload) {
 inline std::string night_line(const std::string &payload) {
   return night_ok(payload) ? "SBC" + std::to_string(kProtocol) + " night " + payload : std::string();
 }
-// coop mark (grouped tests): a mark's number in the sender's game and its text, at most kMaxMark bytes once cleaned
+// sbo mark (grouped tests): a mark's number in the sender's game and its text, at most kMaxMark bytes once cleaned
 // (the caller's, already chat_clean()), reliable, past the handshake. Both logs then show the same number.
 constexpr size_t kMaxMark = 100;
 inline std::string mark_line(uint32_t n, const std::string &text) {
@@ -729,7 +729,7 @@ inline bool split(const std::string &text, std::string *fields, size_t count, st
   return true;
 }
 
-// coop gift's line (cutmenus/mailbox.lua), reliable: "s <id> <alias> <count>" (a gift sent: its id, 1 to 20 digits and
+// sbo gift's line (cutmenus/mailbox.lua), reliable: "s <id> <alias> <count>" (a gift sent: its id, 1 to 20 digits and
 // not 0, an item alias as alias_word() takes it, 1 to kMaxGiftCount items), "a <id>" (the gift is in the friend's
 // mailbox) or "n <id> <why>" (refused: why in 1 to 16 letters a-z). Lua checks the item against its own list; the link
 // reads no further.
@@ -1062,7 +1062,7 @@ inline std::string masked(std::string_view text) {
 // [<charId> ...]" (guest_kills=confirmed; kill_credit=fought; the host's two-player scaling, kMinScale to kMaxScale
 // each; the host's same_place=on; the host's aggro=host; the host's bosses=on with its boss_hp_scale, kMinScale to
 // kMaxScale, and its boss_finish=host (phase 3; none: first); the host's hit_reactions=on and stagger_resist=on (phase
-// 8); the host's same_spawns=on, or with probe coop fight spawn probe; the host's enemy_extra, 1 to kMaxExtra; filter,
+// 8); the host's same_spawns=on, or with probe sbo fight spawn probe; the host's enemy_extra, 1 to kMaxExtra; filter,
 // with on and probe only: our spawn_filter=on, a word of this request and never a line on the wire; fight_chars, at
 // most kMaxFightChars, none: every Monster), "fight stagger <0|1> <0|1>" (the host's hit_reactions and
 // stagger_resist, at once), "fight off", "fight status", "fight test
@@ -1075,8 +1075,8 @@ inline std::string masked(std::string_view text) {
 // test bstart|phase|finish|summon" (stage 5's solo probes on the frozen boss copy of a replay);
 // for the synced photo mode's solo tests "freeze
 // <seconds>" (1 to kMaxFreezeS: our pause held that long) and "freeze off"; for SB's two developer gates
-// (eve/debug_keys.h, coop fly and coop slowmo) "fly on|off" and "slowmo on|off"; for SB's developer panels
-// (game/dev_panels.h, coop devinfo) "devinfo quest|player|off"; for SB's HUD under the SBO lobby's screens (main.lua,
+// (eve/debug_keys.h, sbo fly and sbo slowmo) "fly on|off" and "slowmo on|off"; for SB's developer panels
+// (game/dev_panels.h, sbo devinfo) "devinfo quest|player|off"; for SB's HUD under the SBO lobby's screens (main.lua,
 // online/lobby/hud_game.inc) "hud hide on|off"; for the pause menu's Online tab (ui/kit/pause_tab.lua, ui/pause_tab.h)
 // "pausetab on|off"; for the game's tutorial and record popups during online play (online/session/options.h) "popups
 // on|off"; for the closet's pad tap (ui/pad.h's kCloset, main/pass.lua) "closet on|off"; for Doro races' hold on
@@ -1116,7 +1116,7 @@ inline std::string masked(std::string_view text) {
 // spot <x> <y> <z> <yaw>" or "travel spot <x> <y> <z> <yaw> <world> <FName index> <FName number>" (SB's position warp
 // on the game thread, the place as the spot line carries it, with the world's FName when it is another world: an index
 // above 0, both within 32 bits); for camp rests (online/group/group.lua) "rest <zone>" (the rest line); "mark" or
-// "mark <text>" (a numbered line in both players' logs, the text chat_clean() to kMaxMark bytes, maybe empty); for coop
+// "mark <text>" (a numbered line in both players' logs, the text chat_clean() to kMaxMark bytes, maybe empty); for sbo
 // gift (cutmenus/mailbox.lua) "gift <payload>" (a gift line for the friend, gift_ok()) and "items <ask> <alias> <FName
 // index> <FName number>" (how many of that item our EVE carries, read by the worker, cutmenus/items.h: ask 1 to 65535,
 // answered in the engine line's items=; index above 0, both within 32 bits); for the fishing tournament
@@ -1125,10 +1125,10 @@ inline std::string masked(std::string_view text) {
 // (online/modes/photohunt/game.lua) "photohunt <ask> <FName index> <FName number> ..." (SB's photo check of 1 to 3
 // PhotoChallengeTable rows at each selfie photo, on the game thread, online/modes/photohunt/photohunt.h: ask 1 to
 // 65535, answered in the engine line's photohunt=; each index above 0, both within 32 bits) and "photohunt off"; and
-// for coop lion (fight/bosses/lion.lua)
-// "lion rows <Table>=0x<address> ...", for coop gardener fight (fight/bosses/gardener.lua) "gardener rows
-// <Table>=0x<address> ...", for coop tendril fight (fight/bosses/tendril.lua) "tendril rows <Table>=0x<address> ...",
-// for the shop's Shock Bolt (through fight/bosses/lion.lua) "bolt rows <Table>=0x<address> ...", for coop mxiii
+// for sbo lion (fight/bosses/lion.lua)
+// "lion rows <Table>=0x<address> ...", for sbo gardener fight (fight/bosses/gardener.lua) "gardener rows
+// <Table>=0x<address> ...", for sbo tendril fight (fight/bosses/tendril.lua) "tendril rows <Table>=0x<address> ...",
+// for the shop's Shock Bolt (through fight/bosses/lion.lua) "bolt rows <Table>=0x<address> ...", for sbo mxiii
 // (world/maps/matrix13/level/travel.lua) "mxiii rows <Table>=0x<address> ..." and for the Night Operation shop's screen
 // (online/modes/nightop/shop.lua, through fight/bosses/lion.lua) "shop rows <Table>=0x<address> ..." and for Lily's
 // signal (world/maps/matrix13/quest/on_time.lua) "signal rows <Table>=0x<address> ..." and for Matrix XIII's other
@@ -1142,12 +1142,12 @@ inline std::string masked(std::string_view text) {
 // rows/rows_game.inc: one word for each table the batch writes, 1 to 40 of the kLionTables, in any order, each once,
 // its address in 1 to 16 hex digits and plausible; a table left out stays 0, and a batch that writes it refuses it as
 // no UDataTable; Request::batch says which). Lua finds the tables by their fixed paths, so no console argument reaches
-// an address, and the native part trusts none before it checked the table's vtable and row size (rows/rows.h). For coop
+// an address, and the native part trusts none before it checked the table's vtable and row size (rows/rows.h). For sbo
 // emote (eve/emote.lua) "anim play <id> <path> once|loop" (one of EVE's clips on her through SB's custom animation
 // call, eve/anim_game.inc: an id from 1 to 2^32-1, a path game/anim.h's path_ok takes) and "anim stop" (ours, while it
 // plays). For the bike (vehicles/bike/ride.lua): "anim play <id> <path> ride" (a loop with her foot IK off) and "bike
 // load <path>" (the bike's mesh and that riding clip preloaded, game/bike.h's clip_ok), "bike free" (the preload
-// released), "bike gate on" and "bike gate off" (SB's actions off while she rides, then back); for coop shortcut
+// released), "bike gate on" and "bike gate off" (SB's actions off while she rides, then back); for sbo shortcut
 // "shortcut list" (the cut Load Shortcut menu's saves, read through the game's file manager on the game thread and
 // named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as co-op slot 5's
 // copy, game/shortcut_load.h; map one of kShortcutMaps; Lua sends it only with shortcut_load=on, typed twice). For the
@@ -1336,7 +1336,7 @@ struct Request {
   bool finish_host = false;    // fight on, probe, record, replay: boss_finish=host after bosses (a host's; first else).
   bool reactions = false;      // fight on, probe, record, replay, stagger: hit_reactions=on (a host's).
   bool resist = false;         // fight on, probe, record, replay, stagger: stagger_resist=on (a host's).
-  bool spawns = false;         // fight on, record, replay: same_spawns=on (a host's); probe: coop fight spawn probe.
+  bool spawns = false;         // fight on, record, replay: same_spawns=on (a host's); probe: sbo fight spawn probe.
   uint8_t extra = 0;           // fight on, record, replay: enemy_extra, 1 to 3 (a host's; 0: none).
   bool filter = false;         // fight on, probe: spawn_filter=on (the guest's own; with probe, its pass-through test).
   PilotAsk pilot = PilotAsk::probe;      // fight pilot: what.

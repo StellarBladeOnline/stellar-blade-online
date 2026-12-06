@@ -70,7 +70,7 @@ local function official(key)
     end
     return list
 end
--- Whether we are in a match lobby (the link's match line, past the search): coop race start is refused there.
+-- Whether we are in a match lobby (the link's match line, past the search): sbo race start is refused there.
 local function match_lobby()
     local m=M.link and M.link.match()
     return m~=nil and m.state~='searching'
@@ -82,11 +82,11 @@ local function resting() return sbo.busy()==true end
 -- runs, and the driving from GO. Its start and the guest's answer need a co-op save; it never arms during a Night
 -- Operation run.
 -- No race starts while EVE rides the bike; the guest's answer to a track line takes her off it first (dismount).
--- Its 250 ms pass ticks the match round first; coop off stops the round after our race.
+-- Its 250 ms pass ticks the match round first; sbo off stops the round after our race.
 M.race=require('online.modes.race.run').new({log=M.doro.log,link=M.link,puppet=puppet,
     look=M.doro,
     drive=M.drive,tell=M.tell,night=function() return M.night.running() end,
-    slot=function() return M.coop_slot('coop race') end,paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    slot=function() return M.coop_slot('sbo race') end,paused=function() return M.kit~=nil and M.kit.paused(true) end,
     settings=M.settings,store=M.link and M.link.store('sbo-race-doros.txt'),
     dismount=function(why) return M.bike.stop(why) end,riding=riding,
     match_lobby=match_lobby,resting=resting,saved=index,
@@ -110,7 +110,7 @@ if M.link then
     game=require('online.modes.race.match.game').new({run=M.race,round=M.race_match,log=M.doro.log,
         on=function() return M.settings~=nil and M.settings.race_match==true end,riding=riding,
         night=function() return M.night.running()==true end,
-        slot=function() return M.coop_slot('coop race') end,
+        slot=function() return M.coop_slot('sbo race') end,
         target=function() return sbo.target() end,
         map=function()
             local me=require('core.where').me()

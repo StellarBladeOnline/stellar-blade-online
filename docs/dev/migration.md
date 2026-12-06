@@ -24,7 +24,7 @@ because core's test gained a scan of its own source.
 ## Modules (paths of e4d10663)
 
 Lua folders are under `mod/StellarBladeOnline/Scripts/`, native folders under `native/src/`. The console words are typed
-as `coop <word>`. `ui` and `off` stay in the runtime (`main/commands.lua`); `guide` and `keys` are in
+as `sbo <word>`. `ui` and `off` stay in the runtime (`main/commands.lua`); `guide` and `keys` are in
 `ui/kit/commands.lua`.
 
 | Module | Lua | Native | Console words |
@@ -134,11 +134,11 @@ in a module's `wiring.lua`, which holds what the module builds, what it reads la
 | Base | `main/base.lua`: `notice`, the UI's names, `open_screen`, `ui_reset`, `say`, `T`, `words`, `tell`, the UE4SS-settings.ini check, `native_off`, `off`, `blocked`, `USAGE`, `ask`, `slot_line`, `coop_slot` | partner: `capture`, `sentinel` and its note, `puppet`, `ghosts`, `ghost_of` |
 | Modes | | nightop: `probe`, `night`, `Recruiter`, `recruiter`; cut.enemies: `lion`, `gardener`, `tendril`; matrix13: `mxiii`; group: `region_tabs` |
 | Features | `main/base.lua`: `ui_log`, `riding()`, `game_words`, `chat_clock`; `main/pass.lua`: `alone_told`, `heard_by_member` | race: `doro`, `drive`, `race`; cut.enemies: `leviathan`; cut.eve: `wear`, `glide`, `emote`; cut.scenes: `scene`, `lines`; session: `chat`, `Join` |
-| Photo | `main/base.lua`: `photo_failed`, `photo_state` | photo: `PAUSE_METHOD`, `pause`, `photo_pause`, the pause's lines of coop off as `photo_off()` |
+| Photo | `main/base.lua`: `photo_failed`, `photo_state` | photo: `PAUSE_METHOD`, `pause`, `photo_pause`, the pause's lines of sbo off as `photo_off()` |
 | Sync | | fight, quest, world, story: their auto and wanted values, their kill switches |
 | Lobby | | lobby: `arrival` and its hook, `halls`, `sbo` |
 | Context | `main/base.lua`: `fname`, `logic_paused` | cut.eve: `flight`, `chainspin`; bike: `ride`, `fetch`, `others`; partner: `capture.leave_out`; sky: `daynight`; cut.menus: `devmenu`, `mailbox`; story: the dump |
-| Commands | `main/commands.lua`: coop ui, coop off, `report`, `report_each`, `run`; `main/base.lua`: `OFF` | nightop: `roxanne`, `guard_text`; matrix13: `talks`, `mila`, `lily`; partner: the ghost's blocks of coop off as `ghosts_off()` |
+| Commands | `main/commands.lua`: sbo ui, sbo off, `report`, `report_each`, `run`; `main/base.lua`: `OFF` | nightop: `roxanne`, `guard_text`; matrix13: `talks`, `mila`, `lily`; partner: the ghost's blocks of sbo off as `ghosts_off()` |
 | UI | `main/ui.lua`: the kit, the guide, the menu, the pause tab, with each module's build step at its old place | session: `booth`, `box`, `code_box`, `sessions`, `create`, `approval`; save: `saves_ui`; lobby: `lobby_room`, `lobby_menu`, `lobby_key`, `seat_hint`, its screens; partner, nightop, race, matrix13: their HUDs |
 | Input | `main/input.lua` | |
 | Frame loop | `main/frame.lua`: `guarded`, `peaked`, the loop | |
@@ -185,7 +185,7 @@ word drives. The words did not change.
 | `commands/world.lua` | `world` | `world/commands.lua` |
 
 In the tests, `tests/lua/commands/session_test.lua` is now `tests/lua/session/commands_test.lua`. Section 15 of
-`tests/lua/bike/ride_test.lua` (`coop race look` refused while EVE rides) is now in `tests/lua/race/commands_test.lua`.
+`tests/lua/bike/ride_test.lua` (`sbo race look` refused while EVE rides) is now in `tests/lua/race/commands_test.lua`.
 
 ### ui/text.lua (paths of e4d10663)
 
@@ -208,7 +208,7 @@ which the class includes in this order:
 | `link/core/match.inc` | Match lobbies: quick match, the search and its regroup, the host's countdown and rounds | `match` | `describe_tag` |
 | `link/core/channels.inc` | Sends and receives on channels 0 to 2, their rate windows and the flood rule, channel 2's queues, the pings | `pose_rate` | `ping_peers` |
 | `link/core/lines.inc` | The players' lines on channel 0: chat, race, gift, vitals, night, bike, photo mode, mods, DLCs, the New Game+ cycle | `paks` | `photo_pass` |
-| `link/core/status.inc` | Notices, coop report, the copy request, the status file, the 60 s line | `notice` | `poll_relay` |
+| `link/core/status.inc` | Notices, sbo report, the copy request, the status file, the 60 s line | `notice` | `poll_relay` |
 | `link/core/approvals.inc` | Who gets in: the block list, a private session, the host's no, her questions one at a time, session requests | `blocks` | `on_session_request` |
 | `link/core/messages.inc` | Channel 0's dispatch: each line a member sends, by kind | `on_message` | `on_message` |
 | `link/core/lobby.inc` | The lobby: its data, join, leave and rejoin, invites, relay only, its owner, Steam's call results | `data_word` | `poll_calls` |
@@ -220,7 +220,7 @@ The blocks before the class went into four headers:
 | File | Holds |
 | --- | --- |
 | `link/steam.h` | Steamworks 1.59's layouts and values the link reads, the SessionRequest's SteamID, the flat API table and its loader |
-| `link/journal.h` | The link's numbered events, for the log and coop report |
+| `link/journal.h` | The link's numbered events, for the log and sbo report |
 | `link/pose_cap.h` | The adaptive pose rate: each member's cap |
 | `link/peer.h` | A member as the link holds her, her rate windows, the callback counters |
 
@@ -237,13 +237,13 @@ says whose copy it is. Paths are under `mod/StellarBladeOnline/Scripts/`.
 | `core/enemy.lua` (before: `cut/enemy.lua`), whole | `cut/enemies/enemy.lua` | `tests/lua/core/enemy_test.lua` copied to `tests/lua/cut/enemies/enemy_test.lua` |
 | `bike/ride.lua`'s `find_part` with `Ride.MESH`, `Ride.TAG`, `SKINNED`, `path_of`, `her` | `partner/bike_part.lua` | new: `tests/lua/partner/bike_part_test.lua` |
 | The Lion's and the Gardener's row batch expressions of `cut/enemies/lion.lua` and `cut/enemies/gardener.lua` | `matrix13/world/travel.lua`'s `BATCHES` | `tests/lua/matrix13/world/travel_test.lua` |
-| `commands/session.lua`'s `join` | `lobby/commands.lua`'s local `join`, for `coop match join` | new: `tests/lua/lobby/commands_test.lua` |
+| `commands/session.lua`'s `join` | `lobby/commands.lua`'s local `join`, for `sbo match join` | new: `tests/lua/lobby/commands_test.lua` |
 
 Section 9 of `tests/lua/race/drive_test.lua`, which drove `bike/model.lua` through the race's drive, is now only in
-the bike's copy, `tests/lua/bike/drive_test.lua`. The race's section 9 now checks that `coop race drive probe` and
-`coop race drive off` are refused while EVE rides.
+the bike's copy, `tests/lua/bike/drive_test.lua`. The race's section 9 now checks that `sbo race drive probe` and
+`sbo race drive off` are refused while EVE rides.
 
-The two drives no longer share their state. `coop race drive feed struct` sets the races' drive only: the bike's feed
+The two drives no longer share their state. `sbo race drive feed struct` sets the races' drive only: the bike's feed
 stays `impulse`, so a fork that tested the bike's feed through that command sees no change. A failed drift-key read
 latches in the copy that read it.
 

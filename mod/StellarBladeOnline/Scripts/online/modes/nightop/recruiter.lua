@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop recruiter [off]: the cut Night Operation recruiter's dialogue on a Xion guard near Roxanne (the Phase 8R
+-- sbo recruiter [off]: the cut Night Operation recruiter's dialogue on a Xion guard near Roxanne (the Phase 8R
 -- preview), on the game thread; he also comes by himself at each Xion load, on any save (auto()). The dialogue's Join
 -- fires a StartMatchMaking zone event, which asks Shift Up's stage servers for a match: before anything else that row
 -- becomes a Spawn event with no alias (type 0, which returns at once) and is read back, and the command stops at the
@@ -152,7 +152,7 @@ function Recruiter.new(log,on_ready)
         local row=U.find(FILTER_TABLE):FindRow(FILTER)
         return s~=0 and row~=nil and get(row,'EventSpawnAlias','name')==s
     end
-    -- On a command, with a +2 s check; for coop off, one line when it fires and none otherwise.
+    -- On a command, with a +2 s check; for sbo off, one line when it fires and none otherwise.
     local function despawn(asked)
         look=nil -- He is sent away: no more looking for him.
         local eve=her()
@@ -161,9 +161,9 @@ function Recruiter.new(log,on_ready)
         if map~=XION then return true,'not in Xion ('..map..'): a recruiter goes with the map, nothing was called' end
         if not prepared() then return true,'no recruiter was asked this game run: nothing was called' end
         zone_event(5,FILTER)
-        if not asked then return log('coop off: CreateSBZoneEvent(5, '..FILTER..') called') end
+        if not asked then return log('sbo off: CreateSBZoneEvent(5, '..FILTER..') called') end
         log('despawn: CreateSBZoneEvent(5, '..FILTER..') called')
-        later('coop recruiter off',2,function()
+        later('sbo recruiter off',2,function()
             local left=#near(guards(characters()),location(assert(point(),POINT..' is not loaded')),{})
             if left==0 then return log('+2 s: gone') end
             log(string.format('STOP: +2 s: %d character(s) still within %.1f m of %s (a map change or a game restart '
@@ -178,7 +178,7 @@ function Recruiter.new(log,on_ready)
         if not eve then return nil,'no EVE in the world: nothing was changed' end
         local map=U.map_of(eve)
         if map~=XION then
-            return nil,'coop recruiter runs only in Xion ('..XION..'); this map is '..map..': nothing was changed'
+            return nil,'sbo recruiter runs only in Xion ('..XION..'); this map is '..map..': nothing was changed'
         end
         p=p or point()
         if not p then return nil,POINT..' is not loaded: nothing was changed' end
@@ -265,7 +265,7 @@ function Recruiter.new(log,on_ready)
         -- His Join is armed now, not once a check sees him: he can come after any check, and a Join never armed does
         -- nothing (UE4SS.log 2026-11-17 20:26:19). With no guard there, nobody can pick it.
         if on_ready then on_ready() end
-        later('coop recruiter',LOOK_EVERY,function()
+        later('sbo recruiter',LOOK_EVERY,function()
             if seen(LOOK_EVERY,guards(characters()),at,before) then return end
             look={at=os.clock()+LOOK_EVERY,after=2*LOOK_EVERY,spot=at,before=before}
             log(string.format('+%d s: no new character within %.1f m of %s yet: looked for every %d s until +%d s',
@@ -282,11 +282,11 @@ function Recruiter.new(log,on_ready)
         return U.address(eve)..':'..U.address(eve:GetWorld())
     end
     -- The auto spawn's state for the load in key: the point once found, the next try (os.clock), done (the spawn ran,
-    -- or coop recruiter off), the last wait logged.
+    -- or sbo recruiter off), the last wait logged.
     local load,found,next_try,done,waited=nil,nil,0,false,nil
     local function run(sub,extra)
         if extra~=nil or (sub~=nil and sub~='off') then
-            return false,'Use: coop recruiter [off] (the Night Operation recruiter preview, in Xion only)'
+            return false,'Use: sbo recruiter [off] (the Night Operation recruiter preview, in Xion only)'
         end
         if pending then return false,pending.sub..' is still running' end
         if sub=='off' then
@@ -299,7 +299,7 @@ function Recruiter.new(log,on_ready)
         if not at then return false,far end
         return spawn(at,far)
     end
-    -- Every 250 ms, on any save: at each Xion load the spawn sequence once, as coop recruiter runs it. While a gate
+    -- Every 250 ms, on any save: at each Xion load the spawn sequence once, as sbo recruiter runs it. While a gate
     -- refuses (the point not loaded, EVE too far), tried again every 5 s, its line logged once; a refusal from the Join
     -- row on, an existing guard (already here) or the spawn ends it for that load.
     local function auto()
@@ -327,7 +327,7 @@ function Recruiter.new(log,on_ready)
     local function tick()
         if look and os.clock()>=look.at then
             local ok,e=pcall(looked)
-            if not ok then look=nil; log('STOP: coop recruiter: '..why(e)) end
+            if not ok then look=nil; log('STOP: sbo recruiter: '..why(e)) end
         end
         if not pending or os.clock()<pending.at then return end
         local due=pending
@@ -335,7 +335,7 @@ function Recruiter.new(log,on_ready)
         local ok,e=pcall(due.f)
         if not ok then log('STOP: '..due.sub..': '..why(e)) end
     end
-    -- coop off: the despawn when a recruiter was asked, in Xion with EVE; may raise (main.lua logs it and goes on).
+    -- sbo off: the despawn when a recruiter was asked, in Xion with EVE; may raise (main.lua logs it and goes on).
     return {run=run,stop=function() despawn(false) end,tick=tick,auto=auto}
 end
 return Recruiter

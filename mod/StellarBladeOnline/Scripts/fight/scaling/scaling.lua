@@ -26,7 +26,7 @@ end
 
 -- o: settings (main.lua's: enemy_hp_scale, enemy_balance_scale, enemy_damage_scale, boss_hp_scale); party()
 -- online.modes.sp's sp_party view (n(), in_run(), wave() as {seq, ...} or nil), nil while that module is off; pair()
--- true while the online session's pair is linked; ask(line) true, or false and why; off() true after coop off;
+-- true while the online session's pair is linked; ask(line) true, or false and why; off() true after sbo off;
 -- status() the native part's status text; log(m). Optional: mode() the link's mode ('host', 'guest', ...), send(text)
 -- mode word scale's line out (true when asked), take() its lines in ({from, text} each), host() the online session's
 -- host's SteamID (nil outside one: every line is refused), clock() in seconds.
@@ -150,7 +150,7 @@ function Scaling.new(o)
         end
         sent,said=l,nil
     end
-    -- coop scaling's line: the native part's scaling line, else what this flow wants.
+    -- sbo scaling's line: the native part's scaling line, else what this flow wants.
     function self.line()
         local native=('\n'..(o.status() or '')):match('\n(scaling=[^\r\n]*)')
         return native or ('scaling: no native line yet, want '..self.want())

@@ -8,7 +8,7 @@ namespace {
 // ---- SBO Xion's warp and its way out (world/maps/sboxion/sboxion.h), the game thread's calls ----
 // The worker hands over a request with its number; the next frame takes it with try_lock only, makes the reads of the
 // guard and, when every guard passes, SB's call, all in that frame, out of line under this part's own latch. Nothing
-// runs between requests. The first fault ends both requests for the run. After coop off the tick is not called, so a
+// runs between requests. The first fault ends both requests for the run. After sbo off the tick is not called, so a
 // request not taken yet is never run.
 // SB's functions, each called as SB's own code calls it (addresses in game/sbo.h): the type-5 test's zone row lookup
 // 0x141d01910 (&FName; it makes the row's first use itself), the world row lookup 0x141ae2f70 (tables, unused,
@@ -87,7 +87,7 @@ void sboxion_publish(uint8_t zone_type, uint8_t notes) {
   sboxion_type = zone_type;
   sboxion_notes = notes;
 }
-// coop xion: the guards, then the URL warp, the arrival place and the diary byte, in this frame. Out of line, since
+// sbo xion: the guards, then the URL warp, the arrival place and the diary byte, in this frame. Out of line, since
 // clang-cl catches a fault only in a function the __try calls.
 __declspec(noinline) sboxion::Why sboxion_enter(const sboxion::Ask &ask) {
   const uintptr_t client = sboxion_global(travel::kClientAt);
@@ -124,7 +124,7 @@ __declspec(noinline) sboxion::Why sboxion_enter(const sboxion::Ask &ask) {
   sboxion_kept = true;
   return sboxion::Why::none;
 }
-// coop xion leave: the guards, then SB's reload of the entered slot on the difficulty read now, in this frame.
+// sbo xion leave: the guards, then SB's reload of the entered slot on the difficulty read now, in this frame.
 __declspec(noinline) sboxion::Why sboxion_leave(const sboxion::Ask &ask) {
   const uintptr_t client = sboxion_global(travel::kClientAt);
   const sboxion::Reads r = sboxion_reads(client, ask.coop);
@@ -140,7 +140,7 @@ __declspec(noinline) sboxion::Why sboxion_leave(const sboxion::Ask &ask) {
              ? sboxion::Why::none
              : sboxion::Why::game;
 }
-// Each frame on the pinned build before coop off until the latch: a request not taken yet runs once.
+// Each frame on the pinned build before sbo off until the latch: a request not taken yet runs once.
 void sboxion_tick() {
   sboxion::Ask ask;
   if (!sboxion_m.try_lock())

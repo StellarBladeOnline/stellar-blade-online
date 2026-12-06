@@ -47,7 +47,7 @@ end
 
 -- o: status() the native part's status text; ask(line) true, or false and why; world (online.modes.sp's sp_world:
 -- installed(), lines(), tiers(), busy(), pay(key, amount)); runs, a list of functions giving why another mode's run is
--- on (nil when none); mode() the link mode (none, host, guest, nil before the Steam link); off() true after coop off;
+-- on (nil when none); mode() the link mode (none, host, guest, nil before the Steam link); off() true after sbo off;
 -- files (core/link.lua's read, write, remove, rename); folder (the mod's); tell(build) a notice from the text table
 -- (its tiers words); log(m); clock() in seconds; now() unix time; paint (optional: paint.lua's tick(state, list) and
 -- stop()).
@@ -205,9 +205,9 @@ function Tiers.new(o)
         if native and native.state~='faulted' then send(on and group(w) or 'tiers off',native.run) end
         if p and p.open()>0 and o.clock()-last_batch>=Tiers.BATCH then batch(p) end
     end
-    -- coop tiers on|off: the setting of this co-op save. True, or false and why.
+    -- sbo tiers on|off: the setting of this co-op save. True, or false and why.
     function self.set(on)
-        if o.off() then return false,'world tiers: refused after coop off, until the game restarts' end
+        if o.off() then return false,'world tiers: refused after sbo off, until the game restarts' end
         local p,why=journal()
         if not p then return false,'world tiers run on a co-op save only' end
         local w
@@ -215,14 +215,14 @@ function Tiers.new(o)
         if not w then return false,why end
         return p.set(on)
     end
-    -- coop tiers pay: the open events now. The seeds paid, or nil and why.
+    -- sbo tiers pay: the open events now. The seeds paid, or nil and why.
     function self.pay()
-        if o.off() then return nil,'world tiers: refused after coop off, until the game restarts' end
+        if o.off() then return nil,'world tiers: refused after sbo off, until the game restarts' end
         local p,why=journal()
         if not p then return nil,why end
         return batch(p)
     end
-    -- coop tiers force <1-3|boss>: the next eligible spawn gets it. True, or false and why.
+    -- sbo tiers force <1-3|boss>: the next eligible spawn gets it. True, or false and why.
     function self.force(word)
         local n=({['1']=1,['2']=2,['3']=3,boss=4})[word]
         if not n then return false,'world tiers force takes 1, 2, 3 or boss' end
@@ -236,7 +236,7 @@ function Tiers.new(o)
             held=native and native.state=='held' and native.why or nil,save=p and p.on() or false,
             open=p and p.open() or 0}
     end
-    -- coop tiers' line, then the way to the nearest raised enemies: "tier 1 40 m at 12 o'clock, 5 m up".
+    -- sbo tiers' line, then the way to the nearest raised enemies: "tier 1 40 m at 12 o'clock, 5 m up".
     function self.line()
         local n=native or {}
         local p=journal()

@@ -12,7 +12,7 @@ namespace {
 // reads (FUN_141add5a0 the photo manager, FUN_141a987d0 the client, FUN_141a98e30 the tables, FUN_141a98bc0 the
 // registry), which allocate when their global is null; the check runs only with all four set, so its own calls of the
 // photo manager's and the registry's getters find them. The first fault ends the photo checks for the run. Nothing
-// runs after coop off (glue/tick.cpp's guard).
+// runs after sbo off (glue/tick.cpp's guard).
 using PhotoRowOf = void *(*)(void *tables_list, uint64_t unused, uint64_t name);
 using PhotoRowInit = void (*)(void *row);
 using PhotoCheck = int32_t (*)(void *photo_ui, void *row, uint64_t *screen);

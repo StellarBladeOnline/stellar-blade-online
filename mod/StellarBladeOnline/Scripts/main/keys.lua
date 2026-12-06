@@ -8,7 +8,7 @@ local print,log=M.print,M.log
 -- The keys (N5, D-UI2), only with the Steam link. Every F-key but F10, alone or with Shift, Ctrl or Alt, is bound once
 -- (UE4SS cannot take a bind back), so a key changed in the menu works at once and the menu can take any of them; at
 -- each press the settings say which action holds it: the menu, Host (host_key, none unless set), the status line,
--- Leave, the follow (follow_key, coop travel host), a race checkpoint (race_key, while a track is recorded; nothing
+-- Leave, the follow (follow_key, sbo travel host), a race checkpoint (race_key, while a track is recorded; nothing
 -- otherwise), the bike (bike_key: EVE on it or off it), the function wheel (closet_key: held, the wheel; with the SBO
 -- menu open, its close) or the SBO menu (menu_key: open on its Online tab, or close). The host's question takes the
 -- navigation keys, Enter and Esc first while it is open, then the SBO lobby's screens while one is open (menu_key
@@ -26,10 +26,10 @@ local print,log=M.print,M.log
 -- saves' question's (the choice under the mouse); closed, they are the game's. A left click over the pause menu's
 -- Online tab enters its Online page (ui/kit/pause_tab.lua). While that page shows, the navigation keys, Enter and Esc
 -- go to it before anything else (E and F do nothing there). An F-key goes to its key row while one waits for a key. A
--- key callback runs on UE4SS's key thread: it only hands the press to the game thread, where the console's checks (coop
+-- key callback runs on UE4SS's key thread: it only hands the press to the game thread, where the console's checks (sbo
 -- off included) apply. A modified F-key is bound before the plain one, so if UE4SS also calls the plain bind for a
 -- Shift+F5, the plain press that follows at once is the same press, dropped. The status key gives a one-line summary,
--- in the log in English and on screen in the menu's words; coop status keeps the full status. An XInput pad, which no
+-- in the log in English and on screen in the menu's words; sbo status keeps the full status. An XInput pad, which no
 -- bind can take, comes through the native part (main/input.lua's pad_event, each frame): D-pad Right held 1 s opens the
 -- function wheel (its Chat opens the chat keyboard), the D-pad or the left stick, A and B navigate the join
 -- popups, the menu and the co-op saves' question, B closes the chat's box and the code box. emote_key opens the emote

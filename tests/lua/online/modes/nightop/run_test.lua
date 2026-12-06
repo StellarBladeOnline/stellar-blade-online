@@ -1,18 +1,18 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop nightop (online/modes/nightop/run.lua) over strict fakes of the game: an object raises on a member it does not
+-- sbo nightop (online/modes/nightop/run.lua) over strict fakes of the game: an object raises on a member it does not
 -- declare and every method call is recorded; a freed body raises and records a violation on any touch, and so does a
 -- body read while the game is paused (the IsValid crash and the pause rule). Covered: each start refusal with no spawn;
 -- the census line and its wave bodies; the run byte; the spawn choke point; a whole run from countdown to success
 -- (spawn arguments, one spawn a tick, the finds, aggro, the heals, the kill lines, the score and its time bonus, the
 -- result and idle); the live-list guard (a freed body, a pause, a reused body, a killed body never read again); the
 -- death signals (not standing, hidden, killed after down); a missing body; the default controller; the stuck rule and
--- its two moves; noaggro and nomove; time up; every abort (stop, coop off, map change, EVE gone, 80 m, slot, link,
+-- its two moves; noaggro and nomove; time up; every abort (stop, sbo off, map change, EVE gone, 80 m, slot, link,
 -- death screen) with no body read in that tick; a Lua error in a tick. Also: the probe rule's row and a Steam link not
 -- ready refuse; a signed key read in the census; aggro after a new controller; a body near EVE far from the start is
 -- not moved; a refused teleport; a load (slot=none) and a new world on the same map; a death screen first found
--- playing; an error in the result's 10 s. Challenges (coop challenge): Target Practice to a success and its best kept
+-- playing; an error in the result's 10 s. Challenges (sbo challenge): Target Practice to a success and its best kept
 -- in sbo-records.txt, a Skull Squad wave that waits for the clear, the list, the stops and refusals, ends that write
 -- nothing. The HUD on a fake kit: the card and the result panel at the top centre; the countdown, the wave, the
 -- next wave's countdown, the time left and the score in the game's language; hidden while paused; the result panel
@@ -31,7 +31,7 @@
 -- line is on as the guest and the pilot draws a copy, one line a key, and keeps them for a key he lacks; a key he
 -- kills or writes off goes back to her stuck rule, so a copy stuck in both worlds still closes the wave; a death in
 -- both worlds at once scores once, a key killed in her world alone scores once however many lines carry it, a copy
--- alive in her world keeps the wave open, and no other field of her line moves the score. Points: coop nightop shop and
+-- alive in her world keeps the wave open, and no other field of her line moves the score. Points: sbo nightop shop and
 -- buy reach the shop (a buy refused during a run, sold in the result's 10 s); a solo success and a time up credit the
 -- final score to the wallet of this SteamID and slot, capped, an abort or a death none, a success with every monster
 -- missing its kills only (no time bonus); for two players, each game credits its own wallet after a success with a
@@ -40,7 +40,7 @@
 -- Best. A challenge's HUD: its name as the card's title, the record line after a success that wrote its best, its stop
 -- line, Night Operation's own best, and with the kit off its notices with its name, then the record line after the end
 -- notice. The Shooting Range's board beside the card: made once, its score set on a change, hidden while paused, after
--- the result, with the kit off, at coop off and after a HUD error, and never for another challenge.
+-- the result, with the kit off, at sbo off and after a HUD error, and never for another challenge.
 -- Levels: the start's words; a hard run solo, each extra monster spawned, found, sent at EVE and scored like the
 -- others, its result, state and points at 150 %; for two players, the host's level on his line, in her run, on both
 -- sides' spots and wallets, in her notice of his start and in her card's title (not in his). The Shooting Range for two: the host's ask, his line's range word, her run's waves and
@@ -304,7 +304,7 @@ local function since(i) return table.concat(lines,'\n',i+1) end
 local ok,message
 
 -- 1. Refusals: one reason each, nothing spawned, no run; junk words reach nothing.
-local USE='Use: coop nightop [start [easy|normal|hard|nightmare] [noaggro|nomove] | stop | revive | shop | buy [<n> '
+local USE='Use: sbo nightop [start [easy|normal|hard|nightmare] [noaggro|nomove] | stop | revive | shop | buy [<n> '
     ..'[count]]]'
 for _,args in ipairs({{'start','x'},{'start','noaggro','x'},{'go'},{'stop','x'},{'START'},{nil,'x'},{'shop','x'},
         {'SHOP'},{'start','HARD'},{'start','hard','x'},{'start','noaggro','hard'},{'start','hard','nomove','x'},
@@ -313,7 +313,7 @@ for _,args in ipairs({{'start','x'},{'start','noaggro','x'},{'go'},{'stop','x'},
     assert(not ok and message==USE,tostring(message))
 end
 assert(#calls==0,'Junk words call nothing')
--- While coop nightop shop runs SB's shop screen (here still waiting for its rows), no run starts; coop off ends it.
+-- While sbo nightop shop runs SB's shop screen (here still waiting for its rows), no run starts; sbo off ends it.
 do
     shop_line='nightshop=off'
     local asks={}
@@ -327,9 +327,9 @@ do
     assert(not ok and message=="the Night Operation shop's screen is open: close it first",message)
     -- The seeds export says so to other modules (online.modes.sp), before any change.
     assert(other.seeds().busy()=='the Night Operation shop screen is open',tostring(other.seeds().busy()))
-    other.stop('coop off')
+    other.stop('sbo off')
     assert(other.seeds().busy()==nil,'The screen closed: not busy')
-    assert(last()=='shop: coop off: the screen closed',last())
+    assert(last()=='shop: sbo off: the screen closed',last())
     assert(#asks==1 and asks[1]=='nightshop watch','Only the reads asked: no open, nothing to close')
     shop_line=nil
     for k in pairs(lines) do lines[k]=nil end
@@ -341,9 +341,9 @@ assert(ok and message:find('^Night Operation shop, 0 points: 1 HP_Potion 15, '),
 ok,message=run.command('shop')
 assert(not ok and message:find('^sbo%-status%.txt has no nightshop line'),message)
 ok,message=run.command('buy','1','x')
-assert(not ok and message=='Use: coop nightop buy <item 1-7> [count 1-10]',message)
+assert(not ok and message=='Use: sbo nightop buy <item 1-7> [count 1-10]',message)
 ok,message=run.command('buy','1','2','3')
-assert(not ok and message=='Use: coop nightop buy <item 1-7> [count 1-10]',message)
+assert(not ok and message=='Use: sbo nightop buy <item 1-7> [count 1-10]',message)
 ok,message=run.command('buy','4')
 assert(not ok and message=='ConcussionGrenade x1 needs 8 points; you have 0',message)
 assert(count('PC:ServerRequest_ItemBucketItemAdd')==0)
@@ -367,10 +367,10 @@ link_line='steam=waiting'
 refused('the Steam link is not ready yet: try again in a moment')
 link_line='link=none lobby=0'
 engine='engine=on remote=0 0 none nightop=rule'
-refused('a coop no probe rule is set in this game run: restart the game first')
+refused('a sbo no probe rule is set in this game run: restart the game first')
 engine='engine=on remote=0 0 none'
 rule_row=true -- The token gone (the poller capped), the row still there.
-refused('a coop no probe rule is set in this game run: restart the game first')
+refused('a sbo no probe rule is set in this game run: restart the game first')
 rule_row=false
 player=nil; refused('no EVE in the world'); player=eve
 controller=nil; refused('no SB player controller'); controller=pc
@@ -405,7 +405,7 @@ assert(select(2,run.command())==message)
 signed=false
 assert(count('PC:ServerRequest_CreateActor')==0 and #lines==0)
 ok,message=run.command('stop'); assert(not ok and message=='no Night Operation run to stop')
-assert(not run.stop('coop off'))
+assert(not run.stop('sbo off'))
 assert(not run.running(),'No run: a Doro race may arm')
 assert(run.seeds().busy()==nil,'No run, no shop screen: the seeds export is not busy')
 
@@ -436,7 +436,7 @@ assert(lines[1]==string.format('start: run 0x%02X seed 0x%08X at 0,0,1000 yaw 30
     ..'0xD8%02X0100 run '
     ..'%d',byte,W.seed(T,byte),byte0,byte0),lines[1])
 ok,message=run.command('start')
-assert(not ok and message=='a run is on: coop nightop stop ends it')
+assert(not ok and message=='a run is on: sbo nightop stop ends it')
 ok,message=run.command('buy','1')
 assert(not ok and message=='a Night Operation run is on: buy once it ends',message)
 assert(run.running(),'A run on: a Doro race waits')
@@ -830,7 +830,7 @@ list=begin('noaggro')
 tick(40)
 assert(count('Damage:ReportDamageEvent')==0 and count('M:Event_ChangeBattleState')==0,'noaggro')
 run.stop('stop')
--- A level word before the switch (coop nightop start hard noaggro) keeps both.
+-- A level word before the switch (sbo nightop start hard noaggro) keeps both.
 bodies,calls,lines={},{},{}
 ok,message=run.command('start','hard','noaggro')
 assert(ok,message)
@@ -900,7 +900,7 @@ no_read_in(function() tick() end)
 assert(result_line():find('^result: aborted %(link%)'),result_line())
 link_line='link=none lobby=0'
 begin()
-assert(run.stop('coop off') and result_line():find('^result: aborted %(coop off%)'))
+assert(run.stop('sbo off') and result_line():find('^result: aborted %(sbo off%)'))
 begin()
 ok,message=run.command('stop')
 assert(ok and message=='Night Operation stopped' and result_line():find('^result: aborted %(stop%)'))
@@ -1003,7 +1003,7 @@ end
 assert(result_line():find('^result: success waves=5/5 kills=0 '),result_line())
 assert(logged('points: no time bonus (no kill)'),since(0))
 assert(last()==string.format('credit +0 = %d (score 0, %s)',paid,WALLET),last())
--- 8b. A hard run (coop nightop start hard): wave 1 is six Antlions, the two extra ones 2.5 m from the gates of slots 0
+-- 8b. A hard run (sbo nightop start hard): wave 1 is six Antlions, the two extra ones 2.5 m from the gates of slots 0
 -- and 1 through the same spawn call; each one found by place and sent at EVE like the others; the extra Swords of wave
 -- 2 score as Swords; the state, the start and the result lines name the level, and its points come at 150 %.
 do
@@ -1057,13 +1057,13 @@ do
     assert(#violations==0,violations[1])
 end
 
--- 10. Challenges (coop challenge) on the same fakes, with sbo-records.txt in memory. The refusals (junk words, an
+-- 10. Challenges (sbo challenge) on the same fakes, with sbo-records.txt in memory. The refusals (junk words, an
 -- unknown name, a Steam link, a run on); the list with and without a run; Target Practice to a success with no aggro
 -- and no default controller, its dummies on its spots, a fallen one written off where it lies, the best written once;
 -- a worse run keeps it; a wall on a spot moves its dummy to the next spot no dummy of the wave uses; failed, time up
 -- and aborted runs write nothing; a read or a write that fails is logged; so is a file too long; a success with a
--- missing dummy, with no kill or with a test switch keeps no best; a Skull Squad wave waits for the clear; coop
--- challenge stop and coop nightop stop end any run.
+-- missing dummy, with no kill or with a test switch keeps no best; a Skull Squad wave waits for the clear; sbo
+-- challenge stop and sbo nightop stop end any run.
 do
     local C=require('online.modes.nightop.challenges')
     local targets=C.find('targets')
@@ -1101,17 +1101,17 @@ do
     -- Refusals: no game call, no line, no record read for a word that is not a challenge.
     for _,word in ipairs({'night','0','6','x','TARGETS','start','swarm2','hard'}) do
         ok,message=ch.challenge(word)
-        assert(not ok and message=='unknown challenge: coop challenge lists them',word..': '..tostring(message))
+        assert(not ok and message=='unknown challenge: sbo challenge lists them',word..': '..tostring(message))
     end
     for _,args in ipairs({{'targets','x'},{'stop','x'},{nil,'x'}}) do
         ok,message=ch.challenge(args[1],args[2])
-        assert(not ok and message=='Use: coop challenge [<name>|stop]',tostring(message))
+        assert(not ok and message=='Use: sbo challenge [<name>|stop]',tostring(message))
     end
     ok,message=ch.challenge('stop')
     assert(not ok and message=='no run to stop',message)
     link_line='link=host lobby=7'
     ok,message=ch.challenge('targets')
-    assert(not ok and message=='Target Practice is solo for now: leave the Steam session first (coop leave)',message)
+    assert(not ok and message=='Target Practice is solo for now: leave the Steam session first (sbo leave)',message)
     ok,message=ch.challenge('range') -- Not solo: the host starts it for both once the partner is linked.
     assert(not ok and message=='no partner linked yet: a co-op run starts once they are',message)
     link_line='link=none lobby=0'
@@ -1120,10 +1120,10 @@ do
     local LIST='1 swarm Antlion Swarm: 3 waves, 3:00, no best yet\n2 skulls Skull Squad: 3 waves, 6:00, best 300 in '
         ..'3:20\n3 gauntlet Gauntlet: 8 waves, 12:00, no best yet\n4 targets Target Practice: 3 waves, 1:30, %s\n'
         ..'5 range Shooting Range: 3 waves, 2:00, no best yet\n'
-        ..'night_easy: Night Operation easy (coop nightop start easy), no best yet\n'
-        ..'night: Night Operation (coop nightop start), no best yet\n'
-        ..'night_hard: Night Operation hard (coop nightop start hard), no best yet\n'
-        ..'night_nightmare: Night Operation nightmare (coop nightop start nightmare), no best yet'
+        ..'night_easy: Night Operation easy (sbo nightop start easy), no best yet\n'
+        ..'night: Night Operation (sbo nightop start), no best yet\n'
+        ..'night_hard: Night Operation hard (sbo nightop start hard), no best yet\n'
+        ..'night_nightmare: Night Operation nightmare (sbo nightop start nightmare), no best yet'
     ok,message=ch.challenge()
     assert(ok and message==LIST:format('no best yet'),message)
     -- Target Practice, by its number. The start line names it; the list adds the run's state.
@@ -1135,9 +1135,9 @@ do
     assert(message:find(string.format('\nrun 0x%02X challenge targets: countdown, wave 0/3, run time %%-?%%d+ s, '
         ..'score 0, kills 0$',run)),message)
     ok,message=ch.challenge('targets')
-    assert(not ok and message=='a run is on: coop challenge stop ends it',message)
+    assert(not ok and message=='a run is on: sbo challenge stop ends it',message)
     ok,message=ch.command('start')
-    assert(not ok and message=='a run is on: coop nightop stop ends it',message)
+    assert(not ok and message=='a run is on: sbo nightop stop ends it',message)
     -- Wave 1: each dummy on its own spot, 1 m up, facing the start point; the order is the run's seeded one.
     local s=W.new{run=run,seed=W.seed(T,run),now=t0-5,def=targets}
     tk(20)
@@ -1208,7 +1208,7 @@ do
     assert(ok and message=='Target Practice stopped' and last():find('^result: aborted %(stop%) waves=0/3 '),last())
     run=start('targets','Target Practice')
     tk(30)
-    assert(ch.stop('coop off') and last():find('^result: aborted %(coop off%) .* best='..first..' kept$'),last())
+    assert(ch.stop('sbo off') and last():find('^result: aborted %(sbo off%) .* best='..first..' kept$'),last())
     assert(writes==1 and file==kept,'Only a better success writes')
     -- A wall 4 m out on wave 1's first spot: its dummy goes to the next spot in order that no dummy of the wave uses.
     do
@@ -1277,7 +1277,7 @@ do
     assert(not since(0):find('wave 2/3',1,true),since(0))
     tk()
     assert(logged(string.format('wave 2/3 at run time %.1f s: 3 monsters',clear+5)),since(0))
-    -- coop nightop stop ends a challenge; coop challenge stop ends Night Operation.
+    -- sbo nightop stop ends a challenge; sbo challenge stop ends Night Operation.
     ok,message=ch.command('stop')
     assert(ok and message=='Skull Squad stopped' and last():find('^result: aborted %(stop%) waves=1/3 .* '
         ..'challenge=skulls best=300/200 kept$'),last())
@@ -1285,7 +1285,7 @@ do
     ok,message=ch.command('start')
     assert(ok,message)
     ok,message=ch.challenge('targets')
-    assert(not ok and message=='a run is on: coop challenge stop ends it',message)
+    assert(not ok and message=='a run is on: sbo challenge stop ends it',message)
     ok,message=ch.challenge('stop')
     assert(ok and message=='Night Operation stopped' and last():find(' challenge=night best=none$'),last())
     -- Night Operation's test switches keep no best, even after a success.
@@ -1377,7 +1377,7 @@ assert(#told==0,'The kit is up: no notice')
 ok,message=night.command('stop')
 tick()
 assert(not kit.shown.night and kit.shown.night_result,'The result panel')
-assert(res.head.text=="Échec de l'opération" and res.sub.text=='Arrêtée avec coop nightop stop.',res.head.text)
+assert(res.head.text=="Échec de l'opération" and res.sub.text=='Arrêtée avec sbo nightop stop.',res.head.text)
 local function row(i) return res.rows[i].label.text..'='..res.rows[i].value.text end
 assert(row(1)=='Vagues terminées=1/5' and row(2)=='Ennemis vaincus=4' and row(3)=='Score=40',row(1)..row(2)..row(3))
 local t=math.floor(rt2+1) -- Stopped 4 ticks after the clear.
@@ -1452,7 +1452,7 @@ assert(table.concat({Run.card({phase='wave',t0=0,wave=1,score=0,def=W.NIGHT},10,
     {title='Spectating',left=24,pct=0})},'|')=='Spectating  0:24|WAVE 1/5  7:50  SCORE 0')
 assert(Run.card({phase='wave',t0=0,wave=1,score=0,def=W.NIGHT},10,Tx.en,{title='Resuscitate [F]',left=9,pct=58})
     =='Resuscitate [F]  58 %')
--- Run.result alone: a success's heading from the game and no line under it, time up, each abort reason's line (coop
+-- Run.result alone: a success's heading from the game and no line under it, time up, each abort reason's line (sbo
 -- off as a stop), the rows.
 local function ended(outcome,reason)
     return {outcome=outcome,reason=reason,clears=5,kills=20,score=1059,time=400.5,def=W.NIGHT}
@@ -1469,12 +1469,12 @@ both.role='guest'
 assert(select(2,Run.result(both,Tx.en,game))=='All players have died.')
 assert(select(2,Run.result(both,Tx.en,function(key) return key=='UI_Night_OperationFail_Des' and 'Dead (game)' end))
     =='Dead (game)')
-for reason,word in pairs({stop='stop',['coop off']='stop',['map change']='map',left='left',slot='slot',link='link',
+for reason,word in pairs({stop='stop',['sbo off']='stop',['map change']='map',left='left',slot='slot',link='link',
         error='error'}) do
     assert(select(2,Run.result(ended('aborted',reason),Tx.en,game))==Tx.en.night.why[word],reason)
 end
 -- The fifth row, Best: '-' with none kept, else its score and time. The record line only after a success that wrote
--- it; a challenge's stop (coop off too) in the challenge's words, its other ends in Night Operation's.
+-- it; a challenge's stop (sbo off too) in the challenge's words, its other ends in Night Operation's.
 assert(rows[5][1]=='Best' and rows[5][2]=='-' and #rows==5,tostring(rows[5][2]))
 do -- Its locals in a block: the main chunk is at Lua's 200 locals.
     local kept,new={score=1250,s=37},{score=1059,s=400,new=true}
@@ -1490,7 +1490,7 @@ do -- Its locals in a block: the main chunk is at Lua's 200 locals.
         s.def=require('online.modes.nightop.challenges').find('swarm')
         return s
     end
-    for reason,line in pairs({stop=Tx.en.challenge.stopped,['coop off']=Tx.en.challenge.stopped,
+    for reason,line in pairs({stop=Tx.en.challenge.stopped,['sbo off']=Tx.en.challenge.stopped,
             ['map change']=Tx.en.night.why.map,link=Tx.en.night.why.link}) do
         assert(select(2,Run.result(ended_challenge(reason),Tx.en,game,kept))==line,reason)
     end
@@ -1535,7 +1535,7 @@ tick()
 assert(told[3]=='Night Operation: wave 1 cleared.',tostring(told[3]))
 night.command('stop')
 assert(told[4]:find('^Operation Failed: 1/5 waves cleared, 4 kills, score 40, time %d:%d%d%.$'),told[4])
-assert(told[5]=='Stopped with coop nightop stop.' and #told==5,tostring(told[5]))
+assert(told[5]=='Stopped with sbo nightop stop.' and #told==5,tostring(told[5]))
 -- A success: its result alone, with no line after it; then the points notice (no wallet store here: unpaid).
 bodies,lines,told={},{},{}
 begin2()
@@ -1648,7 +1648,7 @@ local function round(n,only)
         end
     end
 end
--- A side's run as coop nightop says it: phase, wave, run time (s), score, kills; nil when idle.
+-- A side's run as sbo nightop says it: phase, wave, run time (s), score, kills; nil when idle.
 local function state(w)
     local _,text=on(w,function() return w.run.command() end)
     local phase,wave,rt,score,kills=text:match('^run 0x%x+: (%a+), wave (%d)/5, run time (%-?%d+) s, score (%d+), '
@@ -1755,7 +1755,7 @@ assert(Hs.told[#Hs.told]=='Your EVE died.' and Gs.told[#Gs.told]=="Your partner'
 running()
 on(Hs,function() return Hs.run.command('stop') end)
 round(2)
-assert(Hs.told[#Hs.told]=='Stopped with coop nightop stop.' and Gs.told[#Gs.told]=='Your partner left the run.')
+assert(Hs.told[#Hs.told]=='Stopped with sbo nightop stop.' and Gs.told[#Gs.told]=='Your partner left the run.')
 assert(find(Gs.lines,'^result: aborted %(mate%) '),Gs.lines[#Gs.lines])
 -- Her travel: her map change, his line says she left.
 running()
@@ -1813,7 +1813,7 @@ Hs.members,Gs.members,Hs.drop=nil,nil,0
 end
 
 -- 10b. The down and the revive, with each side's life read (life=, our vitals in a session). Her death is a down: the
--- run goes on, both lines carry her time left, each side gets the cut mode's notice in its English, and coop nightop
+-- run goes on, both lines carry her time left, each side gets the cut mode's notice in its English, and sbo nightop
 -- says it. His interact key held next to her ghost fills his revive in 3 s (a release starts it over, and so does a
 -- step away or the key alone); full, it rides his line and her game asks for the friend's revive once; up again, the
 -- run goes on and he reads that she is back.
@@ -1925,7 +1925,7 @@ assert(Hs.told[#Hs.told-1]=='You revived Kaanta.','His hold was full: his revive
 assert(Hs.sent[#Hs.sent]:find(' 0 0$') and Gs.sent[#Gs.sent]:find(' 0 0$'),'Both lines: nobody down')
 assert(Hk.groups.night.title.text=='OPÉRATION NOCTURNE' and Gk.groups.night.title.text=='NIGHT OPERATION (Normal)')
 assert(not find(Gs.lines,'^result: ') and not find(Hs.lines,'^result: '))
--- His own revive (coop nightop revive): the level's count a run, one call a down; refused while he is up, and once
+-- His own revive (sbo nightop revive): the level's count a run, one call a down; refused while he is up, and once
 -- none is left. His game's refusal is logged once and spends none.
 assert(select(2,on(Hs,function() return Hs.run.command('revive') end))=='your EVE is not down')
 fall(Hs)
@@ -2216,7 +2216,7 @@ assert(state(Hs).phase=='countdown' and state(Gs).phase=='ask')
 assert(on(Gs,function() return Gs.run.command('stop') end))
 round(2)
 assert(find(Gs.lines,'^result: aborted %(stop%) waves=0/5 '),Gs.lines[#Gs.lines])
-assert(Gs.told[#Gs.told]=='Stopped with coop nightop stop.',tostring(Gs.told[#Gs.told]))
+assert(Gs.told[#Gs.told]=='Stopped with sbo nightop stop.',tostring(Gs.told[#Gs.told]))
 assert(Gs.sent[#Gs.sent]:find(string.format('^g %%d+ %d abort 0 0 0 stop 0 0$',run)),Gs.sent[#Gs.sent])
 assert(find(Hs.lines,'^result: aborted %(mate%) waves=0/5 '),Hs.lines[#Hs.lines])
 assert(Hs.told[#Hs.told]=='Your partner left the run.' and #Hs.bodies==0,tostring(Hs.told[#Hs.told]))
@@ -2317,7 +2317,7 @@ do
     points=points+got
     assert(#violations==0,violations[1])
 end
--- The Shooting Range for two: her coop challenge range refuses (the host starts it); his starts the ask and his line
+-- The Shooting Range for two: her sbo challenge range refuses (the host starts it); his starts the ask and his line
 -- carries range in place of a level; her join line names the challenge and her run takes its waves; each notice names
 -- it; the same dummies on the same spots around his start point in both worlds, with no aggro; a kill in her world
 -- scores once for both cards and the round waits for his copies too; a success ends both runs with one score and one
@@ -2576,7 +2576,7 @@ do
     tk(8)
     ok,message=ch.challenge('stop')
     tk()
-    assert(res.sub.text=='Arrêtée avec coop challenge stop.' and row(5)==best and res.head.c=='warn',res.sub.text)
+    assert(res.sub.text=='Arrêtée avec sbo challenge stop.' and row(5)==best and res.head.c=='warn',res.sub.text)
     -- Night Operation's panel: its own stop line and its own best.
     bodies,lines={},{}
     ok,message=ch.command('start')
@@ -2585,7 +2585,7 @@ do
     assert(card.title.text=='OPÉRATION NOCTURNE',card.title.text)
     ch.command('stop')
     tk()
-    assert(res.sub.text=='Arrêtée avec coop nightop stop.' and row(5)=='Record=500  5:00',row(5))
+    assert(res.sub.text=='Arrêtée avec sbo nightop stop.' and row(5)=='Record=500  5:00',row(5))
     -- The kit off: Antlion Swarm's notices with its name; the end and the stop line.
     kit.is_off=true
     run=start('swarm')
@@ -2596,7 +2596,7 @@ do
     assert(told[3]=='Antlion Swarm: wave 1 cleared.',tostring(told[3]))
     ch.challenge('stop')
     assert(told[4]:find('^Operation Failed: 1/3 waves cleared, 4 kills, score 40, time %d:%d%d%.$'),told[4])
-    assert(told[5]=='Stopped with coop challenge stop.' and #told==5,tostring(told[5]))
+    assert(told[5]=='Stopped with sbo challenge stop.' and #told==5,tostring(told[5]))
     -- A success that writes a best: the end notice, then the record line.
     file=''
     run=start('targets')
@@ -2626,7 +2626,7 @@ end
 -- shooting test's widget made once, for the player controller, at the first tick of the run, its Score text in the
 -- card's words and set only on a change (each round's kills, then the final score with the time bonus on the result
 -- panel); collapsed while the game is paused and once the result's 10 s are over; collapsed with the kit off; never
--- made for another challenge; collapsed at coop off, during a run or in its result, and after a HUD error. One local
+-- made for another challenge; collapsed at sbo off, during a run or in its result, and after a HUD error. One local
 -- table: the main chunk is near Lua's 200 locals.
 do
     local B={class='/Game/Art/UI/Widget/Test/WB_ShootingTrainingTest.WB_ShootingTrainingTest_C',shown={},texts={},
@@ -2705,14 +2705,14 @@ do
     assert(B.made==1 and #B.texts+#B.shown==B.before,'Target Practice has no board')
     B.ch.challenge('stop')
     B.tk(45)
-    -- coop off during a run, then in its result's 10 s: collapsed at once, as no tick comes after coop off.
+    -- sbo off during a run, then in its result's 10 s: collapsed at once, as no tick comes after sbo off.
     ok,message=B.ch.challenge('range')
     B.tk()
     assert(B.shown[#B.shown]==3,'Shown for a run')
-    assert(B.ch.stop('coop off') and B.shown[#B.shown]==1,'Collapsed at coop off')
+    assert(B.ch.stop('sbo off') and B.shown[#B.shown]==1,'Collapsed at sbo off')
     B.tk()
     assert(kit.shown.night_result and B.shown[#B.shown]==3,'Shown with the result')
-    assert(not B.ch.stop('coop off') and B.shown[#B.shown]==1,'Collapsed at coop off in the result')
+    assert(not B.ch.stop('sbo off') and B.shown[#B.shown]==1,'Collapsed at sbo off in the result')
     B.tk(45)
     -- A HUD error during a run: collapsed with the card, after its STOP line.
     ok,message=B.ch.challenge('range')

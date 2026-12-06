@@ -5,7 +5,7 @@
 // pose_game_shared.inc (clock_us, base); before online/mmo/bodies/bodies_game.inc, which feeds it.
 // The realm bodies' notify gate (DESIGN 10.10, online/mmo/bodies/notify.h) in SB: both HandleNotify slots and the
 // vibration state's begin slot swapped to ours by compare-and-swap from SB's value only (another value: left, one log
-// line), given back only where ours still sits, at coop off and after the bodies' fault. Each hook answers as SB's own
+// line), given back only where ours still sits, at sbo off and after the bodies' fault. Each hook answers as SB's own
 // code while the gate is off or its owner is no realm body. A fault inside a hook turns the gate off for the run.
 //
 // Game facts (Ghidra, build 26123051, each read twice for S6):

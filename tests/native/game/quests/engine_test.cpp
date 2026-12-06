@@ -12,7 +12,7 @@
 // acting in another zone waiting for her there, a kill step waiting for her own kill, a denied quest never moving, her
 // Request handed in at her own board, her step made first taken by the host's game (kept through a hold of his, the
 // same step again made once, dropped by his load), a guest away or behind getting nothing of that quest, her own
-// quest shown as ahead on both sides, a re-join snapshot, a host that comes on after her, coop quests force and
+// quest shown as ahead on both sides, a re-join snapshot, a host that comes on after her, sbo quests force and
 // status, and lost lines, loading screens and reloads on both sides; a recording replayed into another save; and the
 // worker's side as the glue drives it (the gates that start and end a side, channel 2's SBQ lines beside the fight's,
 // the record file, the recording, sbo-status.txt's lines).
@@ -1301,7 +1301,7 @@ void unlisted() {
   assert(count(k.host->log, "a save load") == 1);
 }
 
-// coop quests force: a step held as unseen (here the host's zone could not be read when it ended Quest_Sub_029's
+// sbo quests force: a step held as unseen (here the host's zone could not be read when it ended Quest_Sub_029's
 // group 0, which the tables cannot place) goes where she stands, once; a zone hold is never forced.
 void forced() {
   auto two = std::make_unique<Two>();
@@ -1516,11 +1516,11 @@ struct Desktop {
   std::string state() const { return w.status().substr(0, w.status().find('\n')); }
 };
 
-// coop quests on as glue/steam.cpp drives it: it waits for a friend, then for a co-op save; it runs the side the lobby
+// sbo quests on as glue/steam.cpp drives it: it waits for a friend, then for a co-op save; it runs the side the lobby
 // gives with that co-op slot's record, and ends when she leaves, when another save is loaded or when asked; the next
 // one starts once the engine took the end (her off first). Channel 2's fight lines stay for the shared fight. The
 // record file is written on a change, at most once a second; a notice goes into sbo-status.txt as a numbered
-// quest_note line, a status answer as quests_status lines; force, record, replay, a fault and coop off.
+// quest_note line, a status answer as quests_status lines; force, record, replay, a fault and sbo off.
 void workers() {
   auto host = std::make_unique<Desktop>(), guest = std::make_unique<Desktop>();
   Desktop &h = *host, &g = *guest;
@@ -1630,9 +1630,9 @@ void workers() {
   step();
   assert(h.state() == "quests=stopped" &&
          h.w.ask(on, h.io).find("refused: shared quests stopped for this run") != std::string::npos);
-  // coop off: nothing more starts.
+  // sbo off: nothing more starts.
   g.w.block();
-  assert(g.w.ask(on, g.io) == "quests on refused: coop off");
+  assert(g.w.ask(on, g.io) == "quests on refused: sbo off");
 
   // Another friend in her place within one pass: the side's off goes before the new side's on.
   auto swap = std::make_unique<Desktop>();

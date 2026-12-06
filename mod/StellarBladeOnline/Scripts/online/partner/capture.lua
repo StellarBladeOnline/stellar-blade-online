@@ -4,12 +4,12 @@
 -- EVE's capture: what a ghost of her is made of, published for the native part as sbo-components.txt (the grammar of
 -- native/src/game/table.h, with read lines naming her leaders' memory). The native part sends it on as the wire table
 -- and, while the loopback runs or a recording is made, her pose in its layout.
--- It runs while the ghost is on (coop puppet) and EVE has been in the world 2 s. Per generation (a new EVE, or a new
+-- It runs while the ghost is on (sbo puppet) and EVE has been in the world 2 s. Per generation (a new EVE, or a new
 -- mesh on one of her parts) it reads each part's mesh path, the part it follows and the part and socket it hangs from
 -- (as indexes), its placement there, whether it is shown, a leader's bone names, and the map she is on. Once a second
 -- it looks again: a new mesh is a new generation; a part hung elsewhere (a blade drawn) or shown or hidden is published
 -- again under the same generation. Placement alone never is: a part placed relative to her main mesh moves with every
--- animation. With dyes on (dyes=on in sbo-settings.txt, or coop look), each part's overridden materials go too (her
+-- animation. With dyes on (dyes=on in sbo-settings.txt, or sbo look), each part's overridden materials go too (her
 -- hair colour): a dynamic instance as the asset it was made from, so only a dye change is a new generation, with the
 -- values set on it (value lines: the colours CNS sets); and each part's material slots hidden at LOD 0 (hide lines:
 -- CNS's toggles and hidden slots, read from the component, never from CNS). A look reads one part's values, a new

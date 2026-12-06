@@ -15,7 +15,7 @@ namespace {
 // photo mode runs with any camera but the selfie's (game/types.h's photo_mode: the manager global 0x147037440 that
 // FUN_141add5a0 makes, its active byte +0x38 and camera +0x48, 2 the selfie's, as SB's logic dispatch FUN_141ace800
 // tests them).
-// The worker's asks: Lua's race hold and race tick (coop off and a new Lua load clear both). What the game thread's
+// The worker's asks: Lua's race hold and race tick (sbo off and a new Lua load clear both). What the game thread's
 // last pass left: each part applied, why an asked part is not, the counts of values the game wrote again, kept values
 // dropped with their object, then the latch.
 std::atomic<bool> race_want_fields{false}, race_want_tick{false}, race_faulted{false}, race_holding_now{false};
@@ -74,7 +74,7 @@ void race_publish() {
   race_word = uint32_t(race_rule.fields.applied()) | uint32_t(race_rule.tick.applied()) << 1 |
               uint32_t(race_rule.fields.why) << 8 | uint32_t(race_rule.tick.why) << 16;
 }
-// Each frame on the pinned build while Lua asks a part or something is still kept, after coop off too until it went
+// Each frame on the pinned build while Lua asks a part or something is still kept, after sbo off too until it went
 // back. The first fault closes the latch after one try to put back what is kept (on live objects only).
 void race_tick() {
   const bool fields = race_want_fields && !blocked, tick = race_want_tick && !blocked;

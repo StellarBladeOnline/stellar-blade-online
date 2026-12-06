@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// Survival Protocol's run started from the co-op save (coop sp start, online/modes/sp/run/run.lua), the native half,
+// Survival Protocol's run started from the co-op save (sbo sp start, online/modes/sp/run/run.lua), the native half,
 // free of Windows: the guards, the stage map's walk and the pick by the stage word, the newest slot of the title's
 // list, the death and result screens, the trip's states, the answer word, sbo-status.txt's sprun line and the log
 // lines. online/modes/sp/run_game.inc makes the reads and SB's calls on the game thread under its own SEH latch,
@@ -120,7 +120,7 @@ inline const char *verb_word(Verb v) {
   return size_t(v) < std::size(kWords) ? kWords[size_t(v)] : "?";
 }
 
-// Why a request did nothing. off: coop off. build: not the pinned build. fault: this part's latch. client: the
+// Why a request did nothing. off: sbo off. build: not the pinned build. fault: this part's latch. client: the
 // client, the world or the tables are not made. names: the FName pool is not made. coop: the game is not on the
 // co-op save files. slot: no entered slot, or (back) another slot than at the start. newest: the title list's newest
 // slot is not the entered slot. busy: a start's save or a way back is under way. run: a Boss Challenge run is on.
@@ -201,7 +201,7 @@ inline Why trip_refusal(Trip t) {
          : t == Trip::started || t == Trip::arrived ? Why::run
                                                     : Why::none;
 }
-// The first guard of coop sp start that fails, or Why::none, before the save and again right before SB's entry.
+// The first guard of sbo sp start that fails, or Why::none, before the save and again right before SB's entry.
 // key_ok: exactly one usable stage has the asked word.
 inline Why start_guard(const Reads &r, bool key_ok) {
   if (!r.ready)
@@ -277,7 +277,7 @@ inline Why xion_guard(const Reads &r) {
     return Why::source;
   return Why::none;
 }
-// What coop sp back does this frame: a refusal, nothing more (one is under way, or done), the reload after the run's
+// What sbo sp back does this frame: a refusal, nothing more (one is under way, or done), the reload after the run's
 // nine writes, or the reload alone. Asked again it makes no second call.
 enum class Call : uint8_t { none, trip, xion };
 struct Plan {

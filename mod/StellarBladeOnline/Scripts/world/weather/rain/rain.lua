@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Rain and snow around the camera (tests/lua/world/weather/rain_test.lua). world/weather/weather.lua calls pass(s) each
 -- 250 ms pass with s={amount (rain, 0 to 1), snow (0 to 1), wind (0 to 1), covered, photo, stopped (the state draws
--- no weather)} and off() at coop off. It
+-- no weather)} and off() at sbo off. It
 -- spawns SkyCreator's SC_WeatherFX_System and the prologue's screen drops once, attached to the player camera
 -- manager's root: SB's own camera-particle removal walks only the camera component's children (weather/ghidra/
 -- rain-eve.md #29). The Niagara user values are set by their bare names, which the component's parameter store

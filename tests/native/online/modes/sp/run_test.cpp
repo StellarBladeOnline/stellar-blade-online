@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop sp start's native half (online/modes/sp/run.h): the guards (one case each: reads that pass every guard, with
+// sbo sp start's native half (online/modes/sp/run.h): the guards (one case each: reads that pass every guard, with
 // that guard's field changed), the back's plan in each trip state, the trip's steps, the stage map walk and the pick
 // by word, the title list's newest slot, the screens, the answer word, the status line and the log lines. The walk,
 // the list and the screens read a fake memory made of byte arrays. Stage names here are made up.
@@ -155,7 +155,7 @@ Screens screens_of(const Memory &m) { return screens(m.reader(), kManager, kDeat
 } // namespace
 
 int main() {
-  // ---- coop sp start's guards, in their order ----
+  // ---- sbo sp start's guards, in their order ----
   assert(start_guard(clear(), true) == Why::none);
   Reads r = clear();
   r.ready = false;
@@ -234,7 +234,7 @@ int main() {
   assert(trip_refusal(Trip::started) == Why::run);
   assert(trip_refusal(Trip::arrived) == Why::run);
 
-  // ---- coop sp back from a run ----
+  // ---- sbo sp back from a run ----
   assert(trip_guard(arena(), 2) == Why::none);
   r = arena(), r.ready = false;
   assert(trip_guard(r, 2) == Why::client);
@@ -281,7 +281,7 @@ int main() {
   assert(trip_guard(r, 2) == Why::notrun);
   r = arena(), r.type5 = false; // The warp has not arrived yet.
   assert(trip_guard(r, 2) == Why::notarena);
-  // ---- coop sp back out of SBO Xion ----
+  // ---- sbo sp back out of SBO Xion ----
   assert(xion_guard(xion()) == Why::none);
   r = xion(), r.coop = false;
   assert(xion_guard(r) == Why::coop);

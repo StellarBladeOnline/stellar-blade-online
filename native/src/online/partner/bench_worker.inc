@@ -7,7 +7,7 @@
 // wire text goes to sbo-bench-table.txt whenever it changes (the bench ghosts' remote table), each new bench file is
 // read against her capture and handed to the game thread, and once a second the window goes to sbo-bench-out.txt,
 // with the process memory every 10 s. The files go at bench off. Lua drives it by its file alone, so it also ends
-// after coop off.
+// after sbo off.
 
 namespace coop::pose {
 namespace {

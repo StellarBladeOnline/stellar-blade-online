@@ -7,7 +7,7 @@ namespace coop::pose {
 int loaded_slot() { return pinned && !blocked ? slot::index(base, rpm) : slot::kUnread; }
 namespace {
 slot::Names names; // The save name as the worker last read it back.
-// After coop off nothing is read again, but the name stays as it was until the game exits: the last value read.
+// After sbo off nothing is read again, but the name stays as it was until the game exits: the last value read.
 slot::Saves saves_now() { return pinned ? names.saves() : slot::Saves::off; }
 } // namespace
 int reloading(bool after_off) {

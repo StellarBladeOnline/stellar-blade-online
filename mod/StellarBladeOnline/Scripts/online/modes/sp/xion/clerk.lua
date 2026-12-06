@@ -19,8 +19,8 @@
 --    pointed at it, then CreateSBZoneEvent(0, row). He is looked for every LOOK_EVERY s until LOOK_UNTIL s near the
 --    point or the kiosk, then moved to KIOSK.
 -- A pick is read from the select widgets (core/picks.lua): a line of ours opens its page AFTER s later, once the game
--- is not paused. Leaving SBO Xion takes him with the map and asks spclerk off. coop off fires CreateSBZoneEvent(5,
--- filter) while EVE is in SBO Xion; the native part takes no off after coop off, so his list keeps our four names
+-- is not paused. Leaving SBO Xion takes him with the map and asks spclerk off. sbo off fires CreateSBZoneEvent(5,
+-- filter) while EVE is in SBO Xion; the native part takes no off after sbo off, so his list keeps our four names
 -- until the game restarts (only his test graph shows that list). The rows keep our labels.
 local U=require('core.unreal')
 local UE=require('UEHelpers')
@@ -53,9 +53,9 @@ Clerk.LABEL={sp=function(w) return w.spmenu.cabinet end,raid=function(w) return 
     shop=function(w) return w.spmenu.vending end}
 -- Where he stands: between plate_stall_keeper_2 (-584.6, 6624.0) and the vending spot where EVE stood (-385, 6648,
 -- -962), at EVE's height there, facing as the keeper does. shortcut: a place from those two reads, not read with him;
--- coop sp clerk here moves him to EVE and logs the place to put here.
+-- sbo sp clerk here moves him to EVE and logs the place to put here.
 Clerk.KIOSK={X=-484.6,Y=6624.0,Z=-962.0,yaw=159}
-Clerk.GO_OFF=150 -- cm: coop sp clerk go puts EVE this far from KIOSK on X
+Clerk.GO_OFF=150 -- cm: sbo sp clerk go puts EVE this far from KIOSK on X
 -- s: between looks for him after the spawn, then the last one; after a pick, before the page opens (his goodbye
 -- first); how long a pick waits for the game to stop pausing; how long the swap may take to read on; between two
 -- spclerk on asks while it reads otherwise (before and after he comes).
@@ -206,7 +206,7 @@ end
 -- o: game (Clerk.game's, or a fake), watcher (core/picks.lua's watcher), log(text), status() (sbo-status.txt's
 -- text), ask(line) (a native request: ok, said), me() (core/where.lua's), installed() (economy.installed: a file read,
 -- asked once a load), words() (the menu's words), open(kind) (the page of 'sp', 'raid' or 'shop'), paused(), off()
--- (true after coop off), clock().
+-- (true after sbo off), clock().
 function Clerk.new(o)
     local g,log=o.game,o.log
     local st={step='away'} -- This load's: step, key, labels (text -> kind), times, the pick due.
@@ -300,7 +300,7 @@ function Clerk.new(o)
         end
     end
     local self={}
-    -- Every 250 ms on the game thread (online/modes/sp/wiring.lua, after SP's relay), after coop off too.
+    -- Every 250 ms on the game thread (online/modes/sp/wiring.lua, after SP's relay), after sbo off too.
     function self.tick()
         local now=o.clock()
         local line=line_of()
@@ -311,7 +311,7 @@ function Clerk.new(o)
         if st.step=='off' then return end
         if o.off() then
             local ran,gone=pcall(g.despawn)
-            log('clerk: coop off: '..(ran and (gone and 'CreateSBZoneEvent(5, '..Clerk.FILTER..') called'
+            log('clerk: sbo off: '..(ran and (gone and 'CreateSBZoneEvent(5, '..Clerk.FILTER..') called'
                 or 'nothing to despawn') or 'STOP: '..why(gone)))
             st={step='off'}
             o.watcher.reset()
@@ -334,12 +334,12 @@ function Clerk.new(o)
         local ran,e=pcall(step,now,line)
         if not ran then stop(why(e)) end
     end
-    -- coop sp clerk status: his step and the native line.
+    -- sbo sp clerk status: his step and the native line.
     function self.status()
         return true,string.format('SP clerk: %s%s; spclerk=%s',st.step,st.why and ' ('..st.why..')' or '',
             tostring(line_of()))
     end
-    -- coop sp clerk here: him moved to where EVE stands, the place logged (for KIOSK).
+    -- sbo sp clerk here: him moved to where EVE stands, the place logged (for KIOSK).
     function self.here()
         if not (st.clerk and g.valid(st.clerk)) then return false,'no SP clerk stands in SBO Xion now' end
         local at=g.here()
@@ -348,7 +348,7 @@ function Clerk.new(o)
         log(string.format('clerk: here: KIOSK={X=%.1f,Y=%.1f,Z=%.1f,yaw=%.0f}',at.X,at.Y,at.Z,at.yaw))
         return true,'SP clerk moved to '..text
     end
-    -- coop sp clerk go: EVE moved to the kiosk, GO_OFF in front of his place (a test tool, SBO Xion only).
+    -- sbo sp clerk go: EVE moved to the kiosk, GO_OFF in front of his place (a test tool, SBO Xion only).
     function self.go()
         local m=o.me()
         if not (m and m.map==Clerk.MAP) then return false,'EVE is not in SBO Xion' end

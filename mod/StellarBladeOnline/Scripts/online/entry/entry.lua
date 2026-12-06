@@ -17,7 +17,7 @@
 --   RefreshMenuItem before the hooks were on.
 -- Leaving the title logs the visit's counts. Away from the title nothing is touched. In SBO Xion (a type-5 zone, where
 -- SB builds EVE again from the newest save of its list) it logs the native part's newestsave= status line once a
--- stay. stop (coop off) collapses ShortCut again if it shows it. The hooks stay registered: each asks off() first.
+-- stay. stop (sbo off) collapses ShortCut again if it shows it. The hooks stay registered: each asks off() first.
 local Entry={TRY=4,TRIES=10,WAIT=20}
 Entry.BUTTON='WB_Lobby_Menu_Btn_ShortCut'
 Entry.ACCEPT='PressAccept'
@@ -27,7 +27,7 @@ Entry.XION='/game/sbo_world/xion_p' -- online.entry's copy of world/maps/sboxion
 function Entry.newest(status) return ('\n'..(status or '')):match('\n(newestsave=[^\r\n]*)') end
 
 -- o: log(line), engine (online/entry/engine.lua), hook(path, callback) (RegisterHook with the off check),
--- title() (the title shown), map() (EVE's map or nil), status() (the status text), off() (coop off or the module off),
+-- title() (the title shown), map() (EVE's map or nil), status() (the status text), off() (sbo off or the module off),
 -- text() (Online in the menu's words), later() (the notice that Online opens in a later build), accept() (the Online
 -- flow opened: true; optional).
 function Entry.new(o)
@@ -162,14 +162,14 @@ function Entry.new(o)
         at_title=title
         if title then title_pass() else xion_pass() end
     end
-    -- coop off: ShortCut collapsed again when this visit showed it; nothing after.
+    -- sbo off: ShortCut collapsed again when this visit showed it; nothing after.
     function self.stop()
         stopped=true
         local b=touched
         touched=nil
         if b and E.object(b) and E.shown(b) then
             E.hide(b)
-            log('entry: coop off: ShortCut collapsed again')
+            log('entry: sbo off: ShortCut collapsed again')
         end
     end
     function self.state()

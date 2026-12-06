@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The pad's hooks on Slate's handler (ui/pad.h's coop::slate, pad_game.inc's wrappers): the worker learns the key
-// names, checks the handler, swaps the three slots all or none, gives them back at coop off, and logs each step.
+// names, checks the handler, swaps the three slots all or none, gives them back at sbo off, and logs each step.
 
 namespace coop::pose {
 namespace {
@@ -56,7 +56,7 @@ std::string pad_give_back(size_t n) {
   }
   return kept;
 }
-// Once a run, on the pinned build before coop off: every key name PadKeys reads, then Slate's handler, then the three
+// Once a run, on the pinned build before sbo off: every key name PadKeys reads, then Slate's handler, then the three
 // slots in order. A missing name that is not optional, another handler or a slot holding anything else leaves XInput as
 // the source. A missing optional name is logged and its key is not read.
 void pad_hook_install() {
@@ -113,7 +113,7 @@ void pad_hook_pass() {
   if (pad_hook_state == Filter::untried && pinned && !blocked)
     pad_hook_install();
 }
-// At coop off: XInput first, then each slot back by a compare-and-swap from our hook only. A slot that keeps the hook
+// At sbo off: XInput first, then each slot back by a compare-and-swap from our hook only. A slot that keeps the hook
 // only records from then on.
 void pad_hook_undo(const char *why) {
   if (pad_hook_state != Filter::on)

@@ -3,15 +3,15 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle's engine side (tests/lua/world/daynight/daynight_test.lua). main.lua's 250 ms loop calls
 -- slow(off): it reads the map when EVE's address changes (a new world), decides the native part's request with
--- world/daynight/rule.lua and sends it only when it changes. One log line per change of the request or its reason. coop
+-- world/daynight/rule.lua and sends it only when it changes. One log line per change of the request or its reason. sbo
 -- off asks sky off once, then nothing. The hour and the sun come from the native part's sky= status line
--- (world/daynight/sky.h); coop daynight status reads it. o: log, ask(line) -> ok and why, status() -> the native status
+-- (world/daynight/sky.h); sbo daynight status reads it. o: log, ask(line) -> ok and why, status() -> the native status
 -- text, settings (daynight), her() -> EVE or nil, address(eve), map_of(eve), photo() -> '0', '1' or 's', frozen() (our
 -- pause tag held for another player's photo mode or the host's cutscene), night() (Night Operation runs), lobby()
 -- (EVE stands in the SBO lobby in Xion's training room), find(path) -> object or nil, actors_of(class path) -> list,
 -- load(path), exists(path), cps (the third-party plugin's file), level(package) -> the streaming level of a sublevel in
 -- EVE's world or nil, stars_ready() -> the star material can be had without a load on the game thread (the keep's),
--- solo() -> no online session, match or realm (daynight=off and coop daynight off count only then; absent: solo),
+-- solo() -> no online session, match or realm (daynight=off and sbo daynight off count only then; absent: solo),
 -- match_hour() -> a private match's pinned minute or nil (online.lobby's; absent: none),
 -- weather() -> the weather flag and region index the cycle's ask carries (world/weather's sky_bits), nothing while
 -- that module is off. A cycle or hour ask ends with <dark> <wx> <region> when one differs from 50, 0, 127 (the values
@@ -23,7 +23,7 @@
 -- (world/daynight/lamps.lua). Each part is looked up once per world (a
 -- new EVE address), a dome of a streamed sublevel each time that sublevel comes (its IsLevelVisible read every 2 s
 -- while live), each write made only when its value changes. A dome SB shows again while live (a talk or cutscene may)
--- is read every 2 s and hidden again (recheck). SB's look comes back at an off, coop off included,
+-- is read every 2 s and hidden again (recheck). SB's look comes back at an off, sbo off included,
 -- except Xion's domes during its story night, which SB owns. SBO's own maps (the hall lobbies, Matrix XIII) have no SB
 -- env settings: there the Sun actor turns with the status line's light, its intensity and colour follow it, the
 -- SkyLight follows the sky light factor and Matrix XIII's zone 0 exposure volume goes 2 EV down at full night, each
@@ -67,7 +67,7 @@ end
 
 function Daynight.new(o)
     local self={}
-    local test,pinned=nil,nil -- coop daynight off ('off') and hour (a minute), until on, off or a reload.
+    local test,pinned=nil,nil -- sbo daynight off ('off') and hour (a minute), until on, off or a reload.
     local asked,told=nil,nil -- The last line the native part took; the last log line's text.
     local line,why=nil,nil -- This pass's decision.
     local eve_at,map,where=nil,nil,nil -- EVE's address, her world's map and its key (the map and its address).
@@ -672,7 +672,7 @@ function Daynight.new(o)
                 stopped=true
                 if w then dress(w.row,false,nil,story) end
                 asked=nil -- Asked once more whatever came before: the native part may have missed it.
-                send('sky off','coop off')
+                send('sky off','sbo off')
             end
             star_now=0
             return
@@ -738,7 +738,7 @@ function Daynight.new(o)
         return a,d.actor and U.valid(d.c) or nil
     end
 
-    -- coop daynight status: the decision, the map's row, the native part's hour, sun and volumes, the next night.
+    -- sbo daynight status: the decision, the map's row, the native part's hour, sun and volumes, the next night.
     function self.status()
         local parts={'daynight: '..(line and line:gsub('^sky ','')..' ('..why..')' or 'no pass yet')}
         local row=Rule.row(map)
@@ -763,7 +763,7 @@ function Daynight.new(o)
         return table.concat(parts,'; ')
     end
 
-    -- coop daynight on (the clock again, a pinned hour cleared), off (SB's light) or hour <h> (pinned): until another
+    -- sbo daynight on (the clock again, a pinned hour cleared), off (SB's light) or hour <h> (pinned): until another
     -- word or a Lua reload, never saved. ok and the line to show.
     function self.command(word,arg)
         local setting=o.settings~=nil and o.settings.daynight==true
@@ -773,19 +773,19 @@ function Daynight.new(o)
             return true,'daynight: on, the sky follows the clock'
         elseif word=='off' then
             if o.solo and not o.solo() then
-                return false,'coop daynight off: refused outside solo: day and night stay on in an online session, '
+                return false,'sbo daynight off: refused outside solo: day and night stay on in an online session, '
                     ..'a match and the realm'
             end
             test,pinned='off',nil
-            return true,"daynight: off until coop daynight on or a Lua reload: Stellar Blade's own light"
+            return true,"daynight: off until sbo daynight on or a Lua reload: Stellar Blade's own light"
         elseif word=='hour' then
             if not setting and (o.solo==nil or o.solo()) then
-                return false,'coop daynight hour: refused while daynight=off in sbo-settings.txt'
+                return false,'sbo daynight hour: refused while daynight=off in sbo-settings.txt'
             end
             local m,refused=Rule.minute(arg)
-            if not m then return false,'coop daynight '..refused end
+            if not m then return false,'sbo daynight '..refused end
             test,pinned=nil,m
-            return true,string.format('daynight: the hour stays at %02d:%02d until coop daynight on, off or a Lua '
+            return true,string.format('daynight: the hour stays at %02d:%02d until sbo daynight on, off or a Lua '
                 ..'reload',m//60,m%60)
         end
         return false,'daynight: on, off or hour <h>'

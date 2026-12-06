@@ -10,7 +10,7 @@ namespace {
 // The worker hands over an open ask with its number; the next frame takes it with try_lock only, reads the client and
 // its UI manager and makes the game's own find, open and init out of line under its own latch. Nothing is read
 // between asks. The first fault ends the team shop's calls for the run. The UI manager's find, open and close and
-// ui_reads are coop devinfo's (glue/tick/debug_game_shared.inc).
+// ui_reads are sbo devinfo's (glue/tick/debug_game_shared.inc).
 using TeamShopInit = void (*)(void *logic, const uint64_t *shop, const uint64_t *instance, const uint64_t *title);
 std::atomic<bool> teamshop_faulted{false};
 std::atomic<uint64_t> teamshop_fault_code{0}, teamshop_fault_rva{0}, teamshop_fault_address{0};

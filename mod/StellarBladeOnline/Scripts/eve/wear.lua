@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop wear: hairs and suits that are complete in the game's files but that no item gives, put on your EVE by setting
+-- sbo wear: hairs and suits that are complete in the game's files but that no item gives, put on your EVE by setting
 -- her own components' meshes (display only). Her equipment, inventory, saves and quests are never read or written: the
 -- game still thinks she wears what it put on, and its next save holds that. Her parts (online/partner/capture.lua reads
 -- them): the body is her main mesh (CharacterMesh0, eve.Mesh), the leader that her face and ponytails follow; the hair
@@ -15,7 +15,7 @@
 -- NotifyBP_SetMesh, ApplyMeshInfo or SetOverrideClothPhysicsAsset: the ponytail keeps the collision of the suit the
 -- game put on, and the hair the ponytail and colour the game gave it.
 -- Before the first change on a part, the game's own look of it (mesh, the hair's AnimBP class and physics asset
--- override, the overridden materials) goes into sbo-wear.txt (link.store), so coop wear off, coop off and the next Lua
+-- override, the overridden materials) goes into sbo-wear.txt (link.store), so sbo wear off, sbo off and the next Lua
 -- load (Ctrl+R, at the first tick) give it back. The game puts its own meshes on again at times (its wardrobe, a map
 -- load, a cutscene, photo mode): once a second, unless the game is paused or shows one of its screens (its wardrobe
 -- among them), a part whose mesh is no longer the one worn takes the game's new look as the one to give back, then the
@@ -33,7 +33,7 @@ local MID,SKINNED='/Script/Engine.MaterialInstanceDynamic','/Script/Engine.Skele
 local HAIR='SBHair' -- Her hair's component (ESBMesh_Hair1 in her Blueprint).
 local PARTS={'hair','suit'}
 local function asset(p) return '/Game/Art/Character/PC/'..p..'.'..p:match('[^/]+$') end
--- The names coop wear takes, in the order coop wear lists them: {part=, mesh=, anim=<hair: its AnimBP class>,
+-- The names sbo wear takes, in the order sbo wear lists them: {part=, mesh=, anim=<hair: its AnimBP class>,
 -- physics=<hair: its physics asset>}. The hairs' items (Item_Hair_024 Nyaaa, 025 Mecha Rabbit) have names in
 -- ItemStringTable and no ItemTable row; the suits' rows in EquipmentTable (BS_1000 Gothic Rose, BS_Leather_Jean2 Daily
 -- Rider, BS_Blue_Suit_Var2 Planet Diving Suit (5th) V2, BS_102_1 Golden Skin Suit, whose materials are the asset's
@@ -49,7 +49,7 @@ Wear.LOOKS={nyaaa=hair(14),rabbit=hair(15),
     rider={part='suit',mesh=asset('CH_P_EVE_03/CH_P_EVE_03_Body')},
     diving2={part='suit',mesh=asset('CH_P_EVE_01/CH_P_EVE_01_TypeB')},
     golden={part='suit',mesh=asset('CH_P_EVE_InnerSuit/CH_P_EVE_InnerSuit1')}}
-Wear.USE='Use: coop wear [nyaaa|rabbit|gothic|rider|diving2|golden|off [hair|suit]]'
+Wear.USE='Use: sbo wear [nyaaa|rabbit|gothic|rider|diving2|golden|off [hair|suit]]'
 
 local function name_of(path) return path:match('[^.]+$') end
 local function path_of(o) return text(o:GetFullName()):match('^%S+ (.+)$') end
@@ -236,7 +236,7 @@ function Wear.new(o)
         self.restore()
         local look=Wear.LOOKS[name]
         if look.part=='suit' and o.closet and o.closet() then
-            return false,'Stellar Closet has a look on EVE: coop closet off gives her own look back first'
+            return false,'Stellar Closet has a look on EVE: sbo closet off gives her own look back first'
         end
         local eve=her(valid(UE.GetPlayer()))
         if not eve then return false,'no EVE in the world' end
@@ -268,7 +268,7 @@ function Wear.new(o)
         log(string.format('wear %s: %s %s (was %s)%s, %d overridden material slots set to its own',name,
             text(c:GetFName()),name_of(look.mesh),name_of(own.mesh),is_hair and ', AnimBP '..name_of(look.anim)
             ..', physics '..name_of(look.physics) or '',n))
-        return true,string.format('EVE wears %s as her %s (display only); coop wear off %s gives the game\'s back.',
+        return true,string.format('EVE wears %s as her %s (display only); sbo wear off %s gives the game\'s back.',
             name,look.part,look.part)
     end
     -- The game's own look back on each part asked (nil: both) that still shows the worn mesh; a part the game set
@@ -341,7 +341,7 @@ function Wear.new(o)
         local ok,why=pcall(check)
         if ok then return end
         local said=take_off(nil,'error')
-        return false,'coop wear stopped on an error: '..tostring(why)
+        return false,'sbo wear stopped on an error: '..tostring(why)
             ..(said[1] and '; '..table.concat(said,'; ') or '')
     end
     function self.command(a,b,c)
@@ -353,14 +353,14 @@ function Wear.new(o)
                     local list=Wear.LOOKS[n].part=='hair' and hairs or suits
                     list[#list+1]=n
                 end
-                return true,string.format('Worn: %s. Hairs: %s. Suits: %s. coop wear <name> puts one on (display '
-                    ..'only), coop wear off [hair|suit] gives the game\'s back.',table.concat(w,', '),
+                return true,string.format('Worn: %s. Hairs: %s. Suits: %s. sbo wear <name> puts one on (display '
+                    ..'only), sbo wear off [hair|suit] gives the game\'s back.',table.concat(w,', '),
                     table.concat(hairs,', '),table.concat(suits,', '))
             end
             if Wear.LOOKS[a] and b==nil then return wear(a) end
             if a=='off' and (b==nil or b=='hair' or b=='suit') then
                 self.restore()
-                local said=take_off(b,'coop wear off')
+                local said=take_off(b,'sbo wear off')
                 if #said==0 then return true,b and 'No '..b..' is worn.' or 'Nothing is worn.' end
                 return true,'Worn no more: '..table.concat(said,'; ')..'.'
             end
@@ -370,8 +370,8 @@ function Wear.new(o)
     -- Whether a suit is worn on her body (closet/wiring.lua: Stellar Closet refuses then). A hair alone is not: the
     -- closet never sets SBHair.
     function self.worn() return worn.suit~=nil end
-    -- coop off.
-    function self.stop() take_off(nil,'coop off') end
+    -- sbo off.
+    function self.stop() take_off(nil,'sbo off') end
     return self
 end
 return Wear

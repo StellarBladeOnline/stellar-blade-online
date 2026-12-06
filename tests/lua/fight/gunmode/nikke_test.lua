@@ -325,12 +325,12 @@ slot=COOP
 step(); s.tick()
 assert(s.ready() and s.count()==nil,'Ready again, the count read again')
 
--- coop off: no more reads.
+-- sbo off: no more reads.
 s.stop()
 step(5); s.tick()
 before=#requests
 step(5); s.tick()
-assert(#requests==before,'No read after coop off')
+assert(#requests==before,'No read after sbo off')
 
 -- A refusal that is no shut gate: said once, never ready.
 nikke='nikke=refused asks=1 why=dup'
@@ -365,7 +365,7 @@ end
 assert(wraps==2,wraps..' wraps')
 
 -- The rows asked only once a co-op save has loaded from the co-op save files (slot=coop with saves=coop), after which
--- the native part refuses `coop saves main` for the game run: never at the title, never on the manual co-op slot
+-- the native part refuses `sbo saves main` for the game run: never at the title, never on the manual co-op slot
 -- (slot=coop with saves=main, one of your own files), never on your own save.
 local finds=0
 StaticFindObject=function()

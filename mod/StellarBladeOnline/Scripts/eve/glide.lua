@@ -1,19 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop glide on|off: EVE's cut glide (cut survey entry 9), a test tool left out of the usage line. What is left of it
+-- sbo glide on|off: EVE's cut glide (cut survey entry 9), a test tool left out of the usage line. What is left of it
 -- in the pinned build (Ghidra, 2026-10-26): ASBCharacter's bGlide (+0x1100) is read by the character movement's
 -- GetGravityZ (FUN_142152100, before flight and wall run: gravity times GlideGravityScale, 0.1), by its air control
 -- (FUN_142159d00: GlideAirControlScale, 1.0, the same as without), by IsGlide (0x14268bb90, a plain read of it, which
 -- the animation graph may use for Proto_Glide) and by the movement debug print ("Glide %s"). Nothing writes it, and
 -- nothing reads GlideHoldKeyDurationOnJump (+0x1360, 0.2 in DefaultGame.ini) or RemainGlideKeyHoldDuration (+0x1364):
 -- the code that started and ended a glide was cut, so no setting or cheat can turn it on. This module plays that part:
--- while coop glide is on, on a co-op save, it sets bGlide (a reflected property) while EVE falls, is past the top of
+-- while sbo glide is on, on a co-op save, it sets bGlide (a reflected property) while EVE falls, is past the top of
 -- her jump (velocity Z at or below 0, so a held jump never carries her ten times higher) and the Jump key has been
--- held for 0.2 s, and clears it at once when any of that ends. Not during the developer flight (coop fly), whose
+-- held for 0.2 s, and clears it at once when any of that ends. Not during the developer flight (sbo fly), whose
 -- gravity bGlide would replace. The keys are the game's default Jump keys (Space, the pad's bottom face button), read
 -- through the player controller's IsInputKeyDown; the time is EVE's world time, which stops in the pause menu. Its
--- only write is bGlide on the player's own EVE, never saved (a transient property): coop glide off, coop off, a save
+-- only write is bGlide on the player's own EVE, never saved (a transient property): sbo glide off, sbo off, a save
 -- that is not a co-op one (checked once a second) and the next Lua load (restore, at its first tick) put false back.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -108,10 +108,10 @@ function Glide.new(o)
         return was and 'glide off' or 'glide off already'
     end
     function self.active() return on end
-    -- coop glide on|off (eve/commands.lua checks the co-op save before on).
+    -- sbo glide on|off (eve/commands.lua checks the co-op save before on).
     function self.command(sub,extra)
-        if extra~=nil or (sub~='on' and sub~='off') then return false,'Use: coop glide on|off' end
-        if sub=='off' then return true,self.off('coop glide off') end
+        if extra~=nil or (sub~='on' and sub~='off') then return false,'Use: sbo glide on|off' end
+        if sub=='off' then return true,self.off('sbo glide off') end
         on,slot_at=true,-math.huge
         log('glide on')
         return true,'glide on: hold Jump (Space, or A/Cross) in the air, from the top of the jump'
@@ -121,13 +121,13 @@ function Glide.new(o)
         if not on then return end
         local ok,err=pcall(step)
         if ok then return end
-        local message='coop glide stopped: '..why_of(err)
+        local message='sbo glide stopped: '..why_of(err)
         local put=pcall(self.off,'error')
         log(message..(put and '' or ' (bGlide not put back)'))
         return false,message
     end
-    -- coop off.
-    function self.stop() self.off('coop off') end
+    -- sbo off.
+    function self.stop() self.off('sbo off') end
     -- At the first tick of a Lua load: an earlier load may have left bGlide set on her (it is never the game's: no
     -- code of the game writes it), so false goes back on the player's EVE if it reads true. Once.
     function self.restore()

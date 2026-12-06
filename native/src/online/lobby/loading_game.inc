@@ -25,7 +25,7 @@ __declspec(noinline) int loading_call() {
     return -1;
   return loading::lift(reinterpret_cast<uint8_t *>(list), n);
 }
-// Each frame, after coop off too: one write for each ask. The first fault latches it off for the run; SB still ends
+// Each frame, after sbo off too: one write for each ask. The first fault latches it off for the run; SB still ends
 // the black at its lifetime.
 void loading_tick() {
   if (!loading_want.exchange(false))

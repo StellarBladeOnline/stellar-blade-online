@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/scaling/scaling.lua over a fake party, pair and ask: the formula against the design's table (6.6), the line it
 -- sends, n changed only at a wave start in an SP run, at each change in the open world, scaling off at one player, a
--- refused ask tried again, nothing after coop off.
+-- refused ask tried again, nothing after sbo off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Scaling=require('fight.scaling.scaling')
 -- DAMAGE, the fallback for a settings table without enemy_damage_scale, is core/link.lua's default.
@@ -155,7 +155,7 @@ do
     assert(#f.asked==1 and last(f)=='scaling set 2 1.35 1.15 1.1 2')
 end
 
--- After coop off: no ask.
+-- After sbo off: no ask.
 do
     local f=world()
     f.n,f.off=2,true

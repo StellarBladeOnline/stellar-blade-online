@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hairpin band on her ponytail (closet/dress.lua's o.pin). EVE's ACC_HairPin component (the black band and sword
 -- clip) is attached to CharacterMesh0 at socket SC_HairACC. A pack body mesh with no socket of that name leaves it at
--- the body's origin (Schizo, 27 Nov 2026: the band is gone under a pack suit, back with coop closet off). After the
+-- the body's origin (Schizo, 27 Nov 2026: the band is gone under a pack suit, back with sbo closet off). After the
 -- dress puts a body mesh with no SC_HairACC on, fit puts the pin on the bone her own body's socket sits on, with that
 -- socket's relative transform after the pin's own place on the socket, read at run time. give_back puts it on
 -- SC_HairACC with its own place again once her own body is back. A body with the socket: nothing changes. The pin's

@@ -29,11 +29,11 @@ is written through a `.tmp` and a rename. A Lua reload finishes that step with t
 
 | Command | What it does |
 | --- | --- |
-| `coop raid` / `coop raid status` | The flow's state, the native raid line and each tier's state |
-| `coop raid list` | One line per SP raid: its tier, name, map and state |
-| `coop raid go <tier>` | Starts a raid of that tier, with no confirm |
-| `coop raid leave` | Ends an open-world raid, with no refund |
-| `coop raid spot` | EVE's map and place, for filling `spots.lua` |
+| `sbo raid` / `sbo raid status` | The flow's state, the native raid line and each tier's state |
+| `sbo raid list` | One line per SP raid: its tier, name, map and state |
+| `sbo raid go <tier>` | Starts a raid of that tier, with no confirm |
+| `sbo raid leave` | Ends an open-world raid, with no refund |
+| `sbo raid spot` | EVE's map and place, for filling `spots.lua` |
 
 The Raid bosses page on the SBO menu's Modes tab lists one row per raid. Select asks, a second Select within 3 s
 starts it. During a raid the page starts with Leave the raid and Online. Online switches to the SBO menu's Online tab.

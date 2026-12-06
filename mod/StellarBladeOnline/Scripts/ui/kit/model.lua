@@ -99,23 +99,23 @@ M.OPTIONS={
     -- Yours as the guest, at once: the travel to the camp nearest the host (online/group/travel.lua), offered (ask),
     -- started by itself (always) or neither (off).
     {key='follow_host',values={'ask','always','off'},default='ask'},
-    toggle('shared_world','on'), -- At once: main.lua asks coop world on or off.
-    toggle('shared_story','on'), -- At once: main.lua asks coop scenes on or off.
+    toggle('shared_world','on'), -- At once: main.lua asks sbo world on or off.
+    toggle('shared_story','on'), -- At once: main.lua asks sbo scenes on or off.
     toggle('hide_popups','on'), -- At once: main.lua's switch_pass asks the native part popups on or off.
     {head='modes'},
     toggle('scoreattack','on'), -- At each round's start: online/modes/scoreattack/game.lua reads it.
     toggle('fishing','on'), -- At each go line: online/modes/fishing reads it.
-    toggle('race_match','on'), -- At once: coop race match shows it (online/modes/race/commands.lua).
+    toggle('race_match','on'), -- At once: sbo race match shows it (online/modes/race/commands.lua).
     toggle('photohunt','on'), -- At each go line: online/modes/photohunt reads it.
     {head='saves'},
     {key='auto_coop_save',values={'ask','always','off'},default='ask'}, -- At the next title.
-    toggle('shared_quests','on'), -- At once: main.lua asks coop quests on or off.
+    toggle('shared_quests','on'), -- At once: main.lua asks sbo quests on or off.
     {head='combat'},
-    toggle('shared_enemies','on'), -- At once: main.lua asks coop fight on or off.
-    -- The host's for both games: at once while shared enemies wait or run (main.lua asks coop fight pilot off or on),
+    toggle('shared_enemies','on'), -- At once: main.lua asks sbo fight on or off.
+    -- The host's for both games: at once while shared enemies wait or run (main.lua asks sbo fight pilot off or on),
     -- else from their next start.
     toggle('same_place','on'),
-    -- The host's for every game: at once while shared enemies wait or run (coop fight stagger), else from their next
+    -- The host's for every game: at once while shared enemies wait or run (sbo fight stagger), else from their next
     -- start.
     toggle('hit_reactions','on'),toggle('stagger_resist','on'),
     -- The host's values for both games, and our own kill credit: each from the next start of shared enemies. aggro:

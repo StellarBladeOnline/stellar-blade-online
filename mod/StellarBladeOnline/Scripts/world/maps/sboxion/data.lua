@@ -203,7 +203,7 @@ D.BLACK_IN,D.BLACK,D.BLACK_OUT,D.LEAD=0.3,1,0.5,2
 -- before it reads loaded and visible do not count to SETTLE: with the tenth build E04_Area05_Architecture_A_01 (174 MB
 -- of built data) streams in at the same point. STREAM, passes: the longest wait for LEVEL before she is put back
 -- outside.
--- PARTS: the ship's static mesh parts, 124 in each game test (25 and 26 November 2026), the highest part number coop
+-- PARTS: the ship's static mesh parts, 124 in each game test (25 and 26 November 2026), the highest part number sbo
 -- xion tetrapod probe takes.
 D.TETRAPOD={
     SHIP={X=16770.477,Y=-25002.33,Z=-2196.6687,Yaw=47.811634},

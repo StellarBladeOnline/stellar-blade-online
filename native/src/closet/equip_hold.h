@@ -44,7 +44,7 @@ enum class Hold : uint8_t { off = 0, all = 1, camera = 2, pick = 3 };
 enum class Action : uint8_t { game_menu, left_trigger, right_trigger, cancel, confirm, face_top, other };
 enum class Verdict : uint8_t { pass, held };
 
-// on: false after coop off, when everything reaches SB.
+// on: false after sbo off, when everything reaches SB.
 constexpr Verdict decide(Hold h, bool on, Action a) {
   if (!on || a == Action::game_menu)
     return Verdict::pass;
@@ -127,7 +127,7 @@ constexpr uint64_t kInputSingleton = 0x1470375a8; // DAT_1470375a8: FUN_1421343b
 constexpr size_t kInputSingletonSize = 0x588;      // FUN_1421343b0 allocates 0x588 bytes for it.
 constexpr size_t kRightStickX = 0x410;             // float: UI_RightStick_XAxis (FUN_142500bc0 writes it).
 constexpr size_t kRightStickY = 0x414;             // float: UI_RightStick_YAxis (FUN_142500c00 writes it).
-// sticks: Lua's stick hold (the camera mode); on: false after coop off.
+// sticks: Lua's stick hold (the camera mode); on: false after sbo off.
 constexpr bool pauses_sticks(bool sticks, bool on) { return on && sticks; }
 // Both right stick floats of the singleton at s written 0; no singleton: nothing.
 inline void zero_sticks(void *s) {
@@ -151,7 +151,7 @@ constexpr size_t kInputOff = 0x340;          // byte: FUN_141db2c60 runs no inpu
 constexpr int kGridState = 1, kListState = 2; // FUN_141dc0110 sets 2 from 1 (a list opens); Cancel sets 1.
 constexpr uint64_t kCloseWaitUs = 500000;    // An ask not acted on in 0.5 s is dropped (no Equipment tick meanwhile).
 enum class Close : uint8_t { wait, act, drop };
-// on: false after coop off. age_us: since Lua's ask. Acts only in state 2 with the delay run out, as SB's Cancel.
+// on: false after sbo off. age_us: since Lua's ask. Acts only in state 2 with the delay run out, as SB's Cancel.
 constexpr Close close_verdict(bool on, uint64_t age_us, int state, float delay, bool input_off) {
   if (!on || age_us > kCloseWaitUs || state != kListState)
     return Close::drop;

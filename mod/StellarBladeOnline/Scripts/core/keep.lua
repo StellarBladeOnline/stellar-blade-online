@@ -8,7 +8,7 @@
 -- request queue keeps 8), reads the status field keep=<asked> <settled> <in> once, then looks one kept path up a pass
 -- through the soft path (find: core/unreal.lua's object_at, a name-hash find, never a load or a walk) and holds it.
 -- ready(), serves() and get() read no file. Off for the Lua load (wanted() false, ready() true: every module loads as
--- before) without setup(), on keep=fault, on an engine line that says off (coop off too: the native part takes no new
+-- before) without setup(), on keep=fault, on an engine line that says off (sbo off too: the native part takes no new
 -- path after it), or after STALL passes with no progress. Never calls LoadAsset or StaticFindObject.
 -- tests/lua/core/keep_test.lua covers it.
 local U=require('core.unreal')
@@ -87,7 +87,7 @@ function Keep.slow()
     if not o or state=='off' then return end
     local text=o.status() or ''
     if text:find('keep=fault',1,true) then return off('the native part faulted') end
-    -- engine=off reason=<why> (glue/tick/status.inc: another build, an engine fault, coop_off after coop off); the
+    -- engine=off reason=<why> (glue/tick/status.inc: another build, an engine fault, coop_off after sbo off); the
     -- status fields that follow on that line are cut off.
     local why=text:match('engine=off reason=([^\r\n]*)')
     why=why and why:gsub(' [%w_]+=.*','')

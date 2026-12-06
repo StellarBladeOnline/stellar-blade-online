@@ -57,7 +57,7 @@ __declspec(noinline) bool theater_guarded(theater::Now &n, char *text, size_t ca
 }
 } // namespace
 
-// Each frame on the pinned build before coop off until the latch; a read every theater::kPollMs.
+// Each frame on the pinned build before sbo off until the latch; a read every theater::kPollMs.
 void theater_tick(uint64_t now) {
   if (now < theater_next)
     return;

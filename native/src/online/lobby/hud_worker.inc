@@ -37,7 +37,7 @@ void hud_pass() {
   }
   if (!hud_want || hud_hidden || hud_refusal_logged)
     return;
-  const std::string why = !game_pinned ? engine_reason : blocked ? "coop off" : hud_no_client ? "no client yet" : "";
+  const std::string why = !game_pinned ? engine_reason : blocked ? "sbo off" : hud_no_client ? "no client yet" : "";
   if (why.empty())
     return;
   hud_refusal_logged = true;

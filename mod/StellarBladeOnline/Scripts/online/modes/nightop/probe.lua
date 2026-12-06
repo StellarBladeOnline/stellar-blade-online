@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop no: the Night Operation solo probe of the T6 test (Phase 6), on the game thread. A bare coop no asks the native
+-- sbo no: the Night Operation solo probe of the T6 test (Phase 6), on the game thread. A bare sbo no asks the native
 -- part for its read-only poller (nightop-probe.txt, and a verdict 60 s after the rule request) and logs a baseline.
 -- Then, one console command each, in T6's order: a direct heal zone event (G6); a probe rule added to the empty
 -- MultiPlayRuleTable, read back and set through ServerRequest_MultiPlayChangeRule (G1-G5); one safe spawn row on a
@@ -35,7 +35,7 @@ local function index_of(name) return U.value_of(name):GetComparisonIndex() end
 local function xyz(v) return string.format('%.1f,%.1f,%.1f',v.X,v.Y,v.Z) end
 local metres=U.metres
 local why=U.why
--- One field that fails says why in place, as coop where does: the rest of the line still prints.
+-- One field that fails says why in place, as sbo where does: the rest of the line still prints.
 local function try(f)
     local ok,v=pcall(f)
     return ok and v or '?('..why(v):sub(1,60)..')'
@@ -283,15 +283,15 @@ function NightOp.new(log,ask,status)
     local SUBS={heal=heal,rule=rule,spawnpt=spawnpt,actor=actor}
     local function run(sub,extra)
         if extra~=nil or (sub~=nil and not SUBS[sub]) then
-            return false,'Use: coop no [heal|rule|spawnpt|actor] (the T6 probe only)'
+            return false,'Use: sbo no [heal|rule|spawnpt|actor] (the T6 probe only)'
         end
-        if pending then return false,'coop no '..pending.sub..' is still running' end
+        if pending then return false,'sbo no '..pending.sub..' is still running' end
         if sub==nil then return baseline() end
         -- From the pose path's line only (a peer's Steam name could say the same): the poller records, on the pinned
         -- build, so row names and ids mean what we think.
         local token=(('\n'..(status() or '')):match('\nengine=[^\r\n]*') or ''):match(' nightop=(%a+)')
         if not token then
-            return false,'the native poller is off (run coop no first; sbo-link.log says why if it stays off): '
+            return false,'the native poller is off (run sbo no first; sbo-link.log says why if it stays off): '
                 ..'nothing was called'
         end
         return SUBS[sub](token)

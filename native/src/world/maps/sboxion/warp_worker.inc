@@ -14,9 +14,9 @@ sboxion::Ask sboxion_said;   // The request of the answer awaited, for its log l
 bool sboxion_fault_logged = false;
 } // namespace
 
-// coop xion and coop xion leave (world/maps/sboxion/sboxion.lua): "sboxion enter <zone FName index> <x> <y> <z> <yaw>"
+// sbo xion and sbo xion leave (world/maps/sboxion/sboxion.lua): "sboxion enter <zone FName index> <x> <y> <z> <yaw>"
 // and "sboxion leave <zone FName index>", for the game thread's next frame. A request it has not taken yet is
-// replaced. Refused off the pinned build, after coop off and after the latch's fault: the answer then reads off,
+// replaced. Refused off the pinned build, after sbo off and after the latch's fault: the answer then reads off,
 // build or fault with no call made.
 std::string ask_sboxion(const coop::Request &request) {
   sboxion::Ask ask;
@@ -70,7 +70,7 @@ namespace {
 // SBO Xion's copy of the bike worker's life read (vehicles/bike/bike_worker.inc), for world/maps/sboxion/recover.lua's
 // death rule, which runs solo where link.life() gives nothing: fight::vitals' read of our FSBActor (ReadProcessMemory,
 // which fails instead of faulting) at most each sboxion::kLifeMs, only while EVE is inside SBO Xion by the answers
-// (sboxion::inside). -1 when it did not read. A player who never asks coop xion gets no read.
+// (sboxion::inside). -1 when it did not read. A player who never asks sbo xion gets no read.
 std::atomic<bool> sboxion_in{false};
 std::atomic<int32_t> sboxion_life{-1};
 std::atomic<uint64_t> sboxion_life_next{0};

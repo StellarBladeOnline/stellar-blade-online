@@ -9,7 +9,7 @@ namespace coop::pose {
 namespace {
 // One aligned 8-byte store into the GameMenu logic's vtable, as region_tabs_worker.inc makes: no instruction byte of
 // the game changes. Made once a run by a compare-and-swap from the value the slot holds then (SB's input or another
-// mod's hook, ui/pause_tab.h's may_swap), which our hook calls for every action it does not take. Undone at coop off
+// mod's hook, ui/pause_tab.h's may_swap), which our hook calls for every action it does not take. Undone at sbo off
 // and after a fault by a compare-and-swap from our hook only, so a mod that swapped in after us is never overwritten:
 // our hook then stays in the chain and passes every action on. The DLL is pinned, so a thread still inside the hook
 // after the undo is safe.
@@ -20,7 +20,7 @@ uint64_t pause_tab_passed_logged = 0;
 
 uint64_t pause_tab_original() { return base + (coop::pause_tab::kInput - game::kImageBase); }
 uint64_t pause_tab_hook() { return reinterpret_cast<uintptr_t>(&pause_tab_input); }
-// Once a run, on the pinned build before coop off. Never again in that run, even when the slot changes later.
+// Once a run, on the pinned build before sbo off. Never again in that run, even when the slot changes later.
 void pause_tab_install() {
   uint64_t held = *reinterpret_cast<const volatile uint64_t *>(base + (coop::pause_tab::kSlot - game::kImageBase));
   const uint64_t next = held;

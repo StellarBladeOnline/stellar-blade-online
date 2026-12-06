@@ -241,7 +241,7 @@ function Ui.kit(opts)
         return true
     end
     local function close_all()
-        if inputting then pcall(input_mode,false) end -- A fault or coop off never leaves the game deaf.
+        if inputting then pcall(input_mode,false) end -- A fault or sbo off never leaves the game deaf.
         off,tweens=true,{}
         for _,n in ipairs({built or false,pending or false}) do
             if n then pcall(function() local r=alive(n.root); if r then r:RemoveFromParent() end end) end
@@ -1086,14 +1086,14 @@ function Ui.kit(opts)
         for _,p in ipairs(parts) do if p==object_path then return end end
         parts[#parts+1]=object_path
     end
-    -- coop ui reset, the escape hatch (UI-DESIGN 7.5): the game's input given back now whoever holds it, even when this
+    -- sbo ui reset, the escape hatch (UI-DESIGN 7.5): the game's input given back now whoever holds it, even when this
     -- load thinks the game has it, and the menu's mouse cursor put back (a later input(false) tries again while there
     -- is no player controller).
     function self.reset()
         inputting,holder,took,retaking=true,nil,false,false
         if off then pcall(input_mode,false) else run(input_mode,false) end
     end
-    -- coop off and coop ui off: the root goes now (the game's input back first); no engine call after.
+    -- sbo off and sbo ui off: the root goes now (the game's input back first); no engine call after.
     function self.stop()
         if off then return end
         close_all()

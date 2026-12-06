@@ -14,8 +14,8 @@ struct PilotLine {
 };
 // The worker's asks and what the game thread did.
 std::atomic<bool> pilot_faulted{false}, pilot_probe{false};
-// coop fight pilot test: how far the drawn side goes (PilotTest), for the game thread's Driver; back to replay (all of
-// it) at each coop fight on.
+// sbo fight pilot test: how far the drawn side goes (PilotTest), for the game thread's Driver; back to replay (all of
+// it) at each sbo fight on.
 std::atomic<uint8_t> pilot_test{uint8_t(PilotTest::replay)};
 std::atomic<uint64_t> pilot_fault_code{0}, pilot_fault_rva{0}, pilot_fault_address{0};
 std::atomic<uint32_t> pilot_owned{0}; // The pairs the last frame would capture.
@@ -58,7 +58,7 @@ uint64_t drive_add_max_us = 0;
 std::atomic<bool> drift_reset{false}; // The worker's ask: the drift probe's maxima start again.
 // Stage 3b's take-over (game/pilot.h's Taker), the game thread's: its notes and counts go to the worker under pilot_m.
 pilot::Taker taker;
-std::atomic<bool> pilot_target_ask{false}; // coop fight pilot test target, for the next frame.
+std::atomic<bool> pilot_target_ask{false}; // sbo fight pilot test target, for the next frame.
 std::atomic<uint32_t> pilot_drawn{0};      // The pairs the last frame drew.
 char taker_notes[pilot::Taker::kNotes][pilot::Taker::kNoteBytes];
 size_t taker_notes_n = 0;
@@ -193,7 +193,7 @@ __declspec(noinline) void pilot_body() {
     ++pilot_runs_here, pilot_us_here += took, pilot_max_us_here = std::max(pilot_max_us_here, took);
   }
   // The drawn side, once an engine frame (game_tick's rule): the copies this side draws (none once the table is off or
-  // stale, or after coop off: each is put back), hers as the last hand-over brought it, every copy driven at the
+  // stale, or after sbo off: each is put back), hers as the last hand-over brought it, every copy driven at the
   // ghost's draw time and the lines due played.
   if (const uint64_t frame = at<uint64_t>(base + kFrameCounterRva); frame != drive_frame) {
     drive_frame = frame;

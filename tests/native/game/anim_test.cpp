@@ -183,7 +183,7 @@ int main() {
   assert(w.state == State::ended && w.why == Why::weight && state_text(w.state, w.why) == "ended:weight");
   assert(describe(w, 0, 0, 1000) == "anim 9 ended after 1.0 s, weight up to 0.00: the slot took no weight, so EVE's "
                                     "animation blueprint did not show the clip");
-  // Paused (coop freeze, the photo pause on a guest): that time does not count, as her tick could not move the weight;
+  // Paused (sbo freeze, the photo pause on a guest): that time does not count, as her tick could not move the weight;
   // once the world runs again the count goes on from where it stood. The time held stays the clock's.
   t.played(16, 0, guid, 1, 20000);
   assert(!t.watch(true, ours(guid, 0), 20400, false));
@@ -199,7 +199,7 @@ int main() {
   assert(describe(w, 0, 0.01f, 7500) == "anim 10 stopped after 7.5 s (a new Lua load), weight up to 0.01");
   t.played(11, 0, guid, 1, 0);
   t.stopped(300, Why::off);
-  assert(describe(unpack(t.word()), 0, 0.5f, 300) == "anim 11 stopped after 0.3 s (coop off), weight up to 0.50");
+  assert(describe(unpack(t.word()), 0, 0.5f, 300) == "anim 11 stopped after 0.3 s (sbo off), weight up to 0.50");
   t.played(12, 0, guid, 1, 0);
   t.stopped(2000, Why::none);
   assert(describe(unpack(t.word()), 0, 1, 2000) == "anim 12 stopped after 2.0 s, weight up to 1.00");
@@ -212,7 +212,7 @@ int main() {
   assert(describe(w, 0, 0, 0) == "anim 17 refused: a new Lua load" && state_text(w.state, w.why) == "refused:session");
   t.refused(15, Why::off);
   w = unpack(t.word());
-  assert(describe(w, 0, 0, 0) == "anim 15 refused: coop off" && state_text(w.state, w.why) == "refused:off");
+  assert(describe(w, 0, 0, 0) == "anim 15 refused: sbo off" && state_text(w.state, w.why) == "refused:off");
   t.faulted();
   w = unpack(t.word());
   assert(w.state == State::fault && w.id == 15 && state_text(w.state, w.why) == "fault");
@@ -287,8 +287,8 @@ int main() {
     assert(!alive(live, eve_at, 2, 40));
   }
 
-  // Each frame: a play asked is played, or refused after coop off or at a new Lua load; with ours playing, a stop, a
-  // new Lua load or coop off stop it with why, else the watch once due; nothing without ours playing.
+  // Each frame: a play asked is played, or refused after sbo off or at a new Lua load; with ours playing, a stop, a
+  // new Lua load or sbo off stop it with why, else the watch once due; nothing without ours playing.
   {
     Why why = Why::weight;
     assert(act(true, false, false, false, false, 0, 0, why) == Act::play && why == Why::none);
@@ -332,7 +332,7 @@ int main() {
         assert(!u.watch(true, ours(second, 1.0f), 1150, false) && u.live() &&
                !u.watch(true, ours(first, 1.0f), 1250, false) && !u.live());
     }
-    // Refused at a new Lua load or coop off while ours plays: ours stopped with that why, then the play refused.
+    // Refused at a new Lua load or sbo off while ours plays: ours stopped with that why, then the play refused.
     for (bool blocked : {false, true}) {
       Track u;
       u.played(22, 0, first, 0x22, 0);

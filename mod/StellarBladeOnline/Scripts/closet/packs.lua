@@ -11,7 +11,7 @@
 --     index = closet/cache/index.lua's index or nil (each pack's outfits across game sessions),
 --     size = function(path) -> bytes | nil (the load check; nil: no such file), clock = function() -> s}
 --   loader.scan(fresh)   -> catalogue, report: the whole read in one call (a page that cannot wait); a read in steps
---                           going on is ended in this call. fresh (coop closet rescan): every pack read again, none
+--                           going on is ended in this call. fresh (sbo closet rescan): every pack read again, none
 --                           taken from the last read or the index
 --   loader.begin(check, quiet) -> starts a read in steps (check: the load check first: each listed pack's size again;
 --                           quiet: a read that ends with a why says no line, the caller reads again later)
@@ -68,7 +68,7 @@ function Packs.entries(text)
     return out
 end
 
--- A read's report as one line (the log, coop closet rescan).
+-- A read's report as one line (the log, sbo closet rescan).
 function Packs.line(report)
     if report.why == 'no pack list' then
         return 'closet packs: no pack list (sbo-cns-packs.txt: an older DLL or no start yet)'

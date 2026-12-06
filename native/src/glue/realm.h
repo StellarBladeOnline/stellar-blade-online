@@ -205,7 +205,7 @@ public:
       leave();
       coop::pose::ask_realm_game(r);
       return "realm off";
-    case coop::RealmAsk::name: // coop name: shown (no name) or checked then set (online/mmo/name.h).
+    case coop::RealmAsk::name: // sbo name: shown (no name) or checked then set (online/mmo/name.h).
       if (!coop::kSignIn)
         return "realm name refused: SBO names need the SBO sign-in of the local test build";
       if (!(r.text.empty() ? namer_.show() : namer_.set(r.text)))
@@ -241,12 +241,12 @@ public:
     case coop::RealmAsk::mirror: // Her own sender drawn in the mirror slot, with or without a session: the sender runs.
       mirror_ = r.map_hash;
       if (const std::string refused = coop::pose::ask_realm_game(r); !refused.empty())
-        return refused; // After coop off nothing draws.
+        return refused; // After sbo off nothing draws.
       return mirror_ == coop::kRealmMirrorOff ? "realm mirror off" : "realm mirror " + std::to_string(mirror_);
     case coop::RealmAsk::bench: // The body bench (online/mmo/bodies/bench.h): fake bodies in slots 192 to 255, drawn
     case coop::RealmAsk::benchset: { // with or without a session; the game thread keeps its line and sounds off.
       if (const std::string refused = coop::pose::ask_realm_game(r); !refused.empty())
-        return refused; // After coop off nothing draws.
+        return refused; // After sbo off nothing draws.
       if (r.realm == coop::RealmAsk::benchset) {
         coop::mmo::bodies::set(bench_, r.text, r.map_hash); // The parse checked each word's range.
         return "realm benchset " + r.text + " " + std::to_string(r.map_hash);
@@ -372,8 +372,8 @@ public:
     return ask;
   }
 
-  // Lua's coop gm words (online/staff/staff.h). The log line. Her role is the stf claim of the last token held. With no
-  // token yet, the words wait for the sign-in they ask (coop gm on a game that never signed in).
+  // Lua's sbo gm words (online/staff/staff.h). The log line. Her role is the stf claim of the last token held. With no
+  // token yet, the words wait for the sign-in they ask (sbo gm on a game that never signed in).
   std::string gm(const std::string &line, uint64_t) {
     if (!coop::kSignIn)
       return "gm refused: the staff tools need the SBO sign-in of the local test build";
@@ -417,7 +417,7 @@ public:
   // count (Lua shows each new count once), a ban's end (0: none), whether this build has the sign-in (link/protocol.h's
   // kSignIn: Lua refuses realm on where request() would) and the watch flag. Then the name= line (online/mmo/name.h),
   // the chr= line (online/mmo/character.h) and the gm= line (online/staff/staff.h) on lines of their own; for staff,
-  // gmr= with each roster slot and its name as hex (the staff block and coop gm's confirmations show them).
+  // gmr= with each roster slot and its name as hex (the staff block and sbo gm's confirmations show them).
   std::string status(uint64_t now_ms) const {
     const bool live = socket_.is_open();
     return coop::mmo::status_line(realm_.phase(), realm_.joined(now_ms), realm_.map(), live ? session_.region() : 0,
@@ -439,7 +439,7 @@ public:
       session_.fill(slots, ids, names);
   }
 
-  // coop off, a quit or realm off: bye three times now when a session lives.
+  // sbo off, a quit or realm off: bye three times now when a session lives.
   void leave() {
     if (!socket_.is_open())
       return;
@@ -518,7 +518,7 @@ private:
   }
 
   // The staff requests, as the name calls: an answer taken (a first 401 asks one fresh sign-in), then the next request
-  // posted once a token holds. coop gm words that waited for the first sign-in go to the desk once it came.
+  // posted once a token holds. sbo gm words that waited for the first sign-in go to the desk once it came.
   void staff(const std::string &token, bool signing, bool sign_failed, Ask &ask,
              const std::function<void(const std::string &)> &event) {
     if (!gm_wait_.empty() && !token.empty()) {
@@ -686,7 +686,7 @@ private:
   coop::mmo::Namer namer_;
   coop::mmo::Chooser chooser_;
   coop::staff::Desk desk_;
-  std::string role_, gm_wait_; // The stf claim of the last token; coop gm words that wait for the first sign-in.
+  std::string role_, gm_wait_; // The stf claim of the last token; sbo gm words that wait for the first sign-in.
   bool signed_once_ = false;
   RealmCipher cipher_;
   RealmSocket socket_;

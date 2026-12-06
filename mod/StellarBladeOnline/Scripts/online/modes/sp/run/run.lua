@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/run/run.lua: a Survival Protocol run started from the co-op save (coop sp start <tier>, coop sp
+-- online/modes/sp/run/run.lua: a Survival Protocol run started from the co-op save (sbo sp start <tier>, sbo sp
 -- back). The native part (native/src/online/modes/sp/run.h) saves, starts SP's stage and reloads the co-op save after
 -- the run. This file checks first, asks it and follows its sprun line in sbo-status.txt and SP's sbo-result.txt.
 -- The order: the checks; out of SBO Xion first (sprun back, until returned=1); SP's request (economy.request writes
@@ -25,11 +25,11 @@ Run.SETTLE=5
 -- SBO Xion's map, as world/maps/sboxion/data.lua's D.MAP names it (core/unreal.lua's map_of).
 local XION='/game/sbo_world/xion_p'
 local ROLE={solo='none',host='host',guest='guest'} -- The link mode each role needs.
-local NO_LINE='sbo-status.txt has no sprun line: the native part is off, or older than coop sp start'
-local BUSY='coop sp start: a Survival Protocol run is under way: coop sp back ends it'
+local NO_LINE='sbo-status.txt has no sprun line: the native part is off, or older than sbo sp start'
+local BUSY='sbo sp start: a Survival Protocol run is under way: sbo sp back ends it'
 -- SP's game tables pak (RoguelikeMode_P) holds the stage rows BC_RL_D1..6 and the wave rows a run starts from. It waits
 -- for its rework into runtime rows: tools/install.py leaves it out by default.
-Run.NO_TABLES='coop sp start: Survival Protocol\'s game tables pak RoguelikeMode_P is not installed (%s missing). '
+Run.NO_TABLES='sbo sp start: Survival Protocol\'s game tables pak RoguelikeMode_P is not installed (%s missing). '
     ..'It holds the stage rows BC_RL_D1..6 and the wave rows: no run or raid starts without it. It waits for its '
     ..'rework into runtime rows'
 -- sprun back refusals that a later ask cannot change: the trip ends with them (run.h's Why words).
@@ -42,7 +42,7 @@ function Run.party_id(run)
 end
 
 -- o: status() the native part's status text; ask(line) a request for it: true, or false and why; slot(command) true,
--- or false and why off a co-op save; mode() host, guest, none or nil (no Steam link yet); off() true after coop off;
+-- or false and why off a co-op save; mode() host, guest, none or nil (no Steam link yet); off() true after sbo off;
 -- tables() nil, or the RoguelikeMode_P files missing from the game folder (a list of names);
 -- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); log(m); clock() in seconds.
 function Run.new(o)
@@ -135,7 +135,7 @@ function Run.new(o)
         o.log('a run is on: watched again ('..(r and 'run '..r.run or 'no request on disk: EVE goes back')..')')
     end
 
-    -- coop sp start <tier>, the page's start and the cabinet's start. role: solo (the default), host or guest (an online
+    -- sbo sp start <tier>, the page's start and the cabinet's start. role: solo (the default), host or guest (an online
     -- session's; a guest's tier is not checked here, SP decides). kind: nil, or raid (world.raids' arena trip). party:
     -- the run id players of the run share (a guest's: the host's, from his start line), our own run id when nil. True,
     -- what happens and the run id the request carries (taken now, written to SP's request later), or false and why.
@@ -146,20 +146,20 @@ function Run.new(o)
         if kind~=nil and kind~='raid' then return false,'the kind is raid or none' end
         local s=line()
         if t.phase~='idle' or native(s) then return false,BUSY end
-        if o.off() then return false,'coop sp start: coop is off until the game restarts' end
+        if o.off() then return false,'sbo sp start: coop is off until the game restarts' end
         local gone=o.tables()
         if gone then
             local why=Run.NO_TABLES:format(table.concat(gone,', '))
             o.log(why)
             return false,why
         end
-        local ok,why=o.slot('coop sp start')
+        local ok,why=o.slot('sbo sp start')
         if not ok then return false,why end
         local mode=o.mode()
-        if mode==nil then return false,'coop sp start: the Steam link is not ready yet: try again in a moment' end
+        if mode==nil then return false,'sbo sp start: the Steam link is not ready yet: try again in a moment' end
         if mode~=ROLE[role] then
-            if role=='solo' then return false,'coop sp start is solo only: leave the session first (coop leave)' end
-            return false,'coop sp start as '..role..': EVE is not the '..role..' of an online session'
+            if role=='solo' then return false,'sbo sp start is solo only: leave the session first (sbo leave)' end
+            return false,'sbo sp start as '..role..': EVE is not the '..role..' of an online session'
         end
         local tiers,tw=o.economy.tiers()
         if not tiers then return false,tw end
@@ -171,7 +171,7 @@ function Run.new(o)
         end
         if not s then return false,NO_LINE end
         if s.state=='fault' then
-            return false,'coop sp start: stopped by a fault this game run ('..tostring(s.where)..')'
+            return false,'sbo sp start: stopped by a fault this game run ('..tostring(s.where)..')'
         end
         -- Night Operation busy, an SBO lobby record open, an unpaid result: before EVE leaves SBO Xion for nothing.
         ok,why=o.economy.check(tier,role)
@@ -225,16 +225,16 @@ function Run.new(o)
     -- (kind raid) ended, whatever its end. False while either goes on; false and why after a leave that failed after
     -- its ask (a refusal, no answer, the title).
     function self.left() return out,out_why end
-    -- coop sp back and the page's "Leave the run": the way back now. True and what happens, or false and why.
+    -- sbo sp back and the page's "Leave the run": the way back now. True and what happens, or false and why.
     function self.back()
         if t.phase=='idle' then
             local s=line()
             local n=native(s)
-            if not n then return false,'coop sp back: no Survival Protocol run is under way' end
+            if not n then return false,'sbo sp back: no Survival Protocol run is under way' end
             take_up(n,s)
         end
         if t.phase=='xion' or t.phase=='start' then
-            return false,'coop sp back: the start is under way: wait for its answer'
+            return false,'sbo sp back: the start is under way: wait for its answer'
         end
         if t.phase=='back' then return true,'Survival Protocol: EVE is on the way back' end
         drop=true -- SP keeps the run it armed. A request left on disk would arm the next map load.

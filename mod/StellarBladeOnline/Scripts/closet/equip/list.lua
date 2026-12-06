@@ -344,7 +344,7 @@ function List.empty_off(d,detail,blocks,kind,say)
     if not root then return 0 end
     local keep,all,rname=tree_of(root,blocks,say)
     if not next(keep) then return 0 end
-    if Debug.on and say and kind and not List.DUMPED[kind] then -- coop closet debug
+    if Debug.on and say and kind and not List.DUMPED[kind] then -- sbo closet debug
         List.DUMPED[kind]=true
         local parts={}
         for _,c in ipairs(all) do
@@ -479,7 +479,7 @@ end
 -- Measured in game (the selected row of ours drew its picture almost black, Mai on the Custom list, Lily - FFXV Cindy
 -- on Lily's list; the same picture drew lit with the row not selected): SB's selected style darkens the row's icon (its
 -- white glyphs turn dark on the white highlight). Which widget and property SB's Blueprint changes is not in the exe
--- (List.dump names them with coop closet debug on). A picture: an icon (IconAssetPath) that is not the row's glyph
+-- (List.dump names them with sbo closet debug on). A picture: an icon (IconAssetPath) that is not the row's glyph
 -- (placeholder) nor one of SB's UI textures (/Game/Art/UI/, as closet/equip/icons.lua's stock rule). Glyphs keep SB's
 -- style.
 -- (AiK : War Aegis before its picture and AiK Ocean String, selected, drew their hanger white on SB's white
@@ -605,7 +605,7 @@ function List.stars(e,hide,hid,say)
     end
     return n,#g
 end
--- And the stars (coop closet debug on): entry e's widget tree in lines of 25 through say, each widget's depth,
+-- And the stars (sbo closet debug on): entry e's widget tree in lines of 25 through say, each widget's depth,
 -- name, class, visibility, ColorAndOpacity, a Border's ContentColorAndOpacity, an Image's brush tint and texture.
 local function name_of_w(v) return U.text(v:GetFName()) end
 local function class_name(v) return U.text(v:GetClass():GetFName()) end
@@ -775,7 +775,7 @@ function List.new(o)
                 if mine and not List[said] then
                     List[said]=true
                     log(g>0 and ("equip: SB's grade stars hidden on our rows' entries (%d Image(s) an entry)"):format(g)
-                        or "equip: no grade_<n> Image in our row's entry: SB's stars stay (coop closet debug on dumps it)")
+                        or "equip: no grade_<n> Image in our row's entry: SB's stars stay (sbo closet debug on dumps it)")
                 end
             end
             walked(t1)
@@ -1490,7 +1490,7 @@ function List.new(o)
     -- List.lit: the selected entry of our row whose icon is a picture draws it white, at each change of the
     -- selection or of the drawn entries (name_rows), then at each read for List.LIT_FOR s (SB's selected style may come
     -- over a few frames). The entry left behind keeps SB's style (List.lit). A still list reads nothing but a walk the
-    -- budget made wait. With coop closet debug on the first selected entry of ours is dumped once a Lua load
+    -- budget made wait. With sbo closet debug on the first selected entry of ours is dumped once a Lua load
     -- (List.dump).
     local function light(lv)
         local now=List.clock()
@@ -1734,7 +1734,7 @@ function List.new(o)
         lk,lit_due={till=-math.huge},false -- No engine call: the master and its entries may be freed.
         star_q,star_i={},1
         -- Review of 3c50eee8: the entries' records and the stars Hidden (List.IMAGES, GRADES, STARS) end with the list:
-        -- a new pause menu (the tick's master change; the engine frees the old one's entries) or coop off (stop). A
+        -- a new pause menu (the tick's master change; the engine frees the old one's entries) or sbo off (stop). A
         -- region page's forget keeps them: SB's list and the stars it gives back may live on.
         if next(List.IMAGES) or next(List.GRADES) or next(List.STARS) then
             List.IMAGES,List.GRADES,List.STARS={},{},{}

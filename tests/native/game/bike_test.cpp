@@ -129,7 +129,7 @@ int main() {
     assert(describe_gate(false, Why::gone, g) ==
            "bike gate off: the player controller it was made on is gone, its actions with it");
     assert(describe_gate(false, Why::controller, g) == "bike gate refused: no SB player controller");
-    assert(describe_gate(false, Why::off, g) == "bike gate off (coop off)");
+    assert(describe_gate(false, Why::off, g) == "bike gate off (sbo off)");
   }
 
   { // A fault in the middle of on (the fake throws at its 10th write): the gate is on already, so the put-back after the
@@ -193,7 +193,7 @@ int main() {
          why_name(Why::fault) == std::string("fault"));
   assert(describe_load(Load::failed, Why::game, 0) == "bike preload failed: SB gave no handle");
   assert(describe_load(Load::failed, Why::manager, 0) == "bike preload failed: the game has no asset manager yet");
-  assert(describe_load(Load::off, Why::off, 0) == "bike preload released (coop off)");
+  assert(describe_load(Load::off, Why::off, 0) == "bike preload released (sbo off)");
   assert(describe_load(Load::off, Why::none, 0) == "bike preload released");
   assert(why_name(Why(200)) == std::string("?"));
 

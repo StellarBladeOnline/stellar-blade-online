@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// SBO Xion's warp and its way out (coop xion, world/maps/sboxion/sboxion.lua), the native half, free of Windows: the
+// SBO Xion's warp and its way out (sbo xion, world/maps/sboxion/sboxion.lua), the native half, free of Windows: the
 // guards over the reads the game thread makes in the frame of the call, the answer word, sbo-status.txt's
 // sboxionwarp line and the log lines. world/maps/sboxion/warp_game.inc makes the reads and the calls on the game
 // thread under its own SEH latch, warp_worker.inc takes Lua's two requests.
@@ -56,7 +56,7 @@ inline const char *verb_word(Verb v) {
   return size_t(v) < std::size(kWords) ? kWords[size_t(v)] : "?";
 }
 
-// Why a request did nothing. off: coop off. build: not the pinned build. fault: this part's latch. client: the
+// Why a request did nothing. off: sbo off. build: not the pinned build. fault: this part's latch. client: the
 // client, the world, the tables or the names are not made yet. coop: the game is on neither the co-op save files nor
 // the Online save (save_files). slot:
 // no entered slot. flow, phase: not in game, not playing. warp, camp, reload: a warp is written, the death screen's
@@ -102,7 +102,7 @@ struct Target {
 // server at each connection. A co-op save is SBO's own copy.
 inline bool save_files(slot::Saves s) { return s == slot::Saves::coop || s == slot::Saves::online; }
 
-// The first guard of coop xion that fails, or Why::none. sboxion_test.cpp holds one case for each guard.
+// The first guard of sbo xion that fails, or Why::none. sboxion_test.cpp holds one case for each guard.
 inline Why enter_guard(const Reads &r, const Target &t) {
   if (!r.ready)
     return Why::client;
@@ -140,7 +140,7 @@ inline Why enter_guard(const Reads &r, const Target &t) {
     return Why::world;
   return Why::none;
 }
-// The first guard of coop xion leave that fails, or Why::none. asked: the zone's FName from the request (index,
+// The first guard of sbo xion leave that fails, or Why::none. asked: the zone's FName from the request (index,
 // number 0).
 inline Why leave_guard(const Reads &r, uint64_t asked) {
   if (!r.ready)
@@ -198,7 +198,7 @@ inline Answer unpack(uint64_t w) {
 }
 
 // Whether EVE is inside SBO Xion by the answers so far. An accepted enter says yes and an accepted leave says no. Any
-// other answer (a refusal, the worker's own refusal, no request yet) keeps was: a refused coop xion leave replaces an
+// other answer (a refusal, the worker's own refusal, no request yet) keeps was: a refused sbo xion leave replaces an
 // accepted enter in the answer word while EVE is still inside. A stay left by SB's title menu has no accepted leave,
 // so the answer stays yes until the game closes or a later leave is accepted.
 inline bool inside(bool was, const Answer &a) {

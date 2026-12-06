@@ -4,7 +4,7 @@ The commands are in [Cut menus and the mailbox](menus.md).
 
 ## The cut Load Shortcut menu
 
-`coop shortcut` (`game/shortcut.h`, `online/saves/shortcut_game.inc`, not tested in game yet) lists the saves of a cut
+`sbo shortcut` (`game/shortcut.h`, `online/saves/shortcut_game.inc`, not tested in game yet) lists the saves of a cut
 chapter loader. What the pinned build keeps of it:
 
 - The title screen's widget `WB_Lobby_Menu_Set` has a `WB_Lobby_Menu_Btn_ShortCut` button, collapsed, whose text key
@@ -31,11 +31,11 @@ destructor (`+0`). The bytes go to `shortcut::parse()` and are then dropped. It 
 `MapName` and `CampAlias` in the map property `DataMap_FString`, and `DateTime` in `DataMap_int64`, each searched only
 within its own map's bytes. An EVAS header is stripped first when there is one, as the game's slot loader does.
 Nothing is written. The worker logs a line per file and a summary, which reaches `UE4SS.log` as the status's `last=`
-line. A fault ends `coop shortcut` for the run.
+line. A fault ends `sbo shortcut` for the run.
 
 ### Loading one
 
-`coop shortcut load <map> <1-4>` (`game/shortcut_load.h`, `Convert::plant` in `game/twins.h`, not tested in game yet)
+`sbo shortcut load <map> <1-4>` (`game/shortcut_load.h`, `Convert::plant` in `game/twins.h`, not tested in game yet)
 writes one of the 15 files, cleaned, as co-op slot 5 (`StellarBladeCoop04.sav`). The player then loads it with the
 game's own Load Game. It is refused unless `sbo-settings.txt` has `shortcut_load=on` (on by default), and
 `online/saves/commands.lua` sends the request only when the same words come twice within 10 s.
@@ -179,7 +179,7 @@ What still runs is the controller's `ServerRequest_Cheat`, whose logic job (`FSB
 table uses three: `SBApplyEffectMe` in 82 rows (64 effects, 62 of them in the shipped EffectTable), `SBPlayerSP` in 4
 and `SBPlayerRevival` in 1.
 
-`coop devmenu` (`cutmenus/devmenu.lua`) keeps 20 rows of 23 effects, which 35 table rows call (Common 25, Battle 7,
+`sbo devmenu` (`cutmenus/devmenu.lua`) keeps 20 rows of 23 effects, which 35 table rows call (Common 25, Battle 7,
 CombatTestMapMk2 2, System 1). Each is applied as the menu's rows would have been:
 `ServerRequest_Cheat(<EVE's GUID>, 0, "SBApplyEffectMe", "<ID>")`, through `core/effect.lua`'s one call
 (`ChainSpin.apply`) after its checks (`ChainSpin.target`: `warp=idle`, `me=` not 0, EVE in the world, the controller).
@@ -199,7 +199,7 @@ carries but `nolockswitch`'s (flag `LockOnDelivery`, which `lockswitch` removes)
 `P_Eve_Stance_GunTutorial_End` targets `Ally_Drone` yet lists EVE's stance flags, and hands the drone a child effect
 of its own. So `enemyclear` probably ends EVE's lasting rows too, and no row removes the menu's
 `Test_EnemyEffectGroggy` (its `Test_GroggyInfinite` on the enemies has flag `Groggy` and `EffectLifeType_Infinite`).
-No effect has `bEnableSave`; that a save load ends them is expected, not checked. `coop off` calls the module's stop
+No effect has `bEnableSave`; that a save load ends them is expected, not checked. `sbo off` calls the module's stop
 before it asks the native part off, while the engine line still has `warp=` and `me=`: when a row reached the game in
 this Lua load or an earlier one (`sbo-devmenu.txt`, written at the first row and deleted by that stop), it runs
 `clear` and `lockswitch` once more. That try goes through the same checks, so a warp under way skips it, and `clear`
@@ -211,7 +211,7 @@ The rows left out: the enemy kills (`ImmediateDeath`) and the thirteen HP cuts (
 actors), and the five lasting effects no dispel row reaches (`NoDamageNoHitImmuneAbnormal_Infinite`, the two
 `Test_Final*DamageReduce_080p`, `T_Drone_NoCoolScan` and `Test_EnemyEffectGroggy`).
 
-`coop devinfo` (`game/dev_panels.h`, run by `eve/debug_game.inc`) opens the two registered read-only panels
+`sbo devinfo` (`game/dev_panels.h`, run by `eve/debug_game.inc`) opens the two registered read-only panels
 through the client's UI manager (`FSBUMGManager`, the client global `0x1470373f8` at `+0x48`). The quest debugger's
 logic (vtable `0x145c37fc8`) builds its text in its tick (`0x141e9bd80`, the vtable's `+0x48`, which the manager's tick
 `0x141fc9660` calls for each open UI) from the quest manager's quests, task groups and tasks, and sends it to the widget
@@ -231,12 +231,12 @@ where the game would not open its own. Both panels are untested in game.
 
 The client is read from its global, never through `0x141a987d0`, which allocates it. The worker hands the ask over with
 a number; the game thread takes it with `try_lock` at its next frame, under its own SEH latch, and hands back the
-number, the panel, the reason for a refusal and what it opened and closed. Lua's `coop off` asks `devinfo off` before
+number, the panel, the reason for a refusal and what it opened and closed. Lua's `sbo off` asks `devinfo off` before
 `off`, and the game thread takes it after the block too.
 
 ## Cut mailbox
 
-`coop gift` (`cutmenus/mailbox.lua`, not tested in game yet) carries consumables from one player's co-op save to the
+`sbo gift` (`cutmenus/mailbox.lua`, not tested in game yet) carries consumables from one player's co-op save to the
 other's.
 
 ### Why the game's mailbox is not used
@@ -265,7 +265,7 @@ when asked for more, so the native part reads the count itself (`cutmenus/items.
 asks `items <ask> <alias> <FName index> <FName number>`; the worker reads at once through `ReadProcessMemory`, EVE's
 GUID (client `+0x58`) included, apart from the revive guard and its latch, and the engine line of `sbo-status.txt` gets
 `items=<ask> <count>` or `items=<ask> none <why>` (`unpinned`, `noeve`, `nomanager`, `nobucket`, `unread`; after
-`coop off` the status leaves `items=` out and only the worker's log line has `none off`).
+`sbo off` the status leaves `items=` out and only the worker's log line has `none off`).
 The worker's log line, `items <alias> (ask <n>): <answer>`, comes only when that alias's answer changes: gun mode reads
 its rounds once a second while the rifle is out. For the same reason core/link.lua logs the engine line again only when
 more than the ask's number changed.

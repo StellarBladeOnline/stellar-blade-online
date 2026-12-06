@@ -459,7 +459,7 @@ assert(ok==false and said=='an SBO lobby session is still open: quit to the titl
 f.lobby=false
 assert(f.e.request(1,'solo'))
 
--- check: request's refusals without its write (coop sp start asks it before EVE leaves SBO Xion)
+-- check: request's refusals without its write (sbo sp start asks it before EVE leaves SBO Xion)
 f=fake()
 assert(f.e.check(1,'solo')==true and f.files[Q]==nil)
 for _,bad in ipairs({{0,'solo'},{7,'solo'},{2.5,'solo'},{1,'boss'},{1,nil}}) do

@@ -277,7 +277,7 @@ do
     assert(glyph.tex==xb_right,'the pad\'s D-pad Right kept')
 end
 -- 5. The keep holds SB's HUD class: its Construct is hooked once (gun mode's g.hook_hud, d2de021b). A HUD seen by its
---    Construct gets the entry at the first tick it is on screen, with no walk. Once the entry is taken off (coop off),
+--    Construct gets the entry at the first tick it is on screen, with no walk. Once the entry is taken off (sbo off),
 --    a Construct makes no engine call. A hook that cannot be registered: one line, tried once, the looks go on.
 do
     now=0
@@ -362,7 +362,7 @@ do
     again.crosshair(false)
     assert(cross.vis==1,'the crosshair off')
 end
--- 8. hide (coop off): the entry and the crosshair off the HUD. A freed entry whose address another object took is not
+-- 8. hide (sbo off): the entry and the crosshair off the HUD. A freed entry whose address another object took is not
 --    touched (ed6385e6).
 do
     now=0

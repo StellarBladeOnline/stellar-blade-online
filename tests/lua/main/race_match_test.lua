@@ -7,10 +7,10 @@
 -- (online/modes/race/match/tracks/xion_eight.txt) and our race starts on slot 1 with ready after the host's lines,
 -- one handed to the link a pass; a guest's ghost by her ghost slot (the puppet on slot 0, ghost_of(k) on slots 1 to 6
 -- in a round of 8); a hall offers the host's own tracks of sbo-tracks.txt that fit it, a name with no track file
--- dropped from that file; coop race save and a pick by name add to it; each sit-out's notice in the menu's words
+-- dropped from that file; sbo race save and a pick by name add to it; each sit-out's notice in the menu's words
 -- (race_match=off read from the settings, out of the room, SB's own hall chair seating her); the round's end with the
--- host gone tells it; our finish writes sbo-records.txt in the mod folder once it beats the best; coop off stops the
--- round (the race's stop calls round_stop); the match lobby refuses coop race start. Then the wiring's adapters that
+-- host gone tells it; our finish writes sbo-records.txt in the mod folder once it beats the best; sbo off stops the
+-- round (the race's stop calls round_stop); the match lobby refuses sbo race start. Then the wiring's adapters that
 -- match/game.lua reads (the bike, a Night Operation run, the co-op save, SB's chair, the mod's seat and its stand-up,
 -- a member's name), the round's clock in milliseconds and the records file's read and write, as score attack's copy.
 dofile('tests/lua/main/fixture.lua')
@@ -132,16 +132,16 @@ pass()
 assert(#fake.matches==0 and dr('sit out: race_match=off') and told(T.en.race.match.off))
 
 -- The host in a hall with no official track: her own tracks of sbo-tracks.txt that fit it; a name with no file is
--- dropped from that file. coop race save (the race's saved hook) and coop race match pick <name> add to it.
+-- dropped from that file. sbo race save (the race's saved hook) and sbo race match pick <name> add to it.
 load()
 sb.target,bt.me=HALL,{at={X=0,Y=0,Z=0},map=HALL_MAP}
 local loop='SBR 1\nmap '..HALL_MAP..'\nlaps 1\ngrid 0 0 0 0\ncp 1600 0 0 400\ncp 1600 1600 0 400\n'
 link_files['sbo-track-loop.txt']=loop
 ra.o.saved('loop')
 assert(link_files['sbo-tracks.txt']=='# StellarCoop: your tracks a match lobby may offer, one name a line.\nloop\n')
-coop('race','match','pick','gone')
+sbo('race','match','pick','gone')
 assert(link_files['sbo-tracks.txt']:find('\nloop\ngone\n$'),link_files['sbo-tracks.txt'])
-coop('race','match','pick','random')
+sbo('race','match','pick','random')
 link_round={n=4,kind='start',mode='race',map='lobby',seed=13,ids={'1001','2002'}}
 pass()
 assert(#fake.matches==1 and fake.matches[1].name=='loop' and fake.matches[1].t.map==HALL_MAP)
@@ -161,14 +161,14 @@ link_round={n=6,kind='start',mode='race',map='lobby',seed=17,ids={'1001','2002'}
 pass()
 assert(#fake.matches==0 and told(T.en.race.match.notrack))
 
--- coop off: the race's stop calls round_stop, which ends our round for us.
+-- sbo off: the race's stop calls round_stop, which ends our round for us.
 load()
 link_round={n=7,kind='start',mode='race',map='lobby',seed=19,ids={'1001','2002'}}
 pass()
 assert(#fake.matches==1)
-ra.o.round_stop('coop off')
-assert(fake.stops[#fake.stops]=='coop off' and round.round().why=='coop off')
--- The match lobby: coop race start is refused there (run.lua reads match_lobby), not while searching.
+ra.o.round_stop('sbo off')
+assert(fake.stops[#fake.stops]=='sbo off' and round.round().why=='sbo off')
+-- The match lobby: sbo race start is refused there (run.lua reads match_lobby), not while searching.
 link_match={state='open',mode='race'}
 assert(ra.o.match_lobby()==true)
 link_match.state='searching'

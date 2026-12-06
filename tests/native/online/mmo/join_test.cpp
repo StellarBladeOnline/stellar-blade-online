@@ -127,7 +127,7 @@ int main() {
     a.want(true, 1000000);
     assert(a.pass(1000000, true, false) == Do::post);
   }
-  // coop realm on again after a refusal joins once more with no realm off first. A refusal, a ban, an update, the
+  // sbo realm on again after a refusal joins once more with no realm off first. A refusal, a ban, an update, the
   // host's absence, another game's seat or a refused session waits for realm on: a map change never joins again.
   {
     Realm a = posted(0);

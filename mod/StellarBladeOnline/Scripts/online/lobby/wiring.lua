@@ -12,11 +12,11 @@ new=function(M)
 local print,log=M.print,M.log
 local U=require('core.unreal')
 -- The SBO lobby (online/lobby/sbo.lua), logging [SB] lines, with the Steam link only: the entry from the recruiter's
--- Join or coop sbo enter, the return, the waiting room, and the rows put back at each title and at coop off. Its
+-- Join or sbo lobby enter, the return, the waiting room, and the rows put back at each title and at sbo off. Its
 -- notices are keys of ui/text.lua, said in the menu's words. Its engine: SB's game instance, the player controller,
 -- EVE, the first actor of a class, FNames, the table rows, each read through a fresh FindRow, and the menu camera
 -- (online/modes/race/doro.lua's free camera actor in EVE's world), and SB's chairs at the hall seats. A fight: EVE's,
--- or an enemy within 30 m that fights. The hall seats SB's chairs leave to menu_key: coop emote plays their loop.
+-- or an enemy within 30 m that fights. The hall seats SB's chairs leave to menu_key: sbo emote plays their loop.
 if M.link then
     local Player=require('core.player')
     local Doro=require('core.actors')
@@ -63,7 +63,7 @@ if M.link then
         end},{__index=require('main.loader').view(M,'recruiter')}),nightop=require('main.loader').view(M,'night'),
         halls=M.halls,paks=require('core.pak_gate').paks_of(M.folder),read=require('core.link').files.read,
         log=sbo_log,emote=setmetatable({sit=function(...)
-            if M.off_modules['eve'] then return false,'coop emote is off until the mod reloads' end
+            if M.off_modules['eve'] then return false,'sbo emote is off until the mod reloads' end
             return M.emote.sit(...)
         end},{__index=require('main.loader').view(M,'emote')}),arrival=arrival,
         riding=function() return M.riding() end,

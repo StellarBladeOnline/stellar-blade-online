@@ -6,7 +6,7 @@ The player's side of the area is in [Matrix XIII](matrix13.md), and the quests t
 WorldTable row `DLCMatrix13` (ID 2800) points to `/Game/Art/BG/WorldMap_DLC_01/Level_P/MXIII_P`, a map that no pak of
 build 24463856 holds (the paks of build 26123051 were not listed again; Ghidra holds the code, not the paks).
 ZoneTable keeps its four zones (`Zone_DLC02_10` to `Zone_DLC02_40`, IDs 2800 to 2815) and EventSpawnTable 92 spawn rows
-for them, but no camp, zone warp, world transition or cheat row leads there. `coop mxiii` tests one way in. The zMXIII_P test pak, built outside the repository from shipped Matrix 11 levels and never in the
+for them, but no camp, zone warp, world transition or cheat row leads there. `sbo mxiii` tests one way in. The zMXIII_P test pak, built outside the repository from shipped Matrix 11 levels and never in the
 mod's zip, puts a map at that path. Its first four builds add these spawn points:
 
 - v1: one named `DLC02_10_Camp_01`;
@@ -16,7 +16,7 @@ mod's zip, puts a map at that path. Its first four builds add these spawn points
 
 v5 adds the `MXIII_Camps_A` level, which places the objects of the two `Zone_DLC02_10` camps. The mod adds the rows of
 a camp in `Zone_DLC02_10` and of a camp with no objects in `Zone_DLC02_30`, patches five trigger rows of the later
-zones in place, then calls the game's camp travel: `coop mxiii` goes to the Tetrapod camp and `coop mxiii 30` to the
+zones in place, then calls the game's camp travel: `sbo mxiii` goes to the Tetrapod camp and `sbo mxiii 30` to the
 second camp, both on v5 only. With the test pak installed and the game on the co-op save files, the same rows also go in at the title, before any save loads ([At the title](#at-the-title)).
 
 ## Its rows
@@ -62,7 +62,7 @@ the region teleport screen still shows it under a tab of its own, "Matrice 13", 
 11's picture; Matrix 11's tab lists only its own six camps. No Matrix area has a world map in the game (WorldMapTable has 5
 rows, none of them Matrix 11), so for a camp of such an area the camp list is the whole display.
 
-The third zone's camp gives `coop mxiii 30` a way past the climb from `Zone_DLC02_20` (see below). The travel reads
+The third zone's camp gives `sbo mxiii 30` a way past the climb from `Zone_DLC02_20` (see below). The travel reads
 only the camp's first env-spawn row (its `Zone`, else `ZoneList[0]`, then that zone's world), and the arrival needs
 only the spawn point named after the camp. No DLC02_30 row is an activation-only one, so `DLC02_30_EnvS_900` takes row
 900's template and gets `Zone_DLC02_30` as its `ZoneList`. The camp is a simple camp copied from `ME01_Camp_02`, with
@@ -128,7 +128,7 @@ starting there could write Matrix 11 zone state into the save, so the third zone
 ## The command
 
 `world/maps/matrix13/level/travel.lua` runs on a co-op save only (`world/maps/matrix13/commands.lua`). It first asks the
-follow for `coop travel probe`'s guards (solo, a co-op save, the native travel there, not stopped by a fault, with no
+follow for `sbo travel probe`'s guards (solo, a co-op save, the native travel there, not stopped by a fault, with no
 warp under way and no travel accepted in the last 10 s), then looks for the test pak: `zMXIII_P.utoc` in
 `SB/Content/Paks/~mods` or `SB/Content/Paks/LogicMods`, whose directory index must name `WorldMap_DLC_01`, `Level_P` and
 `MXIII_P.umap` (plain text in a container that is not encrypted), with `zMXIII_P.pak` and `zMXIII_P.ucas` beside it,
@@ -137,7 +137,7 @@ game started passes the check although the engine mounts paks only at start. It 
 never looks the map up with `StaticFindObject`, which finds only loaded packages and costs 4 to 35 ms a miss.
 
 Then the rows go in through `core/enemy.lua`'s rows part, and once they read back, the follow's probe calls the camp
-travel for the Tetrapod camp `DLC02_00_Camp_00` (`DLC02_30_Camp_01` for `coop mxiii 30`), a camp in none of its tables
+travel for the Tetrapod camp `DLC02_00_Camp_00` (`DLC02_30_Camp_01` for `sbo mxiii 30`), a camp in none of its tables
 (`probe(alias, true)`). Both commands stop before the rows unless the pak is v5. The zone 10 camps' 11 kit rows set
 no `EnvBPPath`, and only v5's `MXIII_Camps_A` holds actors with their names. With an older pak `FUN_142281550` finds
 none, makes a new GUID and a reserve object, so `FUN_141d207c0` still makes each env object, with no actor and no
@@ -145,7 +145,7 @@ none, makes a new GUID and a reserve object, so `FUN_141d207c0` still makes each
 `title:` line says the two zone 10 camps will have no kit. The native side is the follow's: the guard, the count and
 the watch of `game/travel.h`. The travel's result comes in `[TR]` lines.
 
-The command's answer names the way out, `coop mxiii leave`: the follow's probe, with its activation read ([Following the
+The command's answer names the way out, `sbo mxiii leave`: the follow's probe, with its activation read ([Following the
 host](../online/group-internals.md#following-the-host)), to a camp the read lists among the 120 travel camps. The
 arrival at the Tetrapod camp, `DLC02_10_Camp_01` or `DLC02_30_Camp_01` makes it the camp EVE respawns at (`+0x26d0`),
 and none of the three is in a travel table, so each command keeps the camp she respawned at when it asked its travel, if
@@ -161,7 +161,7 @@ stored whole). v3's `MXIII_30_LD` holds `DLC02_30_Camp_01` whole, a name neither
 holds `DLC02_00_Camp_00` whole too, which makes it v4. v5 is a v4 pak whose `.utoc` directory index also names
 `MXIII_Camps_A.umap`. The checks line says
 which build it found and where its camp's spawn point stands: at the start of the area (40368, 35663, -846) in v1, beside
-the camp objects at Matrix 11's first simple camp site (36624, 16140, -2136) in v2, and in v3 also where `coop mxiii
+the camp objects at Matrix 11's first simple camp site (36624, 16140, -2136) in v2, and in v3 also where `sbo mxiii
 30` arrives (26392, -23650, 4414); v4 adds the Tetrapod arrival (38290, 36221, 715). At the title all of them get the
 same rows; the commands go on with v5 only.
 A container compressed with Oodle would read as v1.
@@ -212,7 +212,7 @@ world condition: the bike signal, the other region, the console and the end show
 `TS_GoToTest_2` under the mod's swap (`online/modes/nightop/roxanne.h`).
 
 The batch goes in at the title like the others, so only with the test pak and on the co-op save files, and the patch
-stays for the game run. It is optional: `coop mxiii` does not wait for it, a refusal or a table that does not load
+stays for the game run. It is optional: `sbo mxiii` does not wait for it, a refusal or a table that does not load
 leaves her with no menu, and no other batch waits for it (`mxnames` waits only while its ask runs). The other region
 row opens the teleport screen with this Tetrapod among its tabs; the bike signal's leave warps to the Wasteland
 through `Xion_10_E_ZoneWarp_012` (Quest_Epic_11 M04), the main quest's point of no return, so a save that takes it with
@@ -224,15 +224,15 @@ On Time running leaves that quest unfinished.
 setup (`FUN_141d1c730`, `FUN_141d1d180`) runs `FUN_141d1a310`, which goes over every ZoneEnvSpawnTable row, adds each
 row with a `TargetCamp` under that camp at `+0x4a8` and each row to the env list of every zone in its `ZoneList`, with
 no world filter; `FUN_141d1c910` clears the list. Rows added after the current world started are then missing from its
-lists, and the first `coop mxiii` should end in `SB refused DLC02_10_Camp_01`. After the next world start (a save
-loaded, a travel to a camp), a second `coop mxiii` reads the rows back without asking again and travels, and the world
+lists, and the first `sbo mxiii` should end in `SB refused DLC02_10_Camp_01`. After the next world start (a save
+loaded, a travel to a camp), a second `sbo mxiii` reads the rows back without asking again and travels, and the world
 it lands in lists the camp objects in `Zone_DLC02_10`. The refusal and the travel after a reload ran in game on
 2026-10-27 (build v0.6.0-beta.3-250-g51dbdf1, test pak v2). When the rows went in at the title, the first world
-started after it lists both camps already. Then the first `coop mxiii` travels. The rows went in at the title in game
+started after it lists both camps already. Then the first `sbo mxiii` travels. The rows went in at the title in game
 on 2026-10-28 (build v0.6.0-beta.3-258-g9bb5cd5). On 2026-11-18 (build v0.11.0-277-gd9bb23bf, v5 pak) the first
-world after the title took the travel. The co-op save loaded at 10:37:20. Lily's pick ran `coop mxiii`'s travel:
+world after the title took the travel. The co-op save loaded at 10:37:20. Lily's pick ran `sbo mxiii`'s travel:
 `[MX] travel to DLC02_00_Camp_00 asked` came at 10:39:01 and `travel=arrived` at 10:39:10 (`UE4SS.log` times).
-`coop mxiii` asks a travel only on the v5 pak and once its seven other batches read rows. Those batches go in at the
+`sbo mxiii` asks a travel only on the v5 pak and once its seven other batches read rows. Those batches go in at the
 title only.
 
 ## The save
@@ -245,27 +245,27 @@ or a load resolves the last row to its camp.
 The vending machine's interaction graph saves after the activation and the phone booth's saves before its camp list
 (read from the graphs), so `DLC02_10_Camp_01` and the mod's rows are on disk from the activation on. Resting at another
 camp does not take the camp out of `OpenCampAliases`, and a rest at a SimplyCamp, such as Matrix 11's `ME01_Camp_01`,
-changes only the simple camp row and leaves `LastFullCampEnvSpawnAlias` on a mod row. The arrival of `coop mxiii 30`
+changes only the simple camp row and leaves `LastFullCampEnvSpawnAlias` on a mod row. The arrival of `sbo mxiii 30`
 saves the game too (read from its code), with `DLC02_30_EnvS_900` as the save's camp row.
 
 What a load or the camp list does with a camp or row that has no table row (`ESBEnterGameResult_NotFoundTargetCamp`, a
 skip or a null read) was not traced. So the rows go in at the title whenever a co-op save could name them, and the usage
-section gives `coop saves refresh` at the title as the way back once the pak is gone. On the manual co-op slot that
+section gives `sbo saves refresh` at the title as the way back once the pak is gone. On the manual co-op slot that
 `StellarCoopSlot.txt` names, the game uses the player's own save files and the title adds nothing: there, as before, the
-rows exist only once `coop mxiii` has run in the game run.
+rows exist only once `sbo mxiii` has run in the game run.
 
 ## At the title
 
 `world/maps/matrix13/level/travel.lua`'s `title()`, called from `main/pass.lua`'s 250 ms loop, asks the batch when three
 things hold: the title screen shows with no save loaded, the slot line reads `saves=coop` (the co-op save switch of
 `online/saves/saves.lua`, so never on the player's own saves), and the pak check finds zMXIII_P. The pak is looked for
-once a Lua load, and nothing is logged without it. The request goes through `coop mxiii`'s rows flow with no EVE and no
+once a Lua load, and nothing is logged without it. The request goes through `sbo mxiii`'s rows flow with no EVE and no
 map to keep: the tables found by path, the `mxiii rows` request, the native gate (the game thread, net mode 0, no logic
 task in flight), the shared fault latch and the read-back, and no travel after. Once the `mxiii=` line reads `rows`,
-nothing is asked again in the game run, and `coop mxiii` then reads the rows back and only travels. A gate that stayed
+nothing is asked again in the game run, and `sbo mxiii` then reads the rows back and only travels. A gate that stayed
 shut for its 300 frames (`busy`, `net` or `unread`), no answer, or an end before the request (a table not loaded) is
 asked again 10 s later while the title shows, at most four times a visit of the title. Any other refusal leaves the rows
-to `coop mxiii`. `coop off` drops the wait without an end, and the next call at the title asks again. The end's line
+to `sbo mxiii`. `sbo off` drops the wait without an end, and the next call at the title asks again. The end's line
 says `before any save loads` only when the last call, at most 250 ms earlier, still saw the title with no save loaded;
 otherwise it says the title closed and that a save may have loaded first.
 
@@ -431,7 +431,7 @@ the Lion's own deaths open theirs. The Lion shuts its fan door and gate D7 on ba
 and the `MX13_DLC02_40_EnvS_611_ToClose` sequence) and opens both on its death.
 
 Its death also enables the fan levers 023 to 025 (`DLC02_40_E_EnvC_631` to `633`), which start disabled. The fallback
-Lion of `coop mxiii boss` has no spawn row and so no EventOnDead: `boss.lua` fires the same three events with
+Lion of `sbo mxiii boss` has no spawn row and so no EventOnDead: `boss.lua` fires the same three events with
 `CreateSBZoneEvent` kind 10 when it reads that Lion dead (read in Ghidra on build 26123051, never run in game). Its exec
 (`0x142669a50`) refuses kind 35 (`ZoneEvent_Max`) and a None name, then queues an event of that kind and name on the
 game's message queue (`FUN_141a98bc0()` `+0x50`). The queue's handler (`FUN_141abdd80`) passes it to the world's
@@ -477,9 +477,9 @@ the dumps, and every event a row fires resolves to a ZoneEvent row of the data o
 ### Warp points
 
 The 72 warp switches of the first full build are gone (Matrix 11 has none): their rows went with the `mxwarp` batch, and
-their spawn points in the cooked map stay empty. `coop mxiii warp` lists the 72 arrival points they led to
+their spawn points in the cooked map stay empty. `sbo mxiii warp` lists the 72 arrival points they led to
 (`DLC02_<zone>_WarpPoint_<n>`, kept in the cooked map and in `world/maps/matrix13/level/rows.lua`'s WARP list), and
-`coop mxiii warp <n|name>` puts EVE on one with `K2_TeleportTo`, under the follow's guards (solo, a co-op save, no
+`sbo mxiii warp <n|name>` puts EVE on one with `K2_TeleportTo`, under the follow's guards (solo, a co-op save, no
 travel under way) and in world 2800 only, as a test fallback.
 
 ### The order at the title
@@ -488,7 +488,7 @@ At the title, once the `mxiii=` line has an answer, `world/maps/matrix13/level/t
 time, each once the batch before it has an answer (rows, or a refusal, which never holds the next one back): `mxspawn`,
 `mxenv`, `mxupper`, `mxmiddle`, `mxlower`, then the `lion` and `gardener` batches, whose CharacterTable rows `M_LionC`
 and `M_Gardener` the boss spawn rows name, and last `mxnames` ([below](#the-camp-names)). All go in before any save
-loads, since the zone manager lists a world's rows when the world starts. `coop mxiii` asks no travel until every one of
+loads, since the zone manager lists a world's rows when the world starts. `sbo mxiii` asks no travel until every one of
 these lines but `mxnames` reads `rows`, and names the first batch that does not: the travel would reach an area
 without its Naytibas or its doors, and a peer's shared Naytibas would match no spawn row.
 
@@ -572,10 +572,10 @@ talk waits while the black is up.
 
 `world/maps/matrix13/level/boss.lua` looks, once a second while EVE is within 80 m of a boss point, for a body of the
 Lion's or the Gardener's blueprint within 30 m of it, and fixes it once: the Lion through `fight/bosses/lion.lua`'s
-`adopt` (its anim instance, else the hidden Behemoth leader that `coop lion` uses), the Gardener's mesh turned -90
+`adopt` (its anim instance, else the hidden Behemoth leader that `sbo lion` uses), the Gardener's mesh turned -90
 degrees. While one lives, the boss bar shows its name. Its text blocks are walked for once under the arrival's black,
 then found by path. EVE standing 20 s within 25 m of a boss point with no body there
-gets one `[MXBOSS]` line naming `coop mxiii boss`, which spawns that arena's boss through `coop lion` or `coop gardener
+gets one `[MXBOSS]` line naming `sbo mxiii boss`, which spawns that arena's boss through `sbo lion` or `sbo gardener
 fight` (key 0, no saved death). It never runs by itself: a boss killed before stays dead through its row's SaveType, and
 an automatic spawn would bring it back at each visit.
 
@@ -644,7 +644,7 @@ the French and English ones. The region's key is `MX13_Region`. A camp's is `MX1
 The rows hold keys of `StringTable_UI`, so the names go in two steps, in this order:
 
 1. `game/camp_text.h` and `world/maps/matrix13/camp_text_game.inc` add the 12 entries to the live table from
-   `coop_tick`. Each 250 ms, at the title and with coop off too, the game thread reads the culture and, while a pass is
+   `coop_tick`. Each 250 ms, at the title and with sbo off too, the game thread reads the culture and, while a pass is
    due, looks for the table. It waits until the table's loaded byte is set: the table is registered in its constructor,
    and `Serialize` empties it later. `sbo-status.txt` then goes from `camptext=wait` to `camptext=ready`.
 2. `world/maps/matrix13/level/travel.lua` asks `mxnames` at the title once `gardener=` has an answer and the line reads
@@ -655,7 +655,7 @@ The rows hold keys of `StringTable_UI`, so the names go in two steps, in this or
 The order is there because of what this build does with a key it cannot find: `FUN_14287ebf0` shows `<key>`. A row names
 a key only after its entry exists, so this path cannot show `<key>`. If the pass faults (`camptext=fault`, with a `camp
 names off` line in the log) or the table never loads at the title, `mxnames` is never asked, the rows keep their donors'
-keys and show the donors' names. `coop mxiii` does not wait for this batch, so the travel works either way.
+keys and show the donors' names. `sbo mxiii` does not wait for this batch, so the travel works either way.
 
 This build has no `FStringTable::SetSourceString`, and `ImportStrings` clears the table first, so the pass makes each
 entry with the out of line calls `ImportStrings` makes (`14285fff2`-`142860143`), under the table's lock. The first fault
@@ -695,12 +695,12 @@ The words go the way of the camp names: the same pass adds 50 entries from `game
 `StringTable_Records`, again whenever a table no longer holds its first entry (a table only a Lua LoadAsset held may be
 collected and loaded again without ours [inference]), and `sbo-status.txt` goes from `recordtext=wait` to `recordtext=ready`. The batch waits for that
 line and for `camptext=ready`, and `travel.lua` loads the string table once if nothing else has. Like the other batches
-it goes in at the title only while the game uses the co-op save files and the test pak is there, and `coop mxiii` does
+it goes in at the title only while the game uses the co-op save files and the test pak is there, and `sbo mxiii` does
 not wait for it. The entries reach every player's live table but no row outside the batch names them.
 
-The save keeps the unlocks and red dots by alias, so `coop saves export` refuses a save that holds one
+The save keeps the unlocks and red dots by alias, so `sbo saves export` refuses a save that holds one
 ([players/saves.md](../players/saves.md#co-op-saves)), and these aliases must never change. Rows the title batch added stay until the game
-exits: after `coop saves main` at the title, your own save's Data Bank would list them locked until a restart, as with
+exits: after `sbo saves main` at the title, your own save's Data Bank would list them locked until a restart, as with
 every row of this batch family.
 
 Not run in game. The first run has to show `mxrecords=rows added=100/100`, the prompt at each of the 25 spots, the

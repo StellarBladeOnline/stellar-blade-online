@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The SBO lobby's requests (game/sbo.h) on the worker: sbo on, the Join slot's swap and its undo at coop off, the
+// The SBO lobby's requests (game/sbo.h) on the worker: sbo on, the Join slot's swap and its undo at sbo off, the
 // first Join's log line, the co-op saves' copies (game/rotation.h), the entry's and the warp's steps with their session
 // record (game/sbo_record.h) and the sbo status line.
 
@@ -14,7 +14,7 @@ std::string sbo_alias_text(uint64_t alias) {
   return std::to_string(uint32_t(alias)) + ":" + std::to_string(uint32_t(alias >> 32));
 }
 
-// sbo arm, on the pinned build before coop off: the slot swapped to the hook with the alias kept, or a new alias for a
+// sbo arm, on the pinned build before sbo off: the slot swapped to the hook with the alias kept, or a new alias for a
 // hook already in it (the shared world may have swapped it first). Its result word, and the log line in line.
 sbo::Why sbo_arm(const coop::Request &request, std::string &line) {
   const uint64_t want = request.index | uint64_t(request.number) << 32;
@@ -56,7 +56,7 @@ std::string sbo_copy(int n, const std::string &bytes) {
 }
 
 bool sbo_step_fault_logged = false, sbo_seq_fault_logged = false;
-// A close R9, C1 or C2 could not write (review F2): tried again each second, after coop off too, until it holds. C1 and
+// A close R9, C1 or C2 could not write (review F2): tried again each second, after sbo off too, until it holds. C1 and
 // C2 leave its slot alone meanwhile, so C1 never puts the session copy over the play that followed a finished return.
 sbo::SboRecord sbo_closing; // Slot -1: none waits.
 uint64_t sbo_closing_at = 0;
@@ -154,7 +154,7 @@ void sbo_job_pass() {
   if (sbo_seq_faulted && !sbo_seq_fault_logged) {
     sbo_seq_fault_logged = true;
     char text[240];
-    std::snprintf(text, sizeof text, "sbo seq: a fault 0x%08llx in %s reading 0x%llx ended coop sbo seq for this run; "
+    std::snprintf(text, sizeof text, "sbo seq: a fault 0x%08llx in %s reading 0x%llx ended sbo lobby seq for this run; "
                                      "leave, SB's own reload and the title check still run",
                   static_cast<unsigned long long>(sbo_seq_fault_code.load()), fault_where(sbo_seq_fault_rva).c_str(),
                   static_cast<unsigned long long>(sbo_seq_fault_address.load()));
@@ -190,8 +190,8 @@ void sbo_job_pass() {
     say(line);
   sbo_job.lines.clear();
   const int n = sbo_run.record.slot;
-  if (blocked && !sbo_job.title) // L5-R1: after coop off only C1 writes; this job's record stays for it.
-    return sbo_end(sbo::Why::off, "coop off: nothing written, " + sbo::sidecar_name(n) + " stays " +
+  if (blocked && !sbo_job.title) // L5-R1: after sbo off only C1 writes; this job's record stays for it.
+    return sbo_end(sbo::Why::off, "sbo off: nothing written, " + sbo::sidecar_name(n) + " stays " +
                                       sbo::record_name(sbo_run.record.state) + " for the title");
   switch (step) {
   case SboStep::e2: // The record starting, with the slot, T and the time.
@@ -228,7 +228,7 @@ void sbo_job_pass() {
     return sbo_end(sbo::Why::none, sbo::sidecar_name(n) + " open, session copy " + sbo_run.record.session);
   }
   case SboStep::stopped:
-    if (sbo_run.kind == SboKind::lua && sbo_run.ask == SboAsk::seq) // coop sbo seq writes nothing.
+    if (sbo_run.kind == SboKind::lua && sbo_run.ask == SboAsk::seq) // sbo lobby seq writes nothing.
       return sbo_end(sbo_job.why, std::string());
     // An entry's: E5's stops close the record as save-failed (design-lobby 3.3), the others with their word.
     if (sbo_run.kind == SboKind::lua && sbo_run.ask == SboAsk::enter)
@@ -283,7 +283,7 @@ std::string sbo_job_ask(const coop::Request &request) {
   if (sbo_step_faulted)
     return refuse(sbo::Why::game, "a fault ended SBO entries, warps and returns for this run");
   if (request.sbo == SboAsk::seq && sbo_seq_faulted)
-    return refuse(sbo::Why::game, "a fault ended coop sbo seq for this run");
+    return refuse(sbo::Why::game, "a fault ended sbo lobby seq for this run");
   if (!sbo_fs)
     return refuse(sbo::Why::sidecar, "the Steam account is not known yet");
   const int n = loaded_slot();
@@ -377,7 +377,7 @@ void sbo_arrival_pass() {
     say(line);
   if (const uint32_t n = sbo_arrivals; n != sbo_arrivals_seen) {
     sbo_arrivals_seen = n;
-    if (sbo_run.record.state == sbo::Record::warping && !blocked) // After coop off the record stays for C1.
+    if (sbo_run.record.state == sbo::Record::warping && !blocked) // After sbo off the record stays for C1.
       sbo_put(sbo::Record::arrived);
   }
   if (sbo_late.exchange(false)) {
@@ -403,7 +403,7 @@ void sbo_arrival_pass() {
 // SB's own reload during a session (design-lobby 3.6, accept and repair): client +0x2f9c from 0 to 1 while the record
 // reads open, warping or arrived and the leave did not ask it. The record leaving, the sbo line sb running (Lua leaves
 // the Steam lobby and puts the rows back), then R7 to R9 with T, closed why sb-reload. R4 cannot run first: SB reads
-// the file within its reload. While another job runs, the next pass looks again. Nothing after coop off (L5-R4): the
+// the file within its reload. While another job runs, the next pass looks again. Nothing after sbo off (L5-R4): the
 // record stays for C1.
 int sbo_reload_was = 0; // The byte at the last pass.
 void sbo_reload_pass() {
@@ -439,7 +439,7 @@ void sbo_reload_pass() {
 // C2 (design-lobby 3.6): after a load put a co-op slot in game whose record is not closed, and the session did not make
 // it (ruling R12: a type-5 zone, or a job running, whose reload or save it may be). While the .sav is the session save,
 // R8 on the game thread, then the record closed why title-recovery; once it moved, the record stays for C1 and the sbo
-// line reads sb record (Lua's sbo.no.record). Nothing after coop off (L5-R4) or for a slot whose close waits for a
+// line reads sb record (Lua's sbo.no.record). Nothing after sbo off (L5-R4) or for a slot whose close waits for a
 // retry.
 uint32_t sbo_loads_seen = 0;
 void sbo_load_pass() {
@@ -527,25 +527,25 @@ void sbo_pass() {
   say(text);
 }
 
-// coop off (block(), after world_off): an open session record logged and left for C1 (no return: design-lobby 3.6
-// gives coop off Lua's row put-back only; a job then running ends off with nothing written, L5-R1); the slot back by a
+// sbo off (block(), after world_off): an open session record logged and left for C1 (no return: design-lobby 3.6
+// gives sbo off Lua's row put-back only; a job then running ends off with nothing written, L5-R1); the slot back by a
 // compare-and-swap from our hook only, and the alias dropped, so a hook the swap leaves in the slot passes every action
 // on (the shared world's hooks are off by then too).
 void sbo_off() {
   if (const sbo::Record r = sbo_run.record.state; r != sbo::Record::closed && r != sbo::Record::starting)
-    say(std::string("coop off: SBO session left open for the title (record ") + sbo::record_name(r) + ")");
+    say(std::string("sbo off: SBO session left open for the title (record ") + sbo::record_name(r) + ")");
   if (sbo_slot != Filter::on)
     return;
   sbo_slot = Filter::off;
   sbo_alias = 0;
   uint64_t held = 0;
   if (!swap_slot(sbo::kJoinSlot, sbo_hook_address(), sbo_original_address(), held))
-    say("sbo: Join slot off (coop off): the page of 0x145bfece8 would not become writable; our hook stays in it and "
+    say("sbo: Join slot off (sbo off): the page of 0x145bfece8 would not become writable; our hook stays in it and "
         "passes every action on");
   else if (held == sbo_hook_address())
-    say("sbo: Join slot off (coop off): 0x145bfece8 holds the ZoneEvent action's run again");
+    say("sbo: Join slot off (sbo off): 0x145bfece8 holds the ZoneEvent action's run again");
   else
-    say("sbo: Join slot off (coop off): 0x145bfece8 holds " + slot_value(held) + ", left as it is");
+    say("sbo: Join slot off (sbo off): 0x145bfece8 holds " + slot_value(held) + ", left as it is");
 }
 } // namespace
 
@@ -556,7 +556,7 @@ std::string ask_sbo(const coop::Request &request) {
   sbo_state.result.clear();
   if (!pinned || blocked) {
     sbo_state.result = sbo::why_name(blocked ? sbo::Why::off : sbo::Why::build);
-    return "sbo " + verb + " refused: " + (blocked ? std::string("coop off") : engine_reason);
+    return "sbo " + verb + " refused: " + (blocked ? std::string("sbo off") : engine_reason);
   }
   if (request.sbo == SboAsk::on) {
     sbo_copies = true;
@@ -574,7 +574,7 @@ std::string ask_sbo(const coop::Request &request) {
 
 // C1 (design-lobby 12.8). Each slot's record is read once a title visit; a closed one stays as it is, starting closes
 // at once (why crash-before-save), the others go one at a time through R4 on the game thread as C1, which closes them
-// why title-recovery or stale, or leaves them for the next visit after a failed restore. After coop off too (L5-R1);
+// why title-recovery or stale, or leaves them for the next visit after a failed restore. After sbo off too (L5-R1);
 // never for a slot whose close waits for a retry: that session ended with a finished return.
 namespace {
 bool sbo_title_seen[twins::kSlots] = {};

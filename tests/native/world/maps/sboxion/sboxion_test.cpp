@@ -50,7 +50,7 @@ int main() {
   assert(save_files(coop::slot::Saves::coop) && save_files(coop::slot::Saves::online));
   assert(!save_files(coop::slot::Saves::main) && !save_files(coop::slot::Saves::off) &&
          !save_files(coop::slot::Saves::unread));
-  // coop xion: every guard passes, then each guard alone.
+  // sbo xion: every guard passes, then each guard alone.
   assert(enter_guard(outside(), found()) == Why::none);
   assert(enter_with([](Reads &r, Target &) { r.ready = false; }) == Why::client);
   assert(enter_with([](Reads &r, Target &) { r.coop = false; }) == Why::coop);
@@ -75,7 +75,7 @@ int main() {
   assert(enter_with([](Reads &, Target &t) { t.zone_type = 1; }) == Why::type);
   assert(enter_with([](Reads &, Target &t) { t.world_found = false; }) == Why::world);
 
-  // coop xion leave: every guard passes in SBO Xion, then each guard alone.
+  // sbo xion leave: every guard passes in SBO Xion, then each guard alone.
   assert(leave_guard(inside(), kZone) == Why::none);
   assert(leave_with([](Reads &r) { r.ready = false; }) == Why::client);
   assert(leave_with([](Reads &r) { r.zone = 0x777; }) == Why::zone); // In SB's Xion: another zone.

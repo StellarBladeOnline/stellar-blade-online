@@ -6,7 +6,7 @@
 -- package asked once, ready once both are loaded through (asked again once freed), its time and memory said; the
 -- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
 -- widgets collapsed, its native asks routed to coop_title_studio_*; the stage removed once the native part answers idle
--- after the creator closed, or when the title is left, or at coop off (kept while the native part still holds it); the
+-- after the creator closed, or when the title is left, or at sbo off (kept while the native part still holds it); the
 -- release handed back each time; the title menu collapsed and given back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Title=require('online.entry.title.stage')
@@ -160,7 +160,7 @@ w.title.tick()
 assert(result==nil and joined(w.calls)=='creator close, release',joined(w.calls))
 w.at_title=true
 
--- coop off with the creator open and the native part idle: closed, lifted, removed.
+-- sbo off with the creator open and the native part idle: closed, lifted, removed.
 w.calls,w.native_calls={},{}
 assert(w.title.stage.open_creator(1,false,function() end))
 assert(w.title.loading.show('a','b'))
@@ -168,7 +168,7 @@ w.calls,w.native_calls={},{}
 w.title.stop()
 assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
 assert(joined(w.native_calls)=='loading_lift, studio_state',joined(w.native_calls))
--- coop off while the native part still holds the stage (entering, on, leaving): the title's widgets back, the studio
+-- sbo off while the native part still holds the stage (entering, on, leaving): the title's widgets back, the studio
 -- kept for SB's exit and its finalizer; dropped at the first tick that reads idle (after the next coop on).
 for _,held in ipairs({2,1,6}) do
     w.calls={}
@@ -189,7 +189,7 @@ for _,held in ipairs({2,1,6}) do
     w.title.tick()
     assert(joined(w.calls)=='destroy S, destroy V, release',joined(w.calls))
 end
--- Kept at coop off, then the title left: nothing destroyed (the map took it), released.
+-- Kept at sbo off, then the title left: nothing destroyed (the map took it), released.
 assert(w.title.stage.open_creator(1,false,function() end))
 w.answer.studio_state=1
 w.title.stop()
@@ -207,7 +207,7 @@ assert(w.title.stage.close())
 w.title.tick()
 assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
 
--- The title menu: collapsed once while the list shows, given back once; off the title nothing; given back at coop
+-- The title menu: collapsed once while the list shows, given back once; off the title nothing; given back at sbo
 -- off; forgotten when the title is left (the widgets went with the map).
 w.calls,w.log={},{}
 w.title.menu(true)

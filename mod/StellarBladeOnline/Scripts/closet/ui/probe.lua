@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop closet probe <1-11|off>: the closet menu design's five in-game tests of Stellar Blade's own widget parts
+-- sbo closet probe <1-11|off>: the closet menu design's five in-game tests of Stellar Blade's own widget parts
 -- (the piece grid, a grid slot alone, the tab buttons, the detail panel, focus and input), test 6, the reads for the
 -- camera and fit work (EVE's bones, the camera's FOV, mesh slot names, LODs, skin parameters), and test 7, the live
 -- read of the stock hair tables. One runs at a time, each check a "probe: PASS <n> <check>" or "probe: FAIL <n>
@@ -12,8 +12,8 @@
 -- returns true (PASS), false and why (FAIL), 'skip' and why (SKIP: the test goes on) or 'wait' (run again next frame:
 -- a check that watches the mouse or a map change). The first FAIL ends the test. Before each step every part the
 -- test made must still be ours (kit.alive), unless a step set ctx.free_parts (a map change it waits for). A test
--- ends by itself after TIMEOUT s (or its own timeout), on coop closet probe off, a second run or coop off (stop).
--- While a step holds the kit's input, coop ui reset or the focus watchdog taking it back ends the test too. It runs
+-- ends by itself after TIMEOUT s (or its own timeout), on sbo closet probe off, a second run or sbo off (stop).
+-- While a step holds the kit's input, sbo ui reset or the focus watchdog taking it back ends the test too. It runs
 -- only in the game world (world()), never while another SBO screen holds the input. Its steps wait while the world
 -- is hidden (a pause, a load, a game screen). Each end runs the test's cleanup, drops its parts, gives the kit's
 -- input back and logs "probe: END <n> <passed>/<total>". The parts go in the kit group closet_probe (screen-sized,
@@ -25,7 +25,7 @@ local Probe={}
 Probe.TIMEOUT=30 -- Seconds a test may run unless it sets its own.
 Probe.WATCH=10 -- Seconds a check watches the mouse.
 Probe.RELEASE_TRIES=600 -- Frames the probe tries again to give the input back (about 10 s).
-Probe.USE='Use: coop closet probe <1-11|off>'
+Probe.USE='Use: sbo closet probe <1-11|off>'
 Probe.GROUP='closet_probe'
 Probe.TESTS={}
 -- The game's parts and assets, read in the widget JSON and Ghidra (build 26123051) on 25 Nov 2026.
@@ -1040,7 +1040,7 @@ function Probe.new(o)
         finish()
     end
 
-    -- coop closet probe <n>: starts test n (ending one that runs).
+    -- sbo closet probe <n>: starts test n (ending one that runs).
     function self.run(n)
         local test=tests[n]
         if not test then return false,Probe.USE end
@@ -1080,7 +1080,7 @@ function Probe.new(o)
             for _,rec in ipairs(c.parts) do if c.ctx.kit.alive(rec) then n=n+1 end end
             return n
         end
-        -- The kit's input for the probe (the mouse shown) and back. A reset of it (coop ui reset, the focus watchdog)
+        -- The kit's input for the probe (the mouse shown) and back. A reset of it (sbo ui reset, the focus watchdog)
         -- ends the test.
         function c.ctx.take_input() c.ctx.kit.input(true,Probe.GROUP,true); c.held=true end
         function c.ctx.give_input() c.held=false; release(c.ctx.kit) end
@@ -1093,7 +1093,7 @@ function Probe.new(o)
         finish()
         return true,'probe: off'
     end
-    -- coop off.
+    -- sbo off.
     function self.stop() finish() end
     function self.running() return cur and cur.n or nil end
     -- Each frame, on the game thread.
@@ -1108,7 +1108,7 @@ function Probe.new(o)
         if not kit then return fail('kit','gone') end
         cur.ctx.kit=kit
         if cur.held and not kit.holding() then
-            return fail('input','taken back (coop ui reset or the focus watchdog)')
+            return fail('input','taken back (sbo ui reset or the focus watchdog)')
         end
         -- While the world is hidden (a pause, a load, a game screen) the steps wait, unless one watches for that.
         if not cur.ctx.free_parts and not kit.ready() then return end

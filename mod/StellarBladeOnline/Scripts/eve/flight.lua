@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop fly's keys, beside the native part's gate and level flight (eve/debug_keys.h, through eve/commands.lua),
+-- sbo fly's keys, beside the native part's gate and level flight (eve/debug_keys.h, through eve/commands.lua),
 -- logging [FL] lines. SB's developer flight lasts while a key of USBPlayerInput's DefinedFlyActionKeyLists is held in
 -- the air (R2, or Z, which also moves forward on an AZERTY keyboard): its input pass sets bPushedFlyingActionKey each
 -- frame, and EVE's tick ends the flight once it reads false. It flies along the camera's heading at
 -- MaxFlyingActionSpeed, and its velocity takes up and down only from the movement input's Z
 -- (FlyingActionVerticalMoveAttenuation), which no key gives. Its four evades are bound to the pad's face buttons only
--- (the flight research of 2026-10-24). While coop fly is on, the list holds R2 alone (R2 written over Z and over any
+-- (the flight research of 2026-10-24). While sbo fly is on, the list holds R2 alone (R2 written over Z and over any
 -- third slot), so walking and jumping no longer take off. The start and the level flight are the native part's
 -- (eve/debug_keys.h's Hold, in a hook on the player controller's input pass): the third press of the space bar (EVE's
 -- jump key) in the air starts a flight, which then holds with no key until the next press of it or the game's own end
@@ -18,7 +18,7 @@
 -- before the flight counts only once let go and pressed again), only to leave that line out. The game's flight sets its
 -- velocity whole each frame, with no easing: the climb and the descent here ease in and out over RAMP s, and a flight
 -- starts at START of MaxFlyingActionSpeed and reaches all of it in START_RAMP s (its value put back when the flight
--- ends). coop fly off, coop off and the next Lua load put the keys and the mappings back. Never called here: a save,
+-- ends). sbo fly off, sbo off and the next Lua load put the keys and the mappings back. Never called here: a save,
 -- the game's key settings file, anything on another character.
 local U=require('core.unreal')
 local Flight={}
@@ -100,7 +100,7 @@ function Flight.new(o)
         if not ok then log('flight keys not set: '..tostring(why)) end
         return ok and why or 'the flight keys stay the game\'s ('..tostring(why)..')'
     end
-    -- coop fly's keys are on (vehicles/bike/ride.lua refuses a mount then).
+    -- sbo fly's keys are on (vehicles/bike/ride.lua refuses a mount then).
     function self.active() return on end
     function self.off()
         if not on then return end
@@ -110,7 +110,7 @@ function Flight.new(o)
         log(ok and 'flight keys back: '..why or 'flight keys not put back: '..tostring(why))
     end
     -- One of our Shift evades still in the input settings: SB saves those to its config with the player's key options,
-    -- so a save while coop fly is on keeps our evades past the game run.
+    -- so a save while sbo fly is on keeps our evades past the game run.
     local function evades_left()
         local found=false
         U.each(U.find(SETTINGS).ActionMappings,function(_,m)

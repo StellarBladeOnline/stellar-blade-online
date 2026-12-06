@@ -20,7 +20,7 @@
 -- on the body mesh 200 cm over her feet, as the partner's (online/partner/puppet.lua). Gear (DESIGN 10.2): by the gear
 -- bits of sbo-realm-bodies.txt (online/mmo/bodies/feed.h), EVE's sword or gun mode's rifle at the hand socket on the
 -- full tier, the bike under her on both tiers; each made once on the body, shown and hidden after, never ticking (its
--- reference pose: no wheel motion). The body bench's switches (DESIGN 13, coop realm benchset) on the full tier: post
+-- reference pose: no wheel motion). The body bench's switches (DESIGN 13, sbo realm benchset) on the full tier: post
 -- off sets the post-process AnimBP off as on the simple tier, hair off clears the hair AnimBPs, springs off sets the
 -- Alpha of each SB spring bone node of the realm AnimBP (a struct property AnimGraphNode_SpringBone* of its class,
 -- UE4SS reflection) to 0, springs on back to the Alpha read first. o: find(path) -> a class;

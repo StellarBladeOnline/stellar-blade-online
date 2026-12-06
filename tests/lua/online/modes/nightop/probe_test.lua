@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop no (online/modes/nightop/probe.lua) with strict recording fakes: every fake object raises on a member it does
+-- sbo no (online/modes/nightop/probe.lua) with strict recording fakes: every fake object raises on a member it does
 -- not declare, so EnterZone, RemoveRow, EmptyTable, SetRemainTime and any save, equip, inventory or quest call are
--- unreachable by construction, and every method call is recorded. Covered: bare coop no (the request first, the
+-- unreachable by construction, and every method call is recorded. Covered: bare sbo no (the request first, the
 -- baseline, no SB call); the poller gate; heal; the rule row against the struct's field list, its refusals with no
 -- request and no ChangeRule (one per field read back), its call order; the EVE and controller refusals; spawnpt's
 -- choice and +3 s lines; actor's 10 arguments, +3 s and +10 s lines and the four G7 lines; the 20 m STOP at each check;
@@ -154,7 +154,7 @@ end,function() return status_text end)
 local function reset() calls,lines={},{} end
 local ok,message
 
--- 1. Bare coop no: the request first, then the baseline; no SB call.
+-- 1. Bare sbo no: the request first, then the baseline; no SB call.
 reset()
 ok,message=no.run()
 assert(ok and message=='asked the native part: nightop; baseline logged',message)
@@ -175,7 +175,7 @@ assert(#lines==2 and lines[2]=="baseline: FindAllOf('SBCharacter') found no char
     ..'diffs cannot work',lines[2])
 player,loaded.SBCharacter=eve,{eve}
 -- Without nightop= on the pose path's line every subcommand refuses with no call at all, a peer's name saying it too.
-local OFF='the native poller is off (run coop no first; sbo-link.log says why if it stays off): nothing was called'
+local OFF='the native poller is off (run sbo no first; sbo-link.log says why if it stays off): nothing was called'
 local PEER='mod=v\nlink=host lobby=7\npeer=2 name=x nightop=on hello=1\nengine=on\nlast=#1 ready\n'
 for _,text in ipairs({false,PEER}) do
     status_text=text or nil
@@ -356,11 +356,11 @@ assert(a[4]==false and a[5]==true and a[6]==0 and a[7]==0 and a[8]==0 and a[9]:G
 assert(lines[1]=='actor: ServerRequest_CreateActor(50110) at 6000.0,0.0,100.0, 60.0 m ahead of EVE, yaw 180.0; '
     ..'1 characters',lines[1])
 -- 9. One follow-up at a time; junk arguments are refused before anything else.
-reset(); ok,message=no.run('heal'); assert(not ok and message=='coop no actor is still running' and #calls==0,message)
-ok,message=no.run(); assert(message=='coop no actor is still running' and #calls==0)
+reset(); ok,message=no.run('heal'); assert(not ok and message=='sbo no actor is still running' and #calls==0,message)
+ok,message=no.run(); assert(message=='sbo no actor is still running' and #calls==0)
 for _,junk in ipairs({{'heal','x'},{'dance'},{'rule','1'}}) do
     ok,message=no.run(table.unpack(junk))
-    assert(not ok and message=='Use: coop no [heal|rule|spawnpt|actor] (the T6 probe only)' and #calls==0,message)
+    assert(not ok and message=='Use: sbo no [heal|rule|spawnpt|actor] (the T6 probe only)' and #calls==0,message)
 end
 local brain=uobject('Brain','BehaviorTreeComponent /Game/Map.Map:PersistentLevel.M_Antlion_C_1.Brain',
     {IsRunning=function() return true end})

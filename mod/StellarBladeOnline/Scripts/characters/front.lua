@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop character as players meet it: characters/commands.lua's answer, a notice on screen for it (the UE4SS console
+-- sbo character as players meet it: characters/commands.lua's answer, a notice on screen for it (the UE4SS console
 -- only writes UE4SS.log), and a Stellar Closet look set aside first (characters/aside.lua) instead of a refusal. A look
--- set aside comes back at coop character off; a character that does not go on gives it back at once.
+-- set aside comes back at sbo character off; a character that does not go on gives it back at once.
 -- o.commands is Commands.new's, o.aside an Aside (nil without the Steam link), o.tell(key, arg) shows the words of
 -- ui/text's characters table, key with arg in its %s.
 local Roster=require('characters.roster')
@@ -13,13 +13,13 @@ local SAID={
     {'^EVE plays as (.+)%. ','on'},
     {'^(.+) is off: EVE\'s own look is back%.$','off'},
     {'^No character is worn%.$','none'},
-    {'^a coop wear suit is on','wear_on'},
+    {'^a sbo wear suit is on','wear_on'},
     {'^a cutscene plays','cutscene'},
     {'^no EVE in the world','no_eve'},
     {'^(.+) is missing on this PC$','missing'},
     {'^EVE could not play as (.-):','failed'},
-    {'^coop character needs','no_link'},
-    {'^Use: coop character','use'},
+    {'^sbo character needs','no_link'},
+    {'^Use: sbo character','use'},
     {'^Stellar Closet has a look','closet_stuck'},
 }
 function Front.key(line)

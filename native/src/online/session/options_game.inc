@@ -70,7 +70,7 @@ __declspec(noinline) void options_body(bool want) {
 }
 // The save slots stay ours while an option is shown forced: set before a force's SetValue, cleared after a restore's.
 bool options_holding() { return options_forced[0] || options_forced[1]; }
-// Every kPassMs on the game thread while Pass::runs: before a fault while coop is on; after coop off or a first fault
+// Every kPassMs on the game thread while Pass::runs: before a fault while coop is on; after sbo off or a first fault
 // only while an option is shown forced, to put it back.
 void options_tick() {
   const uint64_t now = clock_us() / 1000;

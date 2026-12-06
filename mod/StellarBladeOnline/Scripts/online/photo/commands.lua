@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The photo pause's console command: coop freeze, the photo pause alone. online/photo/wiring.lua builds it with new(o)
+-- The photo pause's console command: sbo freeze, the photo pause alone. online/photo/wiring.lua builds it with new(o)
 -- at each Lua load and main/loader.lua merges it into the command table. o: native_tick (nil without the native part)
 -- and ask (a line for the native part).
 local Photo={}
@@ -17,7 +17,7 @@ function Photo.new(o)
     function self.freeze(arg,extra)
         local seconds=arg~='off' and whole(arg,3600)
         if extra~=nil or not (arg=='off' or seconds and seconds>0) then
-            return false,'Use: coop freeze <1-3600 seconds> | off'
+            return false,'Use: sbo freeze <1-3600 seconds> | off'
         end
         if not native_tick then return false,'the native tick is unavailable' end
         return ask(seconds and 'freeze '..seconds or 'freeze off')()

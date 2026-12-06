@@ -7,7 +7,7 @@
 -- every item is ready, then lifted once, the veil off, and one line with the time; the cap lifts whatever is missing,
 -- with what was missing, also when the items cannot be read; a second warp under the hold (a guest following her host)
 -- keeps the black and the veil, puts up a new black at its controller and counts the cap from there; disarm (a refused
--- warp, coop off) lifts a black up and drops a waiting warp; a warp with no new controller dropped at the arm cap,
+-- warp, sbo off) lifts a black up and drops a waiting warp; a warp with no new controller dropped at the arm cap,
 -- lifting a black kept for it; a black that does not show veils nothing; a refused lift still unveils and says SB ends
 -- it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -123,8 +123,8 @@ a.arm()
 a.restart()
 a.pass(missing)
 now=now+1.5
-a.disarm('coop off')
-assert(not a.held() and lifts==1 and veils[#veils]==false and last()=='arrival: lifted after 1.5 s (coop off)',last())
+a.disarm('sbo off')
+assert(not a.held() and lifts==1 and veils[#veils]==false and last()=='arrival: lifted after 1.5 s (sbo off)',last())
 a=new()
 a.arm()
 a.disarm('the warp ended: zone')

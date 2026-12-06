@@ -185,12 +185,12 @@ local function ended(why,raced,list)
     return told()
 end
 assert(ended('host_left',true)=='host_left' and ended('host_lost',true)=='host_left')
-assert(ended('host',true)=='cancelled','coop match end before the ranking')
+assert(ended('host',true)=='cancelled','sbo match end before the ranking')
 assert(ended('void',true)=='cancelled','The host lost the round (a Lua reload)')
 assert(ended('host',true,{{id='1001',ms=1}})=='' and ended('host_left',true,{{id='1001',ms=1}})=='',
     'After the ranking the end is no news')
 assert(ended('host_left',false)=='','A player who sat out sees only her notice')
-assert(ended('left',true)=='' and ended('replaced',true)=='' and ended('coop off',true)==''
+assert(ended('left',true)=='' and ended('replaced',true)=='' and ended('sbo off',true)==''
     and ended('reload',true)=='')
 assert(ended('notrack',false)=='notrack','The host whose room offers none')
 assert(ended('track',false)=='track' and f.logs[#f.logs]=='sit out: the track did not come whole')

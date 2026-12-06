@@ -114,7 +114,7 @@ def make_slot(args):
     if running_game(): fail(f'Stellar Blade started during the backup: nothing written ({safety})')  # It may be saving.
     stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     put(marker, (f'{dst.name}\n'
-                 "# StellarCoop's manual co-op slot for this Steam account: coop no (and later shared features) run "
+                 "# StellarCoop's manual co-op slot for this Steam account: sbo no (and later shared features) run "
                  'only on it.\n'
                  f'# Copied from {src.name} at {stamp} by tools/save_guard.py. Never copied back to a main slot.\n'
                  '# To make it a main slot again: close the game, then move this file out of this folder.\n').encode())
@@ -122,7 +122,7 @@ def make_slot(args):
     if hashlib.sha256(dst.read_bytes()).digest() != hashlib.sha256(data).digest():
         fail(f'the copy does not match {src.name}: run slot again with --yes, or restore {safety.name}')
     print(f'Copied {src.name} onto {dst.name} in {account.name} and marked it the co-op slot ({MARKER}). Load it with '
-          f'Load Game; coop status then shows slot=coop index={args.target} marker={args.target}.')
+          f'Load Game; sbo status then shows slot=coop index={args.target} marker={args.target}.')
     return 0
 
 
@@ -177,7 +177,7 @@ def main(argv=None):
     if hashes(source / 'SaveGames') != old: fail(f'{source} no longer matches its {SUMS}: not restoring from it')
     safety = backup(args.saves, args.to)
     print(f'Safety backup of the current saves: {safety}')
-    # A backup from before `slot` puts a main save back under a marker that "Left in place" would keep, and coop no
+    # A backup from before `slot` puts a main save back under a marker that "Left in place" would keep, and sbo no
     # would then run on a main save (N9). The marker is no save, and its copy is in the safety backup. Every marker goes
     # before the copy, so a partial restore leaves none (fails closed); the copy puts back one the backup has.
     for marker in args.saves.glob(f'*/{MARKER}'):

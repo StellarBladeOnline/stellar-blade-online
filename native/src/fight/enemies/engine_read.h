@@ -266,7 +266,7 @@ template <class Game> void Engine::probe(Game &g, uint64_t logic, uint32_t turn,
     return;
   next_probe_ = now_ms + kProbeMs;
   ++counts.censuses;
-  spawning_ = same_spawns_; // coop fight spawn probe: same spawns' reads only (spawn_probe()).
+  spawning_ = same_spawns_; // sbo fight spawn probe: same spawns' reads only (spawn_probe()).
   mines_ = 0, keys_whole_ = true;
   if (!walk(g, logic))
     return;

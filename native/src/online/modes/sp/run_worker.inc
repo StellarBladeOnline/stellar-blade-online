@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// coop sp start and coop sp back, the worker's side (online/modes/sp/run.h): Lua's three requests, the log lines of
+// sbo sp start and sbo sp back, the worker's side (online/modes/sp/run.h): Lua's three requests, the log lines of
 // the game thread's answers and the sprun status line. The SP clerk's choice list (online/modes/sp/xion/clerk.h): its
 // on and off, their log lines and the spclerk status line.
 
@@ -49,17 +49,17 @@ bool sprun_fault_logged = false;
 
 // "sprun list", "sprun start <tier 1-6> <stage word>" and "sprun back" (link/protocol.h's Request::sprun 1, 2 or 3,
 // the tier in Request::number and the stage word in Request::stage), for the game thread's next frame. A request it
-// has not taken yet is replaced. Refused off the pinned build, after coop off and after the latch's fault: the answer
+// has not taken yet is replaced. Refused off the pinned build, after sbo off and after the latch's fault: the answer
 // then reads off, build or fault with no call made. Another number than 1 to 3 is refused with verb, no call made.
 // The SP clerk's choice list (online/modes/sp/xion/clerk.lua): spclerk on or off (Request::sprun 5 or 6) at the first
-// frame the rows' gate holds. Refused off the pinned build, after coop off and after the clerk's or SP's run's fault.
+// frame the rows' gate holds. Refused off the pinned build, after sbo off and after the clerk's or SP's run's fault.
 // online.modes.sp's copy of online/modes/nightop/nightop_worker.inc's ask_roxanne.
 std::string ask_spclerk(bool on) {
   const std::string word = std::string("spclerk") + (on ? " on" : " off");
   if (!game_pinned || spclerk_faulted || sprun_faulted || blocked)
     return word + " refused: " +
            (spclerk_faulted || sprun_faulted ? std::string("the SP clerk's choices stopped for this run (a fault)")
-            : blocked                        ? std::string("coop off")
+            : blocked                        ? std::string("sbo off")
                                              : engine_reason);
   {
     std::lock_guard<std::mutex> lock(spclerk_m);

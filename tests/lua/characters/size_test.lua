@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop character's real size (characters/size.lua) over a fake BoneTree: apply sets AnimationScaled (2) on Bip001 and
+-- sbo character's real size (characters/size.lua) over a fake BoneTree: apply sets AnimationScaled (2) on Bip001 and
 -- the bones under it whose byte is Animation, minus Hair, Skirt, Cape and Tail names (the slots of Size.BONES). The rest
 -- keep their byte. restore puts every byte back. The worn body's bone order plays no part. A skeleton other than EVE's
 -- is refused. So is one whose slot count or non-Animation bytes differ from the table, with no byte changed. A 2 left

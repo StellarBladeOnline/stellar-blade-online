@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Doro races' driving on the game thread: online/modes/race/drive_model.lua's car model fed into EVE's own movement
 -- each frame while a race drives (online/modes/race/run.lua turns it on at GO and off at our result) or the drive probe
--- runs (coop race drive probe).
+-- runs (sbo race drive probe).
 -- Its bike drive (vehicles/bike/model.lua's motorcycle model, why 'bike') no longer runs: since November 2026
 -- vehicles/bike/ride.lua drives with its own copy, vehicles/bike/drive.lua. Each drive keeps its model.
 -- Her movement component's MaxAcceleration, GroundFriction, BrakingDecelerationWalking and BrakingFrictionFactor go to
@@ -13,7 +13,7 @@
 -- (root motion) holds the model and writes nothing.
 -- The four values are the native part's to keep, set and put back (online/modes/race/hold.h, on the game thread behind
 -- its fault guard): this file asks race hold on at drive on and race hold off at every end (our result, quit, a DNF,
--- coop off, a map change, a Lua error). The native part puts them back by itself at coop off, at a new Lua load
+-- sbo off, a map change, a Lua error). The native part puts them back by itself at sbo off, at a new Lua load
 -- (Ctrl+R) and while a theater plays or photo mode runs. The model's impulses go only while the status line says the
 -- hold is applied (race_hold=1, read every 250 ms); a hold still applied with no drive on is asked off again. Her
 -- velocity and yaw are all this file writes, on the player's own EVE: never a pawn spawned or possessed, never a save.
@@ -55,7 +55,7 @@ end
 function Drive.new(o)
     local log=o.log
     local self={}
-    local values=M.clamp(M.DEFAULTS) -- The host's for this Lua load: coop race drive <name> <value> changes them.
+    local values=M.clamp(M.DEFAULTS) -- The host's for this Lua load: sbo race drive <name> <value> changes them.
     -- While one drives: eve, path, move, M (its model: online/modes/race/drive_model.lua or vehicles/bike/model.lua), P
     -- (its model's values), state, why ('race', 'probe' or 'bike'), t (her world time at the last frame), keys (each
     -- drift key's last state), pc (the player controller, read at on and checked every 250 ms), held (the hold applied,
@@ -142,7 +142,7 @@ function Drive.new(o)
         d.move:AddImpulse({X=ix,Y=iy,Z=0},true)
     end
     -- The probe's first 3 s: 1500 cm/s straight ahead along her yaw at the start, logged each frame; then the model
-    -- drives as in a race until coop race drive off.
+    -- drives as in a race until sbo race drive off.
     local function probe_out(d,t,v)
         local p=d.probe
         p.til=p.til or t+PROBE_FOR
@@ -222,13 +222,13 @@ function Drive.new(o)
         end
         if not (valid(d.pc) and d.pc:IsA(find(PC))) then d.pc=controller() end
     end
-    -- coop race drive [probe | off | <name> <value>]: the values (none), the probe on or off, or one of the host's
+    -- sbo race drive [probe | off | <name> <value>]: the values (none), the probe on or off, or one of the host's
     -- values for this Lua load. online/modes/race/run.lua refuses the probe while a race is armed; the probe and its
     -- off wait while EVE rides the bike (vehicles/bike/ride.lua ends that drive).
     function self.command(a,b)
         if a==nil then return true,'drive: '..list(values) end
         if (a=='probe' or a=='off') and b==nil and (drive and drive.why=='bike' or o.riding and o.riding()) then
-            return false,'EVE rides the bike: coop bike gets her off first'
+            return false,'EVE rides the bike: sbo bike gets her off first'
         end
         if a=='probe' and b==nil then
             local e=her(valid(UE.GetPlayer()))
@@ -238,15 +238,15 @@ function Drive.new(o)
             if not ok then return false,why end
             drive.probe={phase='impulse',yaw=yaw}
             log('drive probe phase=impulse')
-            return true,'Drive probe: 3 s straight ahead through impulses, then the race model until coop race drive '
+            return true,'Drive probe: 3 s straight ahead through impulses, then the race model until sbo race drive '
                 ..'off; [DR] lines in the log.'
         end
         if a=='off' and b==nil then
             if not drive then return false,'no drive probe runs' end
-            if drive.why=='race' then return false,'a race drives: coop race quit leaves it' end
-            return true,self.off('coop race drive off')
+            if drive.why=='race' then return false,'a race drives: sbo race quit leaves it' end
+            return true,self.off('sbo race drive off')
         end
-        if b==nil then return false,'Use: coop race drive [probe | off | <name> <value>]' end
+        if b==nil then return false,'Use: sbo race drive [probe | off | <name> <value>]' end
         local set,why=M.set(values,a,b)
         if not set then return false,why end
         values=set

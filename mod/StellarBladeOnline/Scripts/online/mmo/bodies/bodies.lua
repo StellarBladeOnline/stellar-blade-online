@@ -24,7 +24,7 @@
 -- the display file gets the five UFunctions the native part spawns with, the two default objects the static ones run
 -- on and every socket name of shows.lua as an FName; each show asset the native part asks (rb_fx) loads, one a pass,
 -- and gets an asset line; a body's sword, while shown, a weapon line (trails and keys aimed at the weapon go on it).
--- The body bench (DESIGN 13): bench(switches) takes coop realm benchset's post, hair, springs and cold
+-- The body bench (DESIGN 13): bench(switches) takes sbo realm benchset's post, hair, springs and cold
 -- ({post=false, ...}, {} for all on); each body takes the switches again at the next pass (build.lua's tier); cold on
 -- skips the core clips at the first slot, so the clips load the first time an id arrives (the cold run).
 -- o: read(name) -> text or nil; write(name, text) -> ok; ask(line) -> ok, why; her() -> EVE or nil; address(object)

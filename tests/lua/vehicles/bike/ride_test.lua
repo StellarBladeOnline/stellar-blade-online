@@ -9,7 +9,7 @@
 -- teleport off, written only on a change; the clip played again after an end or held in photo mode; three ends within 1
 -- s, no weight, a refusal or no answer ending the ride, all read in the 250 ms pass (no frame reads the status); the
 -- 250 ms checks (combat stays, swimming and the gate not on end it); a new EVE, an error and bike=off; a
--- mesh write that fails keeps the file; the next Lua load's restore; coop bike status and tune; idle_part (the part
+-- mesh write that fails keeps the file; the next Lua load's restore; sbo bike status and tune; idle_part (the part
 -- the capture leaves out) before the part, off the bike, on it and at bike=off;
 -- the part's tag (one that does not hold makes no part), found at a new Lua load's first tick whatever the bike= word,
 -- removed by its first pass at bike=off; another mod's component on the same mesh never taken for it. The parked bike
@@ -18,7 +18,7 @@
 -- removed for a new EVE; a mount refused far from it (the distance and the side), on another map or before it is back,
 -- else made onto it by a teleport; the prompt once she comes within reach; its place per account and save (o.file),
 -- kept out of the record while an SBO lobby is open; its path kept for the next Lua load (o.stand_store), swept at that
--- load's first tick, which parks at her feet after a Ctrl+R while she rode; removed at coop off and bike=off, put back
+-- load's first tick, which parks at her feet after a Ctrl+R while she rode; removed at sbo off and bike=off, put back
 -- at bike=on; its line for the link (o.send) at each change, sent again after a failed write. The paid fetch at a Xion
 -- camp (o.camp, o.fetch): offered after a far or another-map refusal, paid by a press within 5 s, every press refused
 -- while it runs, the place it gives, its notices; never within reach, in an SBO lobby or away from a camp. The money's
@@ -494,8 +494,8 @@ refused('a race or the drive probe drives EVE',function() dv.on='probe' end,func
 -- The race's own drive (its copy since November 2026), read through drove().
 refused('a race or the drive probe drives EVE',function() world.drove=true end,function() world.drove=false end)
 -- A race armed before GO (a guest's whose Doro look failed): its drive would replace the bike's at GO.
-refused('a race is armed: coop race quit leaves it',function() world.armed=true end,function() world.armed=false end)
-refused('coop emote plays',function() world.busy='coop emote plays' end,function() world.busy=nil end)
+refused('a race is armed: sbo race quit leaves it',function() world.armed=true end,function() world.armed=false end)
+refused('sbo emote plays',function() world.busy='sbo emote plays' end,function() world.busy=nil end)
 refused('the bike is still loading',function() st.load='loading' end,function() st.load='ready' end)
 refused('the bike did not load (missing_mesh)',function() st.load='failed:missing_mesh' end,
     function() st.load='ready' end)
@@ -554,10 +554,10 @@ store.save=function(line) event('save'); stored=line; return true end
 assert(eve==real and eve.added==1 and #eve.list==2)
 events={}
 ok,why=R.toggle()
-assert(ok and why=='On the bike: coop bike gets her off.' and R.riding(),why)
+assert(ok and why=='On the bike: sbo bike gets her off.' and R.riding(),why)
 assert(R.idle_part(eve:GetAddress())==nil,'A part of the ghost while she rides')
 local id=tonumber(asked[#asked]:match('^anim play (%d+) '))
-assert(id and id>2000000000,'Apart from coop emote\'s ids')
+assert(id and id>2000000000,'Apart from sbo emote\'s ids')
 local order={'save','drive on bike','bike gate on','anim play '..id..' '..CLIP..' ride','show'}
 for k,e in ipairs(order) do assert(events[k]==e,k..': '..tostring(events[k])) end
 assert(#events==#order and part.visible)
@@ -571,9 +571,9 @@ assert(ok and why=='Off the bike.' and not R.riding())
 order={'hide','anim stop','bike gate off','drive off','mesh back'}
 for k,e in ipairs(order) do assert(events[5+k]==e,k..': '..tostring(events[5+k])) end
 assert(not part.visible and stored==nil and eve.Mesh.RelativeRotation.Yaw==-90 and eve.Mesh.RelativeLocation.Z==-90)
-assert(last():find('^bike off %(coop bike%) after [%d.]+ s: her mesh back$'),last())
+assert(last():find('^bike off %(sbo bike%) after [%d.]+ s: her mesh back$'),last())
 assert(R.idle_part(eve:GetAddress())==part:GetAddress(),'Left out again once she is off')
-assert(find('^drive off %(bike coop bike%)$'))
+assert(find('^drive off %(bike sbo bike%)$'))
 
 -- The mount fails halfway: the drive refused (nothing else asked); the gate's ask refused (the drive off again).
 dv.refuse='EVE has no movement component'
@@ -758,12 +758,12 @@ settle()
 id=mount()
 assert(R.riding(),'Her part again after the map change')
 eve.Mesh.locked=true
-R.stop('coop off')
+R.stop('sbo off')
 eve.Mesh.locked=nil
 assert(not R.riding() and stored=='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90')
-assert(last():find('^bike off %(coop off%) after [%d.]+ s: her mesh not written back %(read only%), '
+assert(last():find('^bike off %(sbo off%) after [%d.]+ s: her mesh not written back %(read only%), '
     ..'sbo%-bike%.txt kept$'),last())
-assert(R.stop('coop off')==nil,'Off already')
+assert(R.stop('sbo off')==nil,'Off already')
 -- The next mount of this Lua load keeps that file's base, not the lean her mesh still has; its dismount writes it.
 eve.Mesh.RelativeRotation,eve.Mesh.RelativeLocation={Pitch=2,Yaw=-90,Roll=10},{X=0,Y=0,Z=-90}
 id=mount()
@@ -776,7 +776,7 @@ stored='/Game/Map.Map:PersistentLevel.EVE_9\t9\t9\t9\t9\t9\t9'
 id=mount()
 assert(stored=='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90',stored)
 eve.Mesh.locked=true
-R.stop('coop off')
+R.stop('sbo off')
 eve.Mesh.locked=nil
 
 -- 11. The next Lua load: its first tick finds the part by its tag, hides it and names it for the capture before any
@@ -860,7 +860,7 @@ R.slow()
 assert(#asked==n+1,'Not again while it loads')
 st.load='ready'
 
--- 13. coop bike status and tune.
+-- 13. sbo bike status and tune.
 local said=R.status()
 assert(said=='bike: preload ready, part not made yet, not riding; top=2306 accel=1150 brake_hardness=48 '
     ..'turn_angle=36; parked on /game/map/map, 0 m away; paint off for '
@@ -1050,7 +1050,7 @@ use_key((ST:gsub('index=2','index=4'))); files['sbo-bike-76561190000000000-coop4
 clock=clock+0.25; R.slow(); assert(find(': unreadable, read as none$'))
 
 -- 19. The stand's path kept for the next Lua load, swept at its first tick; Ctrl+R while riding parks at her feet when
--- the floor counts; coop off removes the stand and keeps the place; bike=off removes it, bike=on puts it back.
+-- the floor counts; sbo off removes the stand and keeps the place; bike=off removes it, bike=on puts it back.
 -- (o.stand_store: save(path) sets stand_stored, load() returns it, clear() sets it nil.)
 local kept=stand_stored
 assert(kept==st_made[#st_made].path)
@@ -1152,7 +1152,7 @@ assert((dv.restores or 0)>=1,'Each ride\'s restore puts its own drive back first
 
 -- 22. The paint (vehicles/bike/paint.lua; paint_test tests it): with EVE's main mesh showing the example entry's key, a
 -- pass one second after the part and the stand are made gives both an instance on its slot, made from the bike mesh's
--- own material; another outfit puts that material back; coop off (self.leave) puts it back on the part; coop bike
+-- own material; another outfit puts that material back; sbo off (self.leave) puts it back on the part; sbo bike
 -- status ends with paint on for that key, or paint off for the whole path of a mesh with no entry.
 local Paint=require('vehicles.bike.paint')
 local KEY=next(Paint.BY_MESH)
@@ -1177,9 +1177,9 @@ said=R.status()
 local off_word='; paint off for /Game/Art/Character/PC/CH_P_EVE_01/Mesh/EVE.EVE' -- The whole path a modder copies.
 assert(said:sub(-#off_word)==off_word,said)
 eve.Mesh.SkeletalMesh=rose; clock=clock+1; R.slow(); assert(p9.current[SLOT]~=own[SLOT])
-R.leave(); assert(p9.current[SLOT]==own[SLOT],'coop off: the part back to its own material')
+R.leave(); assert(p9.current[SLOT]==own[SLOT],'sbo off: the part back to its own material')
 eve.Mesh.SkeletalMesh=nil; assert(R.status():find('; paint off %(no body mesh read%)$'))
--- 23. After coop off, the next parked bike takes the freed address and path of the one coop off removed, which was
+-- 23. After sbo off, the next parked bike takes the freed address and path of the one sbo off removed, which was
 -- painted for this outfit: it is painted too, never taken for the old one.
 stand_like=s9.mesh
 eve.Mesh.SkeletalMesh=rose; clock=clock+1; R.slow()
@@ -1225,7 +1225,7 @@ assert(rig.unhooked.e:GetAddress()==eve:GetAddress() and rig.unhooked.list[1]=='
 -- The last log line that starts with start.
 local function latest(start) for k=#logs,1,-1 do if logs[k]:sub(1,#start)==start then return logs[k] end end end
 assert(latest('bike rig unhooked')=='bike rig unhooked: 2 part(s) back to her body'
-    and last():find('^bike off %(coop bike%)'))
+    and last():find('^bike off %(sbo bike%)'))
 -- An unhook with calls that failed says how many.
 rig_state.failed=1; on_rig(); R.toggle(); rig_state.failed=nil
 assert(latest('bike rig unhooked')=='bike rig unhooked: 2 part(s) back to her body, 1 call(s) failed')
@@ -1513,7 +1513,7 @@ do
     R.steer()
     assert(dv.idle==true and R.riding())
     clock=clock+1.2; R.steer()
-    assert(not R.riding() and rig.actor.gone and sounds[#sounds]=='stop' and find('^bike off %(coop bike%)'))
+    assert(not R.riding() and rig.actor.gone and sounds[#sounds]=='stop' and find('^bike off %(sbo bike%)'))
     -- Faster than 150 cm/s: off at once.
     rig=on_rig(); clock=clock+1.5; R.steer()
     dv.look.v=2000

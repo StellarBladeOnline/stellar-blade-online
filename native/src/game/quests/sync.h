@@ -2074,7 +2074,7 @@ public:
     if (const int i = row_index(id); i >= 0)
       unsync(size_t(i), "the game refused its step");
   }
-  // coop quests force <id>: the next pass applies that quest's held step where she stands, once, when it waits for
+  // sbo quests force <id>: the next pass applies that quest's held step where she stands, once, when it waits for
   // a kill or as unseen. False when no host line holds that quest. forced() then holds that pass's plan for it:
   // Plan::forced when it went, else why it did not (a zone, the board, an item task and the rest are never forced).
   bool force(uint16_t id) {
@@ -2085,7 +2085,7 @@ public:
     return true;
   }
   const Plan &forced() const { return forced_; }
-  // That quest's plan in the last pass (coop quests status lists the holds).
+  // That quest's plan in the last pass (sbo quests status lists the holds).
   const Plan &planned(uint16_t id) const {
     static const Plan none;
     const int i = row_index(id);

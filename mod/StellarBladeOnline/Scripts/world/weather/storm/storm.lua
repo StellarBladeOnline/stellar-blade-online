@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Lightning bolts and thunder (tests/lua/world/weather/storm_test.lua). world/weather/weather.lua calls pass(s) each
 -- 250 ms pass with s={bolt (the wx= line's {n, age, m}), held (photo mode or another player's pause), stopped (the
--- state draws no weather)} and off() at coop off. The native part's bolt counter n grows by one window or more a bolt
+-- state draws no weather)} and off() at sbo off. The native part's bolt counter n grows by one window or more a bolt
 -- and is the same on every PC (game/worldclock.h). A counter seen for the first time spawns one strike, unless the sky
 -- is held or the bolt is older than STRIKE_MS (a Lua load mid storm), at its distance in a direction hashed from the
 -- counter around the camera: two players far apart see it in different places (DESIGN-A 3.4). Thunder plays once when

@@ -7,7 +7,7 @@
 -- it once a pass; nothing looked up before the native part settles, one lookup a pass after, none marked while the
 -- soft path is not proven; a held object that changed identity dropped and found again; a path missing on this PC
 -- logged once, never looked up again; a want after it settled waits again; off for the Lua load on keep=fault, on an
--- engine line that says off or coop off and after 40 passes with no progress, so every module loads as before; the
+-- engine line that says off or sbo off and after 40 passes with no progress, so every module loads as before; the
 -- mount roots /Game/, /Engine/ and /SkyCreatorPlugin/ only; 200 paths all kept, 256 at most; LoadAsset and
 -- StaticFindObject never called.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -92,7 +92,7 @@ assert(not Keep.ready() and count(writes[#writes])==71)
 status='engine=on keep=71 71 70'; Keep.slow()
 assert(Keep.ready())
 -- 9. Review Focus 10: off for this Lua load on keep=fault, on an engine line that says off for any reason but "not
---    checked yet" (coop off included: the native part takes no new path after it), or after 40 passes with no progress
+--    checked yet" (sbo off included: the native part takes no new path after it), or after 40 passes with no progress
 --    (no DLL status, an older DLL with no keep= field). Off: not wanted, ready, no lookup, one line.
 local function off_after(text,passes)
     Keep.reset()
@@ -106,7 +106,7 @@ end
 assert(off_after('engine=on keep=fault',1))
 assert(logged('keep: off for this Lua load (the native part faulted); assets load as before') and #lines==1)
 assert(off_after('engine=off reason=build 1.0 is not the pinned one',1))
--- The native line after coop off (glue/tick/status.inc: block() sets engine_on false); the fields after the reason
+-- The native line after sbo off (glue/tick/status.inc: block() sets engine_on false); the fields after the reason
 -- stay out of the log line.
 assert(off_after('engine=off reason=coop_off fight=stopped',1))
 assert(logged('keep: off for this Lua load (the native part is off: coop_off); assets load as before') and #lines==1)

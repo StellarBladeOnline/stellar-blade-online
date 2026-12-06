@@ -436,7 +436,7 @@ expected['ue4ss/Mods/mods.txt'] = (b'ConsoleEnablerMod : 1\r\nLineTraceMod : 0\r
                                    b'Keybinds : 1\r\n')
 expected['ue4ss/UE4SS-settings.ini'] = SETTINGS.read_bytes()
 # The mods mods.txt turns on start from an enabled.txt too: the zip has no mods.txt. ConsoleEnablerMod opens the game
-# console with F10 or Tilde, where players type SBO's coop commands.
+# console with F10 or Tilde, where players type SBO's sbo commands.
 STARTED = ('BPML_GenericFunctions', 'BPModLoaderMod', 'ConsoleEnablerMod', 'Keybinds')
 expected.update({f'ue4ss/Mods/{mod}/enabled.txt': b'' for mod in STARTED})
 expected[tool.HELPERS] = HELPERS.read_bytes()

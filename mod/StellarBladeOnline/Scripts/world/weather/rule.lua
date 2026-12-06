@@ -5,7 +5,7 @@
 -- native part prints it (wx=, wxf=) from the shared calendar (native/src/game/worldclock.h), the same on every PC.
 local Rule={}
 
--- The kinds a test spell may set (coop weather set), as the native part spells them.
+-- The kinds a test spell may set (sbo weather set), as the native part spells them.
 Rule.KINDS={clear=true,rain=true,storm=true,snow=true,sand=true,toxic=true,wind=true}
 
 -- The wx= line as a table: state, r (region name), k (kind), a, w, m (numbers), au (boolean), bolt={n=, age=, m=},
@@ -27,7 +27,7 @@ function Rule.native(text)
     return t
 end
 
--- coop weather bench's wxt= line as {p50, p95, p99, n} (frame times in us, the window's frame count), or nil.
+-- sbo weather bench's wxt= line as {p50, p95, p99, n} (frame times in us, the window's frame count), or nil.
 function Rule.bench(text)
     local line=text and ('\n'..text):match('\nwxt=([^\r\n]*)')
     if not line then return nil end

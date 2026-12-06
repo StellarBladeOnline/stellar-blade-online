@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop character's wear: a characters/roster.lua row on EVE's own components. Her body component (Mesh, CharacterMesh0)
+-- sbo character's wear: a characters/roster.lua row on EVE's own components. Her body component (Mesh, CharacterMesh0)
 -- gets the row's body and Mesh_Face its face (a row without face leaves EVE's own there; hide_face hides Mesh_Face in
 -- game, for a character whose head is part of her body). The body gets the row's physics asset when it has one and the row's
 -- own materials on their slots. They come off with the character, also from a body the game put on since. Her hair
@@ -13,17 +13,17 @@
 -- Before the first change, EVE's look (body and face paths, the body's physics asset override, its material
 -- overrides, the hidden state of each hair component and of Mesh_Face, SBHair's mesh, AnimBP class, physics asset override,
 -- RelativeRotation, RelativeLocation and material overrides) is kept with the id in sbo-character.txt (link.store),
--- so coop character off, coop off and a Lua reload give it back. The file's id goes on again at the first tick with EVE
+-- so sbo character off, sbo off and a Lua reload give it back. The file's id goes on again at the first tick with EVE
 -- in the world.
 -- The tick (250 ms, main/pass.lua):
 -- a new EVE (a map load, a respawn) gets the character again. A cutscene (the status line's theater= field other than
 -- none or fault) gives EVE's look back; the character returns after it. A body the game puts on sends her aside, logged
--- once: EVE's own body back (the end of Tachy Mode) brings her back, any other body (a suit from SB's menu, coop wear,
--- a closet mix) keeps her aside until coop character <id> is typed again. The character's own body handed back (coop
+-- once: EVE's own body back (the end of Tachy Mode) brings her back, any other body (a suit from SB's menu, sbo wear,
+-- a closet mix) keeps her aside until sbo character <id> is typed again. The character's own body handed back (sbo
 -- wear off, the closet's mix off) brings her back too. The game's body keeps the physics asset the game gave it.
 -- A row with resize=true keeps her own size through characters/size.lua, applied before anything changes (a refusal
--- leaves EVE untouched); it is taken off by coop character off, coop off and a row without resize in her place.
--- FIGHT, copy of closet/head/wear.lua's Head.FIGHT: five re-puts within 15 s stop it until the next coop character.
+-- leaves EVE untouched); it is taken off by sbo character off, sbo off and a row without resize in her place.
+-- FIGHT, copy of closet/head/wear.lua's Head.FIGHT: five re-puts within 15 s stop it until the next sbo character.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local Roster=require('characters.roster')
@@ -284,7 +284,7 @@ function Wear.mats_of(field)
 end
 
 -- o: log (the [CH] lines), store (sbo-character.txt through link.store), status (the link's status line),
--- closet_worn (Stellar Closet has a look on EVE), wear_worn (a coop wear suit is on her body), clock (seconds), size
+-- closet_worn (Stellar Closet has a look on EVE), wear_worn (a sbo wear suit is on her body), clock (seconds), size
 -- (characters/size.lua's object, made here when nil).
 -- sbo-character.txt: the id, EVE's body path, face path, physics asset path ('' for none) and one 0 or 1 per hair
 -- component in Wear.HAIRS order (1: hidden), 'mix' or '', then SBHair's kept mesh, AnimBP class, physics asset,
@@ -306,7 +306,7 @@ function Wear.new(o)
     local aside,foreign -- Why she is not on: 'cutscene', 'game' (foreign: the body it put) or 'outside'.
     local fights,stopped,restored={},false,false
     local seen,seen_at,grace=nil,0,0 -- The body path a new EVE shows, since when; the end of the grace after a re-put.
-    local mixed=false -- coop character <name> mix: EVE's suit overrides stay on the character's body.
+    local mixed=false -- sbo character <name> mix: EVE's suit overrides stay on the character's body.
     local function line(id,k)
         local bits={}
         for i,n in ipairs(Wear.HAIRS) do bits[i]=k.hidden[n] and '1' or '0' end
@@ -443,16 +443,16 @@ function Wear.new(o)
         choice,kept,at,aside,foreign=row.id,k,addr,nil,nil
         return true
     end
-    -- mix true: EVE's suit materials stay on the character's body (coop character <name> mix).
+    -- mix true: EVE's suit materials stay on the character's body (sbo character <name> mix).
     function self.put(id,mix)
         restore()
         local row=Roster.get(id)
         if not row then return false,'no character '..tostring(id) end
         if closet_worn() then
-            return false,'Stellar Closet has a look on EVE: coop closet off gives her own look back first'
+            return false,'Stellar Closet has a look on EVE: sbo closet off gives her own look back first'
         end
-        if wear_worn() then return false,"a coop wear suit is on: coop wear off suit gives the game's back first" end
-        if theater() then return false,'a cutscene plays: coop character works again after it' end
+        if wear_worn() then return false,"a sbo wear suit is on: sbo wear off suit gives the game's back first" end
+        if theater() then return false,'a cutscene plays: sbo character works again after it' end
         local p=parts()
         if not p then return false,'no EVE in the world' end
         local was_mixed=mixed
@@ -466,7 +466,7 @@ function Wear.new(o)
         log(string.format('put %s%s: %s, %s (was %s, %d suit material override(s) %s)',id,mixed and ' mix' or '',
             name_of(row.body),row.face and name_of(row.face) or 'no face',name_of(kept.body),#(kept.mats or {}),mixed and 'kept' or 'taken off'))
         return true,'EVE plays as '..row.name..(mixed and ' in her suit\'s materials' or '')
-            ..'. coop character off gives her own look back.'
+            ..'. sbo character off gives her own look back.'
     end
     -- EVE's kept look back when her body still shows the character; the file goes once it is.
     function self.off()
@@ -513,7 +513,7 @@ function Wear.new(o)
                 foreign=body
                 if closet_worn() or wear_worn() then
                     aside='outside'
-                    log('aside until coop character '..choice..': EVE wears '..name_of(body))
+                    log('aside until sbo character '..choice..': EVE wears '..name_of(body))
                 else
                     aside='game'
                     log('aside: the game put '..name_of(body)..' on EVE; '..choice
@@ -522,14 +522,14 @@ function Wear.new(o)
                 return
             else why="EVE's own body is back" end
         elseif (aside=='game' or aside=='outside') and body==row.body then
-            -- The character's body handed back (coop wear off, a closet mix off): face and hair go on again.
+            -- The character's body handed back (sbo wear off, a closet mix off): face and hair go on again.
             if closet_worn() or wear_worn() then return end
             why=row.name.."'s body is back"
         elseif aside=='game' then
             if body==foreign then return end
             if body~=kept.body then
                 aside='outside'
-                log('aside until coop character '..choice..': EVE wears '..name_of(body))
+                log('aside until sbo character '..choice..': EVE wears '..name_of(body))
                 return
             end
             why="EVE's own body is back"
@@ -547,12 +547,12 @@ function Wear.new(o)
         while now-fights[1]>Wear.FIGHT.within do table.remove(fights,1) end
         if #fights>=Wear.FIGHT.puts then
             stopped,at,fights=true,nil,{}
-            log('something outside keeps changing her body: '..choice..' stops until coop character '..choice)
+            log('something outside keeps changing her body: '..choice..' stops until sbo character '..choice)
             return
         end
         if closet_worn() or wear_worn() then
             aside,at='outside',nil
-            log('aside until coop character '..choice..': EVE wears '..tostring(name_of(body)))
+            log('aside until sbo character '..choice..': EVE wears '..tostring(name_of(body)))
             return
         end
         local ok,e=wear(p,row)
@@ -560,21 +560,21 @@ function Wear.new(o)
         if ok then log(choice..' on again ('..why..')')
         elseif choice then aside,at='outside',nil; log(choice..' not on again ('..why..'): '..tostring(e)) end
     end
-    -- coop off: off under a guard.
+    -- sbo off: off under a guard.
     function self.stop()
         local ok,e=pcall(self.off)
         if not ok then log('stop: '..tostring(e)) end
     end
     function self.status()
         restore()
-        if not choice then return true,'coop character: none. coop character list names the characters.' end
+        if not choice then return true,'sbo character: none. sbo character list names the characters.' end
         local state=at and 'worn' or stopped and 'stopped: something outside kept changing her body'
             or aside=='cutscene' and 'aside for a cutscene'
             or aside=='game' and 'aside while the game shows '..name_of(foreign)
-            or aside=='outside' and 'aside until coop character '..choice or 'waiting for EVE in the world'
-        return true,'coop character: '..choice..(mixed and ' mix' or '')..', '..state
+            or aside=='outside' and 'aside until sbo character '..choice or 'waiting for EVE in the world'
+        return true,'sbo character: '..choice..(mixed and ' mix' or '')..', '..state
     end
-    -- coop character probe: what the game does with the worn body now, for the log. How many BoneTree slots of the body's
+    -- sbo character probe: what the game does with the worn body now, for the log. How many BoneTree slots of the body's
     -- skeleton hold AnimationScaled (2), and the bone lengths the animation gives (world distances between joints from
     -- GetSocketLocation: thigh = Thigh to Calf, calf = Calf to Foot, upper arm = UpperArm to Forearm) with the
     -- pelvis height over Root. The lengths are the worn mesh's when the real size works, EVE's when it does not.
@@ -620,7 +620,7 @@ function Wear.new(o)
             class_name(p.body.PostProcessAnimInstance),ok_pp and pp_off or '?',
             class_name(p.hairs[HAIR] and p.hairs[HAIR].AnimScriptInstance))
         log(line)
-        return true,'coop character: '..line
+        return true,'sbo character: '..line
     end
     -- The id worn on EVE now, or nil.
     function self.worn() return at and choice or nil end

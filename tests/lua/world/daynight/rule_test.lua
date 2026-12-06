@@ -51,7 +51,7 @@ local s={setting=true,map=W}
 assert(Rule.decide(s)=='sky cycle 8 0' and select(2,Rule.decide(s))=='clock')
 assert(select(2,Rule.decide({setting=false,map=W}))=='daynight=off' and Rule.decide({setting=false,map=W})=='sky off')
 assert(Rule.decide({setting=true,test='off',map=W})=='sky off' and Rule.decide({setting=true})=='sky off')
-assert(select(2,Rule.decide({setting=true,test='off',map=W}))=='coop daynight off')
+assert(select(2,Rule.decide({setting=true,test='off',map=W}))=='sbo daynight off')
 assert(select(2,Rule.decide({setting=true}))=='no map')
 assert(Rule.decide({setting=true,map='/game/art/bg/worldmap/level_p/c05'})=='sky off')
 assert(select(2,Rule.decide({setting=true,map='/game/somewhere/else'}))=='fixed map')
@@ -94,7 +94,7 @@ assert(Rule.decide({setting=true,map=W,zt=2})=='sky off' and select(2,Rule.decid
     'training room')
 assert(Rule.decide({setting=true,map=W,zt=nil})=='sky cycle 8 0' and Rule.decide({setting=true,map=W,zt=1})==
     'sky cycle 8 0')
--- daynight=off and coop daynight off count in solo only (nil: no link, solo): online sessions, matches and the realm
+-- daynight=off and sbo daynight off count in solo only (nil: no link, solo): online sessions, matches and the realm
 -- keep the cycle.
 assert(Rule.decide({setting=false,solo=false,map=W})=='sky cycle 8 0')
 assert(select(2,Rule.decide({setting=false,solo=false,map=W}))=='clock')

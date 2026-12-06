@@ -75,7 +75,7 @@ inline Body ghost_body(const float root[10]) {
   return b;
 }
 
-// A frame may push: game calls allowed (game_calls_ok()), not after coop off, not while the game is paused (a menu, our
+// A frame may push: game calls allowed (game_calls_ok()), not after sbo off, not while the game is paused (a menu, our
 // photo mode, our freeze tag) or a cutscene plays, the ghost shows (ghost_shows()) and was drawn in the last second
 // (Playback::sample goes on for 3 s after her last pose; Lua hides the ghost after 1 s).
 constexpr uint64_t kDrawnUs = 1'000'000;

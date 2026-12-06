@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet's presets and favourites (the Equipment page's Presets button and page, G or R3 on an outfit's row,
--- coop closet preset and coop closet favourite).
+-- sbo closet preset and sbo closet favourite).
 -- A preset is a number from 1, a name or none (the menu then shows "Preset n") and a snapshot of everything the closet
 -- keeps of EVE's look: every worn closet choice (closet/dress.lua's choices: a whole outfit, region pieces, head pieces
 -- such as hairs and ponytails, pack earrings), each worn fit's variant and kept option values (closet/options.lua's
@@ -14,7 +14,7 @@
 -- closet choice outside the head) become choices of the closet's stock fit of that ItemTable row (closet/suits.lua's
 -- SB.<row>, a _VarN row as its base suit's variant; closet/head/stock.lua's SB.<row> in Hair, EarringL or Glasses, the
 -- hair's colour as the variant of its VariationIndex). Load shows them through the closet like any choice: SB's save
--- is never written. o.sb answering nil (an older DLL, coop off) leaves them all out, logged once.
+-- is never written. o.sb answering nil (an older DLL, sbo off) leaves them all out, logged once.
 -- An exact snapshot (Schizo, 30 Nov 2026: "the preset should be an exact snapshot of how Eve appeared"):
 --   An earring or face accessory slot SB leaves empty ('10=-', '11=-') becomes closet/head/stock.lua's EARRING_NONE or
 --   FACE_NONE choice: Load hides what SB has there then (closet/head/wear.lua).
@@ -54,8 +54,8 @@ local Stock=require('closet.head.stock')
 local Presets={}
 Presets.FILE='sbo-closet-presets.txt'
 Presets.BACKUP='sbo-closet-presets-v1.txt'
-Presets.USE='Use: coop closet preset save [name] | coop closet preset wear|overwrite|delete <n> | '..
-    'coop closet preset rename <n> [name] | coop closet favourite <fit>'
+Presets.USE='Use: sbo closet preset save [name] | sbo closet preset wear|overwrite|delete <n> | '..
+    'sbo closet preset rename <n> [name] | sbo closet favourite <fit>'
 local NONE={words=function() return '' end,take=function() return true end}
 -- ESBEquipType -> the closet slot of its stock fit (native/src/closet/sb_equip.h's types).
 Presets.SB={[5]='FullOutfit',[8]='Hair',[10]='EarringL',[11]='Glasses'}

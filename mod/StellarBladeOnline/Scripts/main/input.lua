@@ -380,9 +380,9 @@ M.pause_tab=require('ui.kit.pause_tab').new({log=pt_log,page=page,shop=shop_page
     end,
     ask=function(line) return M.ask(line)() end,close=M.pause_close,enter=M.pause_enter,tab=M.pause_page,
     asked=M.pause_asked})
-RegisterConsoleCommandHandler('coop',function(_,parameters)
+RegisterConsoleCommandHandler('sbo',function(_,parameters)
     M.typed_at=os.clock()
-    -- A seventh word too, so a command that takes six (coop leviathan show) refuses one more.
+    -- A seventh word too, so a command that takes six (sbo leviathan show) refuses one more.
     local name,a,b,c,d,e,f=parameters[1],parameters[2],parameters[3],parameters[4],parameters[5],parameters[6],
         parameters[7]
     -- Its text, whatever the number of words: a mark, an SBO name (spaces between letters), a staff command's reason.

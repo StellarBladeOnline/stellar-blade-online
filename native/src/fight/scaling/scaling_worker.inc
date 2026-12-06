@@ -13,11 +13,11 @@ bool scaling_fault_logged = false;
 } // namespace
 
 // "scaling set <n> <hp> <balance> <attack> <boss>" and "scaling off" (link/protocol.h's Request::scaling 1 and 2).
-// Refused off the pinned build, after coop off and after the latch. Returns the line for the log.
+// Refused off the pinned build, after sbo off and after the latch. Returns the line for the log.
 std::string ask_scaling(const coop::Request &request) {
   if (!game_pinned || blocked || scaling_faulted || scaling_beat.latched())
     return std::string("scaling: refused ") +
-           (blocked ? "after coop off" : !game_pinned ? "off the pinned build" : "after its fault");
+           (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(scaling_m);
   if (request.scaling == 2) {
     scaling_on = false;

@@ -12,8 +12,8 @@
 // written each frame, each body hidden or shown on change (rules.h), the audible set and the realm body set handed to
 // the notify gate (notify_game.inc), then the audible bodies' show keys and footsteps (showkeys.h, footstep.h).
 // Under its own SEH latch: the first fault hides every body it can, gives the hook slots back and stops the part for
-// the run (one log line); the realm session keeps running. coop off does the same without the log line: Lua's pass
-// stops with coop off, so the bodies stay hidden until a map change or the sweep of the next Lua load.
+// the run (one log line); the realm session keeps running. sbo off does the same without the log line: Lua's pass
+// stops with sbo off, so the bodies stay hidden until a map change or the sweep of the next Lua load.
 //
 // Game facts (Ghidra, build 26123051, each read twice for S6):
 // - FUN_1441088f0(component, const FVector *, const FRotator *, bool sweep, FHitResult *hit, uint8 teleport): SB's
@@ -168,7 +168,7 @@ std::mutex realm_bodies_m;
 mb::Display realm_display_next;
 bool realm_display_ready = false; // Under realm_bodies_m.
 std::atomic<uint32_t> realm_view_bits{0};
-bool realm_bodies_done = false; // The game thread's: coop off or the fault cleaned up, bodies_tick no more.
+bool realm_bodies_done = false; // The game thread's: sbo off or the fault cleaned up, bodies_tick no more.
 std::atomic<uint32_t> realm_count_drawn{0}, realm_count_full{0}, realm_count_simple{0}, realm_count_plays{0}, realm_count_skipped{0}, realm_count_late{0}, realm_count_gaps{0}, realm_count_slots{0},
     realm_count_refused{0};
 std::array<std::atomic<uint16_t>, mb::Replay::kNeed> realm_need_ids{};
@@ -868,7 +868,7 @@ void realm_bench_tick(uint64_t start, uint64_t end) {
   realm_bench_took_us = realm_bench_worst_us = 0, realm_bench_ticks = 0;
   realm_bench_plays = plays, realm_bench_skipped = skipped, realm_bench_gate = gate;
 }
-// Each frame on the pinned build until coop off or the latch; then once more to hide every body and give the hook
+// Each frame on the pinned build until sbo off or the latch; then once more to hide every body and give the hook
 // slots back.
 void bodies_tick() {
   if (blocked && !realm_bodies_faulted) {
@@ -921,7 +921,7 @@ std::string realm_bodies_ask(const coop::Request &r) {
   if (r.realm != coop::RealmAsk::display)
     return std::string();
   if (blocked)
-    return "realm display refused: coop off";
+    return "realm display refused: sbo off";
   bool exists = false;
   const std::string text = read_file(dir + L"sbo-realm-display.txt", exists, kRealmDisplayMax + 1);
   mb::Display d;

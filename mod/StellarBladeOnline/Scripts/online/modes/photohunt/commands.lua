@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop photohunt: alone or with status, the round's state line (online/modes/photohunt/round.lua's status: our last
+-- sbo photohunt: alone or with status, the round's state line (online/modes/photohunt/round.lua's status: our last
 -- round, its clock, the board and the ranking) with the photo checks' state and the targets our map offers
 -- (online/modes/photohunt/game.lua); start [<minutes>] starts one on the host (15 minutes without a number, 1 to 60);
 -- stop cancels it on the host; try [<row> ...] arms SB's photo check of up to 3 rows (three of our map without one)
@@ -9,7 +9,7 @@
 -- new(o) at each Lua load and main/loader.lua merges it into the command table. o: round (nil without the Steam link),
 -- game (the game side, nil without the link).
 local Commands={}
-local USE='Use: coop photohunt [status | start [<minutes>] | stop | try [<row> ...]]'
+local USE='Use: sbo photohunt [status | start [<minutes>] | stop | try [<row> ...]]'
 -- round.lua's and game.lua's reasons, in words.
 local WHY={usage=USE,session='A photo hunt runs in an online session.',guest='Only the host starts a photo hunt.',
     alone='Nobody else is in the online session yet.',on='A photo hunt is already on.',

@@ -641,7 +641,7 @@ function Lobby.new(o)
             end
         end
     end
-    -- coop sbo parts (dev): each of the six parts made once and dropped, one log line each; true when all were made,
+    -- sbo lobby parts (dev): each of the six parts made once and dropped, one log line each; true when all were made,
     -- and a line for the console.
     function self.parts_check()
         local made=0

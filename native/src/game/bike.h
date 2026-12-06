@@ -136,7 +136,7 @@ private:
 enum class Load : uint8_t { off, loading, ready, failed, fault };
 // Why. manager: no asset manager on GEngine. memory: GMalloc gave nothing. name: no FName for a path. game: SB gave no
 // handle. canceled: SB canceled the request. controller: no SB player controller for the gate. gone: the controller the
-// gate was made on is gone. off: coop off. fault: the put-back after a fault faulted too. missing_mesh, missing_clip:
+// gate was made on is gone. off: sbo off. fault: the put-back after a fault faulted too. missing_mesh, missing_clip:
 // SB's load ended without that asset in memory.
 enum class Why : uint8_t { none, manager, memory, name, game, canceled, controller, gone, off, fault, missing_mesh,
                            missing_clip };
@@ -185,7 +185,7 @@ inline std::string describe_load(Load s, Why w, uint64_t ms) {
   case Load::ready:
     return "bike preload ready after " + std::to_string(ms) + " ms (read every " + std::to_string(kPollMs) + " ms)";
   case Load::off:
-    return w == Why::off ? "bike preload released (coop off)" : "bike preload released";
+    return w == Why::off ? "bike preload released (sbo off)" : "bike preload released";
   case Load::fault:
     return "bike preload: stopped by a fault";
   case Load::failed:
@@ -218,7 +218,7 @@ inline std::string describe_gate(bool on, Why w, const Gate &g) {
   if (!on && w == Why::gone)
     return "bike gate off: the player controller it was made on is gone, its actions with it";
   if (!on && w == Why::off)
-    return "bike gate off (coop off)";
+    return "bike gate off (sbo off)";
   if (!on && w == Why::fault)
     return "bike gate off: a fault stopped the put-back, so some of SB's actions may stay off";
   std::string names, left, unnamed;

@@ -28,7 +28,7 @@ end
 -- o = {slots=closet.slots, fits=closet.fits, installed=function(fit)->bool, presets=closet/presets.lua's or nil (its
 -- favourites: no filter row or favourite marks without it; presets live only on the Equipment page's Presets page),
 -- filter=function()->the filter row's list: 'all', 'favourites', 'original' (Shift Up's own suits) or 'custom' (the
--- pack and hand outfits), pictures=true with coop closet thumbs (a Clear preview pictures row then)}
+-- pack and hand outfits), pictures=true with sbo closet thumbs (a Clear preview pictures row then)}
 -- rows('full') lists Full outfit's rows; any other tab lists none.
 function Model.new(o)
     local Slots, Fits = o.slots, o.fits

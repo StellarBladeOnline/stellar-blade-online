@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The keep (core/keep.lua; core/keep_test tests it) through main.lua: set up once the link exists, sbo-keep.txt
--- written through link.write_file by the 250 ms pass, which runs it after coop off too, so the status line's
+-- written through link.write_file by the 250 ms pass, which runs it after sbo off too, so the status line's
 -- reason=coop_off turns it off and a talk asked then never waits for good.
 -- The path budget: Keep.MAX is game/keep.h's kMaxPaths. The paths the modules want while main.lua builds them fit in
 -- it, with no "paths kept already" line. Modules want their paths when they are made (core/keep.lua). Most of them
@@ -31,10 +31,10 @@ status_text='mod=v proto=3 steam=ready\nengine=on keep=0 0 0\nlink=none lobby=0\
 quarter()
 assert((link_files['sbo-keep.txt'] or ''):find(PATH..'\n',1,true),'The pass wrote sbo-keep.txt')
 assert(Keep.wanted(PATH) and not Keep.ready(),'Waits for the native part')
-coop('off')
+sbo('off')
 status_text='mod=v proto=3 steam=ready\nengine=off reason=coop_off\nlink=none lobby=0\nlast=#1 ready\n'
 quarter()
-assert(Keep.ready() and not Keep.wanted(PATH),'Off after coop off')
+assert(Keep.ready() and not Keep.wanted(PATH),'Off after sbo off')
 assert(logged('keep: off for this Lua load (the native part is off: coop_off); assets load as before'))
 Keep.reset()
 io.stdout:write('main keep_test ok\n')

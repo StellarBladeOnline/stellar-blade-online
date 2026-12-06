@@ -5,7 +5,7 @@
 -- active Tetrapod past them. This makes tabs 8 and 9 when the screen is built, and SB fills them: the native part
 -- (online/group/region_tabs.h) gives each one the logic node a class-property tab gets, so its camp, thumbnail, unlock
 -- and travel all run SB's own code. Each tab starts collapsed and only that logic shows it, so a tab without a node
--- (the native hook refused or faulted, coop off, the screen built in another order) is never seen and can take no
+-- (the native hook refused or faulted, sbo off, the screen built in another order) is never seen and can take no
 -- focus; SB collapses the tabs it has no camp for. The row clips and shows a horizontal bar once it overflows, which 9
 -- tabs do (3750 units across 3528), and the engine keeps the bar collapsed until then. The bar drags with the mouse.
 -- Only UI: no save, trophy or inventory call.
@@ -129,7 +129,7 @@ function Tabs.new(o)
         local ok,e=pcall(install)
         if not ok then fail(e) end
     end
-    -- coop off: no more tabs. The native part puts its slot back.
+    -- sbo off: no more tabs. The native part puts its slot back.
     function self.stop() stopped=true end
     return self
 end

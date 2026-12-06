@@ -10,8 +10,8 @@
 -- reads its name in the game's language (world/maps/matrix13/words.lua's boss.<name>; in French as LIST's fr) instead
 -- of the row name (<M_LionC>, <M_Gardener>); its text blocks are walked for under the arrival's black, then found by
 -- their path. One [MXBOSS] line a fix. When EVE stands within
--- ARENA of a boss point for WAIT s with no body there, one line says so and that coop mxiii boss spawns one; that
--- command is the key-0 fallback: coop lion's or coop gardener fight's own spawn, with no spawn row (no saved death, no
+-- ARENA of a boss point for WAIT s with no body there, one line says so and that sbo mxiii boss spawns one; that
+-- command is the key-0 fallback: sbo lion's or sbo gardener fight's own spawn, with no spawn row (no saved death, no
 -- zone storage). It is never automatic: a boss killed in an earlier session stays dead through its row's SaveType, and
 -- an automatic spawn would bring it back at every visit. The Stalker is a plain row-backed character and needs neither:
 -- it is listed for its death alone. A body of the three seen near its point is followed wherever it goes, and its death
@@ -88,7 +88,7 @@ function Boss.new(o)
         if not b.fix then return 'no fix needed' end
         if b.fix=='lion' then
             local lion=o.lion and o.lion()
-            if not lion or not lion.adopt then return 'no coop lion to fix it' end
+            if not lion or not lion.adopt then return 'no sbo lion to fix it' end
             return lion.adopt(c)
         end
         local m=assert(U.valid(c.Mesh),'no mesh on the body')
@@ -176,7 +176,7 @@ function Boss.new(o)
                     s.waited=s.waited or now
                     if b.fix and now-s.waited>=Boss.WAIT and not s.said then
                         s.said=true
-                        log(string.format('no %s body within %d m of %s after %d s: coop mxiii boss spawns one (key 0, '
+                        log(string.format('no %s body within %d m of %s after %d s: sbo mxiii boss spawns one (key 0, '
                             ..'no saved death)',b.name,Boss.NEAR//100,b.row,Boss.WAIT))
                     end
                 else
@@ -213,10 +213,10 @@ function Boss.new(o)
         primed=ok and #paths>0
         if not ok then log('prime failed: '..tostring(e)) end
     end
-    -- coop mxiii boss: the boss whose point is nearest EVE within ARENA, spawned by its own command.
+    -- sbo mxiii boss: the boss whose point is nearest EVE within ARENA, spawned by its own command.
     function self.command()
         local eve=in_world()
-        if not eve then return false,'coop mxiii boss works in Matrix XIII only' end
+        if not eve then return false,'sbo mxiii boss works in Matrix XIII only' end
         local here=U.value_of(eve:K2_GetActorLocation())
         local best,d
         for _,b in ipairs(Boss.LIST) do
@@ -224,16 +224,16 @@ function Boss.new(o)
             local x=p and far(here,xyz(p.at))
             if x and x<=Boss.ARENA and (not d or x<d) then best,d=b,x end
         end
-        if not best then return false,'coop mxiii boss: no Lion or Gardener spawn point within 25 m' end
+        if not best then return false,'sbo mxiii boss: no Lion or Gardener spawn point within 25 m' end
         log('fallback: '..best.name..' by its own command, key 0, no saved death')
         state[best.row].fallback=true
         if best.fix=='lion' then
             local lion=o.lion and o.lion()
-            if not lion then return false,'coop mxiii boss: no coop lion' end
+            if not lion then return false,'sbo mxiii boss: no sbo lion' end
             return lion.command()
         end
         local gardener=o.gardener and o.gardener()
-        if not gardener then return false,'coop mxiii boss: no coop gardener fight' end
+        if not gardener then return false,'sbo mxiii boss: no sbo gardener fight' end
         return gardener.command()
     end
     return self

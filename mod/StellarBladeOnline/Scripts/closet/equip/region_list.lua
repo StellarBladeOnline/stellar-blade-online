@@ -509,7 +509,7 @@ function RegionList.new(o)
             end
             pcall(function() w:SetClipping(CLIP_TO_BOUNDS) end)
         end
-        -- coop closet debug: one line a Lua load, the lists of SB's list class drawn now, ours included (a walk).
+        -- sbo closet debug: one line a Lua load, the lists of SB's list class drawn now, ours included (a walk).
         if Debug.on and not told.lists then
             told.lists=true
             local mine,theirs=0,{}
@@ -615,7 +615,7 @@ function RegionList.new(o)
     -- NumProperties 0 at +0x38, PropertyArray null at +0x30, size 0x38], so it reaches Lua empty: every 'grid click by
     -- place' of runs 12 to 35 read 'empty (0,0 0,0)' (closet/equip/buttons.lua), the viewport's geometry too, while
     -- GetMousePositionOnViewport reads that geometry natively. A click that finds no hovered entry logs, once a Lua load
-    -- (each click with coop closet debug on), what reads hovered from our ListView up to the pause menu (IsHovered,
+    -- (each click with sbo closet debug on), what reads hovered from our ListView up to the pause menu (IsHovered,
     -- visibility, GetIsEnabled: exec 0x143d757b0, pair 0x146202ec0), for the next game check.
     -- Review: with no entry hovered, the row under x, y by layout (RegionList.ROWS) in our
     -- ListView in SB's list (INTO). The space between rows and a pointer off the rows (below ROWS.bottom's least) read
@@ -623,7 +623,7 @@ function RegionList.new(o)
     -- After a scroll (and 19:21:25: the Custom list scrolled by the keys, AiK : Ocean Maid its first
     -- drawn row; two clicks on AiK Ocean String acted on nothing, as the layout read only a list at its top): the drawn
     -- rows start at the list's scroll offset when it is known (cur.off, follow below), else no row. Each click by layout
-    -- logs the row of the list it found with coop closet debug on, once a Lua load otherwise.
+    -- logs the row of the list it found with sbo closet debug on, once a Lua load otherwise.
     -- At the list's end: the offset may be a part of a row known only within a span (follow).
     -- The row under the pointer is read from each end of the span: two rows or the space between rows read none.
     local function index_of(lv)
@@ -1119,7 +1119,7 @@ function RegionList.new(o)
     -- Closet/equip/list.lua List.lit: the selected entry of ours whose row's icon is a picture draws it white, at
     -- each change of the selected row, its entry or the drawn entries (cur.gen), then at each tick for
     -- RegionList.LIT_FOR s (SB's selected style may come over a few frames). The entry left behind keeps SB's style
-    -- (List.lit). With coop closet debug on the first selected entry's tree is dumped once a Lua load (List.dump).
+    -- (List.lit). With sbo closet debug on the first selected entry's tree is dumped once a Lua load (List.dump).
     local function icon_of(x) return U.text(x.IconAssetPath) end
     local function light(lv)
         local lk=cur.lk
@@ -1174,7 +1174,7 @@ function RegionList.new(o)
                 local _,found=List.stars(e,true,nil,log)
                 walked(t1)
                 once(found>0 and ("region list: SB's grade stars hidden on our entries (%d Image(s) an entry)"):format(
-                    found) or "region list: no grade_<n> Image in our entry: SB's stars stay (coop closet debug on "..
+                    found) or "region list: no grade_<n> Image in our entry: SB's stars stay (sbo closet debug on "..
                     'dumps it)')
             end
         end

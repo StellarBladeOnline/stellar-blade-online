@@ -61,11 +61,11 @@ assert(dlls[1]=='C:\\SB\\Mods\\StellarBladeOnline\\StellarBladeOnline.dll',tostr
 order={}
 M.characters.tick()
 assert(table.concat(order,',')=='wear tick','Left: wear tick only')
--- coop off: EVE's look back on the stage, the leave, then wear's stop.
+-- sbo off: EVE's look back on the stage, the leave, then wear's stop.
 M=wired()
 M.characters.stop()
 assert(table.concat(order,',')=='restore,leave,wear stop',table.concat(order,','))
--- A leave answered wait at coop off: wear's stop still runs (the DLL's coop_tick finishes the leave).
+-- A leave answered wait at sbo off: wear's stop still runs (the DLL's coop_tick finishes the leave).
 answer.leave=7
 M=wired()
 M.characters.stop()
@@ -239,7 +239,7 @@ M.characters.tick(); M.characters.tick()
 assert(table.concat(looks,',')=='0,17,17,0',table.concat(looks,','))
 M.character_creator=C
 C.stop()
-assert(not C.is_open() and holder==nil,'coop off: closed, the input given back')
+assert(not C.is_open() and holder==nil,'sbo off: closed, the input given back')
 -- The Online page's row (character_block, main/input.lua lists it): the stored pick's name, EVE when none is stored.
 -- Its press answers ok and a function, run once SB's menu closed: the creator on its Character tab. A refused open
 -- says its why on screen.

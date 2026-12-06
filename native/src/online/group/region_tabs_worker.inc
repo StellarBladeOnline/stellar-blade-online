@@ -8,7 +8,7 @@
 namespace coop::pose {
 namespace {
 // One aligned 8-byte store into the Region logic's vtable, as the spawn filter does (fight_worker.inc): no instruction
-// byte of the game changes. The worker makes it once a run by a compare-and-swap from kInit only, and undoes it at coop
+// byte of the game changes. The worker makes it once a run by a compare-and-swap from kInit only, and undoes it at sbo
 // off and after a fault by a compare-and-swap from our hook only, so another mod's value is never overwritten. The DLL
 // is pinned, so a thread still inside the hook after the undo is safe. A tab that got no record stays collapsed:
 // online/group/region_tabs.lua makes every tab collapsed and only SB's camp list, through the logic, shows one.
@@ -99,7 +99,7 @@ void *region_tabs_init(void *logic, void *arg) {
 }
 uint64_t region_init_address() { return base + (region_tabs::kInit - game::kImageBase); }
 uint64_t region_hook_address() { return reinterpret_cast<uintptr_t>(&region_tabs_init); }
-// Once a run, on the worker thread, on the pinned build before coop off. A slot that holds anything else is refused and
+// Once a run, on the worker thread, on the pinned build before sbo off. A slot that holds anything else is refused and
 // never written: the screen keeps its 7 tabs.
 void region_tabs_install() {
   const uint64_t init = region_init_address();
@@ -117,7 +117,7 @@ void region_tabs_install() {
     say("region tabs refused: 0x145c44978 holds " + slot_value(held) +
         ", not the Region logic's init (another mod's hook?); left as it is, the teleport screen keeps its 7 tabs");
 }
-// The slot back by a compare-and-swap from our hook only. If the swap cannot be made the hook stays: after coop off Lua
+// The slot back by a compare-and-swap from our hook only. If the swap cannot be made the hook stays: after sbo off Lua
 // makes no more tabs, so it finds none, and after a fault its latch sends every call straight on.
 void region_tabs_undo(const char *why) {
   if (region_state != Filter::on)

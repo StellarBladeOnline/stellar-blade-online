@@ -47,7 +47,7 @@ public:
     return lines;
   }
 
-  // For coop report: counts since the baseline, then the last change of each file that changed, by name.
+  // For sbo report: counts since the baseline, then the last change of each file that changed, by name.
   std::string summary() const {
     if (!started_)
       return "saves: not watched yet";

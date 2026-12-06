@@ -20,7 +20,7 @@ Hub.BACK=0.15 -- Seconds before the game's input comes back after a close.
 Hub.COMBAT=1 -- Seconds between two combat reads while open.
 Hub.HINT_W,Hub.HINT_Y=700,1830 -- The booth hint's width and top, in the kit's 3840 by 2160 units.
 local GROUP,BODY,WHO=HubView.GROUP,HubView.BODY,'sbo_menu'
-local WHY={off='the SBO menu is off (the UI stopped, see the log): use the coop commands',
+local WHY={off='the SBO menu is off (the UI stopped, see the log): use the sbo commands',
     world='the SBO menu opens in the game world only',
     paused='the SBO menu does not open while the game is paused or shows a menu',
     combat='the SBO menu does not open in combat',cutscene='the SBO menu does not open during a cutscene',
@@ -214,7 +214,7 @@ function Hub.new(o)
         last_tick=now
         for _,e in ipairs(list) do e.tab.tick(dt) end
     end
-    -- coop off: closed forced (kit.stop gives the game its input back), the hint hidden.
+    -- sbo off: closed forced (kit.stop gives the game its input back), the hint hidden.
     function menu.stop()
         if open then leave(finish,true) end
         back_at=nil

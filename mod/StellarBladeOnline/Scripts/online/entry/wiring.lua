@@ -2,12 +2,12 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The online entry's wiring (online/entry/): with the Steam link only, the Online entry on SB's title menu and its
--- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; coop entry. main/pass.lua ticks
--- it each 250 ms while coop is on; main/commands.lua stops it at coop off. Its hooks stay registered while the module is
+-- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; sbo entry. main/pass.lua ticks
+-- it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
 -- off: each callback returns at once then.
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
 -- online/entry/api.lua) and its screens on the kit (online/entry/ui/screen.lua) as M.entry_flow: the entry's accept
--- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, coop ui reset).
+-- opens it; M.entry's tick ticks it; main/base.lua lists it among the open screens (keys, pad, clicks, sbo ui reset).
 -- The same step asks the SBO server's play rules through the flow's API client (online/entry/rules.lua, ticked with
 -- the flow): entry_rules() gives the last answer ({values=, version=}) or nil, for main/rules.lua.
 -- Its late reads, each at call time: the title stage (M.entry_title: SB's loading screen, the creator on the title),

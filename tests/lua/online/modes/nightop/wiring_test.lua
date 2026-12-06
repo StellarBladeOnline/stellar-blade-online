@@ -12,7 +12,7 @@ load_main(true)
 assert(type(M.nightop_shop)=='table' and type(M.nightop_shop.open)=='function')
 local n=#nr.runs
 local ok,why=M.nightop_shop.open()
-assert(ok==false and why=='coop nightop runs only on a co-op save (INSTALL.md: Co-op saves); now no slot status',why)
+assert(ok==false and why=='sbo nightop runs only on a co-op save (INSTALL.md: Co-op saves); now no slot status',why)
 assert(#nr.runs==n,'no run command off a co-op save')
 status_text=COOP
 ok,why=M.nightop_shop.open()

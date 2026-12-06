@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop fly's and coop slowmo's gates (eve/debug_keys.h) against fake memory laid out like the pinned build: the
+// sbo fly's and sbo slowmo's gates (eve/debug_keys.h) against fake memory laid out like the pinned build: the
 // settings singleton's pointer at kGlobals + 0x18, its TMap<int32, bool> at +0xa8 with FUN_1426235a0's fields, and the
 // two gate functions' key statics. Checked: the keys are UE's Strihash_DEPRECATED of the names; the lookup through
 // inline and allocated buckets and along a chain of collisions; every refusal (the gate never ran, a key the game
@@ -13,7 +13,7 @@
 // a state from before the ask is never logged nor taken for a refusal (a pass that has not read the ask yet, its
 // writes already out included); the first pass that read it is logged even when its state is the same, so a re-ask
 // after a refusal is refused again from that pass only; a map built again with no other change says the gates were set
-// again. coop fly's Hold: the third press of the jump key in the air arms the fly key, set each frame, held or not,
+// again. sbo fly's Hold: the third press of the jump key in the air arms the fly key, set each frame, held or not,
 // until the flight starts or she lands; in the flight it sets the fly key while none is set, until the next press of
 // the jump key; its counts.
 #include "eve/debug_keys.h"
@@ -335,7 +335,7 @@ int main() {
     assert(seen.log == 1 && seen.refused == 1 && t.asks.asked == 0 && t.m.writes == 0);
   }
 
-  // coop fly's start and level flight (Hold): the jump key's presses counted since EVE left the ground (0 on the
+  // sbo fly's start and level flight (Hold): the jump key's presses counted since EVE left the ground (0 on the
   // ground, 1 while the press she jumps with is down or under kGroundPress s old), the third in the air arms the fly
   // key, set each frame she does not fly, held or not, until the flight starts or she lands; in the flight the key is
   // set while none is, the press that armed it is no press, the next one drops her until the flight ends and the count

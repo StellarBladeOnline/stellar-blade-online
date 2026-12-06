@@ -24,7 +24,7 @@
 -- (0x14664BBC0, exec 0x14490A790) and SetWorldScale3D (0x14664BCB0, exec 0x14490E000), read on build 26123051. A
 -- dome's sphere: USceneComponent.K2_GetComponentLocation (entry 0x14664BB30, exec 0x14490CF80) on its root with that
 -- root's RelativeScale3D (property params 0x146649188, offset +0x154): the root has no parent. The forecast export
--- (main/input.lua hands it to the Online page) and coop weather forecast list her region and the members' regions:
+-- (main/input.lua hands it to the Online page) and sbo weather forecast list her region and the members' regions:
 -- a member's map is her ghost's (online/partner's puppet for slot 0, M.ghost_of for the others), read as
 -- world/maps/sboxion/wiring.lua reads it; partner off reads as no member's map. The Xion notices are a part of the pass
 -- (world/weather/ui/notice.lua).

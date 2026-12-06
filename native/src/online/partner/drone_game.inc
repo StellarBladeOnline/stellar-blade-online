@@ -84,7 +84,7 @@ __declspec(noinline) bool drone_look(const Part &main_mesh, uint64_t &actor) {
   return true;
 }
 
-// Once a second on the game thread, pinned, before coop off and the latch: her drone while her capture is live (sent
+// Once a second on the game thread, pinned, before sbo off and the latch: her drone while her capture is live (sent
 // to the loopback, a recording or a friend), else none. A logic task in flight waits for a later frame.
 void drone_tick() {
   const uint64_t now = GetTickCount64();

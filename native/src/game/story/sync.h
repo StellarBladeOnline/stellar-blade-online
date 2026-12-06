@@ -390,7 +390,7 @@ inline std::vector<uint32_t> spawns_of(const std::vector<std::string> &paths) {
 
 // What the glue knows each pass.
 struct Gates {
-  bool setting = true;    // shared_story on (sbo-settings.txt, or coop scenes on|off until reload)
+  bool setting = true;    // shared_story on (sbo-settings.txt, or sbo scenes on|off until reload)
   uint64_t partner = 0;   // her SteamID while she is linked, else 0
   bool host = false;      // we host: we lead every scene no Leader names, trips go only from us
   bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save

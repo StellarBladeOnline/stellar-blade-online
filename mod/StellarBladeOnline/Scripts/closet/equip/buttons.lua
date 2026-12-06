@@ -1187,7 +1187,7 @@ function Buttons.new(o)
     -- A tab change or the menu closing: nothing dropped (SB keeps WB_Equip_MainTab across tabs). The next tick reads
     -- the rows and buttons again (U.valid, full name, same master) before any use.
     function self.forget() end
-    -- coop off: our buttons and their rows out of SB's grid while they live (SB's Comrades rows stay after its
+    -- sbo off: our buttons and their rows out of SB's grid while they live (SB's Comrades rows stay after its
     -- Exterior rows), then forget.
     function self.stop()
         give_back()

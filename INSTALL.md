@@ -10,7 +10,7 @@ Linux PC have played together. The rest of the documentation is in
 
 ## Requirements
 
-- Stellar Blade on Steam, game build 26123051. `coop status` reports the build as `build=...` in `UE4SS.log`.
+- Stellar Blade on Steam, game build 26123051. `sbo status` reports the build as `build=...` in `UE4SS.log`.
 - UE4SS, as packaged in "Stellar Blade UE4SS 1.3" (UE4SS v3.0.1 Beta, git `08a0733`). The first lines of
   `UE4SS.log` show the version, for example `UE4SS - v3.0.1 Beta #0 - Git SHA #08a0733`.
 - Optional: ConsoleEnablerMod, which comes with that UE4SS package, for the `coop` console commands. The keys (see
@@ -75,7 +75,7 @@ WINEDLLOVERRIDES="dwmapi=n,b" %command%
 ### Update
 
 This version runs on game build 26123051 only, which Steam installed on 2026-11-05. Versions up to 0.8.0 run on build
-24463856 only. After a game update, `coop status` shows `engine=off reason=build stamp ...` (or `reason=code bytes
+24463856 only. After a game update, `sbo status` shows `engine=off reason=build stamp ...` (or `reason=code bytes
 differ`), and the ghost, the co-op saves and every other feature that reads the game's memory stay off until a Stellar
 Blade Online version supports the new build. To stop Steam from updating the game in the background, right-click Stellar
 Blade in your Steam library, then Properties, Updates, and set Automatic updates to Wait until I launch the game (older
@@ -96,7 +96,7 @@ another version.
 2. From the old `Mods/StellarBladeOnline` folder, copy out what you want to keep: `sbo-settings.txt` if you changed a
    setting, by hand or in the menu's Options, `sbo-guide.txt` (without it the guide opens again), `sbo-records.txt`
    for your best challenge runs, every `sbo-night-*.txt` (your Night Operation shop points, which no save holds), every
-   `sbo-gift-*.txt` (your `coop gift` mailbox: gifts that wait for you, gifts you sent that wait for an answer and
+   `sbo-gift-*.txt` (your `sbo gift` mailbox: gifts that wait for you, gifts you sent that wait for an answer and
    items on their way back to you, which no save holds either), every `sbo-track-*.txt` (your Doro race tracks),
    `sbo-tracks.txt` (the names of your tracks that a match lobby may offer), every `sbo-bike-<steamid>-*.txt` (where
    your parked bike stands for each save), `sbo-blocked.txt` (your block list) and any log you still want to send.
@@ -175,7 +175,7 @@ you set Friends join without asking to Off. For a player who is not on your Stea
 the game's popup asks whether to let them in: Accept or Decline. With no answer in 60 s, the player is refused. A
 refused player cannot come back to that session. To send out a player you let in, select Remove <name> in the menu, then
 select it again within 3 s. Remove also puts that player on your block list, which keeps them out of every game you host
-later, after a game restart too, until `coop unblock`. See
+later, after a game restart too, until `sbo unblock`. See
 [docs/players/playing-with-a-friend.md](docs/players/playing-with-a-friend.md#asking-to-join) and its
 [block list](docs/players/playing-with-a-friend.md#block-list) section.
 
@@ -218,8 +218,8 @@ what the ghost shows. Delete the file to get the defaults back.
 The three looks have not been tried in game yet. Back up your saves before you play with one on (see "Saves and Steam
 Cloud"). If the game crashes or the ghost looks wrong, turn that look off again.
 
-With the console, `coop look <cloth|dyes|effects> <on|off>` turns one look on or off until the mod reloads (game start
-or Ctrl+R) and builds the ghost again; `sbo-settings.txt` does not change. `coop look` alone lists the three.
+With the console, `sbo look <cloth|dyes|effects> <on|off>` turns one look on or off until the mod reloads (game start
+or Ctrl+R) and builds the ghost again; `sbo-settings.txt` does not change. `sbo look` alone lists the three.
 
 ## Turn the mod off or on
 
@@ -247,20 +247,20 @@ cloud. Then restore your backup.
 
 ## Co-op saves
 
-`coop fight`, `coop nightop`, `coop challenge`, `coop no`, `coop recruiter`, `coop gift`, `coop pvp`, Doro races
-(`coop race start` and the race rounds of a match), the fishing tournament, the photo hunt and the recruiter's Join to
-the SBO lobby run only on a co-op save, a copy of your save, and never on your own saves (`coop nightop stop` and
-`coop challenge stop` work on any save). These commands also run only on a co-op save: `coop quests`,
-`coop revive test`, `coop spectate test`, `coop race look on`, `coop race probe doro`, `coop race drive probe`, a
-scene of `coop scene`, `coop mxiii`, `coop lily signal` and `coop lily talk` (`coop lily signal status` works on any
-save), `coop lift place`, `coop lift remove`, `coop lift ride`, `coop chainspin`, `coop glide on`, `coop fly on`,
-`coop slowmo on` and a row of `coop devmenu`. The cut boss fights (`coop lion`, `coop gardener fight`,
-`coop tendril fight`) spawn only on a co-op save, as do the cut enemy viewers' `show` and the `cam` that turns their
+`sbo fight`, `sbo nightop`, `sbo challenge`, `sbo no`, `sbo recruiter`, `sbo gift`, `sbo pvp`, Doro races
+(`sbo race start` and the race rounds of a match), the fishing tournament, the photo hunt and the recruiter's Join to
+the SBO lobby run only on a co-op save, a copy of your save, and never on your own saves (`sbo nightop stop` and
+`sbo challenge stop` work on any save). These commands also run only on a co-op save: `sbo quests`,
+`sbo revive test`, `sbo spectate test`, `sbo race look on`, `sbo race probe doro`, `sbo race drive probe`, a
+scene of `sbo scene`, `sbo mxiii`, `sbo lily signal` and `sbo lily talk` (`sbo lily signal status` works on any
+save), `sbo lift place`, `sbo lift remove`, `sbo lift ride`, `sbo chainspin`, `sbo glide on`, `sbo fly on`,
+`sbo slowmo on` and a row of `sbo devmenu`. The cut boss fights (`sbo lion`, `sbo gardener fight`,
+`sbo tendril fight`) spawn only on a co-op save, as do the cut enemy viewers' `show` and the `cam` that turns their
 camera on. See [docs/usage.md](docs/usage.md#commands-that-need-a-co-op-save) for the exact words. The recruiter
 himself appears near Roxanne at each Xion load on any save, your own saves included; there his Join changes nothing and
 a notice says why. The ghost, the keys and the Steam link work on any save. Nothing is copied back to your own saves
-unless you export a co-op save (below). Items bought in Night Operation's shop (`coop nightop shop` or
-`coop nightop buy`) and gifts (`coop gift`) go into or leave the co-op save you play, never your own saves.
+unless you export a co-op save (below). Items bought in Night Operation's shop (`sbo nightop shop` or
+`sbo nightop buy`) and gifts (`sbo gift`) go into or leave the co-op save you play, never your own saves.
 
 The mod makes the copies itself, in the save folder above: `StellarBladeCoop00.sav` to `StellarBladeCoop04.sav`, one
 for each of your saves `StellarBladeSave00.sav` to `StellarBladeSave04.sav`. Once the game uses the copies, Continue,
@@ -288,7 +288,7 @@ list when it starts and each time you return to the title, so until then the lis
 every load and save goes to the copies. Continue may then load a different slot from the one you last played in co-op,
 and a slot the list shows as empty can hold a copy you played in co-op: a New Game there replaces it without asking.
 
-If the copies cannot be made, the question says why and offers only the solo choices. `coop status` shows
+If the copies cannot be made, the question says why and offers only the solo choices. `sbo status` shows
 `slot=coop ... saves=coop` once a copy is loaded. The co-op saves ran in game on 2026-10-21 and 2026-10-27, but back
 up your saves first anyway (see "Saves and Steam Cloud").
 
@@ -300,18 +300,18 @@ More about the copies:
   `always` or `off` (no copies; see "Manual co-op slot" below).
 - A copy you have not played in co-op follows your own save: the next conversion copies your save again if it changed.
   A copy you played in co-op is never replaced by itself. To start it over from your own save, type
-  `coop saves refresh N` twice at the title (N is the slot, 0 to 4) while the game uses your own saves (with
-  `always`, type `coop saves main` first); the old copy goes to `StellarCoopBackups` first.
+  `sbo saves refresh N` twice at the title (N is the slot, 0 to 4) while the game uses your own saves (with
+  `always`, type `sbo saves main` first); the old copy goes to `StellarCoopBackups` first.
 - While the game uses the copies, `CO-OP SAVES` shows at the top right of the title screen, and the question does
   not show.
 - Steam Cloud syncs the copies like your own saves, so they take up to the same space again.
-- To keep a co-op character without the mod, type `coop saves export N M` twice within 10 s at the title (N is the
+- To keep a co-op character without the mod, type `sbo saves export N M` twice within 10 s at the title (N is the
   co-op slot, M the slot of yours it goes to, both 0 to 4). The mod backs up `StellarBladeSave0M.sav` into
   `StellarCoopBackups`, then writes `StellarBladeCoop0N.sav` over it, unchanged. It refuses a co-op save that still
   holds the mod's items (Burst Stimpack, Beta Stimpack, Shock Bolt, Beta Seed), has Shock Bolts as the selected ammo,
   or names the cut Matrix XIII area as its map, its camp, its last full camp or its last simple camp, and
   `sbo-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth) outside the
-  area. It also refuses a developer save that `coop shortcut load` wrote in co-op slot 4
+  area. It also refuses a developer save that `sbo shortcut load` wrote in co-op slot 4
   (`StellarBladeCoop04.sav`, the title's fifth slot), played or not. Quit the game afterwards: until it restarts, the
   title's slot list shows the slot's old details. The export has not been tried in game yet. See
   [docs/players/saves.md](docs/players/saves.md#co-op-saves).
@@ -327,7 +327,7 @@ More about the copies:
 With `auto_coop_save=off`, the mod asks nothing and makes no copies by itself. The co-op save is then one of your five
 slots: a copy of your save under a free name from `StellarBladeSave00.sav` to `StellarBladeSave04.sav`, made with the
 game closed, and named on one line of `StellarCoopSlot.txt` (UTF-8) in the same folder. On Linux,
-`python3 tools/save_guard.py slot SOURCE TARGET` makes both and backs up first. Load that slot: `coop status` shows
+`python3 tools/save_guard.py slot SOURCE TARGET` makes both and backs up first. Load that slot: `sbo status` shows
 `slot=coop index=N marker=N`. See [docs/players/saves.md](docs/players/saves.md#manual-co-op-slot).
 
 ### Recovery
@@ -340,16 +340,16 @@ game closed, and named on one line of `StellarCoopSlot.txt` (UTF-8) in the same 
 - `save_guard.py restore` of a backup older than the manual co-op slot removes `StellarCoopSlot.txt`, and says so. If
   you restore such a backup by hand, move `StellarCoopSlot.txt` out first; otherwise it names one of your own saves.
 - Continue loads the slot you played last, except on the title screen where the mod switched to the copies (see
-  "Co-op saves"). Load Game lets you pick the slot, and `coop status` says which slot is loaded.
+  "Co-op saves"). Load Game lets you pick the slot, and `sbo status` says which slot is loaded.
 - New Game and New Game+ ask which slot to overwrite, among the co-op copies while the game uses them. That prompt
   comes from the game, not from the mod.
 - Steam Cloud never syncs `StellarCoopSaves.txt` (the mod's list of copies) or `StellarCoopSlot.txt`. On another PC
   every co-op copy counts as played, so the mod never replaces one there, and a manual co-op slot counts as an
   ordinary save.
-- After any `coop no` subcommand, end the game by killing it (Linux: `pkill -9 -f SB-Win64-Shipping`; Windows: Task
+- After any `sbo no` subcommand, end the game by killing it (Linux: `pkill -9 -f SB-Win64-Shipping`; Windows: Task
   Manager, End task), not by Quit from the menu, which saves. Never load another save in that run: the probe's changes
   stay in the game until it ends.
-- After `coop recruiter`, do the same: kill the game instead of using Quit, and never load another save in that run
+- After `sbo recruiter`, do the same: kill the game instead of using Quit, and never load another save in that run
   (the recruiter's changes also stay in the game until it ends). It is not yet known whether the game saves the
   spawned recruiter (a Xion guard), so keep Steam Cloud off, back up the saves before the run, and restore that backup
   once the game is closed. The restore also undoes that run's progress in the co-op save, and removes the recruiter
@@ -392,7 +392,7 @@ Close the game first.
 
 - Installed from the zip (Windows or Linux): delete the `Mods/StellarBladeOnline` folder. It holds the logs,
   `sbo-settings.txt`, `sbo-guide.txt`, `sbo-records.txt`, the Night Operation shop points (`sbo-night-*.txt`), the
-  `coop gift` mailbox (`sbo-gift-*.txt`), the Doro race tracks (`sbo-track-*.txt` and `sbo-tracks.txt`), the
+  `sbo gift` mailbox (`sbo-gift-*.txt`), the Doro race tracks (`sbo-track-*.txt` and `sbo-tracks.txt`), the
   places of your parked bike (`sbo-bike-<steamid>-*.txt`) and the block list (`sbo-blocked.txt`), so first copy out
   what you want to keep. If you added a `StellarCoop` line to `Mods/mods.txt`, remove that line. Then delete SBO's
   paks from `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`,
@@ -419,7 +419,7 @@ that do.
 - `Mods/StellarBladeOnline/sbo-link.log`
 - `Mods/StellarBladeOnline/sbo-link.old.log`
 - `ue4ss/UE4SS.log`
-- `Mods/StellarBladeOnline/nightop-probe.txt`, only if you ran the Night Operation probe (`coop no`)
+- `Mods/StellarBladeOnline/nightop-probe.txt`, only if you ran the Night Operation probe (`sbo no`)
 - `Mods/StellarBladeOnline/sbo-quests.log`, only if shared quests were on
 
 The mod masks SteamIDs and join codes in what it writes to these files. A SteamID shows as `***` and its last 4 digits
@@ -429,8 +429,8 @@ Steam names and folder paths, which may include your Windows user name. They con
 version of the mod keep the full IDs, as does the `sbo-link.old.log` of the first run after an update. You can read
 the files before you send them.
 
-When you test with a friend, the player who leads the test types `coop mark <step>` in the console before each step,
-for example `coop mark 3 lift`. Each mark puts a numbered line with that text in both players' `sbo-link.log` and
+When you test with a friend, the player who leads the test types `sbo mark <step>` in the console before each step,
+for example `sbo mark 3 lift`. Each mark puts a numbered line with that text in both players' `sbo-link.log` and
 `UE4SS.log` (see [usage.md](docs/usage.md#sbo-mark)), so the four logs line up step by step. The text of each mark
 stays in the logs you send.
 

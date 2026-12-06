@@ -108,7 +108,7 @@ coop::pause_tab::Close pause_tab_close() {
 }
 
 using PageCall = void (*)(void *self); // A page's deactivate: SB's call at 0x141d9284d sets rcx only.
-// Lua's entry into tab 9 or 10 (coop_pause_enter, coop_pause_enter_shop, on the pinned build before coop off): the
+// Lua's entry into tab 9 or 10 (coop_pause_enter, coop_pause_enter_shop, on the pinned build before sbo off): the
 // reads under the hook's latch, then what FUN_141d926d0 does for the tab it leaves, the shown page's deactivate outside
 // the guard as SB calls it, then the 4-byte write of the tab under the latch. A page SB never mapped, or one with no deactivate, is skipped as
 // SB skips it.

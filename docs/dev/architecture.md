@@ -43,7 +43,7 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
   - The mouse wheel is the one read `GetAsyncKeyState` cannot see, so the DLL subclasses the game's window for it. On
     its first call with that window in front (class `UnrealWindow`), `coop_wheel` puts the DLL's window procedure on
     it with `SetWindowLongPtrW`. That procedure counts each `WM_MOUSEWHEEL` and hands every message on to the game's
-    own procedure. A new game window is subclassed at the next call. After `coop off` nothing is subclassed. Then
+    own procedure. A new game window is subclassed at the next call. After `sbo off` nothing is subclassed. Then
     `coop_tick` gives the game's procedure back. The procedure reads and writes no game memory. Lua reads the wheel
     through `M.mouse_wheel` in three files: `closet/equip/camera.lua` (the studio camera), `ui/kit/hub_online.lua` (the
     SBO menu's Online tab with its friend picker) and `ui/kit/online_page.lua` (the pause menu's Online page and Shop
@@ -60,7 +60,7 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
     change does, then write their tab as the current one. Lua passes 5 arguments and gets back 1 (entered), 2 (the tab
     already shows), 3 (no pause menu open), 4 (the game's tab lock is on) or 5 (off). `coop_pause_page` answers the
     open menu's tab: Lua passes 13 arguments and gets back the tab 1 to 10, 11 (another number), 12 (no pause menu
-    open) or 13 (off). Off means another build, `coop off` or the tab's fault. While tab 9 or 10 shows, the input hook
+    open) or 13 (off). Off means another build, `sbo off` or the tab's fault. While tab 9 or 10 shows, the input hook
     keeps the game's Back from the pause menu, so Lua handles Back on its page.
 
 ```
@@ -82,7 +82,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `main/boot.lua` | Loads the DLL and its entry points, starts the Steam link's Lua side, reads the settings, writes a new session token |
 | `main/base.lua` | What the runtime and the modules share: notices, words, `ask`, the co-op save check, `riding()` and the plain values several files read (`chat_clock`, `at_title` and the rest) |
 | `main/loader.lua` | The module loader: each module's `wiring.lua` in list order, the stubs, the off line and its notice, the build steps, `view` and `get` (see [Modules and isolation](#modules-and-isolation)) |
-| `main/commands.lua` | `coop ui` and `coop off`, `coop guide` and `coop keys` from `ui/kit/commands.lua`, then `report` and `run`, which every `coop` word goes through |
+| `main/commands.lua` | `sbo ui` and `sbo off`, `sbo guide` and `sbo keys` from `ui/kit/commands.lua`, then `report` and `run`, which every `coop` word goes through |
 | `main/ui.lua` | The UI kit, the guide and the menu (`ui/kit/menu.lua`), with each module's build steps between them in the kit's build order |
 | `main/input.lua` | The frame and pass timing line, the pad's events routed to the open screen, the pause menu's Online tab and its Online page (`ui/kit/online_page.lua`, built behind its own guard), the console command |
 | `main/frame.lua` | The frame loop: each module's frame work under `guarded()`, the UI's ticks and the pad's events |
@@ -91,31 +91,31 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `<module>/wiring.lua` | A module's manifest: the modules it reads later (`uses`), the `M` fields it sets (`exports`), its share of the startup (`new`) and its kit groups (`build`) |
 | `<module>/commands.lua` | A module's `coop` words: its `new` returns them and the loader adds them to `M.commands` |
 | `online/session/commands.lua` | The session's `coop` commands: `host` (the Create a session screen, or a host at once with a Who can join word), `invite`, `join` (a lobby id, a join code or a row of the session list), `list`, `leave`, `status`, `report`, `copy`, `mark`, `allow`, `deny`, `remove`, `mute`, `unmute`, `block`, `unblock` and `blocked` |
-| `online/group/commands.lua` | `coop revive test` and `coop travel` |
-| `online/lobby/commands.lua` | `coop match` and `coop sbo`, with its own copy of `coop join` for `coop match join` |
-| `online/saves/commands.lua` | `coop saves` and `coop shortcut` |
+| `online/group/commands.lua` | `sbo revive test` and `sbo travel` |
+| `online/lobby/commands.lua` | `sbo match` and `sbo lobby`, with its own copy of `sbo join` for `sbo match join` |
+| `online/saves/commands.lua` | `sbo saves` and `sbo shortcut` |
 | `online/partner/commands.lua` | The ghost's `coop` commands: `puppet`, `basesuit`, `where`, `near`, `cns`, `look`, `loopback`, `record`, `replay` and `bench` ([Ghost bench](../online/partner-internals.md#ghost-bench)) |
-| `online/photo/commands.lua` | `coop freeze` |
-| `online/modes/nightop/commands.lua` | `coop no`, `coop nightop`, `coop challenge` and `coop recruiter`, with their co-op save check |
-| `online/modes/race/commands.lua` | `coop race`: the Doro look and probe, `coop race match` ([Races in a match](../online/modes/race.md#races-in-a-match)) and the co-op save check before `online/modes/race/run.lua`'s command |
-| `online/modes/scoreattack/commands.lua` | `coop scoreattack`: the round's state line and the host's challenge pick ([Score attack](../online/modes/scoreattack.md)) |
-| `online/modes/fishing/commands.lua` | `coop fish`: the tournament's state line, the host's start and stop ([Fishing tournament](../online/modes/fishing.md)) |
-| `online/modes/photohunt/commands.lua` | `coop photohunt`: the round's state line, the host's start and stop, the `try` alone ([Photo hunt](../online/modes/photohunt.md)) |
-| `online/modes/sp/commands.lua` | `coop sp`: the link role and the relay's counts, a 2-player host, join, leave and invite; `start <tier>` handed to the relay `online/modes/sp/coop.lua`, `back` to the run `online/modes/sp/run/run.lua`; `seeds`, `shop`, `buy <n\|id>` and `pay` handed to `online/modes/sp/economy/economy.lua` ([Survival Protocol](../online/modes/sp.md)) |
-| `fight/enemies/commands.lua` | `coop fight` (its pilot and spawn probe included) and `coop pvp`: their lines for the native part |
-| `story/quests/commands.lua` | `coop quests`: its lines for the native part |
-| `fight/bosses/commands.lua` | `coop leviathan` and the other viewer commands (`gardener`, `tendril`, `mann`, `nier`, `orcal`, `enya`), with the co-op save check before `show` and before `cam` turns the camera on; `coop lion`, with the co-op save check before the words that spawn; `coop gardener fight`, handed to `fight/bosses/gardener.lua` with the co-op save check and the viewer's display put away before the words that spawn; `coop tendril fight`, handed to `fight/bosses/tendril.lua` the same way |
-| `eve/commands.lua` | `coop wear`; `coop emote`; `coop fly`, `coop slowmo` and `coop glide`, with the co-op save check before `on`; `coop chainspin` |
-| `story/scenes/commands.lua` | `coop scene`, with the co-op save check before a scene's name (`coop scene lily` handed to `world/maps/matrix13/quest/on_time.lua`'s talk); `coop lines` |
-| `cutmenus/commands.lua` | `coop gift`, with the co-op save check before every word; `coop devmenu` and `coop devinfo` |
-| `world/maps/matrix13/commands.lua` | `coop mxiii` and `coop lily` |
-| `ui/kit/commands.lua` | `coop guide` (it opens the guide) and `coop keys reset` |
-| `world/objects/commands.lua` | `coop world`: on and off for the [shared world](../world/objects-internals.md) until the mod reloads, and its status line |
-| `story/together/commands.lua` | `coop scenes`: on and off for [story together](../story/together-internals.md) until the mod reloads; its status line. `coop story`, handed to `story/together/snapshot.lua` |
-| `world/weather/commands.lua` | `coop weather`: its words handed to `world/weather/weather.lua` ([Weather](../world/weather.md)) |
-| `world/daynight/commands.lua` | `coop daynight`: its words handed to `world/daynight/daynight.lua` ([Day and night](../world/daynight-internals.md)) |
-| `vehicles/bike/commands.lua` | `coop bike`, `coop bike status` and `coop bike tune`, handed to `vehicles/bike/ride.lua` ([The bike](../vehicles/bike-internals.md)) |
-| `world/teamshop/commands.lua` | `coop teamshop`: handed to `world/teamshop/shop.lua` ([Team shop](../world/teamshop.md)) |
+| `online/photo/commands.lua` | `sbo freeze` |
+| `online/modes/nightop/commands.lua` | `sbo no`, `sbo nightop`, `sbo challenge` and `sbo recruiter`, with their co-op save check |
+| `online/modes/race/commands.lua` | `sbo race`: the Doro look and probe, `sbo race match` ([Races in a match](../online/modes/race.md#races-in-a-match)) and the co-op save check before `online/modes/race/run.lua`'s command |
+| `online/modes/scoreattack/commands.lua` | `sbo scoreattack`: the round's state line and the host's challenge pick ([Score attack](../online/modes/scoreattack.md)) |
+| `online/modes/fishing/commands.lua` | `sbo fish`: the tournament's state line, the host's start and stop ([Fishing tournament](../online/modes/fishing.md)) |
+| `online/modes/photohunt/commands.lua` | `sbo photohunt`: the round's state line, the host's start and stop, the `try` alone ([Photo hunt](../online/modes/photohunt.md)) |
+| `online/modes/sp/commands.lua` | `sbo sp`: the link role and the relay's counts, a 2-player host, join, leave and invite; `start <tier>` handed to the relay `online/modes/sp/coop.lua`, `back` to the run `online/modes/sp/run/run.lua`; `seeds`, `shop`, `buy <n\|id>` and `pay` handed to `online/modes/sp/economy/economy.lua` ([Survival Protocol](../online/modes/sp.md)) |
+| `fight/enemies/commands.lua` | `sbo fight` (its pilot and spawn probe included) and `sbo pvp`: their lines for the native part |
+| `story/quests/commands.lua` | `sbo quests`: its lines for the native part |
+| `fight/bosses/commands.lua` | `sbo leviathan` and the other viewer commands (`gardener`, `tendril`, `mann`, `nier`, `orcal`, `enya`), with the co-op save check before `show` and before `cam` turns the camera on; `sbo lion`, with the co-op save check before the words that spawn; `sbo gardener fight`, handed to `fight/bosses/gardener.lua` with the co-op save check and the viewer's display put away before the words that spawn; `sbo tendril fight`, handed to `fight/bosses/tendril.lua` the same way |
+| `eve/commands.lua` | `sbo wear`; `sbo emote`; `sbo fly`, `sbo slowmo` and `sbo glide`, with the co-op save check before `on`; `sbo chainspin` |
+| `story/scenes/commands.lua` | `sbo scene`, with the co-op save check before a scene's name (`sbo scene lily` handed to `world/maps/matrix13/quest/on_time.lua`'s talk); `sbo lines` |
+| `cutmenus/commands.lua` | `sbo gift`, with the co-op save check before every word; `sbo devmenu` and `sbo devinfo` |
+| `world/maps/matrix13/commands.lua` | `sbo mxiii` and `sbo lily` |
+| `ui/kit/commands.lua` | `sbo guide` (it opens the guide) and `sbo keys reset` |
+| `world/objects/commands.lua` | `sbo world`: on and off for the [shared world](../world/objects-internals.md) until the mod reloads, and its status line |
+| `story/together/commands.lua` | `sbo scenes`: on and off for [story together](../story/together-internals.md) until the mod reloads; its status line. `sbo story`, handed to `story/together/snapshot.lua` |
+| `world/weather/commands.lua` | `sbo weather`: its words handed to `world/weather/weather.lua` ([Weather](../world/weather.md)) |
+| `world/daynight/commands.lua` | `sbo daynight`: its words handed to `world/daynight/daynight.lua` ([Day and night](../world/daynight-internals.md)) |
+| `vehicles/bike/commands.lua` | `sbo bike`, `sbo bike status` and `sbo bike tune`, handed to `vehicles/bike/ride.lua` ([The bike](../vehicles/bike-internals.md)) |
+| `world/teamshop/commands.lua` | `sbo teamshop`: handed to `world/teamshop/shop.lua` ([Team shop](../world/teamshop.md)) |
 | `vehicles/bike/ride.lua` | The bike on EVE: the preload asked of the native part, the bike part on her actor, the checks, the mount and the dismount in their order with `sbo-bike.txt`, the gate, the riding pose kept playing, the lean on her main mesh ([The bike](../vehicles/bike-internals.md)) |
 | `vehicles/bike/model.lua` | The bike's riding model, adapted from Eve On Wheels by dCharisma1, in `vehicles/bike/drive_model.lua`'s table shape so `vehicles/bike/drive.lua` drives it ([Riding](../vehicles/bike-internals.md#riding)). Both are the bike's copies of the races' `online/modes/race/drive_model.lua` and `online/modes/race/drive.lua` |
 | `world/daynight/rule.lua` | The day and night cycle's map table and rules, the native status line's `sky=` reader, the command's hour, with no engine call ([Day and night](../world/daynight-internals.md)) |
@@ -124,7 +124,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `world/weather/weather.lua` | The weather in the 250 ms pass: the `weather want` request on change, the lock notice outside solo, the test spells ([Weather: how it works](../world/weather-internals.md)) |
 | `core/link.lua` | The Lua side of the shared files, `sbo-settings.txt`, the status key's summary |
 | `online/partner/capture.lua` | EVE's capture: what a ghost of her is made of (read only) |
-| `online/partner/puppet.lua` | The ghost: builds it from a table, places it, its name tag, effects, its Doro mode in a race, `coop where` |
+| `online/partner/puppet.lua` | The ghost: builds it from a table, places it, its name tag, effects, its Doro mode in a race, `sbo where` |
 | `ui/kit/notice.lua` | The line of notices above your EVE, used while the on-screen UI is not up |
 | `online/session/chat.lua` | The session chat: its history (memory only), the feed of chat lines and notices, and the text box |
 | `online/session/join.lua` | The code box. The join popups on SB's `WB_Common_Popup` with a kit panel as fallback: the host's question about a player who asks to join, the joiner's wait for the host's answer. The feed's join and leave lines in SB's words |
@@ -149,17 +149,17 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `core/keybind.lua` | The key settings' grammar and their clash check |
 | `core/settings_file.lua` | Rewrites one line of `sbo-settings.txt` and keeps the rest of the file |
 | `core/ue4ss_settings.lua` | Checks `HookBeginPlay` and `bUseUObjectArrayCache` in `UE4SS-settings.ini` (read only) |
-| `online/modes/nightop/probe.lua` | The `coop no` probe, and the heal that a Night Operation run or a challenge fires |
+| `online/modes/nightop/probe.lua` | The `sbo no` probe, and the heal that a Night Operation run or a challenge fires |
 | `online/modes/nightop/waves.lua` | The run's waves, keys, score, timers and states, read from a definition, alone or for two players, the pairing of new bodies with their spawn spots, a spot moved onto the navmesh through navmesh calls it is given (`W.settle`), and the night line's two formats, with no engine call |
-| `online/modes/nightop/run.lua` | The `coop nightop` run and the `coop challenge` runs: start checks, the host's ask and the guest's answer, spawns and the navmesh calls that settle their spots, the monsters it tracks, a co-op run's down and revive, the night line, its card and result panel |
-| `online/modes/nightop/shop.lua` | Night Operation's reward shop: the points file, `coop nightop shop` and `buy`, its one item request and the wallet's `seeds` export (`points`, `change`) that other modules use ([The seeds export](../online/modes/nightop-shop-internals.md#the-seeds-export)) |
-| `online/modes/nightop/challenges.lua` | The challenges' waves and rules, the `coop challenge` list and the best runs in `sbo-records.txt`, with no engine call |
+| `online/modes/nightop/run.lua` | The `sbo nightop` run and the `sbo challenge` runs: start checks, the host's ask and the guest's answer, spawns and the navmesh calls that settle their spots, the monsters it tracks, a co-op run's down and revive, the night line, its card and result panel |
+| `online/modes/nightop/shop.lua` | Night Operation's reward shop: the points file, `sbo nightop shop` and `buy`, its one item request and the wallet's `seeds` export (`points`, `change`) that other modules use ([The seeds export](../online/modes/nightop-shop-internals.md#the-seeds-export)) |
+| `online/modes/nightop/challenges.lua` | The challenges' waves and rules, the `sbo challenge` list and the best runs in `sbo-records.txt`, with no engine call |
 | `online/modes/nightop/board.lua` | The Shooting Range's score on the cut test widget `WB_ShootingTrainingTest`, beside the run's card |
-| `online/modes/nightop/recruiter.lua` | The `coop recruiter` preview |
+| `online/modes/nightop/recruiter.lua` | The `sbo recruiter` preview |
 | `online/modes/nightop/recruiter_text.lua` | The recruiter's lines in the game's 23 languages |
 | `ui/text/culture.lua` | `culture()`, the game language's culture for the text tables, the guide's words, the lobby and Matrix XIII |
 | `online/modes/nightop/guard_text.lua` | The recruiter's lines for the native part: the game language's seven lines as one `guardtext` request, sent again when the language changes, and the `[RC] text:` line |
-| `online/modes/race/doro.lua` | The display Doro (a plain actor with Doro's mesh, animated by the engine's single-node animation, made through `core/actors.lua`), the Doro look on your EVE, and `coop race probe doro` |
+| `online/modes/race/doro.lua` | The display Doro (a plain actor with Doro's mesh, animated by the engine's single-node animation, made through `core/actors.lua`), the Doro look on your EVE, and `sbo race probe doro` |
 | `online/modes/race/model.lua` | Doro races with no engine call: the track file, the rules, the start slots, the host's and the guest's race over the race lines, and the ranking |
 | `online/modes/race/run.lua` | Doro races in game: recording a track, the race run from EVE's feet, its Doros and its notices. It also runs a match round's race (the slot teleport, every round player's ghost as a Doro). `online/modes/race/ui/hud.lua` draws its panel, banners and results |
 | `online/modes/race/match/model.lua` | Doro races in matches with no engine call: the dr line's texts, the tracks a lobby room offers, the host's pick and its draw, the split floors, the host's checks and wait, the ranking, our race from the start line to the results, the best times and `sbo-tracks.txt` |
@@ -176,42 +176,42 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/modes/sp/economy/contract.lua` | The key=value files SP and SBO exchange for the economy (the result, the catalogue, the bought list, the ledger lines, the request), parsed and written with no state |
 | `online/modes/sp/economy/rules.lua` | The Beta Seeds a run earns and each reward's price, with no state |
 | `online/modes/sp/economy/shop.lua` | What the reward shop sells in which order and why a purchase is refused, with no state |
-| `fight/bosses/leviathan.lua` | `coop leviathan` and the other viewer commands: one table of seven cut models (Naytibas 10, 1 and 6, the early Mann, the NieR machines, Orcal's and Enya's prototypes: their meshes, animations, default distance, height and scale, skins) and one viewer for them. It reads a creature's assets and CharacterTable rows, shows one of its meshes playing its animations on a display like the Doro's (one creature at a time) and flies a free camera to film it |
-| `fight/bosses/enemy.lua` | The cut enemies' copy of `core/enemy.lua`: the flow `coop lion`, `coop gardener fight` and `coop tendril fight` share, each from its own spec: a batch's rows asked of the native part and read back, the spawn, the entrance on a display copy, the material and the boss bar's name, the lines that follow the body ([The cut Lion](../fight/bosses-internals.md#the-cut-lion)) |
+| `fight/bosses/leviathan.lua` | `sbo leviathan` and the other viewer commands: one table of seven cut models (Naytibas 10, 1 and 6, the early Mann, the NieR machines, Orcal's and Enya's prototypes: their meshes, animations, default distance, height and scale, skins) and one viewer for them. It reads a creature's assets and CharacterTable rows, shows one of its meshes playing its animations on a display like the Doro's (one creature at a time) and flies a free camera to film it |
+| `fight/bosses/enemy.lua` | The cut enemies' copy of `core/enemy.lua`: the flow `sbo lion`, `sbo gardener fight` and `sbo tendril fight` share, each from its own spec: a batch's rows asked of the native part and read back, the spawn, the entrance on a display copy, the material and the boss bar's name, the lines that follow the body ([The cut Lion](../fight/bosses-internals.md#the-cut-lion)) |
 | `core/enemy.lua` | The same flow as the cut enemies' copy; Matrix XIII's batches (`world/maps/matrix13/level/travel.lua`, `world/maps/matrix13/quest/on_time.lua`), the hall lobbies' (`online/lobby/halls_rows.lua`), gun mode's (`fight/gunmode/nikke.lua`), SBO Xion's (`world/maps/sboxion/sboxion.lua`) and the team shop's (`world/teamshop/shop.lua`) use its rows part only |
-| `fight/bosses/lion.lua` | `coop lion`: the Lion's spec for `fight/bosses/enemy.lua` and its own parts (the anim instance repair, `unfreeze`, `brain`, `control`); `Lion.rows`, the lion rows batch for the shop's stimpacks and `coop chainspin`, or the bolt rows batch for the shop's Shock Bolt ([The cut Shock Bolt](../online/modes/nightop-shop-internals.md#the-cut-shock-bolt)) |
-| `fight/bosses/gardener.lua` | `coop gardener fight`: the Gardener's spec for `fight/bosses/enemy.lua` ([The cut Gardener](../fight/bosses-internals.md#the-cut-gardener)) |
-| `fight/bosses/tendril.lua` | `coop tendril fight`: the Tendril's spec for `fight/bosses/enemy.lua` and the Shows of its clips, built in memory ([The cut Tendril](../fight/bosses-internals.md#the-cut-tendril)) |
-| `world/maps/matrix13/level/travel.lua` | `coop mxiii [30\|leave\|boss]`: the test pak's check (v1 to v5, the `.ucas` read window by window through the `.utoc`'s block table; anything before v5 refused), Matrix XIII's camp batch through `core/enemy.lua`'s rows part, then the follow's camp travel to `DLC02_00_Camp_00`, or with 30 to `DLC02_30_Camp_01`; at the title its four batches and the Lion's and the Gardener's ([Matrix XIII: how it works](../world/matrix13-internals.md)) |
-| `world/maps/matrix13/level/rows.lua` | Matrix XIII's rows as `world/maps/matrix13/mxiii_rows.h` writes them, the ladders, ledges and ropes, the boxes and barrels, the boss points and `coop mxiii warp`'s points, written by `tools/mxiii_rows.py` ([Matrix XIII's world rows](../world/matrix13-internals.md#matrix-xiiis-world-rows)) |
+| `fight/bosses/lion.lua` | `sbo lion`: the Lion's spec for `fight/bosses/enemy.lua` and its own parts (the anim instance repair, `unfreeze`, `brain`, `control`); `Lion.rows`, the lion rows batch for the shop's stimpacks and `sbo chainspin`, or the bolt rows batch for the shop's Shock Bolt ([The cut Shock Bolt](../online/modes/nightop-shop-internals.md#the-cut-shock-bolt)) |
+| `fight/bosses/gardener.lua` | `sbo gardener fight`: the Gardener's spec for `fight/bosses/enemy.lua` ([The cut Gardener](../fight/bosses-internals.md#the-cut-gardener)) |
+| `fight/bosses/tendril.lua` | `sbo tendril fight`: the Tendril's spec for `fight/bosses/enemy.lua` and the Shows of its clips, built in memory ([The cut Tendril](../fight/bosses-internals.md#the-cut-tendril)) |
+| `world/maps/matrix13/level/travel.lua` | `sbo mxiii [30\|leave\|boss]`: the test pak's check (v1 to v5, the `.ucas` read window by window through the `.utoc`'s block table; anything before v5 refused), Matrix XIII's camp batch through `core/enemy.lua`'s rows part, then the follow's camp travel to `DLC02_00_Camp_00`, or with 30 to `DLC02_30_Camp_01`; at the title its four batches and the Lion's and the Gardener's ([Matrix XIII: how it works](../world/matrix13-internals.md)) |
+| `world/maps/matrix13/level/rows.lua` | Matrix XIII's rows as `world/maps/matrix13/mxiii_rows.h` writes them, the ladders, ledges and ropes, the boxes and barrels, the boss points and `sbo mxiii warp`'s points, written by `tools/mxiii_rows.py` ([Matrix XIII's world rows](../world/matrix13-internals.md#matrix-xiiis-world-rows)) |
 | `world/maps/matrix13/level/mila.lua` | Mila's body, a display only (`core/actors.lua`): Kara's mesh in the sitting clip at the cooked markers, placed by `zone_talks.lua` after scenes 4E and 4N ([Lily's signal](../world/lily-signal-internals.md)) |
 | `world/maps/matrix13/level/breakables.lua` | In world 2800: the 317 boxes and barrels spawned at run time in place of the cooked proxies, which it hides ([Matrix XIII's world rows](../world/matrix13-internals.md#matrix-xiiis-world-rows)) |
-| `world/maps/matrix13/level/move.lua`, `world/maps/matrix13/level/boss.lua`, `world/maps/matrix13/level/fans.lua` | In world 2800: the ladders, ledges and ropes spawned at run time, the fixes on the Lion and Gardener the game spawns from their rows, with `coop mxiii boss` as the key-0 fallback, and the fan rotors held still until their levers read On ([Matrix XIII's world rows](../world/matrix13-internals.md#matrix-xiiis-world-rows)) |
-| `world/maps/matrix13/quest/on_time.lua`, `world/maps/matrix13/quest/text.lua`, `world/maps/matrix13/culture.lua`, `world/maps/matrix13/words.lua` | Lily's signal: the signal rows asked and read back, the words written (again when the game's language changes), the prologue's acquire, her choice list's swap asked on and off with its two labels, the picks, the talks, the quests' asks and `coop mxiii`'s travel, the M01 fallback, the drive room check and `coop lily signal\|talk\|hold` ([Lily's signal](../world/lily-signal-internals.md)); `culture.lua` maps the game's culture to one of its 23 text languages (`ui/text/culture.lua`) for the words, the talks and the names; `words.lua` gives a line of the 21 languages past English and French by its source id |
+| `world/maps/matrix13/level/move.lua`, `world/maps/matrix13/level/boss.lua`, `world/maps/matrix13/level/fans.lua` | In world 2800: the ladders, ledges and ropes spawned at run time, the fixes on the Lion and Gardener the game spawns from their rows, with `sbo mxiii boss` as the key-0 fallback, and the fan rotors held still until their levers read On ([Matrix XIII's world rows](../world/matrix13-internals.md#matrix-xiiis-world-rows)) |
+| `world/maps/matrix13/quest/on_time.lua`, `world/maps/matrix13/quest/text.lua`, `world/maps/matrix13/culture.lua`, `world/maps/matrix13/words.lua` | Lily's signal: the signal rows asked and read back, the words written (again when the game's language changes), the prologue's acquire, her choice list's swap asked on and off with its two labels, the picks, the talks, the quests' asks and `sbo mxiii`'s travel, the M01 fallback, the drive room check and `sbo lily signal\|talk\|hold` ([Lily's signal](../world/lily-signal-internals.md)); `culture.lua` maps the game's culture to one of its 23 text languages (`ui/text/culture.lua`) for the words, the talks and the names; `words.lua` gives a line of the 21 languages past English and French by its source id |
 | `world/maps/matrix13/talks/prologue.lua`, `arrival.lua`, `finale.lua`, `zone1.lua` to `zone4.lua` | The talks' lines, one module per talk and one per zone (1A to 1E, 2A to 2G, 3A to 3K, 4A to 4N), each line its speaker, English and French |
 | `world/maps/matrix13/text/<language>.lua` | Matrix XIII's words in the 21 languages past English and French, by source id. Generated, never edited by hand. |
 | `world/maps/matrix13/quest/zone_talks.lua` | The zone talks in game: a trigger for each of the 36 scenes, the order rules, the fight gate, one file per co-op slot for the played scenes ([Lily's signal](../world/lily-signal-internals.md)) |
 | `world/maps/matrix13/quest/subtitles.lua` | Lily's talks: an unused subtitle sequence played through `story/scenes/scene.lua`'s talk, a hook on the subtitle slot's `UpdateText` that writes the mod's lines, the reading holds, the fallbacks and the kit version ([Lily's signal](../world/lily-signal-internals.md)) |
-| `story/together/snapshot.lua` | `coop story` and `sbo-story.txt`: the story lines of the fullest live `SBSaveGame`, written to `StellarCoopStory.txt` part by part, or a list of the objects that may hold them; reads only ([Story dump](story-dump.md)) |
+| `story/together/snapshot.lua` | `sbo story` and `sbo-story.txt`: the story lines of the fullest live `SBSaveGame`, written to `StellarCoopStory.txt` part by part, or a list of the objects that may hold them; reads only ([Story dump](story-dump.md)) |
 | `fight/bosses/lion_rows.lua` | The rows as `fight/bosses/lion_rows.h` writes them, for the read-back: the lion rows batch (`R.ROWS`), the Gardener's (`R.GARDENER`), the Tendril's (`R.TENDRIL`, with the Shows to build in `R.TENDRIL_SHOWS`), the Shock Bolt's (`R.BOLT`, as `eve/bolt_rows.h` writes them) and the Night Operation shop's (`R.SHOP`, as `online/modes/nightop/shop_rows.h` writes them); written by the rows' generator |
 | `eve/chainspin_rows.lua` | EVE's copy of the ChainSpin rows of `fight/bosses/lion_rows.lua` (`R.CHAINSPIN`), where `eve/chainspin.lua` reads the effect's ID; written by the rows' generator, checked by `tests/tools/row_copies_test.py` |
 | `world/maps/matrix13/level/boss_rows.lua` | Matrix XIII's copy of the Lion's and the Gardener's rows (`R.ROWS`, `R.GARDENER`) for its title batches; written by the rows' generator, checked by `tests/tools/row_copies_test.py` |
-| `story/scenes/lines.lua` | `coop lines`: the timing of four cut scenes' subtitles (each line's start in its level sequence with its `StringTable_Seq` key or its section's number, read offline), their text read from the game when one starts (`TextFromStringTable`, or the sections of Sky Hall's loaded test sequences) and said into the chat's feed at those times; and Quest_Sub_008's unused voice takes, loaded when `enya` starts, played one after another through `SpawnSound2D` (each 1 s after the one before ends, from its SoundWave's `Duration`) with the subtitles the table has for them |
-| `eve/glide.lua` | `coop glide`: sets EVE's `bGlide` while Jump is held in the air past the top of her jump, and clears it ([Cut glide](../eve/eve-internals.md#cut-glide)) |
-| `eve/emote.lua` | `coop emote`: one of EVE's clips (a looped photo-mode pose, a wave, a clip of the Cut category played once), played by the native part through SB's custom animation call or else as a dynamic montage in `DefaultSlot`, stopped when she moves, jumps or starts a skill ([Emotes](../eve/eve-internals.md#emotes)); also, for `online/lobby/sbo.lua`, the sit loop of a hall lobby seat that SB's chairs leave to the menu key (the fallback to SB's own sit), which `preload` looks up ahead of the sit so the first sit finds the clip in memory |
-| `cutmenus/mailbox.lua` | `coop gift`: the inventory read asked of the native part, the game's remove request, the gift file, the gift lines and their answers, the items coming back and the take through the shop's grant, and the cut toast ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)) |
-| `eve/wear.lua` | `coop wear`: sets the mesh of EVE's body or hair component (with the hair's animation Blueprint and physics asset) to a cut suit or hair and keeps the game's own look in `sbo-wear.txt` to give it back. It puts the worn look on again when the game sets its own |
-| `story/scenes/scene.lua` | `coop scene`: two unused rows of the game's theater table pointed at a cut scene's theater and read back, the Emil farewell's take lent to E03, E03's subtitles left in Korean and Japanese (no text registration), the level sequence actor it follows once a second through the engine's class hash (the theater observer, walked for, with no `theater=` field) and the Stop row that ends it; Lily's talks through Quinn's theater, its take lent the same way, or through the rows' level sequence with no theater |
+| `story/scenes/lines.lua` | `sbo lines`: the timing of four cut scenes' subtitles (each line's start in its level sequence with its `StringTable_Seq` key or its section's number, read offline), their text read from the game when one starts (`TextFromStringTable`, or the sections of Sky Hall's loaded test sequences) and said into the chat's feed at those times; and Quest_Sub_008's unused voice takes, loaded when `enya` starts, played one after another through `SpawnSound2D` (each 1 s after the one before ends, from its SoundWave's `Duration`) with the subtitles the table has for them |
+| `eve/glide.lua` | `sbo glide`: sets EVE's `bGlide` while Jump is held in the air past the top of her jump, and clears it ([Cut glide](../eve/eve-internals.md#cut-glide)) |
+| `eve/emote.lua` | `sbo emote`: one of EVE's clips (a looped photo-mode pose, a wave, a clip of the Cut category played once), played by the native part through SB's custom animation call or else as a dynamic montage in `DefaultSlot`, stopped when she moves, jumps or starts a skill ([Emotes](../eve/eve-internals.md#emotes)); also, for `online/lobby/sbo.lua`, the sit loop of a hall lobby seat that SB's chairs leave to the menu key (the fallback to SB's own sit), which `preload` looks up ahead of the sit so the first sit finds the clip in memory |
+| `cutmenus/mailbox.lua` | `sbo gift`: the inventory read asked of the native part, the game's remove request, the gift file, the gift lines and their answers, the items coming back and the take through the shop's grant, and the cut toast ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)) |
+| `eve/wear.lua` | `sbo wear`: sets the mesh of EVE's body or hair component (with the hair's animation Blueprint and physics asset) to a cut suit or hair and keeps the game's own look in `sbo-wear.txt` to give it back. It puts the worn look on again when the game sets its own |
+| `story/scenes/scene.lua` | `sbo scene`: two unused rows of the game's theater table pointed at a cut scene's theater and read back, the Emil farewell's take lent to E03, E03's subtitles left in Korean and Japanese (no text registration), the level sequence actor it follows once a second through the engine's class hash (the theater observer, walked for, with no `theater=` field) and the Stop row that ends it; Lily's talks through Quinn's theater, its take lent the same way, or through the rows' level sequence with no theater |
 | `core/unreal.lua` | Small helpers over UE4SS objects |
 | `core/pak_gate.lua` | Finds a pak of ours (the Matrix XIII test pak, the hall lobby pak, the zSBO_Xion test pak of `world/maps/sboxion/sboxion.lua`) in `SB/Content/Paks` from its `.utoc`, with its `.pak` and `.ucas` beside it, without loading anything |
 | `core/keep.lua` | The keep's Lua side: the asset paths modules want, written to `sbo-keep.txt`; each kept asset found once with no load or walk and held; off for the Lua load when the native part cannot keep them, so modules load as before |
 | `core/line.lua`, `core/player.lua`, `core/actors.lua`, `core/where.lua`, `core/worlds.lua`, `core/regions.lua`, `core/row_edit.lua`, `core/picks.lua`, `core/items.lua`, `core/effect.lua` | Helpers cut out of the modules for every module to read: text lines and names, EVE and her controller, the display actors, our EVE's world and place, the story worlds' maps, the weather regions' maps, a table row edited in place and read back, the select widgets' picks, the shop's item grant, the ChainSpin's effect call ([Modules and isolation](#modules-and-isolation)) |
 
 The runtime runs two game-thread loops, which call each module's work. One runs every frame (`main/frame.lua`): the
-ghost's build step, `coop_tick`, placing the ghost, the Doro look, the cut model display and free camera, `coop lion`'s,
-`coop gardener fight`'s and `coop tendril fight`'s waits and lines, a Doro race (with the incoming lines while one is
-armed), the notice line, the previews' follow-ups, the `coop wear` check (once a second), the `coop lines` scene's due
-lines, the `coop glide` and `coop emote` checks, the UI's open and close animations, the game's input given back after
+ghost's build step, `coop_tick`, placing the ghost, the Doro look, the cut model display and free camera, `sbo lion`'s,
+`sbo gardener fight`'s and `sbo tendril fight`'s waits and lines, a Doro race (with the incoming lines while one is
+armed), the notice line, the previews' follow-ups, the `sbo wear` check (once a second), the `sbo lines` scene's due
+lines, the `sbo glide` and `sbo emote` checks, the UI's open and close animations, the game's input given back after
 the menu or the chat box closes, the controller's events, the row under the mouse (every 100 ms while the menu is open),
 and your friend's marker and gauges. The other runs every 250 ms (`main/pass.lua`): link status changes, session start,
 notices to show, chat lines in and out, Night Operation's run, the race's session and map checks, the UI's root and its
@@ -258,7 +258,7 @@ file is written in full beside its final name and then renamed over it, so the r
   `sbo-state.txt` (whether a save is loaded or the title screen is shown, the send rate, and the synced photo mode's
   state and settings) and `sbo-night.txt` (our side of a Night Operation run, which the native part takes at its next
   pass and sends to the friend; a newer line replaces one not taken yet).
-- The native part writes `sbo-status.txt` (the state Lua and `coop status` read), `sbo-remote.txt` (the remote
+- The native part writes `sbo-status.txt` (the state Lua and `sbo status` read), `sbo-remote.txt` (the remote
   table), `sbo-cns.txt` (the assets your CNS packs declare, once at start), `sbo-cns-packs.txt` (the CNS packs for
   the closet, once at start, with `sbo-cns-pack-<n>.json`, a copy of each pack whose path Lua cannot open),
   `sbo-shared-assets.txt` (the assets of the mods you and your friend both have in one version, when that list
@@ -292,7 +292,7 @@ file is written in full beside its final name and then renamed over it, so the r
   check of the native part with `photohunt <ask> <index> <number> ...` or `photohunt off` in `sbo-request.txt`,
   answered in the engine line's `photohunt=` in `sbo-status.txt` (see
   [The photo check](../online/modes/photohunt.md#the-photo-check)).
-- `coop gift` sends its lines as requests (`gift <payload>` in `sbo-request.txt`), and asks the inventory read the
+- `sbo gift` sends its lines as requests (`gift <payload>` in `sbo-request.txt`), and asks the inventory read the
   same way (`items ...`, answered in `sbo-status.txt`). Your friend's gift lines, and a gift of yours that could not
   go, come in `sbo-chat.txt` as `gift <payload>` ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)).
 - Another member's camp rest comes in `sbo-chat.txt` as `rest <zone> <SteamID>`. `main/input.lua` hands it to the
@@ -302,12 +302,12 @@ file is written in full beside its final name and then renamed over it, so the r
   closed, and `hud hide off` once after each Lua load. On the game thread the native part passes its own key,
   `SBOLobby`, to the game's keyed HUD request (`FUN_141fca0f0` on build 26123051). The game hides the HUD while any key
   is in its set, so our key and the keys of photo mode and the game's menus never undo each other. The DLL remembers
-  whether our key is in: an `off` with nothing hidden calls nothing, and `coop off` takes the key out. `sbo-link.log`
+  whether our key is in: an `off` with nothing hidden calls nothing, and `sbo off` takes the key out. `sbo-link.log`
   has `hud: SB's HUD hidden for the lobby (key SBOLobby)` and `hud: SB's HUD shown again`.
 - The day and night cycle asks `sky off`, `sky cycle`, `sky hour` or `sky hold` in `sbo-request.txt` only when its
   decision changes. It reads its state, hour and sun from the `sky=` line of `sbo-status.txt`
   ([Day and night](../world/daynight-internals.md#the-request-and-the-status-line)).
-- Each warp into an SBO lobby (the entry, a guest's warp to her host's hall, a Private match on another hall, `coop sbo
+- Each warp into an SBO lobby (the entry, a guest's warp to her host's hall, a Private match on another hall, `sbo lobby
   back`) arms the arrival's hold (`online/lobby/arrival.lua`). Stellar Blade hides its travel screen at the end of its
   own arrival flow and has no setting that keeps it up, so the hold uses the game's second loading screen: at the 250 ms
   pass after the new world's `PlayerController:ClientRestart` (a UE4SS hook), Lua calls
@@ -411,7 +411,7 @@ reader lists the module it reads in its `uses`.
 
 Most late reads of an off module give a state that already exists: no run, no ghost, not riding. Where nil would make
 the reader raise or log `nil`, the reader's wiring returns its own refusal while the module it reads is off. Night
-Operation's cut items, for one, answer `coop lion is off until the mod reloads`. The capture goes further, as a user
+Operation's cut items, for one, answer `sbo lion is off until the mod reloads`. The capture goes further, as a user
 decision rests on it: while the bike module is off, it leaves out the hidden bike part an earlier Lua load left on EVE
 through its own copy, `online/partner/bike_part.lua`, so the ghost never shows a bike while EVE does not ride.
 
@@ -480,7 +480,7 @@ module's part defines.
   reads another module's header or part; on a language table whose `modules` differs from `MODULES`.
 - Each module's `tests/lua/<module>/off_test.lua` makes its require, the start and the end of its `new` and each of
   its build steps raise in turn. Each time the mod must load with every other module on and run its frames, passes,
-  binds, hooks, `coop ui reset` and `coop off` with no other module's off line and no `OK: nil` in the log.
+  binds, hooks, `sbo ui reset` and `sbo off` with no other module's off line and no `OK: nil` in the log.
 - `tests/lua/main/loader_test.lua` tests the loader alone.
 
 [Tests](tests.md#lua-tests) says more about each.
@@ -513,7 +513,7 @@ from the game.
   and its left stick, ids 0 to 7; a read gives the held buttons of every controller ORed with the presses since the
   last read, so a press and its release inside one 8 ms poll still count. A repeat is no press: `ui/pad.h` makes its
   own. A missing name, another vtable or a slot holding anything else leaves XInput as the source, with one log line.
-  coop off gives the slots back by compare-and-swap from our hooks only; XInput is the source again.
+  sbo off gives the slots back by compare-and-swap from our hooks only; XInput is the source again.
 - The worker loads `xinput1_4.dll`, else `xinput9_1_0.dll`, with `LoadLibraryExW(..., LOAD_LIBRARY_SEARCH_SYSTEM32)`,
   and takes `XInputGetState` from it. The game's folder can hold another tool's `xinput1_3.dll` proxy, which is never
   loaded.
@@ -564,7 +564,7 @@ from the game.
 
 While the menu or the guide holds the input, the kit sets the player controller's `bShowMouseCursor` after the input
 mode and keeps the value it found. That value goes back when the input goes back, when a text box takes the input, at
-`coop ui reset` and at `coop off`. A Ctrl+R with the menu or the guide open leaves ` cursor` beside ` input` in
+`sbo ui reset` and at `sbo off`. A Ctrl+R with the menu or the guide open leaves ` cursor` beside ` input` in
 `sbo-ui.txt` (` cursor shown` when the cursor was already shown, as on the title screen), and the next Lua load puts
 that value back as it gives the input back. `sbo-sbo.txt` holds the path of the SBO lobby's menu camera, so the next
 Lua load removes that camera before it makes its own. The check that keeps the menu closed while one of the game's
@@ -579,9 +579,9 @@ button has the kit focus its root (or the box's field) again 50 ms later.
 The kit makes its root focusable (`bIsFocusable`) before it adds it to the viewport, so the input mode focuses the root
 itself. Every 250 ms while the UI holds the input, it reads `HasAnyUserFocus` or `HasFocusedDescendants` on the root.
 The watchdog arms at the first yes since the input was taken; armed, 1 s of no fires it once. `main/pass.lua` then runs
-the same function as `coop ui reset`: the menu, the chat box and the code box closed, an open host's question denied
+the same function as `sbo ui reset`: the menu, the chat box and the code box closed, an open host's question denied
 (which fails closed), the co-op saves' question closed as Decide later (a copy pass already asked for keeps running and
-is followed on, where `coop ui reset` withdraws it), the input given back at once and the menu's cursor put back. One
+is followed on, where `sbo ui reset` withdraws it), the input given back at once and the menu's cursor put back. One
 log line names the holder; nothing shows on screen. Just before it, a second line lists the class of each top-level
 `UserWidget` other than the root that holds the focus (`none` when the game's viewport, a Slate-only widget or another
 window has it), whether the game is paused or shows its own cursor, and the seconds since the last mouse button; a

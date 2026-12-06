@@ -85,14 +85,14 @@ void log_gap(const Gap &g) {
   say(gap_line(g.filetime, g.gap_us, g.frame, g.tick_us, grew));
 }
 State lua; // sbo-state.txt as last read: a save loaded, the send rate, the synced photo mode's fields.
-uint64_t freeze_until = 0; // When the running coop freeze ends (GetTickCount64 ms); 0: none.
-uint32_t freeze_tests = 0; // coop freeze holds asked this run: each one's number.
+uint64_t freeze_until = 0; // When the running sbo freeze ends (GetTickCount64 ms); 0: none.
+uint32_t freeze_tests = 0; // sbo freeze holds asked this run: each one's number.
 uint64_t freeze_reapplied_seen = 0, freeze_dropped_seen = 0;
 bool freeze_fault_logged = false;
 Message worker_out; // The encoded pose taken from the game thread.
 DelayLine delay_line;
 Replay replay;
-std::unique_ptr<Recorder> recorder; // While coop record runs: reserved at its start, freed at its stop.
+std::unique_ptr<Recorder> recorder; // While sbo record runs: reserved at its start, freed at its stop.
 uint64_t record_start_us = 0;
 constexpr uint64_t kRecordUs = 120'000'000;
 // EVE's capture (Lua's file) and the wire text sent for it. Each *_text is the file or message as last taken; "\x01" is
@@ -297,7 +297,7 @@ void trace_fight(const std::string &line) { trace(fight_trace, line); }
 void poll_nightop(uint64_t now_ms) {
   if (blocked) {
     nightop_on = false;
-    say("nightop poller off: coop off");
+    say("nightop poller off: sbo off");
     return;
   }
   if (now_ms < nightop_next)
@@ -715,7 +715,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camps_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camps read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; coop travel probe and coop "
+                  "camps read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; sbo travel probe and sbo "
                   "mxiii leave refused until the game restarts",
                   static_cast<unsigned long long>(camps_fault_code.load()),
                   static_cast<unsigned long long>(camps_fault_rva.load()),
@@ -803,7 +803,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
                   static_cast<unsigned long long>(faces_fault_address.load()));
     event(text);
   }
-  // sbo-drone.txt for the capture, written only when the actor changes (none after coop off); a failed write is tried
+  // sbo-drone.txt for the capture, written only when the actor changes (none after sbo off); a failed write is tried
   // again at the next pass.
   if (const uint64_t actor = blocked ? 0 : drone_actor.load(); actor != drone_written) {
     char text[40] = "drone none\n";
@@ -1103,7 +1103,7 @@ bool worker_stream() {
     worker_out.size = 0;
   }
   if (recorder && (blocked || now_us - record_start_us >= kRecordUs))
-    say(stop_record(blocked ? "coop off" : "120 s", now_us));
+    say(stop_record(blocked ? "sbo off" : "120 s", now_us));
   if (blocked && replay.on())
     replay.stop();
   // The loopback and the replay are the single remote source they were with one friend: slot 0.
@@ -1222,7 +1222,7 @@ std::string ask_loopback(bool on, uint32_t delay_ms, uint32_t jitter_ms, uint32_
   if (!engine_on)
     return "loopback not started: " + status();
   if (replay.on())
-    return "loopback not started while the replay runs: coop replay off first";
+    return "loopback not started while the replay runs: sbo replay off first";
   LARGE_INTEGER seed;
   QueryPerformanceCounter(&seed);
   delay_line.set({delay_ms, jitter_ms, loss_percent}, uint64_t(seed.QuadPart));
@@ -1236,13 +1236,13 @@ std::string ask_loopback(bool on, uint32_t delay_ms, uint32_t jitter_ms, uint32_
   char text[200];
   std::snprintf(text, sizeof text, "loopback %s: %u ms one way, %u ms jitter, %u %% segment loss%s",
                 was_on ? "settings changed" : "on", delay_ms, jitter_ms, loss_percent,
-                sent_table.empty() ? ", waiting for her capture (coop puppet)" : "");
+                sent_table.empty() ? ", waiting for her capture (sbo puppet)" : "");
   return text;
 }
 
 std::string ask_record(bool on) {
   if (!on)
-    return recorder ? stop_record("coop record off", clock_us()) : "record is not on";
+    return recorder ? stop_record("sbo record off", clock_us()) : "record is not on";
   if (!engine_on)
     return "record not started: " + status();
   if (recorder)
@@ -1253,7 +1253,7 @@ std::string ask_record(bool on) {
   recorder->start(sent_table);
   record_start_us = clock_us();
   record_on = true;
-  return "record on: her poses into sbo-record.bin for up to 120 s (or 25 MiB), until coop record off";
+  return "record on: her poses into sbo-record.bin for up to 120 s (or 25 MiB), until sbo record off";
 }
 
 std::string ask_replay(bool on) {
@@ -1267,19 +1267,19 @@ std::string ask_replay(bool on) {
   if (!engine_on)
     return "replay not started: " + status();
   if (loopback_on)
-    return "replay not started while the loopback runs: coop loopback off first";
+    return "replay not started while the loopback runs: sbo loopback off first";
   if (replay.on())
     return "replay is already on";
   bool exists = false;
   std::string file = read_file(dir + L"sbo-record.bin", exists, kMaxRecording + 1);
   if (!exists)
-    return "replay refused: no sbo-record.bin (coop record makes one)";
+    return "replay refused: no sbo-record.bin (sbo record makes one)";
   Recording r;
   if (const char *why = parse_recording(std::move(file), r))
     return std::string("replay refused: sbo-record.bin fails its check (") + why + ")";
   char text[200];
   std::snprintf(text, sizeof text,
-                "replay on: %zu poses, %zu tables, %zu SBE and %zu show lines, %.1f s a loop, until coop replay off",
+                "replay on: %zu poses, %zu tables, %zu SBE and %zu show lines, %.1f s a loop, until sbo replay off",
                 r.poses, r.tables, r.sbe, r.shows, double(r.end - r.first) / 1e6);
   replay.start(std::move(r), clock_us());
   return text;

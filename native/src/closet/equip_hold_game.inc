@@ -4,14 +4,14 @@
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_worker_shared.inc: its swap_slot and
 // Filter.
 // The closet's hold on SB's Equipment and Hair Salon input (closet/equip_hold.h), all on the game thread: the first
-// coop_equip_hold_* call on the pinned build before coop off swaps both logics' slot 14 for our hooks, both or neither,
+// coop_equip_hold_* call on the pinned build before sbo off swaps both logics' slot 14 for our hooks, both or neither,
 // each by a compare-and-swap from the value the slot holds then: SB's function or another mod's hook
 // (ui/pause_tab.h's may_swap, a shared piece). A hook asks decide under its own SEH latch and runs that value with the
 // same arguments unless the verdict is held. Coop off and a fault give both slots back at the next coop_tick by a
 // compare-and-swap from our hook only, so a mod that swapped in after us is never overwritten: our hook then stays in
 // the chain and passes every action on. The level goes back to off. The stick hold (closet/equip_hold.h) swaps the
 // Equipment logic's slot 9 the same way at the first coop_equip_sticks_* call, alone, with its own state and SEH latch;
-// coop off and its fault give it back the same way. coop_equip_list_close swaps slot 9 the same way; its ask is read in
+// sbo off and its fault give it back the same way. coop_equip_list_close swaps slot 9 the same way; its ask is read in
 // that hook (SB's live logic) under its own latch, then SB's state change runs outside it. Its hook runs the slot's
 // earlier value (SB's tick) each time, so a map change, a cutscene or photo mode (no Equipment page ticking) calls it
 // not at all. The DLL is pinned, so a call still inside a hook after the give-back is safe. Nothing is logged here: the
@@ -100,7 +100,7 @@ std::atomic<bool> equip_close_faulted{false};
 std::atomic<uint64_t> equip_close_fault_code{0}, equip_close_fault_rva{0}, equip_close_fault_address{0};
 using SetState = void (*)(void *logic, int state); // FUN_141db5360.
 // SB's live logic (slot 9's this) read as SB's Cancel would. True when SB's state change is due. A map change, a
-// cutscene or photo mode (no Equipment tick) lets the ask run out; coop off drops it.
+// cutscene or photo mode (no Equipment tick) lets the ask run out; sbo off drops it.
 __declspec(noinline) bool equip_close_try(void *logic) {
   using namespace coop::equip_hold;
   const uintptr_t p = reinterpret_cast<uintptr_t>(logic);
@@ -156,7 +156,7 @@ void equip_sticks_install() {
   equip_sticks_state = Filter::on;
   equip_sticks_live = true;
 }
-// Each coop_tick: after coop off or its fault, the hold off and slot 9 back, once.
+// Each coop_tick: after sbo off or its fault, the hold off and slot 9 back, once.
 void equip_sticks_give_back() {
   if (!(blocked || equip_sticks_faulted) || equip_sticks_state != Filter::on)
     return;
@@ -190,7 +190,7 @@ void equip_hold_install() {
   equip_hold_state = Filter::on;
   equip_hold_live = true;
 }
-// Each coop_tick: after coop off or a fault, the level off and the slots back, once.
+// Each coop_tick: after sbo off or a fault, the level off and the slots back, once.
 void equip_hold_tick() {
   equip_sticks_give_back();
   if (!(blocked || equip_hold_faulted) || equip_hold_state != Filter::on)
@@ -207,7 +207,7 @@ void equip_hold_tick() {
 }
 } // namespace
 
-// coop_equip_hold_*'s answer: 1 the level is set, 2 off (not the pinned build, coop off, a slot that would not swap or
+// coop_equip_hold_*'s answer: 1 the level is set, 2 off (not the pinned build, sbo off, a slot that would not swap or
 // after a fault: SB gets every action).
 int equip_hold_set(coop::equip_hold::Hold h) {
   if (!game_pinned || blocked || equip_hold_faulted)
@@ -244,7 +244,7 @@ int equip_sticks_set(bool on) {
   return 1;
 }
 // coop_equip_list_close's answer: 1 SB's list close is asked (SB's next Equipment tick acts in state 2 once its delay
-// ran out, within kCloseWaitUs), 2 off (not the pinned build, coop off, slot 9 refused or after a fault). The first ask
+// ran out, within kCloseWaitUs), 2 off (not the pinned build, sbo off, slot 9 refused or after a fault). The first ask
 // swaps slot 9 as the stick hold's first call does.
 int equip_close_ask() {
   if (!game_pinned || blocked || equip_sticks_faulted || equip_close_faulted)

@@ -49,9 +49,9 @@ W.SCHEDULE={
 -- A run's definition. waves: {ids=, at=run time or nil}, wave 1 at 0; a wave with no at comes only a breather after the
 -- one before it is down. limit: run time before time up; heals: the waves after which EVE is healed; bonus: points per
 -- second left on a success; aggro: bodies sent at EVE; moves: stuck-rule moves per body; spots: nil for the four gates,
--- else {degrees from the start yaw, metres from P0} each. Night Operation's levels only: level, its word (coop nightop
+-- else {degrees from the start yaw, metres from P0} each. Night Operation's levels only: level, its word (sbo nightop
 -- start <level>, the night line), pct, the shop points its score gives in percent of normal's, and revives, the self
--- revives (coop nightop revive) each downed player has in a co-op run.
+-- revives (sbo nightop revive) each downed player has in a co-op run.
 W.NIGHT={id='night',level='normal',waves=W.SCHEDULE,limit=W.LIMIT,breather=W.BREATHER,heals=W.HEALS,bonus=1,
     aggro=true,moves=2,pct=100,revives=2}
 -- Night Operation's four levels in order, W.NIGHT (normal) among them, and W.LEVEL[word]. Each other level is W.NIGHT

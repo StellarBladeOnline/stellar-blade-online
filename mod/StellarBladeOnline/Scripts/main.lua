@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- StellarCoop, Stellar Blade Online: the file UE4SS runs. docs/usage.md lists the keys and the coop console commands.
--- main/ holds the runtime every module plugs into: boot, base, the module loader, coop ui and coop off, the UI kit,
+-- StellarCoop, Stellar Blade Online: the file UE4SS runs. docs/usage.md lists the keys and the sbo console commands.
+-- main/ holds the runtime every module plugs into: boot, base, the module loader, sbo ui and sbo off, the UI kit,
 -- input, the two loops and the key binds. Each module's <module>/wiring.lua holds its part of the startup: what it
 -- builds, what it reads later of other modules and the fields of M it sets.
 -- Every line of ours in UE4SS.log goes through this print, with SteamIDs and join codes masked (core/mask.lua): players

@@ -254,7 +254,7 @@ do
     local holder=h.overlay.named.closetholder
     assert(#h.overlay.kids==1 and h.overlay.kids[1]==holder and #holder.kids==1,'the entry once in the overlay')
 end
--- 6. hide (coop off): the entry off the HUD, never built again by a later tick. A freed entry whose address another
+-- 6. hide (sbo off): the entry off the HUD, never built again by a later tick. A freed entry whose address another
 --    object took is not touched.
 do
     now=0; world()

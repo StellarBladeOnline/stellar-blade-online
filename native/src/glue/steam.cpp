@@ -5,7 +5,7 @@
 // Steamworks API the game loaded and started (never its own SteamAPI_Init); the logic lives in link/core.h, this file
 // is the Windows side: Steam's callbacks, the worker thread, files and fault containment.
 // Lua asks through sbo-request.txt; this part answers in sbo-status.txt, appends numbered UTC events to
-// sbo-link.log (the previous run's is sbo-link.old.log) and writes sbo-report.txt on 'coop report', all in the mod
+// sbo-link.log (the previous run's is sbo-link.old.log) and writes sbo-report.txt on 'sbo report', all in the mod
 // folder. One worker thread makes every Steam call; the game's Steam callback thread only stores atomics. The worker
 // also carries the shared fight's channel 2 (Phase 11) between the link and the job's mailbox (glue/tick.cpp), the
 // shared quests' lines on the same channel (Phase 12, glue/tick.cpp) with their record beside each co-op slot, the
@@ -13,7 +13,7 @@
 // the chat and vitals lines between the link, our EVE (glue/tick.cpp) and Lua's two short-lived chat files,
 // Night Operation's line from Lua's sbo-night.txt to the link (hers comes back in the status), our parked bike's line
 // from Lua's sbo-parked.txt to the link (the members' come back in the status), the race lines Lua writes into
-// sbo-race.txt and coop gift's lines from Lua's gift requests (hers of both reach Lua through sbo-chat.txt). It
+// sbo-race.txt and sbo gift's lines from Lua's gift requests (hers of both reach Lua through sbo-chat.txt). It
 // makes the co-op save copies at the title and switches the game's save name to them on request (game/twins.h), and
 // puts our join code on the clipboard on the copy request (glue/clipboard.h). The follow's camps lines go through the
 // link (link/core.h), its travel request to the game thread (glue/tick.cpp).
@@ -265,7 +265,7 @@ void append(const std::string &line) {
   std::string text = coop::masked(line) + "\r\n";
   if (log_bytes + text.size() > kLogCap) {
     log_capped = true;
-    text = utc_stamp() + " log capped at 1 MB: coop report still lists the last 100 events\r\n";
+    text = utc_stamp() + " log capped at 1 MB: sbo report still lists the last 100 events\r\n";
   }
   log_bytes += text.size();
   append_raw(text.data(), static_cast<DWORD>(text.size()));
@@ -322,7 +322,7 @@ void write_header() {
       "loaded xinput1_3.dll=" + module_path(L"xinput1_3.dll") + " dinput8.dll=" + module_path(L"dinput8.dll") +
           " dwmapi.dll=" + module_path(L"dwmapi.dll") + " steam_api64.dll=" + module_path(L"steam_api64.dll"),
   };
-  if (std::string local = coop::auth::test_build_line(); !local.empty()) // The test build says so, in coop report too.
+  if (std::string local = coop::auth::test_build_line(); !local.empty()) // The test build says so, in sbo report too.
     header_lines.push_back(std::move(local));
   for (auto &line : header_lines)
     append(utc_stamp() + " " + line);
@@ -656,7 +656,7 @@ coop::pose::SlotWatch names_slots;
 bool pair_paused = false;
 uint64_t next_clock = 0;  // The next read of Steam's server time for the world clock: every 60 s.
 uint64_t next_vitals = 0; // Our vitals are read every 100 ms in a chat session (500 after a read over 1 ms).
-bool switched_off = false; // coop off: until the game restarts, only coop status and coop report get an answer.
+bool switched_off = false; // sbo off: until the game restarts, only sbo status and sbo report get an answer.
 std::wstring command_line;
 bool loaded = false, streaming = false; // streaming: the loopback, a recording, a replay or a friend: a pass each 5 ms.
 std::string written;
@@ -986,7 +986,7 @@ void auth_pass(std::string &request, uint64_t now_ms) {
     return;
   const int64_t now = time(nullptr);
   bool wanted = false;
-  if (switched_off) { // coop off: nothing starts again until the game restarts.
+  if (switched_off) { // sbo off: nothing starts again until the game restarts.
     held_ask.clear();
     keys_kid.clear();
   } else {
@@ -1026,8 +1026,8 @@ int64_t utc_now_ms() {
 }
 
 // The realm's 256 body slots at each realm pass, with or without a session: the session's mid and far slots (none after
-// coop off), the mirror slot from her own sender while realm mirror holds a look and the bench's slots 192 to 255
-// around her while realm bench runs (online/mmo/bodies/bench.h; none of either after coop off), sbo-realm-bodies.txt
+// sbo off), the mirror slot from her own sender while realm mirror holds a look and the bench's slots 192 to 255
+// around her while realm bench runs (online/mmo/bodies/bench.h; none of either after sbo off), sbo-realm-bodies.txt
 // when the feed says so, the table to the game thread.
 void realm_bodies() {
   static coop::mmo::bodies::Slots slots; // 20 KB each: off the worker's stack.
@@ -1068,9 +1068,9 @@ void realm_bodies() {
 }
 
 // The shared world's pass, right after auth_pass() with the same now_ms: the join, the session, a sign-in asked for
-// the realm, a renewal after a 401. coop off leaves the session.
+// the realm, a renewal after a 401. sbo off leaves the session.
 void realm_pass(uint64_t now_ms) {
-  realm_bodies(); // Before coop off's return: the set goes empty once, so Lua frees the bodies.
+  realm_bodies(); // Before sbo off's return: the set goes empty once, so Lua frees the bodies.
   if (switched_off) {
     realm_link.leave();
     return;
@@ -1155,7 +1155,7 @@ bool step() {
     const std::string raced = take_text(folder + L"sbo-race.txt", kRaceFile); // Never logged either.
     coop::Command command = coop::parse_request(request).command;
     if (switched_off && !request.empty() && command != coop::Command::report) {
-      event("coop off is active until the game restarts: request ignored");
+      event("sbo off is active until the game restarts: request ignored");
       request.clear();
     }
     switch (request.empty() ? coop::Command::none : command) { // The pose path's requests never reach the link.
@@ -1202,7 +1202,7 @@ bool step() {
       event(coop::pose::ask_travel(coop::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::items: // coop gift's inventory read: the worker's, now; logged as an alias's answer changes.
+    case coop::Command::items: // sbo gift's inventory read: the worker's, now; logged as an alias's answer changes.
       if (const std::string said = coop::pose::ask_items(coop::parse_request(request)); !said.empty())
         event(said);
       request.clear();
@@ -1216,7 +1216,7 @@ bool step() {
       event(coop::pose::ask_photohunt(coop::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::rows: // The rows of coop lion, coop gardener/tendril fight, the Shock Bolt, coop mxiii's four, the
+    case coop::Command::rows: // The rows of sbo lion, sbo gardener/tendril fight, the Shock Bolt, sbo mxiii's four, the
                               // shop, Lily's signal: the game thread's.
       event(coop::pose::ask_rows(coop::parse_request(request)));
       request.clear();
@@ -1227,11 +1227,11 @@ bool step() {
       request.clear();
       break;
     }
-    case coop::Command::gate: // coop fly and coop slowmo: the game thread's.
+    case coop::Command::gate: // sbo fly and sbo slowmo: the game thread's.
       event(coop::pose::ask_gate(coop::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::anim: // coop emote's native clips: the game thread's too.
+    case coop::Command::anim: // sbo emote's native clips: the game thread's too.
       event(coop::pose::ask_anim(coop::parse_request(request)));
       request.clear();
       break;
@@ -1239,7 +1239,7 @@ bool step() {
       event(coop::pose::ask_bike(coop::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::shortcut: // coop shortcut's list, or a load's read: the game thread's reads.
+    case coop::Command::shortcut: // sbo shortcut's list, or a load's read: the game thread's reads.
       if (const coop::Request ask = coop::parse_request(request); ask.slot < 0) {
         event(coop::pose::ask_shortcut());
       } else { // Checked now and again before the write, which the read's end starts (below).
@@ -1299,7 +1299,7 @@ bool step() {
       event(coop::pose::ask_loading());
       request.clear();
       break;
-    case coop::Command::devinfo: // coop devinfo: the game thread's too.
+    case coop::Command::devinfo: // sbo devinfo: the game thread's too.
       event(coop::pose::ask_devinfo(coop::parse_request(request)));
       request.clear();
       break;
@@ -1374,7 +1374,7 @@ bool step() {
     case coop::Command::off:
       coop::pose::block();
       switched_off = true;
-      event("coop off: engine access and the link stop until the game restarts");
+      event("sbo off: engine access and the link stop until the game restarts");
       request = "leave";
       break;
     default:
@@ -1396,8 +1396,8 @@ bool step() {
         event(std::string("save name: saves=") + coop::slot::saves_name(saves_state) +
               (why.empty() ? std::string() : " (" + why + ")"));
       }
-      // C1, the SBO session records left open: at each title pass, before any conversion job, and after coop off too,
-      // so its two reads of the client ignore coop off (Lua still writes world= then).
+      // C1, the SBO session records left open: at each title pass, before any conversion job, and after sbo off too,
+      // so its two reads of the client ignore sbo off (Lua still writes world= then).
       GameView game;
       sbo_title_held = coop::pose::sbo_title_pass(
           coop::slot::not_title(game.world(), game.title(), coop::pose::load_mode(true), coop::pose::reloading(true))
@@ -1408,7 +1408,7 @@ bool step() {
       for (const std::string &line : coop_saves.pass(account.get(), game, switched_off))
         event(line);
     }
-    for (const std::string &line : coop::pose::shortcut_pass()) // coop shortcut's lines, as the game thread reads.
+    for (const std::string &line : coop::pose::shortcut_pass()) // sbo shortcut's lines, as the game thread reads.
       event(line);
     for (const std::string &line : coop::pose::online_pick_pass()) // The Online save's pick, held until a save loads.
       event(line);
@@ -1705,7 +1705,7 @@ DWORD WINAPI worker(void *) {
     }
     if (result < 0) {
       faulted = true;
-      coop::pose::block(); // The pose path never outlives its control channel (table withdrawals, coop off).
+      coop::pose::block(); // The pose path never outlives its control channel (table withdrawals, sbo off).
       char hex[16];
       wsprintfA(hex, "0x%08lx", static_cast<unsigned long>(code));
       write_text(folder + L"sbo-status.txt", std::string("stopped=fault ") + hex + "\n");

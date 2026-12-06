@@ -72,7 +72,7 @@ constexpr uint64_t kTickMs = 100;
 
 // What the coop_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
 // entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI
-// manager); off: not the pinned build, coop off or after the fault; leaving: the exit was sent; wait: the view switch
+// manager); off: not the pinned build, sbo off or after the fault; leaving: the exit was sent; wait: the view switch
 // is not done, ask again; idle: nothing held.
 enum class Answer : uint8_t { on = 1, entering, busy, missing, off, leaving, wait, idle };
 
@@ -172,7 +172,7 @@ public:
     phase_ = Phase::entered;
     return Answer::entering;
   }
-  // Never refused while entered, after coop off too.
+  // Never refused while entered, after sbo off too.
   template <class G> Answer leave(G &g) {
     if (faulted_)
       return Answer::off;
@@ -197,7 +197,7 @@ public:
       return Answer::leaving;
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
-  // coop_tick's pass while it holds the stage: the repair; after coop off the exit once kRemain is 0.
+  // coop_tick's pass while it holds the stage: the repair; after sbo off the exit once kRemain is 0.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;

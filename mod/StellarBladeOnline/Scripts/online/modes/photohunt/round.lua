@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A photo hunt on the Steam link, in the shape of online/modes/fishing/round.lua: the photohunt texts of the mode line
--- this game sends and reads. The host arbitrates. Its coop photohunt start draws three targets of its map and sends go
+-- this game sends and reads. The host arbitrates. Its sbo photohunt start draws three targets of its map and sends go
 -- to every member past the handshake. Each game counts its 5 s down from the go line's arrival. The host checks each
 -- claim (model.lua's host), sends the board at each point given and sends the ranking at the third point or at its
 -- end + 10 s. Each game takes go, board, rank and void from the online session's host only. The host takes ready and
@@ -52,7 +52,7 @@ function R.new(o)
     local function send(l) return link.mode_line('photohunt',type(l)=='string' and l or Ph.encode(l)) end
     -- Two values from the status: its newest notice number (0 for none); true when a notice above after says the
     -- native part ended a guest's session because her host left: 'Session ended: <host> left.' or 'Session ended:
-    -- <host>'s game is gone.' (native/src/link/core/members.inc, lobby.inc). Our own coop leave says 'Left the
+    -- <host>'s game is gone.' (native/src/link/core/members.inc, lobby.inc). Our own sbo leave says 'Left the
     -- session.' and a rejoin that gave up says 'Session ended: could not rejoin <host>'s game.': neither tells whether
     -- the host is still there.
     local function notices(after)
@@ -184,7 +184,7 @@ function R.new(o)
         link_pass()
         if o.pass then o.pass() end
     end
-    -- coop photohunt start [<minutes>] on the host: true, or false and why (usage: the minutes; session: no online
+    -- sbo photohunt start [<minutes>] on the host: true, or false and why (usage: the minutes; session: no online
     -- session or a match lobby; guest; on: one is on; alone: nobody else past the handshake; check()'s why; targets()'s
     -- why; few: fewer than three targets on our map).
     function self.start(word)
@@ -218,7 +218,7 @@ function R.new(o)
         if o.start then o.start(cur) end
         return true
     end
-    -- coop photohunt stop on the host: the round ends with void on every game. True, or false and why (none: no round
+    -- sbo photohunt stop on the host: the round ends with void on every game. True, or false and why (none: no round
     -- on; guest).
     function self.cancel()
         if not (cur and cur.phase=='play' and cur.go) then return false,'none' end
@@ -227,7 +227,7 @@ function R.new(o)
         finish('void')
         return true
     end
-    -- coop off (or any reason): our round ends for us, with no line; o.stop hears it once, round or not.
+    -- sbo off (or any reason): our round ends for us, with no line; o.stop hears it once, round or not.
     function self.stop(why)
         if cur and cur.phase=='play' then return finish(why) end
         if o.stop then o.stop(why) end
@@ -250,7 +250,7 @@ function R.new(o)
     end
     -- Our round as the pass left it (see cur above), or nil before the first. Read only.
     function self.round() return cur end
-    -- One line for coop photohunt: our last round, its clock, the board and the ranking.
+    -- One line for sbo photohunt: our last round, its clock, the board and the ranking.
     function self.status()
         if not cur then return 'no photo hunt yet' end
         local s=cur.minutes and string.format('round %d, %d minutes in %s, %s',cur.seed,cur.minutes,cur.world,

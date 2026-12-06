@@ -13,12 +13,12 @@
 -- for 1 s after it shows; then up and down move, Enter answers, Esc denies, each with SB's popup cue; each player asked
 -- once a lobby; no answer runs nothing, the native part's 60 s answer; it waits while the chat box is open or the game
 -- is paused (hidden then); a name is cleaned (no < or >) and cut; the joiner's wait on the panel, Close leaving the
--- lobby; coop ui reset denies an open question; coop off ends it.
+-- lobby; sbo ui reset denies an open question; sbo off ends it.
 -- The same on SB's WB_Common_Popup: filled before its Construct (title, description, seconds, ButtonType 3 or 1), then
 -- RefreshAll and SB's words on its buttons (UI_Request_Accept, UI_CollectPersonalInfo_Refuse, UI_Close), the cursor
 -- as its hover look, the seconds and a late name written to its blocks on change only; an answer plays its Accept or
 -- close animation and cue, the part removed 250 ms later. The joiner's wait: Close leaves the lobby, a let in plays
--- Accept, a refusal close; coop ui reset hides it and stays. The feed's join and leave lines in SB's words (Join.feed).
+-- Accept, a refusal close; sbo ui reset hides it and stays. The feed's join and leave lines in SB's words (Join.feed).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
@@ -203,7 +203,7 @@ assert(code.title.s=='REJOINDRE AVEC UN CODE' and code.hints[2].s=='Annuler'
     and code.note.s=='Un code compte 7 lettres et chiffres, comme XXX-XXXX.')
 settings.ui_language='english'; box.cancel(); box.open(); assert(code.title.s=='JOIN WITH A CODE')
 settings.ui_language,state.language='game',nil
--- coop off: closed with no engine call.
+-- sbo off: closed with no engine call.
 n=#calls
 box.stop(); assert(not box.is_open() and #calls==n)
 clock=10; box.tick(clock); assert(#calls==n)
@@ -376,7 +376,7 @@ assert(ran[#ran]=='deny 76561198000000003' and said[#said]=='cannot write sbo-re
 -- A new lobby: every answer of the last one forgotten.
 link.at,link.waiting='7001',{id='76561198000000009',name='Stranger'}
 ask.slow(true); assert(ask.is_open(),'Asked again in a new lobby')
--- coop ui reset: an open question denied.
+-- sbo ui reset: an open question denied.
 ask.close(); assert(ran[#ran]=='deny 76561198000000009' and not ask.is_open())
 ask.close(); assert(ran[#ran]=='deny 76561198000000009','Closed: nothing')
 -- Our own wait on the panel (we joined; link.wait): "Waiting for <host>'s answer", Close focused alone, the seconds the
@@ -408,12 +408,12 @@ link.at,link.joined='7302',{left=60,host='Host'}
 ask.slow(true); assert(ask.is_open())
 link.m,link.at,link.joined='none',nil,nil; ask.slow(true)
 assert(not ask.is_open() and calls[#calls]=='sound popup_close' and #ran==runs+1)
--- coop ui reset: our wait hidden, the lobby kept; not shown again in it.
+-- sbo ui reset: our wait hidden, the lobby kept; not shown again in it.
 link.m,link.at,link.joined='guest','7303',{left=60,host='Host'}
 ask.slow(true); assert(ask.is_open())
 ask.close(); assert(not ask.is_open() and #ran==runs+1)
 ask.slow(true); assert(not ask.is_open(),'Hidden for this lobby')
--- coop off: nothing more.
+-- sbo off: nothing more.
 link.m,link.at,link.joined='host','7002',nil
 link.waiting={id='76561198000000009',name='Stranger'}
 ask.slow(true); assert(ask.is_open())
@@ -523,7 +523,7 @@ assert(pa.is_open() and p5~=p4)
 link.joined=nil; pa.slow(true)
 assert(not pa.is_open() and sent(0,p5):find('|play Accept$') and calls[#calls]=='sound popup_confirm'
     and #ran==runs+1)
--- coop ui reset: hidden, the lobby kept; not shown again in it.
+-- sbo ui reset: hidden, the lobby kept; not shown again in it.
 link.at,link.joined='7202',{left=60,host='Host'}
 pa.slow(true); assert(pa.is_open())
 pa.close(); assert(not pa.is_open() and #ran==runs+1)

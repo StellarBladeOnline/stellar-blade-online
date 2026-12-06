@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop mxiii (a test tool, experimental, left out of the usage line): SB's own camp travel into Zone_DLC02_10, the
+-- sbo mxiii (a test tool, experimental, left out of the usage line): SB's own camp travel into Zone_DLC02_10, the
 -- first zone of the cut Matrix XIII area (WorldTable DLCMatrix13, ID 2800), and a camp there. No pak of the game
 -- holds its map, /Game/Art/BG/WorldMap_DLC_01/Level_P/MXIII_P, and no row of the game leads to its world. The zMXIII_P
 -- test pak, built outside the mod and never shipped with it, adds a map at that path. On the game thread, in order: the
@@ -15,26 +15,26 @@
 -- coins, and zone 0's Tetrapod with Lily), added by SB's own row call with no logic task in flight,
 -- through core/enemy.lua's rows flow (the tables, the ask, the wait, the read-back); then SB's camp travel to the
 -- Tetrapod camp DLC02_00_Camp_00, beside Lily, through the follow's probe (online/group/travel.lua; the native part's
--- game/travel.h). The travel activates no camp: only a coin at a vending machine does. coop mxiii 30 is
+-- game/travel.h). The travel activates no camp: only a coin at a vending machine does. sbo mxiii 30 is
 -- the same with the travel to DLC02_30_Camp_01, which reaches the area's upper half without the zone 20 climb (it
 -- runs on Matrix 11 triggers and sequences the test pak leaves out). Both ask nothing on a pak before v5: its two
 -- zone 10 camps would have no kit. Each step logs an [MX] line, the travel's result a [TR] line. A warp into
 -- a world the save has never been in may write that world into the save: main.lua lets it run on a co-op save only. The
--- rows stay for the game run; a second coop mxiii reads them back and travels again. The same batch goes in on its own
+-- rows stay for the game run; a second sbo mxiii reads them back and travels again. The same batch goes in on its own
 -- at the title, before any save loads, while the game uses the co-op save files and the test pak is there (title()
 -- below), so a co-op save that names a mod camp or row (the respawn camp at FSBActor +0x26d0, the save's activated
--- camps and last camp rows) loads with them, and coop mxiii then only reads them back and travels. At the title the
+-- camps and last camp rows) loads with them, and sbo mxiii then only reads them back and travels. At the title the
 -- other batches follow it, one after the other (Mxiii.BATCHES: the spawn rows, the loot, the mechanisms of zones 0 to
--- 2, 3 and 4, then the Lion's and the Gardener's own rows that the boss spawn rows name); coop mxiii asks no travel
+-- 2, 3 and 4, then the Lion's and the Gardener's own rows that the boss spawn rows name); sbo mxiii asks no travel
 -- until they all read rows. In world 2800 the tick spawns the ladders, ledges and ropes
 -- (world/maps/matrix13/level/move.lua) and the boxes and barrels (world/maps/matrix13/level/breakables.lua), and fixes
--- the Lion and Gardener the game spawns (world/maps/matrix13/level/boss.lua); coop mxiii boss spawns the key-0 boss of
+-- the Lion and Gardener the game spawns (world/maps/matrix13/level/boss.lua); sbo mxiii boss spawns the key-0 boss of
 -- the arena EVE stands in. Each arrival in world 2800 runs the world's setup under SB's own black (the lobby's
--- LoadingScreenFadeAuto), lifted once the ladders, boxes and walks are done, so none of it shows in play. coop mxiii
--- warp lists the arrival points of the old warp switches. coop mxiii warp <n|name> puts EVE on one (a test
--- fallback: no switch stands in the map, as in Matrix 11). The way out is coop mxiii
+-- LoadingScreenFadeAuto), lifted once the ladders, boxes and walks are done, so none of it shows in play. sbo mxiii
+-- warp lists the arrival points of the old warp switches. sbo mxiii warp <n|name> puts EVE on one (a test
+-- fallback: no switch stands in the map, as in Matrix 11). The way out is sbo mxiii
 -- leave: the follow's probe, under its guards and its activation read (game/camps.h), to a travel camp the read lists:
--- the camp EVE respawned at when coop mxiii asked its travel, else the one she respawns at now, else the read's first.
+-- the camp EVE respawned at when sbo mxiii asked its travel, else the one she respawns at now, else the read's first.
 -- Her respawn camp is that of her last rest or fast-travel arrival (FSBActor +0x26d0): the arrival in the area
 -- (FUN_141a8bef0) makes it DLC02_00_Camp_00, DLC02_10_Camp_01 or DLC02_30_Camp_01, which are in no travel table, and so
 -- does a rest at the zone 10 camp.
@@ -61,9 +61,9 @@ local Enemy=require('core.enemy')
 local PakGate=require('core.pak_gate')
 local Mxiii={}
 Mxiii.CAMP='DLC02_10_Camp_01'
-Mxiii.ARRIVAL='DLC02_00_Camp_00' -- coop mxiii's camp, and the name of its spawn point from the v4 pak on.
-Mxiii.CAMP30='DLC02_30_Camp_01' -- coop mxiii 30's camp, and the name of its spawn point from the v3 pak on.
-Mxiii.EXIT='coop mxiii leave'
+Mxiii.ARRIVAL='DLC02_00_Camp_00' -- sbo mxiii's camp, and the name of its spawn point from the v4 pak on.
+Mxiii.CAMP30='DLC02_30_Camp_01' -- sbo mxiii 30's camp, and the name of its spawn point from the v3 pak on.
+Mxiii.EXIT='sbo mxiii leave'
 Mxiii.PAK='zMXIII_P'
 Mxiii.MAP='MXIII_P.umap'
 -- The directory index's names of the WorldTable path /Game/Art/BG/WorldMap_DLC_01/Level_P/MXIII_P, the map last.
@@ -81,9 +81,9 @@ Mxiii.VERSIONS={
         ..'35663 -846)',
     'v2 ('..Mxiii.KIT..' points in its .ucas: the zone 10 camp kit stood at them on paks v2 to v4; arrival at the kit, '
         ..'36624 16140 -2136)',
-    'v3 ('..Mxiii.CAMP30..' point in its .ucas: v2 and a zone 30 camp with no kit; coop mxiii 30 arrives at 26392 '
+    'v3 ('..Mxiii.CAMP30..' point in its .ucas: v2 and a zone 30 camp with no kit; sbo mxiii 30 arrives at 26392 '
         ..'-23650 4414)',
-    'v4 ('..Mxiii.ARRIVAL..' point in its .ucas: coop mxiii arrives beside Lily at the Tetrapod, 38290 36221 715)',
+    'v4 ('..Mxiii.ARRIVAL..' point in its .ucas: sbo mxiii arrives beside Lily at the Tetrapod, 38290 36221 715)',
     'v5 ('..Mxiii.CAMPS_MAP..' in its .utoc: v4, and the zone 10 camp kits are placed objects of MXIII_Camps_A)'}
 Mxiii.WINDOW=1<<24 -- Bytes a read of the .ucas takes: v1's is 793 KB, with the names 9 KB in; v3's 2.2 MB.
 local OVERLAP=64 -- Bytes each window repeats of the last one, so a name across two windows is found.
@@ -106,7 +106,7 @@ end
 -- dev rows come first, in their order.
 local Rows=require('world.maps.matrix13.level.rows')
 Mxiii.ROWS=Enemy.rows(Rows.MXIII)
--- coop mxiii warp's points: the arrival points the cooked map keeps from the removed warp switches.
+-- sbo mxiii warp's points: the arrival points the cooked map keeps from the removed warp switches.
 Mxiii.WARP=Rows.WARP
 -- A point by its number in the list or by its name (any case), or nil.
 function Mxiii.warp_point(point)
@@ -120,7 +120,7 @@ end
 -- rows dev patched first, the doors, gates, lifts, arena locks and water of zones 0 to 2, of zone 3 and of zone 4
 -- (world/maps/matrix13/mxiii_rows.h), then the Lion's and the Gardener's own batches, whose CharacterTable rows M_LionC
 -- and M_Gardener the boss spawn rows name, then Lily's menu in this world, then the camps' display keys. At the title
--- they go in once the mxiii rows are in, one after the other, and coop mxiii travels only once every one of them but an
+-- they go in once the mxiii rows are in, one after the other, and sbo mxiii travels only once every one of them but an
 -- optional one reads rows.
 -- optional: the travel never waits for it. ready: the title asks it only when this holds on the status text, here once
 -- the native part has made the keys' entries (game/camp_text.h), so a row can never name a key with no text: SB would
@@ -182,13 +182,13 @@ end
 function Mxiii.new(o)
     local log=o.log
     local e=Enemy.new({log=log,ask=o.ask,status=o.status},
-        {word='mxiii',name='Matrix XIII',command='coop mxiii',tag='[MX]',rows=Mxiii.ROWS,ids={}})
+        {word='mxiii',name='Matrix XIII',command='sbo mxiii',tag='[MX]',rows=Mxiii.ROWS,ids={}})
     local self={}
-    -- The travel camp EVE respawned at when coop mxiii last asked its travel: once there, she respawns at Matrix XIII.
+    -- The travel camp EVE respawned at when sbo mxiii last asked its travel: once there, she respawns at Matrix XIII.
     -- shortcut: kept in this Lua state only, so a Lua reload in the area loses it and leave takes the read's first
     -- camp; upgrade to a native read of a camp the arrival leaves alone if a test needs it.
     local back=nil
-    -- Once the rows are in (ok, message: the rows flow's end): the camp travel to camp, coop mxiii's or coop mxiii
+    -- Once the rows are in (ok, message: the rows flow's end): the camp travel to camp, sbo mxiii's or sbo mxiii
     -- 30's (command), through the follow's probe.
     local function warp(camp,command,ok,message)
         if not ok then return false,(tostring(message):gsub(': no spawn%.$',': no travel.')) end
@@ -203,34 +203,34 @@ function Mxiii.new(o)
         return true,command..': the rows are in and the travel to '..camp..' is asked ([TR] lines follow); way out: '
             ..Mxiii.EXIT
     end
-    -- coop mxiii leave: back, else the camp EVE respawns at, when the read lists it among its travel camps, else the
+    -- sbo mxiii leave: back, else the camp EVE respawns at, when the read lists it among its travel camps, else the
     -- read's first travel camp.
     local function leave()
         local travel=o.travel()
-        if not travel then return false,'coop mxiii leave needs the Steam link' end
+        if not travel then return false,'sbo mxiii leave needs the Steam link' end
         local camps,rested=travel.camps()
         if not camps then
-            return false,'coop mxiii leave: no read of the camps this save has activated ('..tostring(rested)..')'
+            return false,'sbo mxiii leave: no read of the camps this save has activated ('..tostring(rested)..')'
         end
         local pick=camps[1]
         for _,alias in ipairs(camps) do if alias==rested then pick=alias end end
         for _,alias in ipairs(camps) do if alias==back then pick=alias end end
-        if not pick then return false,'coop mxiii leave: this save has activated none of the 120 travel camps' end
+        if not pick then return false,'sbo mxiii leave: this save has activated none of the 120 travel camps' end
         local asked,said=travel.probe(pick)
-        log('leave: travel to '..pick..(pick==back and ', the camp EVE respawned at before coop mxiii,'
+        log('leave: travel to '..pick..(pick==back and ', the camp EVE respawned at before sbo mxiii,'
             or pick==rested and ', the camp EVE respawns at,' or '')
             ..(asked and ' asked: ' or ' refused: ')..tostring(said))
-        if not asked then return false,'coop mxiii leave: '..tostring(said) end
-        return true,'coop mxiii leave: the travel to '..pick..' is asked ([TR] lines follow)'
+        if not asked then return false,'sbo mxiii leave: '..tostring(said) end
+        return true,'sbo mxiii leave: the travel to '..pick..' is asked ([TR] lines follow)'
     end
-    -- coop mxiii [30]: the checks, the rows, then the travel to the Tetrapod camp, or with 30 to the zone 30 camp.
+    -- sbo mxiii [30]: the checks, the rows, then the travel to the Tetrapod camp, or with 30 to the zone 30 camp.
     function self.command(extra,point)
         if extra=='leave' then return leave() end
         if extra=='boss' then return self.boss() end
         if extra=='warp' then return self.warp(point) end
-        if extra~=nil and extra~='30' then return false,'Use: coop mxiii [30|leave|boss|warp [n|name]]' end
-        local camp,command=Mxiii.ARRIVAL,'coop mxiii'
-        if extra then camp,command=Mxiii.CAMP30,'coop mxiii 30' end
+        if extra~=nil and extra~='30' then return false,'Use: sbo mxiii [30|leave|boss|warp [n|name]]' end
+        local camp,command=Mxiii.ARRIVAL,'sbo mxiii'
+        if extra then camp,command=Mxiii.CAMP30,'sbo mxiii 30' end
         local busy=e.busy()
         if busy then return false,busy end
         local travel=o.travel()
@@ -278,19 +278,19 @@ function Mxiii.new(o)
             pak=select(2,Mxiii.find_map(o.paks,o.read))
             if type(pak)=='number' and pak<5 then
                 log('title: test pak v'..pak..' has no '..Mxiii.CAMPS_MAP..': the rows go in, but the two zone 10 '
-                    ..'camps will have no kit, and coop mxiii refuses this pak')
+                    ..'camps will have no kit, and sbo mxiii refuses this pak')
             end
         end
         return type(pak)=='number' and 'the co-op save files and test pak v'..pak or nil
     end
-    local title,title_stop=e.title_batch(ready,'coop mxiii')
+    local title,title_stop=e.title_batch(ready,'sbo mxiii')
     -- The other batches at the title, each once the batch before it has an answer (its line reads rows, or refused:
     -- a refusal in one never holds the others back), so one ask runs at a time and the mxiii rows keep the first one.
     -- An optional batch holds no batch back: the ones after it wait for the batch before it, and for its ask to end.
     local others,previous={},'mxiii'
     for _,b in ipairs(Mxiii.BATCHES) do
         local x=Enemy.new({log=function(m) log(b.word..' '..m) end,ask=o.ask,status=o.status},
-            {word=b.word,name=b.name,command='coop mxiii',tag='[MX]',rows=b.rows,ids={}})
+            {word=b.word,name=b.name,command='sbo mxiii',tag='[MX]',rows=b.rows,ids={}})
         local t,stop=x.title_batch(ready,'a return to the title')
         others[#others+1]={e=x,title=t,stop=stop,after=previous,ready=b.ready}
         if not b.optional then previous=b.word end
@@ -318,7 +318,7 @@ function Mxiii.new(o)
             busy=busy or x.e.busy()
         end
     end
-    -- coop mxiii boss: the key-0 boss of the arena EVE stands in, when the game spawned none there.
+    -- sbo mxiii boss: the key-0 boss of the arena EVE stands in, when the game spawned none there.
     self.boss=boss.command
     -- EVE when she stands in world 2800 (world/maps/matrix13/level/move.lua's map check), else nil; o.here replaces it
     -- in the tests.
@@ -383,28 +383,28 @@ function Mxiii.new(o)
     end
     -- SB's black is up over world 2800's setup (world/maps/matrix13/quest/on_time.lua waits while it is).
     function self.held() return black~=nil and black.up end
-    -- coop mxiii warp [n|name]: the list, or EVE put on that arrival point, under the follow's guards (solo, a co-op
+    -- sbo mxiii warp [n|name]: the list, or EVE put on that arrival point, under the follow's guards (solo, a co-op
     -- save, no travel under way) and in world 2800 only.
     function self.warp(point)
         if point==nil then
             for _,w in ipairs(Mxiii.WARP) do log(string.format('warp %d %s (%s)',w.n,w.name,w.mover)) end
-            return true,'coop mxiii warp: '..#Mxiii.WARP..' points listed in the log; coop mxiii warp <n|name> goes '
+            return true,'sbo mxiii warp: '..#Mxiii.WARP..' points listed in the log; sbo mxiii warp <n|name> goes '
                 ..'to one'
         end
         local w=Mxiii.warp_point(point)
-        if not w then return false,'coop mxiii warp: no point '..tostring(point)..' (coop mxiii warp lists them)' end
+        if not w then return false,'sbo mxiii warp: no point '..tostring(point)..' (sbo mxiii warp lists them)' end
         local travel=o.travel()
-        if not travel then return false,'coop mxiii warp needs the Steam link' end
+        if not travel then return false,'sbo mxiii warp needs the Steam link' end
         local ready,why=travel.ready()
-        if not ready then return false,'coop mxiii warp: '..tostring(why) end
+        if not ready then return false,'sbo mxiii warp: '..tostring(why) end
         local eve=here()
-        if not eve then return false,'coop mxiii warp works in Matrix XIII only' end
+        if not eve then return false,'sbo mxiii warp works in Matrix XIII only' end
         local at={X=w.at[1],Y=w.at[2],Z=w.at[3]}
         local refused=eve:K2_TeleportTo(at,{Pitch=0,Yaw=w.yaw,Roll=0})==false
         log(string.format('warp %d %s (%s) to %.0f %.0f %.0f yaw %.0f%s',w.n,w.name,w.mover,at.X,at.Y,at.Z,w.yaw,
             refused and ': the game refused the teleport' or ''))
-        if refused then return false,'coop mxiii warp: the game refused the teleport to '..w.name end
-        return true,'coop mxiii warp: EVE is at '..w.name..' ('..w.mover..')'
+        if refused then return false,'sbo mxiii warp: the game refused the teleport to '..w.name end
+        return true,'sbo mxiii warp: EVE is at '..w.name..' ('..w.mover..')'
     end
     function self.tick()
         local ok,message=e.tick()
@@ -436,7 +436,7 @@ function Mxiii.new(o)
         fans.tick()
         return ok,message
     end
-    -- coop off ends the waits without their end, so a title batch asked is free to ask again at the next call.
+    -- sbo off ends the waits without their end, so a title batch asked is free to ask again at the next call.
     function self.stop()
         drone.stop()
         title_stop()

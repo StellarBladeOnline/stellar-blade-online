@@ -14,7 +14,7 @@
 -- check holds: each reason logged once, given up after 10 s; the call's result line 2 s later, the death screen told
 -- once that its revival ended over a living EVE (one line with no widget or a call that raises), hidden while it
 -- still plays over a living EVE (left as it is over an EVE still down) and shown again at the next death and
--- at coop off; no run while it is under way; coop off drops a respawn not asked yet. No run while our life state reads
+-- at sbo off; no run while it is under way; sbo off drops a respawn not asked yet. No run while our life state reads
 -- down. A death with no run on in a score attack match's lobby room gets the same respawn; out of it, only a screen
 -- we hid comes back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -215,10 +215,10 @@ local function refused(text)
     assert(#lines==0 and not run.running() and run.state()==nil,'Nothing logged, no run')
 end
 engine='engine=on remote=0 0 none nightop=rule warp=idle me=81'
-refused('a coop no probe rule is set in this game run')
+refused('a sbo no probe rule is set in this game run')
 engine='engine=on remote=0 0 none warp=idle me=81'
 rule_row=true
-refused('a coop no probe rule is set in this game run')
+refused('a sbo no probe rule is set in this game run')
 rule_row=false
 player=nil; refused('no EVE in the world'); player=eve
 controller=nil; refused('no SB player controller'); controller=pc
@@ -416,7 +416,7 @@ assert(last()=='respawn waits: the game is not standalone')
 standalone=true
 engine='engine=on remote=0 0 none nightop=rule warp=idle me=81'
 tick()
-assert(last()=='respawn waits: a coop no probe rule is set in this game run',last())
+assert(last()=='respawn waits: a sbo no probe rule is set in this game run',last())
 engine='engine=on remote=0 0 none warp=idle me=81'
 dying=false
 tick()
@@ -458,7 +458,7 @@ tick(39)
 assert(last()=='respawn not asked in 10 s: no life read' and count('PC:ServerRequest_ActorRespawn')==0,last())
 dying=false
 tick(41)
--- A screen we hid comes back at coop off.
+-- A screen we hid comes back at sbo off.
 reset()
 life={state=1,hp=100}
 ok=run.start(targets,23,SPOT,FACE)
@@ -470,7 +470,7 @@ tick()
 life={state=1,hp=100}
 tick(8)
 assert(visibility==2)
-assert(not run.stop('coop off') and visibility==0 and last()=='respawn: death screen shown again (coop off)')
+assert(not run.stop('sbo off') and visibility==0 and last()=='respawn: death screen shown again (sbo off)')
 dying=false
 tick(41)
 -- No widget at the result, then a call that raises: one line each, the result line as it would be.
@@ -490,7 +490,7 @@ for _,case in ipairs({{false,'NotifyBlueprint: bad parameter','NotifyBlueprint: 
     assert(lines[#lines-1]=='respawn: death screen not told its revival ended: '..case[3],lines[#lines-1])
     assert(last()=='respawn result: life 3/1, hp 0/100, death screen up/'..case[4]..', EVE pawn same',last())
     dead_gone,note_error=false,nil
-    run.stop('coop off')
+    run.stop('sbo off')
     assert(visibility==0)
     dying=false
     tick(41)
@@ -511,7 +511,7 @@ assert(last()=='respawn result: life 3/3, hp 0/0, death screen up/up, EVE pawn s
 assert(count('Dead:NotifyBlueprint')==0,'Never told while our life stays down')
 dying=false
 tick(41)
--- coop off before the call drops the respawn: no call after it.
+-- sbo off before the call drops the respawn: no call after it.
 reset()
 life={state=1,hp=100}
 ok=run.start(targets,27,SPOT,FACE)
@@ -520,7 +520,7 @@ tick(24)
 dying=true
 for _=1,4 do if #ended==0 then tick() end end
 assert(#ended==1 and logged('respawn waits: life 1'),last())
-assert(not run.stop('coop off'))
+assert(not run.stop('sbo off'))
 life={state=3,hp=0}
 tick(8)
 assert(count('PC:ServerRequest_ActorRespawn')==0 and last()=='respawn waits: life 1',last())

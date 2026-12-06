@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop story [dump|find] and the request file sbo-story.txt: the story lines (docs/dev/story-dump.md) of the game's
+-- sbo story [dump|find] and the request file sbo-story.txt: the story lines (docs/dev/story-dump.md) of the game's
 -- live SBSaveGame, written to StellarCoopStory.txt in the mod folder in the format of tools/story_lines.py, so that a
 -- dump and a save compare line by line (story_lines.py compare). find lists the objects that may hold the story state
 -- instead. Read only: UE4SS property reads and lookups, no game function, no setter; the output file is the only file
@@ -10,7 +10,7 @@
 local U=require('core.unreal')
 local S={}
 S.FILE,S.REQUEST='StellarCoopStory.txt','sbo-story.txt'
-local USE='Use: coop story [dump|find]'
+local USE='Use: sbo story [dump|find]'
 
 -- A plain tree, the form of tools/save_read.py's parsed save: a struct is {kind='struct', names={...} in save order,
 -- by={name=value}}, a list {kind='list', ...}, a map {kind='map', {key, value}, ...}; anything else is a boolean, a
@@ -410,7 +410,7 @@ function S.new(o)
         return list
     end
     local function listing(kind,found)
-        local lines={'# coop story '..(kind=='find' and 'find' or 'dump: no candidate, nothing dumped')..', '..stamp()}
+        local lines={'# sbo story '..(kind=='find' and 'find' or 'dump: no candidate, nothing dumped')..', '..stamp()}
         for _,c in ipairs(found) do lines[#lines+1]='# candidate: '..c.full..' ('..c.zones..' zones)' end
         for _,name in ipairs(CLASSES) do
             local live_ones,props={},nil
@@ -462,7 +462,7 @@ function S.new(o)
             end)
         end
         local units=#zones+3
-        local head={'# coop story dump, '..stamp(),'# read: '..best.full..' ('..best.zones..' zones)'}
+        local head={'# sbo story dump, '..stamp(),'# read: '..best.full..' ('..best.zones..' zones)'}
         for _,c in ipairs(found) do head[#head+1]='# candidate: '..c.full..' ('..c.zones..' zones)' end
         local done=0
         local function unit(name,fill)
@@ -498,7 +498,7 @@ function S.new(o)
         log(string.format('done: %d lines in %.1f s, %s',n,os.clock()-started,path(S.FILE)))
         return true,n..' story lines written to '..path(S.FILE)
     end
-    -- coop story [dump|find].
+    -- sbo story [dump|find].
     function self.command(sub,extra)
         if extra~=nil or sub~=nil and sub~='dump' and sub~='find' then return false,USE end
         return run(sub or 'dump')
@@ -520,7 +520,7 @@ function S.new(o)
         local kind=(t:match('^%s*(%a*)') or ''):lower()=='find' and 'find' or 'dump'
         log('request file '..S.REQUEST..': '..kind)
         local ran,ok,message=pcall(run,kind)
-        if not ran then return false,'coop story: '..tostring(ok) end
+        if not ran then return false,'sbo story: '..tostring(ok) end
         return ok,message
     end
     return self

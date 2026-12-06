@@ -120,7 +120,7 @@ coop::stage::Answer stage_call(StageOp op) {
   return coop::stage::Answer::off;
 }
 bool stage_holding() { return stage_machine.holding(); }
-// coop_tick's pass, each kTickMs while the DLL holds the stage: the repair after a map change. After coop off it also
+// coop_tick's pass, each kTickMs while the DLL holds the stage: the repair after a map change. After sbo off it also
 // sends the leave once the view switch is done.
 void stage_tick() {
   if (!stage_machine.holding())

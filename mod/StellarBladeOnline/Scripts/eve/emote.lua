@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop emote [list] | <name> | off: one of EVE's animation clips on the player's own EVE, on any save (nothing of it is
+-- sbo emote [list] | <name> | off: one of EVE's animation clips on the player's own EVE, on any save (nothing of it is
 -- saved). The poses are the 31 clips of /Game/Art/Character/PC/CH_P_EVE_01/Animation/PhotoMode/ outside Bear/ and the
 -- _Selfie files, each a still (7 frames over 0.2 s, or 2 frames over 0.033 s) played in a loop so EVE keeps it. They
 -- are grouped under the six categories of the cut Social Action menu (StringTable_UI's UI_Gesture_Category_*, cut
@@ -22,15 +22,15 @@
 -- extract. Either way her animation blueprint keeps running, the clip blends in and out over 0.25 s, and a friend sees
 -- what the pose stream carries (the ghost copies her bones): nothing new travels.
 -- It ends with a 0.25 s blend at movement input (GetLastMovementInputVector), in the air (a jump), at a skill (an
--- attack, a dodge: IsRunningSkill), when the clip ends or the game stops it, on another EVE (a map change), at coop
--- emote off, at another emote and at coop off; it does not start in the air or during a skill. Each clip is looked up
+-- attack, a dodge: IsRunningSkill), when the clip ends or the game stops it, on another EVE (a map change), at sbo
+-- emote off, at another emote and at sbo off; it does not start in the air or during a skill. Each clip is looked up
 -- on its command (in memory, else LoadAsset: Doro.resolve), never in the frame: a path not in memory costs 25 to 35 ms.
 -- Called here: the anim request or PlaySlotAnimationAsDynamicMontage at a command, anim stop or Montage_Stop at its
 -- end, and each frame while one plays GetLastMovementInputVector, IsFalling, IsRunningSkill and the status line's
 -- anim field (every 0.1 s once the native part says it plays) or Montage_IsPlaying. The native part stops a clip an earlier Lua load left playing; the next Lua load
 -- stops a montage an earlier one left (restore, at its first tick).
 -- The hall lobby seats whose SB chair did not bind (online/lobby/sbo.lua) play their sit loop the same way, as the
--- emote seat:<kind> (self.sit), with the same end rules; those loops are not emotes of coop emote. self.preload looks
+-- emote seat:<kind> (self.sit), with the same end rules; those loops are not emotes of sbo emote. self.preload looks
 -- one up ahead of the sit.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -47,7 +47,7 @@ local ANSWER=5 -- s: a native play still unanswered after this ends the emote.
 -- s: once our native clip plays, the status file is read at most this often, not each frame (a pose can hold for
 -- minutes); the native part's watch reads her slot every 100 ms.
 local POLL=0.1
-Emote.USE='Use: coop emote [list|<name>|off]'
+Emote.USE='Use: sbo emote [list|<name>|off]'
 -- The categories in the menu's order, each with its folder under ANIM and its emotes: the command's name, the clip's,
 -- and true for a clip played once (the poses loop).
 Emote.CATEGORIES={
@@ -78,7 +78,7 @@ end
 -- The sit loop of each seat kind of online/lobby/sbo_maps.lua, the clips SB's own seats show, directly under ANIM.
 Emote.SEATS={outdoor='P_Eve_Interaction_OutDoorChair_Loop',table='P_Eve_Interaction_TableChair_Loop',
     bar='P_Eve_Interaction_BarChair_Loop',camp='P_Eve_Interaction_CampChair_idle'}
--- The names by category, for coop emote and coop emote list.
+-- The names by category, for sbo emote and sbo emote list.
 function Emote.list()
     local parts={}
     for _,category in ipairs(Emote.CATEGORIES) do
@@ -86,7 +86,7 @@ function Emote.list()
         for _,pose in ipairs(category[2]) do names[#names+1]=pose[1] end
         parts[#parts+1]=category[1]..': '..table.concat(names,', ')..'.'
     end
-    return table.concat(parts,' ')..' coop emote <name> plays one; move, jump, dodge or attack to stop it.'
+    return table.concat(parts,' ')..' sbo emote <name> plays one; move, jump, dodge or attack to stop it.'
 end
 -- The rule, pure: why an emote ends this frame, or nil. stick: the length of her movement input; falling: in the air;
 -- skill: a skill of hers runs.
@@ -97,7 +97,7 @@ function Emote.ends(stick,falling,skill)
     return nil
 end
 -- The native part's anim field: the state and id of its last play, or nil without it (no native part, another build,
--- coop off).
+-- sbo off).
 function Emote.native(status)
     local state,id=('\n'..(status or '')):match('\nengine=[^\r\n]* anim=(%S+) anim_id=(%d+)')
     return state,tonumber(id)
@@ -153,7 +153,7 @@ function Emote.new(o)
         return true
     end
     local function play(name,pose)
-        if o.riding and o.riding() then return false,'EVE rides the bike: coop bike gets her off first' end
+        if o.riding and o.riding() then return false,'EVE rides the bike: sbo bike gets her off first' end
         local e=her()
         if not e then return false,'no EVE in the world' end
         if falling(e) then return false,'EVE is in the air: try again on the ground' end
@@ -191,10 +191,10 @@ function Emote.new(o)
         if c.playing and now-c.read<POLL then return nil end
         c.read=now
         local state,id=native()
-        if not state then return 'the native clips stopped',true,'coop emote stopped: the native clips stopped' end
+        if not state then return 'the native clips stopped',true,'sbo emote stopped: the native clips stopped' end
         if id~=c.id then
             if os.clock()-c.since<ANSWER then return nil end
-            return 'no answer from the native part',false,'coop emote stopped: no answer from the native part'
+            return 'no answer from the native part',false,'sbo emote stopped: no answer from the native part'
         end
         if state=='playing' then
             if not c.playing then
@@ -205,11 +205,11 @@ function Emote.new(o)
         end
         if state=='ended' then return 'the clip ended',true end
         if state=='ended:weight' then
-            return 'her animation blueprint showed nothing',true,'coop emote: EVE did not show '..c.clip
+            return 'her animation blueprint showed nothing',true,'sbo emote: EVE did not show '..c.clip
         end
         local refused=state:match('^refused:(.+)$')
         if refused then
-            return 'the game refused it: '..refused,true,'coop emote: the game refused '..c.clip..' ('..refused..')'
+            return 'the game refused it: '..refused,true,'sbo emote: the game refused '..c.clip..' ('..refused..')'
         end
         return nil -- stopped or idle: an older word, or ours not taken yet.
     end
@@ -245,13 +245,13 @@ function Emote.new(o)
         if e:IsAttachedToLevelSequenceWithoutPlayable()==true then return 'a cutscene holds EVE' end
         return nil
     end
-    -- coop emote [list|<name>|off].
+    -- sbo emote [list|<name>|off].
     function self.command(sub,extra)
         if extra~=nil then return false,Emote.USE end
         if sub==nil or sub=='list' then return true,Emote.list() end
-        if sub=='off' then return true,stop('coop emote off') and 'emote off' or 'no emote plays' end
+        if sub=='off' then return true,stop('sbo emote off') and 'emote off' or 'no emote plays' end
         local pose=Emote.POSES[sub]
-        if not pose then return false,"no emote '"..sub.."': coop emote list names them" end
+        if not pose then return false,"no emote '"..sub.."': sbo emote list names them" end
         return play(sub,pose)
     end
     -- A seat's sit loop, looped until an end rule or a stop; ok and why.
@@ -278,13 +278,13 @@ function Emote.new(o)
             end
             return
         end
-        local message='coop emote stopped: '..why_of(err)
+        local message='sbo emote stopped: '..why_of(err)
         local stopped=pcall(stop,'error')
         log(message..(stopped and '' or ' (montage not stopped)'))
         return false,message
     end
-    -- coop off, or why (a seat's stand-up).
-    function self.stop(why) stop(why or 'coop off') end
+    -- sbo off, or why (a seat's stand-up).
+    function self.stop(why) stop(why or 'sbo off') end
     -- At the first tick of a Lua load: a montage an earlier load left (a dynamic one, under /Engine/Transient: the
     -- game's own come from its packages) is stopped on the player's EVE. Once. The native part stops a native clip
     -- itself at a new Lua load.

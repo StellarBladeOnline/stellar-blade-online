@@ -9,7 +9,7 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 printed,handler,loops={},nil,{}
 print=function(text) printed[#printed+1]=text end
-RegisterConsoleCommandHandler=function(name,f) assert(name=='coop'); handler=f end
+RegisterConsoleCommandHandler=function(name,f) assert(name=='sbo'); handler=f end
 queued,executes,binds={},0,{}
 ExecuteInGameThread=function(f) executes=executes+1; queued[#queued+1]=f end
 function flush() local now=queued; queued={}; for _,f in ipairs(now) do f() end end
@@ -384,7 +384,7 @@ package.loaded['ui.kit.notice']={new=function()
         tick=function() notice_ticks=notice_ticks+1; if notice_result then return table.unpack(notice_result) end end}
     return the_notice
 end}
-probe,probe_runs,probe_ticks=nil,{},0 -- What nightop.new got, coop no's arguments, its ticks.
+probe,probe_runs,probe_ticks=nil,{},0 -- What nightop.new got, sbo no's arguments, its ticks.
 rt={o=nil,ticks=0,stops=0} -- The teleport tabs: what region_tabs.new got, its ticks and stops.
 package.loaded['online.group.region_tabs']={new=function(o)
     rt.o,rt.ticks,rt.stops=o,0,0
@@ -416,10 +416,10 @@ package.loaded['online.modes.nightop.probe']={new=function(log,ask,status)
     return {run=function(sub,extra) probe_runs[#probe_runs+1]={sub,extra}; return true,'probe '..tostring(sub) end,
         tick=function() probe_ticks=probe_ticks+1 end}
 end}
--- Night Operation's run: what nightop_run.new got (o), coop nightop's and coop challenge's words, its ticks and stops,
+-- Night Operation's run: what nightop_run.new got (o), sbo nightop's and sbo challenge's words, its ticks and stops,
 -- a stop that raises.
 nr={o=nil,runs={},chs={},ticks=0,stops={},raise=nil}
--- The friend's revive and the cutscene wait (online/group/group.lua): what group.new got (o), its ticks' clocks, coop
+-- The friend's revive and the cutscene wait (online/group/group.lua): what group.new got (o), its ticks' clocks, sbo
 -- revive test's answer, the photo states main.lua hands it (owns) and what it gives back (wire, else the same), its
 -- cut, the cut each state write got (cuts), its back() calls (backs) and the camp rests the inbox gave it (rests:
 -- {zone, from} each).
@@ -442,8 +442,8 @@ package.loaded['fight.enemies.spectate']={new=function(o)
         switch=function(way) sp.switches[#sp.switches+1]=way end,watching=function() return sp.watching==true end,
         test=function() return true,'spectate test asked' end,status=function() return 'spectate: native on' end}
 end}
--- The follow (online/group/travel.lua): what travel.new got (o), its ticks' clocks, follow_key's presses, coop
--- travel probe's camps, coop travel spot's words and the member its go(id) got last (gone). Its wheel entry (entry,
+-- The follow (online/group/travel.lua): what travel.new got (o), its ticks' clocks, follow_key's presses, sbo
+-- travel probe's camps, sbo travel spot's words and the member its go(id) got last (gone). Its wheel entry (entry,
 -- travel_test tests it) runs as busy.
 tv={o=nil,ticks={},presses=0,probes={},spots={}}
 package.loaded['online.group.travel']={entry=function(_,words)
@@ -506,7 +506,7 @@ end,
 CREATURES={leviathan={meshes={'body','a'},skins={{'statue','x'}}},gardener={meshes={'body'},skins={}},
     tendril={meshes={'body'},skins={}},mann={meshes={'body'},skins={}},nier={meshes={'square'},skins={}},
     orcal={meshes={'test1'},skins={}},enya={meshes={'mech'},skins={}}}}
--- coop lion (fight/bosses/lion.lua; lion_test tests it): what new got (log, ask, status), its commands, ticks and
+-- sbo lion (fight/bosses/lion.lua; lion_test tests it): what new got (log, ask, status), its commands, ticks and
 -- stops, what a tick says, a tick that raises, the seconds a tick takes on the fake clock (cost); its rows (the shop's
 -- cut items, with the batch word it was given) answer done at once.
 li={}
@@ -522,7 +522,7 @@ package.loaded['fight.bosses.lion']={new=function(o)
         end,
         stop=function() li.stops=li.stops+1 end}
 end}
--- coop gardener fight (fight/bosses/gardener.lua; gardener_test tests it): what new got (log, ask, status), its
+-- sbo gardener fight (fight/bosses/gardener.lua; gardener_test tests it): what new got (log, ask, status), its
 -- commands, ticks and stops, what a tick says.
 gd={}
 package.loaded['fight.bosses.gardener']={new=function(o)
@@ -531,7 +531,7 @@ package.loaded['fight.bosses.gardener']={new=function(o)
         tick=function() gd.ticks=gd.ticks+1; if gd.says then return table.unpack(gd.says) end end,
         stop=function() gd.stops=gd.stops+1 end}
 end}
--- coop tendril fight (fight/bosses/tendril.lua; tendril_test tests it): the same as the Gardener's.
+-- sbo tendril fight (fight/bosses/tendril.lua; tendril_test tests it): the same as the Gardener's.
 td={}
 package.loaded['fight.bosses.tendril']={new=function(o)
     td.o=o
@@ -539,7 +539,7 @@ package.loaded['fight.bosses.tendril']={new=function(o)
         tick=function() td.ticks=td.ticks+1; if td.says then return table.unpack(td.says) end end,
         stop=function() td.stops=td.stops+1 end}
 end}
--- coop mxiii (world/maps/matrix13/level/travel.lua; world/maps/matrix13/level/travel_test tests it): what new got (log,
+-- sbo mxiii (world/maps/matrix13/level/travel.lua; world/maps/matrix13/level/travel_test tests it): what new got (log,
 -- ask, status, travel, paks, read), the folder core/pak_gate.lua's paks_of was given, its commands, ticks and stops,
 -- what a tick says, and its title calls' arguments.
 mx={}
@@ -552,13 +552,13 @@ package.loaded['world.maps.matrix13.level.travel']={
             stop=function() mx.stops=mx.stops+1 end,
             title=function(...) mx.titles[#mx.titles+1]=table.pack(...) end}
     end}
--- coop chainspin (eve/chainspin.lua; chainspin_test tests it): what new got (log, status, rows) and its commands.
+-- sbo chainspin (eve/chainspin.lua; chainspin_test tests it): what new got (log, status, rows) and its commands.
 cs={}
 package.loaded['eve.chainspin']={new=function(o)
     cs.o=o
     return {command=function(...) cs.cmds[#cs.cmds+1]=table.pack(...); return true,'cs '..tostring((...)) end}
 end}
--- coop devmenu (cutmenus/devmenu.lua; devmenu_test tests it): what new got (log, status), its commands and stops, and
+-- sbo devmenu (cutmenus/devmenu.lua; devmenu_test tests it): what new got (log, status), its commands and stops, and
 -- how many native asks there were at its last stop; heal is its one row here.
 dm={}
 package.loaded['cutmenus.devmenu']={new=function(o)
@@ -568,7 +568,7 @@ package.loaded['cutmenus.devmenu']={new=function(o)
         stop=function() dm.stops=dm.stops+1; dm.asked_at_stop=#asked end,
         on=function(name) return (dm.cmds[#dm.cmds] or {})[1]==name end} -- The last row asked reads On.
 end}
--- coop wear (eve/wear.lua; wear_test tests it): what new got (log, store, paused), its commands, restores, ticks
+-- sbo wear (eve/wear.lua; wear_test tests it): what new got (log, store, paused), its commands, restores, ticks
 -- and stops, what a tick says.
 wr={}
 package.loaded['eve.wear']={new=function(o)
@@ -578,10 +578,10 @@ package.loaded['eve.wear']={new=function(o)
         tick=function() wr.ticks=wr.ticks+1; if wr.says then return table.unpack(wr.says) end end,
         stop=function() wr.stops=wr.stops+1 end}
 end}
--- coop closet (closet/dress.lua; closet/dress_test tests it): what new got (log, store, paused), its wears, restores,
+-- sbo closet (closet/dress.lua; closet/dress_test tests it): what new got (log, store, paused), its wears, restores,
 -- ticks and stops.
 cl={wears={},restores=0,ticks=0,stops=0}
-package.loaded['closet.dress']={USE='Use: coop closet wear',parse=function(w) return w end,new=function(o)
+package.loaded['closet.dress']={USE='Use: sbo closet wear',parse=function(w) return w end,new=function(o)
     cl.o=o
     return {wear=function(c) cl.wears[#cl.wears+1]=c; return true,'cl wear' end,off=function() return true,'cl off' end,
         restore=function() cl.restores=cl.restores+1 end,tick=function() cl.ticks=cl.ticks+1 end,
@@ -590,7 +590,7 @@ package.loaded['closet.dress']={USE='Use: coop closet wear',parse=function(w) re
         choices=function() return {} end,plan=function() end,parts=function() return {} end,
         revert=function() return true end}
 end}
--- coop character's wear (characters/wear.lua; characters/wear_test tests it): what new got, its ticks and stops. No
+-- sbo character's wear (characters/wear.lua; characters/wear_test tests it): what new got, its ticks and stops. No
 -- character is worn. It never runs: link.store here gives a name, not a file.
 ch={ticks=0,stops=0}
 package.loaded['characters.wear']={new=function(o)
@@ -599,7 +599,7 @@ package.loaded['characters.wear']={new=function(o)
         status=function() return true,'ch status' end,worn=function() end,
         tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end}
 end}
--- coop closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
+-- sbo closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
 -- got, its ticks and stops. No picture is there. It never runs: link.store here gives a name, not a file.
 th={ticks=0,stops=0}
 package.loaded['closet.thumbs']={FILE='sbo-closet-thumbs.txt',FULL='full',fs={exists=function() return false end},prepare=function() end,framing_off=function() end,
@@ -612,7 +612,7 @@ end}
 -- got, its ticks and stops. Every role is off. It never runs: link.store here gives a name, not a file.
 co={ticks=0,stops=0}
 package.loaded['closet.colour']={FILE='sbo-closet-colour.txt',ROLES={'primary','secondary','accent','glow'},
-    SWATCHES={},USE='Use: coop closet colour',new=function(o)
+    SWATCHES={},USE='Use: sbo closet colour',new=function(o)
     co.o=o
     return {tick=function() co.ticks=co.ticks+1 end,stop=function() co.stops=co.stops+1 end,
         get=function() return 'off' end,set=function() return true,'co set' end,step=function() return true end,
@@ -622,7 +622,7 @@ end}
 -- The closet's shape layer (closet/shape.lua; closet/shape_test tests it): what new got,
 -- its ticks and stops. No row, every value 0. It never runs: link.store here gives a name, not a file.
 sh={ticks=0,stops=0}
-package.loaded['closet.shape']={FILE='sbo-closet-shape.txt',STEP=10,USE='Use: coop closet shape',new=function(o)
+package.loaded['closet.shape']={FILE='sbo-closet-shape.txt',STEP=10,USE='Use: sbo closet shape',new=function(o)
     sh.o=o
     return {tick=function() sh.ticks=sh.ticks+1 end,stop=function() sh.stops=sh.stops+1 end,
         rows=function() return {} end,get=function() return 0 end,set=function() return true,'sh set' end,
@@ -632,7 +632,7 @@ end}
 -- The closet's options layer (closet/options.lua; closet/options_test tests it): what new
 -- got, its ticks and stops. No outfit has a kept value. It never runs: link.store here gives a name, not a file.
 op={ticks=0,stops=0}
-package.loaded['closet.options']={FILE='sbo-closet-options.txt',USE='Use: coop closet option',new=function(o)
+package.loaded['closet.options']={FILE='sbo-closet-options.txt',USE='Use: sbo closet option',new=function(o)
     op.o=o
     return {tick=function() op.ticks=op.ticks+1 end,stop=function() op.stops=op.stops+1 end,
         toggles=function() return {} end,variant=function() return 1 end,get=function() end,
@@ -644,7 +644,7 @@ end}
 -- what new got. No preset and no favourite. It never reads: link.store here gives a name, not a file.
 pr={}
 package.loaded['closet.presets']={FILE='sbo-closet-presets.txt',BACKUP='sbo-closet-presets-v1.txt',
-    USE='Use: coop closet preset',new=function(o)
+    USE='Use: sbo closet preset',new=function(o)
     pr.o=o
     return {list=function() return {} end,is_fav=function() return false end,fav=function() return true,'pr fav' end,
         save=function() return 1,'pr save' end,wear=function() return true,'pr wear' end,
@@ -675,7 +675,7 @@ hu={keys={},hides=0}
 package.loaded['ui.kit.menu_hud']={helpers=function(env) hu.env=env; return {} end,new=function()
     return {tick=function(key) hu.keys[#hu.keys+1]=key or 'none' end,hide=function() hu.hides=hu.hides+1 end}
 end}
--- coop scene (story/scenes/scene.lua; scene_test tests it): what new got (log), its commands, restores, ticks and
+-- sbo scene (story/scenes/scene.lua; scene_test tests it): what new got (log), its commands, restores, ticks and
 -- stops, what a tick says; its scenes' words.
 sc={}
 package.loaded['story.scenes.scene']={new=function(o)
@@ -686,7 +686,7 @@ package.loaded['story.scenes.scene']={new=function(o)
         tick=function() sc.ticks=sc.ticks+1; if sc.says then return table.unpack(sc.says) end end,
         stop=function() sc.stops=sc.stops+1 end}
 end}
--- coop lines (story/scenes/lines.lua; lines_test tests it): what new got (log, say, ready), its commands, ticks and
+-- sbo lines (story/scenes/lines.lua; lines_test tests it): what new got (log, say, ready), its commands, ticks and
 -- stops, what a tick says.
 ln={}
 package.loaded['story.scenes.lines']={new=function(o)
@@ -695,7 +695,7 @@ package.loaded['story.scenes.lines']={new=function(o)
         tick=function() ln.ticks=ln.ticks+1; if ln.says then return table.unpack(ln.says) end end,
         stop=function() ln.stops=ln.stops+1 end}
 end}
--- coop gift (cutmenus/mailbox.lua; mailbox_test tests it): what new got, its commands, her gift lines, its ticks and
+-- sbo gift (cutmenus/mailbox.lua; mailbox_test tests it): what new got, its commands, her gift lines, its ticks and
 -- stops.
 gf={}
 package.loaded['cutmenus.mailbox']={new=function(o)
@@ -704,7 +704,7 @@ package.loaded['cutmenus.mailbox']={new=function(o)
         receive=function(line) gf.received[#gf.received+1]=line end,tick=function() gf.ticks=gf.ticks+1 end,
         stop=function() gf.stops=gf.stops+1 end}
 end}
--- coop glide (eve/glide.lua; glide_test tests it): what new got (log, slot), its commands, restores, ticks and
+-- sbo glide (eve/glide.lua; glide_test tests it): what new got (log, slot), its commands, restores, ticks and
 -- stops, what a tick says.
 gl={}
 package.loaded['eve.glide']={new=function(o)
@@ -714,7 +714,7 @@ package.loaded['eve.glide']={new=function(o)
         tick=function() gl.ticks=gl.ticks+1; if gl.says then return table.unpack(gl.says) end end,
         stop=function() gl.stops=gl.stops+1 end,active=function() return gl.active==true end}
 end}
--- coop emote (eve/emote.lua; emote_test tests it): what new got (log, ask, status), its commands, restores, ticks
+-- sbo emote (eve/emote.lua; emote_test tests it): what new got (log, ask, status), its commands, restores, ticks
 -- and stops, what a tick says.
 em={}
 package.loaded['eve.emote']={new=function(o)
@@ -756,7 +756,7 @@ package.loaded['vehicles.bike.ride']={new=function(o)
         toggle=function(why)
             bk.toggles[#bk.toggles+1]=why
             if bk.raise then error(bk.raise,0) end
-            return table.unpack(bk.answer or {true,'On the bike: coop bike gets her off.'})
+            return table.unpack(bk.answer or {true,'On the bike: sbo bike gets her off.'})
         end,
         stop=function(why) bk.stops[#bk.stops+1]=why end,leave=function() bk.left=bk.stops[#bk.stops] end,
         steer=function() bk.steers=bk.steers+1; if bk.says then return table.unpack(bk.says) end end,
@@ -786,7 +786,7 @@ package.loaded['vehicles.bike.others']={new=function(o)
         clear=function(why) bo.cleared=why end}
 end}
 -- The day/night cycle (world/daynight/daynight.lua; world/daynight/daynight_test tests it): what new got (o), each 250
--- ms pass's off, coop daynight's words.
+-- ms pass's off, sbo daynight's words.
 dn={}
 package.loaded['world.daynight.daynight']={new=function(o)
     dn.o=o
@@ -794,7 +794,7 @@ package.loaded['world.daynight.daynight']={new=function(o)
         command=function(word,arg) dn.words[#dn.words+1]={word,arg}; return true,'dn '..word end}
 end}
 -- The weather (world/weather/weather.lua; world/weather/weather_test tests it): what new got (o), each 250 ms pass's
--- off, coop weather's words.
+-- off, sbo weather's words.
 wx={}
 package.loaded['world.weather.weather']={new=function(o)
     wx.o=o
@@ -802,7 +802,7 @@ package.loaded['world.weather.weather']={new=function(o)
         forecast=function() return 'weather: forecast' end,regions=function() return {} end,sky_bits=function() return false,127 end,
         command=function(word,a,b) wx.words[#wx.words+1]={word,a,b}; return true,'wx '..word end}
 end}
--- The Doro race (online/modes/race/run.lua; race_test tests it): what race.new got, coop race's words, her race lines,
+-- The Doro race (online/modes/race/run.lua; race_test tests it): what race.new got, sbo race's words, her race lines,
 -- its ticks, slows, stops and keys, whether it is armed, what a tick or the key answers, a stop, a steer or a tick that
 -- raises, its HUD; its steers and the native ticks made before the last one.
 ra={}
@@ -860,7 +860,7 @@ package.loaded['world.maps.matrix13.quest.subtitles']={new=function(o)
     ts.o=o
     return {hud=function(h) ts.hud=h end,tick=function() ts.ticks=ts.ticks+1 end}
 end}
--- coop story (story/together/snapshot.lua; story/together/snapshot_test tests it): what new got (o), its commands, each
+-- sbo story (story/together/snapshot.lua; story/together/snapshot_test tests it): what new got (o), its commands, each
 -- poll's world flag, what the next poll answers.
 st={o=nil,cmds={},polls={},says=nil}
 package.loaded['story.together.snapshot']={new=function(o)
@@ -873,7 +873,7 @@ package.loaded['story.together.snapshot']={new=function(o)
             if says then return table.unpack(says) end
         end}
 end}
--- recruiter.new's logger and on_ready, coop recruiter's arguments, its stops, ticks and auto spawn passes. The Join's
+-- recruiter.new's logger and on_ready, sbo recruiter's arguments, its stops, ticks and auto spawn passes. The Join's
 -- FName: index 4242.
 rc_log,rc_ready,rc_runs,rc_stops,rc_ticks,rc_autos,rc_raise=nil,nil,{},0,0,0,nil
 package.loaded['online.modes.nightop.recruiter']={JOIN='MultiplayTest_ZoneE_059',
@@ -885,7 +885,7 @@ package.loaded['online.modes.nightop.recruiter']={JOIN='MultiplayTest_ZoneE_059'
         tick=function() rc_ticks=rc_ticks+1 end,auto=function() rc_autos=rc_autos+1 end}
 end}
 -- The SBO lobby (online/lobby/sbo.lua; online/lobby/sbo_test tests it): what new got (o), its console words called, its
--- sbo on calls, ticks, title passes, coop off calls, how many native asks there were at its last one, and what active()
+-- sbo on calls, ticks, title passes, sbo off calls, how many native asks there were at its last one, and what active()
 -- says; what hall() says (sb.hall, nil: 'xion') and the last Private match asked (created: its request and room); the
 -- hall lobby seats: the free seat within reach (sb.seat; seat_error: what near_seat raises), the seat EVE sits on
 -- (sb.sitting), the last seat sat on (sat), the stand-ups asked (stands) and whether SB's interaction runs on EVE
@@ -1161,7 +1161,7 @@ package.loaded['online.session.chat']={new=function(lines,on)
         enable=function() end,lines=function() return chat_feed or {} end,take=function() return table.remove(chat_out,1) end}
 end,view=Chat.view,clean=Chat.clean,wrap=Chat.wrap,entry=Chat.entry}
 package.loaded.version='v9-test'
-USAGE='Use: coop puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | '
+USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | '
     ..'join [lobby id|code|row] | copy | '
     ..'allow|deny|remove|block <SteamID> | '
     ..'unblock <SteamID>|all | blocked | leave | '
@@ -1433,15 +1433,15 @@ function load_main(with_native,no_folder,source)
     chunk()
 end
 function last() return printed[#printed] end
-function coop(...) assert(handler(nil,{...})==true); flush() end
+function sbo(...) assert(handler(nil,{...})==true); flush() end
 function logged(text) return table.concat(printed,'|'):find('[StellarCoop] '..text..'\n',1,true)~=nil end
 
 -- Shared by the test files: the status text with no slot line (plain), with one (with_slot) and on a co-op save (COOP);
 -- the refusals off a co-op save; the notices said over some 250 ms passes; the co-op menu's keys and rows.
 plain=status_text
 function with_slot(line) return 'mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=on\n'..line..'last=#1 ready\n' end
-STOP='[StellarCoop] STOP: coop no runs only on a co-op save (INSTALL.md: Co-op saves); now '
-RC_STOP='[StellarCoop] STOP: coop recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now '
+STOP='[StellarCoop] STOP: sbo no runs only on a co-op save (INSTALL.md: Co-op saves); now '
+RC_STOP='[StellarCoop] STOP: sbo recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now '
 COOP=with_slot('slot=coop index=4 marker=4\n')
 function fight_notices_since(n)
     local out={}

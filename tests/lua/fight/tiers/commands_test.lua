@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- fight/tiers/commands.lua: coop tiers [status|on|off|pay|force <1-3|boss>] over a fake tiers flow.
+-- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-3|boss>] over a fake tiers flow.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('fight.tiers.commands')
 local f={set={},forced={}}
@@ -29,6 +29,6 @@ ok,said=c.tiers('pay')
 assert(ok==false and said==f.refuse)
 for _,bad in ipairs({{'x'},{'on','x'},{'status','x'},{'pay','x'},{'force'},{'force','1','2'}}) do
     ok,said=c.tiers(bad[1],bad[2],bad[3])
-    assert(ok==false and said:find('^Use: coop tiers'),tostring(said))
+    assert(ok==false and said:find('^Use: sbo tiers'),tostring(said))
 end
 print('tiers commands_test ok')

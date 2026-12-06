@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop scene [emil|orcal|stop]: two scenes cut from the game, played through SB's own theater on the game thread, and
--- Lily's talks (world/maps/matrix13/quest/subtitles.lua, through talk(); coop scene lily is coop lily talk prologue,
+-- sbo scene [emil|orcal|stop]: two scenes cut from the game, played through SB's own theater on the game thread, and
+-- Lily's talks (world/maps/matrix13/quest/subtitles.lua, through talk(); sbo scene lily is sbo lily talk prologue,
 -- story/scenes/commands.lua).
 -- emil: Emil's farewell, /Game/DLC_1/Art/Cinema/MV_DLC_Ending_E03, a 48 s level sequence of the first DLC's ending that
 -- no theater or table row plays: EVE and the drone at Emil's Wasteland spot, a blockout Emil, 15 cans, its own cameras,
@@ -34,12 +34,12 @@
 -- plays. Whether one plays comes from the status line's theater= field (glue/tick/theater_game.inc, SB's own test);
 -- with no field the theater observers (SBTheaterLevelSequenceObserver) are walked for, as are the talk's. Then, once a
 -- second, its level sequence actor is looked for through the engine's class hash (core/unreal.lua's actors_of); once
--- seen, it alone is read: none 10 s after the call fails it; seen, then gone (its end, the game's skip, coop scene
+-- seen, it alone is read: none 10 s after the call fails it; seen, then gone (its end, the game's skip, sbo scene
 -- stop, a map change), it ends the scene, with the take put back and a camera fade its last frame left cleared. A
 -- theater plays a copy of its sequence, named after it with a GUID added (Subtitle_POD_ArriveDED_01_566E...C6E5 in
 -- game): an observer playing either name is the sequence's. A talk's rewritten window
 -- (world/maps/matrix13/quest/subtitles.lua's alive) also proves it plays: no 10 s failure until 10 s after the last
--- one. coop scene stop fires the Stop row, so SB's own teardown gives the camera, input and HUD back. coop off fires it
+-- one. sbo scene stop fires the Stop row, so SB's own teardown gives the camera, input and HUD back. sbo off fires it
 -- too and puts the take back at once (no tick follows), and so does the next Lua load for a scene an earlier one left.
 -- Never called here: a warp, a quest, a save, another zone event, nor the trailers' interaction graphs or spawn rows
 -- (they acquire quests before they play).
@@ -79,7 +79,7 @@ Scene.ASSETS={QUINN,QUINN_SEQ,Scene.TALKS[1],Scene.TALKS[2],Scene.TALKS[3]} -- T
 local SEQUENCE,THEATER_DATA='/Script/LevelSequence.LevelSequence','/Script/SB.SBTheaterData'
 local FAR=50 -- m: the farthest EVE may stand from a scene's stage (its sequence moves her there).
 local POLL,START=1,10 -- s: the observer looked for once a second; none this long after the call fails the scene.
-local USE='Use: coop scene [emil|orcal|stop]'
+local USE='Use: sbo scene [emil|orcal|stop]'
 -- The scenes, by console word. stage: where EVE stands in its sequence (emil: its anchor, Emil's own spot, spawn row
 -- WLA_40_E_CharS_145; orcal: EVE's key), absolute world coordinates in cm on map. own: the theater's own sequence,
 -- whose take plays the scene's instead (take: its name in the log); lines: its unregistered lines said (TEXT_NO). lily:
@@ -97,7 +97,7 @@ Scene.SCENES={
     lily={title="Lily's talk",theater=QUINN,sequence=Scene.TALKS[1],sequences=Scene.TALKS,own=QUINN_SEQ,
         take="Quinn's take",talk=true},
 }
-Scene.ORDER={'emil','orcal'} -- Listed by coop scene; lily is restored too.
+Scene.ORDER={'emil','orcal'} -- Listed by sbo scene; lily is restored too.
 local ALL={'emil','orcal','lily'}
 local THEATERS,SEQS={},{['']=true} -- The theaters and level sequences a donor row may name (and '' for none).
 for _,s in pairs(Scene.SCENES) do
@@ -291,7 +291,7 @@ function Scene.new(o)
     local restored=false
     -- SB's theater as the native part reads it (glue/tick/theater_game.inc): 'none', a sequence's short name (a
     -- theater's copy with its GUID) or '-' (one whose sequence is not read yet); nil with no field (no Steam link,
-    -- another build, coop off, the read's fault), where the walks run as before.
+    -- another build, sbo off, the read's fault), where the walks run as before.
     local function theater()
         local t=o.status and o.status()
         local f=type(t)=='string' and t:match('theater=(%S+)') or nil
@@ -372,13 +372,13 @@ function Scene.new(o)
             words[#words+1]=string.format('%s, %s (%d s, %s), in %s within %d m of %s (%s)',name,s.title,s.seconds,
                 s.sound,s.land,FAR,s.place,xyz(s.stage))
         end
-        return 'Scenes: '..table.concat(words,'; ')..'. Co-op save only; coop where shows where you stand'
+        return 'Scenes: '..table.concat(words,'; ')..'. Co-op save only; sbo where shows where you stand'
             ..(cur and '; '..cur.s.title..' is under way' or '')..'.'
     end
     -- s played; talk: a talk's {sequence=, done=, seen=, direct=}, with no map or stage gate.
     local function play(s,talk)
         self.restore()
-        if cur then return false,cur.s.title..' is under way: coop scene stop ends it' end
+        if cur then return false,cur.s.title..' is under way: sbo scene stop ends it' end
         local seq=talk and talk.sequence or s.sequence
         local far=0
         if not talk then
@@ -387,7 +387,7 @@ function Scene.new(o)
             local map,at=U.map_of(eve),value_of(eve:K2_GetActorLocation())
             far=metres(at,s.stage)
             if map~=s.map or far>FAR then
-                return false,string.format('%s plays only in %s, within %d m of %s (%s); %s (coop where shows where '
+                return false,string.format('%s plays only in %s, within %d m of %s (%s); %s (sbo where shows where '
                     ..'you stand)',s.title,s.land,FAR,s.place,xyz(s.stage),map~=s.map and 'this map is '..map
                     or string.format('you stand %.0f m from it',far))
             end
@@ -420,7 +420,7 @@ function Scene.new(o)
         cur={s=s,seq=seq,called=now,next=now+POLL,talk=talk}
         log(string.format('play: CreateSBZoneEvent(6, %s) called'..(talk and '' or '; EVE %.1f m from the stage'),PLAY,
             far))
-        return true,s.title..' asked: the game plays it in a moment; coop scene stop ends it ([SC] lines in UE4SS.log).'
+        return true,s.title..' asked: the game plays it in a moment; sbo scene stop ends it ([SC] lines in UE4SS.log).'
     end
     local function stop_scene()
         local c=cur
@@ -452,7 +452,7 @@ function Scene.new(o)
         return play(Scene.SCENES.lily,{sequence=sequence,done=opts.done,seen=opts.seen,alive=opts.alive,
             direct=opts.direct})
     end
-    -- A talk's Stop row (ok, message), as coop scene stop.
+    -- A talk's Stop row (ok, message), as sbo scene stop.
     self.stop_talk=stop_scene
     -- The short name of a theater that plays now, else nil: the native field, or a walk of every object with no field.
     function self.busy() return busy_names()[1] end
@@ -519,7 +519,7 @@ function Scene.new(o)
         return finish(false,string.format('%s: no theater played in %d s after the call ([SC] lines in UE4SS.log).',
             c.s.title,START))
     end
-    -- coop off: the Stop row (none for a talk with no theater), then the take put back at once.
+    -- sbo off: the Stop row (none for a talk with no theater), then the take put back at once.
     function self.stop()
         local c=cur
         if not c then return end
@@ -533,7 +533,7 @@ function Scene.new(o)
             local ok,r=pcall(unswap,c.s)
             said[2]=not ok and c.s.take..' not put back: '..why(r) or r
         end
-        log('coop off: '..c.s.title..' ended; '..table.concat(said,'; '))
+        log('sbo off: '..c.s.title..' ended; '..table.concat(said,'; '))
     end
     return self
 end

@@ -17,7 +17,7 @@ R.KEPT,R.NOW=10,1
 -- o: link (core/link.lua's), clock() (seconds), log(message), offered() (the challenge ids the lobby room offers, nil
 -- for none), start(def, seed, spot) (our run starts: the challenge, the round's seed, our place in the round's players
 -- from 1, host first), stop(why) (the round ended before its ranking: void, host, host_left, host_lost, left,
--- replaced, reload, coop off; or after it) and pass() (the game side's work, after the link's, each pass), all
+-- replaced, reload, sbo off; or after it) and pass() (the game side's work, after the link's, each pass), all
 -- optional.
 function R.new(o)
     local self={}
@@ -147,7 +147,7 @@ function R.new(o)
         link_pass()
         if o.pass then o.pass() end
     end
-    -- coop off (or any reason): our round ends for us, with no line; o.stop hears it once, round or not.
+    -- sbo off (or any reason): our round ends for us, with no line; o.stop hears it once, round or not.
     function self.stop(why)
         if cur and cur.phase~='over' then return finish(why) end
         if o.stop then o.stop(why) end
@@ -185,7 +185,7 @@ function R.new(o)
         pick=Sa.cycle(pick,o.offered and o.offered() or {})
         return pick
     end
-    -- One line for coop scoreattack: the pick, then our last round and its ranking.
+    -- One line for sbo scoreattack: the pick, then our last round and its ranking.
     function self.status()
         local s='pick '..pick
         if not cur then return s..'; no round yet' end
