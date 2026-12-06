@@ -23,7 +23,7 @@
 -- ours, the talk is followed through its level sequence actor of the class hash (a paused reading hold is not its
 -- end); theater=fault walks as before. The only zone events are the two rows' kind 6, and the source names no save,
 -- quest, warp, item, row or spawn call.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function at(t) clock=t end
@@ -509,7 +509,7 @@ assert(later.busy()==nil,'Nothing plays')
 -- The source names no save, quest, warp, item, reward, achievement, spawn, destroy, console or row call; it fires
 -- CreateSBZoneEvent at one place.
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/story/scenes/scene.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/story/scenes/scene.lua','rb'))
     local src=f:read('a')
     f:close()
     local count=0

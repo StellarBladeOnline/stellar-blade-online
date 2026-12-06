@@ -3,11 +3,11 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The characters' wiring (characters/wiring.lua) with the Steam link: M.characters.tick runs wear's tick, then the
 -- stage's; M.characters.stop gives EVE's look back on the menu stage, then leaves it, then runs wear's stop; the stage's
--- DLL calls go through package.loadlib on the mod folder's StellarCoop.dll; a new Lua load whose first tick finds the
--- stage still entered leaves it. The character creator's export, uses, guards and its place in the tick and the stop.
--- Each part of the tick runs in its own M.guarded: an error in the stage's still runs the creator's. A refused open
--- from the Online page says its ui/text notice.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- DLL calls go through package.loadlib on the mod folder's StellarBladeOnline.dll; a new Lua load whose first tick
+-- finds the stage still entered leaves it. The character creator's export, uses, guards and its place in the tick and
+-- the stop. Each part of the tick runs in its own M.guarded: an error in the stage's still runs the creator's. A
+-- refused open from the Online page says its ui/text notice.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local order={}
 local Wear=require('characters.wear')
@@ -43,7 +43,7 @@ local function store() return {save=function() return true end,load=function() e
 local function wired()
     order={}
     -- main/frame.lua's M.guarded: the error's name in errors, nothing given back.
-    local M={off_modules={},folder='C:\\SB\\Mods\\StellarCoop',print=function() end,tell=function() end,
+    local M={off_modules={},folder='C:\\SB\\Mods\\StellarBladeOnline',print=function() end,tell=function() end,
         guarded=function(name,f,...)
             local ok,a,b=pcall(f,...)
             if ok then return a,b end
@@ -57,7 +57,7 @@ end
 local M=wired()
 M.characters.tick()
 assert(table.concat(order,',')=='wear tick,state,leave',table.concat(order,','))
-assert(dlls[1]=='C:\\SB\\Mods\\StellarCoop\\StellarCoop.dll',tostring(dlls[1]))
+assert(dlls[1]=='C:\\SB\\Mods\\StellarBladeOnline\\StellarBladeOnline.dll',tostring(dlls[1]))
 order={}
 M.characters.tick()
 assert(table.concat(order,',')=='wear tick','Left: wear tick only')

@@ -10,7 +10,7 @@
 -- another address, or at the same address with another path, is a new one; a failing call logs one line and leaves the
 -- slot as the mesh made it; each UFunction call passes exactly its parameters, as UE4SS refuses any other count (Lua's
 -- assert returns its message too: SetMaterial once got 3 values, a refused call on every part).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 local next_address=0x1000
 local function object(fields)

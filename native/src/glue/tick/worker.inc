@@ -652,7 +652,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     char text_part[32] = "";
     if (current_part >= 0)
       std::snprintf(text_part, sizeof text_part, " at part %d", current_part.load());
-    std::snprintf(text, sizeof text, "engine off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx%s",
+    std::snprintf(text, sizeof text, "engine off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx%s",
                   static_cast<unsigned long long>(fault_code.load()), static_cast<unsigned long long>(fault_rva.load()),
                   static_cast<unsigned long long>(fault_address.load()), text_part);
     engine_reason = text;
@@ -662,7 +662,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     fx_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "effects off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx (part %d); the ghost goes on "
+                  "effects off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx (part %d); the ghost goes on "
                   "without effects until the game restarts",
                   static_cast<unsigned long long>(fx_fault_code.load()),
                   static_cast<unsigned long long>(fx_fault_rva.load()),
@@ -673,7 +673,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     warp_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "warp read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; no revive by the friend "
+                  "warp read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no revive by the friend "
                   "until the game restarts",
                   static_cast<unsigned long long>(warp_fault_code.load()),
                   static_cast<unsigned long long>(warp_fault_rva.load()),
@@ -684,7 +684,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     zone_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "zone row read off for this run: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; the "
+                  "zone row read off for this run: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the "
                   "vitals carry zone type 0",
                   static_cast<unsigned long long>(zone_fault_code.load()),
                   static_cast<unsigned long long>(zone_fault_rva.load()),
@@ -704,7 +704,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     travel_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "travel off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; no travel to the host until "
+                  "travel off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no travel to the host until "
                   "the game restarts",
                   static_cast<unsigned long long>(travel_fault_code.load()),
                   static_cast<unsigned long long>(travel_fault_rva.load()),
@@ -715,7 +715,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camps_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camps read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; coop travel probe and coop "
+                  "camps read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; coop travel probe and coop "
                   "mxiii leave refused until the game restarts",
                   static_cast<unsigned long long>(camps_fault_code.load()),
                   static_cast<unsigned long long>(camps_fault_rva.load()),
@@ -726,7 +726,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camp_text_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camp names off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; the Matrix XIII camps keep "
+                  "camp names off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the Matrix XIII camps keep "
                   "the names they show until the game restarts",
                   static_cast<unsigned long long>(camp_text_fault_code.load()),
                   static_cast<unsigned long long>(camp_text_fault_rva.load()),
@@ -737,7 +737,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     uidev_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "input device read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; no uidev line "
+                  "input device read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no uidev line "
                   "until the game restarts",
                   static_cast<unsigned long long>(uidev_fault_code.load()),
                   static_cast<unsigned long long>(uidev_fault_rva.load()),
@@ -748,7 +748,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     cycle_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "New Game+ read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; the cycle line keeps "
+                  "New Game+ read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the cycle line keeps "
                   "its last read until the game restarts",
                   static_cast<unsigned long long>(cycle_fault_code.load()),
                   static_cast<unsigned long long>(cycle_fault_rva.load()),
@@ -1303,7 +1303,7 @@ std::string ask_nightop(bool rule, uint64_t now_ms) {
     nightop_next = now_ms + nightop::kSampleMs;
     char head[160];
     std::snprintf(head, sizeof head, "nightop probe, StellarCoop %s, base 0x%llx; t = seconds since this line",
-                  token(STELLARCOOP_VERSION).c_str(), static_cast<unsigned long long>(base));
+                  token(SBO_VERSION).c_str(), static_cast<unsigned long long>(base));
     append_probe(head);
     for (const std::string &line : poller.step(s, now_ms))
       append_probe(line);

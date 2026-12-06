@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's targets without the game (online/modes/photohunt/targets.lua): which rows of a fake table walk lead
 -- to a map through their zones and the zones' worlds; a row's name on screen.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tg=require('online.modes.photohunt.targets')
 local WORLDS=require('core.worlds')
 

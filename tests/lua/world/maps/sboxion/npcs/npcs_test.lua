@@ -20,7 +20,7 @@
 -- next one; a pick lets a failed body try again; anything else is refused with the usage.
 -- An arrival removes the bodies an earlier Lua load left in the store. stop() removes every body. An error in a
 -- pass turns the part off with one line until the next arrival.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Npcs=require('world.maps.sboxion.npcs.npcs')
 local Keep=require('core.keep')
 local T=require('ui.text')

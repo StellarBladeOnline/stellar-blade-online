@@ -2,7 +2,7 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Writes two files from data/sbo-lobby.json: mod/StellarCoop/Scripts/online/lobby/sbo_maps.lua, the five hall lobby
+"""Writes two files from data/sbo-lobby.json: mod/StellarBladeOnline/Scripts/online/lobby/sbo_maps.lua, the five hall lobby
 maps online/lobby/sbo.lua sends SBO match players to, with their world and zone rows' names and IDs, the 8 arrival
 spots, the seats with their ZoneEnvSpawnTable rows' names and IDs, the terminal, the menu camera and the fence; and
 native/src/online/lobby/halls_rows.h, the native part's halls batch for the row engine of rows/rows.h: the five world
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data/sbo-lobby.json'
-LUA = ROOT / 'mod/StellarCoop/Scripts/online/lobby/sbo_maps.lua'
+LUA = ROOT / 'mod/StellarBladeOnline/Scripts/online/lobby/sbo_maps.lua'
 HEADER = ROOT / 'native/src/online/lobby/halls_rows.h'
 
 # The license header both written files start with, after the comment mark.

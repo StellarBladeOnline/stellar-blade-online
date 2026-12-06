@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop scaling (fight/scaling/commands.lua) over a fake flow: alone and with status it answers the flow's line; another
 -- word is refused with the use line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Cmd=require('fight.scaling.commands').new({scaling={line=function() return 'scaling=on n=2' end}})
 local ok,line=Cmd.scaling()
 assert(ok and line=='scaling=on n=2',line)

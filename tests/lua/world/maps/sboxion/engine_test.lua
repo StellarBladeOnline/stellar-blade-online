@@ -26,7 +26,7 @@
 -- written one by one for the probe. Then an NPC's
 -- display body (world/maps/sboxion/npcs/npcs.lua): made, played, turned, checked, removed and swept through
 -- core/actors.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(t)
     t.type=t.type or function() return 'UObject' end
     t.IsValid=t.IsValid or function(self) return not self.dead end

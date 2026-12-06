@@ -16,15 +16,16 @@ The code:
 - `native/src/world/weather/weather_game.inc`: the toxic storm's damage clock on the game thread and its job on SB's
   logic thread;
 - `native/src/world/weather/effect_job.h`: the weather's copy of the shared fight's effect start and job push;
-- `mod/StellarCoop/Scripts/world/weather/toxic/toxic.lua`: when a toxic storm can hurt EVE, her exposure, the notice;
-- `mod/StellarCoop/Scripts/world/weather/ui/notice.lua`: the notices' texts and the Xion notices;
-- `mod/StellarCoop/Scripts/world/weather/ui/forecast.lua`: the forecast's rows and the Online page's block;
-- `mod/StellarCoop/Scripts/core/regions.lua` (shared): the map of each weather region;
-- `mod/StellarCoop/Scripts/world/weather/rule.lua`: the lines' parse, solo, the state, the sky bits;
-- `mod/StellarCoop/Scripts/world/weather/weather.lua`: the 250 ms pass and the test commands;
-- `mod/StellarCoop/Scripts/world/weather/commands.lua`: `coop weather`;
-- `mod/StellarCoop/Scripts/world/weather/rain/rain.lua`: the falling rain and the screen drops;
-- `mod/StellarCoop/Scripts/world/weather/air/engine_fog.lua`: the fog of the engine maps;
+- `mod/StellarBladeOnline/Scripts/world/weather/toxic/toxic.lua`: when a toxic storm can hurt EVE, her exposure, the
+  notice;
+- `mod/StellarBladeOnline/Scripts/world/weather/ui/notice.lua`: the notices' texts and the Xion notices;
+- `mod/StellarBladeOnline/Scripts/world/weather/ui/forecast.lua`: the forecast's rows and the Online page's block;
+- `mod/StellarBladeOnline/Scripts/core/regions.lua` (shared): the map of each weather region;
+- `mod/StellarBladeOnline/Scripts/world/weather/rule.lua`: the lines' parse, solo, the state, the sky bits;
+- `mod/StellarBladeOnline/Scripts/world/weather/weather.lua`: the 250 ms pass and the test commands;
+- `mod/StellarBladeOnline/Scripts/world/weather/commands.lua`: `coop weather`;
+- `mod/StellarBladeOnline/Scripts/world/weather/rain/rain.lua`: the falling rain and the screen drops;
+- `mod/StellarBladeOnline/Scripts/world/weather/air/engine_fog.lua`: the fog of the engine maps;
 - `native/src/world/daynight/weather_light.h`: the weather's factors on one env element, used by the day/night writer;
 - `native/src/game/frametime.h` (shared): the percentiles of the last 4096 frame spacings.
 

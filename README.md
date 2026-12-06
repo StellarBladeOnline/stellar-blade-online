@@ -3,7 +3,7 @@
 **Online play for Stellar Blade on PC over Steam: online sessions of 2 to 4 players, with a test lobby for matches of
 up to 8 players.**
 
-<img align="right" width="200" src="mod/StellarCoop/Assets/MotherSphere.png" alt="Mother Sphere, illustration by timediffer24">
+<img align="right" width="200" src="mod/StellarBladeOnline/Assets/MotherSphere.png" alt="Mother Sphere, illustration by timediffer24">
 
 Stellar Blade Online (SBO) is a UE4SS mod made of Lua scripts and a native DLL. It has two ways to play together:
 
@@ -27,9 +27,9 @@ zip keep that name until the next rename. Its console commands still start with 
 ## Install
 
 1. Install UE4SS for Stellar Blade ("Stellar Blade UE4SS 1.3").
-2. Download `StellarCoop-<version>.zip` from the
+2. Download `StellarBladeOnline-<version>.zip` from the
    [Releases](https://github.com/StellarBladeOnline/stellar-blade-online/releases) page and unzip it into the game folder. The
-   zip holds `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/`, so the mod lands in the Mods folder.
+   zip holds `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/`, so the mod lands in the Mods folder.
 3. Start the game. On the title screen the mod opens its guide, then asks whether to play on co-op saves. Choose
    Decide later until you have backed up your saves. Load a save and press F6. The screen shows
    `Co-op: not in a session.`
@@ -40,9 +40,9 @@ has the full guide.
 
 | Setup | Notes | Guide |
 | --- | --- | --- |
-| Windows | The three steps above. If Windows Defender quarantines `StellarCoop.dll`, `UE4SS.log` says `Native part not loaded` and the keys do not work. | [Install](INSTALL.md#install), [Windows Defender and SmartScreen](INSTALL.md#windows-defender-and-smartscreen) |
+| Windows | The three steps above. If Windows Defender quarantines `StellarBladeOnline.dll`, `UE4SS.log` says `Native part not loaded` and the keys do not work. | [Install](INSTALL.md#install), [Windows Defender and SmartScreen](INSTALL.md#windows-defender-and-smartscreen) |
 | Linux with Proton, Steam Deck | The same zip. If UE4SS never starts, set the game's Steam launch options to `WINEDLLOVERRIDES="dwmapi=n,b" %command%`. | [Linux and Steam Deck](INSTALL.md#linux-and-steam-deck) |
-| From source, on Linux | Install Git LFS (`git lfs install`) before you clone: the paks under `assets/` are stored with it. `python3 tools/install.py [--game <Stellar Blade folder>]` runs the tests, builds the DLL with clang-cl and copies the mod. `--assets` also installs the paks. It backs up the files it replaces into `~/StellarCoop-install-backups`. | [Building from source](docs/dev/building.md) |
+| From source, on Linux | Install Git LFS (`git lfs install`) before you clone: the paks under `assets/` are stored with it. `python3 tools/install.py [--game <Stellar Blade folder>]` runs the tests, builds the DLL with clang-cl and copies the mod. `--assets` also installs the paks. It backs up the files it replaces into `~/SBO-install-backups`. | [Building from source](docs/dev/building.md) |
 
 ## Status
 
@@ -204,8 +204,8 @@ his written permission, the code is distributed here under the SBO License (see 
 Hoverbike ships with the mod.
 
 Mother Sphere illustration by timediffer24 (https://x.com/timediffer24), given to this project; not covered by the SBO
-License. It is `mod/StellarCoop/Assets/MotherSphere.png`, shown in the guide the mod opens at its first run. The release
-zip does not contain it.
+License. It is `mod/StellarBladeOnline/Assets/MotherSphere.png`, shown in the guide the mod opens at its first run. The
+release zip does not contain it.
 
 ## Contributing
 

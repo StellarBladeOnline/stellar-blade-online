@@ -10,7 +10,7 @@
 -- in the race and whether our finish wrote a new best; the records written only for a better finish; the round's
 -- end: a host who left, a round cancelled or voided before its ranking, none after it or for a player who sat out,
 -- the host's room with no track and a guest's track that did not come whole.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('online.modes.race.match.game')
 local Mm=require('online.modes.race.match.model')
 local MAP='/game/art/bg/worldmap/level_p/e04'

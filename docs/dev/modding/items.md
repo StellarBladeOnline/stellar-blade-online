@@ -103,7 +103,7 @@ python3 tools/install.py --dry-run
 ```
 
 The first command writes `native/src/world/teamshop/teamshop_rows.h` and
-`mod/StellarCoop/Scripts/world/teamshop/rows.lua`. Commit both with the data file. With `--check` the generator
+`mod/StellarBladeOnline/Scripts/world/teamshop/rows.lua`. Commit both with the data file. With `--check` the generator
 writes nothing. It exits 1 when either file differs from what the data gives.
 
 `teamshop_rows_test.py` runs that check, then its own refusal cases. `shop_test.lua` loads the new `rows.lua`.

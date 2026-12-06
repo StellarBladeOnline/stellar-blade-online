@@ -5,7 +5,7 @@
 -- next spell of the xion region in local time, or calm; one notice 10 real minutes before a spell starts while she is
 -- there, once per spell; none while the weather draws nothing, before the wxf= line, after off(); every language
 -- within the feed's 200 bytes.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notice=require('world.weather.ui.notice')
 local Rule=require('world.weather.rule')
 local T=require('ui.text')

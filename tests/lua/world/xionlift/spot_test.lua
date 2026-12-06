@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The lift's record (world/xionlift/spot.lua): the key per account and co-op save, none on a solo save or with a field
 -- missing; the two ends written and read back; each refused line with its number and why.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local S=require('world.xionlift.spot')
 local MOD='mod=v1 steamid=76561198000000001'
 assert(S.key(MOD..'\nslot=coop index=4 marker=ab saves=coop\n')=='coop-lift-76561198000000001-coop4.txt')

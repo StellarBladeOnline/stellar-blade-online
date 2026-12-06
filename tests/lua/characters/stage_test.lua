@@ -17,7 +17,7 @@
 -- is walked for anew; two stages in the player's world refuse; one in another world is passed over. The hook works on
 -- its context's stage only. A leave answered off while entered calls o.stuck once. Then the wiring: coop character
 -- stage, the hook's M.off_modules check.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 FName=function(x) return x end
 -- characters/size.lua writes the shared skeleton: any read of it here fails the test.

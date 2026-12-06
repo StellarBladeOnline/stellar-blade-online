@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/weather.lua over a fake engine: the want asked on change only, the map read once per EVE, the state
 -- from the setting, solo and day/night's reason, the sky bits, coop off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Weather=require('world.weather.weather')
 local asked,logs,told={},{},{}
 local settings={weather=true}

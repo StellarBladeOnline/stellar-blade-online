@@ -8,7 +8,7 @@
 -- (through the crash sentinel), the slot's names read again from 0 after a reset (one while it was unwatched too, seen
 -- by core/link.lua's head line), a kind the slot does not want never loaded, a path checked as each class a key names
 -- it, unwatch() keeping the loaded file and off() removing it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000

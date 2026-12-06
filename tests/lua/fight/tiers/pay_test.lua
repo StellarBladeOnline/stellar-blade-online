@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/pay.lua: the per-save journal pays each kill once, first kills in full, respawn kills under the cap.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Pay=require('fight.tiers.pay')
 
 -- An in-memory io: one file and a clock. f.fails: the next writes that fail.

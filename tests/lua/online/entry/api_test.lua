@@ -4,7 +4,7 @@
 -- The Online flow's server calls (online/entry/api.lua): the request line (number, verb, path, the body as hex of its
 -- JSON with sorted keys and escapes), one call at a time, the answer file of that number only (decoded, nil when not
 -- JSON), no answer in WAIT s as status 0, a refused request, forget(), the numbers wrapping before 10 digits.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Api=require('online.entry.api')
 
 assert(Api.encode({slot=3,name='A"b\\c\n',model='raven'})=='{"model":"raven","name":"A\\"b\\\\c\\u000a","slot":3}')

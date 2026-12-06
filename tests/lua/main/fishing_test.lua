@@ -17,7 +17,7 @@ load_main(true)
 assert(o and o.clock==os.time and o.link==fake_link,'Built on the link')
 o.log('hello')
 assert(printed[#printed]=='[StellarCoop][FT] hello\n',printed[#printed])
-local P='mod/StellarCoop\\coop-records.txt'
+local P='mod/StellarBladeOnline\\coop-records.txt'
 -- No file: a first best, written through coop-records.txt.tmp with the challenges' header line.
 assert(o.record(10,138,1)==true and nr.read==P and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
 assert(disk.files[P]=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_fish_10=138 1\n',

@@ -40,7 +40,7 @@
 -- under -1275 is caught, with its own words in the fall line, then she goes back to her point on the walk. Walking
 -- under -1275 in the box records nothing. Outside the box -1276 is ground as before. Each of the box's four sides is
 -- tried 10 cm on each side: the plate's outline with 10 m more, u -3.25 to 57.4 and v 25.5 to 91.43.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Recover=require('world.maps.sboxion.recover')
 local D=require('world.maps.sboxion.data')
 assert(D.FLOOR==-3275 and D.LIFT==10 and D.STREAK==4 and D.JUMP==1500 and D.CHECK==3)

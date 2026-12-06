@@ -4,7 +4,7 @@
 -- world/weather/air/sand.lua over fake UE calls: dust and sand wind on the camera root with their spawn rates scaled
 -- by the amount, the sandstorm sound, SB's story sandstorm volume read every 2 s in the Great Desert, off() removes
 -- both systems and the sound.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sand=require('world.weather.air.sand')
 local sets,spawned,played,logs,finds,reads={},{},{},{},0,0
 local world=1

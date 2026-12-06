@@ -4,7 +4,7 @@
 -- world/maps/matrix13/words.lua: every game culture but English and French has its generated file with exactly the ids
 -- the code reads (derived here from the hand-written sources), each a line; each talk line carries its id; line() picks
 -- French and English as given (the Gardener's French is SB's La guivre).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- world/maps/matrix13/level/boss.lua's requires read it at load.
 FName=function(t) return t end
 FText=function(t) return {text=t} end

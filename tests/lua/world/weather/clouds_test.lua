@@ -4,7 +4,7 @@
 -- world/weather/air/clouds.lua over fake UE calls: each SkyCreator's cloud block saved once a world, LowCloudCoverage
 -- thickened in rain, storm, snow and sand, a call on a change of 0.05 or more and once a second at most, the saved
 -- block back for clear weather, stopped and off().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Clouds=require('world.weather.air.clouds')
 local calls,reads,lists,logs={},0,0,{}
 local world=1

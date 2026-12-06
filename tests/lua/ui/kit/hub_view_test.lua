@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_view.lua on a fake kit: the groups and their places, the tab parts and their focus, the tab keys' hints,
 -- the hint row right to left in the body, the kit texts that stand in while no part is alive, the hover and drop_all.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return s end
 FName=function(s) return s end
 local HubView=require('ui.kit.hub_view')

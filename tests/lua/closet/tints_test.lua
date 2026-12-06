@@ -34,7 +34,7 @@ local OTHER = '/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09'
 local TACHY = '/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10'
 
 local function world(quiet, room)
-    package.path = 'mod/StellarCoop/Scripts/?.lua;' .. package.path
+    package.path = 'mod/StellarBladeOnline/Scripts/?.lua;' .. package.path
     FName = function(s) return s end
     package.loaded['closet.tints'] = nil
     local w = {log = {}, paints = {}, parts = {}, plan = nil}

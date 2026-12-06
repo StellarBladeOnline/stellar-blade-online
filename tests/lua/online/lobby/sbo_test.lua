@@ -11,7 +11,7 @@
 -- and a Lua reload in the lobby. Then the menu camera (made once, the view switched to it and back, swept after a Lua
 -- reload), coop sbo view and view set, and coop sbo seq. Last, the arrival's hold: the warps that arm it, the ends that
 -- disarm it, what the lobby still waits for (unready) and the chairs' budget under the hold.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sbo=require('online.lobby.sbo')
 local S=Sbo.SPOTS
 assert(#S==8 and S[1].X==-63228.5 and S[1].Y==151213.6 and S[1].Yaw==180)

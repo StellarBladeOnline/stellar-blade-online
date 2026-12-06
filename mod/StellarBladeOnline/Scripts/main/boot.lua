@@ -5,19 +5,20 @@
 return function(M)
 local print,log=M.print,M.log
 local loaded,why=false,'mod folder unknown'
-if M.folder and package and package.loadlib then loaded,why=package.loadlib(M.folder..'\\StellarCoop.dll','*') end
+local DLL=M.folder and M.folder..'\\StellarBladeOnline.dll'
+if DLL and package and package.loadlib then loaded,why=package.loadlib(DLL,'*') end
 log(loaded and 'Native part loaded.' or 'Native part not loaded: '..tostring(why))
 -- The native per-frame entry: a C function in Lua's shape that ignores its Lua state (the DLL links no Lua).
 M.native_tick=nil
 if loaded then
-    local f,tick_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_tick')
+    local f,tick_why=package.loadlib(DLL,'coop_tick')
     if type(f)=='function' then M.native_tick=f else log('Native tick unavailable: '..tostring(tick_why)) end
 end
 -- The XInput pad, read by the native part: UE4SS binds keyboard keys only, and while the menu or a question holds the
 -- game's input the game ignores the pad. An older DLL without it: said once, no pad.
 M.native_pad=nil
 if loaded then
-    local f,pad_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_pad')
+    local f,pad_why=package.loadlib(DLL,'coop_pad')
     if type(f)=='function' then M.native_pad=f
     else log('Native pad unavailable (no controller in the co-op menu): '..tostring(pad_why)) end
 end
@@ -40,7 +41,7 @@ if loaded then
     for i=1,130 do zeros[i]=0 end
     local fns,missing={},{}
     for _,name in ipairs({'coop_stick','coop_held','coop_fkey','coop_wheel'}) do
-        local f,fn_why=package.loadlib(M.folder..'\\StellarCoop.dll',name)
+        local f,fn_why=package.loadlib(DLL,name)
         if type(f)=='function' then fns[name]=f else missing[name]=name..': '..tostring(fn_why) end
     end
     local wheel=missing.coop_stick or missing.coop_held or missing.coop_fkey
@@ -57,7 +58,7 @@ end
 -- thread. Its answer is how many of three arguments it hands back: 1 closed, 2 SB has no pause menu open, 3 off. An
 -- older DLL without it, or none: no close can work.
 local native_pause_close,pause_close_why=nil,why
-if loaded then native_pause_close,pause_close_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_pause_close') end
+if loaded then native_pause_close,pause_close_why=package.loadlib(DLL,'coop_pause_close') end
 function M.pause_close()
     if type(native_pause_close)~='function' then
         return false,'the native part has no coop_pause_close ('..tostring(pause_close_why)..')',true
@@ -76,10 +77,10 @@ local ENTER,TAB={'entered','shown','none','locked','off'},{[11]='other',[12]='no
 local native_enter,enter_why,native_page,page_why=nil,why,nil,why
 local native_shop,shop_why,native_asked,asked_why=nil,why,nil,why
 if loaded then
-    native_enter,enter_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_pause_enter')
-    native_shop,shop_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_pause_enter_shop')
-    native_page,page_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_pause_page')
-    native_asked,asked_why=package.loadlib(M.folder..'\\StellarCoop.dll','coop_pause_asked')
+    native_enter,enter_why=package.loadlib(DLL,'coop_pause_enter')
+    native_shop,shop_why=package.loadlib(DLL,'coop_pause_enter_shop')
+    native_page,page_why=package.loadlib(DLL,'coop_pause_page')
+    native_asked,asked_why=package.loadlib(DLL,'coop_pause_asked')
 end
 -- Enters tab (10: the Shop page, else the Online page): 'entered' (SB's page left, SBO's tab now open), 'shown' (it
 -- was already), 'none' (SB has no pause menu open), 'locked' (SB's tab lock is on: nothing changed), 'off' (not the

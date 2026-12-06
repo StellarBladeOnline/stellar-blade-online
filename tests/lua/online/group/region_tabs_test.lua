@@ -8,7 +8,7 @@
 -- leaves 7 tabs with one log line; focus on tab 8 sends its name to the screen, focus on tab 7 sends nothing, a failed
 -- send collapses the tab with one log line however often it fails, and focus still sends after coop off, which stops
 -- new tabs; a coop off before the first tick registers and loads nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(fields)
     fields=fields or {}
     fields.type=function() return 'UObject' end

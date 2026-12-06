@@ -8,7 +8,7 @@
 -- placed finishers first, DNFs after, names cut, Not ranked. without our place); the groups on the kit (8 result rows);
 -- each frame the panel or, in a match from our own end, the results with our row in Beta blue, all hidden while away.
 -- online/modes/race/run_test.lua drives it through whole races.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local Hud=require('online.modes.race.ui.hud')
 local clock=0

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/commands.lua: coop bike tune changes a riding value in solo and on the host of a Coop session; the
 -- guest of a Coop session reads the values only (her decision of 2026-12-05). main/lock.lua refuses tune in Online.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local tuned={}
 local guest=false
 local c=require('vehicles.bike.commands').new({guest=function() return guest end,

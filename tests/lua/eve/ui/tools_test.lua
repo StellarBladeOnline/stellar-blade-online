@@ -4,7 +4,7 @@
 -- eve/ui/tools.lua over eve/commands.lua: the page's title and its three switches in the player's words; Select, left
 -- and right ask the other state through the console's path; a fly or slowmo the native part took shows On (switched),
 -- a refused one does not. The refusal comes back for the menu's note. Glide shows eve/glide.lua's state.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tools=require('eve.ui.tools')
 local Eve=require('eve.commands')
 local T=require('ui.text')

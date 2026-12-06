@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Matrix XIII's zone talks (world/maps/matrix13/talks/zone1.lua to zone4.lua), merged: each scene once, in the zone
 -- file its number names.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local ZONES={}
 for z=1,4 do
     for name,lines in pairs(require('world.maps.matrix13.talks.zone'..z)) do

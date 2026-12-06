@@ -9,7 +9,7 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
 - `ue4ss/UE4SS.log` (in `SB/Binaries/Win64/`): every line from the mod starts with `[StellarCoop]`. Answers to
   commands and keys read `[StellarCoop] OK: ...` or `[StellarCoop] STOP: ...`; status changes read
   `[StellarCoop] link: ...`.
-- `Mods/StellarCoop/coop-link.log`: the native part's numbered events, in UTC. The previous run's log is
+- `Mods/StellarBladeOnline/coop-link.log`: the native part's numbered events, in UTC. The previous run's log is
   `coop-link.old.log`.
 - `coop status` (console) or F6: the current state. See [usage.md](../usage.md#status-lines).
 - `coop report` (console): writes `coop-report.txt` with versions, the save folder, where `xinput1_3.dll`,
@@ -22,10 +22,10 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
 ### F6 does nothing, or no `[StellarCoop]` line at all
 
 - No `[StellarCoop]` line in `UE4SS.log`: UE4SS did not start the mod. Check that the folder is
-  `Mods/StellarCoop/Scripts/main.lua`, with `enabled.txt` and `StellarCoop.dll` next to `Scripts/` (Windows "Extract
-  All" may add one folder level). See [INSTALL.md](../../INSTALL.md#install).
-- `Native part not loaded`: `StellarCoop.dll` is missing or was quarantined. The keys and the Steam link need it. See
-  [INSTALL.md: Windows Defender and SmartScreen](../../INSTALL.md#windows-defender-and-smartscreen).
+  `Mods/StellarBladeOnline/Scripts/main.lua`, with `enabled.txt` and `StellarBladeOnline.dll` next to `Scripts/`
+  (Windows "Extract All" may add one folder level). See [INSTALL.md](../../INSTALL.md#install).
+- `Native part not loaded`: `StellarBladeOnline.dll` is missing or was quarantined. The keys and the Steam link need it.
+  See [INSTALL.md: Windows Defender and SmartScreen](../../INSTALL.md#windows-defender-and-smartscreen).
 - `Native tick unavailable`: the DLL loaded but its per-frame entry did not. Without it no pose is read or drawn, so
   no ghost shows, and the loopback, record and replay refuse to start.
 - A `settings:` line: a value in `coop-settings.txt` was refused and keeps its default. `F10` is never allowed, and
@@ -455,7 +455,7 @@ Look at the `pad:` lines in `coop-link.log`:
 - `pad: no XInput in System32: the controller works only through Slate's handler`: Windows' `xinput1_4.dll` and
   `xinput9_1_0.dll` were not found in System32. The mod never loads them from the game folder, where other tools put
   their own `xinput1_3.dll`.
-- `Native pad unavailable (no controller in the co-op menu)` in `UE4SS.log`: `StellarCoop.dll` is older than the
+- `Native pad unavailable (no controller in the co-op menu)` in `UE4SS.log`: `StellarBladeOnline.dll` is older than the
   scripts. Install the whole folder of one version again.
 - `pad: XInput pads connected: ...` or the game's controller input and still nothing: hold D-pad Right 1 s in a world
   with the game's HUD shown: the function wheel opens, or its reason shows on screen. The mod reads the controller only while the game's
@@ -785,8 +785,8 @@ counting that record for this enemy, so only your hit or the 30 m make its kill 
 A refusal that ends in `no read of the camps this save has activated (<why>)` means the mod had no read of your
 activated camps at that moment (a load, the title); the `activated=` line of `coop status` shows the read. With
 `(fault)`, a fault stopped that read until the game restarts, and `coop-link.log` has `camps read off: fault 0x... at
-StellarCoop.dll+0x... reading 0x...; coop travel probe and coop mxiii leave refused until the game restarts`. Restart
-the game; if the line comes back, send `coop-link.log` (see [Which logs to send](#which-logs-to-send)).
+StellarBladeOnline.dll+0x... reading 0x...; coop travel probe and coop mxiii leave refused until the game
+restarts`. Restart the game; if the line comes back, send `coop-link.log` (see [Which logs to send](#which-logs-to-send)).
 
 Following the host is for the guest, on a co-op save, with `follow_host` not `off`. Each refusal writes a
 `[StellarCoop][TR] travel refused: <why>` line in `UE4SS.log`, and the native part's refusals are also in
@@ -1000,12 +1000,12 @@ If something goes wrong, close the game and send these files before you start th
 overwrites `UE4SS.log` and moves `coop-link.log` to `coop-link.old.log`. Some of the files may not exist; send the ones
 that do.
 
-- `Mods/StellarCoop/coop-report.txt`
-- `Mods/StellarCoop/coop-link.log`
-- `Mods/StellarCoop/coop-link.old.log`
+- `Mods/StellarBladeOnline/coop-report.txt`
+- `Mods/StellarBladeOnline/coop-link.log`
+- `Mods/StellarBladeOnline/coop-link.old.log`
 - `ue4ss/UE4SS.log`
-- `Mods/StellarCoop/nightop-probe.txt`, only if you ran the Night Operation probe (`coop no`)
-- `Mods/StellarCoop/coop-quests.log`, only if shared quests were on
+- `Mods/StellarBladeOnline/nightop-probe.txt`, only if you ran the Night Operation probe (`coop no`)
+- `Mods/StellarBladeOnline/coop-quests.log`, only if shared quests were on
 
 The mod masks SteamIDs and join codes in what it writes to these files. A SteamID shows as `***` and its last 4 digits
 (`***5678`), which still tell the players in one report apart. A join code shows its first 3 characters (`ABC-****`),

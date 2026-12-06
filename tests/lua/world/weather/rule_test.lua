@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's rules (world/weather/rule.lua): the wx= and wxf= lines, solo, the state in its order, the sky bits.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.weather.rule')
 
 -- 1. The native lines; an older DLL has none.

@@ -4,7 +4,7 @@
 -- world/weather/ui/forecast.lua and coop weather forecast (world/weather/weather.lua): her region and the members'
 -- regions, each once, two spells each in local time, a calm row for a region with none; the command prints the same
 -- rows; nothing without the native part's wxf= line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Forecast=require('world.weather.ui.forecast')
 local Rule=require('world.weather.rule')
 local Weather=require('world.weather.weather')

@@ -7,7 +7,7 @@
 -- it, nothing on the player's own saves, then the batch once on the co-op save files with its 2 tables, read back,
 -- ok() nil until then and true after; a refusal (a taken ID, rows that read back other than written) logged once,
 -- ok() false; a shut gate's refusal asked again 10 s later; coop off ends the wait.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x70000

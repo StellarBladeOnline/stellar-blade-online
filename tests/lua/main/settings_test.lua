@@ -169,7 +169,7 @@ load_main(true)
 -- else the line above EVE once a save is loaded), in the menu's words. A good file, or a mod folder with no two folders
 -- above it, says nothing; a file that cannot be read, or is too large, is logged only.
 do
-    local SOURCE='@C:\\SB\\ue4ss\\Mods\\StellarCoop\\Scripts\\main.lua'
+    local SOURCE='@C:\\SB\\ue4ss\\Mods\\StellarBladeOnline\\Scripts\\main.lua'
     local INI='C:\\SB\\ue4ss\\UE4SS-settings.ini'
     local T=require('ui.text')
     local function above(from) -- The notices about the file said on the line above EVE since said[from].
@@ -181,7 +181,7 @@ do
         for _,call in ipairs(chat_calls) do if call:find('system '..text..' ',1,true)==1 then return true end end
     end
     load_main(true)
-    assert(not logged('UE4SS-settings.ini'),'mod/StellarCoop: no folder two levels up, nothing read')
+    assert(not logged('UE4SS-settings.ini'),'mod/StellarBladeOnline: no folder two levels up, nothing read')
     -- HookBeginPlay on (CRLF, the package's two spaces): logged, then said above EVE once a save is loaded.
     disk.files[INI]='[General]\r\nbUseUObjectArrayCache = false\r\n[Hooks]\r\nHookBeginPlay  = 1\r\n'
     load_main(true,false,SOURCE)

@@ -1,8 +1,8 @@
 # Bike paint
 
 The bike can take a paint for each outfit EVE wears. The paints live in one Lua table, `Paint.BY_MESH` in
-`mod/StellarCoop/Scripts/vehicles/bike/paint.lua`. This page says how to add an entry to it. What players see is in
-[vehicles/bike.md](../../vehicles/bike.md#paint), how the paint is applied in
+`mod/StellarBladeOnline/Scripts/vehicles/bike/paint.lua`. This page says how to add an entry to it. What players see is
+in [vehicles/bike.md](../../vehicles/bike.md#paint), how the paint is applied in
 [vehicles/bike-internals.md](../../vehicles/bike-internals.md#paint).
 
 ## The table

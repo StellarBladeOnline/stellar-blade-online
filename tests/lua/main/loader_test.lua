@@ -8,7 +8,7 @@
 -- set its exports) or a build step that raises turns that module alone off: one log line, the traceback on the next,
 -- its name in off_notes, its exports back to the stub, its words gone, its later build steps skipped; a manifest with
 -- needs raises; view reads the field at each read, get gives nil while the module is off; M.off is kept.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Loader=require('main.loader')
 local STUB=assert(Loader.STUB,'main/loader.lua has no stub')
 local logged={}

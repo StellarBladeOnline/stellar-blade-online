@@ -5,7 +5,7 @@
 -- clocks. Raid names, rates, spots and ledger lines are made up for this test only. Every refusal writes nothing. An
 -- arrival timeout spends nothing. A native refusal after the spend refunds once. An arena trip with no result refunds
 -- once. gone why=eve neither pays nor refunds. A kill pays once across a Lua reload.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Raid=require('world.raids.raid')
 local WORLDS=require('core.worlds')
 

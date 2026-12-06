@@ -206,7 +206,7 @@ limit` (or `too many waiting`).
 
 ## How it works
 
-The module is `online.modes.fishing`, in `mod/StellarCoop/Scripts/online/modes/fishing/` with its native part in
+The module is `online.modes.fishing`, in `mod/StellarBladeOnline/Scripts/online/modes/fishing/` with its native part in
 `native/src/online/modes/fishing/`. It writes no game memory and calls no game function. Nothing it does reaches SB's
 matchmaking or Shift Up's servers: it makes no `ServerRequest_` call and starts no zone event, so it has no entry in
 `tests/tools/matchmaking_scan_test.py`.

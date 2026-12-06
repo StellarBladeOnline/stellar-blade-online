@@ -1385,7 +1385,7 @@ Christmas sound actors in `E04_Sound`.
 
 ## How it works
 
-Lua, in `mod/StellarCoop/Scripts/world/maps/sboxion/`:
+Lua, in `mod/StellarBladeOnline/Scripts/world/maps/sboxion/`:
 
 - `data.lua`: the pak's name, the level, the two rows, the two arrival points, the 20 waypoints (four of the first
   test walk, the fifteen doors and G18), the 41 names of the day table, the two probe levels, the 34 levels a pak

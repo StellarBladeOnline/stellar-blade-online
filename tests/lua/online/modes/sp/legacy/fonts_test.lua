@@ -4,7 +4,7 @@
 -- online/modes/sp/legacy's run splashes and loading card use Stellar Blade's own HUD faces: Bold first for text, the
 -- area banner's FRAHV_1_Font for headlines (FZSHANGYTJW after it), Mideum for light lines.
 local function read(p)
-    local f=assert(io.open('mod/StellarCoop/Scripts/online/modes/sp/legacy/'..p,'r'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/'..p,'r'))
     local s=f:read('a')
     f:close()
     return s

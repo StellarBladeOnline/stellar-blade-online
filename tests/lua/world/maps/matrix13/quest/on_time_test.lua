@@ -29,7 +29,7 @@
 -- a visit at M01 after 10 s; the drive room's signal zone4 once a visit at M05 after 2 s inside its box; a refused
 -- acquire with no travel; coop lily signal status, quest (refused with no test pak), travel, next and no word; coop
 -- lily talk and hold; coop off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 EFindName={FNAME_Find=0,FNAME_Add=1}

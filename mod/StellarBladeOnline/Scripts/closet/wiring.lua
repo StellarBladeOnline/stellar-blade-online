@@ -901,7 +901,7 @@ equip=function(M,Ui)
     local function list_close(M)
         local f,no=nil,'no native part'
         if M.folder and package and package.loadlib then
-            f,no=package.loadlib(M.folder..'\\StellarCoop.dll','coop_equip_list_close')
+            f,no=package.loadlib(M.folder..'\\StellarBladeOnline.dll','coop_equip_list_close')
         end
         return function()
             if type(f)~='function' then

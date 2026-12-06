@@ -4,7 +4,7 @@
 -- online/mmo/bodies/outfit.lua on fake tables (field names and values as the pak's rows hold them): the long-hair and
 -- force-body suit meshes, the short ponytail, the ponytail hidden by option or by a worn row, colour rows by group and
 -- index, colour 255, an unknown id falling back for its own part only, a zero record giving EVE's base suit.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Outfit=require('online.mmo.bodies.outfit')
 local Paths=require('online.mmo.bodies.paths')
 local function u32(n) return string.format('%02x%02x%02x%02x',n&0xff,(n>>8)&0xff,(n>>16)&0xff,(n>>24)&0xff) end

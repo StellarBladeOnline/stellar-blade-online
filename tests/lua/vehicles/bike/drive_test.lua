@@ -10,7 +10,7 @@
 -- writes the values back on that EVE only, and clears the file; a failing write keeps it; the next Lua load's restore;
 -- the probe's two feeds and its free drive; coop race drive's words; and the bike's drive with its own model, lean and
 -- pitch, the probe and its off refused.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 FName=fname
 local SBC={type=function() return 'UObject' end,IsValid=function() return true end,path='/Script/SB.SBCharacter'}

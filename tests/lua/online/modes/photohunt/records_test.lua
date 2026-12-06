@@ -4,7 +4,7 @@
 -- The photo hunt's copy of the records part of tests/lua/online/modes/scoreattack/challenges_test.lua (2026-11-21), for
 -- its copy in online/modes/photohunt/records.lua: the best photo hunt of each world in coop-records.txt (read,
 -- compared, rewritten) under its own key, beside the challenges', score attack's and the fishing tournament's bests.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rec=require('online.modes.photohunt.records')
 
 -- Records: best_photohunt_<world>=<points> <seconds>, the world in lower case, read the way the mod reads its settings

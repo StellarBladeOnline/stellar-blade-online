@@ -4,7 +4,7 @@
 -- world/weather/storm/storm.lua over fake UE calls: one strike per new bolt counter at its distance in a direction
 -- hashed from the counter, thunder once after the delay of game/worldclock.h's thunder_ms with the cue of its
 -- distance, nothing twice, nothing after a Lua reload past the delay, no strike in a held sky, off().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Storm=require('world.weather.storm.storm')
 -- thunder_ms: worldclock_test's three cases.
 assert(Storm.thunder_ms(300)==1000 and Storm.thunder_ms(3000)==5000 and Storm.thunder_ms(1029)==3000)

@@ -8,7 +8,7 @@
 -- or SHOW seconds after the ranking; the words in the game's language; a round without a ranking says why once; with
 -- the kit off the start, each wave, our end, the record line and our place come as notices; an error in the HUD gives one STOP line and
 -- notices from then on; stop hides every group.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Board=require('online.modes.scoreattack.ui.board')
 local C=require('online.modes.scoreattack.challenges')
 local T=require('ui.text')

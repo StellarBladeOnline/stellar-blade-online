@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's key reads: one IsInputKeyDown a key a frame. With gun_fire_key=RightMouseButton the right mouse button
 -- is in both the fire and the zoom keys. It is read once a frame. It is read again on the next frame.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local reads,fnames={},0
 local pc={}
 function pc:IsValid() return true end

@@ -12,7 +12,7 @@
 -- title left closes it. With always, no question: the request at each visit, its result as a notice. With off, nothing.
 -- The game's input is the question's while it is open and comes back 150 ms after it closes. While the game uses the
 -- co-op copies, a badge at the top right of the title. English and French.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local Saves=require('online.saves.saves')
 local clock=0

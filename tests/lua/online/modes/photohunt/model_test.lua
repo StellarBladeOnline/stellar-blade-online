@@ -6,7 +6,7 @@
 -- seed, row, taken, again, time), the first claim winning, the board, the ranking with shared places, leavers and a
 -- link that comes back, the end at the third point and at the time over a fake clock for 2, 4 and 8 players, the
 -- native part's answer, what a new answer brings and the words of a shot.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Ph=require('online.modes.photohunt.model')
 
 -- The start's length: 15 minutes by default, 1 to 60 whole minutes, nothing else.

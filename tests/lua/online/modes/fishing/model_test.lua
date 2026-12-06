@@ -6,7 +6,7 @@
 -- points, time, rate), the standings with shared places, leavers and a link that comes back, the board and the rank
 -- over a fake clock for 2, 4 and 8 players, and our catches from book reads with their baseline rules. Also the 40 row
 -- names of rows.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fm=require('online.modes.fishing.model')
 local rows=require('online.modes.fishing.rows')
 

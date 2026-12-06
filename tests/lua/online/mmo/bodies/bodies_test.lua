@@ -12,7 +12,7 @@
 -- drawn and under 30 m from her camera only, the text kept up with the name. Gear (10.2): by the file's gear bits, the
 -- sword or the rifle at the hand socket on the full tier, the bike on both tiers, shown and hidden with no rebuild.
 -- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local calls={}
 local addr=0x10000

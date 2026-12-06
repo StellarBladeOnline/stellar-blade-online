@@ -4,7 +4,7 @@
 -- world/weather/air/wind.lua over fake UE calls: the foliage collections follow the wind on a change of 0.05 or more
 -- (one write a pass, so 4 a second at most), the howl above 0.6, a new world writes again, off() puts SB's defaults
 -- back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Wind=require('world.weather.air.wind')
 local sets,spawned,destroyed,logs={},{},{},{}
 local world=1

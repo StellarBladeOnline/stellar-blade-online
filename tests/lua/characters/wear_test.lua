@@ -13,7 +13,7 @@
 -- file's kept look when the body still shows the character (a Lua reload). A row with resize=true puts the real size
 -- on before anything changes and takes it off at off, stop and a row without resize in its place. A put refused at the
 -- save leaves the size as it was. Then the wiring.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local Roster=require('characters.roster')
 local TACHY,RAVEN=Roster.get('tachy'),Roster.get('raven')

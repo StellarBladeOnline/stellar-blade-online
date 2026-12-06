@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/ui/page.lua over a fake tiers flow: no title without SP; the save's setting, the state and the open
 -- seeds; Select turns the setting over, pays now or says why the tiers are off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('fight.tiers.ui.page')
 local W={tiers={title='World tiers',save='This save',on='On',off='Off',now_on='World tiers are on for this save.',
     now_off='World tiers are off for this save.',state='State',active='Active',held='Held',pay='Pay now',

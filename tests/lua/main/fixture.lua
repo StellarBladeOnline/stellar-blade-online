@@ -6,7 +6,7 @@
 -- the kit, the chat model and the other modules main.lua builds, load_main() to load main.lua again, and the helpers
 -- the test files share. Everything is a global, so the test file that runs it with dofile sees it. Run from the
 -- repository root. The name has no _test suffix: tools/install.py runs only the test files.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 printed,handler,loops={},nil,{}
 print=function(text) printed[#printed+1]=text end
 RegisterConsoleCommandHandler=function(name,f) assert(name=='coop'); handler=f end
@@ -129,7 +129,7 @@ NotifyOnNewObject=function(class,f) news[class]=f end
 fades={calls={}}
 fades.library={type=function() return 'UObject' end,IsValid=function() return true end,
     LoadingScreenFadeAuto=function(_,...) fades.calls[#fades.calls+1]=table.concat({...},' ') end}
-Link=dofile('mod/StellarCoop/Scripts/core/link.lua') -- The real parser behind the fake link.
+Link=dofile('mod/StellarBladeOnline/Scripts/core/link.lua') -- The real parser behind the fake link.
 LoopInGameThreadWithDelay=function(ms,f) loops[#loops+1]={ms=ms,f=f} end
 asked,huds,pausetabs,sessions,ticks,withdrawn,states,photos={},{},{},{},0,{},{},{}
 popup_asks,closet_asks,look_asks={},{},{}
@@ -1139,7 +1139,7 @@ end,THEME={text='white',grey='grey',teal='teal',error='red'}}
 -- gives).
 chat_calls,chat_active,chat_out,chat_new={},false,{},nil
 chat_feed=nil -- The model's lines: its notices, once a test asks for them (nil: none kept).
-Chat=dofile('mod/StellarCoop/Scripts/online/session/chat.lua')
+Chat=dofile('mod/StellarBladeOnline/Scripts/online/session/chat.lua')
 package.loaded['online.session.chat']={new=function(lines,on)
     chat_new={lines,on}
     local function spy(name,back)
@@ -1424,10 +1424,10 @@ function load_main(with_native,no_folder,source)
     fake_link.Q={notes={}}
     local chunk
     if no_folder or source then -- no_folder: a chunk name with no Scripts folder in it, the mod folder unknown.
-        local f=assert(io.open('mod/StellarCoop/Scripts/main.lua','rb'))
+        local f=assert(io.open('mod/StellarBladeOnline/Scripts/main.lua','rb'))
         chunk=assert(load(f:read('a'),source or '=main.lua'))
         f:close()
-    else chunk=assert(loadfile('mod/StellarCoop/Scripts/main.lua')) end
+    else chunk=assert(loadfile('mod/StellarBladeOnline/Scripts/main.lua')) end
     chunk()
 end
 function last() return printed[#printed] end

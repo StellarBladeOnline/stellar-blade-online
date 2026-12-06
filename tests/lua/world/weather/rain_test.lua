@@ -4,7 +4,7 @@
 -- world/weather/rain/rain.lua over fake UE calls: the system and the screen drops spawned once on the camera manager's
 -- root, the rate written on change only, the 1 s fade under cover and from off to on, photo mode, off() and a new
 -- world.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rain=require('world.weather.rain.rain')
 local spawned,destroyed,sets,shown,logs={},{},{},{},{}
 local root,world={id=1},1 -- A component lives as long as the world it was spawned in.

@@ -8,7 +8,7 @@
 -- none on 20%, none in the air); a crest launch only above 900 cm/s and only from a sustained climb; no steering grip
 -- in the air; root motion holds the state and the heading comes back from her yaw; the values' bounds and the drive
 -- line's round trip.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local D=require('online.modes.race.drive_model')
 local P=D.values(D.DEFAULTS)
 local DT=1/60

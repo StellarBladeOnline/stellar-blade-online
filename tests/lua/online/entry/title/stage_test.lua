@@ -8,7 +8,7 @@
 -- widgets collapsed, its native asks routed to coop_title_studio_*; the stage removed once the native part answers idle
 -- after the creator closed, or when the title is left, or at coop off (kept while the native part still holds it); the
 -- release handed back each time; the title menu collapsed and given back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Title=require('online.entry.title.stage')
 
 local function world()

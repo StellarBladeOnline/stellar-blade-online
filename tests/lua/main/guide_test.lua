@@ -24,7 +24,7 @@ kit_ready=true; quarter()
 assert(kit_shown.guide and not kit_shown.saves and kit_input and kit_holder=='guide','The guide first')
 assert(logged('guide: open (first run: no coop-guide.txt)') and page()=='Page 1 of 9')
 assert(kit_views.guide.title.s=='Welcome to Stellar Blade Online' and gfocus()=='Next')
-assert(art.imports[#art.imports][1]==cv.PC and art.imports[#art.imports][2]=='mod/StellarCoop\\Assets\\MotherSphere.png'
+assert(art.imports[#art.imports][1]==cv.PC and art.imports[#art.imports][2]=='mod/StellarBladeOnline\\Assets\\MotherSphere.png'
     and kit_views.guide.art.t==art.texture and kit_views.guide.art.on==true,'The art from the mod folder')
 quarter(); quarter(); assert(not kit_shown.saves,'The question waits while it is open')
 key('RIGHT_ARROW'); assert(page()=='Page 2 of 9')

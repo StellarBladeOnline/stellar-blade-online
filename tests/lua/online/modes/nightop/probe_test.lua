@@ -8,7 +8,7 @@
 -- request and no ChangeRule (one per field read back), its call order; the EVE and controller refusals; spawnpt's
 -- choice and +3 s lines; actor's 10 arguments, +3 s and +10 s lines and the four G7 lines; the 20 m STOP at each check;
 -- the zone event guard, stubbed to refuse; a follow-up still running, a failing one, and junk arguments.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local calls,every={},{} -- Method calls and requests since the last reset, and all of them; in order.

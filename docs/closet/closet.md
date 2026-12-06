@@ -78,7 +78,7 @@ It reads no other pack format.
 
 ## How it works
 
-The files in `mod/StellarCoop/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua` and
+The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dress.lua`, `thumbs.lua`, `colour.lua` and
 `shape.lua`, which make engine calls.
 
 | File | Holds |
@@ -98,7 +98,7 @@ The files in `mod/StellarCoop/Scripts/closet/` are pure Lua, except `dress.lua`,
 | `presets.lua` | `coop closet preset` and `coop closet favourite`: the presets and the favourite outfits, kept in `coop-closet-presets.txt` |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
 
-The files in `mod/StellarCoop/Scripts/closet/head/` make the head pieces. `head/wear.lua` makes engine calls.
+The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces. `head/wear.lua` makes engine calls.
 `head/stock.lua` reaches the game only through its reader's env.
 
 | File | Holds |
@@ -108,8 +108,8 @@ The files in `mod/StellarCoop/Scripts/closet/head/` make the head pieces. `head/
 | `head/wear.lua` | The dress's head part: the Hair and Ponytail fits on EVE's own head components, the ponytail rule, field 6 of `coop-closet.txt`, its own watchdog |
 | `head/made.lua` | The components the closet makes for Glasses, Headwear and Mask: made, put on the head socket or master-posed to her body, destroyed, an earlier Lua load's swept |
 
-The files in `mod/StellarCoop/Scripts/closet/equip/` put the closet on the pause menu's Equipment page. `rows.lua` and
-`page_model.lua` are pure Lua. The others make engine calls.
+The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on the pause menu's Equipment page.
+`rows.lua` and `page_model.lua` are pure Lua. The others make engine calls.
 
 | File | Holds |
 | --- | --- |
@@ -127,7 +127,7 @@ The files in `mod/StellarCoop/Scripts/closet/equip/` put the closet on the pause
 | `equip/page.lua` | The page's controller: hover, select and wear on our rows and tiles, the favourite key, the Colour key, the page stack, the native hold, camera mode and preview pictures |
 | `equip/camera.lua` | The studio camera and lights: zoom, yaw, pan and height on SB's studio actor, the light presets, kept in `coop-closet-studio.txt` |
 
-The files in `mod/StellarCoop/Scripts/closet/ui/` are the closet's data model, its glyphs and the parts probe.
+The files in `mod/StellarBladeOnline/Scripts/closet/ui/` are the closet's data model, its glyphs and the parts probe.
 
 | File | Holds |
 | --- | --- |
@@ -294,8 +294,9 @@ a click that finds no hint hovered waits 0.3 s for one. The clickable hints:
 The closet draws its own glyphs: white line art, 41 tile glyphs for the 73 slots (`slots.lua` names each slot's), the
 None glyph and 9 small glyphs (Original, Custom, the camera modes, the light presets). The sources are SVG files in
 `tools/closet_icons/svg/`. `python3 -I tools/closet_icons/render.py` renders them with headless Edge or Chrome to
-`mod/StellarCoop/Scripts/closet/ui/icons/<name>.png` (256 px, the small glyphs 64 px). The PNGs ship with the mod. An
-Exterior icon shows its region's glyph (`head.png`, `torso.png`, `arms.png`, `hips.png`, `legs.png`, `body.png`). Render again after a change to an SVG; `tests/tools/closet_icons_test.py` checks each PNG against its SVG.
+`mod/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png` (256 px, the small glyphs 64 px). The PNGs ship with the
+mod. An Exterior icon shows its region's glyph (`head.png`, `torso.png`, `arms.png`, `hips.png`, `legs.png`,
+`body.png`). Render again after a change to an SVG; `tests/tools/closet_icons_test.py` checks each PNG against its SVG.
 
 `equip/icons.lua` imports each glyph or picture it shows once with the engine's `ImportFileAsTexture2D` and gives a
 row the texture's object path as its icon. A hidden image in the root set holds each texture, so the engine does not
@@ -327,8 +328,8 @@ Clear preview pictures asks with a Yes/No page, then deletes every picture:
   (two bones of the mesh: head, torso, arms, hands, hips, legs, feet or the whole body) and its PNG written with
   `ExportRenderTarget`. When the export did not make the outfit's folder, the closet makes it and writes the picture
   again.
-- The pictures go to `Mods\StellarCoop\closet-thumbs\<fit>\<slot>.png`, the whole outfit (as its pack shows it) as
-  `full.png`. A fit id with characters a folder name may not hold gets those characters turned into `_` and 8 hex
+- The pictures go to `Mods\StellarBladeOnline\closet-thumbs\<fit>\<slot>.png`, the whole outfit (as its pack shows it)
+  as `full.png`. A fit id with characters a folder name may not hold gets those characters turned into `_` and 8 hex
   digits of a hash.
 - `<fit>\stamp.txt` names the fit's mesh, skin slots and pieces once all its pictures are there. A fit whose stamp
   changed (its pack's mesh, its fit map) is captured again. `redo` captures every picture again.
@@ -339,8 +340,8 @@ Clear preview pictures asks with a Yes/No page, then deletes every picture:
   The rig's path is kept in `coop-closet-thumbs.txt`, so the next Lua load removes a rig a reload left.
 
 The pictures show the creators' assets. They stay on the player's PC: they are never shipped and never committed
-(`.gitignore` lists `mod/StellarCoop/closet-thumbs/`). `tools/install.py` leaves that folder out of the install and the
-release zip. The framing values are starting values, to tune in game.
+(`.gitignore` lists `mod/StellarBladeOnline/closet-thumbs/`). `tools/install.py` leaves that folder out of the install
+and the release zip. The framing values are starting values, to tune in game.
 
 ### The studio camera
 

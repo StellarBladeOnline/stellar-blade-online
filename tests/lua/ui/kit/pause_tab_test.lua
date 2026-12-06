@@ -26,7 +26,7 @@
 -- LB and RB; a rebuilt row gets ours again; another widget at the kept button's address is not asked.
 -- Another mod's button after ours: ours is found by its name, never made again or moved. A new pause menu whose row
 -- ends with another mod's button gets ours once, after it, with SB's 8th button's style.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local MASTER='/Game/Art/UI/Widget/GameMenu/WB_GameMenu_Master.WB_GameMenu_Master'
 local MASTER_KEEPER=MASTER..'.StellarCoop_PauseTabKeeper'
 local addresses=0

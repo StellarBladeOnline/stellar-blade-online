@@ -351,7 +351,7 @@ input back and reads XInput: `pad: Slate's handler given back (coop off); XInput
 time a View hold reaches an open screen of the mod; `[StellarCoop] pad: function wheel` each time a D-pad Right hold asks for the function wheel;
 `[StellarCoop] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
 `[StellarCoop] pad: wheel` each time a D-pad Left hold asks for the [emote wheel](#emote-wheel), or
-`pad: wheel ignored: <why>`. With an older `StellarCoop.dll` it says
+`pad: wheel ignored: <why>`. With an older `StellarBladeOnline.dll` it says
 `Native pad unavailable (no controller in the co-op menu): <why>` once. The keyboard works as before.
 
 While you watch a friend after a fall in a shared boss fight
@@ -511,7 +511,7 @@ wheel is open. A tap of D-pad Left (let go before 0.3 s) stays the game's.
 - The game gets its input back 0.15 s after the wheel closes, so the key that closed it never reaches the game.
 - `UE4SS.log` says `[StellarCoop][EM] wheel: open on Greeting (F2)`, then `wheel: emote cutie (release)` or
   `wheel: closed (<why>)`, or `wheel: not opened: <why>`.
-- It needs the `StellarCoop.dll` of this version. With an older one, `UE4SS.log` says
+- It needs the `StellarBladeOnline.dll` of this version. With an older one, `UE4SS.log` says
   `Native emote wheel reads unavailable (no emote wheel): <why>` once and the wheel does not open.
 - If the wheel itself fails to build, `UE4SS.log` says `wheel: off until the mod reloads: <why>`. The wheel does not
   open. The SBO menu, the keys and `coop emote` work as before.
@@ -904,7 +904,7 @@ the game stays paused for 2 s after the pause menu closed, the SBO menu does not
 when:
 
 - the page could not load or be made (`UE4SS.log` says why once);
-- `StellarCoop.dll` is older than the page (no `coop_pause_enter` or `coop_pause_page`).
+- `StellarBladeOnline.dll` is older than the page (no `coop_pause_enter` or `coop_pause_page`).
 
 When the native part answers off (not the game build it knows, after `coop off`, or after its fault), nothing opens.
 A click on the tab stops the tab with the `[PT] STOP` line, as before the page. RB on Settings goes to Equipment. LB
@@ -1075,8 +1075,9 @@ Most points have their own log line.
     `[PT] pause tab: LB or RB at an end of the tab row with no Online tab shown; nothing opened` means the native part
     took LB or RB on a pause menu the mod had not seen built. `[PT] pause tab: nothing closed: the game has no pause
     menu open` means the game closed its pause menu first. When the native part cannot close the pause menu at all (an
-    older `StellarCoop.dll`, a game build it does not know, or after its fault), the STOP line gives that reason. `[PT]
-    pause tab: pausetab on not asked: <why>` means the request could not be written; the mod asks again every 250 ms.
+    older `StellarBladeOnline.dll`, a game build it does not know, or after its fault), the STOP line gives that reason.
+    `[PT] pause tab: pausetab on not asked: <why>` means the request could not be written; the mod asks again every 250
+    ms.
 
 ## Teleport screen
 

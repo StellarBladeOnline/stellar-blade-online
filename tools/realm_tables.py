@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """realm_tables.py - writes the clip and show tables of the realm bodies from an eve-extract listing of this PC's paks:
-mod/StellarCoop/Scripts/online/mmo/bodies/clips.lua and shows.lua, native/src/online/mmo/bodies/clips_table.h and
+mod/StellarBladeOnline/Scripts/online/mmo/bodies/clips.lua and shows.lua, native/src/online/mmo/bodies/clips_table.h and
 shows_table.h.
 
   python3 -I tools/realm_tables.py tables --listing <dir> [--extra <folder>...] [--skip <folder>...] [--root <dir>]
@@ -24,7 +24,7 @@ under --root (the repository by default) are kept. A name met for the first time
 package path order. A row whose name is gone from the listing stays as it was. A name found at two paths is refused:
 exit 1, both paths on stderr. Only names, paths, times and numbers are written.
 
-looks writes mod/StellarCoop/Scripts/online/mmo/bodies/looks.lua: online.mmo's copy of the drawing fields of
+looks writes mod/StellarBladeOnline/Scripts/online/mmo/bodies/looks.lua: online.mmo's copy of the drawing fields of
 characters/roster.lua's rows (read with lua5.4 from this repository), keyed by each row's look. A row's hair gives
 hair (its mesh), hair_anim, rotation and location."""
 import argparse
@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LUA_DIR = 'mod/StellarCoop/Scripts/online/mmo/bodies'
+LUA_DIR = 'mod/StellarBladeOnline/Scripts/online/mmo/bodies'
 NATIVE_DIR = 'native/src/online/mmo/bodies'
 EVE_ANIMATION = '/Game/Art/Character/PC/CH_P_EVE_01/Animation/'
 CLIP_DIRS = (EVE_ANIMATION,)
@@ -384,7 +384,7 @@ def tables(args):
 
 # lua5.4 loads the roster and prints each row's drawing fields as JSON (paths are plain ASCII).
 LOOKS_DUMP = r"""
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 """ + DUMP.replace("io.write(j(dofile(arg[1])))", "") + r"""
 local R=require('characters.roster')
 local out={}

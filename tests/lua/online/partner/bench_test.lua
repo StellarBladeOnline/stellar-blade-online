@@ -7,7 +7,7 @@
 -- part's count; their displays in coop-bench.txt with offset and stride; their paths in coop-bench-ghosts.txt; one log
 -- line a window, its format; add up to 64; off removes all; a map change; the next Lua load's sweep. Then the wiring:
 -- the bench ticks with the members' ghosts and coop off ends it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local Bench=require('online.partner.bench')
@@ -328,7 +328,7 @@ local M={link={read_file=link.read_file,write_file=link.write_file,mod_assets=li
     members=function() return {} end,remote=function() end},native_tick=function() end,
     look={cloth=true},settings={name_tag=true},print=print,log=function(line) logged[#logged+1]=line end,
     say=function() end,words=function() end,VERSION='test',off_modules={},bike={},ask=function() end}
-local words=dofile('mod/StellarCoop/Scripts/online/partner/wiring.lua').new(M)
+local words=dofile('mod/StellarBladeOnline/Scripts/online/partner/wiring.lua').new(M)
 assert(select(2,words.bench('size'))==USAGE and select(2,words.bench('off','now'))==USAGE)
 assert(select(2,words.bench())=='Bench off.')
 ok,why=words.bench('ghosts','2','far')
@@ -346,6 +346,6 @@ assert(not wired[1].on and not wired[2].on and files[Bench.FILE]=='bench off\n' 
 assert(logged[lines+1]=='OK: Bench off (coop off): 2 ghosts removed.',tostring(logged[lines+1]))
 -- Without the native tick: no bench.
 M.native_tick=nil
-words=dofile('mod/StellarCoop/Scripts/online/partner/wiring.lua').new(M)
+words=dofile('mod/StellarBladeOnline/Scripts/online/partner/wiring.lua').new(M)
 assert(select(2,words.bench('ghosts','2'))=='the native tick is unavailable')
 print('online.partner_bench_test ok')

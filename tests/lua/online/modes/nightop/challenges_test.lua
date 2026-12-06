@@ -4,7 +4,7 @@
 -- The challenge list without the game: the five definitions and the rules they keep (a co-op one's waves within the
 -- night line's masks and bounds), the lookup by name or number, the console list line, and the best runs in
 -- coop-records.txt (read, compared, rewritten).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.nightop.waves')
 local C=require('online.modes.nightop.challenges')
 

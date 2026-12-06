@@ -5,7 +5,7 @@
 -- entry over a fake UMG: on the keyboard the key's glyph sits on the D-pad marker's own key cell (its Image btn); with
 -- no such cell the entry shows none (an Image with no brush draws a white square). After a map change or a Lua reload
 -- the entry touches only its own live widgets and makes none over an earlier load's.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local D=require('fight.gunmode.ui.dpad')
 local P='/Game/Art/UI/Texture/Interaction/'
 assert(D.glyph_path(P..'XB/KeyIcon_XboxOne_Gamepad_DPad_Up.KeyIcon_XboxOne_Gamepad_DPad_Up','G')

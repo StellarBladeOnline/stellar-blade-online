@@ -7,7 +7,7 @@
 -- 2^32-1 reaches the call, with SBApplyEffectMe, no player ID and that ID; each refusal (an extra word, no coop lion,
 -- rows that cannot be added, no warp read, a warp under way, a GUID of 0, no EVE, no controller, a call that raises)
 -- asks nothing; the call goes out once the rows are in, at once or after the wait, and its checks run then.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local calls,raise={},nil
 local pc={ServerRequest_Cheat=function(_,...)
     calls[#calls+1]=table.pack(...)

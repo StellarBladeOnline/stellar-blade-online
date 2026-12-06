@@ -26,7 +26,7 @@
 -- made spawns at once. A second command waits while one runs (brain does not); coop off ends the job and the copy.
 -- Never AddRow, RemoveRow or a call from a coroutine, and the source names no save, quest, item, reward, achievement,
 -- possession, console, destroy or row call, and no spawn but its one CreateActor and its one SpawnDefaultController.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local socket_cost=nil -- s the next hand read takes on the clock: what the follow line's longest tick and parts time.
@@ -1231,8 +1231,8 @@ end
 -- its one destroy call drops the component it added itself, when the leader fails.
 do
     local src=''
-    for _,p in ipairs({'mod/StellarCoop/Scripts/fight/bosses/lion.lua',
-        'mod/StellarCoop/Scripts/fight/bosses/enemy.lua'}) do
+    for _,p in ipairs({'mod/StellarBladeOnline/Scripts/fight/bosses/lion.lua',
+        'mod/StellarBladeOnline/Scripts/fight/bosses/enemy.lua'}) do
         local f=assert(io.open(p,'rb'))
         src=src..f:read('a')
         f:close()

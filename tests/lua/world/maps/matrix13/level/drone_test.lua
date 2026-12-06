@@ -7,7 +7,7 @@
 -- once a stay at most, only once the class is in memory (a fake loaded): a refused try waits for the next stay with one
 -- line; a class not in memory is looked for every RETRY s with one line a stay, then tried once it is in; a class look
 -- that walked ends the tries for the stay.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local hooks,hook_raises={},0

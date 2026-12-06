@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop weather (world/weather/commands.lua over world/weather/weather.lua): status, forecast, set in solo only, clear,
 -- the usage line for anything else.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Weather=require('world.weather.weather')
 local Commands=require('world.weather.commands')
 local asked,solo={},true

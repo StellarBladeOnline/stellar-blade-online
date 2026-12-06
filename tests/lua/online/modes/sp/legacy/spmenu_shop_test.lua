@@ -5,7 +5,7 @@
 -- shop. Standalone wins in progress.txt (clears_1=3, subwins_1=3) earn no colourway or accessory: the DekCNS list
 -- names only the bought version and the catalogue marks the earned-only ones not owned, so the shop sells them.
 -- Without SBO (M.sbo nil) the same wins own the versions again.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local SEP=package.config:sub(1,1)
 local V=require('online.modes.sp.outfits.variants')
 
@@ -25,7 +25,7 @@ f:close()
 local env=setmetatable({},{__index=_G})
 env._G=env
 env.require=require
-local M=assert(loadfile('mod/StellarCoop/Scripts/online/modes/sp/legacy/spmenu.lua','t',env))()
+local M=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/spmenu.lua','t',env))()
 local catalogue
 M.sbo={installed=function() return true end,write=function(name,text) if name=='sbo-catalogue.txt' then catalogue=text end end}
 M.bought=function() return {d1_c2=true} end

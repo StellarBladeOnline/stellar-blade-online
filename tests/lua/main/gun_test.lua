@@ -9,7 +9,7 @@
 dofile('tests/lua/main/fixture.lua')
 settings_text,status_text,in_world='',plain,true
 load_main(true)
-assert(gm.o.folder=='mod/StellarCoop',tostring(gm.o.folder))
+assert(gm.o.folder=='mod/StellarBladeOnline',tostring(gm.o.folder))
 assert(gm.o.stock==nil,'no round store: free magazines')
 assert(gm.starts==1,'wiring starts gun mode once')
 assert(gm.hud==nil,'no hud build step')
@@ -43,6 +43,6 @@ assert(gm.restores==1 and gm.ticks==0)
 status_text=plain
 load_main(false)
 assert(gm.o and gm.o.stock==nil)
-assert(gm.o.folder=='mod/StellarCoop')
+assert(gm.o.folder=='mod/StellarBladeOnline')
 assert(gm.hud==nil,'No native part: no hud build step')
 io.stdout:write('main gun_test ok\n')

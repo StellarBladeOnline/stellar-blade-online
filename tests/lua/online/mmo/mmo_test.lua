@@ -4,7 +4,7 @@
 -- online/mmo/mmo.lua and rule.lua on fakes: the realm= line read; the map hash sent once per map, 0 on the title screen;
 -- EVE's place sent only while realm is on; each new notice said once in the player's words, none from the line a new
 -- Lua load finds; state() with the weather region of a realm region; coop realm's words.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('online.mmo.rule')
 local Mmo=require('online.mmo.mmo')
 local T=require('ui.text')

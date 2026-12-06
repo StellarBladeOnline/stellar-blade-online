@@ -29,7 +29,7 @@
 -- of fields 8 and 9 released before her mesh goes back (a hold ride's file releases nothing); a dismount in photo mode
 -- keeps the rig until the first 250 ms pass with photo mode closed; photo mode opened on the rig way keeps her hooked
 -- with the rig in place.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end

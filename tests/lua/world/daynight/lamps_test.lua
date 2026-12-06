@@ -6,7 +6,7 @@
 -- at an off (a level SB changed meanwhile left to it); nothing written during Xion's story night or while its power
 -- is off in the story; a level that raises left alone; the rows of rule.lua; SBO Xion's levels, which start shown with
 -- no SB sequence to hide them, put on the day side while the sky is not ours.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 local Lamps=require('world.daynight.lamps')
 

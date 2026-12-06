@@ -8,7 +8,7 @@
 dofile('tests/lua/main/fixture.lua')
 settings_text,status_text,in_world,at_title='',plain,true,false
 load_main(true)
-assert(st.o and st.o.folder=='mod/StellarCoop',tostring(st.o and st.o.folder))
+assert(st.o and st.o.folder=='mod/StellarBladeOnline',tostring(st.o and st.o.folder))
 st.o.log('candidate x')
 assert(last()=='[StellarCoop][ST] candidate x\n',last())
 coop('story')
@@ -27,12 +27,12 @@ in_world,at_title=false,false
 quarter()
 assert(st.polls[#st.polls]==false)
 in_world=true
-st.says={false,'cannot remove mod/StellarCoop\\coop-story.txt: Permission denied'}
+st.says={false,'cannot remove mod/StellarBladeOnline\\coop-story.txt: Permission denied'}
 quarter()
-assert(logged('STOP: cannot remove mod/StellarCoop\\coop-story.txt: Permission denied'))
-st.says={true,'82 story lines written to mod/StellarCoop\\StellarCoopStory.txt'}
+assert(logged('STOP: cannot remove mod/StellarBladeOnline\\coop-story.txt: Permission denied'))
+st.says={true,'82 story lines written to mod/StellarBladeOnline\\StellarCoopStory.txt'}
 quarter()
-assert(logged('OK: 82 story lines written to mod/StellarCoop\\StellarCoopStory.txt'))
+assert(logged('OK: 82 story lines written to mod/StellarBladeOnline\\StellarCoopStory.txt'))
 coop('nope')
 assert(not last():find('story',1,true),'Not in the usage line')
 -- coop off: no more polls, and the command is refused.

@@ -5,7 +5,7 @@
 -- and go on after pass(); a cached texture imports nothing, a freed one imports again; a missing file and a failed
 -- import are said once and never tried again; no player controller is tried again later; drop empties the holder's
 -- brush and the next import reuses that holder.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Icons=require('online.modes.sp.ui.icons')
 
 local n=0

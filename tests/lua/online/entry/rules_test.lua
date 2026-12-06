@@ -4,7 +4,7 @@
 -- online/entry/rules.lua over a fake API client: GET /v1/rules once the sign-in holds and nothing else may call, the
 -- answer kept, asked again after REFRESH s, a failed call retried after RETRY s with the last answer kept, nothing
 -- while the flow is busy, the title shows or a call runs.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rules=require('online.entry.rules')
 
 local calls,pending,refuse={},nil,nil

@@ -41,7 +41,7 @@
 -- online session begins or the sessions go off, Select refused with one line while they are off). Join with a code
 -- through a fake of the code box's chars and join (seven places, Join with the code they make, the box's refusal in the
 -- pane, a join answering 'close', the places empty at each open).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local T=require('ui.text')
 local G=require('ui.text.guide')

@@ -127,7 +127,7 @@ assert 'constexpr Batch kTeamshop{"teamshop", kTeamshopRecipe, kTeamshopRows, kT
 assert f'constexpr char kTeamshopShop[] = "{gen.SHOP}";' in header
 assert header.count('{Table::') == len(rows)
 LUA = f"""
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('world.teamshop.rows')
 assert(#R.ROWS=={len(rows)} and R.SHOP=='{gen.SHOP}' and #R.ITEMS=={len(items)})
 assert(R.ROWS[#R.ROWS][1]=='ShopTable' and R.ROWS[#R.ROWS][2]==R.SHOP)

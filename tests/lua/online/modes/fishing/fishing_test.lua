@@ -4,7 +4,7 @@
 -- coop fish (online/modes/fishing/commands.lua): alone and with status it answers the tournament's state line; start
 -- starts one on the host or says why not in words; stop cancels it on the host only; another word is refused with the
 -- use line; without the link it says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local session,members={id='1001'},{{id='2002',linked=true,lost=false,name='P2'}}
 local sent={}
 local link={saves=function() return {steamid='1001'} end,host=function() return session end,

@@ -6,7 +6,7 @@
 -- release puts the old bytes back. A refused claim holds nothing. A release with no claim writes nothing while every
 -- byte is back. With nothing held, a release puts back a 2 left by an earlier Lua load. Every require shares the state.
 -- The refusal lines and the kept bytes are tested through characters/size.lua in tests/lua/characters/size_test.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local fake=dofile('tests/lua/core/skeleton_fake.lua')
 StaticFindObject=function() return nil end
 local Skel=require('core.skeleton_size')

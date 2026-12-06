@@ -56,11 +56,11 @@ lift's own (a fast travel, a death) ends the ride there with EVE's input given b
 
 | File | Holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/world/xionlift/data.lua` | The paths, offsets, times and distances, each with where it was read |
-| `mod/StellarCoop/Scripts/world/xionlift/spot.lua` | The record per account and co-op save |
-| `mod/StellarCoop/Scripts/world/xionlift/lift.lua` | Placing, the cabin near EVE, the press and the rides, with no engine call |
-| `mod/StellarCoop/Scripts/world/xionlift/engine.lua` | The game calls |
-| `mod/StellarCoop/Scripts/world/xionlift/commands.lua` | `coop lift` |
+| `mod/StellarBladeOnline/Scripts/world/xionlift/data.lua` | The paths, offsets, times and distances, each with where it was read |
+| `mod/StellarBladeOnline/Scripts/world/xionlift/spot.lua` | The record per account and co-op save |
+| `mod/StellarBladeOnline/Scripts/world/xionlift/lift.lua` | Placing, the cabin near EVE, the press and the rides, with no engine call |
+| `mod/StellarBladeOnline/Scripts/world/xionlift/engine.lua` | The game calls |
+| `mod/StellarBladeOnline/Scripts/world/xionlift/commands.lua` | `coop lift` |
 
 The module reads SBO Xion through `M.sboxion` (`can_enter`, `enter_at` and `leave`). Its shared lines are one tick
 and one hint in `main/pass.lua`, one frame call in `main/frame.lua`, one press in `main/keys.lua` and `main/input.lua`

@@ -11,7 +11,7 @@
 -- other than written keep the shop shut with the reason (said once), also after a Lua reload; a shut gate's refusal
 -- decides nothing; no teamshopui line, its fault, the pause and an open under way refuse; the open's answer is logged
 -- (opened, refused, no answer in Shop.WAIT s); coop off drops the waits; the command's argument and link checks.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x90000

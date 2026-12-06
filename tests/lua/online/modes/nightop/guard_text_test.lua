@@ -9,7 +9,7 @@
 -- asked before too); the TEXT=yes line once a culture; the fault line once, with no ask; a failed ask said once and not
 -- asked again; after a Ctrl+R, nothing asked when the native part already holds the game's language. No log line holds
 -- a line of his.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local language,reads='fr-FR',0
 local function object(t)
     t.type=t.type or function() return 'UObject' end
@@ -66,8 +66,8 @@ assert(#lines==4 and lines[4]=='text: the native part wrote his 12 texts in de: 
 language='fr'; g.tick()
 assert(#asks==3 and asks[3]==G.request('fr'),'Back to a language asked before: asked again')
 assert(#lines==5 and lines[5]=='text: game language fr -> fr: his 7 lines asked of the native part',lines[5])
-status='guardtext=fault StellarCoop.dll+0x10\n'; g.tick(); g.tick()
-assert(#asks==3 and #lines==6 and lines[6]=='STOP: text: the native part stopped at a fault (StellarCoop.dll+0x10): '
+status='guardtext=fault StellarBladeOnline.dll+0x10\n'; g.tick(); g.tick()
+assert(#asks==3 and #lines==6 and lines[6]=='STOP: text: the native part stopped at a fault (StellarBladeOnline.dll+0x10): '
     ..'his texts stay as they are until the game restarts: TEXT=no',lines[6])
 local read=reads
 status='guardtext=off\n'; g.tick()

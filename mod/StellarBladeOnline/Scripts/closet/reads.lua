@@ -15,9 +15,9 @@
 local M={}
 -- Measured in game (88f40fb2: equip/f_rd_in 3.4 KB a pass idle at 0.03 s): with no coroutine each native read grows the
 -- frame's fresh thread. The at-rest keep is 0.1 s now (closet only): a press or a stick move starts up to 0.1 s
--- later. shortcut: StellarCoop.dll's reads push up to 1024 arguments (their exports live in glue/tick.cpp, a shared
--- piece). A read that hands its value back would end this keep. That needs a shared-piece change with MotherSphere's
--- permission.
+-- later. shortcut: StellarBladeOnline.dll's reads push up to 1024 arguments (their exports live in glue/tick.cpp, a
+-- shared piece). A read that hands its value back would end this keep. That needs a shared-piece change with
+-- MotherSphere's permission.
 -- Measured in game (f_reads 0.4 KB a pass idle): s the six pad levels stay kept while all of them read at rest
 -- (closet/native.lua's M.pad_levels makes a table each read). A push is seen within it.
 M.REST=0.1

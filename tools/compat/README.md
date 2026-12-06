@@ -26,7 +26,7 @@ the lines `-- SBO co-op saves: begin` and `-- SBO co-op saves: end`. It removes 
 
 The tool knows CNS v2.2 only: a `main.lua` of 1083 lines with the SHA-256
 `e4b44a7e892cfe95896f4add3730bbc9f6cf2c47035335526a9e415dc813299e`. It refuses any other file. It refuses while
-Stellar Blade runs. Before each write it copies `main.lua` into `~/StellarCoop-install-backups/<UTC time>/DekCNS/`, as
+Stellar Blade runs. Before each write it copies `main.lua` into `~/SBO-install-backups/<UTC time>/DekCNS/`, as
 `tools/install.py` does for what it replaces. It opens saves for reading only. It never touches SBO's own files.
 
 CNS's code is not in this repository. The tool holds the hash of the file it expects, two line numbers, SBO's two blocks
@@ -47,7 +47,7 @@ python3 -I tools/compat/cns_coop_saves.py --remove   # take the two blocks out a
 
 A second apply finds the markers and changes nothing. `--remove` gives back CNS's file byte for byte. If a line of CNS
 changed after the blocks went in, the file without them no longer hashes as v2.2. `--remove` then puts back the newest
-copy of the shipped file from `~/StellarCoop-install-backups`, says so and exits with code 1. The file as it was goes
+copy of the shipped file from `~/SBO-install-backups`, says so and exits with code 1. The file as it was goes
 into a backup first.
 
 A CNS update or reinstall replaces `main.lua` and undoes the change: run the tool again. A newer CNS has another hash.

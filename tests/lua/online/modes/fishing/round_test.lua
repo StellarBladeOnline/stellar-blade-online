@@ -6,7 +6,7 @@
 -- board, rank and record, her sit-out and the lines she drops; who may send which line; a guest who is lost and comes
 -- back; the host leaving; a guest who leaves or whose rejoin gives up, then comes back; coop fish stop; a guest's and
 -- the host's Lua reload; a guest's rejoin; a pass whose status was not read; 2, 4 and 8 players.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Round=require('online.modes.fishing.round')
 local Fm=require('online.modes.fishing.model')
 

@@ -5,7 +5,7 @@
 -- starts one on the host or says why not in words (each refusal of the design's section 1); stop cancels it on the
 -- host only; try hands up to 3 rows to the game side or says why not; status adds the photo checks' state and our
 -- map's targets; another word is refused with the use line; without the link it says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local session,members,match={id='1001'},{{id='2002',linked=true,lost=false,name='P2'}},nil
 local sent={}
 local link={saves=function() return {steamid='1001'} end,host=function() return session end,

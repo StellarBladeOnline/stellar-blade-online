@@ -7,7 +7,7 @@
 -- name rules (no check and no name call for the current name, too_soon lets the player go on and Confirm then sends
 -- no name call, each answer in the sboname words), the build without the sign-in and the guards. Confirm marks the
 -- pick unsent. An open whose show raises gives the stage EVE back and stays closed: the next open works.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Creator=require('characters.ui.creator')
 
 local calls,named,signed,guard_why

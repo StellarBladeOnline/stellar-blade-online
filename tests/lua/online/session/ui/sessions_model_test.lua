@@ -4,7 +4,7 @@
 -- The Sessions screen's model: a tab's rows and status from the native part's list, what Refresh and Select ask for
 -- (one search at a time, 5 s apart, none during a match search, Refresh stops our own), the cursor, the region and camp
 -- keys and the rules read back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('online.session.ui.sessions_model')
 local function view(o)
     o.tab,o.now=o.tab or 'public',o.now or 100

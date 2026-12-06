@@ -18,7 +18,7 @@
 -- that follows EVE: found by its class at look on and when the one held goes, never on a timer; its main mesh hidden
 -- only when shown and only once recorded in coop-look.txt, shown again on each way out and by the next Lua load (only
 -- when still hidden), and no other drone touched.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end

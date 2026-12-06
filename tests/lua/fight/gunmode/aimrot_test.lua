@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The chest-turn loop: rotator<->quaternion round trip, a full step turns the bore onto the target, repeated half steps
 -- converge, the cap holds, decay goes to zero.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local A=require('fight.gunmode.aimrot')
 local close=function(a,b,e) return math.abs(a-b)<=(e or 1e-6) end
 

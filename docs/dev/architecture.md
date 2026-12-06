@@ -6,12 +6,13 @@ works](../README.md#how-stellar-blade-online-works) lists them. The repository l
 
 ## Lua and native parts
 
-Stellar Blade Online has two parts, both in the mod folder `Mods/StellarCoop/`:
+Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnline/`:
 
 - The Lua part (`Scripts/*.lua`), run by UE4SS on the game thread. It uses UE4SS's object API to read what EVE is made
   of, build the ghost's actor and place it, draw the co-op menu, the chat and your friend's card, marker and arrow,
   show notices, and handle the console and the keys.
-- The native part (`StellarCoop.dll`), loaded by the Lua script with `package.loadlib`. It has three entry points:
+- The native part (`StellarBladeOnline.dll`), loaded by the Lua script with `package.loadlib`. It has three entry
+  points:
   - a worker thread, started when Windows loads the DLL. It makes every Steam call, reads and writes the files shared
     with Lua, sends and receives tables and poses, and writes the logs.
   - `coop_tick`, an exported function that the Lua loop calls once per frame on the game thread. It reads and encodes

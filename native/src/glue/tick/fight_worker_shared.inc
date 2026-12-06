@@ -25,7 +25,7 @@ std::string fault_where(uint64_t rva) {
     std::snprintf(where, sizeof where, "the game at 0x%llx",
                   static_cast<unsigned long long>(at_address - base + game::kImageBase));
   else if (fault_in_dll(rva))
-    std::snprintf(where, sizeof where, "StellarCoop.dll+0x%llx", static_cast<unsigned long long>(rva));
+    std::snprintf(where, sizeof where, "StellarBladeOnline.dll+0x%llx", static_cast<unsigned long long>(rva));
   else
     std::snprintf(where, sizeof where, "0x%llx (another module)", static_cast<unsigned long long>(at_address));
   return where;

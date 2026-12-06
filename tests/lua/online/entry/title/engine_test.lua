@@ -5,7 +5,7 @@
 -- only on live loading widgets in the viewport; the title's live widgets collapsed and given back as they were, never
 -- on another object at a kept address; the title menu's widgets collapsed, the movie left; the loaded-through check;
 -- an actor destroyed only while it is the one made.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayerController=function() return nil end}
 local function obj(full,more)
     local o={full=full,valid=true}

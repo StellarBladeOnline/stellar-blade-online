@@ -4,7 +4,7 @@
 -- coop closet (closet/commands.lua): alone and with status it answers the dress's status line; another word is
 -- refused with the use line. thumbs [redo] [<fit>] runs closet/thumbs.lua's run. The wear, off and fits words are
 -- checked in dress_test, the colour words in colour_test, the shape words in shape_test.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local runs={}
 local scans=0

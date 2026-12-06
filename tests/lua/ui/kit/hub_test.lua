@@ -7,7 +7,7 @@
 -- forced closes (combat, a map change, a kit rebuild), a tab that leaves the list, the booth, toggle, a page and row
 -- handed to the tab asked for, the click on a strip tab, a key capture that takes every word, the forwarded actions,
 -- the booth hint, a module's spot's hint, coop off and no tab at all.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local drawn,hovered,view_alive=nil,nil,true

@@ -23,8 +23,8 @@ because core's test gained a scan of its own source.
 
 ## Modules (paths of e4d10663)
 
-Lua folders are under `mod/StellarCoop/Scripts/`, native folders under `native/src/`. The console words are typed as
-`coop <word>`. `ui` and `off` stay in the runtime (`main/commands.lua`); `guide` and `keys` are in
+Lua folders are under `mod/StellarBladeOnline/Scripts/`, native folders under `native/src/`. The console words are typed
+as `coop <word>`. `ui` and `off` stay in the runtime (`main/commands.lua`); `guide` and `keys` are in
 `ui/kit/commands.lua`.
 
 | Module | Lua | Native | Console words |
@@ -117,7 +117,7 @@ alias lines; a caller in another module now requires the new file.
 
 ## Split files (paths of e4d10663)
 
-Git does not follow an edit to these files: they were cut by hand. Paths are under `mod/StellarCoop/Scripts/`, or
+Git does not follow an edit to these files: they were cut by hand. Paths are under `mod/StellarBladeOnline/Scripts/`, or
 `native/src/` for `link/`.
 
 ### main.lua (paths of e4d10663)
@@ -227,7 +227,7 @@ The blocks before the class went into four headers:
 ## Copies (paths of e4d10663)
 
 Feature code two modules used was copied into each of them with its tests. Each copy's first line after the license
-says whose copy it is. Paths are under `mod/StellarCoop/Scripts/`.
+says whose copy it is. Paths are under `mod/StellarBladeOnline/Scripts/`.
 
 | From | To | Its tests |
 | --- | --- | --- |
@@ -347,55 +347,55 @@ Each file once, from its path at `38bd9dfe` to its path at `e4d10663`. The copie
 | `docs/story.md` | `docs/dev/story.md` |
 | `docs/tests.md` | `docs/dev/tests.md` |
 | `docs/troubleshooting.md` | `docs/players/troubleshooting.md` |
-| `mod/StellarCoop/Scripts/commands/bike.lua` | `mod/StellarCoop/Scripts/bike/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/daynight.lua` | `mod/StellarCoop/Scripts/sky/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/fight.lua` | `mod/StellarCoop/Scripts/fight/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/keys.lua` | `mod/StellarCoop/Scripts/ui/kit/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/nightop.lua` | `mod/StellarCoop/Scripts/nightop/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/partner.lua` | `mod/StellarCoop/Scripts/partner/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/race.lua` | `mod/StellarCoop/Scripts/race/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/scenes.lua` | `mod/StellarCoop/Scripts/story/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/session.lua` | `mod/StellarCoop/Scripts/session/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/story.lua` | `mod/StellarCoop/Scripts/matrix13/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/world.lua` | `mod/StellarCoop/Scripts/world/commands.lua` |
-| `mod/StellarCoop/Scripts/cut/chainspin.lua` | `mod/StellarCoop/Scripts/cut/eve/chainspin.lua` |
-| `mod/StellarCoop/Scripts/cut/devmenu.lua` | `mod/StellarCoop/Scripts/cut/menus/devmenu.lua` |
-| `mod/StellarCoop/Scripts/cut/emote.lua` | `mod/StellarCoop/Scripts/cut/eve/emote.lua` |
-| `mod/StellarCoop/Scripts/cut/enemy.lua` | `mod/StellarCoop/Scripts/core/enemy.lua` |
-| `mod/StellarCoop/Scripts/cut/flight.lua` | `mod/StellarCoop/Scripts/cut/eve/flight.lua` |
-| `mod/StellarCoop/Scripts/cut/gardener.lua` | `mod/StellarCoop/Scripts/cut/enemies/gardener.lua` |
-| `mod/StellarCoop/Scripts/cut/glide.lua` | `mod/StellarCoop/Scripts/cut/eve/glide.lua` |
-| `mod/StellarCoop/Scripts/cut/leviathan.lua` | `mod/StellarCoop/Scripts/cut/enemies/leviathan.lua` |
-| `mod/StellarCoop/Scripts/cut/lines.lua` | `mod/StellarCoop/Scripts/cut/scenes/lines.lua` |
-| `mod/StellarCoop/Scripts/cut/lion.lua` | `mod/StellarCoop/Scripts/cut/enemies/lion.lua` |
-| `mod/StellarCoop/Scripts/cut/lion_rows.lua` | `mod/StellarCoop/Scripts/core/lion_rows.lua` |
-| `mod/StellarCoop/Scripts/cut/mailbox.lua` | `mod/StellarCoop/Scripts/cut/menus/mailbox.lua` |
-| `mod/StellarCoop/Scripts/cut/scene.lua` | `mod/StellarCoop/Scripts/cut/scenes/scene.lua` |
-| `mod/StellarCoop/Scripts/cut/tendril.lua` | `mod/StellarCoop/Scripts/cut/enemies/tendril.lua` |
-| `mod/StellarCoop/Scripts/cut/wear.lua` | `mod/StellarCoop/Scripts/cut/eve/wear.lua` |
-| `mod/StellarCoop/Scripts/session/arrival.lua` | `mod/StellarCoop/Scripts/lobby/arrival.lua` |
-| `mod/StellarCoop/Scripts/session/group.lua` | `mod/StellarCoop/Scripts/group/group.lua` |
-| `mod/StellarCoop/Scripts/session/halls_rows.lua` | `mod/StellarCoop/Scripts/lobby/halls_rows.lua` |
-| `mod/StellarCoop/Scripts/session/saves.lua` | `mod/StellarCoop/Scripts/save/saves.lua` |
-| `mod/StellarCoop/Scripts/session/sbo.lua` | `mod/StellarCoop/Scripts/lobby/sbo.lua` |
-| `mod/StellarCoop/Scripts/session/sbo_maps.lua` | `mod/StellarCoop/Scripts/lobby/sbo_maps.lua` |
-| `mod/StellarCoop/Scripts/session/travel.lua` | `mod/StellarCoop/Scripts/group/travel.lua` |
-| `mod/StellarCoop/Scripts/story/subtitles.lua` | `mod/StellarCoop/Scripts/matrix13/quest/subtitles.lua` |
-| `mod/StellarCoop/Scripts/ui/create.lua` | `mod/StellarCoop/Scripts/session/ui/create.lua` |
-| `mod/StellarCoop/Scripts/ui/create_model.lua` | `mod/StellarCoop/Scripts/session/ui/create_model.lua` |
-| `mod/StellarCoop/Scripts/ui/guide.lua` | `mod/StellarCoop/Scripts/ui/kit/guide.lua` |
-| `mod/StellarCoop/Scripts/ui/guide_text.lua` | `mod/StellarCoop/Scripts/ui/text/guide.lua` |
-| `mod/StellarCoop/Scripts/ui/kit.lua` | `mod/StellarCoop/Scripts/ui/kit/kit.lua` |
-| `mod/StellarCoop/Scripts/ui/lobby.lua` | `mod/StellarCoop/Scripts/lobby/ui/lobby.lua` |
-| `mod/StellarCoop/Scripts/ui/lobby_model.lua` | `mod/StellarCoop/Scripts/lobby/ui/lobby_model.lua` |
-| `mod/StellarCoop/Scripts/ui/menu.lua` | `mod/StellarCoop/Scripts/ui/kit/menu.lua` |
-| `mod/StellarCoop/Scripts/ui/model.lua` | `mod/StellarCoop/Scripts/ui/kit/model.lua` |
-| `mod/StellarCoop/Scripts/ui/notice.lua` | `mod/StellarCoop/Scripts/ui/kit/notice.lua` |
-| `mod/StellarCoop/Scripts/ui/parts.lua` | `mod/StellarCoop/Scripts/ui/kit/parts.lua` |
-| `mod/StellarCoop/Scripts/ui/pause_tab.lua` | `mod/StellarCoop/Scripts/ui/kit/pause_tab.lua` |
-| `mod/StellarCoop/Scripts/ui/region_tabs.lua` | `mod/StellarCoop/Scripts/group/region_tabs.lua` |
-| `mod/StellarCoop/Scripts/ui/sessions.lua` | `mod/StellarCoop/Scripts/session/ui/sessions.lua` |
-| `mod/StellarCoop/Scripts/ui/sessions_model.lua` | `mod/StellarCoop/Scripts/session/ui/sessions_model.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/bike.lua` | `mod/StellarBladeOnline/Scripts/bike/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/daynight.lua` | `mod/StellarBladeOnline/Scripts/sky/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/fight.lua` | `mod/StellarBladeOnline/Scripts/fight/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/keys.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/nightop.lua` | `mod/StellarBladeOnline/Scripts/nightop/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/partner.lua` | `mod/StellarBladeOnline/Scripts/partner/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/race.lua` | `mod/StellarBladeOnline/Scripts/race/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/scenes.lua` | `mod/StellarBladeOnline/Scripts/story/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/session.lua` | `mod/StellarBladeOnline/Scripts/session/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/story.lua` | `mod/StellarBladeOnline/Scripts/matrix13/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/world.lua` | `mod/StellarBladeOnline/Scripts/world/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/chainspin.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/chainspin.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/devmenu.lua` | `mod/StellarBladeOnline/Scripts/cut/menus/devmenu.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/emote.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/emote.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/enemy.lua` | `mod/StellarBladeOnline/Scripts/core/enemy.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/flight.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/flight.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/gardener.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/gardener.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/glide.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/glide.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/leviathan.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/leviathan.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/lines.lua` | `mod/StellarBladeOnline/Scripts/cut/scenes/lines.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/lion.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/lion.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/lion_rows.lua` | `mod/StellarBladeOnline/Scripts/core/lion_rows.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/mailbox.lua` | `mod/StellarBladeOnline/Scripts/cut/menus/mailbox.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/scene.lua` | `mod/StellarBladeOnline/Scripts/cut/scenes/scene.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/tendril.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/tendril.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/wear.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/wear.lua` |
+| `mod/StellarBladeOnline/Scripts/session/arrival.lua` | `mod/StellarBladeOnline/Scripts/lobby/arrival.lua` |
+| `mod/StellarBladeOnline/Scripts/session/group.lua` | `mod/StellarBladeOnline/Scripts/group/group.lua` |
+| `mod/StellarBladeOnline/Scripts/session/halls_rows.lua` | `mod/StellarBladeOnline/Scripts/lobby/halls_rows.lua` |
+| `mod/StellarBladeOnline/Scripts/session/saves.lua` | `mod/StellarBladeOnline/Scripts/save/saves.lua` |
+| `mod/StellarBladeOnline/Scripts/session/sbo.lua` | `mod/StellarBladeOnline/Scripts/lobby/sbo.lua` |
+| `mod/StellarBladeOnline/Scripts/session/sbo_maps.lua` | `mod/StellarBladeOnline/Scripts/lobby/sbo_maps.lua` |
+| `mod/StellarBladeOnline/Scripts/session/travel.lua` | `mod/StellarBladeOnline/Scripts/group/travel.lua` |
+| `mod/StellarBladeOnline/Scripts/story/subtitles.lua` | `mod/StellarBladeOnline/Scripts/matrix13/quest/subtitles.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/create.lua` | `mod/StellarBladeOnline/Scripts/session/ui/create.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/create_model.lua` | `mod/StellarBladeOnline/Scripts/session/ui/create_model.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/guide.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/guide.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/guide_text.lua` | `mod/StellarBladeOnline/Scripts/ui/text/guide.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/kit.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/kit.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/lobby.lua` | `mod/StellarBladeOnline/Scripts/lobby/ui/lobby.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/lobby_model.lua` | `mod/StellarBladeOnline/Scripts/lobby/ui/lobby_model.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/menu.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/menu.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/model.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/model.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/notice.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/notice.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/parts.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/parts.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/pause_tab.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/pause_tab.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/region_tabs.lua` | `mod/StellarBladeOnline/Scripts/group/region_tabs.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/sessions.lua` | `mod/StellarBladeOnline/Scripts/session/ui/sessions.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/sessions_model.lua` | `mod/StellarBladeOnline/Scripts/session/ui/sessions_model.lua` |
 | `native/src/fight/pilot.h` | `native/src/game/pilot.h` |
 | `native/src/fight/pvp.h` | `native/src/game/pvp.h` |
 | `native/src/fight/spawn_sync.h` | `native/src/game/spawn_sync.h` |
@@ -567,16 +567,16 @@ did not change: the same tests pass, the call trace of `main.lua` is the same up
 dumps the same rows and patches.
 
 A later commit renamed the `tools` module to `cutmenus`, so its folders no longer read like the repository's own
-`tools/` folder. Its four folders and its docs moved: `mod/StellarCoop/Scripts/tools/` to
-`mod/StellarCoop/Scripts/cutmenus/`, `native/src/tools/` to `native/src/cutmenus/`, `tests/lua/tools/` to
+`tools/` folder. Its four folders and its docs moved: `mod/StellarBladeOnline/Scripts/tools/` to
+`mod/StellarBladeOnline/Scripts/cutmenus/`, `native/src/tools/` to `native/src/cutmenus/`, `tests/lua/tools/` to
 `tests/lua/cutmenus/`, `tests/native/tools/` to `tests/native/cutmenus/`, `docs/tools/` to `docs/cutmenus/`. The
 rest of this section gives the paths and the module name before that rename. Where it names the `tools` module, its
 folders or its docs, read `cutmenus`.
 
 ### Lua folders
 
-Under `mod/StellarCoop/Scripts/`; the same under `tests/lua/`, where `tests/lua/main/` stays. A file keeps its name in
-its new folder. `main.lua`, `main/`, `core/` and `ui/` stay.
+Under `mod/StellarBladeOnline/Scripts/`; the same under `tests/lua/`, where `tests/lua/main/` stays. A file keeps its
+name in its new folder. `main.lua`, `main/`, `core/` and `ui/` stay.
 
 | Before | After |
 | --- | --- |
@@ -729,10 +729,10 @@ wrongly or not at all; re-apply an edit to one of them at the path in the right 
 
 | Before | After | What git does |
 | --- | --- | --- |
-| `mod/StellarCoop/Scripts/cut/eve/wiring.lua` | `mod/StellarCoop/Scripts/eve/wiring.lua` | a delete and an add |
-| `mod/StellarCoop/Scripts/cut/scenes/wiring.lua` | `mod/StellarCoop/Scripts/story/scenes/wiring.lua` | a delete and an add |
-| `mod/StellarCoop/Scripts/matrix13/wiring.lua` | `mod/StellarCoop/Scripts/world/maps/matrix13/wiring.lua` | a delete and an add |
-| `mod/StellarCoop/Scripts/race/wiring.lua` | `mod/StellarCoop/Scripts/online/modes/race/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/cut/eve/wiring.lua` | `mod/StellarBladeOnline/Scripts/eve/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/cut/scenes/wiring.lua` | `mod/StellarBladeOnline/Scripts/story/scenes/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/matrix13/wiring.lua` | `mod/StellarBladeOnline/Scripts/world/maps/matrix13/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/race/wiring.lua` | `mod/StellarBladeOnline/Scripts/online/modes/race/wiring.lua` | a delete and an add |
 | `tests/lua/<module>/off_test.lua`, all 19 | `off_test.lua` in the module's new folder under `tests/lua/` (see [Lua folders](#lua-folders)) | a delete and an add, or paired with another module's off test: the 19 files differ only in the module name, so an edit can land in the wrong module's test |
 | `native/src/lion/rows.h` | `native/src/rows/rows.h` (the engine) | paired with `native/src/fight/bosses/lion_rows.h`, which took most of its lines |
 | `docs/cut-content/cut-scenes-and-menus.md` | `docs/story/scenes.md` and `docs/tools/menus.md` | paired with `docs/tools/menus.md`, the larger half |

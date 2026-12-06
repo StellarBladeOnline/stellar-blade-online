@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/economy/economy.lua: a run's payout from sbo-result.txt, once, on its own save; the console words'
 -- bodies; the run request.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Economy=require('online.modes.sp.economy.economy')
 local T=require('ui.text').en
 

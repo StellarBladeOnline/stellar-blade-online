@@ -34,8 +34,8 @@ For `world/lanterns`:
 
 | File | Holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/world/lanterns/wiring.lua` | The manifest: `uses={}`, `exports={}` and a `new(M)` that returns the console words |
-| `mod/StellarCoop/Scripts/world/lanterns/commands.lua` | `coop lanterns` and `coop lanterns status`, which answer `world.lanterns: nothing built yet` |
+| `mod/StellarBladeOnline/Scripts/world/lanterns/wiring.lua` | The manifest: `uses={}`, `exports={}` and a `new(M)` that returns the console words |
+| `mod/StellarBladeOnline/Scripts/world/lanterns/commands.lua` | `coop lanterns` and `coop lanterns status`, which answer `world.lanterns: nothing built yet` |
 | `tests/lua/world/lanterns/off_test.lua` | The load-failure test, through `tests/lua/main/isolation.lua` |
 | `tests/lua/world/lanterns/lanterns_test.lua` | A first test of `coop lanterns` |
 | `docs/world/lanterns.md` | The docs page: the title, one line saying the module is new, the sections to fill in |
@@ -48,7 +48,7 @@ Each code file starts with the three license lines. Its head comment says what t
 
 ## What it registers
 
-- The module name, last in `MODULES` in `mod/StellarCoop/Scripts/main.lua`.
+- The module name, last in `MODULES` in `mod/StellarBladeOnline/Scripts/main.lua`.
 - `['world.lanterns']='Street lanterns'` in the `modules` table of every language file that `ui/text.lua` loads, in
   English.
 - The module count of `tests/lua/ui/text_test.lua` (`MODULE_KEYS`), one up.

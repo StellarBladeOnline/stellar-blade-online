@@ -10,7 +10,7 @@
 -- the file the rooms keep their hidden rows in. coop-xion-npcs.txt is the file of the NPC bodies' actor paths. It
 -- asks for no store without the link. An NPC's line is said in the menu's words. The NPCs' shelter reads the weather
 -- late through the wiring: none while the weather module is off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('world.maps.sboxion.commands')
 local calls={}
 local Cmd=Commands.new({xion={enter=function(name) calls[#calls+1]='enter '..name; return true,'in' end,
@@ -103,7 +103,7 @@ end}
 package.loaded['world.maps.sboxion.engine']={}
 local told={}
 local slot_asked={}
-local M={print=function() end,folder='C:/SB/Mods/StellarCoop',
+local M={print=function() end,folder='C:/SB/Mods/StellarBladeOnline',
     coop_slot=function(what,online) slot_asked={what,online}; return true end,
     photo_state=function() end,ask=function() return function() return true end end,
     tell=function(build) told[#told+1]=build(require('ui.text').fr) end,

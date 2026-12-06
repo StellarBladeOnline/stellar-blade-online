@@ -49,7 +49,7 @@ std::string freeze_pass(bool sync, uint64_t now_ms) {
     std::snprintf(text, sizeof text, "photo pause off: the game made no FName for our pause tag");
   else
     std::snprintf(text, sizeof text,
-                  "photo pause off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; our tag released, photo "
+                  "photo pause off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; our tag released, photo "
                   "sync gives notices only until the game restarts",
                   static_cast<unsigned long long>(freeze_fault_code.load()),
                   static_cast<unsigned long long>(freeze_fault_rva.load()),

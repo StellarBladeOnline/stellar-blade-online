@@ -129,7 +129,7 @@ resets it. A public request made during the wait without a valid proof is refuse
 
 ## Notices
 
-Every language table in `mod/StellarCoop/Scripts/ui/text/` has these notices under `auth`. The English ones:
+Every language table in `mod/StellarBladeOnline/Scripts/ui/text/` has these notices under `auth`. The English ones:
 
 | When | Notice |
 | --- | --- |
@@ -159,7 +159,7 @@ The module is `online.auth` (see [Structure](../dev/structure.md)):
 | `native/src/glue/auth.h` | WinHTTP on a thread of its own for each job (no redirect followed, 60 s of reads at most), the ES256 check with CNG (bcrypt) |
 | `native/src/glue/steam.cpp` | The login's pass on the Steam worker (run right before the link's tick) with the link's proof checker |
 | `native/src/link/core/proofs.inc` | The proofs in the link: `sbo_proof`, the hello's proof, the hold of a joiner's hello |
-| `mod/StellarCoop/Scripts/online/auth/` | The status line turned into notices |
+| `mod/StellarBladeOnline/Scripts/online/auth/` | The status line turned into notices |
 
 The headers under `native/src/online/auth/` make no Windows call and build on Linux for their tests. The link carries
 proofs as opaque text and asks the glue's checker, which answers pass, fail or wait. With no checker set, every proof

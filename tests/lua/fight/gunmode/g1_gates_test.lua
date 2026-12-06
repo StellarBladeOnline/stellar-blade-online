@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode G1 gates with lua5.4 alone: limits, pitch-only gates and log-only gates.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Gates=require('fight.gunmode.g1_gates')
 assert(Gates.check('butt_pocket',1.0)==true and Gates.check('butt_pocket',1.01)==false)
 assert(Gates.check('rwrist_neck',5.9)==false and Gates.check('elbow_R',150)==true and Gates.check('elbow_R',59)==false)

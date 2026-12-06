@@ -6,7 +6,7 @@
 -- keeps them. Every row of today's main page and Options is placed once or left out with a reason. Hidden rows, empty
 -- sections and empty categories drop. The order stays the same from call to call. Only ui/kit/online_page.lua requires
 -- it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local O=require('ui.kit.online_model')
 local Model=require('ui.kit.model')
 
@@ -255,7 +255,7 @@ end
 -- Only the pause menu's Online page (ui/kit/online_page.lua) and the SBO menu's Settings tab (ui/kit/hub_settings.lua)
 -- require it.
 local scripts=0
-for path in io.popen("find mod/StellarCoop/Scripts -name '*.lua'"):lines() do
+for path in io.popen("find mod/StellarBladeOnline/Scripts -name '*.lua'"):lines() do
     if not path:find('ui/kit/online_model.lua',1,true) and not path:find('ui/kit/online_page.lua',1,true)
         and not path:find('ui/kit/hub_settings.lua',1,true) then
         local file=assert(io.open(path))

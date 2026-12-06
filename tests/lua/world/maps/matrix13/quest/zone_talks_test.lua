@@ -10,7 +10,7 @@
 -- s in the box; oblivion lines only with oblivion=1; once per co-op slot through its file, cleared by restart; one log
 -- line a scene; at most one look a second, no object walk, no theater look (the talk player waits for a theater of the
 -- game); leaving the world drops the one playing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 -- Lua prints a table as "table: 0x55d0c2a8" on Linux and as "table: 000001D2C3A8" on Windows. This test prints it the
 -- Windows way, so no check here can depend on the address format.
 local plain_tostring=tostring

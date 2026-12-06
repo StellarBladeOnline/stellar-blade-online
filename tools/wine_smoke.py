@@ -2,7 +2,7 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Wine smoke test: builds StellarCoop.dll and tests/wine/smoke.exe, then loads the DLL under Proton's wine in a scratch
+"""Wine smoke test: builds StellarBladeOnline.dll and tests/wine/smoke.exe, then loads the DLL under Proton's wine in a scratch
 WINEPREFIX with no steam_api64.dll around. Checks that it attaches, waits for Steam, answers coop_tick when exported,
 says pilot=refused for same-place enemies and quests=off, refuses the Night Operation poller, the shared fight's probe, a
 pilot test, the force target test, coop freeze, the shared quests' probe and the save name's probe on an exe that is not the game but takes coop fight pilot off, logs the save name's state (off) once, and logs a clean process exit; that ReadProcessMemory behaves as
@@ -29,10 +29,10 @@ def build_dll():
     """build/windows, configured and built exactly like install.py does it."""
     build = ROOT / 'build/windows'
     subprocess.run(['cmake', '-S', ROOT / 'native', '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-                    f'-DCMAKE_TOOLCHAIN_FILE={install.TOOLCHAIN}', f'-DSTELLARCOOP_VERSION={install.version()}'],
+                    f'-DCMAKE_TOOLCHAIN_FILE={install.TOOLCHAIN}', f'-DSBO_VERSION={install.version()}'],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['cmake', '--build', build], check=True)
-    return build / 'StellarCoop.dll'
+    return build / 'StellarBladeOnline.dll'
 
 
 def build_smoke():

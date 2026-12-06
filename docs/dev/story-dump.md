@@ -32,8 +32,8 @@ the line count after each part, and at the end the total, the time taken and the
 ### The request file `coop-story.txt`
 
 A player without the UE4SS console can ask for the same run with a file. Put `coop-story.txt` in the mod folder
-(`Mods/StellarCoop/`, next to `Scripts`). While a world is loaded, the mod checks for it every 250 ms, removes it and
-runs once. A file whose first word is `find` (any case, after any blank space) asks for the list; anything else, an
+(`Mods/StellarBladeOnline/`, next to `Scripts`). While a world is loaded, the mod checks for it every 250 ms, removes it
+and runs once. A file whose first word is `find` (any case, after any blank space) asks for the list; anything else, an
 empty file included, asks for the dump. At the title screen and while a map loads the file stays where it is, and it
 is acted on once a world is loaded. The check runs only with the Steam link loaded and stops after `coop off`. A file
 the mod cannot remove gives one `STOP:` line and no run.

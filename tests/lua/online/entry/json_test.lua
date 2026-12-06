@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online.entry's copy of tests/lua/closet/json_test.lua, for its copy of the JSON decoder (online/entry/json.lua):
 -- values and escapes, null kept apart from missing, errors with their line, comments, decoding in steps, no raise.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Json=require('online.entry.json')
 local function same(a,b)
     if type(a)~='table' or type(b)~='table' then return a==b end

@@ -15,8 +15,8 @@ The code is split as for the [shared world](../world/objects-internals.md):
 - `native/src/story/together/story_worker.inc`: Lua's request, the slot swaps, channel 2 and the status line on the
   worker;
 - `native/src/game/quests/sync.h` and `game/quests/engine.h`: the guest's quest steps the host makes (`SBQ35 step`);
-- `mod/StellarCoop/Scripts/story/together/commands.lua` and `story/together/wiring.lua`: the setting, `coop scenes` and
-  the notices.
+- `mod/StellarBladeOnline/Scripts/story/together/commands.lua` and `story/together/wiring.lua`: the setting,
+  `coop scenes` and the notices.
 
 ## Model
 
@@ -179,7 +179,7 @@ ends the follow.
 
 Every game call runs on the game thread, in `coop_tick` under `lion_gate`, under story together's own SEH latch. An
 applying flag keeps her own hooks from sending what SBO applied for her. SBO never calls Stop `0x1424d8a40`, do-skip
-`0x1424d5010` or CreateSBZoneEvent on her copy. At `coop off`, or after a fault in StellarCoop.dll's own code,
+`0x1424d5010` or CreateSBZoneEvent on her copy. At `coop off`, or after a fault in StellarBladeOnline.dll's own code,
 `story_undo` gives her copy back: the pause and the input holds are released when they still stand. After a fault
 outside the DLL her copy stays as it stands. The log says so.
 

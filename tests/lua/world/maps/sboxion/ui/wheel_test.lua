@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Warp to Xion's function wheel entry: without the zSBO_Xion pak it asks nothing and says so, with it it asks coop xion.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local E,T=require('world.maps.sboxion.ui.wheel'),require('ui.text')
 local asked,ver=nil,nil
 local e=E.new({run=function(n) asked=n; return true,'asked' end,gate=function() return ver,'no pak found' end,

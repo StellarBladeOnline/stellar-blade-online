@@ -122,7 +122,8 @@ local stage=Stage.new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)
         end)
     end,
     stuck=function() tell(M,'stuck') end,
-    native=M.link and M.folder and function(name) return package.loadlib(M.folder..'\\StellarCoop.dll',name) end})
+    native=M.link and M.folder
+        and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})
 -- The characters one may play as, EVE first, each {id=, name=} (characters/roster.lua's ids and names): the title's
 -- Online flow lists them on its create screen (online.entry).
 function M.character_roster()

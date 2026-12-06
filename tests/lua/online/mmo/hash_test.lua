@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/hash.lua: FNV-1a 32's published values, then the five map paths SBO-Server's docs/relay.md "Map hash"
 -- lists with the same numbers.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Hash=require('online.mmo.hash')
 assert(Hash.of('')==0x811c9dc5 and Hash.of('a')==0xe40c292c)
 local VECTORS={

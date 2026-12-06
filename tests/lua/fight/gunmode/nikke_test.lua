@@ -13,7 +13,7 @@
 -- lowers the count until a read shows the take or SETTLE s of play pass (paused time not counted), the second logged
 -- once. It refuses while paused, before the rows are in and for a count that is no whole number above 0. An unread
 -- inventory is logged once.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 package.loaded.UEHelpers={}

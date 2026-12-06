@@ -131,7 +131,7 @@ void pilot_pass(uint64_t now_ms, bool linked, const std::vector<std::string> &li
                   fault_in_dll(pilot_fault_rva)
                       ? "the drawn copies are put back and let go"
                       : "the drawn copies are let go, and those the drive moved keep their movement component off "
-                        "and our speed override until they leave the map (a fault outside StellarCoop.dll gets no "
+                        "and our speed override until they leave the map (a fault outside StellarBladeOnline.dll gets no "
                         "second call)");
     say(text);
   }

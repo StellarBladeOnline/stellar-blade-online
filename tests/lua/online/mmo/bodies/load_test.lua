@@ -4,7 +4,7 @@
 -- online.mmo's copy of characters/wear.lua's load and class_of (online/mmo/bodies/load.lua), with its own tests: in
 -- memory first, else LoadAsset, else the asset registry helpers' GetAsset (an SBO pak asset the cooked registry does
 -- not list); a class by its Blueprint's package; a mesh with a null Skeleton refused.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function obj(name,more)
     local o={name=name,IsValid=function() return true end,type=function() return 'UObject' end}
     for k,v in pairs(more or {}) do o[k]=v end

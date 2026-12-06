@@ -11,7 +11,7 @@
 -- and colour and the SkyLight's scaled, Matrix XIII's exposure bias lowered, each written on change only and put back
 -- at an off; the Terrace hall's day (its lamps, fog cube and Sun temperature); the native line's zone type; Xion's night
 -- twins sent once a world.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 local Daynight=require('world.daynight.daynight')
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end

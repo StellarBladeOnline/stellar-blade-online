@@ -4,7 +4,7 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """A copy of tools/mxiii_rows.py's core (SIZE, text_of, the field checks, the header and Lua writers, main) that writes
 the team shop's rows from data/teamshop/*.json: native/src/world/teamshop/teamshop_rows.h (the teamshop batch for
-rows/rows.h) and mod/StellarCoop/Scripts/world/teamshop/rows.lua (the same rows for core/enemy.lua's read-back, the
+rows/rows.h) and mod/StellarBladeOnline/Scripts/world/teamshop/rows.lua (the same rows for core/enemy.lua's read-back, the
 items with their category and price, the shop's row name).
 
   python3 tools/teamshop_rows.py          write both files
@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data/teamshop'
 HEADER = ROOT / 'native/src/world/teamshop/teamshop_rows.h'
-LUA = ROOT / 'mod/StellarCoop/Scripts/world/teamshop/rows.lua'
+LUA = ROOT / 'mod/StellarBladeOnline/Scripts/world/teamshop/rows.lua'
 
 # The license header both written files start with, after the comment mark.
 LICENSE_HEADER = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',

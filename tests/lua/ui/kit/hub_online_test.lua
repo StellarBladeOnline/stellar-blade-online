@@ -5,7 +5,7 @@
 -- the select paths (away, in place with a confirm and lobby menu), the friend picker of Invite (pad, keys, mouse,
 -- friends stop on every way out, the overlay row), the status and detail lines, the mouse
 -- (a click, and a hover that takes the focus only when the mouse moved), the leave, back and hints.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local O=require('ui.kit.hub_online')
 

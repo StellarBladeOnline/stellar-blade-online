@@ -6,7 +6,7 @@
 -- objects are walked for once while held, and again once one goes stale (a level streamed back in), at most every FIND
 -- s; an error or no rotor gives one STOP line. The Lion's death enables the levers: the rows say so, and a row-side
 -- check holds it here.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000

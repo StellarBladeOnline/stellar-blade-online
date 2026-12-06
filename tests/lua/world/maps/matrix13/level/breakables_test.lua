@@ -10,7 +10,7 @@
 -- again at the same address during the spread (its real time going back): the list starts over on a new proxy pass. A
 -- box that breaks and destroys itself brings no second spawn; a new world spawns all again. The BREAK list: Matrix 11's
 -- pairings, Z4R21's lower box before the one on it, the R23 box with no proxy.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000

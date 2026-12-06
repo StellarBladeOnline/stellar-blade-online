@@ -11,7 +11,7 @@
 -- the others go on, nothing called once her EVE is gone, a part on a socket that the hook moved sent back); remove and
 -- sweep; the release after Ctrl+R (the rig found by its path and mesh, each part it leads sent back, then swept; a root
 -- of another class left alone).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 local next_address=0x1000
 -- fields.address: a fixed address (the coat's: Lua's walk of a table keyed by address then leaves address order).

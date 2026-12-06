@@ -7,7 +7,7 @@
 -- look and reason, closes by itself, refuses to open, gives the input back, makes its parts again after a root build
 -- and draws its kit fallback for a part the game cannot make, with its log lines. Over the whole test no part is
 -- focused or sent a call outside the lobby's list. Every part is HitTestInvisible.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return {text=s} end
 FName=function(s) return {name=s} end
 local clock=0

@@ -12,7 +12,7 @@
 -- own closes (the place left, the kit hidden or off, the game paused, 3 minutes with no key); the art imported once
 -- with ImportFileAsTexture2D, set again on a new root, imported again once freed, a failure logged once with the guide
 -- shown without it; coop off; and front(), the pair main.lua routes the co-op saves' question's keys and loops through.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('ui.text.guide')
 local T=require('ui.text')
 local R=require('ui.text.culture')
@@ -270,7 +270,7 @@ local link={
 }
 local settings={ui_language='game'}
 local logs={}
-local FOLDER='C:\\Games\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop'
+local FOLDER='C:\\Games\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline'
 local guide
 local function new() -- A new Lua load: a new guide, nothing imported yet.
     calls,built,holder,inputting,mousing,logs,import.calls={},{},nil,false,false,{},{}

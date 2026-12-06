@@ -15,7 +15,7 @@
 -- (anim stop asked); the end rule, another emote, coop emote off, coop off and another EVE ask anim stop; a fault sends
 -- the next start to the montage; once it plays, the status is read every 0.1 s, not each frame. Nothing starts while
 -- EVE rides the bike. GetPlayer gives a new wrapper at each call, as UE4SS does, so EVE is told by address.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end

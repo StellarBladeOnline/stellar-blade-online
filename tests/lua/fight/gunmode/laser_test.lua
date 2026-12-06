@@ -4,7 +4,7 @@
 -- Gun mode's laser end: a target is sent to the parameter collection only when it moved; after a trace along the
 -- barrel (no target) the next target is sent again. The laser's objects are looked up at its first start only, then
 -- kept and checked by their path (b812f708, e0038fcc): each lookup of an asset not in memory walks the object array.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local sent={}
 local function obj(t) t=t or {}; t.IsValid=function() return true end; return t end
 local finds,assets={},{}

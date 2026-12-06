@@ -32,7 +32,7 @@
 -- fourteenth, with the same levels and the shell's copy in Under_P2, also opens the gate E2 once Under_P2 and its
 -- rows' sublevels read loaded and visible. The sixteenth (180 levels, 142 always loaded) adds Xion's two night lamp
 -- levels, counted always-loaded and named as missing while they are hidden by day.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x70000

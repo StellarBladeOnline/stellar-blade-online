@@ -61,7 +61,7 @@
 -- corpse the game's pool brings back for a later wave. A kill reads 3 with no controller, as the game's deaths do.
 -- Each spot is settled on a fake navmesh before its spawn call: a wall 9 m out, a wall 4 m out, no NavigationSystemV1
 -- and a navmesh call that raises.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.nightop.waves')
 local T=1760000000
 os.time=function() return T end

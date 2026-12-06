@@ -16,7 +16,7 @@
 -- due cuts the one before, so one plays and coop lines stop cuts it; the co-op UI going off ends it at its next take.
 -- The timing table holds every line in order within its sequence, and the source names no save, quest, item, spawn but
 -- its sounds' or console call.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 EFindName={FNAME_Find=0,FNAME_Add=1}
@@ -347,7 +347,7 @@ ln.stop()
 -- The source names no achievement, reward, item, quest, save, possession, console command, spawn or destroy call, and
 -- never sets the game's language; its one sound call (SpawnSound2D) and GetPlayer are the only ones naming Spawn or
 -- Play.
-local f=assert(io.open('mod/StellarCoop/Scripts/story/scenes/lines.lua','rb'))
+local f=assert(io.open('mod/StellarBladeOnline/Scripts/story/scenes/lines.lua','rb'))
 local src=f:read('a')
 f:close()
 for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

@@ -8,7 +8,7 @@
 -- black; two tiers' backgrounds held at most; a tier change hides the old far and mid layers; the Beta cube before the
 -- wallet; a list item with no label; the hover; the rows window scrolls to the focused row; a slow draw logged once;
 -- drop drops every part.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return s end
 FName=function(s) return s end
 local View=require('online.modes.sp.ui.menu_view')

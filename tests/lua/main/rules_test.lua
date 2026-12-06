@@ -6,7 +6,7 @@
 -- refuses any other member's line, logged once a sender; in Online only the SBO server's rules count (the fixed
 -- defaults until it answers), the file and the host's line ignored, no line sent, a value set by hand gone at the next
 -- pass; back from Online the file's values again.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Link=require('core.link')
 local Rules=require('main.rules')
 

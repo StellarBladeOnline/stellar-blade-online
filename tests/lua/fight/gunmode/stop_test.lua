@@ -6,7 +6,7 @@
 -- lock, then nothing more runs; a new controller drops the old pawn's state and its deferred reset gives back the rest.
 -- The cases are stop_test's of 5492c007 fitted to luke's gun mode. Its coop-gun.txt cases are left out: no
 -- journal is kept.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end

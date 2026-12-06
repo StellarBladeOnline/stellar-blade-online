@@ -10,7 +10,7 @@
 -- ChainSpin's target refusals ask nothing; a call that raises stops the row there; an ID of 0 or below from the table
 -- never reaches the game; stop (coop off) asks clear then lockswitch once after a row reached the game, and nothing
 -- before; the store keeps that across Lua loads, so a new instance's stop still asks them, and stop clears it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local calls,raise={},nil
 local pc={ServerRequest_Cheat=function(_,...)
     calls[#calls+1]=table.pack(...)
@@ -29,7 +29,7 @@ package.loaded['core.unreal']={
         end}
     end,
     value_of=function(v) return type(v)=='table' and v.get and v.get() or v end,
-    why=dofile('mod/StellarCoop/Scripts/core/unreal.lua').why}
+    why=dofile('mod/StellarBladeOnline/Scripts/core/unreal.lua').why}
 local D=require('cutmenus.devmenu')
 
 -- 1. The rows: unique names, and none of the effects the header leaves out.

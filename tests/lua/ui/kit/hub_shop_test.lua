@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_shop.lua over fakes: the rows, the lock, close then open once the input is back, a refusal said, wrap,
 -- click, sounds, leave, back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local HubShop=require('ui.kit.hub_shop')
 local W=T.en

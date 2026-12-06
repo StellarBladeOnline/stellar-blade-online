@@ -4,7 +4,7 @@ Stellar Closet reads outfit packs written in the CNS JSON format (`*.dekcns.json
 installed under `~mods`. It reads them in place and never changes, copies or ships them. DekCNS does not need to be
 installed.
 
-Clean-room rules for this code (`mod/StellarCoop/Scripts/closet/cns_import.lua`):
+Clean-room rules for this code (`mod/StellarBladeOnline/Scripts/closet/cns_import.lua`):
 
 - Written only from the format's public docs
   ([cns-json-setup.md](https://github.com/Dekita/SB-CustomNanosuitSystem-Docs/blob/main/guides/cns-json-setup.md),

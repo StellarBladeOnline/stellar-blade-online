@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop scoreattack (online/modes/scoreattack/commands.lua): alone and with status it answers the round's state line;
 -- pick sets the host's pick by word; another word is refused with the use line; without the link it says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local link={saves=function() return {} end,round=function() end,mode=function() end,take_score=function() return {} end}
 local round=require('online.modes.scoreattack.round').new({link=link,clock=function() return 0 end})
 local Cmd=require('online.modes.scoreattack.commands').new({round=round})

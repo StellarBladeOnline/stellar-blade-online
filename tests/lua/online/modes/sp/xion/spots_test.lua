@@ -5,7 +5,7 @@
 -- a fake menu. The shipped spots carry the coordinates read in game, apart by more than both radii. The list
 -- further down is made up for this test only. Within a spot's radius (3D) on SBO Xion's map the hint gives that spot's word
 -- and the press opens SP's page on its rows. Off the map, out of reach or without SP: nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Spots=require('online.modes.sp.xion.spots')
 local W=require('ui.text').en
 

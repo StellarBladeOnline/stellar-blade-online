@@ -7,7 +7,7 @@
 -- that same row within 3 s, the Options tree (every co-op setting as a toggle, a choice, a range or a key),
 -- its values read as the mod reads coop-settings.txt, each change as the one line to rewrite, key rebinds checked
 -- against the other keys, Enter for a key's default and Reset all keys.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('ui.kit.model')
 local SF=require('core.settings_file')
 local K=require('core.keybind')

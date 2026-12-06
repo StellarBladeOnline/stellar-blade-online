@@ -4,7 +4,7 @@
 -- Gun mode's gunshot export (online.mmo replays her shots and reloads on her realm body), over a fake UE4SS (fake.lua):
 -- a round of the game's own aim, a shot of gun mode's own fire and a reload each raise the count by 1 and name their
 -- clip; the count never goes back at a new rifle out; the manifest lists the export.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end

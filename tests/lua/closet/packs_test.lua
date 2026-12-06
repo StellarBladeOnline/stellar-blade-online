@@ -8,7 +8,7 @@ local Packs=require('closet.packs')
 local Index=require('closet.cache.index')
 
 local PAKS='C:\\SB\\Content\\Paks'
-local LIST='C:\\SB\\Binaries\\Win64\\Mods\\StellarCoop\\coop-cns-packs.txt'
+local LIST='C:\\SB\\Binaries\\Win64\\Mods\\StellarBladeOnline\\coop-cns-packs.txt'
 
 local function pack(id,name,extra)
     return ('[{"UniqueFitID":"%s","DisplayName":"%s","OutfitPaths":["/Game/M/A.A"]%s}]'):format(id,name,extra or '')

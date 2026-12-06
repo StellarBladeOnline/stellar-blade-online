@@ -196,17 +196,17 @@ The pick reaches other players in two ways:
 
 | File | What it holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
-| `mod/StellarCoop/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `coop-character.txt` |
-| `mod/StellarCoop/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
-| `mod/StellarCoop/Scripts/characters/front.lua` | `coop character`'s notices, the Stellar Closet look set aside first |
-| `mod/StellarCoop/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `coop-character-closet.txt` |
-| `mod/StellarCoop/Scripts/characters/commands.lua` | The console words |
-| `mod/StellarCoop/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the menu shows, the native part's calls |
-| `mod/StellarCoop/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
-| `mod/StellarCoop/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
-| `mod/StellarCoop/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
-| `mod/StellarCoop/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) and `character_take` (the character of the slot played from the title, worn after the load), the tick and stop |
+| `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
+| `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `coop-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
+| `mod/StellarBladeOnline/Scripts/characters/front.lua` | `coop character`'s notices, the Stellar Closet look set aside first |
+| `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `coop-character-closet.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
+| `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the menu shows, the native part's calls |
+| `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
+| `mod/StellarBladeOnline/Scripts/characters/ui/creator_view.lua` | The creator's screen in the kit |
+| `mod/StellarBladeOnline/Scripts/characters/arrival.lua` | The first Online arrival and the server's stored character |
+| `mod/StellarBladeOnline/Scripts/characters/wiring.lua` | The guards, the exports `character_creator`, `character_look`, `character_block`, `character_roster` (EVE and the roster's ids and names, for the title's Online flow) and `character_take` (the character of the slot played from the title, worn after the load), the tick and stop |
 | `native/src/characters/stage.h` | The stage's enter and leave as a state machine, tested on the host |
 | `native/src/characters/stage_game.inc` | The game calls behind the stage's fault guard |
 | `native/src/characters/stage_worker.inc` | The stage's log lines |
@@ -217,13 +217,13 @@ its first tick, then at each change (`realm look <n>`). `coop off` closes the cr
 stage EVE her look back, leaves the stage, then stops the wear.
 
 The native part exports `coop_stage_enter`, `coop_stage_leave`, `coop_stage_state` and `coop_stage_dress`. Lua loads
-them from `StellarCoop.dll`. Each answers one word: `on`, `entering`, `busy`, `missing`, `off`, `leaving`, `wait` or
-`idle`. The enter runs only while SB's studio is idle. A leave answered `wait` is asked again at each tick. The native part
-finishes it itself after `coop off`. After a map change with the stage still entered, the native part calls SB's leave,
-sets `SB.HLOD` back to 1, then counts the stage's scan effect out as SB's own finalizer does. While the map loads it
-waits for the new world. A fault in the game calls turns the stage off for the run. When that happens while the stage
-is entered, a notice asks the player to open and close the game menu: SB's own leave then gives the game view back. At the first tick of a new
-Lua load, a stage still entered from the old load is left.
+them from `StellarBladeOnline.dll`. Each answers one word: `on`, `entering`, `busy`, `missing`, `off`, `leaving`, `wait`
+or `idle`. The enter runs only while SB's studio is idle. A leave answered `wait` is asked again at each tick. The
+native part finishes it itself after `coop off`. After a map change with the stage still entered, the native part calls
+SB's leave, sets `SB.HLOD` back to 1, then counts the stage's scan effect out as SB's own finalizer does. While the map
+loads it waits for the new world. A fault in the game calls turns the stage off for the run. When that happens while the
+stage is entered, a notice asks the player to open and close the game menu: SB's own leave then gives the game view
+back. At the first tick of a new Lua load, a stage still entered from the old load is left.
 
 Log lines in `UE4SS.log` start with `[StellarCoop][CH]`:
 

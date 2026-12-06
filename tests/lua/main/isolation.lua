@@ -158,7 +158,7 @@ local function case(name,how)
 end
 
 return function(name)
-    local main=assert(io.open('mod/StellarCoop/Scripts/main.lua','rb')):read('a')
+    local main=assert(io.open('mod/StellarBladeOnline/Scripts/main.lua','rb')):read('a')
     MODULES={}
     for m in main:match('MODULES=(%b{})'):gmatch("'([%w_.]+)'") do MODULES[#MODULES+1]=m end
     local wiring=name..'.wiring'

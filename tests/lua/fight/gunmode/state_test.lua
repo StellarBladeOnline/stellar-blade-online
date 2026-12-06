@@ -7,7 +7,7 @@
 -- the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
 -- comeback after an interaction. The cases are state_test's of 5492c007 fitted to luke's gun mode. The cases of
 -- features that did not come back with it are left out, as are the coop-gun.txt checks: no journal is kept.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end

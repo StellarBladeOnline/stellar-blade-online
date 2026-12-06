@@ -166,7 +166,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
                     static_cast<unsigned long long>(story_fault_address.load()),
                     story_whole() ? "a scene of hers still held is given back"
                                   : "a scene of hers still paused or with its skip hidden stays so (a fault outside "
-                                    "StellarCoop.dll gets no second call)");
+                                    "StellarBladeOnline.dll gets no second call)");
       say(text);
       story_off("a fault");
       story::Message off;

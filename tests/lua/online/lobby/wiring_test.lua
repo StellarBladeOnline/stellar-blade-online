@@ -23,7 +23,7 @@ assert(type(ue.find_name)=='function' and type(ue.index_of)=='function' and type
     and type(ue.rows.write)=='function')
 -- The hall lobby pak gate's inputs (the Paks folder, files.read) and the hall rows (online/lobby/halls_rows.lua), whose
 -- own gate is the SBO lobby's.
-assert(sb.o.paks=='mod/StellarCoop|paks' and sb.o.read==require('core.link').files.read
+assert(sb.o.paks=='mod/StellarBladeOnline|paks' and sb.o.read==require('core.link').files.read
     and type(sb.o.halls.ok)=='function' and type(sb.o.halls.title)=='function')
 -- The hall lobby seats' inputs: coop emote (its seat loops, looked up ahead) and SB's chairs, through the engine.
 assert(type(sb.o.emote.sit)=='function' and type(sb.o.emote.active)=='function'

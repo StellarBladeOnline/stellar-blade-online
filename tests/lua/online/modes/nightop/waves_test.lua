@@ -8,7 +8,7 @@
 -- limits, points percents, self revives and highest scores, a hard run and a nightmare wave held by the cap. A co-op
 -- down: both lines carry each side's down time left and its revive of the other, and the host's run ends as failed
 -- (both) only while both are down.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.nightop.waves')
 
 -- The pool and the schedule: every monster from the pool, rising times from 0, no wave over the cap, points by rank.

@@ -10,7 +10,7 @@
 -- coop-online.txt, saves online, Continue once saves=online, the loading screen lifted once the world shows, the warp,
 -- realm on in SBO Xion); Back during the shell's write calls the load off; an answer that comes after a close is
 -- dropped; coop off lifts the loading screen.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Flow=require('online.entry.flow')
 local Shell=require('online.entry.shell')
 local Json=require('online.entry.json')

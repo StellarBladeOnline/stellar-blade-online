@@ -358,7 +358,7 @@ coop('challenge'); coop('challenge','stop')
 assert(#nr.chs==3 and nr.chs[2][1]==nil and nr.chs[2][2]==nil and nr.chs[3][1]=='stop')
 -- No file: no best yet, nothing raised. Written through coop-records.txt.tmp, then read back.
 do
-    local P='mod/StellarCoop\\coop-records.txt'
+    local P='mod/StellarBladeOnline\\coop-records.txt'
     assert(nr.o.records.read()==nil and nr.read==P,nr.read)
     assert(nr.o.records.write('best_targets=1250 37\n')==true and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
     assert(nr.o.records.read()=='best_targets=1250 37\n')
@@ -896,7 +896,7 @@ assert(#gr.rests==1 and gr.rests[1][1]=='Zone_A' and gr.rests[1][2]=='2','Her re
 mx.o.log('checks'); assert(last()=='[StellarCoop][MX] checks\n',last())
 assert(mx.o.status()==status_text and mx.o.ask('mxiii rows SkillTable=0x10000')
     and asked[#asked]=='mxiii rows SkillTable=0x10000',asked[#asked])
-assert(mx.folder=='mod/StellarCoop' and mx.o.paks=='mod/StellarCoop|paks'
+assert(mx.folder=='mod/StellarBladeOnline' and mx.o.paks=='mod/StellarBladeOnline|paks'
     and mx.o.read==require('core.link').files.read)
 assert(type(mx.o.travel().probe)=='function','The follow')
 coop('mxiii')
@@ -918,7 +918,7 @@ status_text=plain
 -- with the same log and coop scene.
 ly.o.log('picked'); assert(last()=='[StellarCoop][LY] picked\n',last())
 assert(ly.o.status()==status_text and ly.o.ask('lily on') and asked[#asked]=='lily on' and ly.o.mode()=='none'
-    and ly.o.paks=='mod/StellarCoop|paks' and ly.o.read==require('core.link').files.read)
+    and ly.o.paks=='mod/StellarBladeOnline|paks' and ly.o.read==require('core.link').files.read)
 assert(ts.o and ts.o.log==ly.o.log and ts.o.scene~=nil and ly.o.talks~=nil,'The talk player')
 local LILY_USE='[StellarCoop] STOP: Use: coop lily signal [status|quest|travel|next] | talk prologue|arrival|finale '
     ..'[kit] | hold on|off\n'
@@ -1466,7 +1466,7 @@ end)()
 native_ok=true
 package.loadlib=function(_,name) if name=='coop_tick' then return nil,'not exported' end return true end
 printed,handler,loops,asked={},nil,{},{}
-assert(loadfile('mod/StellarCoop/Scripts/main.lua'))()
+assert(loadfile('mod/StellarBladeOnline/Scripts/main.lua'))()
 assert(table.concat(printed,'|'):find('Native tick unavailable: not exported',1,true),table.concat(printed,'|'))
 coop('puppet')
 for _,name in ipairs({'loopback','record','replay'}) do

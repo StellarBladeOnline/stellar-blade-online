@@ -9,7 +9,7 @@
 -- sign-in; the server's set answer or a row that holds it clears the mark. A renewal of the sign-in is no arrival. A
 -- creator already open spends the arrival. A refused open goes to o.waits once per reason. The Online flow's pick
 -- (take) is worn after a fresh GET of the server's row.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Arrival=require('characters.arrival')
 
 local t,calls,file,unsent,waited,mode,status,guard_ok,lobby,realm,creator,opened

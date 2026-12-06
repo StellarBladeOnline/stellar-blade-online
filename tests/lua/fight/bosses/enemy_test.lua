@@ -6,7 +6,7 @@
 -- 40 tables are link/protocol.h's kLionTables in order, a batch's line parses by its word only (from the start of its
 -- own line, each of its forms), the generated rows take their named form, the counts a batch's line gives once its rows
 -- are in, and an error's text loses its file and line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- online/modes/nightop/probe.lua's, for EVE and her controller: never called here.
 local Enemy=require('fight.bosses.enemy')
 

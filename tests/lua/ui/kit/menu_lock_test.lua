@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/menu.lua's write in Online (her decision of 2026-12-05): every screen's change of a setting, a play rule or a
 -- key is refused with a log line and the file stays as it was; out of Online the same change is written and applies.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Link=require('core.link')
 local file,writes,logs,online=Link.DEFAULT,0,{},true
 local settings=Link.parse_settings(file)

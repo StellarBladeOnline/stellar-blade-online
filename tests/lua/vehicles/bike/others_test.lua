@@ -5,7 +5,7 @@
 -- our map, only once our EVE stood 2 s, one spawn a pass, moved in place, removed with their reason, never ours, none
 -- with bike=off or the mesh not ready, hidden in a cutscene, solid against our EVE once she is clear; their paths kept
 -- for the next Lua load's sweep; coop off removes them all.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end

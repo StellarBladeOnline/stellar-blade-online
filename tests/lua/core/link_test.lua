@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Steam link's Lua side: requests reach the native part whole, and each status line is reported once.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local files,renames,refuse={},0,nil
 local fs={
     read=function(path,limit,offset)
@@ -161,7 +161,7 @@ assert(link.saves().held==nil,'Only the link line says so')
 for status,build in pairs({['engine=off reason=build stamp 6512abcd size 0a1b2c3d\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=code bytes differ\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=coop_off\nslot=none index=? marker=none saves=off\n']=false,
-        ['engine=off reason=engine off: fault 0x1 at StellarCoop.dll+0x2 reading 0x3\n']=false,
+        ['engine=off reason=engine off: fault 0x1 at StellarBladeOnline.dll+0x2 reading 0x3\n']=false,
         ['peer=2 name=x engine=off reason=build stamp 1 size 2\nengine=on\n']=false}) do
     files[STATUS]='mod=v proto=8 steam=ready\n'..status
     link.changes()
@@ -2048,7 +2048,7 @@ end
 
 -- The header names each coop-settings.txt line Enemy scaling reads (fight/scaling/scaling.lua's four settings).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/core/link.lua','r'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/core/link.lua','r'))
     local head=f:read('a'):match('^(.-)\nlocal ')
     f:close()
     for _,name in ipairs({'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}) do

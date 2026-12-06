@@ -17,7 +17,7 @@
 -- multi-piece stack back a piece short in game on 2026-10-30, reads 3,3 as 3 here too. A stack that reads back wrong is
 -- emptied and filled front to back (a fixed UE4SS's way); one that still reads wrong spawns nothing for that ladder,
 -- and says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000

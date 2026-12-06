@@ -7,7 +7,7 @@
 -- The helpers the modules share: why without the file and line, metres from cm, her for an SBCharacter only; game_text,
 -- a StringTable_UI word in the game's language: nil while the table is not loaded or its id is no name (nothing asked
 -- then), for a key it does not hold, an empty text or any error.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local function object(fields)
     fields.type=fields.type or function() return 'UObject' end

@@ -4,7 +4,7 @@
 -- world/weather/rain/wet.lua over fake UE calls: SB's rain volume on EVE and her rain loop from rain 0.2, gone under
 -- cover or under 0.1; the body splash in its place when EVE's flag stays false for 2 s, logged once; the rain rings
 -- value following the rain and falling back over 5 real minutes; a new world; off().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Wet=require('world.weather.rain.wet')
 local made,stopped,rings,logs={},{},{},{}
 local eve,world={at=1},1 -- A component lives as long as its world.

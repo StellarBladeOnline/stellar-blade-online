@@ -110,7 +110,7 @@ link_match=nil; assert(fake.o.room()==false,'No match')
 -- The best match runs: coop-records.txt in the mod folder, read and written through core/link.lua's files. No file:
 -- no best yet, nothing raised. Written through coop-records.txt.tmp, then read back.
 do
-    local P='mod/StellarCoop\\coop-records.txt'
+    local P='mod/StellarBladeOnline\\coop-records.txt'
     assert(fake.o.records.read()==nil and nr.read==P,nr.read)
     assert(fake.o.records.write('best_match_targets=1250 37\n')==true and nr.wrote[1]==P..'.tmp'
         and disk.files[P..'.tmp']==nil)

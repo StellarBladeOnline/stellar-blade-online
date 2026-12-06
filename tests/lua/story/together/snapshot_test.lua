@@ -11,7 +11,7 @@
 -- fullest of several candidates is read, the first on a tie, never a class default object; the file is rewritten
 -- after each unit; the listing for find and when no candidate is found; the request file, ignored outside a world and
 -- consumed once in one; a wrong argument and a failed write.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local S=require('story.together.snapshot')
 
 local function read(path)

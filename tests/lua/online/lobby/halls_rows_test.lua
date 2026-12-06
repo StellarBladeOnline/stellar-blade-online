@@ -11,7 +11,7 @@
 -- then and true after; a Lua reload with the rows in: ok() true from the halls line, nothing asked; a refusal (a taken
 -- ID, a fault, rows that read back other than written): ok() false and one log line, also after a reload; a shut gate's
 -- refusal: asked again later, ok() nil meanwhile.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x70000

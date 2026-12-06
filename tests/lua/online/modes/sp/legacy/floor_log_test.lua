@@ -4,7 +4,7 @@
 -- online/modes/sp/legacy/main.lua logs the wave floor's top-up only while the floor is on: with nofloor set,
 -- rlWaveTopUp sends no one and the log line "0 fresh enemies sent in" would be wrong. The floor runs only in game,
 -- so this reads the source.
-local f=assert(io.open('mod/StellarCoop/Scripts/online/modes/sp/legacy/main.lua','r'))
+local f=assert(io.open('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/main.lua','r'))
 local s=f:read('a')
 f:close()
 local at=assert(s:find('WAVE FLOOR wave %d',1,true),'the floor log line')

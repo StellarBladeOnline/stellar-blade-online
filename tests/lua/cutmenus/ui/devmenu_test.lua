@@ -6,13 +6,13 @@
 -- clear, after which every lasting switch but the lock-on reads Off; enemyclear ends the enemies' switches; the
 -- lock-on's Off runs lockswitch only; buttons say they ran; a refusal comes back with nothing read On; the panel steps
 -- Off, Quests, Player info and back as the native part takes it; coop off ends every switch.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local pc={ServerRequest_Cheat=function() end}
 package.loaded['core.player']={her=function() return {} end,controller=function() return pc end}
 package.loaded['core.unreal']={find=function()
         return {FindRow=function() return {ID={get=function() return 9000001 end}} end}
     end,value_of=function(v) return type(v)=='table' and v.get and v.get() or v end,
-    why=dofile('mod/StellarCoop/Scripts/core/unreal.lua').why}
+    why=dofile('mod/StellarBladeOnline/Scripts/core/unreal.lua').why}
 local D=require('cutmenus.devmenu')
 local Menus=require('cutmenus.commands')
 local DM=require('cutmenus.ui.devmenu')

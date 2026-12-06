@@ -6,7 +6,7 @@
 -- by name or number, the console list line, and the best match runs in coop-records.txt (read, compared, rewritten)
 -- under their own keys, beside the solo bests. Dropped with the copy's code: Night Operation's levels, the co-op run
 -- and the board.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.scoreattack.waves')
 local C=require('online.modes.scoreattack.challenges')
 

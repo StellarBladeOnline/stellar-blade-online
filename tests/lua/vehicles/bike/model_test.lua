@@ -8,7 +8,7 @@
 -- at full lock at 300, 500, 1000, 1500 cm/s and the top; the drift's 42-degree slip cap; a wall; the air; a ramp launch
 -- only after 0.12 s of climb; the pitch, nose down when backing up a climb; root motion holding the state; the values'
 -- bounds.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local B=require('vehicles.bike.model')
 local P=B.values(B.DEFAULTS)
 local DT=1/60

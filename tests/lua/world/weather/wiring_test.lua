@@ -4,7 +4,7 @@
 -- The weather's manifest (world/weather/wiring.lua): what it reads late, what it exports, its words; built with
 -- world/weather/weather.lua stubbed (weather_test tests it), day/night's reason read late through M; the members'
 -- regions from their ghosts' maps (online/partner's exports); the forecast export's block from the wxf= line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local got
 package.loaded['world.weather.weather']={new=function(o) got=o
     return {slow=function() end,regions=function() return {'xion'} end} end}

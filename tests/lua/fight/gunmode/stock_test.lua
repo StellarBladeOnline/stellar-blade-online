@@ -5,7 +5,7 @@
 -- shot's cool time: the cool time is 0 where rounds come back (a reload's end, a refill, the rifle out) until one cool
 -- time and Ammo.OPEN_FRAMES frames after the first round, then the rate of fire again. These are the cool-time cases
 -- of stock_test at 5492c007 (4f755c24, 7f3932fe) fitted to luke's magazines. The round store's cases stay out with it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 FindAllOf=function() return {} end

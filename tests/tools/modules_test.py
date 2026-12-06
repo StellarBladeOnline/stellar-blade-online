@@ -2,7 +2,7 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""No module depends on another (docs/dev/structure.md). A module is a folder of mod/StellarCoop/Scripts with a
+"""No module depends on another (docs/dev/structure.md). A module is a folder of mod/StellarBladeOnline/Scripts with a
 wiring.lua (fight/bosses/ is fight.bosses), with its tests under tests/lua/<its path>/ and its native part in its folder
 of native/src. scan(root) lists the violations, each as '<rule> <file>:<line>: <what>':
 R1 main.lua's MODULES names exactly the folders with a wiring.lua; each has tests/lua/<path>/off_test.lua.
@@ -38,7 +38,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = 'mod/StellarCoop/Scripts'
+SCRIPTS = 'mod/StellarBladeOnline/Scripts'
 SRC = 'native/src'
 SHARED_LUA = ('main.lua', 'main/', 'core/', 'ui/kit/', 'ui/text.lua', 'ui/text/')
 SHARED_LUA_TESTS = ('tests/lua/main/', 'tests/lua/ui/text_test.lua')
@@ -466,7 +466,7 @@ PLANTS = [
     ({'R3'}, {'tests/lua/beta/run_test.lua': "local A=require('alpha.core')\n"}),
     ({'R3'}, {'tests/lua/beta/run_test.lua': "package.loaded['alpha.core']={new=function() end}\n"}),
     ({'R3'}, {'tests/lua/beta/run_test.lua': "require('alpha.core').new=function() end\n"}),
-    ({'R3'}, {'tests/lua/beta/run_test.lua': "dofile('mod/StellarCoop/Scripts/alpha/core.lua')\n"}),
+    ({'R3'}, {'tests/lua/beta/run_test.lua': "dofile('mod/StellarBladeOnline/Scripts/alpha/core.lua')\n"}),
     ({'R3'}, {f'{S}/core/line.lua': "local A=require('alpha.core')\nreturn {}\n"}),
     ({'R3'}, {'tests/lua/core/line_test.lua': "package.preload['beta.run']=function() end\n"}),
     ({'R4'}, {B: BETA.replace("uses={'alpha'}", 'uses={}')}),

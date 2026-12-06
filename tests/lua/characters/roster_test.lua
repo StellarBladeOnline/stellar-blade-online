@@ -5,7 +5,7 @@
 -- code realm players receive. The numbers are frozen here: a number never moves to another row and is never reused. EVE
 -- is look 0 and has no row. Each row's height_cm is the measured one: EVE's 170 for a row shown at her size. Lily's
 -- seven rows carry of='lily', the group the creator's outfit row walks.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Roster=require('characters.roster')
 local LOOK={tachy=1,raven=2,kaya=3,scarlet=4,hazel=5,kara=6,enya=7,mothersphere=8,rael=9,roxanne=10,lily=11,
     lily_stargazer=12,lily_rainy=13,lily_shower=14,lily_offduty=15,lily_dayoff=16,lily_yorha=17,iberis=18}

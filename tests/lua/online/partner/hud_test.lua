@@ -4,7 +4,7 @@
 -- The partner marker's maths: a point in camera space (UE: X forward, Y right, Z up; camera roll 0), the marker on
 -- screen or an arrow on the screen's edge pointing at her (behind and straight above included), with hysteresis
 -- between the two (off at 48 units from an edge, back at 72), the distance text, and whether she is on your map.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local P=require('online.partner.hud')
 local function near(a,b) return math.abs(a-b)<1e-6 end
 local function at(x,y,z) return {X=x,Y=y,Z=z} end

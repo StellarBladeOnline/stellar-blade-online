@@ -7,7 +7,7 @@
 -- hidden during our own photo mode, the queue kept;
 -- spawned again once invalid or once its address holds another object; a frame with a stale player controller skipped; the first engine error turns it off with
 -- one line, and no engine call follows; so does coop off, which hides it first.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local calls=0 -- Every engine call the fakes see.

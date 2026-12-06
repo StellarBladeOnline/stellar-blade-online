@@ -9,7 +9,7 @@
 -- input taken, released while the creator is open, given back BACK s after the close; the title menu collapsed while
 -- the list shows, given back under SB's loading screen, while the creator is open and at coop off; the message
 -- screen; in every language the slot lines and the pane's rows within their columns.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
 local Flow=require('online.entry.flow')
 local Json=require('online.entry.json')

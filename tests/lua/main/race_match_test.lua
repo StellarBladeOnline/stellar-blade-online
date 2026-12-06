@@ -86,7 +86,7 @@ assert(fake_link.drs[sent+2]:find('^cps 7 1 ') and fake_link.drs[sent+3]=='go 7 
 m.line({word='cp',lap=1,i=1,ms=3000})
 pass()
 assert(fake_link.drs[#fake_link.drs]=='cp 7 1 1 3000')
-local P='mod/StellarCoop\\coop-records.txt'
+local P='mod/StellarBladeOnline\\coop-records.txt'
 disk.files[P]=nil
 m.line({word='done',ending='fin',ms=95000,flags=0})
 assert(Mm.best(disk.files[P],Mm.sum(m.t))==95000,tostring(disk.files[P]))
@@ -223,7 +223,7 @@ clock=12.5; assert(round_o.clock()==12500,tostring(round_o.clock()))
 -- rename that replaces the old file needs it gone first (rename never replaces on Windows). A file that cannot be
 -- opened raises, so nothing is written over it.
 do
-    local rec,P=g.records,'mod/StellarCoop\\coop-records.txt'
+    local rec,P=g.records,'mod/StellarBladeOnline\\coop-records.txt'
     disk.files[P],disk.files[P..'.tmp']=nil,nil
     assert(rec.read()==nil and nr.read==P,nr.read)
     assert(rec.write('best_race_1=1250 a\n')==true and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)

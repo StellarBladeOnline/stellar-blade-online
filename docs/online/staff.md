@@ -79,11 +79,11 @@ profile. Select on the role asks `coop gm`. The page has no text box: actions wi
 
 | File | What it holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/online/staff/staff.lua` | `coop gm`'s words as gm lines, the confirmations, the notices, the staff block, the test words' ask and run in Online |
-| `mod/StellarCoop/Scripts/main/lock.lua`, `main/commands.lua` | The test words (`Lock.DEV`) apart from the settings words; their path to `staff_dev` in Online and `M.run_dev` (shared pieces) |
-| `mod/StellarCoop/Scripts/online/staff/hash.lua` | online.staff's copy of `online/mmo/hash.lua`, to name a region |
-| `mod/StellarCoop/Scripts/online/group/travel.lua` | `travel.place`, the teleport's move (online.group owns it) |
-| `mod/StellarCoop/Scripts/online/staff/commands.lua` | `coop gm`; `coop staff` shows the `gm=` line |
+| `mod/StellarBladeOnline/Scripts/online/staff/staff.lua` | `coop gm`'s words as gm lines, the confirmations, the notices, the staff block, the test words' ask and run in Online |
+| `mod/StellarBladeOnline/Scripts/main/lock.lua`, `main/commands.lua` | The test words (`Lock.DEV`) apart from the settings words; their path to `staff_dev` in Online and `M.run_dev` (shared pieces) |
+| `mod/StellarBladeOnline/Scripts/online/staff/hash.lua` | online.staff's copy of `online/mmo/hash.lua`, to name a region |
+| `mod/StellarBladeOnline/Scripts/online/group/travel.lua` | `travel.place`, the teleport's move (online.group owns it) |
+| `mod/StellarBladeOnline/Scripts/online/staff/commands.lua` | `coop gm`; `coop staff` shows the `gm=` line |
 | `native/src/online/staff/staff.h` | The `stf` claim, each staff route's request, every answer as one word, the one fresh sign-in, the status line |
 | `native/src/online/staff/json.h` | online.staff's copy of `online/auth/json.h` |
 | `native/src/glue/realm.h` | The requests' HTTPS thread with the API token, the roster's slots |

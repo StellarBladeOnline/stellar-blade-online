@@ -4,8 +4,8 @@
 -- Gun mode's texts against its code and scripts: the rifle layer's pak has one name, the tools say what they make,
 -- comments hold no play-session clock times or plans that are not in the repository. Only wiring.lua registers an
 -- engine hook. Runs from the repository's root.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
-local S='mod/StellarCoop/Scripts/fight/gunmode/'
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local S='mod/StellarBladeOnline/Scripts/fight/gunmode/'
 -- LF ends whatever the checkout has: a Windows checkout may have CRLF.
 local function read(path)
     local f=assert(io.open(path,'rb'),path); local s=f:read('a'); f:close()

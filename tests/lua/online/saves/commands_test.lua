@@ -5,7 +5,7 @@
 -- shortcut map and file; the first typing only says what it does; the second within 10 s writes the sample as
 -- coop-online.txt, then asks "saves online <map> <n>"; a failed write asks nothing; off asks "saves online off" at once.
 -- The sample is the format online/saves/shell.h parses: its first and last lines, a place in SB's Xion, BetaCrystal.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local Save=require('online.saves.commands')

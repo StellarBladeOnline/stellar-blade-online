@@ -8,7 +8,7 @@
 -- (clamped on receipt, in the sum, refused when missing), the guest's checks on the host's real lines, the
 -- countdown's half round trip, false starts, DNFs, the 60 s and 15 min limits, the session ending after any line, and
 -- the loopback arrangement (the host's lines echoed to a guest instance, whose lines go straight back).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('online.modes.race.model')
 local MAP='/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p'
 local function copy(t)
@@ -743,7 +743,7 @@ end
 -- Together only: the model and the driving model read and write nothing outside their tables (no io, os, require but
 -- the driving model's, or game call).
 for _,name in ipairs({'online/modes/race/model','online/modes/race/drive_model'}) do
-    local f=assert(io.open('mod/StellarCoop/Scripts/'..name..'.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/'..name..'.lua','rb'))
     local src=f:read('a'):gsub("local Dm=require%('online%.modes%.race%.drive_model'%)\n",'',1)
     f:close()
     for _,word in ipairs({'%f[%w_]io%.','%f[%w_]os%.','require','StaticFindObject','FindFirstOf','ExecuteInGameThread',

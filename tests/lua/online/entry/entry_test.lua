@@ -9,7 +9,7 @@
 -- else; the visit's counts at its end; off() and stop() silence the hooks and the tick; stop collapses ShortCut it
 -- showed; the newestsave= line once a stay in SBO Xion, or the older-DLL line after WAIT passes; a raising engine
 -- call costs one log line and never raises out.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Entry=require('online.entry.entry')
 
 local lines,hooks,said={},{},0

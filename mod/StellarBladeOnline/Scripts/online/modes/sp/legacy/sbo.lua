@@ -4,8 +4,8 @@
 -- Survival Protocol's sbo.lua at sp-port-base (2e9967b), loaded by online/modes/sp/legacy/host.lua; unchanged apart from this header and its comments (their version history, AI tool names and chat quotes removed).
 -- Version history: see Survival Protocol's repository at sp-port-base (2e9967b).
 -- SP's link to Stellar Blade Online's files. SP writes in its own folder
--- (Mods\RoguelikeMode\) and reads in SBO's sibling folder (Mods\StellarCoop\). All file access goes through the io table
--- given to init, so tests run without the game.
+-- (Mods\RoguelikeMode\) and reads in SBO's sibling folder (Mods\StellarBladeOnline\). All file access goes through the
+-- io table given to init, so tests run without the game.
 local M = {}
 local BS = string.char(92)
 local env = { dir = nil, io = nil, log = function() end }
@@ -19,22 +19,22 @@ local function sep() return env.dir and env.dir:find(BS, 1, true) and BS or "/" 
 local function trim(d) return (d:gsub("[/" .. BS .. "]+$", "")) end
 local function read(path) return env.io.read(path) end
 
--- (lua486) SP's folder with its last part RoguelikeMode replaced by StellarCoop; nil when it does not end that way
+-- (lua486) SP's folder with its last part RoguelikeMode replaced by StellarBladeOnline; nil when it does not end that way
 function M.sbo_dir()
     if not env.dir then return nil end
     local head = trim(env.dir):match("^(.*[/" .. BS .. "])RoguelikeMode$")
-    return head and head .. "StellarCoop"
+    return head and head .. "StellarBladeOnline"
 end
 
--- (lua486) SBO's DLL is there and mods.txt (next to both folders) has "StellarCoop : 1", or SBO's folder has
--- enabled.txt and mods.txt has no "StellarCoop : 0" line. A UTF-8 BOM at the start of mods.txt is ignored.
+-- (lua486) SBO's DLL is there and mods.txt (next to both folders) has "StellarBladeOnline : 1", or SBO's folder has
+-- enabled.txt and mods.txt has no "StellarBladeOnline : 0" line. A UTF-8 BOM at the start of mods.txt is ignored.
 function M.installed()
     local d = M.sbo_dir()
-    if not d or not env.io.exists(d .. sep() .. "StellarCoop.dll") then return false end
-    local txt = (read(d:match("^(.*)[/" .. BS .. "]StellarCoop$") .. sep() .. "mods.txt") or ""):gsub("^\239\187\191", "")
+    if not d or not env.io.exists(d .. sep() .. "StellarBladeOnline.dll") then return false end
+    local txt = (read(d:match("^(.*)[/" .. BS .. "]StellarBladeOnline$") .. sep() .. "mods.txt") or ""):gsub("^\239\187\191", "")
     local off = false
     for line in txt:gmatch("[^\r\n]+") do
-        local v = line:match("^%s*StellarCoop%s*:%s*([01])%s*$")
+        local v = line:match("^%s*StellarBladeOnline%s*:%s*([01])%s*$")
         if v == "1" then return true end
         off = off or v == "0"
     end

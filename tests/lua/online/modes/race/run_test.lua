@@ -13,7 +13,7 @@
 -- race until the mod reloads, its quit line out first; the driving (on at GO with the host's values, off at each way
 -- out, no fast flag meanwhile, its errors, the drive probe with no race); the Doros an earlier Lua load left; and the
 -- together-only scan.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local R=require('online.modes.race.model')
 local clock=0
@@ -1215,7 +1215,7 @@ end
 for _,name in ipairs({'online/modes/race/run','online/modes/race/model','online/modes/race/doro',
     'online/modes/race/drive','online/modes/race/drive_model','online/modes/race/match/model',
     'online/modes/race/match/game','online/modes/race/match/round'}) do
-    local f=assert(io.open('mod/StellarCoop/Scripts/'..name..'.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/'..name..'.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

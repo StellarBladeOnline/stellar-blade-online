@@ -8,7 +8,7 @@
 -- row and the right pane drawn in ui/text's words (the height in metres, '?' when the row has none); the Identity tab's
 -- text read at Select; clicks on a list row and an arrow; Retour on the first tab closing it, the input back BACK s
 -- later; a failed guard closing it at the next check; coop off's stop.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local View=require('characters.ui.creator_view')
 local Creator=require('characters.ui.creator')
 local T=require('ui.text')

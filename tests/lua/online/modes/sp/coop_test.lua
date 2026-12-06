@@ -8,7 +8,7 @@
 -- file's, the newest 64, link=down at the first pass, at the session's end and at coop off, a failed write tried
 -- again); the start on mode word spstart (the host's once SB's entry returned 1, the guest's own run with role guest);
 -- the host words. The lines here are made up.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local C=require('online.modes.sp.coop')
 
 local disk={}

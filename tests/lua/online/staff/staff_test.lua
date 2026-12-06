@@ -7,7 +7,7 @@
 -- the player's words, none from the line a new Lua load finds; the Online page's staff block; coop staff's status; a
 -- developer test word in Online asked of the server with the stf claim, run once on the server's yes to that word
 -- within 30 s of the ask and never on a refusal, another answer or a late yes.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Staff=require('online.staff.staff')
 local T=require('ui.text')
 local W=T.en.staff

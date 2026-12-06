@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = r"""
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function same(a,b,at)
     if type(a)~=type(b) then error(at..': '..type(a)..' vs '..type(b)) end
     if type(a)~='table' then assert(a==b,at..': '..tostring(a)..' vs '..tostring(b)); return end

@@ -19,7 +19,7 @@
 -- made, all reads: nothing in the game is granted or changed. With no player controller (as in every case but the soft
 -- path's) the class hash is never tried and each scan walks with FindAllOf (core/unreal.lua's actors_of), and the
 -- classes are found with StaticFindObject.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayerController=function() return nil end}
 local B=require('online.session.booth')
 local CAMP,PHONE='Env_Camp_TeleportMachine_C','Env_Camp_TeleportMachine_Standalone_C'

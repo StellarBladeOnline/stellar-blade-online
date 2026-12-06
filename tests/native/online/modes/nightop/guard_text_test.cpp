@@ -71,6 +71,6 @@ int main() {
   assert(line(word(State::wait, 0), "") == "guardtext=wait" && line(word(State::off, 3), "") == "guardtext=off");
   assert(line(word(State::ready, index_of("fr")), "") == "guardtext=ready fr");
   assert(line(word(State::ready, 23), "") == "guardtext=wait"); // Never past kCultures.
-  assert(line(word(State::fault, 0), "StellarCoop.dll+0x10") == "guardtext=fault StellarCoop.dll+0x10");
+  assert(line(word(State::fault, 0), "StellarBladeOnline.dll+0x10") == "guardtext=fault StellarBladeOnline.dll+0x10");
   std::puts("guard_text_test: ok");
 }

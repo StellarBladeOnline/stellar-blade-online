@@ -8,7 +8,7 @@
 -- the French no-break space; the 12 keys, their lines and their Korean sources against a copy of the asset text kept
 -- here; culture()'s mapping of the names the game can report; that online/modes/nightop/guard_text.h holds the same
 -- 12 keys, sources and lines and the same 23 cultures; and that ui/text/culture.lua's CULTURES holds TEXT's names.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('online.modes.nightop.recruiter_text')
 local CULTURES={'ko','en','en-GB','fr','de','it','es','es-MX','pt','pt-BR','nl','da','no','sv','fi','pl','ru','tr','ar',
     'th','ja','zh-Hans','zh-Hant'}

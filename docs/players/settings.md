@@ -1,15 +1,15 @@
 # Settings and files
 
-The files the mod reads and writes in the game's save folder, outside `Mods/StellarCoop/`, are listed in
+The files the mod reads and writes in the game's save folder, outside `Mods/StellarBladeOnline/`, are listed in
 [Saves](saves.md#what-the-mod-reads-and-writes).
 
 ## coop-settings.txt
 
-The mod writes `Mods/StellarCoop/coop-settings.txt` with the defaults when the file is missing. After that, only the
-[SBO menu](interface.md#sbo-menu) changes it, one line at a time, and keeps the file as it was before its first change since
-the mod loaded as `coop-settings.old.txt`. The release zip does not include the file, and an install neither adds nor
-removes it (`tools/install.py --uninstall` backs it up with the folder, then removes it). The file is read when the mod
-loads (game start, or Ctrl+R). Delete it to get the defaults back.
+The mod writes `Mods/StellarBladeOnline/coop-settings.txt` with the defaults when the file is missing. After that, only
+the [SBO menu](interface.md#sbo-menu) changes it, one line at a time, and keeps the file as it was before its first
+change since the mod loaded as `coop-settings.old.txt`. The release zip does not include the file, and an install
+neither adds nor removes it (`tools/install.py --uninstall` backs it up with the folder, then removes it). The file is
+read when the mod loads (game start, or Ctrl+R). Delete it to get the defaults back.
 
 The file the mod writes:
 
@@ -455,7 +455,7 @@ session reads the values only.
 
 ## Files in the mod folder
 
-Everything the mod writes stays in `Mods/StellarCoop/`, apart from the save folder files listed in
+Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the save folder files listed in
 [saves.md](saves.md#what-the-mod-reads-and-writes). An install never removes these files, and
 `tools/install.py --uninstall` backs them up before it removes the folder.
 

@@ -29,7 +29,8 @@ local function read(path)
     return text
 end
 
--- o: folder (M.folder, Mods\StellarCoop), off() true while SP must pause, log(line), words() (main/base.lua's). Gives {frame, loaded, why, env}.
+-- o: folder (M.folder, Mods\StellarBladeOnline), off() true while SP must pause, log(line), words() (main/base.lua's).
+-- Gives {frame, loaded, why, env}.
 function Host.start(o)
     local legacy={frame=function() end,loaded=false}
     local function stop(why)

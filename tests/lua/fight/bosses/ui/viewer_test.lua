@@ -5,7 +5,7 @@
 -- follow the model, with the console's own words; Model and Part ask nothing; Skin, Show, Free camera and Remove run
 -- the right words through the console's path; Show's value is what is shown now, Free camera's the camera's state; a
 -- refusal comes back; every shown value fits the menu's value column.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={}
 local Leviathan=require('fight.bosses.leviathan')
 local Viewer=require('fight.bosses.ui.viewer')

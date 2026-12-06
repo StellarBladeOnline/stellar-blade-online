@@ -17,7 +17,7 @@
 -- Show the game collected is built again; the body is followed until its death and despawn. Usage, busy and coop off
 -- as coop lion's; the source names no spawn, destroy, save or row call of its own, and no engine call comes from a
 -- coroutine.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local names={} -- Every FName made, with whether it was asked to be added.
@@ -433,7 +433,7 @@ at(406); assert(td3.tick()==nil and #calls==2,'Nothing after coop off')
 -- call of its own: its one spawn call and controller are fight/bosses/enemy.lua's (lion_test counts those), and its
 -- object calls are the Shows' and their package's (StaticConstructObject, StaticFindObject).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/fight/bosses/tendril.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/bosses/tendril.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

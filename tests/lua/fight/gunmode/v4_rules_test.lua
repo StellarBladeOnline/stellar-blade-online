@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- v4 rules: the layer clip choice (hip fire raises the rifle, a ground move carries it, the flip keeps the aim), the
 -- native aim bridge through a dodge, and her body tilt for the flip.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local GunMode=require('fight.gunmode.mode')
 local Input=require('fight.gunmode.input')
 local A=require('fight.gunmode.aimrot')

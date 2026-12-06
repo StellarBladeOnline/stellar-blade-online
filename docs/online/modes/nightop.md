@@ -503,10 +503,11 @@ permission (see [Credits](../../../README.md#credits) in the README). The adapte
 - telling a dying monster from one that can be executed;
 - watching for EVE's death screen, a map load, and EVE leaving the start point.
 
-`mod/StellarCoop/Scripts/online/modes/nightop/run.lua`, `online/modes/nightop/waves.lua` and `core/unreal.lua` mark each
-adapted function. The death screen lookup is `U.death_screen()` in `core/unreal.lua`, used by the solo run and by the
-revive in `online/group/group.lua`. Survival Protocol's own scripts are in `mod/StellarCoop/Scripts/online/modes/sp/legacy/`
-(see [Survival Protocol](sp.md#legacy-scripts-port-phase-1)). The Night Operation code uses none of them.
+`mod/StellarBladeOnline/Scripts/online/modes/nightop/run.lua`, `online/modes/nightop/waves.lua` and `core/unreal.lua`
+mark each adapted function. The death screen lookup is `U.death_screen()` in `core/unreal.lua`, used by the solo run and
+by the revive in `online/group/group.lua`. Survival Protocol's own scripts are in
+`mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/` (see [Survival Protocol](sp.md#legacy-scripts-port-phase-1)).
+The Night Operation code uses none of them.
 
 ## Sections that moved
 

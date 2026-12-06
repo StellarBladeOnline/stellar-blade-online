@@ -5,7 +5,7 @@
 -- each on when it reads 1, true, anything but 0 or false, or is missing from its section; names in any case, spaces
 -- around '=', CRLF, a BOM, comment lines and a comment after the value; the last line wins; a text over LIMIT bytes is
 -- not checked.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local S=require('core.ue4ss_settings')
 -- The check's answer as one line, 'key=value' for each key on ('-' when missing), or 'nil <why>'.
 local function on(text)

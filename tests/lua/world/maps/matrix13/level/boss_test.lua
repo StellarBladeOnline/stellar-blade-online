@@ -8,7 +8,7 @@
 -- lives (the Gardener's in French is La guivre; a language read that raises gives the English name); EVE in an arena
 -- with no body for 20 s gets one line naming coop mxiii boss. Nothing is spawned by itself; coop mxiii boss spawns
 -- the nearest arena's boss by its own command. It refuses outside Matrix XIII or away from any arena.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000

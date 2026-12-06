@@ -4,7 +4,7 @@
 -- fight/tiers/tiers.lua: on, off and held by the rules of the design's 5.5, the tiers set group, the kill intake by
 -- run id and seq, the 30 s batches and the notices. Fake status lines, a fake sp_world and in-memory files; neutral
 -- numbers and names only.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tiers=require('fight.tiers.tiers')
 
 local LINES={

@@ -12,10 +12,10 @@ The code:
   the status line, with no Windows types, tested on the build machine;
 - `native/src/world/daynight/sky_game.inc`: the game thread's pass inside `coop_tick`, under its own SEH latch;
 - `native/src/world/daynight/sky_worker.inc`: Lua's request, the log lines and the `sky=` line of `coop-status.txt`;
-- `mod/StellarCoop/Scripts/world/daynight/rule.lua`: the map table and the rules, with no engine call;
-- `mod/StellarCoop/Scripts/world/daynight/daynight.lua`: the request in the 250 ms pass, the sky dressing and SBO's own
-  maps;
-- `mod/StellarCoop/Scripts/world/daynight/commands.lua`: `coop daynight`.
+- `mod/StellarBladeOnline/Scripts/world/daynight/rule.lua`: the map table and the rules, with no engine call;
+- `mod/StellarBladeOnline/Scripts/world/daynight/daynight.lua`: the request in the 250 ms pass, the sky dressing and
+  SBO's own maps;
+- `mod/StellarBladeOnline/Scripts/world/daynight/commands.lua`: `coop daynight`.
 
 The list of features follows the README of dCharisma1's "Activate Day Night Cycle" plugin for CPS. SBO uses none of its
 code or values.

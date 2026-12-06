@@ -7,7 +7,7 @@
 -- root build; the parts check; the two log lines a refused call or a class left out writes. Over the whole test no part
 -- is ever focused, clicked through or sent a call outside L4 2's list, and every part but the popup is
 -- HitTestInvisible.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return {text=s} end
 FName=function(s) return {name=s} end
 local clock=0

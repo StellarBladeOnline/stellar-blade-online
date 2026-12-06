@@ -30,7 +30,7 @@ after coop off, `build` off the pinned build, `fault`, or the latch's word).
 
 ## How it works
 
-- `mod/StellarCoop/Scripts/fight/scaling/scaling.lua` decides n every 250 ms (`main/pass.lua` ticks `M.scaling`).
+- `mod/StellarBladeOnline/Scripts/fight/scaling/scaling.lua` decides n every 250 ms (`main/pass.lua` ticks `M.scaling`).
   - With `scaling_sp` off in an SP run, or `scaling_online` off out of one, n is 1.
   - In an SP run (`sp_party.in_run()`), n moves only when SP's wave seq (`sp_party.wave().seq`) rises. A joiner or a
     leaver counts from the next wave, so an enemy alive at the change keeps its raise.

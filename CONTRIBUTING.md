@@ -47,7 +47,7 @@ Force pushes and branch deletions are refused on `main` and `dev`.
 [docs/dev/structure.md](docs/dev/structure.md) is the rule. In short:
 
 - Every feature is a module: one folder in its category under
-  `mod/StellarCoop/Scripts/` (for example `online/lobby/` or
+  `mod/StellarBladeOnline/Scripts/` (for example `online/lobby/` or
   `fight/bosses/`), the same folder under `native/src/` for its C++ parts,
   and under `tests/` for its tests. `eve/`, `cutmenus/`, `closet/` and
   `characters/` are modules with a folder of their own at the top.

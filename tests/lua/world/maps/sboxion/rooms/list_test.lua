@@ -24,7 +24,7 @@
 -- StaticMeshComponent0, its place in the world) and the shell's copy in Under_P2. Its waypoint is the yard point in
 -- front of the door. With it the list holds 70 rows: 30 whole components and 40 instances of 31 instanced components,
 -- in 15 sublevels (D029 has a row in E04_Area02_Object_A_01 too). Only E2 holds a copy.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local List=require('world.maps.sboxion.rooms.list')
 local BESIDE={D111=true,D109=true,D029=true}
 for _,room in ipairs(List) do

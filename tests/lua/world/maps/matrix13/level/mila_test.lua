@@ -6,7 +6,7 @@
 -- her; no place removes her; a body gone with its world comes back; a failure logs one STOP and never retries; the next
 -- Lua load sweeps the path kept in her file; coop mxiii mila changes her pose (a held clip at its second) and scale, at
 -- once or at her next spawn, and refuses what is not a pose, a second or a scale.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local object=function(t)
     t=t or {}
     t.type=function() return 'UObject' end

@@ -10,7 +10,7 @@
 -- engine line that says off or coop off and after 40 passes with no progress, so every module loads as before; the
 -- mount roots /Game/, /Engine/ and /SkyCreatorPlugin/ only; 200 paths all kept, 256 at most; LoadAsset and
 -- StaticFindObject never called.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 LoadAsset=function() error('LoadAsset called',0) end
 StaticFindObject=function() error('StaticFindObject called',0) end
 local Keep=require('core.keep')
@@ -110,9 +110,9 @@ assert(off_after('engine=off reason=build 1.0 is not the pinned one',1))
 -- stay out of the log line.
 assert(off_after('engine=off reason=coop_off fight=stopped',1))
 assert(logged('keep: off for this Lua load (the native part is off: coop_off); assets load as before') and #lines==1)
-assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarCoop.dll+0x1f0 reading 0x0 at part 3'..
+assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarBladeOnline.dll+0x1f0 reading 0x0 at part 3'..
     ' travel=idle travel_calls=0 anim=idle anim_id=0 keep=1 1 1',1))
-assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at StellarCoop.dll+'..
+assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at StellarBladeOnline.dll+'..
     '0x1f0 reading 0x0 at part 3); assets load as before') and #lines==1)
 assert(not off_after('engine=off reason=not checked yet',30) and off_after('engine=off reason=not checked yet',45))
 assert(not off_after('engine=on keep=1 0 0',30) and off_after('engine=on keep=1 0 0',45) and #lines==1)

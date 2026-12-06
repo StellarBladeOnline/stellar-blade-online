@@ -4,7 +4,7 @@
 -- The lobby screens' model: the lobby menu's rows, actions, status and members by state, the mode rows, the score
 -- attack's Challenge row and the Doro race's Track row, the cursor, the settings rows of both tabs and the countdown's
 -- resync.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('online.lobby.ui.lobby_model')
 local function ids(v) local t={} for i,r in ipairs(v.rows) do t[i]=r.id..(r.locked and '*' or '') end return table.concat(t,',') end
 local me={id='76561198000000002',name='Eve'}

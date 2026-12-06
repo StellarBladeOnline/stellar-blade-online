@@ -4,7 +4,7 @@
 -- world/weather/air/toxic_look.lua over fake UE calls: the gas loop in a toxic storm, the poison step once when EVE
 -- walks out from cover into it, the screen grain (NoiseMult = a, VignetteBlend = 0.5a) on a change of 0.05 or more
 -- while she is exposed, off() puts the collection's defaults back and stops the loop.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Look=require('world.weather.air.toxic_look')
 local sets,played,logs={},{},{}
 local world=1

@@ -19,7 +19,7 @@
 -- components, her class and her path: never her equipment.
 -- A look of Stellar Closet on EVE (the closet option) refuses a suit before any call or file. A hair still goes on, and
 -- a hair alone is not worn() for the closet: it never sets SBHair.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end

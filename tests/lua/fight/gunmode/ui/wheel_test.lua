@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's function wheel entry: its title and the run it asks, over a fake run. An off module's slot is blank.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local E,T=require('fight.gunmode.ui.wheel'),require('ui.text')
 local asked; local e=E.new({run=function(n) asked=n; return true,'gun mode on' end})
 assert(e.title(T.en)=='Gun mode' and select(2,e.run())=='gun mode on' and asked=='gun')

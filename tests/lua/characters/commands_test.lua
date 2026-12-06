@@ -5,7 +5,7 @@
 -- status line; list names the roster (characters/roster.lua) with or without the wear; another word or one too many
 -- is refused with the use line; without the wear (no Steam link) every word but list says so. The roster's rows carry
 -- a body and a face path. The wiring (characters/wiring.lua) hands the commands M.characters.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('characters.commands')
 local Roster=require('characters.roster')
 local USE='Use: coop character [<name> [mix]|off|list]'

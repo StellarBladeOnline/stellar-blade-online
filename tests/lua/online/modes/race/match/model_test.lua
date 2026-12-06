@@ -6,7 +6,7 @@
 -- room and a hall among them), the pick and the Random draw, the split floors, the host's checks against honest and
 -- forged splits and ends, its wait over a fake clock with leavers, refusals, late readies and both deadlines, the
 -- ranking with shared places, the best times in coop-records.txt and the index of the host's own tracks.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('online.modes.race.model')
 local Mm=require('online.modes.race.match.model')
 local MAP='/game/art/bg/worldmap/level_p/e04'

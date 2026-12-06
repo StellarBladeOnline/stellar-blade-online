@@ -6,7 +6,7 @@
 -- one it does not name yet, with a store that cannot write and with an off that raises; give() with nothing kept,
 -- with a kept look the closet wears (the file goes), refuses now or cannot reach (the file stays for the next try),
 -- under a newer closet look (dropped, never worn over it) and with a broken file (dropped).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Aside=require('characters.aside')
 local choices={{fit='p.suit',slots={'Upper','Lower'}},{fit='odd id/é:1'},{fit='h.hair',slots={'Hair'}}}
 local line=Aside.encode(choices)

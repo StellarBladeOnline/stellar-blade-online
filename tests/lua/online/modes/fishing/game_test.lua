@@ -10,7 +10,7 @@
 -- it, the answer of an ask sent before the event dropped; no ask while the world is not loaded; a fall or a missing
 -- fish counting nothing; a jump of 3; a fish not in the table logged once and never sent; coop off, a round replaced
 -- and a round that ended.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('online.modes.fishing.game')
 local rows=require('online.modes.fishing.rows')
 

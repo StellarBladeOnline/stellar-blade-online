@@ -6,7 +6,7 @@
 -- a second, four waiting at most; received lines need a session and chat on; the history keeps its last 50 lines (or
 -- fewer) in memory only and is cleared when the session ends, by coop off (clear) and by a reload (a new model); and
 -- no chat text ever reaches a log, a file or the console: the model has no way to write one.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 -- Any write the model could make is trapped: print, io and os file calls fail the test.
 local function trap(what) return function() error('chat text could leak through '..what,2) end end
 print,io.write,io.open,io.lines,io.popen,io.output=trap('print'),trap('io.write'),trap('io.open'),trap('io.lines'),

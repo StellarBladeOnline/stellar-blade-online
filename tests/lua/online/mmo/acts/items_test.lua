@@ -4,7 +4,7 @@
 -- online/mmo/acts/items.lua on a fake ItemTable: a row name to its Id, an unknown one to 0, the outfit record's hex
 -- (DESIGN 8.1, little endian, colours above 254 or unread as 255), the table read once, a failed read giving the zero
 -- outfit and one log line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Items=require('online.mmo.acts.items')
 
 local reads,logs=0,{}

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/spots.lua: one spot per tier, tiers 1 to 3 in WasteLandA and 4 to 6 in WasteLandB, no coordinates
 -- until read in game. A spot without coordinates is fought in SP's arena. Made-up coordinates in this test only.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Spots=require('world.raids.spots')
 
 -- Shipped: 6 spots, no coordinates yet, so every one is an arena spot; the kiosk has no place yet (no hint).

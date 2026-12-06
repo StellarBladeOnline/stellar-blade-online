@@ -4,7 +4,7 @@
 -- online/modes/sp/commands.lua over coop.lua: coop sp status and host words. A bad word is the usage line.
 -- A host word asks the link for the normal SBO session: host <who>[ ask] <max_players> (4 when the setting is missing).
 -- friends_ask=on adds ask on a public host.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local reqs={}
 local link={
     mode=function() return 'none' end,

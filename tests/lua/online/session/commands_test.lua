@@ -6,7 +6,7 @@
 -- who_can_join says; any other word is refused. coop list public|friends asks for a search; coop list alone numbers
 -- the last list's rows, or searches the Public sessions when there is none; coop join <row> joins that row's lobby,
 -- a lobby id and a join code as before.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Session=require('online.session.commands')
 local Link=require('core.link')
 local asked={}

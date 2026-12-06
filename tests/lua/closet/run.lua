@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Runs a closet test file's table of named checks in name order, with helpers.lua's assertions as globals. Any
 -- failure raises, so lua5.4 exits with an error.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local H=dofile('tests/lua/closet/helpers.lua')
 for k,v in pairs(H) do _G[k]=v end
 return function(name,tests)

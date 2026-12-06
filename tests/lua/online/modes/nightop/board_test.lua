@@ -9,7 +9,7 @@
 -- shown again with the same text; built again once a map change freed it or its address holds another object; the
 -- first error turns it off with one log line and takes the widget off the screen; a class the build lacks and a
 -- CreateWidget that gives nothing turn it off before any widget call.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local calls={}
 local function record(what,...) calls[#calls+1]={what=what,args=table.pack(...)} end
 local function names() local out={}; for i,c in ipairs(calls) do out[i]=c.what end; return table.concat(out,' ') end

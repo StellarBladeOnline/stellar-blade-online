@@ -15,7 +15,7 @@ package.loaded.UEHelpers.GetPlayer=function() return nil end -- No EVE (the titl
 assert(o.level('/Game/Art/BG/WorldMap/SubLevel/B07/B07_Skysphere_02')==nil)
 package.loaded.UEHelpers.GetPlayer=nil
 assert(o.ask('sky off') and asked[#asked]=='sky off')
-assert(o.cps=='mod/StellarCoop\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps',o.cps)
+assert(o.cps=='mod/StellarBladeOnline\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps',o.cps)
 -- SB's state it reads: photo mode, Night Operation, the lobby in Xion's training room only.
 assert(o.cutscene==nil and o.screen==nil)
 assert(o.photo()=='0' and o.night()==false and o.lobby()==false)

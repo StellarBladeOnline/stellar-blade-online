@@ -4,7 +4,7 @@
 -- The day/night cycle's map table and rules (world/daynight/rule.lua): the rows, the order of the rules, the native
 -- status line, the command's hour, the sky dressing for an elevation, SkyCreator's time and the third-party plugin's
 -- path; Xion's night twins from E04_ENV_VOL's volumes (e04_volumes.lua).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 
 -- 1. The table: every row of the design, the fixed ones, an unknown map.
@@ -153,10 +153,10 @@ v=Rule.terrace_sun(-8,0.075,1.4); assert(math.abs(v-0.7)<1e-9)
 v=Rule.terrace_sun(-30,0.15,1.4); assert(v==1.4)
 assert(Rule.TERRACE.cube=='/Game/Art/BG/Common/HDRI/01_HDR_12288x6144.01_HDR_12288x6144')
 -- 6. The third-party plugin's file, three folders up from the mod's.
-assert(Rule.cps('C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop\\')==
-    'C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
-assert(Rule.cps('C:\\Mods\\StellarCoop')==
-    'C:\\Mods\\StellarCoop\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
+assert(Rule.cps('C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline\\')==
+    'C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
+assert(Rule.cps('C:\\Mods\\StellarBladeOnline')==
+    'C:\\Mods\\StellarBladeOnline\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
 -- Xion's night twins (DESIGN-A 6.6): each night volume pointing at a night preset with its same-named day volume, in
 -- the dump's order. Left out: the three night volumes with no same-named day volume (Area_02_Sub_ENV_01's day is
 -- named with ****, Area_02_Sub_ENV_03's with _3, Area_05_Global_ENV_01's with **) and Area_05_Global_ENV_04_NIGHT,

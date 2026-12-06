@@ -5,7 +5,7 @@
 -- fake clock. Refusals ask and write nothing. SP's request is written right before sprun start, after the way out of
 -- SBO Xion. It goes after a refusal, a result or the game leaving the run. The economy ticks only with no trip on. A
 -- Lua load mid-run takes the trip up from the sprun line and the request on disk.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- core/enemy.lua's parse needs no game; its file requires UE4SS's helpers.
 local Run=require('online.modes.sp.run.run')
 

@@ -12,7 +12,7 @@
 -- the put is refused, after a slot line that lags the reload; no reload after the ride up sends the cabin back down;
 -- a map change mid-ride that is not the lift's stops the ride; coop off mid-ride; the sweep of an earlier load's
 -- actors and the give-back of its holds.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local D=require('world.xionlift.data')
 local L=require('world.xionlift.lift')
 local S=require('world.xionlift.spot')

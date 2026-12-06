@@ -25,7 +25,7 @@
 -- guards alone (ready: also the native warp, the 10 s after a travel SB took and the travel's fault) and a camp in no
 -- table, without the activation read; coop travel spot, its spot warp's solo test; camps() for coop mxiii leave: the
 -- read's travel camps in its order and the camp EVE respawns at, or why there is no read.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local W -- The world of one case.
 local function uobject(t)

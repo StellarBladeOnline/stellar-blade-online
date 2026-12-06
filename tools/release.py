@@ -92,7 +92,7 @@ def main(argv=None):
     parser.add_argument('tag', help='the release tag, such as v0.8.0')
     parser.add_argument('--only', nargs='+', choices=STEPS, metavar='STEP',
                         help=f'run only these steps, always in the order {" ".join(STEPS)} (default: all)')
-    parser.add_argument('--zip', type=Path, help='an existing StellarCoop-<tag>.zip: skips the build')
+    parser.add_argument('--zip', type=Path, help='an existing StellarBladeOnline-<tag>.zip: skips the build')
     parser.add_argument('--dry-run', action='store_true', help='print what each step would do and call nothing')
     args = parser.parse_args(argv)
     tag = args.tag

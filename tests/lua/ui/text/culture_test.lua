@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/text/culture.lua: the game's 23 text cultures each as itself; culture()'s mapping of the names the game can
 -- report, the cases of online/modes/nightop/recruiter_text_test.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local C=require('ui.text.culture')
 local CULTURES={'ar','da','de','en','en-GB','es','es-MX','fi','fr','it','ja','ko','nl','no','pl','pt','pt-BR','ru',
     'sv','th','tr','zh-Hans','zh-Hant'}

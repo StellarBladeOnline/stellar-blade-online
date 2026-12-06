@@ -10,7 +10,7 @@
 -- screen (the panel stays); with the kit off GO, each change of our place or points, our end, the first three, our
 -- place and a new personal best come as notices; an error in the HUD gives one STOP line and notices from then on;
 -- stop hides every group.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Board=require('online.modes.fishing.ui.board')
 local T=require('ui.text')
 local en=T.en

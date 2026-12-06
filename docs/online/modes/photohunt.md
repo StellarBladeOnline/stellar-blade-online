@@ -263,8 +263,8 @@ game restarts`. The mode lines have the [fishing tournament's](fishing.md#log-li
 
 ## How it works
 
-The module is `online.modes.photohunt`, in `mod/StellarCoop/Scripts/online/modes/photohunt/` with its native part in
-`native/src/online/modes/photohunt/`. Nothing it does reaches SB's matchmaking or Shift Up's servers: it makes no
+The module is `online.modes.photohunt`, in `mod/StellarBladeOnline/Scripts/online/modes/photohunt/` with its native part
+in `native/src/online/modes/photohunt/`. Nothing it does reaches SB's matchmaking or Shift Up's servers: it makes no
 `ServerRequest_` call and starts no zone event, so it has no entry in `tests/tools/matchmaking_scan_test.py`.
 
 | File | What it does |

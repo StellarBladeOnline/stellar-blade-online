@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/bike_part.lua with fake UE4SS objects (its copy of vehicles/bike/ride.lua's find_part, November 2026):
 -- the tagged bike part on her EVE by her address; another mesh, no tag or another EVE's address gives nil.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {ToString=function() return t end} end
 local function uobj(o)
     o.type=function() return 'UObject' end

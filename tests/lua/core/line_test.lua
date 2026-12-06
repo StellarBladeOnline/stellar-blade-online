@@ -4,7 +4,7 @@
 -- core/line.lua: a chat line cleaned, wrapped and measured, a Steam name for the screen, a feed line in SB's words and
 -- an FName's number, one case each from the tests of online/session/chat.lua, online/session/join.lua and
 -- online/group/travel.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Line=require('core.line')
 assert(Line.clean('  hi  ')=='hi')
 local THI,KO='ที่','กิ้'

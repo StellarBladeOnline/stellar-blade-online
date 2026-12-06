@@ -1126,7 +1126,7 @@ local tests = {
     -- The header cites each AActor function by its FClassFunctionLinkInfo entry {CreateFuncPtr, Name}, 16 bytes, and
     -- that entry's constructor and FFunctionParams: never an entry's Name field or the next function's constructor.
     the_actor_functions_are_cited_by_their_link_entries = function()
-        local f = assert(io.open('mod/StellarCoop/Scripts/closet/thumbs.lua', 'rb'))
+        local f = assert(io.open('mod/StellarBladeOnline/Scripts/closet/thumbs.lua', 'rb'))
         local src = f:read('a')
         f:close()
         for _, want in ipairs({'AddComponentByClass: link entry 0x1464cb810, constructor 0x1446be8d0',

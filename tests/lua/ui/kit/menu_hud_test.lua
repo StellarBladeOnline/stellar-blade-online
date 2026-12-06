@@ -7,7 +7,7 @@
 -- the keyboard the key's glyph sits on the D-pad marker's own key cell; with no such cell or no closet key the entry
 -- shows none (an Image with no brush draws a white square). After a Lua reload the entry takes an earlier load's
 -- widgets again and makes none over them.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local H=require('ui.kit.menu_hud')
 local P='/Game/Art/UI/Texture/Interaction/'
 -- A pad (the marker's gamepad layer up, or a pad's DPad_Up on the marker's up button): SB's PlayStation D-pad Left,

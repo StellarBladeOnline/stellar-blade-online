@@ -24,7 +24,7 @@
 -- Camp rests (shared_world=on): our own rest sends rest <zone> (type 2 only after 10 s alive, none within 10 s of our
 -- own ResetZone call); a received rest calls ResetZone for our EVE in that zone once we are free, within a minute, once
 -- per zone each 30 s (a rest that waits included), with no more calls after 4 starts within 30 s of one.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local U=require('core.unreal')
 local W -- The world of one case.

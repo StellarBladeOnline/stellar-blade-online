@@ -14,7 +14,7 @@ local MOST={coop_padbits=16,coop_levels=390,coop_keys=1024,coop_nav=16,coop_navp
 local function dll()
     local f={missing={},answer={},calls={},said={}}
     package.loadlib=function(path,name)
-        assert(path=='X\\StellarCoop.dll',tostring(path))
+        assert(path=='X\\StellarBladeOnline.dll',tostring(path))
         if name=='*' then return true end
         if f.missing[name] then return nil,'not exported' end
         return function(...)

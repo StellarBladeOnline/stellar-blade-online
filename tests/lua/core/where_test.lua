@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/where.lua: whether a save is loaded, the title screen shown and where our EVE stands, as
 -- online/partner/puppet_test.lua reads them through the ghost.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(fields)
     local o=fields or {}
     o.type=function() return 'UObject' end

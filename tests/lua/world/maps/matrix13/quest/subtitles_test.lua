@@ -27,7 +27,7 @@
 -- plays the player before the Stop row; scene.talk raising leads to the fallbacks; its kit lines under the caller's
 -- gate and 3 s at least; 22 lines on the kit. Another culture: a talk line by its id, a caller's line with no id in
 -- English, a plain speaker name on the kit in the game's language.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function at(t) clock=t end

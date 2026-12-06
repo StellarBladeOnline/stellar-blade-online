@@ -4,7 +4,7 @@
 -- fight/scaling/scaling.lua over a fake party, pair and ask: the formula against the design's table (6.6), the line it
 -- sends, n changed only at a wave start in an SP run, at each change in the open world, scaling off at one player, a
 -- refused ask tried again, nothing after coop off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Scaling=require('fight.scaling.scaling')
 -- DAMAGE, the fallback for a settings table without enemy_damage_scale, is core/link.lua's default.
 assert(Scaling.DAMAGE==require('core.link').parse_settings('').enemy_damage_scale)

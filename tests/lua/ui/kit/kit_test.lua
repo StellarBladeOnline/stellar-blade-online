@@ -13,7 +13,7 @@
 -- turning the kit off (off(): the notice line above EVE is the fallback); a look that cannot be had only degrading;
 -- an image's texture made at run time, refused without turning the kit off; the mouse cursor for a group that asks;
 -- nothing while the world is hidden or after coop off; the veil (the root collapsed, the warm-up faster).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 -- UE4SS refuses any call from a lua_State it did not create (a coroutine is one); the tests run on the main thread.

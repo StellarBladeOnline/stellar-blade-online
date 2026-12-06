@@ -17,7 +17,7 @@
 -- rename failed, written once the file itself is gone; a read whose answer was lost, asked again with its number; every
 -- notice built through tell from the words it gets (ui/text.lua's gift table, none an English literal here), with the
 -- loopback's own sentences and the words' friend when the link gives no name.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(text) return {ToString=function() return text end} end
 local removes,adds,remove_raise,add_raise={},{},nil,nil
 local pc={ServerRequest_ItemBucketItemRemove=function(_,...)

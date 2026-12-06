@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/gunmode/release_check.lua on gun mode's shipped defaults, so every build checks them: Config.DEFAULTS holds no
 -- debug flag set on. Planted cases first, so the check is seen to refuse what it guards against.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Check=require('fight.gunmode.release_check')
 local Config=require('fight.gunmode.config')
 

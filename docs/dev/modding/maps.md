@@ -73,7 +73,7 @@ Oodle compression hides.
 ## In the repository
 
 - The data and its generator. `data/sbo-lobby.json` with `tools/sbo_lobby_rows.py` writes
-  `native/src/online/lobby/halls_rows.h` and `mod/StellarCoop/Scripts/online/lobby/sbo_maps.lua`.
+  `native/src/online/lobby/halls_rows.h` and `mod/StellarBladeOnline/Scripts/online/lobby/sbo_maps.lua`.
   `data/mxiii-world.json` with `tools/mxiii_rows.py` writes `native/src/world/maps/matrix13/mxiii_rows.h` and
   `world/maps/matrix13/level/rows.lua`. With `--check`, each generator exits 1 when a written file is out of date.
   `tests/tools/sbo_lobby_rows_test.py` and `tests/tools/mxiii_rows_test.py` run that check.

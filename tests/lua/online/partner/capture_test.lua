@@ -11,7 +11,7 @@
 -- (hidden material slots); SBO's bike left out while she does not ride (leave_out); her body on the bike's rig read
 -- through the rig (pose_source); her drone; with faces on, her morph target names within their caps, the pose size and
 -- the table's room.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 os.time=function() return 1000 end -- Generations start at 1000 * 100.

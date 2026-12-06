@@ -35,7 +35,7 @@
 -- the SBO sign-in's notices within 200 bytes, banned with a 60-byte reason and with no_reason; the shared world's
 -- notices, each of T.en's keys in every table, within 200 bytes with channel 65535 and a ban's end date; the weather
 -- forecast's header, regions and spells within the Online page's columns.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local CULTURES=require('ui.text.culture').CULTURES -- The game's text cultures.
 local Chat=require('core.line')

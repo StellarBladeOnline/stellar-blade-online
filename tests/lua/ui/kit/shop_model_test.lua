@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/shop_model.lua over fakes: one Shop category with a row a shop, the lock word off a co-op save, the same row
 -- tables at each call, select through owner, no category with no shop, no owner for a row of another model.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local Shop=require('ui.kit.shop_model')
 local W=T.en

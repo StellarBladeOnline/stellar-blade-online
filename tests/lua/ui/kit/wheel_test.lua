@@ -6,7 +6,7 @@
 -- the mouse pointing (past the dead zone, once moved), the highlight that stays, the release that plays once (or
 -- nothing when nothing was pointed at), the input back 150 ms after, a click and A, Esc and B, the pages, a guard, the
 -- window lost, the HUD hidden, the refusals and coop off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local Wheel=require('ui.kit.wheel')

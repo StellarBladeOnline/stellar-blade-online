@@ -6,7 +6,7 @@
 -- cull distance only when given; placed by a teleport; shown and hidden with its collision; open while EVE stands
 -- inside it, solid once she is 20 cm clear, with one log line, its collision set on a change only; closed again when
 -- hidden; removed; a sweep that takes only an actor whose root shows the bike.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 local next_address=0x1000
 local function object(fields)

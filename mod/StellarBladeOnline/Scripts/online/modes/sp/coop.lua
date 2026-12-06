@@ -7,7 +7,7 @@
 -- with a seq above the last one taken goes on the Link mode line with word sp, 2 a pass at most. The first read of a
 -- Lua load takes none: they are from before it (SP sends its newest line again every 2 s). A line that comes while no
 -- one is linked is not sent.
--- In: the members' sp lines and the link state go to coop-sp-link-in.txt in Mods\StellarCoop\: first
+-- In: the members' sp lines and the link state go to coop-sp-link-in.txt in Mods\StellarBladeOnline\: first
 -- link=<up|down> role=<host|guest|none> n=<players>[ rev=<k>][ fail=alldown] (rev: online.group's revives of us in
 -- this run, none while 0; fail: online.group's all_down() on the host), then
 -- <seq>|<line>, the newest 64. The seq only rises: a Lua load goes on after

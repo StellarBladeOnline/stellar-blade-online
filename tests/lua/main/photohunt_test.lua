@@ -18,7 +18,7 @@ o.log('hello')
 assert(printed[#printed]=='[StellarCoop][PH] hello\n',printed[#printed])
 coop('photohunt')
 assert(printed[#printed]:find('photohunt: no photo hunt yet',1,true),printed[#printed])
-local P='mod/StellarCoop\\coop-records.txt'
+local P='mod/StellarBladeOnline\\coop-records.txt'
 -- No file: a first best, written through coop-records.txt.tmp with the challenges' header line.
 assert(o.record('Xion',2,140)==true and nr.read==P and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
 assert(disk.files[P]=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=2 140\n',

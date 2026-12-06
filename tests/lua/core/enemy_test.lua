@@ -5,7 +5,7 @@
 -- tables are link/protocol.h's kLionTables in order, a batch's line parses by its word only (from the start of its own
 -- line, each of its forms), the generated rows take their named form, the counts a batch's line gives once its rows are
 -- in, and an error's text loses its file and line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- online/modes/nightop/probe.lua's, for EVE and her controller: never called here.
 local Enemy=require('core.enemy')
 
@@ -53,7 +53,7 @@ assert(Enemy.why('Scripts/core/enemy.lua:12: no EVE in the world')=='no EVE in t
 -- own. Its only spawn words are its one CreateActor and its one SpawnDefaultController (lion_test checks the cut
 -- enemies' copy the same way).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/core/enemy.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/core/enemy.lua','rb'))
     local src=f:read('a')
     f:close()
     local allowed,seen={ServerRequest_CreateActor=true,SpawnDefaultController=true},{}

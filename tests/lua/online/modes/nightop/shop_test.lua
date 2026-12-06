@@ -22,7 +22,7 @@
 -- taken over and its seeds left after a close taken out with the wallet kept. The seeds export (points and change):
 -- the wallet read and changed, with one log line; refused below 0, while the screen runs, during a run, off a co-op
 -- save and when the write fails, with nothing written.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.nightop.waves')
 FName=function(text) return {ToString=function() return text end} end
 local calls,raise={},nil

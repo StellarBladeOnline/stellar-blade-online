@@ -22,8 +22,8 @@ ledger spent.
 
 The money goes through SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)) under the keys
 `raidwarp<tier>#<unix>`, `raidback<tier>#<unix>` and `raid<tier>@<day>#<kill id>`. The pending file
-`coop-raid-<steamid>-<index>.txt` in `Mods\StellarCoop` holds the step under way (`trip`, `kill` or `back`). It is
-written through a `.tmp` and a rename. A Lua reload finishes that step with the same key, so it pays once.
+`coop-raid-<steamid>-<index>.txt` in `Mods\StellarBladeOnline` holds the step under way (`trip`, `kill` or `back`). It
+is written through a `.tmp` and a rename. A Lua reload finishes that step with the same key, so it pays once.
 
 ## Commands and page
 

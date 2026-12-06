@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// Wine smoke test for StellarCoop.dll, built and run by tools/wine_smoke.py. It loads the DLL where no
+// Wine smoke test for StellarBladeOnline.dll, built and run by tools/wine_smoke.py. It loads the DLL where no
 // steam_api64.dll exists and checks that it attaches, that its link waits for Steam (coop-status.txt says
 // steam=waiting, and the engine refuses smoke.exe as not the pinned game, within 3 s; with no Steam and no pinned
 // build the slot line reads neither the game's memory, though a plausible client holding slot 3 sits at the pinned
@@ -18,7 +18,7 @@
 // as the Night Operation poller uses it: equal bytes from the stack, false at 0x1000, no crash on a PAGE_NOACCESS page
 // (whose result Wine may differ on, so it is only printed), and the cost of one read; and that the copy request's
 // clipboard call (glue/clipboard.h) puts a join code there for any program to read. Exit code 0 on success.
-// Usage: smoke.exe <folder holding StellarCoop.dll>
+// Usage: smoke.exe <folder holding StellarBladeOnline.dll>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -78,7 +78,7 @@ bool rpm(const void *address, void *out, size_t n) {
 
 int wmain(int argc, wchar_t **argv) {
   if (argc != 2) {
-    std::fputs("usage: smoke.exe <folder holding StellarCoop.dll>\n", stderr);
+    std::fputs("usage: smoke.exe <folder holding StellarBladeOnline.dll>\n", stderr);
     return 2;
   }
   std::wstring folder = argv[1];
@@ -104,7 +104,7 @@ int wmain(int argc, wchar_t **argv) {
   bool stale = write_request(folder, "smoke secret one\n", L"coop-say.txt") &&
                write_request(folder, "in smoke secret two\n", L"coop-chat.txt");
 
-  HMODULE dll = LoadLibraryW((folder + L"StellarCoop.dll").c_str());
+  HMODULE dll = LoadLibraryW((folder + L"StellarBladeOnline.dll").c_str());
   if (!dll) {
     std::printf("smoke: FAIL load error=%lu\n", GetLastError());
     return 1;

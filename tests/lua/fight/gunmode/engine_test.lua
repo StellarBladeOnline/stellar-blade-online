@@ -4,7 +4,7 @@
 -- Gun mode and the engine objects it keeps across frames, over a fake UE4SS (fake.lua): the input mask gives the keys
 -- back after coop fly's AddActionMapping moved the action mappings to a new buffer; the muzzle flash finds its asset
 -- again once the engine collected it. The cases are engine_test's of 5492c007 fitted to luke's gun mode.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end

@@ -7,7 +7,7 @@ CNS reads StellarBladeSave00.sav by name for its unlock check. This tool inserts
 ue4ss/Mods/DekCNS/Scripts/main.lua. The first falls back to StellarBladeCoop00.sav when there is no solo save. The
 second runs CNS's own loader on both saves and keeps the outfits either one unlocks. It removes no line of CNS.
 It changes only a main.lua whose SHA-256 it knows, never while the game runs. It backs the file up into
-~/StellarCoop-install-backups first. --check changes nothing. --remove gives back CNS's file byte for byte.
+~/SBO-install-backups first. --check changes nothing. --remove gives back CNS's file byte for byte.
 It never opens a save for writing. The cause, the first patch and its game test are Schizo-Effective23's (pull
 request 8). This repository holds no code of CNS: only the names of its functions and variables.
 Run: python3 -I tools/compat/cns_coop_saves.py [--game DIR] [--check | --remove]"""

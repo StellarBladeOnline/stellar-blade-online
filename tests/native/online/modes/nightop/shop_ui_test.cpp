@@ -42,8 +42,8 @@ int main() {
   assert(status_line(s) == "nightshop=closed seeds=? asks=4 last=close:none");
   a.asks = 5, a.ask = kOpenBolt, a.why = Why::open, a.done = false, s.word = pack(a), s.open = -1, s.seeds = 0;
   assert(status_line(s) == "nightshop=? seeds=0 asks=5 last=open_bolt:open");
-  s.faulted = true, s.fault = "StellarCoop.dll+0x1234";
-  assert(status_line(s) == "nightshop=fault asks=5 where=StellarCoop.dll+0x1234");
+  s.faulted = true, s.fault = "StellarBladeOnline.dll+0x1234";
+  assert(status_line(s) == "nightshop=fault asks=5 where=StellarBladeOnline.dll+0x1234");
 
   // The log lines.
   a = Answer(), a.asks = 1, a.ask = kOpen, a.done = true;

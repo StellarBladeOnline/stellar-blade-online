@@ -19,7 +19,7 @@
 -- as its hover look, the seconds and a late name written to its blocks on change only; an answer plays its Accept or
 -- close animation and cue, the part removed 250 ms later. The joiner's wait: Close leaves the lobby, a let in plays
 -- Accept, a refusal close; coop ui reset hides it and stays. The feed's join and leave lines in SB's words (Join.feed).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local calls,state,built,placed={},{ready=true,off=false,paused=false},{},{}

@@ -24,7 +24,7 @@
 -- E2 is the seventeenth: its level is district 2's Under_P2, so the eighth build keeps it shut. The fourteenth, which
 -- holds that level with the shell's copy, opens its two rows (SB's door unit and the wall shell) once Under_P2 and the
 -- rows' sublevels read loaded and visible. Then it shows the copy. A build without the copy keeps E2 shut.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=50
 os.clock=function() return clock end
 package.loaded.UEHelpers={}

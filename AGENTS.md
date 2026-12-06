@@ -9,8 +9,8 @@ holds the same rules for people.
 Stellar Blade Online (SBO) is an online mod for Stellar Blade on PC (Steam
 build 26123051, version 1.5.0). It has two halves:
 
-- `mod/StellarCoop/Scripts/`: Lua scripts that UE4SS runs inside the game.
-- `native/src/`: C++ compiled into `StellarCoop.dll` (the Steam link, the
+- `mod/StellarBladeOnline/Scripts/`: Lua scripts that UE4SS runs inside the game.
+- `native/src/`: C++ compiled into `StellarBladeOnline.dll` (the Steam link, the
   game memory reads and writes, the per-frame work). `glue/` is the Windows
   side; everything else builds and is tested on Linux.
 
@@ -25,7 +25,7 @@ checked by `tests/tools/modules_test.py`.
 - Code is grouped in categories (`online/`, `fight/`, `world/`, `story/`,
   `vehicles/`, `eve/`, `cutmenus/`, `closet/`, `characters/`), one folder per
   module inside them. `eve/`, `cutmenus/`, `closet/` and `characters/` are
-  modules with a folder of their own at the top. The same folder exists under `mod/StellarCoop/Scripts/`,
+  modules with a folder of their own at the top. The same folder exists under `mod/StellarBladeOnline/Scripts/`,
   `native/src/` and `tests/`.
 - A module owns its logic, `ui/`, `commands.lua`, `wiring.lua`, its native
   parts and its tests with `off_test.lua`.

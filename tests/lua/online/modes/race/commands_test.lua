@@ -5,7 +5,7 @@
 -- look; once she is off, the look starts. coop race match, alone or with status, says race_match, the count of
 -- official tracks (online/modes/race/match/tracks.lua) and the round's state line; pick sets the round's pick and
 -- puts a name (not random or a number) into coop-tracks.txt; other words after it get its use why. Without the Steam link there is no round: the status says so, pick is refused.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local looks=0
 local rides=true
 local match=true

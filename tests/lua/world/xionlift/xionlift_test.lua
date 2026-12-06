@@ -5,7 +5,7 @@
 -- status; another word or one too many is refused with the use line; without the Steam link every word says so. The
 -- wiring (world/xionlift/wiring.lua) builds the lift with the link's actors store and its notices in the menu's words,
 -- and builds none without the link.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('world.xionlift.commands')
 local calls={}
 local function call(name) return function() calls[#calls+1]=name; return true,name end end

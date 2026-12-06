@@ -14,8 +14,8 @@ The code is split as for the shared quests:
   and game calls that other modules' parts read in `native/src/glue/tick/world_game_shared.inc`;
 - `native/src/world/objects/world_worker.inc`: Lua's request, the slot swaps, channel 2 and the status line on the
   worker;
-- `mod/StellarCoop/Scripts/world/objects/commands.lua` and `world/objects/wiring.lua`: the setting, `coop world` and the
-  notices.
+- `mod/StellarBladeOnline/Scripts/world/objects/commands.lua` and `world/objects/wiring.lua`: the setting, `coop world`
+  and the notices.
 
 ## Roots
 

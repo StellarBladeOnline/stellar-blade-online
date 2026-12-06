@@ -7,7 +7,7 @@
 -- with actors, meshes, materials and a call log; neutral names. As UE4SS, each read of an actor's Mesh gives a new
 -- object for the same component (its address is the same); a status with no tiers state makes no call; a mesh made
 -- again is saved anew.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(s) return s end
 local Paint=require('fight.tiers.paint')
 

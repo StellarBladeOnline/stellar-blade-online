@@ -5,7 +5,7 @@
 -- No title without SP's SBO mode. The tiers start through coop sp start, a locked one refuses with no run. Leave the run
 -- shows while a trip is on. The online rows follow the session state. A buy and the two leaves run on a second Select
 -- of the same row within 3 s. The page never gives an empty or all-heading row list.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('online.modes.sp.ui.page')
 local W=require('ui.text').en
 

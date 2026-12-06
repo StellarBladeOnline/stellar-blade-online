@@ -4,7 +4,7 @@
 -- online/modes/sp/ui/notice.lua over a fake kit and fake state: the open line in a solo run while hosting unlinked, its
 -- count of the session's max_players (4 when the setting is missing). No line while idle. Nothing when linked, in a menu,
 -- in photo mode (no world HUD), in a cutscene (game paused), as a guest or with no link. Nothing after a HUD error.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notice=require('online.modes.sp.ui.notice')
 
 local function fake(settings)

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- eve/wiring.lua over stub parts: coop wear reads Stellar Closet's look through its export (M.closet.worn, read at
 -- each wear), so it refuses while the closet has a look on EVE; an off closet module's stub holds nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Loader=require('main.loader')
 local given={}
 local function part() return {} end

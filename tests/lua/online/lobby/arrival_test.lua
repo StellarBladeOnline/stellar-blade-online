@@ -10,7 +10,7 @@
 -- warp, coop off) lifts a black up and drops a waiting warp; a warp with no new controller dropped at the arm cap,
 -- lifting a black kept for it; a black that does not show veils nothing; a refused lift still unveils and says SB ends
 -- it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Arrival=require('online.lobby.arrival')
 local now,fades,fade_error,lifts,lift_refusal,veils,logs=100,0,nil,0,nil,{},{}
 local function new()

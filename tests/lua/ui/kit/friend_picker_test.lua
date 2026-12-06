@@ -4,7 +4,7 @@
 -- ui/kit/friend_picker.lua over a fake link: friends asked at the open and again every AGAIN s, the reading note, the
 -- overlay row after WAIT s or with no link, the empty note, the rows sorted by name ignoring case with their state
 -- words, the wrap, the window, an invite with its note, friends stop at the close (once).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local Picker=require('ui.kit.friend_picker')
 local W=T.en

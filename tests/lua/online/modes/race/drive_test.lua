@@ -10,7 +10,7 @@
 -- race hold off, at a map change too; a hold still applied with no drive on is asked off again; nothing without the
 -- native part or when the ask is refused; restore asks nothing; the probe's impulses and its free drive; coop race
 -- drive's words; the probe and its off refused while EVE rides the bike (riding()).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 FName=fname
 local SBC={type=function() return 'UObject' end,IsValid=function() return true end,path='/Script/SB.SBCharacter'}

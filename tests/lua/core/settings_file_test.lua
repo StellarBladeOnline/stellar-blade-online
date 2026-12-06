@@ -5,7 +5,7 @@
 -- lines, blank lines, a BOM, CRLF); the line rewritten is the one link.parse_settings uses, so the new value is the one
 -- the mod reads; a key not in the file is added at the end; a value that would not read back is refused. get() reads a
 -- value the way link.parse_settings does.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local F=require('core.settings_file')
 local Link=require('core.link')
 

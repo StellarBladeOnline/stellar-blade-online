@@ -604,8 +604,8 @@ do
         end
     else log("audio presets unavailable: " .. tostring(audio)) end
 end
--- (lua486) SBO mode: sbo.lua (next to this file) reads Stellar Blade Online's files in Mods\StellarCoop\ and writes
--- SP's in this mod's folder. RL_SBO stays nil when it cannot load: SP then plays as without SBO.
+-- (lua486) SBO mode: sbo.lua (next to this file) reads Stellar Blade Online's files in Mods\StellarBladeOnline\ and
+-- writes SP's in this mod's folder. RL_SBO stays nil when it cannot load: SP then plays as without SBO.
 do
     local ok, mod = pcall(require, "sbo")
     if not ok then
@@ -8318,7 +8318,7 @@ end
 RegisterKeyBind(Key.S, function() finalNav(true) end); RegisterKeyBind(Key.DOWN_ARROW, function() finalNav(true) end)
 RegisterKeyBind(Key.W, function() finalNav(false) end); RegisterKeyBind(Key.UP_ARROW, function() finalNav(false) end)
 -- (v27) [F7] in the Survival Protocol menu: font gallery (typography test)
--- (hotkey audit 11-15) now Shift+F7: plain F7 is StellarCoop's follow key
+-- (hotkey audit 11-15) now Shift+F7: plain F7 is SBO's follow key
 RegisterKeyBind(Key.F7, { ModifierKey.SHIFT }, function() ExecuteInGameThread(function() safe("font gallery", function()
     if menu and menu.visible and menu.visible() and menu.toggleGallery then menu.toggleGallery() end
 end) end) end)

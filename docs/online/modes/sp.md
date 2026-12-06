@@ -275,11 +275,11 @@ The relay's files:
 - SP writes `sbo-link-out.txt` in `Mods\RoguelikeMode\`: lines `<seq>|<line>`, the newest 64. SBO sends each line
   with a seq above the last one taken on the mode line with word `sp`, 2 a pass at most. Lines from before the Lua
   load, or that come while no one is linked, are not sent. The file is not read while no one is linked.
-- SBO writes `coop-sp-link-in.txt` in `Mods\StellarCoop\`: first `link=<up|down> role=<host|guest|none> n=<players>`
-  with ` rev=<k>` (online.group's revives of us in this run, none while 0) and ` fail=alldown` when they apply, then
-  `<seq>|<line>` for each `sp` line heard, the newest 64. The seq only rises. The first pass, the session's end and
-  `coop off` write `link=down`. Without SP installed the file is not written.
-  `n` is 2 while the pair is linked. Otherwise it is the fake count of `coop sp players`, or 1.
+- SBO writes `coop-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
+  `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
+  while 0) and ` fail=alldown` when they apply, then `<seq>|<line>` for each `sp` line heard, the newest 64. The seq
+  only rises. The first pass, the session's end and `coop off` write `link=down`. Without SP installed the file is not
+  written. `n` is 2 while the pair is linked. Otherwise it is the fake count of `coop sp players`, or 1.
 - SP writes `sbo-wave.txt` in its folder: `run=<id> wave=<n> seq=<k> state=<hold|run|end>`, with `down=<0|1>` once SP writes it. The
   `sp_party` export (`n()`, `in_run()`, `wave()`) hands the player count, the run's phase (`in_run()` is true while
   the phase is `run`) and that line (`{run, wave, seq, state, down}`, `down` a boolean, nil when the file is missing
@@ -383,16 +383,16 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 
 | File | Folder | Written by | Holds |
 | --- | --- | --- | --- |
-| `coop-night-<steamid>-<index>.txt` | `Mods\StellarCoop` | Night Operation | The wallet: one line, the count |
-| `coop-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarCoop` | SBO | The ledger lines of this co-op save |
-| `coop-sp-bought-<steamid>.txt` | `Mods\StellarCoop` | SBO | The reward ids bought, one a line, for every save |
-| `coop-sp-request.txt` | `Mods\StellarCoop` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
-| `coop-sp-player.txt` | `Mods\StellarCoop` | SBO | This player's SteamID: its digits only, no line end |
+| `coop-night-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | Night Operation | The wallet: one line, the count |
+| `coop-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | SBO | The ledger lines of this co-op save |
+| `coop-sp-bought-<steamid>.txt` | `Mods\StellarBladeOnline` | SBO | The reward ids bought, one a line, for every save |
+| `coop-sp-request.txt` | `Mods\StellarBladeOnline` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
+| `coop-sp-player.txt` | `Mods\StellarBladeOnline` | SBO | This player's SteamID: its digits only, no line end |
 | `sbo-result.txt` | `Mods\RoguelikeMode` | SP | The last run's result. A request SP refused gives `ended=quit` and `why=<word>` |
 | `sbo-catalogue.txt` | `Mods\RoguelikeMode` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |
 | `sbo-link-out.txt` | `Mods\RoguelikeMode` | SP | SP's online-session lines for the partner |
 | `sbo-wave.txt` | `Mods\RoguelikeMode` | SP | The run's wave, its start seq and state |
-| `coop-sp-link-in.txt` | `Mods\StellarCoop` | SBO | The link state, the player count and the partner's SP lines |
+| `coop-sp-link-in.txt` | `Mods\StellarBladeOnline` | SBO | The link state, the player count and the partner's SP lines |
 
 SBO writes its files through a `.tmp` file and a rename.
 When the rename fails, the complete `.tmp` stays. The file is never written in place.
@@ -429,7 +429,7 @@ they open the normal menu.
 
 ### Legacy scripts (port phase 1)
 
-SP's scripts at its tag `sp-port-base` (2e9967b) are in `mod/StellarCoop/Scripts/online/modes/sp/legacy/`: all of
+SP's scripts at its tag `sp-port-base` (2e9967b) are in `mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/`: all of
 them except `spnet.lua`. Each copy has SBO's license lines and one line that names its source. In `main.lua` the
 `RL_ONELOOP` line is set to `true`. The other edits are marked `(SBO port)` and named in each copy's source line:
 `main.lua` loses its dead UE4SS 3.x timer branch and sends its zone events through one guarded call. One of its comments that named

@@ -6,7 +6,7 @@
 -- last; bad names, counts, slots, a second entry of an item in any case and a second word for one slot left out and
 -- counted; an empty or missing state gives the place alone. The server's camp is the place when its names pass and
 -- its spot is known.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Shell=require('online.entry.shell')
 local Json=require('online.entry.json')
 

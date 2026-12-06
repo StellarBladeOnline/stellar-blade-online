@@ -6,7 +6,7 @@
 -- RoguelikeMode\Scripts; SP's timer runs from frame() and not while off; every callback handed to UE4SS through the
 -- env stops at off; mods.txt with RoguelikeMode : 1, enabled.txt or no RoguelikeMode folder loads nothing; spnet.lua
 -- is a stand-in that is never available, so SP's co-op runs on sbonet.lua with SBO installed.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
 local SEP=package.config:sub(1,1)
 local io_open,lua_loadfile=io.open,loadfile
@@ -21,7 +21,7 @@ local function write(path,text)
     f:close()
 end
 -- A Mods folder with mods.txt and RoguelikeMode\Scripts holding a decoy of each SP file that raises when it runs.
--- Gives StellarCoop's folder (o.folder) and SP's.
+-- Gives SBO's folder (o.folder) and SP's.
 local function mods(line,has_sp)
     local root=os.tmpname()
     os.remove(root)
@@ -35,7 +35,7 @@ local function mods(line,has_sp)
         mkdir(root)
     end
     write(root..SEP..'mods.txt','Keybinds : 1\n'..line..'\nBPModLoaderMod : 1\n')
-    return root..SEP..'StellarCoop',sp
+    return root..SEP..'StellarBladeOnline',sp
 end
 
 -- Every path io.open and loadfile are asked for.
@@ -186,10 +186,11 @@ end
 assert(env.rlCoop~=nil and env.rlCoopSbo==false,'SP\'s co-op not set up without SBO')
 assert(not from_sp_scripts(sp),'read from RoguelikeMode\\Scripts: '..tostring(from_sp_scripts(sp)))
 
--- g. With SBO installed (StellarCoop.dll and StellarCoop : 1), SP's co-op runs on sbonet.lua over SBO's link.
-local sbo_folder=mods('RoguelikeMode : 0\nStellarCoop : 1')
+-- g. With SBO installed (StellarBladeOnline.dll and StellarBladeOnline : 1), SP's co-op runs on sbonet.lua over SBO's
+-- link.
+local sbo_folder=mods('RoguelikeMode : 0\nStellarBladeOnline : 1')
 mkdir(sbo_folder)
-write(sbo_folder..SEP..'StellarCoop.dll','')
+write(sbo_folder..SEP..'StellarBladeOnline.dll','')
 local sbo_legacy=start(sbo_folder)
 assert(sbo_legacy.loaded==true,tostring(sbo_legacy.why))
 assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s co-op is not on sbonet.lua with SBO')
@@ -208,7 +209,7 @@ assert(busy.loaded==true,'not loaded with a file open in SP\'s folder: '..tostri
 
 -- i. mods.txt saved with a UTF-8 BOM and RoguelikeMode : 1 on its first line: nothing loads.
 local bom_folder=mods('')
-write(bom_folder:gsub('StellarCoop$','mods.txt'),'\239\187\191RoguelikeMode : 1\r\nKeybinds : 1\r\n')
+write(bom_folder:gsub('StellarBladeOnline$','mods.txt'),'\239\187\191RoguelikeMode : 1\r\nKeybinds : 1\r\n')
 local bom,bom_said=start(bom_folder)
 assert(bom.loaded==false and #bom_said==1 and bom_said[1]:find('RoguelikeMode : 0',1,true),
     'loaded with a BOM before RoguelikeMode : 1: '..table.concat(bom_said,' | '))

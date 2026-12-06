@@ -22,7 +22,7 @@
 -- off; off on another save and at coop off (roxanne off, asked again every 10 s while her list reads on, then the rows'
 -- shipped values only once it reads off, never while it reads on or after a fault); cancel; an arm, a start or a shop
 -- open that raises.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 -- FName: a registry; FNAME_Find on an unknown name gives None (index 0).

@@ -6,7 +6,7 @@
 -- instance), placed on +X of EVE and moved after her, shrunk inside a small dome's sphere, hidden by day, on an engine
 -- map, a stopped state and a night with no aurora; a Lua reload finds the tagged component; a new host destroys the
 -- old one and looks again; off() removes it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Aurora=require('world.weather.aurora.aurora')
 local RAMP=Aurora.RAMP
 Aurora.RAMP=1 -- One pass from none to full, except in the ramp's own case, which puts RAMP back.

@@ -19,7 +19,7 @@
 -- count: a level that comes in after 40 passes still lets her stand; one that does not come in 120 passes sends her
 -- back outside. A recovery that moved her out of the ship ends the watch. No other part of the module waits for this
 -- door, so it has no busy().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tetrapod=require('world.maps.sboxion.tetrapod')
 local D=require('world.maps.sboxion.data')
 local T=D.TETRAPOD

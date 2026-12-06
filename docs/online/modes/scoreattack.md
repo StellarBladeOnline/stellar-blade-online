@@ -218,8 +218,8 @@ score lines. Past the rate limit it gets at most once a minute `dropped our scor
 
 ## How it works
 
-The module is `online.modes.scoreattack` in `mod/StellarCoop/Scripts/online/modes/scoreattack/`. It has no native part
-and writes no game memory.
+The module is `online.modes.scoreattack` in `mod/StellarBladeOnline/Scripts/online/modes/scoreattack/`. It has no native
+part and writes no game memory.
 
 | File | What it does |
 | --- | --- |

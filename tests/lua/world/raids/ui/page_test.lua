@@ -5,7 +5,7 @@
 -- are made up. One row per raid in tier order under its map's heading, its state from the ledger. Select asks, a
 -- second Select of the same row within 3 s starts the raid. A locked or down boss refuses at once and starts nothing.
 -- During a raid the page leads with Leave the raid (twice) and Online. Never an empty page.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('world.raids.ui.page')
 local W={raids={title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland',desert='Great Desert',
     tier='Tier %d  %s',price='%d seeds',back='Back in %d:%02d',locked='Locked',arena='Arena',

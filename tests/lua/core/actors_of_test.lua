@@ -6,7 +6,7 @@
 -- player controller yet, no decision and a walk; the hash proven, then used alone (no FindAllOf at all); a hash that
 -- fills nothing, the walk for good; a hash call that raises, the walk for that call; FindAllOf absent; invalid actors
 -- left out of both routes.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(name,valid)
     return {type=function() return 'UObject' end,IsValid=function() return valid~=false end,name=name}
 end

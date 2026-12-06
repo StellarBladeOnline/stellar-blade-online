@@ -17,7 +17,7 @@
 -- at coop off; no run while it is under way; coop off drops a respawn not asked yet. No run while our life state reads
 -- down. A death with no run on in a score attack match's lobby room gets the same respawn; out of it, only a screen
 -- we hid comes back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.scoreattack.waves')
 local C=require('online.modes.scoreattack.challenges')
 local T=1760000000

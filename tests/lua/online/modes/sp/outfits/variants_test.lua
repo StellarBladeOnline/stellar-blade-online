@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/outfits/variants.lua: each version's mesh is its group's first version, its material list is the
 -- base list with the version number changed. The expected lists are the cooked meshes' own lists of the 0.1.8 release pak.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local V=require('online.modes.sp.outfits.variants')
 local function same(a,b,what)
     assert(#a==#b,what..': '..#a..' slots, want '..#b)

@@ -7,7 +7,7 @@
 -- the move to the kiosk, the page after the goodbye; nothing without SP; spclerk off on leaving SBO Xion; the despawn
 -- on coop off and nothing after; a STOP when the swap never reads on; an existing clerk adopted; a rebuilt cache asked
 -- again with no pick taken; coop sp clerk status and here.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={}
 local Clerk=require('online.modes.sp.xion.clerk')
 local W=require('ui.text').en

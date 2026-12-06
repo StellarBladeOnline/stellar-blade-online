@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hud_parts.lua: the partner marker's maths and gauges, one case each from online/partner/hud_test.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local P=require('ui.kit.hud_parts')
 local function near(a,b) return math.abs(a-b)<1e-6 end
 local function at(x,y,z) return {X=x,Y=y,Z=z} end

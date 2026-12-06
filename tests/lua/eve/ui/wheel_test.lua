@@ -6,7 +6,7 @@
 -- two waves with their side; a refusal for a busy EVE and each of the kit's, in the player's words with English for
 -- the line above EVE; a pick through coop emote's own path, its refusal on screen; the last page used comes back; the
 -- guard is EVE's busy.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() end}
 local Emote=require('eve.emote')
 local EW=require('eve.ui.wheel')

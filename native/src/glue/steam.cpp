@@ -54,8 +54,8 @@
 #include "online/saves/request.h" // The Online save: coop-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 
-#ifndef STELLARCOOP_VERSION
-#define STELLARCOOP_VERSION "dev"
+#ifndef SBO_VERSION
+#define SBO_VERSION "dev"
 #endif
 
 namespace coop::pose {
@@ -270,7 +270,7 @@ void write_header() {
   }
   std::string saves = saves_dir.empty() ? "unknown" : utf8(saves_dir);
   header_lines = {
-      "run " + std::string(run) + " mod " + coop::token(STELLARCOOP_VERSION) + " protocol " +
+      "run " + std::string(run) + " mod " + coop::token(SBO_VERSION) + " protocol " +
           std::to_string(coop::kProtocol) + " exe " + module_path(nullptr) + " stamp " + exe_stamp(),
       "saves " + saves,
       // Other mods' proxies: the Minecraft bridge (xinput1_3.dll) and the xion agent (dinput8.dll) count as foreign
@@ -719,7 +719,7 @@ void write_shared() {
 
 std::string status_text() {
   std::string head = link ? link->status(coop::Counters{cb333.load(), cb505.load(), cb506.load(), cb1251.load()})
-                          : "mod=" + coop::token(STELLARCOOP_VERSION) + " proto=" +
+                          : "mod=" + coop::token(SBO_VERSION) + " proto=" +
                                 std::to_string(coop::kProtocol) + " steam=waiting\n";
   head += auth_status + "\n" + realm_link.status(GetTickCount64()) + "\n";
   const std::string camps = coop::pose::camps_status();
@@ -1040,7 +1040,7 @@ void realm_pass(uint64_t now_ms) {
       now_ms, utc_now_ms(), token, login.running(),
       state == coop::auth::State::unreachable || state == coop::auth::State::banned, link->me(),
       grouped ? link->leader() : 0, grouped && link->host() ? link->members() : std::vector<uint64_t>(),
-      coop::kProtocol, link->build(), STELLARCOOP_VERSION,
+      coop::kProtocol, link->build(), SBO_VERSION,
       [](const std::string &line) { event(line); });
   if (ask.renew)
     login.lapse(); // A 401: the next auth_pass signs in again.
@@ -1072,7 +1072,7 @@ bool step() {
       }
       loaded = true;
       link = std::make_unique<coop::Link>(
-          api, STELLARCOOP_VERSION, event,
+          api, SBO_VERSION, event,
           [](size_t slot, const uint8_t *d, size_t n) { coop::pose::peer_receive(slot, d, n); });
       link->set_proof_check(peer_proof);
       link->set_proof_name([](const std::string &jwt) { // A Public lobby shows the SBO name of a proof that passed.

@@ -26,7 +26,7 @@
 --   refused_busy='The Survival Protocol menu does not open while another screen holds the input.'
 -- Already there and used: spmenu.back, locked, locked_why, join, seeds, shop, price, owned, no_sale, confirm,
 -- restart, no_tier; hint.move, hint.select, hint.back; row.host, row.invite, row.leave; confirm_leave.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Menu=require('online.modes.sp.ui.menu')
 local NEW={title='SURVIVAL PROTOCOL',subtitle='Combat simulation',tab_protocol='PROTOCOL',tab_rewards='REWARDS',
     tab_jukebox='JUKEBOX',tab_online='ONLINE',tab_settings='SETTINGS',start='Start run',verb_start='Start',

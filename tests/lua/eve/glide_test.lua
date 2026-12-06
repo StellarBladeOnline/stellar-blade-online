@@ -8,7 +8,7 @@
 -- menu (her time standing still) never completes a hold; coop glide off and coop off put it back; a failing frame puts
 -- it back and turns coop glide off with a line for the screen; the next Lua load's restore clears a bGlide left on,
 -- once; and coop glide's words. GetPlayer gives a new wrapper at each call, as UE4SS does, so EVE is told by address.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end

@@ -5,7 +5,7 @@
 -- Public and Invitation only), Shared enemies' sub-rows only while it is on, a setting Options does not define left
 -- out, a change's next value written through settings_file.set and read back, Start and Back, the cursor over headers
 -- and every setting locked with its reason while coop-settings.txt cannot be read.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Options=require('ui.kit.model')
 local SF=require('core.settings_file')
 local M=require('online.session.ui.create_model')

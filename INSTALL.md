@@ -27,29 +27,29 @@ Linux PC have played together. The rest of the documentation is in
 ## Install
 
 1. Close the game.
-2. Unzip `StellarCoop-<version>.zip` into the game folder, the one that holds the `SB` folder. The zip holds the
-   game's own path, `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/`, so the mod lands in the Mods folder. If Windows asks,
-   let it merge the folders. Windows "Extract All" may put everything in a new folder named after the zip. In that
+2. Unzip `StellarBladeOnline-<version>.zip` into the game folder, the one that holds the `SB` folder. The zip holds the
+   game's own path, `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/`, so the mod lands in the Mods folder. If Windows
+   asks, let it merge the folders. Windows "Extract All" may put everything in a new folder named after the zip. In that
    case, move the `SB` folder from it into the game folder. The zip also puts SBO's paks into
    `SB/Content/Paks/~mods/`: `zSBO_Characters_P`, `zSBO_Xion`, `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`, each as a `.pak`,
    a `.ucas` and a `.utoc` file. `zSBO_Realm_P` (the same three files) goes into `~mods/SBORealm/`.
 3. Optional but recommended: check the files (see "Check the files" below).
-4. Check the result: `SB/Binaries/Win64/ue4ss/Mods/StellarCoop/Scripts/main.lua` exists, with `StellarCoop.dll` and
-   `enabled.txt` next to `Scripts/`.
+4. Check the result: `SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/Scripts/main.lua` exists, with
+   `StellarBladeOnline.dll` and `enabled.txt` next to `Scripts/`.
 5. Start the game. On the title screen the mod first opens its guide (Esc closes it), then asks whether to play on
    co-op saves (see "Co-op saves" below). Choose Decide later until you have backed up your saves (see "Saves and
    Steam Cloud"). Load a save and press `F6`.
    `Co-op: not in a session.` appears at the top left of the screen (or above EVE, in the first seconds after a load).
    `UE4SS.log` gets the same text in a line that contains `[StellarCoop] OK:`.
    If no line appears, close the game and look in `UE4SS.log` for lines with `[StellarCoop]`. `Native part not loaded`
-   means that `StellarCoop.dll` is missing or quarantined (see "Windows Defender and SmartScreen"). The keys do not
-   work without it.
+   means that `StellarBladeOnline.dll` is missing or quarantined (see "Windows Defender and SmartScreen"). The keys do
+   not work without it.
 
 UE4SS starts every mod folder that contains an `enabled.txt` file, so you do not need to edit `mods.txt`.
 
 On Linux, you can build and install the mod from the Stellar Blade Online repository instead, with
 `python3 tools/install.py`. Add `--game <Stellar Blade folder>` if the game is not in the script's default folder
-(`--help` shows it). The script first backs up the files it replaces into `~/StellarCoop-install-backups`.
+(`--help` shows it). The script first backs up the files it replaces into `~/SBO-install-backups`.
 
 `python3 tools/install.py --ue4ss` also installs SBO's own UE4SS package in place of the 1.3 package: the official UE4SS
 v4.0.0 with SBO's build of `UE4SS.dll`, Stellar Blade Online's settings and the files of your game build. Build that DLL
@@ -93,9 +93,9 @@ In a match lobby, the host's game refuses a player on another protocol, and Sear
 another version.
 
 1. Close the game.
-2. From the old `Mods/StellarCoop` folder, copy out what you want to keep: `coop-settings.txt` if you changed a setting,
-   by hand or in the menu's Options, `coop-guide.txt` (without it the guide opens again), `coop-records.txt` for your
-   best challenge runs, every `coop-night-*.txt` (your Night Operation shop points, which no save holds), every
+2. From the old `Mods/StellarBladeOnline` folder, copy out what you want to keep: `coop-settings.txt` if you changed a
+   setting, by hand or in the menu's Options, `coop-guide.txt` (without it the guide opens again), `coop-records.txt`
+   for your best challenge runs, every `coop-night-*.txt` (your Night Operation shop points, which no save holds), every
    `coop-gift-*.txt` (your `coop gift` mailbox: gifts that wait for you, gifts you sent that wait for an answer and
    items on their way back to you, which no save holds either), every `coop-track-*.txt` (your Doro race tracks),
    `coop-tracks.txt` (the names of your tracks that a match lobby may offer), every `coop-bike-<steamid>-*.txt` (where
@@ -179,9 +179,9 @@ later, after a game restart too, until `coop unblock`. See
 [docs/players/playing-with-a-friend.md](docs/players/playing-with-a-friend.md#asking-to-join) and its
 [block list](docs/players/playing-with-a-friend.md#block-list) section.
 
-The mod writes `Mods/StellarCoop/coop-settings.txt` the first time the game starts with it. The menu's Options page
-changes one line of the file at a time, and keeps the file as it was before its first change since the mod loaded as
-`coop-settings.old.txt`. To change a setting by hand, close the game, edit the file, then start the game again:
+The mod writes `Mods/StellarBladeOnline/coop-settings.txt` the first time the game starts with it. The menu's Options
+page changes one line of the file at a time, and keeps the file as it was before its first change since the mod loaded
+as `coop-settings.old.txt`. To change a setting by hand, close the game, edit the file, then start the game again:
 
 - `menu_key`, `status_key`, `leave_key`: `F1` to `F12` except `F10` (it opens the console), with at most one of
   `Shift+`, `Ctrl+` or `Alt+` in front, for example `menu_key=Shift+F7`. `host_key` takes the same keys, or `none` (the
@@ -223,11 +223,11 @@ or Ctrl+R) and builds the ghost again; `coop-settings.txt` does not change. `coo
 
 ## Turn the mod off or on
 
-- Off: close the game and delete `Mods/StellarCoop/enabled.txt`. If `Mods/mods.txt` has a `StellarCoop` line, set
-  it to `StellarCoop : 0` too. SBO's paks in `SB/Content/Paks/~mods` stay installed, so the game still loads them.
-  To remove them too, see "Uninstall" below.
-- On again: close the game and create an empty file named `enabled.txt` in `Mods/StellarCoop/`. If you changed the
-  `StellarCoop` line in `mods.txt`, set it back to `StellarCoop : 1`.
+- Off: close the game and delete `Mods/StellarBladeOnline/enabled.txt`. If `Mods/mods.txt` has a `StellarCoop` line, set
+  it to `StellarBladeOnline : 0` too. SBO's paks in `SB/Content/Paks/~mods` stay installed, so the game still loads
+  them. To remove them too, see "Uninstall" below.
+- On again: close the game and create an empty file named `enabled.txt` in `Mods/StellarBladeOnline/`. If you changed
+  the `StellarCoop` line in `mods.txt`, set it back to `StellarBladeOnline : 1`.
 - Uninstall: see "Uninstall" below.
 
 ## Saves and Steam Cloud
@@ -372,24 +372,25 @@ game closed, and named on one line of `StellarCoopSlot.txt` (UTF-8) in the same 
 - Linux: in the `StellarCoop` folder, run `sha256sum -c SHA256SUMS.txt`. Every file must pass (`OK`, or the same word in
   your language). A mismatch ends with a warning.
 - Windows: in PowerShell, in the `StellarCoop` folder, run `Get-FileHash <file> -Algorithm SHA256` for each file, for
-  example `Get-FileHash StellarCoop.dll -Algorithm SHA256`. The hash must match that file's line of `SHA256SUMS.txt`
-  (upper or lower case does not matter). Check at least `StellarCoop.dll` and `CHANGELOG.md`.
+  example `Get-FileHash StellarBladeOnline.dll -Algorithm SHA256`. The hash must match that file's line of
+  `SHA256SUMS.txt` (upper or lower case does not matter). Check at least `StellarBladeOnline.dll` and `CHANGELOG.md`.
 
 The build is reproducible: `python3 tools/install.py --zip` on a commit, with clang-cl 23.1.3, xwin's Windows SDK
-10.0.26100 and MSVC CRT 14.44.35220, gives the same `StellarCoop.dll` bytes, so anyone with the repository can compare
-its sum. The build writes the commit's `git describe` into the DLL, and the zip's name must show the same version.
+10.0.26100 and MSVC CRT 14.44.35220, gives the same `StellarBladeOnline.dll` bytes, so anyone with the repository can
+compare its sum. The build writes the commit's `git describe` into the DLL, and the zip's name must show the same
+version.
 
 ## Windows Defender and SmartScreen
 
-`StellarCoop.dll` is not code-signed, so Windows Defender or SmartScreen may warn about it or quarantine it. Check its
-sum first (see above). If the sum matches and the file was quarantined, you can restore it from Windows Security,
-Protection history. Without the DLL the Steam link does not start, and `UE4SS.log` says so.
+`StellarBladeOnline.dll` is not code-signed, so Windows Defender or SmartScreen may warn about it or quarantine it.
+Check its sum first (see above). If the sum matches and the file was quarantined, you can restore it from Windows
+Security, Protection history. Without the DLL the Steam link does not start, and `UE4SS.log` says so.
 
 ## Uninstall
 
 Close the game first.
 
-- Installed from the zip (Windows or Linux): delete the `Mods/StellarCoop` folder. It holds the logs,
+- Installed from the zip (Windows or Linux): delete the `Mods/StellarBladeOnline` folder. It holds the logs,
   `coop-settings.txt`, `coop-guide.txt`, `coop-records.txt`, the Night Operation shop points (`coop-night-*.txt`), the
   `coop gift` mailbox (`coop-gift-*.txt`), the Doro race tracks (`coop-track-*.txt` and `coop-tracks.txt`), the
   places of your parked bike (`coop-bike-<steamid>-*.txt`) and the block list (`coop-blocked.txt`), so first copy out
@@ -400,7 +401,7 @@ Close the game first.
 - Installed with `tools/install.py` (Linux), from the Stellar Blade Online repository:
   `python3 tools/install.py --uninstall` (add `--dry-run` first to see what it would do, and
   `--game <Stellar Blade folder>` if the game is not in the script's default folder). It backs up the whole folder into
-  `~/StellarCoop-install-backups`, then removes it. It backs up and removes SBO's paks listed above the same way. It
+  `~/SBO-install-backups`, then removes it. It backs up and removes SBO's paks listed above the same way. It
   removes only a folder it installed (one with `install-manifest.txt`); delete a folder copied from the zip by hand,
   as above. It never edits `mods.txt`. It reports a line there that still names StellarCoop, for you to remove.
 
@@ -414,12 +415,12 @@ If something goes wrong, close the game and send these files before you start th
 overwrites `UE4SS.log` and moves `coop-link.log` to `coop-link.old.log`. Some of the files may not exist; send the ones
 that do.
 
-- `Mods/StellarCoop/coop-report.txt`
-- `Mods/StellarCoop/coop-link.log`
-- `Mods/StellarCoop/coop-link.old.log`
+- `Mods/StellarBladeOnline/coop-report.txt`
+- `Mods/StellarBladeOnline/coop-link.log`
+- `Mods/StellarBladeOnline/coop-link.old.log`
 - `ue4ss/UE4SS.log`
-- `Mods/StellarCoop/nightop-probe.txt`, only if you ran the Night Operation probe (`coop no`)
-- `Mods/StellarCoop/coop-quests.log`, only if shared quests were on
+- `Mods/StellarBladeOnline/nightop-probe.txt`, only if you ran the Night Operation probe (`coop no`)
+- `Mods/StellarBladeOnline/coop-quests.log`, only if shared quests were on
 
 The mod masks SteamIDs and join codes in what it writes to these files. A SteamID shows as `***` and its last 4 digits
 (`***5678`), which still tell the players in one report apart. A join code shows its first 3 characters (`ABC-****`),

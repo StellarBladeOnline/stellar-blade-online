@@ -24,8 +24,8 @@
 #include "online/auth/json.h"  // kMaxJson
 #include "online/auth/login.h" // kEndpoint, kLoginPath, kJwksPath, kRedirectPolicy, kJobMs, login_body, request_headers
 
-#ifndef STELLARCOOP_VERSION
-#define STELLARCOOP_VERSION "dev"
+#ifndef SBO_VERSION
+#define SBO_VERSION "dev"
 #endif
 
 namespace coop::net {
@@ -138,7 +138,7 @@ inline void work(Job &job) {
   const uint64_t end_ms = GetTickCount64() + coop::auth::kJobMs;
   // WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4: Windows' proxy settings; WINHTTP_ACCESS_TYPE_NO_PROXY 1: a direct
   // connection. WINHTTP_NO_PROXY_NAME and _BYPASS are NULL.
-  HINTERNET session = WinHttpOpen(L"StellarCoop/" STELLARCOOP_VERSION,
+  HINTERNET session = WinHttpOpen(L"StellarCoop/" SBO_VERSION,
                                   kEndpoint.system_proxy ? WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
                                                          : WINHTTP_ACCESS_TYPE_NO_PROXY,
                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);

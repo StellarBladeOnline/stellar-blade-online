@@ -13,7 +13,7 @@
 -- a time; idle ticks; the auto spawn at each Xion load (no save or session is asked: any save, solo or co-op); the
 -- guard; no text step on either path: no line about his text, and no call to a text, string or language library or to
 -- FText at any time (the text library's PolyglotDataToText raises as UE4SS does on a plain Lua-table map).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local calls,every={},{} -- Every call and row write since the last reset, and all of them; in order.

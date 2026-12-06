@@ -4,7 +4,7 @@
 -- vehicles/bike/park.lua with lua5.4 alone: the reach of a mount, where the bike is from her camera, the seat a mount
 -- lands her on, the spot a dismount parks at, the clearance from her capsule to the bike's, the open-then-solid rule
 -- and a map's name; the record per account and save (its file, its line, read back); the link's line, read back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local P=require('vehicles.bike.park')
 local function near(a,b) return math.abs(a-b)<1e-6 end
 local function place(x,y,z,yaw) return {map='/game/map/map',at={X=x,Y=y,Z=z},rot={Pitch=0,Yaw=yaw or 0,Roll=0}} end

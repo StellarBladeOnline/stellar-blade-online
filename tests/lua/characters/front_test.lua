@@ -5,7 +5,7 @@
 -- is in T.en); a Stellar Closet look is set aside before a character goes on, given back when she does not go on and
 -- at coop character off; a look that cannot be set aside stops the command. Front.key reads the words of
 -- characters/wear.lua and characters/commands.lua: each pattern matches a line those files still say.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Front=require('characters.front')
 local T=require('ui.text')
 
@@ -15,7 +15,7 @@ local function source(path)
     f:close()
     return s
 end
-local said=source('mod/StellarCoop/Scripts/characters/wear.lua')..source('mod/StellarCoop/Scripts/characters/commands.lua')
+local said=source('mod/StellarBladeOnline/Scripts/characters/wear.lua')..source('mod/StellarBladeOnline/Scripts/characters/commands.lua')
 for _,c in ipairs({{"EVE plays as Tachy. coop character off gives her own look back.",'on','Tachy',"'EVE plays as '"},
     {"Raven is off: EVE's own look is back.",'off','Raven',[[ is off: EVE's own look is back.]]},
     {'No character is worn.','none',nil,"'No character is worn.'"},

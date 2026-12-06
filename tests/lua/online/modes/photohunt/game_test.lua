@@ -13,7 +13,7 @@
 -- target read again); the end at time, at a full board and at a ranked round (the ask taken back once); stop (coop
 -- off); a round replaced; coop photohunt try (its rows, three of the map by default, its shot lines, its end at 5
 -- minutes, at a round's start and at a none answer, its refusals).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('online.modes.photohunt.game')
 local XION,WASTE='/game/art/bg/worldmap/level_p/e04','/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p'
 

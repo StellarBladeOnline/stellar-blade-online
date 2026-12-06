@@ -8,9 +8,9 @@ own clips on it. No bone is sent. Playing together over the Steam link does not 
 The drawing has passed its host tests only. Its game tests (the mirror, bots on a local relay, the bench) are still
 to run. The rates and caps on this page come from the code, not from a measure in the game.
 
-The code is the `online.mmo` module: `mod/StellarCoop/Scripts/online/mmo/` and `native/src/online/mmo/`. The session,
-the join and the commands are on [SBO shared world](mmo.md). The relay's side is SBO-Server's `docs/relay.md` (realm
-wire revision 4) and `world/README.md` (the bots and the load test).
+The code is the `online.mmo` module: `mod/StellarBladeOnline/Scripts/online/mmo/` and `native/src/online/mmo/`. The
+session, the join and the commands are on [SBO shared world](mmo.md). The relay's side is SBO-Server's `docs/relay.md`
+(realm wire revision 4) and `world/README.md` (the bots and the load test).
 
 ## The parts
 
@@ -19,10 +19,10 @@ wire revision 4) and `world/README.md` (the bots and the load test).
 | Sender | `native/src/online/mmo/acts/acts.h`, `acts_game.inc`, `latest.h`, `outfit.h`; Lua's `online/mmo/acts/items.lua` | Game thread, then the realm worker |
 | Wire | `native/src/online/mmo/wire.h`, `session.h`, `glue/realm.h` | Realm worker |
 | Slot table | `native/src/online/mmo/bodies/table.h`, `feed.h`, `bench.h` | Worker writes, game thread copies |
-| Body build | `mod/StellarCoop/Scripts/online/mmo/bodies/bodies.lua`, `build.lua`, `outfit.lua`, `looks.lua`, `load.lua`, `ponytail.lua`, `paths.lua` | Lua, every 250 ms |
+| Body build | `mod/StellarBladeOnline/Scripts/online/mmo/bodies/bodies.lua`, `build.lua`, `outfit.lua`, `looks.lua`, `load.lua`, `ponytail.lua`, `paths.lua` | Lua, every 250 ms |
 | Drawing | `native/src/online/mmo/bodies/bodies_game.inc`, `display.h`, `smooth.h`, `replay.h`, `rules.h` | Game thread |
 | Sounds and effects | `native/src/online/mmo/bodies/showkeys.h`, `footstep.h`, `notify.h`, `notify_game.inc` | Game thread |
-| Tables | `mod/StellarCoop/Scripts/online/mmo/bodies/clips.lua`, `shows.lua`; `native/src/online/mmo/bodies/clips_table.h`, `shows_table.h` | Written by `tools/realm_tables.py` |
+| Tables | `mod/StellarBladeOnline/Scripts/online/mmo/bodies/clips.lua`, `shows.lua`; `native/src/online/mmo/bodies/clips_table.h`, `shows_table.h` | Written by `tools/realm_tables.py` |
 | AnimBP | The pak `zSBO_Realm_P`, built by `tools/realm/realm_pak_build.py` | See `tools/realm/README.md` |
 
 The worker and the game thread share two blocks under a sequence counter: the sender's latest state (one writer, the
@@ -221,7 +221,7 @@ A move is any clip SB plays in one of EVE's custom animation slots, or any show 
    `tests/tools/realm_tables_fixture/` and a check to `tests/tools/realm_tables_test.py`, as `test_gun_clips_included`
    does for the gun clips.
 6. Run `python3 -I tests/tools/realm_tables_test.py` and `python3 tools/install.py --dry-run`. The sender looks names up
-   in `clips_table.h`, compiled into `StellarCoop.dll`, so a new move needs the new DLL on the sender's PC.
+   in `clips_table.h`, compiled into `StellarBladeOnline.dll`, so a new move needs the new DLL on the sender's PC.
 
 A viewer whose table lacks an id keeps that body on locomotion for that move. A show's kept keys are sound, Niagara and
 trail keys. Conditional keys, keys on the other actor, hit-side keys, voice, vibration, decals and camera keys are left

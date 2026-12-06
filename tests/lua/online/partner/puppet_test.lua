@@ -22,7 +22,7 @@
 -- (GetAsset for one LoadAsset misses), its materials with dyes off, the cloth line's collision, the outfits not shown
 -- said once a generation; a leader with other bones and no fallback drawn on its own mesh by name. Hidden slots on
 -- the parts drawn on their own mesh.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 -- UE4SS refuses any call from a lua_State it did not create (process_lua_function, lua_instances): a coroutine is one.
@@ -2741,7 +2741,7 @@ end
 -- No coroutine anywhere in the mod: UE4SS refuses every call made from one (ue4ss() above), and fakes of other
 -- modules may lack that check.
 local scripts=0
-for path in io.popen("find mod/StellarCoop/Scripts -name '*.lua'"):lines() do
+for path in io.popen("find mod/StellarBladeOnline/Scripts -name '*.lua'"):lines() do
     local file=assert(io.open(path))
     assert(not file:read('a'):find('coroutine%.'),path..' uses a coroutine')
     file:close()

@@ -7,7 +7,7 @@
 -- 2 s later (the wait stopped while the fight= line reads waiting, refused with one log line), the death screen told
 -- its revival ended once our life reads alive after a respawn or its fallback, the native fault's fallback, the
 -- switch, the two notices and coop spectate test. Members by link id: Ana id 7 slot 0, Bo id 9 slot 1.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local W -- One case's world.
 local eve={K2_GetActorLocation=function() return W.at end,GetWorld=function() return 'world' end}

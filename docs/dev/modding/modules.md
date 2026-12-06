@@ -8,7 +8,7 @@ registered.
 [New module](new-module.md) does the skeleton and the registrations for you with `tools/new_module.py`. Read this page
 to know what it wrote.
 
-Script paths below (`online/lobby/wiring.lua`) are relative to `mod/StellarCoop/Scripts/`, native ones
+Script paths below (`online/lobby/wiring.lua`) are relative to `mod/StellarBladeOnline/Scripts/`, native ones
 (`glue/tick.cpp`) to `native/src/`. Paths that start with `mod/`, `native/`, `tests/`, `docs/` or `tools/` and
 every command are from the repository root.
 
@@ -101,7 +101,7 @@ in Python, after the `#!` line of a script):
 
 ### wiring.lua
 
-`mod/StellarCoop/Scripts/world/example/wiring.lua`, cut down from `world/teamshop/wiring.lua`:
+`mod/StellarBladeOnline/Scripts/world/example/wiring.lua`, cut down from `world/teamshop/wiring.lua`:
 
 ```lua
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
@@ -199,7 +199,7 @@ counting.
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/example/commands.lua over world/example/example.lua: coop example and coop example status say the count of
 -- asks and log one line each; any other word is the usage line and logs nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local logged={}
 local example=require('world.example.example').new({log=function(m) logged[#logged+1]=m end})
 local Cmd=require('world.example.commands').new({example=example})
@@ -381,7 +381,7 @@ In this order, with the example's lines:
 3. For a build step, add its call to `main/ui.lua` (see [A build step](#a-build-step)).
 4. List its shipped files in `tests/tools/install_test.py`: each Lua file without `.lua` in the `Scripts/` list
    (`'world/example/commands', 'world/example/example'`) and the module path in the list of wirings
-   (`'world/example'`). The test fails when that list and the files under `mod/StellarCoop/` differ.
+   (`'world/example'`). The test fails when that list and the files under `mod/StellarBladeOnline/` differ.
 5. For native parts: headers in the block at the top of `glue/tick.cpp`, a row header after the other row headers
    below `rows/rows.h`, each part after the parts whose names it uses, its tick call in `coop_tick` behind its latch,
    its pass call in `glue/steam.cpp`, the declarations in `glue/tick.h`. A request word or a status line also changes

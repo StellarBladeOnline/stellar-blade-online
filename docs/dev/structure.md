@@ -10,8 +10,8 @@ load is off alone while the rest of Stellar Blade Online keeps working.
 A module owns, in its own folders, its logic, its screens in `ui/`, its console words in `commands.lua`, its share of
 the startup in `wiring.lua`, its tests under `tests/lua/<its path>/` with `off_test.lua`, its native parts
 (`<part>_game.inc`, `<part>_worker.inc`), its table rows and the headers no other module reads. Lua folders are under
-`mod/StellarCoop/Scripts/`, native folders under `native/src/`, native tests under `tests/native/`, each at the same
-path.
+`mod/StellarBladeOnline/Scripts/`, native folders under `native/src/`, native tests under `tests/native/`, each at the
+same path.
 
 A module's name is its Scripts folder with dots: `online.modes.nightop` is `online/modes/nightop/`, `eve` is `eve/`. The
 category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`, `story/`, `vehicles/`) hold no
@@ -176,7 +176,7 @@ that names the module by its name in `T.<culture>.modules`. Without the link, th
 1. Pick its place: the category it belongs to (`online/` for what the link shares or runs between players, `fight/`,
    `world/`, `story/`, `vehicles/`), or a folder of its own at the top like `eve/`. Its name is that path with dots
    (`world/maps/<map>/` is `world.maps.<map>`).
-2. Make its folders at that path: `mod/StellarCoop/Scripts/<path>/`, `tests/lua/<path>/` and, for native code,
+2. Make its folders at that path: `mod/StellarBladeOnline/Scripts/<path>/`, `tests/lua/<path>/` and, for native code,
    `native/src/<path>/` with `tests/native/<path>/`. Include its parts in `glue/tick.cpp`, in order. Table rows go in
    a header of its own there (see [Row tables](#row-tables)).
 3. Write its `wiring.lua`.

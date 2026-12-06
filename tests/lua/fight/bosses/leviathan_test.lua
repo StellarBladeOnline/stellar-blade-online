@@ -34,7 +34,7 @@
 -- word a mesh) and a prototype statue play none, the NieR blend spaces listed as assets and never played; a statue
 -- whose lowest point is below its root stands with that point at EVE's feet; Orcal's test mesh, which names no
 -- skeleton, shows with no clip.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -1044,7 +1044,7 @@ assert(ok and why=='Orcal prototype removed.' and newest().destroyed and stored=
 for k,c in ipairs(spawn_classes) do assert(c=='/Script/Engine.Actor',k..': '..c) end
 assert(#spawn_classes==#spawned)
 for _,name in ipairs({'fight/bosses/leviathan','fight/bosses/commands'}) do
-    local f=assert(io.open('mod/StellarCoop/Scripts/'..name..'.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/'..name..'.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

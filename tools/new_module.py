@@ -5,7 +5,7 @@
 """Makes a new module in a category (docs/dev/structure.md, Adding a module) with the files it needs to load and the
 registrations the checks ask for, then runs those checks. docs/dev/modding/new-module.md describes it.
 
-Created: mod/StellarCoop/Scripts/<path>/wiring.lua and commands.lua (coop <name> answers a status line),
+Created: mod/StellarBladeOnline/Scripts/<path>/wiring.lua and commands.lua (coop <name> answers a status line),
 tests/lua/<path>/off_test.lua and <name>_test.lua, docs/<category>/<name>.md; with --native also
 native/src/<path>/<name>.h and tests/native/<path>/<name>_test.cpp.
 Edited: main.lua's MODULES, the modules table of every language file of ui/text/ (the English name in each),
@@ -27,7 +27,7 @@ from pathlib import Path
 from string import Template
 
 ROOT = Path(__file__).resolve().parent.parent
-S = 'mod/StellarCoop/Scripts'
+S = 'mod/StellarBladeOnline/Scripts'
 WIDTH = 120
 # Windows adds .exe to a program name only when the name has no dot: which() finds lua5.4.exe there.
 LUA = shutil.which('lua5.4') or 'lua5.4'
@@ -131,7 +131,7 @@ return Commands
 OFF_TEST = Template("""dofile('tests/lua/main/isolation.lua')('$module')
 print('${module}_off_test ok')
 """)
-FIRST_TEST = Template("""package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+FIRST_TEST = Template("""package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Cmd=require('$module.commands').new({})
 local ok,line=Cmd.$name()
 assert(ok and line=='$module: nothing built yet',line)

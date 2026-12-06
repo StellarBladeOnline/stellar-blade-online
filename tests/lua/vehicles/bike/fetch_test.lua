@@ -8,7 +8,7 @@
 -- price; paused time not counted; a late remove (the fall after SETTLE s of play) still pays; failed after SETTLE+LATE
 -- s of play without the fall, with the last count read; after the remove a read with no answer or a failed read goes
 -- again; failed when no answer comes before the remove; a read whose answer was lost asked again with its number.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(text) return {ToString=function() return text end} end
 local removes={}
 local pc={ServerRequest_ItemBucketItemRemove=function(_,...) removes[#removes+1]=table.pack(...) end}

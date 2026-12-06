@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = ROOT / 'tools/sbo_lobby_rows.py'
-LUA = 'mod/StellarCoop/Scripts/online/lobby/sbo_maps.lua'
+LUA = 'mod/StellarBladeOnline/Scripts/online/lobby/sbo_maps.lua'
 HEADER = 'native/src/online/lobby/halls_rows.h'
 spec = importlib.util.spec_from_file_location('sbo_lobby_rows', TOOL)
 gen = importlib.util.module_from_spec(spec)

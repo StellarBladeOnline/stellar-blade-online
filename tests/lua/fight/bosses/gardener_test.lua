@@ -12,7 +12,7 @@
 -- despawn. intro plays Mon_Gardener_C_Appear on a display copy of its mesh turned the same way. Usage, busy and coop
 -- off as coop lion's; the source names no spawn, destroy, save or row call of its own, and no engine call comes from a
 -- coroutine.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -386,7 +386,7 @@ at(616); assert(gd.tick()==nil and #calls==4,'Nothing after coop off')
 -- The source names no spawn, destroy, save, quest, item, reward, achievement, possession, console or row call of its
 -- own: its one spawn call and controller are fight/bosses/enemy.lua's (lion_test counts those).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/fight/bosses/gardener.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/bosses/gardener.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

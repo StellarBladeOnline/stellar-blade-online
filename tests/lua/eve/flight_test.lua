@@ -8,7 +8,7 @@
 -- own (the start and the level flight are the native part's), the keys and mappings back at off, the restore once a
 -- load of keys an earlier load left (this version's R2 alone, S, or A and E, or our Shift evades left in the input
 -- settings; never while on, nothing for the game's own keys), and no player input (the game's keys stay).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 local function object(t)
     t.type=t.type or function() return 'UObject' end

@@ -4,7 +4,7 @@
 -- online/partner/commands.lua's coop look over a fake ghost: each of the six looks (cloth, dyes, effects, drone, sounds,
 -- faces) changes in the table the ghost holds and builds the ghost again; any other word gets the usage with nothing
 -- changed; no argument prints the looks with the help that names the six. Then coop bench over a fake bench.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Partner=require('online.partner.commands')
 local look={cloth=true,dyes=true,effects=true,drone=true,sounds=true,faces=true}
 local rebuilds={}

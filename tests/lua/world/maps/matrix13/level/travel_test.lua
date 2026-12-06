@@ -26,7 +26,7 @@
 -- mxnames batch: asked last, only with camptext=ready, and
 -- no travel waits for it; the optional mxlily batch: asked once the gardener's line has its answer, holding no batch
 -- back, with no travel waiting for it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -159,9 +159,9 @@ local READ_BACK=string.format('rows read back through FindRow: 75/75 authored ro
     ..'from the template row)',FIELDS,CHANGED)
 
 -- The Paks folder from the mod folder, under UE4SS's ue4ss folder or not; none outside SB\Binaries\Win64.
-assert(M.paks_of('C:\\G\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop')=='C:\\G\\SB\\Content\\Paks')
-assert(M.paks_of('D:/Steam/SB/Binaries/Win64/Mods/StellarCoop')=='D:/Steam/SB\\Content\\Paks')
-assert(M.paks_of('mod/StellarCoop')==nil and M.paks_of(nil)==nil)
+assert(M.paks_of('C:\\G\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline')=='C:\\G\\SB\\Content\\Paks')
+assert(M.paks_of('D:/Steam/SB/Binaries/Win64/Mods/StellarBladeOnline')=='D:/Steam/SB\\Content\\Paks')
+assert(M.paks_of('mod/StellarBladeOnline')==nil and M.paks_of(nil)==nil)
 -- The test pak: its .utoc in ~mods, else LogicMods, naming the map's folders and the map in its directory index, with
 -- its .pak and .ucas beside it.
 local PAKS='C:\\G\\SB\\Content\\Paks'
@@ -906,7 +906,7 @@ end
 
 -- The source: no StaticFindObject or LoadAsset of its own, and no row or save call.
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/world/maps/matrix13/level/travel.lua'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/world/maps/matrix13/level/travel.lua'))
     local src=f:read('a'):gsub('%-%-[^\n]*','')
     f:close()
     for _,word in ipairs({'StaticFindObject','LoadAsset','AddRow','RemoveRow','Save','FindAllOf'}) do

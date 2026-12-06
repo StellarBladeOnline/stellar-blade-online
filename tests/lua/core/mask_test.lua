@@ -4,7 +4,7 @@
 -- UE4SS.log's masking (core/mask.lua), on the cases of tests/native/link/protocol_test.cpp for link/protocol.h's
 -- masked(): *** and the last 4 digits of a SteamID, the first 3 characters of a join code written as a code or as its
 -- lobby id, a lobby id with no code masked as a SteamID; other numbers and words of the same shape left whole.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local mask=require('core.mask')
 
 local cases={

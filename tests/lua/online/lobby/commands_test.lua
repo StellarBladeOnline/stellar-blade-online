@@ -4,7 +4,7 @@
 -- online/lobby/commands.lua over a fake link, with no session handler: coop match join <row> joins that row's lobby and
 -- a row the list lacks is refused with nothing asked; a lobby id and a join code join as coop join does. coop match
 -- leave asks leave. coop match join alone is refused.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Lobby=require('online.lobby.commands')
 local Link=require('core.link')
 local asked={}

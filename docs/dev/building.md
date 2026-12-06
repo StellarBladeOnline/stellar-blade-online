@@ -17,13 +17,13 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 - `wine` from a Proton build, for the Wine smoke test only.
 - For SBO's `UE4SS.dll` only: what [UE4SS.dll](#ue4ssdll) lists.
 
-The CMake project in `native/` builds one target, `StellarCoop.dll`, with the C++ runtime linked statically, so there
-is no runtime DLL to ship.
+The CMake project in `native/` builds one target, `StellarBladeOnline.dll`, with the C++ runtime linked statically, so
+there is no runtime DLL to ship.
 
 ## tools/install.py
 
 `tools/install.py` runs every check, builds the DLL and copies the mod into
-`<game>/SB/Binaries/Win64/ue4ss/Mods/StellarCoop`. It refuses while the game runs.
+`<game>/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline`. It refuses while the game runs.
 
 ```
 python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--assets] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]]
@@ -35,7 +35,7 @@ python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run
 | (none) | Runs the tests, builds the DLL and installs the mod |
 | `--game <folder>` | The Stellar Blade folder (the default points at one particular Steam library; see `--help`) |
 | `--dry-run` | Runs the tests and the build, then says what an install would back up, remove and write, and changes nothing |
-| `--zip [PATH]` | Runs the tests and the build, then writes a release zip (by default `build/StellarCoop-<version>.zip`) instead of installing. The zip carries the paks of `assets/sbo` at their game paths (see [Paks in the repository](#paks-in-the-repository)). Needs a clean tree and the paks pulled from Git LFS; no game folder needed |
+| `--zip [PATH]` | Runs the tests and the build, then writes a release zip (by default `build/StellarBladeOnline-<version>.zip`) instead of installing. The zip carries the paks of `assets/sbo` at their game paths (see [Paks in the repository](#paks-in-the-repository)). Needs a clean tree and the paks pulled from Git LFS; no game folder needed |
 | `--uninstall` | Backs up SBO's pak files (those of `assets/sbo`, the hall lobby's in `~mods` and the realm's in `~mods/SBORealm`) and the installed folder, then removes them. The SP paks stay. No tests and no build; with `--dry-run` it changes nothing |
 | `--assets` | Installs the mod, then copies the paks of `assets/` (SBO's and SP's) to their paths in the game folder, each checked against `assets/manifest.json` (see [Paks in the repository](#paks-in-the-repository)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 | `--pak <folder>` | Installs the mod, then copies the hall lobby pak `zSBO_Lobby.pak`, `.ucas` and `.utoc` from the folder into `<game>/SB/Content/Paks/~mods`. With `--dry-run` it changes nothing |
@@ -60,9 +60,9 @@ A run does these steps in order:
    `build/windows-auth-local`;
 3. installs, writes a dry-run report, or writes the zip.
 
-An install puts into the mod folder the scripts, `enabled.txt`, `StellarCoop.dll`, `Scripts/version.lua` (the
+An install puts into the mod folder the scripts, `enabled.txt`, `StellarBladeOnline.dll`, `Scripts/version.lua` (the
 version) and `install-manifest.txt` (the list of installed files). Before that, it backs up the files it replaces or
-removes into `~/StellarCoop-install-backups/<UTC time>/StellarCoop`. The backups go outside the game folder because
+removes into `~/SBO-install-backups/<UTC time>/StellarCoop`. The backups go outside the game folder because
 UE4SS would load a copy under `Mods`. Backups are never pruned. Files that the previous install shipped and this one
 does not are removed. Files the mod writes in game (its logs, status files and settings) are never removed.
 
@@ -74,7 +74,7 @@ StellarCoop.
 `--pak` and `--realm-pak` install a pak built on this PC, for a try before it goes into `assets/`. They run after
 `--assets`, so their files replace the repository's. `--pak` refuses a folder that lacks one of its three files before
 the tests run. After the mod install, it backs up the `zSBO_Lobby` files it replaces into
-`~/StellarCoop-install-backups/<UTC time>/Paks`, creates `~mods` if it is missing, copies the three files, and stops
+`~/SBO-install-backups/<UTC time>/Paks`, creates `~mods` if it is missing, copies the three files, and stops
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
 is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
@@ -97,7 +97,7 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 `tests/tools/assets_test.py` checks that every pak under `assets/` has a line and matches it, pulled or not.
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
-replaces are backed up into `~/StellarCoop-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
+replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
 zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
 assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: its 14 full
 SB tables wait for their rework into runtime rows. `--sp-tables` still copies it from a local SP assets folder.
@@ -121,7 +121,7 @@ how a player installs it by hand.
 Every file under `SB/` must be listed in the stamp `sbo-assets.lua` with its size and sha256. Every listed file must
 be there. It prints one line that `RoguelikeMode_P` is left out, unless `--sp-tables` is given. After the mod
 install it copies each file whose sha256 differs from the game folder's copy, backs up the files it replaces into
-`~/StellarCoop-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
+`~/SBO-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
 `survival_protocol_outfits.dekcns.json` is never in the source, so it stays. `--uninstall` leaves the SP assets: they
 share their paths with SP's own install.
 
@@ -214,7 +214,7 @@ FUObjectArray. A missing `UE4SS.dll` or one whose SHA-256 is not the pin also st
 zip, which it downloads when the cache lacks it. An unknown build, a missing or refused DLL or a refused zip stops it
 there.
 After the mod install, it backs up every file it replaces or removes into
-`~/StellarCoop-install-backups/<UTC time>/Win64`. It removes the signature scripts in `ue4ss/UE4SS_Signatures/` that
+`~/SBO-install-backups/<UTC time>/Win64`. It removes the signature scripts in `ue4ss/UE4SS_Signatures/` that
 the package lacks (the 1.3 package's `FText_Constructor.lua`, another build's scripts) and the 1.3 package's
 `ue4ss/Changelog.md`. It keeps an existing `Mods/mods.txt` and never touches a mod folder that the package lacks.
 `--uninstall` leaves UE4SS in place. An install without `--ue4ss` writes no UE4SS file.
@@ -255,10 +255,10 @@ machine. No Windows program runs: the package keeps the release's `dwmapi.dll`.
 
 ## tools/wine_smoke.py
 
-`tools/wine_smoke.py` builds `StellarCoop.dll` exactly as the installer does, builds `tests/wine/smoke.cpp`, and loads
-the DLL under Proton's `wine` in a scratch prefix with no `steam_api64.dll` present. It checks that the DLL attaches,
-waits for Steam, answers `coop_tick` and `coop_pad` (no pad event, with no window of its own in front), answers
-`coop_pause_close` with 3 (off, as on any exe that is not the game), refuses the
+`tools/wine_smoke.py` builds `StellarBladeOnline.dll` exactly as the installer does, builds `tests/wine/smoke.cpp`, and
+loads the DLL under Proton's `wine` in a scratch prefix with no `steam_api64.dll` present. It checks that the DLL
+attaches, waits for Steam, answers `coop_tick` and `coop_pad` (no pad event, with no window of its own in front),
+answers `coop_pause_close` with 3 (off, as on any exe that is not the game), refuses the
 engine, the Night Operation poller, the save name's probe, `saves coop` and same-place enemies (`pilot=refused` in
 `coop-status.txt`, and a refused `coop fight pilot test`) on an exe that is not the game, takes `coop fight pilot off`
 there, logs `save name: saves=off` once, and logs a clean process exit. It also checks that `ReadProcessMemory` behaves
@@ -277,9 +277,9 @@ It keeps the run folder `build/wine/run` afterwards, so you can read its `coop-l
 ## Reproducible build
 
 The same commit, built through `tools/install.py` with clang-cl 23.1.3 and xwin's Windows SDK 10.0.26100 and MSVC CRT
-14.44.35220 (linked statically), gives the same `StellarCoop.dll` bytes from any checkout. The build uses `/Brepro` and
-maps the checkout path to a fixed prefix. `tools/install.py` writes the `git describe` output into the DLL; a plain
-CMake build writes `dev`.
+14.44.35220 (linked statically), gives the same `StellarBladeOnline.dll` bytes from any checkout. The build uses
+`/Brepro` and maps the checkout path to a fixed prefix. `tools/install.py` writes the `git describe` output into the
+DLL; a plain CMake build writes `dev`.
 
 The release zip is reproducible too: the same commit gives the same zip, with every entry dated from the commit and in
 sorted order. Anyone with the repository can rebuild a release and compare its `SHA256SUMS.txt` (see
@@ -327,8 +327,8 @@ A release goes through these steps, in order:
    take the last one. Put it on the draft with
    `gh release upload v0.8.0 build/SBO-SP-Assets-<assets version>.7z build/SBO-SP-Assets-<assets version>.7z.sha256`.
    Then run `tools/release.py v0.8.0 --only publish`.
-5. Publishing the release starts `.github/workflows/nexus-upload.yml`. It downloads `StellarCoop-<tag>.zip` from the
-   release and sends it to Nexus Mods as a new version of the mod's main file: the release title becomes the file's
+5. Publishing the release starts `.github/workflows/nexus-upload.yml`. It downloads `StellarBladeOnline-<tag>.zip` from
+   the release and sends it to Nexus Mods as a new version of the mod's main file: the release title becomes the file's
    name, the notes its changelog and the tag without its `v` the version. The previous version is archived and the
    mod page takes the new version number. The workflow sends the zip only. Upload the SP assets archive on Nexus
    Mods by hand, as an optional file of the mod, when it changed. `tools/release.py` publishes with the `gh` login's
@@ -380,7 +380,7 @@ it 0.8.0, but write its notes by hand in step 2.
 ## Repository layout
 
 ```
-mod/StellarCoop/            the UE4SS mod folder
+mod/StellarBladeOnline/            the UE4SS mod folder
   enabled.txt               makes UE4SS start the mod
   Assets/                   MotherSphere.png, the guide's art by timediffer24 (not covered by the SBO License)
   Scripts/                  the Lua side (see dev/architecture.md); category folders group the modules

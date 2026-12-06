@@ -6,7 +6,7 @@
 -- that does not come whole; who may send which line; a round that ends early, one replaced by the next, one found
 -- playing at a Lua reload; a room that offers nothing; a player who leaves and both deadlines; the pick and its
 -- cycle; and the link's mode word as the native part names it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Round=require('online.modes.race.match.round')
 local Mm=require('online.modes.race.match.model')
 local R=require('online.modes.race.model')
