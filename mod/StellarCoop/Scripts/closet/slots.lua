@@ -21,8 +21,8 @@ local Slots = {}
 
 Slots.FULL_OUTFIT = 'FullOutfit'
 
--- The closet's regions, in screen order: {id, subs}, all the Body page's (Mix and Match): Head first, then Base Body,
--- Skin and Shape (Body) last (Schizo 5 Dec 2026, Task 9f). A region with subs shows one row of
+-- The closet's regions, in screen order: {id, subs}. Head is the Head page's; the others are the Body page's (Mix and
+-- Match), Base Body first and Skin and Shape (Body) last (Schizo 5 Dec 2026). A region with subs shows one row of
 -- subcategories (each slot's sub, Slots.in_menu(menu, sub)); one without lists its slots flat. Weapon and FullOutfit
 -- sit in the menus "weapon" and "full", which are no region.
 Slots.MENUS = {

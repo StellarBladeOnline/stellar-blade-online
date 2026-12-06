@@ -110,7 +110,8 @@
 --     the click may run after Slate moved the hover or the focus), or on the one the click focused (its focus changed
 --     since the last frame's read: by this click; or at a frame up to CLICK_FOCUS s after a click that found none,
 --     each such click logged with buttons.info()), or the one last hovered with the pointer not moved Cam.DRAG since
---     (Slate may drop a hover with no move), opens its region's page: the first entry of the stack
+--     (Slate may drop a hover with no move), opens its region's page (Weapons, a placeholder: nothing, one log line;
+--     Schizo 5 Dec 2026: weapon customization comes in a later version): the first entry of the stack
 --     (SB's hint bar hidden, SB's grid drawn HitTestInvisible; SB's list frame shown with its ListView hidden),
 --     closet/equip/region_list.lua's ListView in SB's ListView's place (INTO) with page_model.region_rows, SB's
 --     header the page's name and its sort label blank (region_list TITLE). SB refills the list frame our page shows: its ListView
@@ -132,8 +133,9 @@
 --     'Region · Sub' (region_list's open sub). Schizo 5 Dec 2026: LB and RB (tab_left, tab_right) and Q and E are SB's
 --     top tabs, never read there. A region without subs ignores the D-pad and the arrows. Square (pad_bits 1, a press
 --     edge) and X are its Colour key (the Shape page off a pack piece on Body). Back from a page over it opens the same
---     region, sub and row; back from it focuses our Mix and Match button. The Head framing follows the Head region. LT
---     and RT zoom nothing there (cam.tick's view 'turn'). On Base Body a family row wears its main base body and, with
+--     region, sub and row; back from it focuses our Mix and Match button. Each region frames (cam.frame(region)); Head
+--     is no region of it but the Head tile's page (Schizo 5 Dec 2026: head pieces fit any body). LT and RT zoom nothing
+--     there (cam.tick's view 'turn'). On Base Body a family row wears its main base body and, with
 --     more than one, lists the family's base bodies (its sub the family: region_rows('base', family)); back from that
 --     list lists the families again on the family's row.
 --   The Presets page (our Presets button, page_model.region_rows('presets')), the only home of presets: the row under
@@ -1587,17 +1589,23 @@ function EquipPage.new(o)
     end
     local function open_region(id,rows)
         if #stack>0 then return false end
+        -- The Weapons tile is a placeholder (Schizo 5 Dec 2026): weapon customization comes in a later version. Its
+        -- select opens nothing and is ours (true): SB's Confirm on our LookButton copy would open its Nano Suit list.
+        if id=='weapons' then log('equip: Weapons tile: weapon customization comes in a later version'); return true end
         -- The Body tile (mix) opens the Mix and Match page on the last region and category used this session, else on
-        -- Base Body (Head is the first region since Task 9f, the first open stays on Base Body) or the first region with
-        -- pieces, on its first category (Schizo 5 Dec 2026). It steps its regions and categories (pace.mix_view).
-        local tile,sub,subs=id=='mix' and id or nil,nil,nil
-        local last=tile and pace.mix_last or {}
-        if tile then
+        -- Base Body (its first region) or the first region with pieces, on its first category; the Head tile the Head
+        -- page on its first category (Schizo 5 Dec 2026: head pieces fit any body, so Head is no Mix and Match region
+        -- but its own tile again). Both step their categories (pace.mix_view).
+        local tile,sub,subs=(id=='mix' or id=='head') and id or nil,nil,nil
+        local last=tile=='mix' and pace.mix_last or {}
+        if tile=='mix' then
             local regions=pm.regions()
             local has={}
             for _,r in ipairs(regions) do has[r]=true end
-            id=has[last.region] and last.region or has.base and 'base' or regions[1] -- A gone last region: Base Body, not Head.
-            if not id then return false end
+            id=has[last.region] and last.region or has.base and 'base' or regions[1] -- A gone last region: Base Body.
+            -- The Body tile shows on any body's pieces (Buttons.regions), the page lists only hers (Schizo 5 Dec 2026:
+            -- body-only lists): with none for her body it opens nothing, said in one line.
+            if not id then log('equip: Mix and Match: no region with pieces for this body'); return false end
         end
         if tile then
             subs=pm.subs(id)
@@ -1622,9 +1630,9 @@ function EquipPage.new(o)
         stack[#stack+1]=e
         if grid then sb_event=nil; e.frame=true; pcall(sb_frame,true,id) end -- SB's events from before ours dropped.
         self.hold(1)
-        -- Head frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
+        -- The Head page frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
         -- The Body page frames each region (camera.lua Cam.REGIONS; Schizo 5 Dec 2026), SB's slot close-up gone.
-        if (id=='head' or tile) and cam.frame then cam.frame(tile and id or true) end
+        if (id=='head' or tile) and cam.frame then cam.frame(tile=='mix' and id or true) end
         -- Game check of 4 Dec 2026: the Presets page opened on a slot's close-up. SB's list camera set FUN_141dbeed0
         -- writes TargetSplineProgress and LastSplineProgress (+0x810, +0x814) to 0 or 1 by the slot and re-poses at
         -- once (FUN_1424c5380) [V Ghidra 4 Dec 2026]. A click opens the page with no focus change, so the tile's top
@@ -1634,7 +1642,7 @@ function EquipPage.new(o)
         if id=='presets' and cam.top_view then
             cam.top_view()
             if cam.probe then pcall(cam.probe,'presets open') end
-        elseif cam.top_view and not tile then cam.top_view(false) end -- The Body page's whole-body regions hold it.
+        elseif cam.top_view and tile~='mix' then cam.top_view(false) end -- The Body page's whole-body regions hold it.
         return true
     end
     local function on_region() local top=stack[#stack]; return top and top.region or nil end
@@ -2599,20 +2607,22 @@ function EquipPage.new(o)
             e.tile=='mix' or nil)
         return true
     end
-    -- The Mix and Match page alone (its regions and categories step): its entry, else nil.
+    -- The Mix and Match page or the Head page alone (their categories step): its entry, else nil.
     -- Fields of pace, not locals: the page's function is at Lua's 200 locals.
     function pace.mix_view() local e=region_view() and stack[1]; return e and e.mix and e or nil end
     -- C is the next region: the Mix and Match page, outside the camera mode.
-    function pace.c_region() return not cam_on and pace.mix_view() and true or false end
+    function pace.c_region() local e=not cam_on and pace.mix_view(); return e and e.tile=='mix' or false end
     -- A step of the Mix and Match page: region_left and region_right the region (its first sub), cat_left and cat_right
     -- the sub (a region without subs: nothing; on Base Body cat_right opens the Shape page), each wrapping; the list
     -- opened again on the new rows. false off the page.
-    -- Its region and sub are kept for its next open (pace.mix_last, this session). Head frames her head while it shows.
+    -- The Head page has no regions: its region words do nothing. The Body page's region and sub are kept for its next
+    -- open (pace.mix_last, this session).
     function pace.mix_step(word)
         local e=pace.mix_view()
         if not e then return false end
         if cam_on then return true end -- The camera mode: LT pans, the D-pad steps the light, Z swallowed; the list stays.
         local tab=word=='region_left' or word=='region_right'
+        if tab and e.tile~='mix' then return true end
         local dir=(word=='region_left' or word=='cat_left') and -1 or 1
         local list=tab and pm.regions() or e.subs or {}
         if #list==0 then -- No category to step: D-pad Right and the Right arrow open Base Body's Shape page.
@@ -2645,8 +2655,8 @@ function EquipPage.new(o)
             e.region,e.subs=to,pm.subs(to)
             e.sub=to_sub or e.subs[1]
         else e.sub=to end
-        pace.mix_last={region=e.region,sub=e.sub}
-        log('equip: Mix and Match on '..e.region..' / '..tostring(e.sub or '-'))
+        if e.tile=='mix' then pace.mix_last={region=e.region,sub=e.sub} end
+        log('equip: '..(e.tile=='mix' and 'Mix and Match' or 'Head')..' on '..e.region..' / '..tostring(e.sub or '-'))
         local rows=region_rows(e.region,e.sort,e.sub)
         region.open(e.region,rows,menu(),sb_view(),pace.worn_at(rows),region_label(e),e.sub,e.tile=='mix' or nil)
         return true

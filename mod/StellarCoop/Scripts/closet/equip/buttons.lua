@@ -1,14 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- Stellar Closet inside SB's Equipment page: our Exterior buttons Presets (always) and Mix and Match (with a region that
--- has pieces) under SB's Exterior section, in SB's style. Each tick on the live pause menu it adds
+-- Stellar Closet inside SB's Equipment page: our Exterior buttons Presets (always), Head (while Head has pieces), Body
+-- (Mix and Match, beta, while another region has pieces) and Weapons (always, a placeholder) under SB's Exterior
+-- section, in SB's style. Each tick on the live pause menu it adds
 -- a copy of SB's own WB_Equip_LookButton_C per id between SB's last Exterior row (Earring, Hair) and its Comrades title
 -- in WB_Equip_MainTab's VerticalBox_0: the Comrades title and rows are taken out and added again after ours
 -- (UPanelWidget has no insert Lua can call), each with its slot's padding, alignments and size; our rows and buttons
 -- take the slot values of SB's LookButton3 row and button. SB's own buttons keep their rows.
--- Two tiles, Presets and Mix and Match (beta 1), at SB's own size, two to a row as SB's Exterior rows, under our section
--- title (Schizo 5 Dec 2026: 'Wardrobe'), a copy of SB's Comrades title (copy_widget) with our text.
+-- Up to four tiles at SB's own size, two to a row as SB's Exterior rows, with no section title (Schizo 5 Dec 2026:
+-- Presets, Head / Body, Weapons; no 'Wardrobe' title, as 89d189d06 had it). The title support (a copy of SB's Comrades
+-- title, copy_widget, with our text) stays; wiring passes none.
 -- No SizeBox > ScaleBox of ours around a copy (7e5e472c): in the game checks of b2183eca and c5d4a015 the arrows could
 -- not move from Earring or Hair into a wrapped tile and the mouse hover read nothing on it. The copies placed directly
 -- in our rows (fix 4 and fix 5 checks) took both. The size goes on the copy's own SizeBox_0 after the copy is in the
@@ -42,7 +44,7 @@
 --     .../WB_Equip_LookButton1/SizeBox_0/Overlay_37). Its overrides read 140x140, padding 0 [V game logs 2026-11-30].
 --   Why the wrap lost navigation and hover is not proven.
 --
--- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'mix'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
+-- o: {master=fn -> the pause menu|nil, shown=fn -> ids ('presets', 'head', 'mix', 'weapons'), glyph=fn(id) -> IconAssetPath (closet/equip/icons.lua's
 --     path), controller=fn -> the player controller (default: core/unreal.lua's, else FindFirstOf('PlayerController'),
 --     else the pause menu's GetOwningPlayer), clock=fn (default os.clock), log, title=fn -> our section title's text
 --     (ui/text's closet.equip.tiles.title; nil: no title)}
@@ -64,8 +66,12 @@ Buttons.NAMED=1
 local EMPTY={} -- Never written: an empty list to walk with no table made.
 Buttons.FIRST=2 -- Steps of a spread build's first tick: the finds and our rows.
 
-Buttons.MIX='mix' -- The Body button (the Mix and Match page, Head its first region): shown while a region has pieces.
+Buttons.MIX='mix' -- The Body button (the Mix and Match page): shown while a region past Head has pieces.
+Buttons.HEAD='head' -- The Head button (the Head page): shown while Head has pieces.
 Buttons.PRESETS='presets' -- The Presets button: always shown, first (a fixed place under Earring).
+-- The Weapons button: always shown, last. A placeholder (Schizo 5 Dec 2026: "Add a placeholder weapons icon just so we
+-- can make sure everything looks right"): weapon customization comes in a later version, its select opens nothing.
+Buttons.WEAPONS='weapons'
 local WIDGETS='/Script/UMG.Default__WidgetBlueprintLibrary' -- Create(pc, class, pc) [R ui/kit/online_page.lua:462]
 local HBOX='/Script/UMG.HorizontalBox'
 -- GetLocalSize(Geometry), LocalToViewport(WorldContext, Geometry, Local, out Pixel, out Viewport): UMG engine API.
@@ -103,9 +109,9 @@ local PER_ROW=2 -- Buttons in one of SB's Exterior rows (measured in game: Horiz
 -- shortcut: y and w follow the height as UMG's DPI scale does; check a 21:9 screen at its first game check.
 Buttons.VIEW={w=3881,h=2160}
 -- shortcut: AT measured for seven small tiles, re-measure in game (Task 9).
--- shortcut: y moved down by our section title's height, estimated at 60 (not measured); re-measure in game.
--- One row of two tiles under the title (Task 9f): the title's 60 over the row that held the tiles before the title.
-Buttons.AT={x=92/3881,y=(1455+60)/2160,w=296/2160}
+-- No +60 for a section title: wiring passes no title (three tiles and a title row pushed the Comrades rows off;
+-- Schizo 5 Dec 2026: no Wardrobe title over the four tiles either).
+Buttons.AT={x=92/3881,y=1455/2160,w=296/2160}
 -- EHorizontalAlignment::HAlign_Left [V Ghidra 26123051: enumerator table 0x145fe1450: HAlign_Fill (name 0x145fd8bf8)
 -- 0, HAlign_Left (name 0x145fd8be8) 1]. Our rows sit left in the column as SB's rows do: a row of two small tiles
 -- drew centred (game check of b2183eca).
@@ -352,12 +358,16 @@ function Buttons.regions(model,slots,shape)
     end
     return out
 end
--- The ids with a button: Presets first (always: the home of presets), then Body (Mix and Match) while a region has
--- pieces. One row of two tiles under the Wardrobe title (Task 9f, Schizo 5 Dec 2026: "Presets + Body, Head inside
--- Body"): a third tile took a second row and pushed SB's Comrades rows off screen.
+-- The ids with a button, two to a row: Presets first (always: the home of presets), then Head while it has pieces,
+-- then Body (Mix and Match) while another region has pieces, then Weapons (always, a placeholder) (Schizo 5 Dec 2026:
+-- Presets, Head / Body, Weapons).
 function Buttons.shown(model,slots,shape)
-    if #Buttons.regions(model,slots,shape)>0 then return {Buttons.PRESETS,Buttons.MIX} end
-    return {Buttons.PRESETS}
+    local out={Buttons.PRESETS}
+    local regions=Buttons.regions(model,slots,shape)
+    if regions[1]==Buttons.HEAD then out[#out+1]=Buttons.HEAD end
+    if #regions>(regions[1]==Buttons.HEAD and 1 or 0) then out[#out+1]=Buttons.MIX end
+    out[#out+1]=Buttons.WEAPONS
+    return out
 end
 
 -- The explicit moves between SB's Exterior row (top: Earring, Hair), our n tiles per to a row and SB's first Comrades

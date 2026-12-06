@@ -145,17 +145,18 @@ return run('buttons', {
         b.tick() b.forget() b.tick() b.forget() b.tick()
         eq(F.count('Create'), 2) eq(#p.main.VerticalBox_0.children, 7, 'one row of ours')
     end,
-    -- Task 9f (Schizo 5 Dec 2026): Presets, Body (the Mix and Match page, id mix, Head its first region), Body while
-    -- any region has something to show.
+    -- Schizo 5 Dec 2026: Presets, Head, Body (the Mix and Match page, id mix), each while it has something to show,
+    -- then the placeholder Weapons tile, always ("Add a placeholder weapons icon just so we can make sure everything
+    -- looks right").
     mix_hides_with_no_region = function()
         local shape = {rows = function() return {'Breasts'} end}
         local none = {rows = function() return {} end}
         Fits.BY_ID, Fits.PACKS = {}, {['SB.hair'] = fit('Hair', 'Hair', 'original')}
-        same(Buttons.shown(model(), Slots, none), {'presets'}, 'a hair alone: Presets alone')
-        same(Buttons.shown(model(), Slots, shape), {'presets', 'mix'}, 'shape rows: Body')
+        same(Buttons.shown(model(), Slots, none), {'presets', 'weapons'}, 'a hair alone: Presets and Weapons')
+        same(Buttons.shown(model(), Slots, shape), {'presets', 'mix', 'weapons'}, 'shape rows: Body')
         Fits.PACKS['SB.eyes'] = fit('Eyes', 'Eyes', 'original')
-        same(Buttons.shown(model(), Slots, none), {'presets', 'mix'}, 'a Head piece: Body (Head inside)')
-        same(Buttons.shown(model(), Slots, shape), {'presets', 'mix'}, 'two tiles at most')
+        same(Buttons.shown(model(), Slots, none), {'presets', 'head', 'weapons'}, 'a Head piece: Head, no Body')
+        same(Buttons.shown(model(), Slots, shape), {'presets', 'head', 'mix', 'weapons'}, 'all four')
         Fits.BY_ID, Fits.PACKS = {}, nil
     end,
     regions_follow_menus_and_hide_empty = function()
@@ -564,7 +565,7 @@ return run('buttons', {
             end})
         local id, line = b.under(130, 720)
         eq(id, 'head', 'inside with no hover')
-        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1515 388,1663 out by layout (no rect: empty '
+        eq(line, 'pointer 130,720; head 100,700 170,770 in; body 240,1455 388,1603 out by layout (no rect: empty '
             .. '(0,0 0,0)): head')
         id, line = b.under(180, 720)
         eq(id, nil, 'outside')
@@ -603,6 +604,19 @@ return run('buttons', {
         eq((b.under(A.x + c * 1.5, A.y + c / 2)), 'mix', 'second cell of the first row')
         eq((b.under(A.x + c / 2, A.y + c / 2)), 'presets')
     end,
+    -- Schizo 5 Dec 2026: the four tiles Presets, Head / Body, Weapons: each cell clicks its own tile.
+    under_finds_the_weapons_tile = function()
+        F.reset()
+        local p = F.page({})
+        local b = make(p, {'presets', 'head', 'mix', 'weapons'})
+        b.tick()
+        local V = Buttons.VIEW
+        local A = {x = Buttons.AT.x * V.w, y = Buttons.AT.y * V.h, w = Buttons.AT.w * V.h}
+        local c = A.w / 2
+        eq((b.under(A.x + c / 2, A.y + c / 2)), 'presets') eq((b.under(A.x + c * 1.5, A.y + c / 2)), 'head')
+        eq((b.under(A.x + c / 2, A.y + c * 1.5)), 'mix') eq((b.under(A.x + c * 1.5, A.y + c * 1.5)), 'weapons')
+        eq((b.under(A.x + c / 2, A.y + c * 2.5)), nil, 'no third row')
+    end,
     -- Another resolution or DPI: the layout cells are fractions of the viewport widget's local size, the pointer's
     -- units (GetViewportWidgetGeometry, then GetLocalSize). Today's numbers on this PC's viewport; half of them on a
     -- viewport of half its size. The size is said once while it stays.
@@ -617,14 +631,14 @@ return run('buttons', {
         F.paths['/Script/UMG.Default__SlateBlueprintLibrary'] = F.obj('SlateBlueprintLibrary', {
             GetLocalSize = function(_, g) if g.view then return size end return {X = 0, Y = 0} end,
             LocalToViewport = function(_, _, _, _, _, out) out.X, out.Y = 0, 0 end})
-        local _, line = b.under(100, 1520)
-        ok(line:find('presets 92,1515 240,1663 in by layout', 1, true), line)
+        local _, line = b.under(100, 1460)
+        ok(line:find('presets 92,1455 240,1603 in by layout', 1, true), line)
         size = {X = 3881 / 2, Y = 1080}
         local id
-        id, line = b.under(50, 790)
+        id, line = b.under(50, 730)
         eq(id, 'presets', 'half the viewport: half the cell')
-        ok(line:find('presets 46,758 120,832 in by layout', 1, true), line)
-        b.under(50, 790)
+        ok(line:find('presets 46,728 120,802 in by layout', 1, true), line)
+        b.under(50, 730)
         local said = 0
         for _, l in ipairs(spy.logs) do if l:find('equip buttons: viewport ', 1, true) then said = said + 1 end end
         eq(said, 2, 'said at each new size only')
@@ -768,6 +782,17 @@ return run('buttons', {
         same(got, {['top1 Down'] = 'ours1', ['top2 Down'] = 'ours1', ['low1 Up'] = 'ours1', ['low2 Up'] = 'ours1',
             ['ours1 Up'] = 'top1', ['ours1 Down'] = 'low1'}, "one tile at SB's size")
         same(Buttons.links(0, 4, 2, 2), {}, 'no tile: no move')
+        -- Schizo 5 Dec 2026: Presets, Head / Body, Weapons, two to a row, under Earring and Hair, over Adam's row.
+        got = {}
+        for _, l in ipairs(Buttons.links(4, 2, 2, 2)) do
+            got[l.from[1] .. l.from[2] .. ' ' .. l.dir] = l.to[1] .. l.to[2]
+        end
+        same(got, {
+            ['top1 Down'] = 'ours1', ['top2 Down'] = 'ours2', ['low1 Up'] = 'ours3', ['low2 Up'] = 'ours4',
+            ['ours1 Up'] = 'top1', ['ours2 Up'] = 'top2', ['ours1 Down'] = 'ours3', ['ours2 Down'] = 'ours4',
+            ['ours3 Up'] = 'ours1', ['ours4 Up'] = 'ours2', ['ours3 Down'] = 'low1', ['ours4 Down'] = 'low2',
+            ['ours1 Right'] = 'ours2', ['ours2 Left'] = 'ours1', ['ours3 Right'] = 'ours4', ['ours4 Left'] = 'ours3',
+        }, 'four tiles: two rows of two')
     end,
     -- The pad's D-pad and stick and the keyboard's arrows are all Slate navigation: one explicit rule per direction
     -- on each tile and its inner Buttons, landing on the target's inner Button. stop gives SB's rules back: Escape as

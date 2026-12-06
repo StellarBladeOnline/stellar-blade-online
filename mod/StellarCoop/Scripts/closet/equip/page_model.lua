@@ -27,10 +27,10 @@
 --   tiles, no header row (SB's list draws one as a selected blank row): None {id='none:<slot>', text='<slot name>:
 --   None' (closet.options.named), none=true, slot, worn, line=closet.tabs.<region>} first, then each piece
 --   {id='<word>:<fit>', text, icon, slot=<word>, fit, worn, line='<slot name>: <pack>'} (word: the tile's, Slot.Key
---   for a keyed piece); a piece of another body family than the worn base body's has no slot (no pick wears it),
---   unavailable=<the family it needs> and line=closet.equip.needs_body with that family's name (a head slot's piece
---   never: it fits any base body; a piece whose OnlyOn leaves the base body out: its base body's Outfit name, the
---   tile's unavailable). Body ends with a
+--   for a keyed piece); a piece made for another body (closet/ui/model.lua's tile.unavailable: another body family
+--   than the worn base body's, or an OnlyOn that leaves the base body out; a head slot's piece never: it fits any
+--   base body) is not listed (Schizo 5 Dec 2026: on a base body every list shows only the pieces for it; they were
+--   'Needs body: X' rows at the end). Body ends with a
 --   Shape row {id='shape', action='shape'} while shape.rows() is not empty or the base body has controls: the
 --   mouse's way to the Shape page (the HINT pick is no, as the Colour and options row).
 --   Base Body's BaseBody slot lists one row per body family in place of a tile per base body (Schizo 5 Dec 2026):
@@ -41,8 +41,9 @@
 --   a None row its slot's). Body's skin lists the skin slots' tiles then a Skin row {id='skin', action='shape'} while the base body has skin controls
 --   (the Shape page opens on its Skin category), its shape the Shape row while shape.rows() or its ShapeKeys are not
 --   empty (Ruling 2 of the Mix and Match plan).
--- subs(id): region id's subcategories (Slots.MENUS) whose rows hold more than None rows; {} for a region with none.
--- regions(): the Mix and Match page's regions in Slots.MENUS order (Head first, then Base Body):
+-- subs(id): region id's subcategories (Slots.MENUS) whose rows hold more than None rows; {} for a region with none
+--   (a sub whose pieces are all for another body is none).
+-- regions(): the Mix and Match page's regions in Slots.MENUS order (Base Body first, Head never: the Head page's):
 --   one with such a sub, or (no subs) such rows.
 --   region_rows('presets'): the Presets page, the only home of presets (closet/presets.lua): Save current look
 --   {id='save', action='save', glyph='presets', line=closet.equip.save_look_line} first, then one row per preset {id='preset:<n>', preset=n, text=its
@@ -448,26 +449,25 @@ function PageModel.new(o)
         return skin, shape
     end
     -- The parts listed over base body fit base (every slot of the Body page's regions but BaseBody and the head's):
-    -- those it can wear, or with family those of that family (a piece only on another of its base bodies too).
+    -- those it can wear, the pieces its lists show (Schizo 5 Dec 2026: body-only lists; a family's piece only on another
+    -- of its base bodies counted once, when the lists still showed it as a Needs body row).
     -- Measured nowhere yet: a count reads every slot's tiles, so each is kept until the catalogue changes (Fits.PACKS,
     -- Fits.REV).
     local counted = {}
-    local function parts(base, family)
+    local function parts(base)
         if counted.packs ~= Fits.PACKS or counted.rev ~= Fits.REV or counted.hand ~= Fits.BY_ID then
             counted = {packs = Fits.PACKS, rev = Fits.REV, hand = Fits.BY_ID}
         end
-        local key = tostring(family) .. '|' .. base -- A family id has no '|'.
-        if counted[key] then return counted[key] end
+        if counted[base] then return counted[base] end
         local n, look = 0, {{fit = base, slots = {'BaseBody'}}}
         for _, m in ipairs(Slots.MENUS) do
             for _, slot in ipairs(m.id ~= 'head' and Buttons.slots(m.id, Slots) or {}) do
                 for _, tile in ipairs(slot ~= 'BaseBody' and o.model.tiles(slot, look) or {}) do
-                    if not tile.none and (not tile.unavailable
-                        or family and ((Fits.get(tile.fit) or {}).Body or 'eve') == family) then n = n + 1 end
+                    if not tile.none and not tile.unavailable then n = n + 1 end
                 end
             end
         end
-        counted[key] = n
+        counted[base] = n
         return n
     end
     -- Base Body's rows for its BaseBody slot (Schizo 5 Dec 2026: one row per family, sorted by parts): with no family
@@ -484,8 +484,8 @@ function PageModel.new(o)
                 table.insert(by[fam], tile)
             end
         end
-        local function count(n, what, base, fam)
-            n = parts(base, fam)
+        local function count(n, what, base)
+            n = parts(base)
             return (n == 1 and t.closet.equip.part or t.closet.equip.parts):format(what, n), n
         end
         -- The outfit's name (Peak Form, not its folder FitBase).
@@ -513,10 +513,11 @@ function PageModel.new(o)
             for _, tile in ipairs(by[fam]) do if Fits.get(tile.fit).Primary then main = tile; break end end
             -- A family with no name of ours: its main base body's outfit name, not the sidecar's Body id
             -- (game check of b4548f6d6: Haley_Bunny, HarrisOffshore).
-            local text, n = count(nil, t.closet.families[fam] or main.outfit or fam, main.fit, fam)
             -- Review of b4548f6d6: the worn family's row is the base body worn (its hover and Select keep her body),
             -- the others their main one.
             local wear = worn_family == fam and on or main.fit
+            -- Its count is the parts of the base body it wears: what her lists show after its Select.
+            local text, n = count(nil, t.closet.families[fam] or main.outfit or fam, wear)
             out[#out + 1] = {id = 'family:' .. fam, text = text, n = n, family = fam, bodies = #by[fam],
                 icon = (Fits.get(main.fit) or {}).Image, slot = 'BaseBody', fit = wear,
                 worn = worn_family == fam or nil, line = line(main)}
@@ -547,7 +548,7 @@ function PageModel.new(o)
             -- BaseBody: its None, then a row per body family (base_rows) in place of a tile per base body.
             if slot == 'BaseBody' then tiles = {tiles[1], {bodies = base_rows(t, worn, nil, on, name)}} end
             -- Review of b4548f6d6: after a body family switch the old family's piece stays in the choices but is off
-            -- her (Dress.plan): its Needs body row is not worn, the slot's None is.
+            -- her (Dress.plan): its row is not listed, the slot's None is worn.
             local off_her = false
             for _, tile in ipairs(tiles) do
                 if not tile.none and tile.unavailable and on == tile.fit then off_her = true end
@@ -563,26 +564,22 @@ function PageModel.new(o)
                         out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot,
                             worn = (on == nil or off_her) or nil, line = region}
                     elseif tile.bodies then table.move(tile.bodies, 1, #tile.bodies, #out + 1, out)
-                    else
+                    elseif not tile.unavailable then -- Schizo 5 Dec 2026: pieces for another body are not listed.
                         -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
-                        local mine = on == tile.fit and not tile.unavailable and (word == tile.slot
+                        local mine = on == tile.fit and (word == tile.slot
                             or Fits.piece(on, word) ~= nil and Fits.piece(on, word) == Fits.piece(on, tile.slot))
-                        local need = tile.unavailable
                         out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
-                            icon = (Fits.get(tile.fit) or {}).Image, slot = not need and tile.slot or nil, fit = tile.fit,
-                            worn = mine or nil, unavailable = need, line = need
-                                and t.closet.equip.needs_body:format(t.closet.families[need] or need)
-                                -- The outfit's name (Battle Queen, not its folder StageFighter), its pack's when
-                                -- the outfit is the piece itself (a head pack).
-                                or t.closet.options.named:format(name, tile.outfit ~= tile.name and tile.outfit
-                                    or tile.pack or region),
+                            icon = (Fits.get(tile.fit) or {}).Image, slot = tile.slot, fit = tile.fit,
+                            worn = mine or nil,
+                            -- The outfit's name (Battle Queen, not its folder StageFighter), its pack's when the
+                            -- outfit is the piece itself (a head pack).
+                            line = t.closet.options.named:format(name, tile.outfit ~= tile.name and tile.outfit
+                                or tile.pack or region),
                             outfit = tile.outfit or tile.pack}
                     end
                 end
             end
         end
-        -- Game check of e5058733e (Schizo 5 Dec 2026: the list buried the pieces that fit): every row that can be worn
-        -- (the None rows, the pieces for the worn base body) first, the Needs body pieces after them, each in order.
         -- Game check of b4548f6d6: Intimate listed two rows both named 'Pubic hair' (two packs). Pieces of one name
         -- get their outfit's name after it.
         local named = {}
@@ -592,9 +589,6 @@ function PageModel.new(o)
                 r.text = r.text .. ' · ' .. r.outfit
             end
         end
-        local fits, needs = {}, {}
-        for _, r in ipairs(out) do table.insert(r.unavailable and needs or fits, r) end
-        out = table.move(needs, 1, #needs, #fits + 1, fits)
         if id ~= 'body' then return out end
         local body = base_body()
         local skin, shape = controls(body)
@@ -626,12 +620,13 @@ function PageModel.new(o)
         end
         return out
     end
-    -- The Mix and Match page's regions, in Slots.MENUS order (Head first, Task 9f): each with a filled sub, or filled
-    -- rows when it has none.
+    -- The Mix and Match page's regions, in Slots.MENUS order: each with a filled sub, or filled rows when it has none.
+    -- Head is not one: it has a page of its own (Schizo 5 Dec 2026).
     function self.regions()
         local out = {}
         for _, m in ipairs(Slots.MENUS) do
-            if m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
+            if m.id == 'head' then -- The Head page's.
+            elseif m.subs and #self.subs(m.id) > 0 or not m.subs and filled(self.region_rows(m.id)) then
                 out[#out + 1] = m.id
             end
         end
