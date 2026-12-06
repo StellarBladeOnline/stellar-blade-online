@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/bodies/frame.lua: the 30 m rule of the name tags (bodies.lua adds and removes them by it) and the frame
 -- work that turns each tag to the camera; nothing read while no body has a tag. Her gun mode's shots: fight.gunmode's
 -- gunshot read once a frame; a moved count gives one clip id with the clock it was seen at, taken once.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Frame=require('online.mmo.bodies.frame')
 
 -- tags only under 30 m: from her camera, in 3D.

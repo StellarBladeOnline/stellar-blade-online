@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- eve/wear.lua with fake UE4SS objects: unknown names and extra words refused with the usage line, with no call;
--- the list of what is worn and of the names; no EVE, a missing asset and coop-wear.txt not written refused before any
+-- the list of what is worn and of the names; no EVE, a missing asset and sbo-wear.txt not written refused before any
 -- call; a hair sets SBHair's mesh (with a new pose), AnimBP class (its Blueprint's package loaded when the class is not
 -- in memory) and physics asset, and each slot the game overrode (her hair colour, a dynamic material) to the new mesh's
 -- own material, after the file holds the game's look; a suit sets the body's mesh only; a hair and a suit together; a
@@ -14,12 +14,12 @@
 -- failing call, on wear or when the look goes on again, puts the game's look back; a hair with no physics asset
 -- override gets none back; a look of the game's that cannot be put back stays in the file, and the next Lua load gives
 -- it back; a check's first error takes every look off; the next Lua load gives back what the file names (a material as
--- the asset it was made from), once, and leaves a part the game set again; coop off gives everything back. The face and
+-- the asset it was made from), once, and leaves a part the game set again; sbo off gives everything back. The face and
 -- ponytails (the body's followers) never get a call, and nothing reads or calls anything on EVE but her main mesh, her
 -- components, her class and her path: never her equipment.
 -- A look of Stellar Closet on EVE (the closet option) refuses a suit before any call or file. A hair still goes on, and
 -- a hair alone is not worn() for the closet: it never sets SBHair.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -172,7 +172,7 @@ local function eve_of(name,body_mesh)
 end
 local eve=eve_of('EVE_1')
 player=eve
-local stored -- coop-wear.txt's line.
+local stored -- sbo-wear.txt's line.
 local refuse -- The store's refusal, when set.
 local store={save=function(line)
         if refuse then return false,refuse end
@@ -193,14 +193,14 @@ local function since(n) return table.concat(calls,'|',n+1) end
 -- Refusals: the usage line, with no call and no file.
 for _,bad in ipairs({{'cat'},{'NYAAA'},{'off','belt'},{'nyaaa','x'},{'off','hair','x'},{'golden','golden'}}) do
     local ok,why=wr.command(table.unpack(bad))
-    assert(not ok and why==W.USE and why=='Use: coop wear [nyaaa|rabbit|gothic|rider|diving2|golden|off [hair|suit]]',
+    assert(not ok and why==W.USE and why=='Use: sbo wear [nyaaa|rabbit|gothic|rider|diving2|golden|off [hair|suit]]',
         why)
 end
 assert(#calls==0 and stored==nil)
 -- The list.
 local ok,why=wr.command()
-assert(ok and why=='Worn: hair none, suit none. Hairs: nyaaa, rabbit. Suits: gothic, rider, diving2, golden. coop wear '
-    ..'<name> puts one on (display only), coop wear off [hair|suit] gives the game\'s back.',why)
+assert(ok and why=='Worn: hair none, suit none. Hairs: nyaaa, rabbit. Suits: gothic, rider, diving2, golden. sbo wear '
+    ..'<name> puts one on (display only), sbo wear off [hair|suit] gives the game\'s back.',why)
 ok,why=wr.command('off')
 assert(ok and why=='Nothing is worn.' and #calls==0,why)
 ok,why=wr.command('off','suit')
@@ -221,7 +221,7 @@ assets[hr15_path]=hr15
 -- The file not written: nothing changes.
 refuse='disk full'
 ok,why=wr.command('nyaaa')
-assert(not ok and why=='coop-wear.txt not written (disk full)' and #calls==0 and eve.hair.SkeletalMesh==hr07,why)
+assert(not ok and why=='sbo-wear.txt not written (disk full)' and #calls==0 and eve.hair.SkeletalMesh==hr07,why)
 refuse=nil
 ok,why=wr.command()
 assert(why:find('^Worn: hair none, suit none%.'),why)
@@ -229,14 +229,14 @@ assert(why:find('^Worn: hair none, suit none%.'),why)
 -- call or file, so the two never fight over her body. Nothing worn, as worn() says.
 local wrc=W.new({log=log,store=store,closet=function() return true end})
 ok,why=wrc.command('gothic')
-assert(not ok and why=='Stellar Closet has a look on EVE: coop closet off gives her own look back first' and #calls==0
+assert(not ok and why=='Stellar Closet has a look on EVE: sbo closet off gives her own look back first' and #calls==0
     and stored==nil and not wrc.worn() and not wr.worn(),why)
 
 -- nyaaa: the file first (the game's hair: its mesh, AnimBP class, physics asset and colour as the asset it was made
 -- from), then the mesh, the AnimBP class (its package loaded), the physics asset and the colour's slot.
 local hair_colour=eve.hair.OverrideMaterials[1]
 ok,why=wr.command('nyaaa')
-assert(ok and why=='EVE wears nyaaa as her hair (display only); coop wear off hair gives the game\'s back.',why)
+assert(ok and why=='EVE wears nyaaa as her hair (display only); sbo wear off hair gives the game\'s back.',why)
 assert(not wr.worn(),'a hair alone: worn() says no suit, Stellar Closet goes on')
 assert(since(0)=='save|SBHair mesh EVE_HR_14 true|SBHair anim EVE_HR_14_AnimBP_C|SBHair physics EVE_HR_14_Physics '
     ..'false|SBHair material 0 MI_EVE_HR_14_TypeA',since(0))
@@ -250,7 +250,7 @@ assert(last()=='wear nyaaa: SBHair EVE_HR_14 (was CH_P_EVE_Hair07), AnimBP EVE_H
 -- gothic with it: the body's mesh alone (no AnimBP, no physics asset, no slot the game overrode).
 local n=#calls
 ok,why=wr.command('gothic')
-assert(ok and why=='EVE wears gothic as her suit (display only); coop wear off suit gives the game\'s back.',why)
+assert(ok and why=='EVE wears gothic as her suit (display only); sbo wear off suit gives the game\'s back.',why)
 assert(wr.worn(),'worn() says a suit is worn: Stellar Closet refuses then')
 assert(since(n)=='save|CharacterMesh0 mesh CH_P_EVE_IberisCos true',since(n))
 f=fields()
@@ -307,7 +307,7 @@ assert(ok and why=='Worn no more: hair CH_P_EVE_Hair07 back.',why)
 assert(since(n)=='SBHair mesh CH_P_EVE_Hair07 true|SBHair anim EVE_HR_07_AnimBP_C|SBHair physics '
     ..'CH_P_EVE_Hair07_PhysicsAsset false|SBHair material 0 MaterialInstanceDynamic_0|save',since(n))
 assert(eve.hair.OverrideMaterials[1]==hair_colour2 and eve.hair.AnimClass==hr07_anim)
-assert(last()=='off hair rabbit (coop wear off): CH_P_EVE_Hair07 back',last())
+assert(last()=='off hair rabbit (sbo wear off): CH_P_EVE_Hair07 back',last())
 f=fields()
 assert(f[2]=='' and f[3]=='' and f[6]=='' and f[7]==iberis.at_path and f[8]==eve08.at_path,stored)
 ok,why=wr.command('off','hair')
@@ -319,7 +319,7 @@ local wr2=W.new({log=log,store=store,paused=function() return paused end})
 n=#calls
 wr2.restore(); wr2.restore()
 assert(since(n)=='CharacterMesh0 mesh CH_P_EVE_08 true|clear' and stored==nil,since(n))
-assert(last()=='restore from coop-wear.txt: suit CH_P_EVE_08 back',last())
+assert(last()=='restore from sbo-wear.txt: suit CH_P_EVE_08 back',last())
 -- A hair the file names: its colour as the asset it was made from (a new Lua load has no dynamic one).
 wr2.command('nyaaa')
 local wr3=W.new({log=log,store=store})
@@ -333,7 +333,7 @@ eve.Mesh.SkeletalMesh=eve08
 local wr4=W.new({log=log,store=store})
 n=#calls
 wr4.restore()
-assert(since(n)=='clear' and last()=='restore from coop-wear.txt: suit: nothing to give back',since(n))
+assert(since(n)=='clear' and last()=='restore from sbo-wear.txt: suit: nothing to give back',since(n))
 -- off with the game's own mesh on already: nothing to give back.
 wr4.command('rider')
 eve.Mesh.SkeletalMesh=eve09
@@ -343,14 +343,14 @@ assert(ok and since(n)=='clear' and why=='Worn no more: suit nothing to give bac
     ..'EVE is gone).',why)
 eve.Mesh.SkeletalMesh=eve08
 
--- coop off: everything back.
+-- sbo off: everything back.
 wr4.command('nyaaa'); wr4.command('golden')
 n=#calls
 wr4.stop()
 assert(since(n)=='SBHair mesh CH_P_EVE_Hair07 true|SBHair anim EVE_HR_07_AnimBP_C|SBHair physics '
     ..'CH_P_EVE_Hair07_PhysicsAsset false|SBHair material 0 MI_EVE_HR_07_TypeB|CharacterMesh0 mesh CH_P_EVE_08 '
     ..'true|clear',since(n))
-assert(last()=='off suit golden (coop off): CH_P_EVE_08 back',last())
+assert(last()=='off suit golden (sbo off): CH_P_EVE_08 back',last())
 eve.hair.OverrideMaterials[1]=hair_colour
 
 -- A failing call puts the game's look back and wears nothing.
@@ -430,18 +430,18 @@ require('core.actors').resolve=function() error('engine fault',0) end
 clock=clock+1
 local tick_ok,tick_why=wr4.tick()
 require('core.actors').resolve=resolve
-assert(tick_ok==false and tick_why:find('^coop wear stopped on an error: engine fault; suit nothing to give back'),
+assert(tick_ok==false and tick_why:find('^sbo wear stopped on an error: engine fault; suit nothing to give back'),
     tostring(tick_why))
 assert(stored==nil and select(2,wr4.command()):find('^Worn: hair none, suit none%.') and not wr4.worn())
 
 -- A hair goes on while Stellar Closet has a look on EVE. worn() stays false; a suit is still refused.
 local wrh=W.new({log=log,store=store,closet=function() return true end})
 ok,why=wrh.command('nyaaa')
-assert(ok and why=='EVE wears nyaaa as her hair (display only); coop wear off hair gives the game\'s back.',why)
+assert(ok and why=='EVE wears nyaaa as her hair (display only); sbo wear off hair gives the game\'s back.',why)
 assert(eve2.hair.SkeletalMesh==hr14 and not wrh.worn(),'the hair worn, no suit for the closet')
 n=#calls
 ok,why=wrh.command('golden')
-assert(not ok and why=='Stellar Closet has a look on EVE: coop closet off gives her own look back first' and #calls==n,
+assert(not ok and why=='Stellar Closet has a look on EVE: sbo closet off gives her own look back first' and #calls==n,
     why)
 wrh.command('off')
 assert(stored==nil and eve2.hair.SkeletalMesh~=hr14,'off gives the game\'s hair back')

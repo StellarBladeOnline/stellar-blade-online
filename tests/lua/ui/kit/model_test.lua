@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The co-op menu's model: the main page's rows by session state (the join code and the player let in who is not a
--- Steam friend included), the co-op line's (a camp phone booth's page: the same session rows, Co-op menu and
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The SBO menu's model: the main page's rows by session state (the join code and the player let in who is not a
+-- Steam friend included), the coop line's (a camp phone booth's page: the same session rows, SBO menu and
 -- Hang up), a cursor that skips section headers and wraps, Leave and Remove only on a second Select of
--- that same row within 3 s, the Options tree (every co-op setting as a toggle, a choice, a range or a key),
--- its values read as the mod reads coop-settings.txt, each change as the one line to rewrite, key rebinds checked
+-- that same row within 3 s, the Options tree (every coop setting as a toggle, a choice, a range or a key),
+-- its values read as the mod reads sbo-settings.txt, each change as the one line to rewrite, key rebinds checked
 -- against the other keys, Enter for a key's default and Reset all keys.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('ui.kit.model')
 local SF=require('core.settings_file')
 local K=require('core.keybind')
@@ -77,7 +77,7 @@ assert(menu.current({}).id=='options','A header in its place: the next row')
 -- Select: each row's action; Leave asks first and counts a second Select within 3 s.
 menu=M.new()
 assert(menu.select(NONE,0)=='host')
--- The pause menu's Online page asks for a second Select on Host a session too (its model's confirm set); the co-op
+-- The pause menu's Online page asks for a second Select on Host a session too (its model's confirm set); the coop
 -- menu's model, made with none, hosts at once (above and below).
 do
     local page=M.new(nil,{host=true})
@@ -86,7 +86,7 @@ do
     page.move(NONE,1); page.move(NONE,-1)
     assert(page.select(NONE,15)=='confirm_host','A move between two Selects: asked again')
     assert(page.select(NONE,16)=='host')
-    assert(M.new().select(NONE,20)=='host','The co-op menu\'s model hosts at once')
+    assert(M.new().select(NONE,20)=='host','The SBO menu\'s model hosts at once')
 end
 menu.move(NONE,1)
 assert(menu.select(NONE,0)=='find')
@@ -266,7 +266,8 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
     ids(menu,NONE))
 -- The ones the mod takes at its next load only: the name tag is part of the ghost's build; gun mode reads gun_mode and
--- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks coop fight on or off).
+-- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or
+-- off).
 local AT_LOAD={name_tag=true,gun_mode=true,gun_key=true}
 for _,row in ipairs(M.OPTIONS) do
     assert((row.reload==true)==(AT_LOAD[row.key]==true),tostring(row.key))
@@ -292,12 +293,12 @@ assert(select(3,menu.change(NONE,values,1))=='notice' and select(3,menu.change(N
 on('photo_pause')
 assert(values.photo_pause=='full' and select(3,menu.change(NONE,values,1))=='scenery'
     and select(3,menu.change(NONE,values,-1))=='scenery')
--- The co-op saves at the title: ask (the default), always or off, wrapping; in effect at once.
+-- The coop saves at the title: ask (the default), always or off, wrapping; in effect at once.
 on('auto_coop_save')
 assert(values.auto_coop_save=='ask' and select(3,menu.change(NONE,values,1))=='always'
     and select(3,menu.change(NONE,values,-1))=='off' and not menu.current(NONE).reload)
 assert(M.read('auto_coop_save=OFF\n').auto_coop_save=='off' and M.read('auto_coop_save=x\n').auto_coop_save=='ask')
--- Shared quests: on by default, a toggle in effect at once (main.lua asks coop quests on or off).
+-- Shared quests: on by default, a toggle in effect at once (main.lua asks sbo quests on or off).
 on('shared_quests')
 assert(values.shared_quests=='on' and select(3,menu.change(NONE,values,1))=='off' and not menu.current(NONE).reload)
 assert(M.read('shared_quests=OFF\n').shared_quests=='off' and M.read('shared_quests=x\n').shared_quests=='on')
@@ -344,7 +345,7 @@ on('max_players')
 assert(values.max_players=='4' and select(3,menu.change(NONE,values,-1))=='3'
     and menu.change(NONE,values,1)==nil and not menu.current(NONE).reload)
 assert(M.read('max_players=2\n').max_players=='2' and M.read('max_players=5\n').max_players=='4')
--- Mute rows: one per other player of an online session past the handshake, under Chat at the end of Options, the same
+-- Mute rows: one per other player of a Coop session past the handshake, under Chat at the end of Options, the same
 -- row each call; Select says to mute or unmute her. None outside a session nor for one still connecting.
 local MEMBERS={{id='21',linked=true,muted=false,name='Kaanta'},{id='22',linked=true,muted=true,name='Lucas'},
     {id='23',linked=false,muted=false,name='Wait'}}
@@ -437,8 +438,8 @@ assert(M.read(file).cloth=='off' and Link.parse_settings(file).cloth==false,'On 
 menu=M.new()
 assert(menu.change(NONE,values,1)==nil)
 
--- The co-op line (a camp phone booth): the main page's own session rows (the same tables) in the line's order, then
--- Co-op menu and Hang up; Leave still asks for a second Select; Co-op menu turns to the main page; Hang up and Back
+-- The coop line (a camp phone booth): the main page's own session rows (the same tables) in the line's order, then
+-- SBO menu and Hang up; Leave still asks for a second Select; SBO menu turns to the main page; Hang up and Back
 -- close.
 assert(M.new().page()=='main' and M.new('line').page()=='line' and M.LINE[1].head=='line')
 for _,row in ipairs(M.LINE) do

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/release.py with git, gh and tools/install.py faked: nothing runs and nothing leaves this machine.
 Run: python3 tests/tools/release_test.py"""
 import contextlib
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import release  # noqa: E402
 
 TAG = 'v0.8.0'
-ZIP = f'StellarCoop-{TAG}.zip'
+ZIP = f'StellarBladeOnline-{TAG}.zip'
 DATA = b'PK built zip, 25 bytes...'
 
 
@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not built.exists()
 
     # 5. An install.py that writes another zip name (git describe is not the tag) is refused, and nothing is copied.
-    commands = fake(built='StellarCoop-v0.8.0-1-gabc1234.zip')
+    commands = fake(built='StellarBladeOnline-v0.8.0-1-gabc1234.zip')
     code, out = run(release.main, [TAG])
     assert code == f'install.py wrote no build/{ZIP}: git describe is not {TAG}', code
     assert commands.kinds()[-1] == 'git worktree remove' and not built.exists()

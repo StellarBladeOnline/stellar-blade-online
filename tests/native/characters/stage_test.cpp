@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's menu stage entered and left from the DLL (characters/stage.h), checked on the build machine against a fake of
 // SB's studio: enter only at state 2, never the enter wrapper on a busy or missing studio; leave answers wait until
-// the view switch; enter refused after coop off while leave is not; coop off while entered leads to SB's leave once
+// the view switch; enter refused after sbo off while leave is not; sbo off while entered leads to SB's leave once
 // the countdown is 0; a map change (a new world, no studio, or a studio at state 2) runs SB's leave wrapper and the
 // HLOD setter once, then the finalizer's scan effect count-out, never while SB's own menu holds the new stage and
 // never while the map loads (kWorld 0); after the fault latch every answer is off. Enter hides SB's HUD with our key,
 // enters, then dresses the stage EVE the way SB's menu open does; the dress export calls it again only while entered;
-// the HUD comes back once on every way out (the leave asked, wait too; the repair; SB's own exit; coop off), and after
+// the HUD comes back once on every way out (the leave asked, wait too; the repair; SB's own exit; sbo off), and after
 // the fault latch hiding() tells the glue to take our key out.
 #include "characters/stage.h"
 
@@ -16,7 +16,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::stage;
+using namespace sbo::stage;
 
 namespace {
 // SB's side: the world, the studio's fields and what the wrappers do to them.
@@ -104,7 +104,7 @@ int main() {
     Machine m;
     assert(m.enter(g, true) == Answer::off && g.enters == 0 && m.leave(g) == Answer::idle);
   }
-  { // Coop off while entered: leave is never refused; coop_tick sends SB's leave once the countdown is 0.
+  { // Coop off while entered: leave is never refused; sbo_tick sends SB's leave once the countdown is 0.
     Fake g;
     Machine m;
     m.enter(g, false);
@@ -115,7 +115,7 @@ int main() {
     m.tick(g, true);
     assert(!m.holding() && g.hlods == 0);
   }
-  { // Coop off right after enter: coop_tick waits while the countdown runs, then leaves.
+  { // Coop off right after enter: sbo_tick waits while the countdown runs, then leaves.
     Fake g;
     Machine m;
     m.enter(g, false);
@@ -216,7 +216,7 @@ int main() {
     g.tick();
     assert(m.state(g) == Answer::idle && g.leaves == 0 && g.hlods == 0);
   }
-  { // The fault latch: every answer off, no game call, nothing held, after coop off too.
+  { // The fault latch: every answer off, no game call, nothing held, after sbo off too.
     Fake g;
     Machine m;
     m.enter(g, false);
@@ -240,7 +240,7 @@ int main() {
     g.tick();
     assert(m.dress(g) == Answer::idle && g.dresses == 3);
   }
-  { // Busy, missing and coop off: no hide, no dress.
+  { // Busy, missing and sbo off: no hide, no dress.
     Fake g;
     Machine m;
     g.studio.state = kEntered;

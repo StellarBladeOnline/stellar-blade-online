@@ -4,7 +4,7 @@ Score attack is a match mode of the [SBO lobby](../lobby.md). Every player of a 
 [challenge](challenges.md) at the same time, in her own game, from her own spot in the lobby room. Each game counts its
 own score and sends it at the end of its run. The host's game checks each result and sends the ranking: the best score
 first, then the shortest time. The other players stay visible as [ghosts](../partner.md) during the round. No player
-can hurt another. A round holds 2 to 8 players. The solo challenges of `coop challenge` do not change.
+can hurt another. A round holds 2 to 8 players. The solo challenges of `sbo challenge` do not change.
 
 Score attack has not been tested in game yet. Its code has run only in the tests (see [Tests](#tests)).
 
@@ -22,7 +22,7 @@ Score attack has not been tested in game yet. Its code has run only in the tests
    the row and lasts until the mod reloads. A guest's Challenge row is locked and reads `Host's pick`.
 4. The lobby's countdown starts once 2 players have linked: 10 s, or 5 s with 8 players. At 0 the round starts.
 
-`coop match search scoreattack` and `coop match create scoreattack` do steps 1 and 2 from the console. While
+`sbo match search scoreattack` and `sbo match create scoreattack` do steps 1 and 2 from the console. While
 `scoreattack=off`, or while the module is off, the Score attack row is locked and Free-for-all is picked.
 
 Settings, tab MATCH, lists the rules of a score attack lobby (all locked): Players `2 to 8`, Challenge (the host's
@@ -46,7 +46,7 @@ does not offer draws as Random. A room that offers none ends the round at once (
 
 ## A round
 
-At the countdown's 0 every game closes the lobby menu. The log reads `[StellarCoop] round start: score attack`. The
+At the countdown's 0 every game closes the lobby menu. The log reads `[SBO] round start: score attack`. The
 host's game fixes the challenge and sends it to every player. Then each game:
 
 1. stands EVE up if she sits on a hall seat through F5. A player that Stellar Blade's own chair seats (its Rest
@@ -70,9 +70,9 @@ sends nothing:
 | `Score attack is off in the SBO menu's Settings: you sit out this round.` | `scoreattack=off` |
 | `Get off the bike to play the next round.` | EVE rides the [bike](../../vehicles/bike.md) |
 | `Get up from your seat to play the next round.` | Stellar Blade's own chair seats EVE in a [hall lobby](../lobby.md#hall-lobbies) |
-| `A Night Operation run is on: you sit out this round.` | A [Night Operation](nightop.md) run or a challenge of `coop challenge` is on |
+| `A Night Operation run is on: you sit out this round.` | A [Night Operation](nightop.md) run or a challenge of `sbo challenge` is on |
 | `You are not in the waiting room: you sit out this round.` | EVE is not in the lobby room |
-| `Your game could not start the challenge: you sit out this round. UE4SS.log says why.` | The run's own start check refused: a run already on, her EVE still down after a death, a `coop no` probe rule set in this game run, no EVE or no player controller, the teleport refused, a living character within 40 m of her spot, or every run byte taken (see [Starting a run](nightop.md#starting-a-run)) |
+| `Your game could not start the challenge: you sit out this round. UE4SS.log says why.` | The run's own start check refused: a run already on, her EVE still down after a death, a `sbo no` probe rule set in this game run, no EVE or no player controller, the teleport refused, a living character within 40 m of her spot, or every run byte taken (see [Starting a run](nightop.md#starting-a-run)) |
 
 Monsters that an earlier run left in the room do not stop a start: the census does not count them (see
 [Starting a run](nightop.md#starting-a-run)).
@@ -87,7 +87,7 @@ in a round's result or between rounds, gets the same respawn. EVE then gets up w
 refilled.
 Press no button on the death screen. 2 s after the call, once EVE reads alive, the mod sends the death screen
 `FinishComaRevivalAnimation`, the event SB's revival ends with, so the game gives the mouse cursor back. A death
-screen still on over a living EVE is then hidden; it shows again at the next death and at `coop off`. The same
+screen still on over a living EVE is then hidden; it shows again at the next death and at `sbo off`. The same
 respawn call ran in game in [SBO Xion](../../world/maps/sboxion.md#a-death) on 2026-11-25, on game build 26123051. It
 brought EVE back: life 3 to 1, the same pawn, walking. The death screen went off by itself. The mouse cursor then stayed free during play. SB's death screen gives the cursor back when its logic
 gets the end of its fade or of its revival animation. The in-place respawn plays neither. SBO Xion has since sent the
@@ -148,8 +148,8 @@ shows one of its own screens. Their words follow the game's language unless `ui_
   20 s after the ranking. A player who sat out sees it too, with `Not ranked.`
 
 A round that ends with no ranking says why in a notice: `The host left. This round has no ranking.` when the host
-left or went silent, `The round was cancelled.` after the host's `coop match end` or when the host's game cancelled the
-round. With `coop ui off` the screens come as notices: `Target Practice starts in 5 s.`, `Target Practice: wave 2/3.`,
+left or went silent, `The round was cancelled.` after the host's `sbo match end` or when the host's game cancelled the
+round. With `sbo ui off` the screens come as notices: `Target Practice starts in 5 s.`, `Target Practice: wave 2/3.`,
 `Target Practice: Cleared, score 1246, time 0:37.4.`, then `New personal best.` when your run set one, then
 `Score attack: you placed 1 of 3.` or `Not ranked.`
 
@@ -159,8 +159,8 @@ round. With `coop ui off` the screens come as notices: `Target Practice starts i
 | --- | --- |
 | A player leaves the match lobby or the SBO lobby, or her link is lost for 10 s | Her run stops. The host stops waiting for her and leaves her out of the ranking |
 | The host leaves, or goes silent for 10 s | The round ends in every game: `The host left. This round has no ranking.` The next host counts down and starts the next round, as the lobby does |
-| The host's `coop match end` | The round ends in every game: `The round was cancelled.` |
-| `coop off` | Your run stops and your game sends nothing more. Your link goes with the mod, so the others count you as a player who left. A host's `coop off` is a host who leaves |
+| The host's `sbo match end` | The round ends in every game: `The round was cancelled.` |
+| `sbo off` | Your run stops and your game sends nothing more. Your link goes with the mod, so the others count you as a player who left. A host's `sbo off` is a host who leaves |
 | A map change or a load | Your run stops as the solo run does. Your game sends a stop, which is never ranked |
 | A Lua reload (Ctrl+R) | Your run's state is lost and its monsters stay. After the reload a guest's game sends a stop, which is never ranked. The round goes on for the others. A host's game cancels the round (`The round was cancelled.` for the others) and ends it |
 | Pause or photo mode | Game time stops, so your run's time stops too. The host's wait does not stop: past it you are left out of the ranking |
@@ -171,10 +171,10 @@ Monsters still alive after a time up or a death stay in the room as ordinary ene
 
 ## Best runs
 
-Your best match run of each challenge goes in `coop-records.txt` as `best_match_<name>=<score> <seconds>`, beside the
+Your best match run of each challenge goes in `sbo-records.txt` as `best_match_<name>=<score> <seconds>`, beside the
 solo challenges' `best_<name>` lines, which a match never changes. A match plays with the lobby's `Preset_Eve_Max` in
 the lobby room, so its bests are kept apart. The file is read and written as for the solo challenges (see
-[Best runs](challenges.md#best-runs-coop-recordstxt)): only after a success that beats the stored match best, never
+[Best runs](challenges.md#best-runs-sbo-recordstxt)): only after a success that beats the stored match best, never
 when a monster never came or nothing was killed. The host's ranking does not change it. It stays on your PC.
 
 ## Settings and commands
@@ -185,17 +185,17 @@ when a monster never came or nothing was killed. The host's ranking does not cha
 
 | Command | What it does |
 | --- | --- |
-| `coop scoreattack`, `coop scoreattack status` | One line: the host's pick, then your last round, its challenge, its state and its ranking, for example `OK: score attack: pick random; round 3 (targets): ranked; ranking: 1. Ann 1246 in 37.4 s (win), 2. Bob 1100 in 41.0 s (win)`. Before the first round: `OK: score attack: pick random; no round yet` |
-| `coop scoreattack pick <random\|swarm\|skulls\|gauntlet\|targets\|range\|1-5>` | Set the pick as the host's Challenge row does: `OK: score attack: next challenge targets`. Only the host's pick counts |
+| `sbo scoreattack`, `sbo scoreattack status` | One line: the host's pick, then your last round, its challenge, its state and its ranking, for example `OK: score attack: pick random; round 3 (targets): ranked; ranking: 1. Ann 1246 in 37.4 s (win), 2. Bob 1100 in 41.0 s (win)`. Before the first round: `OK: score attack: pick random; no round yet` |
+| `sbo scoreattack pick <random\|swarm\|skulls\|gauntlet\|targets\|range\|1-5>` | Set the pick as the host's Challenge row does: `OK: score attack: next challenge targets`. Only the host's pick counts |
 
 Without the Steam link both answer `STOP: Score attack needs the Steam link.` The round's state is `wait` (for the
 host's challenge), `play` or `ranked`. Once the round is over it is why the round ended: `host` (the host's
-`coop match end`, which the host's game also asks 10 s after each ranking), `void`, `host_left`, `host_lost`, `left`,
-`replaced`, `reload` or `coop off`. The ranking stays in the line.
+`sbo match end`, which the host's game also asks 10 s after each ranking), `void`, `host_left`, `host_lost`, `left`,
+`replaced`, `reload` or `sbo off`. The ranking stays in the line.
 
 ## Log lines
 
-`UE4SS.log` gets `[StellarCoop][SA]` lines:
+`UE4SS.log` gets `[SBO][SA]` lines:
 
 | Line | When |
 | --- | --- |
@@ -211,15 +211,15 @@ host's challenge), `play` or `ranked`. Once the round is over it is why the roun
 | `death with no run on: in the lobby room`, `respawn waits: <reason>`, `respawn not asked in 10 s: <reason>`, `respawn: ServerRequest_ActorRespawn(<id>, false) asked (...)`, `respawn result: ...`, `respawn: death screen shown again (...)` | The in-place respawn after a death |
 | `STOP: HUD: <error>` | The screens stopped after an error; notices from then on |
 
-The wave, spawn, kill and record lines are the solo run's (see [Night Operation](nightop.md)). `coop-link.log` gets
+The wave, spawn, kill and record lines are the solo run's (see [Night Operation](nightop.md)). `sbo-link.log` gets
 `score lines, last 60 s: <in> in, <out> out, <dropped> dropped` after the 60 s link line, in each minute that carried
 score lines. Past the rate limit it gets at most once a minute `dropped our score lines: over the rate limit` or
 `dropped score lines from <name>: over the rate limit` (or `too many waiting`).
 
 ## How it works
 
-The module is `online.modes.scoreattack` in `mod/StellarCoop/Scripts/online/modes/scoreattack/`. It has no native part
-and writes no game memory.
+The module is `online.modes.scoreattack` in `mod/StellarBladeOnline/Scripts/online/modes/scoreattack/`. It has no native
+part and writes no game memory.
 
 | File | What it does |
 | --- | --- |
@@ -229,7 +229,7 @@ and writes no game memory.
 | `run.lua` | The run in game: a copy of `online/modes/nightop/run.lua` with Night Operation's heal and group play's in-place respawn |
 | `challenges.lua`, `waves.lua` | Copies of Night Operation's five challenge definitions and wave code, the bests under `best_match_` |
 | `ui/board.lua` | The card, the board and the result panel on the kit, with their notices |
-| `commands.lua`, `wiring.lua` | `coop scoreattack` and the module's manifest |
+| `commands.lua`, `wiring.lua` | `sbo scoreattack` and the module's manifest |
 
 The copies keep the solo run's rules and drop what a match cannot use: Night Operation's levels and night line, the
 down and its revive, the shop points, the refusal in Xion, every check of the Steam session and the Shooting Range's
@@ -243,7 +243,7 @@ between two games.
 
 The wiring reads `online.lobby`'s `sbo` (the room, its spots, the hall seat, SB's chair through `busy()`) and
 `online.modes.nightop`'s `night` (whether a run is on). It exports `scoreattack` (the round) and `scoreattack_board`
-(the screens). `main/pass.lua` ticks the round every 250 ms after the inbox. `coop off` stops it from
+(the screens). `main/pass.lua` ticks the round every 250 ms after the inbox. `sbo off` stops it from
 `main/commands.lua`. `main/ui.lua` builds the screens after Night Operation's. The lobby reads `scoreattack`'s pick and cycle for its Challenge row. It opens its
 menu again at the end line of a round its player took part in.
 
@@ -271,8 +271,8 @@ The Lua tests are in `tests/lua/online/modes/scoreattack/`: `model_test` (the of
 the texts and their refusals, the host's checks and wait, the ranking), `round_test` (the round on a fake link and
 clock), `game_test` (the sit-outs and the run's start), `run_test` (the copied run on strict fakes of the game, the
 respawn included), `board_test` (the screens on a fake kit and their notices), `challenges_test` and `waves_test` (the
-copies), `scoreattack_test` (`coop scoreattack`) and `off_test` (the module turned off alone).
-`tests/lua/main/scoreattack_test.lua` covers the pass line and the `coop off` stop through `main.lua`. The native
+copies), `scoreattack_test` (`sbo scoreattack`) and `off_test` (the module turned off alone).
+`tests/lua/main/scoreattack_test.lua` covers the pass line and the `sbo off` stop through `main.lua`. The native
 `link_protocol_test` and `link_match_test` cover the score line. The lobby's tests cover its rows (see
 [Tests](../../dev/tests.md)).
 

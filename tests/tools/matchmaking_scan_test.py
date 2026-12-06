@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """No script or native source of the mod can reach Stellar Blade's matchmaking. The cut recruiter's Join fires zone
 event MultiplayTest_ZoneE_059 (type 15) -> RunEvent_StartMatchMaking -> RequestMatchRequest, an HTTP client to Shift
 Up's stage servers; types 16 and 19 sit on the same path. Native code calls RunZoneEvent at two sites, with its address
-held once in game/sbo.h: sbo_game.inc, for coop sbo seq's four PlayLevelSeq rows, with the native part's own FNames, and
+held once in game/sbo.h: sbo_game.inc, for sbo lobby seq's four PlayLevelSeq rows, with the native part's own FNames, and
 world_game_shared.inc. That one serves the shared world's env control rows, which game/objects/engine.h checks against
 game/objects/rows.h's list (kind 10 rows whose chains are kind 10) right before the call. It also serves story
 together's scene starts and trips (game/story/engine.h), whose rows are on game/story/rows.h's lists (scene_row(),
@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = 'mod/StellarCoop/Scripts'
+SCRIPTS = 'mod/StellarBladeOnline/Scripts'
 NATIVE = ('native/src', 'tests/wine')
 # The one guarded CreateSBZoneEvent per file that has one, and what each file may hold of the rationed calls and names.
 SITES = {'story/scenes/scene.lua', 'world/maps/matrix13/level/boss.lua', 'online/modes/nightop/probe.lua',
@@ -25,26 +25,26 @@ SITES = {'story/scenes/scene.lua', 'world/maps/matrix13/level/boss.lua', 'online
          'online/modes/sp/xion/clerk.lua', 'online/modes/sp/legacy/main.lua'}
 ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # Raw counts, comments and strings included, so a call no pattern below sees (obj['AddRow'](obj,...)) still shows. A
-# new mention, even in a log line, is a deliberate edit here. ServerRequest_*: coop no's ChangeRule and CreateActor,
-# coop nightop's one CreateActor (its spawn choke point), the shop's one ItemBucketItemAdd (its grant choke point, in
+# new mention, even in a log line, is a deliberate edit here. ServerRequest_*: sbo no's ChangeRule and CreateActor,
+# sbo nightop's one CreateActor (its spawn choke point), the shop's one ItemBucketItemAdd (its grant choke point, in
 # core/items.lua) and the Beta Seeds' ItemBucketItemAdd and ItemBucketItemRemove (the shop screen's one seed choke
 # point), the friend's revive's ActorRespawn and ActorRevival on our own EVE (one call each, their log lines, the
 # probe's answer and the header) and the camp rest's one ResetZone on our own EVE and our own current zone (its call,
-# its log line and the header). coop lion, coop gardener fight and coop tendril fight: fight/bosses/enemy.lua's one
+# its log line and the header). sbo lion, sbo gardener fight and sbo tendril fight: fight/bosses/enemy.lua's one
 # CreateActor (their spawn choke point) and its header, which also names SB's AddRow (the native part calls it) and
 # UE4SS's (never called); core/enemy.lua, which the row batches keep, holds the same lines.
-# fight/bosses/lion.lua's header names SB's AddRow. coop scene: its guarded call (kind 6, its two
-# theater rows only), its header, its three log lines and one refusal. coop mxiii boss: its guarded call (kind 10, the
-# Lion's three lever rows only, on the fallback Lion's death) and its header. coop chainspin: its header. The one Cheat
+# fight/bosses/lion.lua's header names SB's AddRow. sbo scene: its guarded call (kind 6, its two
+# theater rows only), its header, its three log lines and one refusal. sbo mxiii boss: its guarded call (kind 10, the
+# Lion's three lever rows only, on the fallback Lion's death) and its header. sbo chainspin: its header. The one Cheat
 # request (SBApplyEffectMe on our EVE, its choke point, in core/effect.lua) applies the ChainSpin's effect or one of
-# coop devmenu's fixed list of 23 in cutmenus/devmenu.lua, which only reaches it through ChainSpin.apply. coop gift:
+# sbo devmenu's fixed list of 23 in cutmenus/devmenu.lua, which only reaches it through ChainSpin.apply. sbo gift:
 # its one ItemBucketItemRemove (a send's choke point; its grants go through core/items.lua's) and its header. The
 # bike's paid fetch: its one ItemBucketItemRemove (BetaCrystal, its price only). Gun mode's rounds
 # (fight/gunmode/nikke.lua): its one ItemBucketItemRemove of Bullet_Nikke, once a reload and at most a magazine, only
 # while its rows are in and the slot line reads slot=coop, and its header. On 26123051 that remove (0x1423bfa00 ->
 # 0x141afa620) queues its packet on SB's local logic queue and sends it (0x1423b8700) only in the UE client net mode
 # (3), never to a Shift Up endpoint.
-# The Join row: coop recruiter's constant only, which it reads and neutralizes, never fires. Gun mode: its guarded call
+# The Join row: sbo recruiter's constant only, which it reads and neutralizes, never fires. Gun mode: its guarded call
 # (each shot's kind 2, ZoneEvent_AttachActorEffect, on its EventActorEffectTable row only). On 26123051 RunEvent
 # (0x141ca5a10) hands kind 2 to 0x141c9e690, from which no chain of direct calls reaches RunEvent, RunZoneEvent or
 # StartMatchMaking. gun_probe's bullet test (a dev setting, off unless set): ServerRequest_ChangeBulletItem once in its
@@ -60,10 +60,10 @@ ADD_ROWS = {'online/modes/nightop/probe.lua': 1}
 # only in the UE client net mode 3; RunEvent hands kind 2 to 0x141c9e690 (its call at 0x141ca627d); the respawn's job
 # (0x141b10b30) finds EVE by her GUID and refills her recovery items, reading no zone type.
 # Spectate (fight/enemies/spectate.lua, a copy of group play's respawn call): ActorRespawn and ActorRevival on our own
-# EVE (each call with its log line, coop spectate test's one ActorRespawn and the header's two mentions).
+# EVE (each call with its log line, sbo spectate test's one ActorRespawn and the header's two mentions).
 # SBO Xion's recovery (world/maps/sboxion, a copy of score attack's respawn call): engine.lua's one ActorRespawn on our
 # own EVE in place after a death in SBO Xion and its header, recover.lua's log line of that call and its header.
-# SP's clerk (online/modes/sp/xion/clerk.lua, a copy of coop recruiter's spawn): its guarded call (kind 0 on its spawn
+# SP's clerk (online/modes/sp/xion/clerk.lua, a copy of sbo recruiter's spawn): its guarded call (kind 0 on its spawn
 # row Test_Dialogue_01_E_CharS_022 only, kind 5 on its filter LV_TempTestMap_LevelTargetFilter_001 only; Clerk.allowed),
 # its header's two mentions, one comment and its two log lines.
 # Survival Protocol's main.lua (online/modes/sp/legacy/main.lua, SP's own script loaded by the sp module): its guarded
@@ -164,7 +164,7 @@ ADD_ROW = re.compile(r"[:.]\s*AddRow\s*[('{]")
 # StartMatchMaking, RequestMatchRequest, RunEvent, RunZoneEvent and the CreateSBZoneEvent job, as image offsets.
 ADDRESSES = re.compile('1ca3ea0|230b090|1ca5a10|1ca5790|1abdd80', re.I)
 NATIVE_NAMES = re.compile('MatchMaking|RequestMatch')  # Case-sensitive: Steam's Matchmaking lobby API stays allowed.
-# RunZoneEvent's two sites, coop sbo seq's (L15-R3) and world_game_shared.inc's (the shared world's env rows, story
+# RunZoneEvent's two sites, sbo lobby seq's (L15-R3) and world_game_shared.inc's (the shared world's env rows, story
 # together's scene and trip rows), raw counts with comments: its address only in game/sbo.h (N1 anywhere else), its
 # constant there and at each call. The address is counted case-insensitively.
 RUN_ZONE_EVENT = '1ca5790'

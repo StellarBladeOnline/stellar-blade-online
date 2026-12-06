@@ -1,18 +1,18 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- cutmenus/ui/devmenu.lua over cutmenus/devmenu.lua and cutmenus/commands.lua: every row of DevMenu.ROWS reachable
 -- once (lockswitch as the lock-on's Off); a lasting switch On runs its row and reads On once the game took it; Off runs
 -- clear, after which every lasting switch but the lock-on reads Off; enemyclear ends the enemies' switches; the
 -- lock-on's Off runs lockswitch only; buttons say they ran; a refusal comes back with nothing read On; the panel steps
--- Off, Quests, Player info and back as the native part takes it; coop off ends every switch.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- Off, Quests, Player info and back as the native part takes it; sbo off ends every switch.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local pc={ServerRequest_Cheat=function() end}
 package.loaded['core.player']={her=function() return {} end,controller=function() return pc end}
 package.loaded['core.unreal']={find=function()
         return {FindRow=function() return {ID={get=function() return 9000001 end}} end}
     end,value_of=function(v) return type(v)=='table' and v.get and v.get() or v end,
-    why=dofile('mod/StellarCoop/Scripts/core/unreal.lua').why}
+    why=dofile('mod/StellarBladeOnline/Scripts/core/unreal.lua').why}
 local D=require('cutmenus.devmenu')
 local Menus=require('cutmenus.commands')
 local DM=require('cutmenus.ui.devmenu')
@@ -22,7 +22,7 @@ local dm=D.new({log=function() end,status=function() return status_text end})
 local slot,devinfo_refused=true,nil
 local panel='off'
 local asked={}
-local cmds=Menus.new({coop_slot=function(what) if slot then return true end return false,what..': not a co-op save' end,
+local cmds=Menus.new({sbo_slot=function(what) if slot then return true end return false,what..': not a coop save' end,
     ask=function(line)
         return function() asked[#asked+1]=line; if devinfo_refused then return false,devinfo_refused end return true end
     end,devmenu=dm,panel=function(which) panel=which end})
@@ -58,12 +58,12 @@ assert(row('enemyclear').select()==true and value('enemyimmortal')=='Off' and va
 local ok,note=row('attack30').select()
 assert(ok and note=='Asked of the game.' and value('attack30')=='' and not row('attack30').step
     and ran[#ran]=='devmenu attack30')
--- Off a co-op save: refused, nothing read On.
+-- Off a coop save: refused, nothing read On.
 slot=false
 ok,note=row('gauges').select()
-assert(not ok and note=='coop devmenu gauges: not a co-op save' and value('gauges')=='Off')
+assert(not ok and note=='sbo devmenu gauges: not a coop save' and value('gauges')=='Off')
 ok,note=row('heal').select()
-assert(not ok and note=='coop devmenu heal: not a co-op save')
+assert(not ok and note=='sbo devmenu heal: not a coop save')
 slot=true
 -- The panel: Off, Quests, Player info, Off; left goes back; a refusal keeps it.
 assert(value('devinfo')=='Off' and row('devinfo').select()==true and asked[#asked]=='devinfo quest'
@@ -75,7 +75,7 @@ devinfo_refused='not the pinned game build'
 ok,note=row('devinfo').step(1)
 assert(not ok and note=='not the pinned game build' and value('devinfo')=='Player info')
 devinfo_refused=nil
--- coop off: every switch Off.
+-- sbo off: every switch Off.
 row('tachy').select()
 dm.stop()
 assert(value('tachy')=='Off' and value('stealth')=='Off')

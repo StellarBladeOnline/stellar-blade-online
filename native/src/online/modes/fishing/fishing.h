@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The fishing tournament's copy of find() and the TSet offsets and checks of cutmenus/items.h (2026-11-21): fishing
-// owns it; a fix here does not reach coop gift's.
+// owns it; a fix here does not reach sbo gift's.
 // The fishing tournament's book read (online/modes/fishing/game.lua asks it once a second): SB's fishing log book, each
 // fish's catch count keyed by its ItemTable ID, read through a read function only (ReadProcessMemory on the worker,
 // online/modes/fishing/fishing_worker.inc, which fails rather than faults; a fake image in
@@ -41,7 +41,7 @@
 #include "game/memory.h" // kImageBase, plausible, get
 #include "game/types.h"  // fight::kMapData, kActorVtable, kGuid, kAlive, kFsb; pilot::kLogicSingletonAt
 
-namespace coop::fishing {
+namespace sbo::fishing {
 
 using game::get;
 using game::plausible;
@@ -191,4 +191,4 @@ inline std::string answer(const Book &b) {
   return s.empty() ? "-" : s;
 }
 
-} // namespace coop::fishing
+} // namespace sbo::fishing

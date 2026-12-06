@@ -44,7 +44,7 @@ repository.
 
 1. Copy the new `SB-Win64-Shipping.exe` from the game folder to `~/Ghidra/stellar-blade/input/<build>/`, the folder
    `port_signatures_test.py` reads. Import it in Ghidra and let the analysis finish. Keep build 26123051 open next to
-   it: most steps compare the two. In game, `coop status` gives the build number as `build=...` in `UE4SS.log` (Steam's
+   it: most steps compare the two. In game, `sbo status` gives the build number as `build=...` in `UE4SS.log` (Steam's
    build ID of the app).
 2. Run `find.py` on it and keep its output outside the repository:
 
@@ -120,9 +120,9 @@ repository.
    `port_signatures_test.py` finds every entry at its own address in the new build's copy. The last command runs
    every Lua, Python and native test, then builds the DLL. Its exit code must be 0.
 10. Read every address, offset, slot and size a second time in Ghidra on the new build and compare each with the code.
-11. With the game closed, install the build (`python3 tools/install.py`), then start the game. `coop status` must not
+11. With the game closed, install the build (`python3 tools/install.py`), then start the game. `sbo status` must not
     show `engine=off` with the reason `check_build()` gives (`build stamp ... size ...` or `code bytes differ`). Then
-    test each feature. In `coop-status.txt`, the line of a row batch that the new build refuses reads
+    test each feature. In `sbo-status.txt`, the line of a row batch that the new build refuses reads
     `<word>=refused` with its `why=`. A fault turns its feature off for the run and is logged with the part (see
     [Safety](safety.md#safety-design)).
 

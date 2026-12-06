@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A Doro race round of an SBO match without the game (online/modes/race/match/model.lua): the dr texts both ways with
 -- their refusals and sizes, who may send what, the track coming whole, the tracks planted rooms offer (Xion's training
 -- room and a hall among them), the pick and the Random draw, the split floors, the host's checks against honest and
 -- forged splits and ends, its wait over a fake clock with leavers, refusals, late readies and both deadlines, the
--- ranking with shared places, the best times in coop-records.txt and the index of the host's own tracks.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- ranking with shared places, the best times in sbo-records.txt and the index of the host's own tracks.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('online.modes.race.model')
 local Mm=require('online.modes.race.match.model')
 local MAP='/game/art/bg/worldmap/level_p/e04'
@@ -373,7 +373,7 @@ end
 local SUM=Mm.sum(LINE)
 assert(Mm.best(nil,SUM)==nil and Mm.best('',SUM)==nil)
 local rec=Mm.write(nil,SUM,61234,'straight')
-assert(rec=='# StellarCoop: your best runs on this PC.\nbest_race_'..SUM..'=61234 straight\n',rec)
+assert(rec=='# SBO: your best runs on this PC.\nbest_race_'..SUM..'=61234 straight\n',rec)
 local ms,nm=Mm.best(rec,SUM)
 assert(ms==61234 and nm=='straight' and Mm.best(rec,SUM+1)==nil)
 local others='best_swarm=300 50\nbest_match_targets=1250 37\n'
@@ -392,7 +392,7 @@ assert(#Mm.index(nil)==0 and #Mm.index('')==0)
 assert(table.concat(Mm.index('# a comment\r\nloop\r\nBad\r\n\r\nloop\nx-1\n../up\n'),',')=='loop,x-1')
 assert(table.concat(Mm.index('a\r\nb\r\n'),',')=='a,b')
 local idx=Mm.indexed(nil,'loop')
-assert(idx=='# StellarCoop: your tracks a match lobby may offer, one name a line.\nloop\n',idx)
+assert(idx=='# SBO: your tracks a match lobby may offer, one name a line.\nloop\n',idx)
 assert(Mm.indexed(idx,'loop')==idx and table.concat(Mm.index(Mm.indexed(idx,'two')),',')=='loop,two')
 -- 32 at most: a 33rd name pushes the oldest out.
 idx=nil

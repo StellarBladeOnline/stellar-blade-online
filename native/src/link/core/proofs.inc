@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
-// The SBO peer proofs of Public lobbies (a Public online session, a Public match lobby): the host writes hers in
+// The SBO peer proofs of Public lobbies (a Public Coop session, a Public match lobby): the host writes hers in
 // kProofKey, a joiner checks it before her first hello to the host and sends her own in that hello, the host checks
 // it at that first hello. In a Public match lobby every guest greets every member: each of her hellos carries her proof
 // and she checks another guest's at that guest's first hello. The link carries proofs as opaque text: the glue's
 // checker judges them. A running session is never checked again (design: the check is at join). A proof that passed
 // gives its SBO name (the nam claim, through the glue's reader): the Public lobby shows that name for its player in
-// place of her Steam name. The host of a Public online session writes hers in sbo_host.
+// place of her Steam name. The host of a Public Coop session writes hers in sbo_host.
 public:
   // The glue's checker. Null or never set: every proof fails. wait: the glue fetches the key the proof's kid names;
   // the link asks again at a later pass.

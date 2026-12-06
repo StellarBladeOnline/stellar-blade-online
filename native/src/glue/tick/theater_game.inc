@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- SB's theater for Lua (game/theater.h): the status line's theater= field ----
 // Every theater::kPollMs on the pinned build while coop is on: SB's theater manager, its theater, that theater's take,
@@ -57,7 +57,7 @@ __declspec(noinline) bool theater_guarded(theater::Now &n, char *text, size_t ca
 }
 } // namespace
 
-// Each frame on the pinned build before coop off until the latch; a read every theater::kPollMs.
+// Each frame on the pinned build before sbo off until the latch; a read every theater::kPollMs.
 void theater_tick(uint64_t now) {
   if (now < theater_next)
     return;
@@ -90,4 +90,4 @@ std::string theater_pass() {
                 static_cast<unsigned long long>(theater_fault_address.load()));
   return text;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

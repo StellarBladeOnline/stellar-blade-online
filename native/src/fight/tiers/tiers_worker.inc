@@ -1,23 +1,23 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // World tiers, the worker's side (fight/tiers/tiers.h): Lua's lines handed to the job, its fault said once and the
 // tiers status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool tiers_fault_logged = false;
 } // namespace
 
 // "tiers on", "tiers off", "tiers set <1-6> ..." and "tiers force <0-4>" (link/protocol.h's Request::tiers 1 to 4).
-// Off drops every line, as tiers.lua expects before a new group. Refused off the pinned build, after coop off and after
+// Off drops every line, as tiers.lua expects before a new group. Refused off the pinned build, after sbo off and after
 // the latch. Returns the line for the log, or an empty one for an accepted on, off or set (tiers.lua sends a group of
 // up to 8 of them at each change).
-std::string ask_tiers(const coop::Request &request) {
+std::string ask_tiers(const sbo::Request &request) {
   if (!game_pinned || blocked || tiers_faulted || tiers_beat.latched())
-    return std::string("tiers: refused ") + (blocked ? "after coop off" : !game_pinned ? "off the pinned build" : "after its fault");
+    return std::string("tiers: refused ") + (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(tiers_m);
   switch (request.tiers) {
   case 1:
@@ -61,7 +61,7 @@ void tiers_pass() {
   say(text);
 }
 
-// coop-status.txt's tiers line (fight/tiers/tiers.h's status_line). run: this DLL's start, so tiers.lua tells a new
+// sbo-status.txt's tiers line (fight/tiers/tiers.h's status_line). run: this DLL's start, so tiers.lua tells a new
 // game run's kill numbers from the last one's.
 std::string tiers_status() {
   static const uint64_t run = uint64_t(std::time(nullptr));
@@ -90,4 +90,4 @@ std::string tiers_status() {
   return fight::tiers::status_line(state, why, run, v, paint);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

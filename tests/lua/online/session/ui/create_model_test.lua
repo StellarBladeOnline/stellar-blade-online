@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/session/ui/create_model.lua, pure: the rows for each Who can join value (Friends join without asking under
 -- Public and Invitation only), Shared enemies' sub-rows only while it is on, a setting Options does not define left
 -- out, a change's next value written through settings_file.set and read back, Start and Back, the cursor over headers
--- and every setting locked with its reason while coop-settings.txt cannot be read.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- and every setting locked with its reason while sbo-settings.txt cannot be read.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Options=require('ui.kit.model')
 local SF=require('core.settings_file')
 local M=require('online.session.ui.create_model')
@@ -87,7 +87,7 @@ assert(M.select(o,rows[2]).value=='friends' and M.select(o,rows[1])==nil)
 -- The cursor: headers skipped, wrapping both ways.
 assert(M.move(rows,2,-1)==#rows and M.move(rows,#rows,1)==2 and M.move(rows,3,1)==4 and M.move(rows,4,1)==6 and M.move(rows,0,1)==2)
 
--- coop-settings.txt cannot be read: every setting locked with its reason (a locked row changes nothing and its value
+-- sbo-settings.txt cannot be read: every setting locked with its reason (a locked row changes nothing and its value
 -- still shows); Start and Back still run.
 o.readable=false
 rows=M.rows(o)

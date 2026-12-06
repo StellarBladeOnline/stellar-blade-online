@@ -1,29 +1,29 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Night Operation shop screen's guard, answer word and status line (online/modes/nightop/shop_ui.h).
 #include "online/modes/nightop/shop_ui.h"
 
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::shopui;
+using namespace sbo::shopui;
 
 int main() {
   // The guard: a client and its UI manager always; in game and playing for an open only. Called by its full name:
   // devinfo::refuse takes the same Reads.
   Reads r;
-  assert(coop::shopui::refuse(r, true) == Why::client && coop::shopui::refuse(r, false) == Why::client);
+  assert(sbo::shopui::refuse(r, true) == Why::client && sbo::shopui::refuse(r, false) == Why::client);
   r.client = 0x20000;
-  assert(coop::shopui::refuse(r, false) == Why::manager);
+  assert(sbo::shopui::refuse(r, false) == Why::manager);
   r.manager = 0x30000;
-  assert(coop::shopui::refuse(r, true) == Why::flow && coop::shopui::refuse(r, false) == Why::none);
-  r.flow = coop::devinfo::kInGame;
-  assert(coop::shopui::refuse(r, true) == Why::phase);
-  r.phase = coop::devinfo::kPlaying;
-  assert(coop::shopui::refuse(r, true) == Why::none);
+  assert(sbo::shopui::refuse(r, true) == Why::flow && sbo::shopui::refuse(r, false) == Why::none);
+  r.flow = sbo::devinfo::kInGame;
+  assert(sbo::shopui::refuse(r, true) == Why::phase);
+  r.phase = sbo::devinfo::kPlaying;
+  assert(sbo::shopui::refuse(r, true) == Why::none);
   r.client = 0x20001; // Not 8-aligned: no client.
-  assert(coop::shopui::refuse(r, false) == Why::client);
+  assert(sbo::shopui::refuse(r, false) == Why::client);
 
   // The answer word round-trips.
   Answer a;
@@ -42,8 +42,8 @@ int main() {
   assert(status_line(s) == "nightshop=closed seeds=? asks=4 last=close:none");
   a.asks = 5, a.ask = kOpenBolt, a.why = Why::open, a.done = false, s.word = pack(a), s.open = -1, s.seeds = 0;
   assert(status_line(s) == "nightshop=? seeds=0 asks=5 last=open_bolt:open");
-  s.faulted = true, s.fault = "StellarCoop.dll+0x1234";
-  assert(status_line(s) == "nightshop=fault asks=5 where=StellarCoop.dll+0x1234");
+  s.faulted = true, s.fault = "StellarBladeOnline.dll+0x1234";
+  assert(status_line(s) == "nightshop=fault asks=5 where=StellarBladeOnline.dll+0x1234");
 
   // The log lines.
   a = Answer(), a.asks = 1, a.ask = kOpen, a.done = true;

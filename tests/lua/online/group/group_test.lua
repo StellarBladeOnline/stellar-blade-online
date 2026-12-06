@@ -1,20 +1,20 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/group/group.lua over fakes of the game and of core/link.lua and online/partner/puppet.lua. The revive on the
 -- downed side: the call only once every condition held for 3 s with no gap (our life state 3, the death screen's
 -- animation, warp=idle, the friend alive on our map with her ghost shown within 2 m across and 1 m up or down, boss=0,
 -- standalone, no nightop=rule, revive=on), once per death, ServerRequest_ActorRevival only when our life state did not
 -- move 2 s after the respawn and every condition holds again, the result line, the death screen hidden when it stays up
--- after a revive and shown again at the next death, with no session, at coop off and once the revive is off (after a
--- Lua reload too, through coop-death-screen.txt), a Lua error turning the revive off for the run. Together only: no
+-- after a revive and shown again at the next death, with no session, at sbo off and once the revive is off (after a
+-- Lua reload too, through sbo-death-screen.txt), a Lua error turning the revive off for the run. Together only: no
 -- call while the friend is farther than 2 m, down or missing, a dropped link starting the 3 s again, and no fallback
 -- call for a death that came after the revive took. The
 -- notices on both sides: the wait once per death, the revived line after a revive, her down once per death of hers on
 -- our map outside a boss fight while we are up, and our revive of her only while our EVE stands within 3 m of her
--- ghost. coop revive test: solo only, at the death screen with life 3 to 5, the same call and the same lines. During a
+-- ghost. sbo revive test: solo only, at the death screen with life 3 to 5, the same call and the same lines. During a
 -- Night Operation run: no 3 s rule and none of its notices on either side, our revive of her included (the run says
--- it); night_revive's call with revive=on and coop revive test's guards, its fallback with them too (the friend far
+-- it); night_revive's call with revive=on and sbo revive test's guards, its fallback with them too (the friend far
 -- changes nothing), refused with revive=off, the revived notice after the friend's only.
 -- The host's cutscene: SB's theater observers read once a second while linked (walked for only when the set of playing
 -- level sequence actors changes, the one found kept; no world, no read), a cutscene while one has a valid player that
@@ -24,7 +24,7 @@
 -- Camp rests (shared_world=on): our own rest sends rest <zone> (type 2 only after 10 s alive, none within 10 s of our
 -- own ResetZone call); a received rest calls ResetZone for our EVE in that zone once we are free, within a minute, once
 -- per zone each 30 s (a rest that waits included), with no more calls after 4 starts within 30 s of one.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local U=require('core.unreal')
 local W -- The world of one case.
@@ -144,9 +144,9 @@ local function world(change,reload)
     -- (W.vits by SteamID), the session's host (W.host).
     function link.members() return W.members or {{id='2',slot=0,linked=W.linked,name='Kaanta'}} end
     function link.vitals(id) return W.vits and W.vits[id] end
-    -- coop-death-screen.txt: its first line in W.file (nil: no file), which a Lua reload keeps.
+    -- sbo-death-screen.txt: its first line in W.file (nil: no file), which a Lua reload keeps.
     function link.store(name)
-        assert(name=='coop-death-screen.txt',name)
+        assert(name=='sbo-death-screen.txt',name)
         return {save=function(text)
                 if W.unsaved then return false,W.unsaved end
                 W.file=text
@@ -170,7 +170,7 @@ local function world(change,reload)
         name=function(_,name) return name and name~='' and name or 'Kaanta' end,night=function() return W.night end,
         -- The return's warp (online/group/travel.lua's go) and the follow's pause read.
         go=function(id) W.gone[#W.gone+1]=id; return true end,paused=function() return W.paused end,
-        xion_wait=function() return W.xion_wait end, -- sboxion's respawn wait in an online session, or nil.
+        xion_wait=function() return W.xion_wait end, -- sboxion's respawn wait in a Coop session, or nil.
         sp=function() return W.sp end, -- online.modes.sp's sp_party (W.sp, nil: that module is off).
         -- Ghost slot k (W.ghosts[k]: {map=, feet=}), as main.lua's ghost(k) gives it.
         ghost=function(k)
@@ -380,10 +380,10 @@ end
 g=world(function(w) w.respawn=function() w.life={state=6,hp=1600} end end)
 run(g,5.25)
 assert(#W.calls==1 and W.vis==2 and logged('death screen up/hidden'),table.concat(W.logs,'|'))
--- The screen we hid comes back as it was with no session (no life read), at coop off and once the revive is off.
+-- The screen we hid comes back as it was with no session (no life read), at sbo off and once the revive is off.
 for _,case in ipairs({
     {'no session',function() W.life=nil end},
-    {'coop off',function(group) group.stop() end},
+    {'sbo off',function(group) group.stop() end},
     {'the revive is off',function() W.life=setmetatable({},{__index=function() error('bad read',0) end}) end},
 }) do
     g=world(function(w) w.respawn=function() w.life={state=1,hp=1600} end end)
@@ -395,14 +395,14 @@ for _,case in ipairs({
         ..table.concat(W.logs,'|'))
 end
 -- A Lua reload (Ctrl+R) while the screen is hidden: its visibility before (0 here, Visible) and its address are in
--- coop-death-screen.txt. The new load's first tick looks the screen up once and takes it over while it has that address
+-- sbo-death-screen.txt. The new load's first tick looks the screen up once and takes it over while it has that address
 -- and reads Hidden; a second reload does the same. It is shown again as it was at the next death, with no session or at
--- coop off. The file goes then.
+-- sbo off. The file goes then.
 local KEPT='0 '..U.address(dead)
 for _,case in ipairs({
     {'a new death',function() W.life={state=3,hp=0} end},
     {'no session',function() W.life=nil end},
-    {'coop off',function(group) group.stop() end},
+    {'sbo off',function(group) group.stop() end},
 }) do
     g=world(function(w) w.vis,w.respawn=0,function() w.life={state=1,hp=1600} end end)
     run(g,5.25)
@@ -450,7 +450,7 @@ end
 -- A file that cannot be written: one line, the screen hidden all the same.
 g=world(function(w) w.respawn,w.unsaved=function() w.life={state=1,hp=1600} end,'cannot write x.tmp' end)
 run(g,5.25)
-assert(W.vis==2 and logged('revive: coop-death-screen.txt not written: cannot write x.tmp'),table.concat(W.logs,'|'))
+assert(W.vis==2 and logged('revive: sbo-death-screen.txt not written: cannot write x.tmp'),table.concat(W.logs,'|'))
 
 -- Why it waits, in the log: a boss of ours in battle, or no shared fight at all (no boss= on the fight line).
 for _,case in ipairs({{GUEST..'1','boss fight'},{nil,'no shared fight'},{'fight=waiting why=x','no shared fight'}}) do
@@ -517,11 +517,11 @@ end
 -- Its self revive, with the friend far: the call, its fallback with the same guards, no notice.
 g=world(function(w) w.night,w.ghost=true,{X=9000,Y=2000,Z=300} end)
 ok=g.night_revive('self')
-assert(ok and W.calls[1]==RESPAWN and logged('asked (coop nightop revive; life 3'),table.concat(W.logs,'|'))
+assert(ok and W.calls[1]==RESPAWN and logged('asked (sbo nightop revive; life 3'),table.concat(W.logs,'|'))
 run(g,2)
-assert(W.calls[2]==REVIVAL,'The fallback: coop revive test\'s guards')
+assert(W.calls[2]==REVIVAL,'The fallback: sbo revive test\'s guards')
 run(g,2)
-assert(logged('revive result (coop nightop revive): life 3/3') and #W.said==0 and #W.calls==2)
+assert(logged('revive result (sbo nightop revive): life 3/3') and #W.said==0 and #W.calls==2)
 -- Refused: alive, or a respawn under way.
 for _,case in ipairs({{function(w) w.life={state=1,hp=1600} end,'life 1'},
         {function(w) w.engine=ENGINE..' warp=busy me=4242' end,'a respawn or a warp is under way'}}) do
@@ -543,20 +543,20 @@ W.mate={life=1,hp=1600,max_hp=1600}
 run(g,0.25)
 assert(W.said[1]==DOWN and W.said[2]==YOU and #W.said==2,table.concat(W.said,'|'))
 
--- coop revive test: refused while linked or before Steam, without a life read (a session: coop loopback), alive, off
+-- sbo revive test: refused while linked or before Steam, without a life read (a session: sbo loopback), alive, off
 -- the death screen or while a respawn runs; at the death screen with life 3 to 5 alone, the same call and lines.
 for _,case in ipairs({
-    {function(w) w.mode='guest' end,'coop revive test is solo only: leave the session first (coop leave)'},
+    {function(w) w.mode='guest' end,'sbo revive test is solo only: leave the session first (sbo leave)'},
     {function(w) w.mode=nil end,'the Steam link is not ready yet: try again in a moment'},
-    {function(w) w.mode,w.life='none',nil end,'coop revive test works only at the death screen: no life read (our '
-        ..'life is read in a session only: start coop loopback 0 0 0 first)'},
-    {function(w) w.mode,w.life='none',{state=1,hp=100} end,'coop revive test works only at the death screen: life 1'},
-    {function(w) w.mode,w.life='none',{state=6,hp=100} end,'coop revive test works only at the death screen: life 6'},
-    {function(w) w.mode,w.playing='none',false end,'coop revive test works only at the death screen: no death screen'},
+    {function(w) w.mode,w.life='none',nil end,'sbo revive test works only at the death screen: no life read (our '
+        ..'life is read in a session only: start sbo loopback 0 0 0 first)'},
+    {function(w) w.mode,w.life='none',{state=1,hp=100} end,'sbo revive test works only at the death screen: life 1'},
+    {function(w) w.mode,w.life='none',{state=6,hp=100} end,'sbo revive test works only at the death screen: life 6'},
+    {function(w) w.mode,w.playing='none',false end,'sbo revive test works only at the death screen: no death screen'},
     {function(w) w.mode,w.engine='none',ENGINE..' warp=busy me=4242' end,
-        'coop revive test works only at the death screen: a respawn or a warp is under way'},
+        'sbo revive test works only at the death screen: a respawn or a warp is under way'},
     {function(w) w.mode,w.standalone='none',false end,
-        'coop revive test works only at the death screen: the game is not standalone'},
+        'sbo revive test works only at the death screen: the game is not standalone'},
 }) do
     g=world(case[1])
     local ok,why=g.test()
@@ -567,12 +567,12 @@ for _,state in ipairs({3,4,5}) do
     local ok,why=g.test()
     assert(ok and why=='ServerRequest_ActorRespawn asked: the result follows in this log in 2 to 4 s' and #W.calls==1
         and W.calls[1]==RESPAWN,tostring(why))
-    assert(logged('revive: ServerRequest_ActorRespawn(4242, false) asked (coop revive test; life '..state..', hp 0, '
+    assert(logged('revive: ServerRequest_ActorRespawn(4242, false) asked (sbo revive test; life '..state..', hp 0, '
         ..'death screen up)'),table.concat(W.logs,'|'))
     ok,why=g.test()
     assert(not ok and why=='a revive call is under way: its result follows in this log')
     run(g,4)
-    assert(#W.calls==2 and W.calls[2]==REVIVAL and logged('revive result (coop revive test): life '..state..'/'..state))
+    assert(#W.calls==2 and W.calls[2]==REVIVAL and logged('revive result (sbo revive test): life '..state..'/'..state))
     assert(#W.said==0,'The probe says nothing on screen')
 end
 
@@ -756,7 +756,7 @@ assert(#W.said==1 and W.said[1]=='Lucas is down. Stand next to them for 3 s to r
 W.vits['3']={life=1,hp=1600,max_hp=1600}
 run(g,0.25)
 assert(#W.said==2 and W.said[2]=='You revived Lucas.',table.concat(W.said,'|'))
--- In an online session only the host and the pair can be revived (their shared fight gives boss=0): on the host and
+-- In a Coop session only the host and the pair can be revived (their shared fight gives boss=0): on the host and
 -- on the pair, a guest outside the pair who goes down is never said down, nor revived by us when she is up again;
 -- the other one of the pair is. Her own game waits on 'no shared fight', with no wait notice and no call.
 local CARA={id='3',slot=1,linked=true,name='Cara'}
@@ -853,7 +853,7 @@ local backs=0
 for _,s in ipairs(W.said) do if s==BACK then backs=backs+1 end end
 assert(backs==1,'No offer for a death within 10 s of the in-place respawn')
 -- No offer: the host on another map, a boss fight, no shared fight, a Night Operation run, revive=off, the host in a
--- solo area, we in one, no co-op save, follow_key=none, follow_host=off.
+-- solo area, we in one, no coop save, follow_key=none, follow_host=off.
 for _,change in ipairs({function(w) w.her_map='/game/other' end,function(w) w.fight=w.fight:gsub('boss=0','boss=1') end,
     function(w) w.fight=nil end,function(w) w.night=true end,function(w) w.settings.revive=false end,
     function(w) w.mate.zone=5 end,function(w) w.zonetype=5 end,function(w) w.slot=nil end,function(w) w.settings.follow_key={name='none'} end,
@@ -916,7 +916,7 @@ for _,s in ipairs(W.said) do assert(s~=DOWN,'No down notice for a member in a so
 g=world(function(w) w.mode,w.life,w.mate,w.zonetype='host',{state=1,hp=1600},{life=3,hp=0,max_hp=1600,zone=1},5 end)
 run(g,2)
 for _,s in ipairs(W.said) do assert(s~=DOWN,'No down notice while we stand in a solo area') end
--- Camp rests (shared_world=on, a co-op save, alive in Zone_A, the engine line's rest counts at 0).
+-- Camp rests (shared_world=on, a coop save, alive in Zone_A, the engine line's rest counts at 0).
 local function ready(w) w.slot=COOP; w.life={state=1,hp=1600}; w.settings.shared_world=true; w.area='Zone_A'
     w.names={Zone_A=55}; w.rest='rest=0:none:0 starts=0' end
 -- Sending: the baseline never sends; our rest (type 1) sends rest <area>; type 2 only after 10 s alive; nothing with
@@ -977,21 +977,21 @@ assert(#W.resets==1 and W.said[#W.said]=="Other players' camp rests no longer re
 g=world(function(w) ready(w); w.names={Zone_A=55,Zone_B=56} end); run(g,0.25); g.rest('Zone_A','2'); run(g,31)
 W.rest='rest=0:none:0 starts=4'; run(g,1); W.area='Zone_B'; g.rest('Zone_B','2'); run(g,1)
 assert(#W.resets==2 and W.said[#W.said]=='Kaanta rested at a camp. The enemies of this area are back.','Past 30 s')
--- Our own rest is not sent without a session, off a co-op save or with no area read; each with its log line.
-for _,c in ipairs({{'no session',function(w) w.linked=false end},{'not a co-op save',function(w) w.slot=nil end}}) do
+-- Our own rest is not sent without a session, off a coop save or with no area read; each with its log line.
+for _,c in ipairs({{'no session',function(w) w.linked=false end},{'not a coop save',function(w) w.slot=nil end}}) do
     g=world(function(w) ready(w); c[2](w) end); run(g,0.25)
     W.rest='rest=1:Zone_A:1 starts=1'; run(g,0.25)
     assert(#W.requests==0 and logged('rest: our own reset of Zone_A not sent: '..c[1]),c[1])
 end
 g=world(ready); run(g,0.25); W.rest='rest=1:none:1 starts=1'; run(g,0.25)
 assert(#W.requests==0 and logged('rest: our own reset of none not sent: no area read'))
--- A received rest is dropped, its log line and no notice even after a minute: shared_world=off, off a co-op save, no
+-- A received rest is dropped, its log line and no notice even after a minute: shared_world=off, off a coop save, no
 -- life read, a game that is not standalone.
 local function rest_said()
     for _,s in ipairs(W.said) do if s:find('rested at a camp',1,true) then return s end end
 end
 for _,c in ipairs({{'shared_world=off',function(w) w.settings.shared_world=false end},
-    {'not a co-op save',function(w) w.slot=nil end},{'no life read',function(w) w.life=nil end},
+    {'not a coop save',function(w) w.slot=nil end},{'no life read',function(w) w.life=nil end},
     {'the game is not standalone',function(w) w.standalone=false end}}) do
     g=world(function(w) ready(w); c[2](w) end); g.rest('Zone_A','2'); run(g,61)
     assert(#W.resets==0 and not rest_said() and logged('rest: '..c[1]..' (Zone_A of member 2 dropped)'),c[1])
@@ -1021,9 +1021,9 @@ g=world(function(w) ready(w); w.paused=true end); run(g,0.25); g.rest('Zone_A','
 W.rest='rest=1:Zone_A:1 starts=1'; run(g,0.25); W.paused=false; run(g,1)
 assert(#W.requests==1 and #W.resets==0 and logged('rest: Zone_A already reset'),'Our own rest while hers waited')
 -- SBO Xion (area Zone_SBO_Xion, type 5 on both sides, her ghost on our map): no solo area. The shared fight does not
--- run there (no boss= on the fight line), so a co-op save takes its place: the respawn call after 3 s, for any member,
+-- run there (no boss= on the fight line), so a coop save takes its place: the respawn call after 3 s, for any member,
 -- the host and the pair or not. The wait notice gives sboxion's seconds. Another type-5 zone stays a solo area; SBO
--- Xion off a co-op save waits. No return offer: SB has no spot warp there.
+-- Xion off a coop save waits. No return offer: SB has no spot warp there.
 local XMAP='/game/sbo_world/xion_p'
 local function xion(w)
     w.zonetype,w.area,w.mate.zone,w.map,w.her_map=5,'Zone_SBO_Xion',5,XMAP,XMAP
@@ -1044,7 +1044,7 @@ assert(logged('revive result (Kaanta): life 3/1') and #W.notes==0 and not logged
 g=world(function(w) xion(w); w.area='Zone_BossChallenge_X' end); run(g,4)
 assert(#W.calls==0 and logged('revive waits: solo area'))
 g=world(function(w) xion(w); w.slot=nil end); run(g,4)
-assert(#W.calls==0 and logged('revive waits: not a co-op save'),table.concat(W.logs,'|'))
+assert(#W.calls==0 and logged('revive waits: not a coop save'),table.concat(W.logs,'|'))
 -- The friend's side in SBO Xion: a member who is neither host nor pair is said down, then revived by us.
 g=world(function(w)
     xion(w)

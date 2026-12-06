@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The fishing tournament's book read, from the worker.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // The last ask's answer for the engine line (status()): " fish=<ask> <answer>" (online/modes/fishing/fishing.h's
 // answer, or none unpinned or none off); empty before the first ask of the run. fishbook_said: the last answer's kind
@@ -13,9 +13,9 @@ std::string fishbook_line, fishbook_said;
 } // namespace
 
 // The fishing tournament (Lua's fishbook <ask>): SB's fishing log book of our EVE, read now through ReadProcessMemory
-// (online/modes/fishing/fishing.h), her GUID too (client +0x58). Refused off the pinned build and after coop off; the
+// (online/modes/fishing/fishing.h), her GUID too (client +0x58). Refused off the pinned build and after sbo off; the
 // answer replaces the last one in the engine line.
-std::string ask_fishbook(const coop::Request &request) {
+std::string ask_fishbook(const sbo::Request &request) {
   const char *why = !game_pinned ? "unpinned" : blocked ? "off" : nullptr;
   const int guid = why ? slot::kUnread : slot::field(base, rpm, slot::kPlayerGuid);
   fishing::Book b;
@@ -33,4 +33,4 @@ std::string ask_fishbook(const coop::Request &request) {
          (kind == "read" ? "read, " + std::to_string(b.fish.size()) + " fish" : text);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

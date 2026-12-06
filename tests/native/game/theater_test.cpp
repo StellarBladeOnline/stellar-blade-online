@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/theater.h on the build machine, over fake memory and a fake finished test: no manager or no theater gives none
 // with SB's test never called; a theater still loading its first take plays with no name; a take started and not
 // finished names the first listener's sequence; another vtable or no listener plays with no name; a finished theater
@@ -13,7 +13,7 @@
 #include <map>
 #include <string>
 
-using namespace coop;
+using namespace sbo;
 
 namespace {
 struct Fake {

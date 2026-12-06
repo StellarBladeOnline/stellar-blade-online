@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- characters/aside.lua with a fake closet export (worn, choices, off, wear) and a fake store: the closet's choices
 -- as one line and back (a fit id with any byte, slots as words); take() with no closet look, with one it names, with
 -- one it does not name yet, with a store that cannot write and with an off that raises; give() with nothing kept,
 -- with a kept look the closet wears (the file goes), refuses now or cannot reach (the file stays for the next try),
 -- under a newer closet look (dropped, never worn over it) and with a broken file (dropped).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Aside=require('characters.aside')
 local choices={{fit='p.suit',slots={'Upper','Lower'}},{fit='odd id/é:1'},{fit='h.hair',slots={'Hair'}}}
 local line=Aside.encode(choices)

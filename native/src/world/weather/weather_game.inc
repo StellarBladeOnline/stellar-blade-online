@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The toxic storm's damage on EVE (world/weather/weather.h's toxic), behind its own latch (weather_worker.inc's
 // toxic_faulted). The game thread, each frame on the pinned build: weather::toxic::due() over the worker's amount and
@@ -11,11 +11,11 @@
 // the mod accepts that, as for the fight's push. The job runs once in SB's logic turn: EVE's logic actor, her
 // pending death clear, then SB's LV_FireZone_Damage at 1 % of max HP with the tiny poison show while kToxicShow. It can
 // kill her, by design. A fault on either thread latches the toxic damage off for the run (one log line). Map
-// changes: no logic singleton, or a turn that stands still, give no push; the job finds EVE itself. coop off: no push.
+// changes: no logic singleton, or a turn that stands still, give no push; the job finds EVE itself. sbo off: no push.
 // A job still queued then does nothing. The drain calls slot 1 then slot 2 of each job (FUN_141accf80).
 #include "world/weather/effect_job.h"
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // FUN_141ad7d90: the logic singleton's first actor (map +0x170, count +0x198) whose vtable +0x28 says alive and whose
 // +0xbc byte (controlled) is set: EVE's logic actor, or null (damage.md #13). Logic thread only.
@@ -153,7 +153,7 @@ __declspec(noinline) bool toxic_guarded(uint64_t now, uint8_t &why) {
 }
 } // namespace
 
-// Each frame on the pinned build until the toxic latch: the damage clock and its push; coop off stops both.
+// Each frame on the pinned build until the toxic latch: the damage clock and its push; sbo off stops both.
 void weather_tick() {
   using weather::toxic::Stop;
   uint8_t why = uint8_t(Stop::off);
@@ -163,4 +163,4 @@ void weather_tick() {
     why = uint8_t(Stop::fault);
   toxic_why = why;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

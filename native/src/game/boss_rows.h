@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The bosses' HP triggers: the zone events SB runs when a boss's or an elite's HP falls to a threshold, the scene each
 // one starts and which of those scenes hold a QTE, as lists read from the pinned build's tables. Also the LV_Dead
 // effect rows. tools/boss_rows.py writes the generated block and its docstring gives each rule. The fight and the
@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace coop::boss_rows {
+namespace sbo::boss_rows {
 
 struct Trigger {
   uint32_t spawn;    // the EventSpawnTable ID of the boss's spawn row
@@ -157,4 +157,4 @@ inline bool lv_dead(int32_t effect) {
   return false;
 }
 
-} // namespace coop::boss_rows
+} // namespace sbo::boss_rows

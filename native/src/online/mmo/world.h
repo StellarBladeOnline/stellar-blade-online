@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The world lines of realm wire 2 (SBO-Server's docs/relay.md 'world'), the game's side: each weather line becomes an
 // override of game/worldclock.h's table with src=server, which the weather and the sky draw over the calendar.
 //   wx <weather region> <from_ms> <to_ms> <kind> <peak 1..100> <ramp_s 1..600>
@@ -19,7 +19,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr uint64_t kMaxWorldSpanMs = 6 * 3600000ull, kMaxWorldAheadMs = 3600000ull;
 
@@ -114,4 +114,4 @@ inline std::string apply_world(worldclock::Overrides &t, std::string_view line, 
          std::to_string((to - from) / 60000) + " min, peak " + std::to_string(peak);
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

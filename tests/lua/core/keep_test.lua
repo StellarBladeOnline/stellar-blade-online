@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/keep.lua with a fake native part (the list it writes, the status text) and a fake lookup: off without setup;
 -- the whole list written in one file a pass (70 wants in one tick, one write of 70 lines), again every 4 passes while
 -- the native count lags; a bad path logged once and never kept; ready() and get() never read the status, slow() reads
 -- it once a pass; nothing looked up before the native part settles, one lookup a pass after, none marked while the
 -- soft path is not proven; a held object that changed identity dropped and found again; a path missing on this PC
 -- logged once, never looked up again; a want after it settled waits again; off for the Lua load on keep=fault, on an
--- engine line that says off or coop off and after 40 passes with no progress, so every module loads as before; the
+-- engine line that says off or sbo off and after 40 passes with no progress, so every module loads as before; the
 -- mount roots /Game/, /Engine/ and /SkyCreatorPlugin/ only; 200 paths all kept, 256 at most; LoadAsset and
 -- StaticFindObject never called.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 LoadAsset=function() error('LoadAsset called',0) end
 StaticFindObject=function() error('StaticFindObject called',0) end
 local Keep=require('core.keep')
@@ -92,7 +92,7 @@ assert(not Keep.ready() and count(writes[#writes])==71)
 status='engine=on keep=71 71 70'; Keep.slow()
 assert(Keep.ready())
 -- 9. Review Focus 10: off for this Lua load on keep=fault, on an engine line that says off for any reason but "not
---    checked yet" (coop off included: the native part takes no new path after it), or after 40 passes with no progress
+--    checked yet" (sbo off included: the native part takes no new path after it), or after 40 passes with no progress
 --    (no DLL status, an older DLL with no keep= field). Off: not wanted, ready, no lookup, one line.
 local function off_after(text,passes)
     Keep.reset()
@@ -106,14 +106,14 @@ end
 assert(off_after('engine=on keep=fault',1))
 assert(logged('keep: off for this Lua load (the native part faulted); assets load as before') and #lines==1)
 assert(off_after('engine=off reason=build 1.0 is not the pinned one',1))
--- The native line after coop off (glue/tick/status.inc: block() sets engine_on false); the fields after the reason
+-- The native line after sbo off (glue/tick/status.inc: block() sets engine_on false); the fields after the reason
 -- stay out of the log line.
-assert(off_after('engine=off reason=coop_off fight=stopped',1))
-assert(logged('keep: off for this Lua load (the native part is off: coop_off); assets load as before') and #lines==1)
-assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarCoop.dll+0x1f0 reading 0x0 at part 3'..
-    ' travel=idle travel_calls=0 anim=idle anim_id=0 keep=1 1 1',1))
-assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at StellarCoop.dll+'..
-    '0x1f0 reading 0x0 at part 3); assets load as before') and #lines==1)
+assert(off_after('engine=off reason=sbo_off fight=stopped',1))
+assert(logged('keep: off for this Lua load (the native part is off: sbo_off); assets load as before') and #lines==1)
+assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarBladeOnline.dll+0x1f0 reading 0x0 at part '..
+    '3 travel=idle travel_calls=0 anim=idle anim_id=0 keep=1 1 1',1))
+assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at '..
+    'StellarBladeOnline.dll+0x1f0 reading 0x0 at part 3); assets load as before') and #lines==1)
 assert(not off_after('engine=off reason=not checked yet',30) and off_after('engine=off reason=not checked yet',45))
 assert(not off_after('engine=on keep=1 0 0',30) and off_after('engine=on keep=1 0 0',45) and #lines==1)
 assert(off_after('engine=on',45))

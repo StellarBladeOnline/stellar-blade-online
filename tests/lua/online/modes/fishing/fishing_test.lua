@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop fish (online/modes/fishing/commands.lua): alone and with status it answers the tournament's state line; start
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo fish (online/modes/fishing/commands.lua): alone and with status it answers the tournament's state line; start
 -- starts one on the host or says why not in words; stop cancels it on the host only; another word is refused with the
 -- use line; without the link it says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local session,members={id='1001'},{{id='2002',linked=true,lost=false,name='P2'}}
 local sent={}
 local link={saves=function() return {steamid='1001'} end,host=function() return session end,
@@ -15,7 +15,7 @@ local fish=nil
 local round=require('online.modes.fishing.round').new({link=link,clock=function() return 100 end,
     fish=function() if fish then return nil,fish end return {[9220]=138} end})
 local Cmd=require('online.modes.fishing.commands').new({round=round})
-local USE='Use: coop fish [status | start [<minutes>] | stop]'
+local USE='Use: sbo fish [status | start [<minutes>] | stop]'
 local ok,line=Cmd.fish()
 assert(ok and line=='fishing: no tournament yet',line)
 ok,line=Cmd.fish('status')
@@ -27,7 +27,7 @@ end
 ok,line=Cmd.fish('stop')
 assert(not ok and line=='No fishing tournament is on.',line)
 for why,words in pairs({off="Fishing tournament is off in the SBO menu's Settings.",
-        slot='Load a co-op save to fish in the tournament.',
+        slot='Load a coop save to fish in the tournament.',
         table='Could not read the fish table.'}) do
     fish=why
     ok,line=Cmd.fish('start')
@@ -36,14 +36,14 @@ end
 fish=nil
 members[1].linked=false
 ok,line=Cmd.fish('start')
-assert(not ok and line=='Nobody else is in the online session yet.',line)
+assert(not ok and line=='Nobody else is in the Coop session yet.',line)
 members[1].linked=true
 session={id='2002'}
 ok,line=Cmd.fish('start')
 assert(not ok and line=='Only the host starts a fishing tournament.',line)
 session=nil
 ok,line=Cmd.fish('start')
-assert(not ok and line=='A fishing tournament runs in an online session.',line)
+assert(not ok and line=='A fishing tournament runs in a Coop session.',line)
 session={id='1001'}
 assert(#sent==0)
 ok,line=Cmd.fish('start','2')

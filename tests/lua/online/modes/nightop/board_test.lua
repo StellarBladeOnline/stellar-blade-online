@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The cut shooting test's score widget (online/modes/nightop/board.lua) over strict fakes: an object raises on a member
 -- it does not declare and every call is recorded. Covered: nothing called before a first score or while there is no
 -- player controller; the class loaded once when it is not in memory, the widget made with CreateWidget for the player
@@ -9,7 +9,7 @@
 -- shown again with the same text; built again once a map change freed it or its address holds another object; the
 -- first error turns it off with one log line and takes the widget off the screen; a class the build lacks and a
 -- CreateWidget that gives nothing turn it off before any widget call.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local calls={}
 local function record(what,...) calls[#calls+1]={what=what,args=table.pack(...)} end
 local function names() local out={}; for i,c in ipairs(calls) do out[i]=c.what end; return table.concat(out,' ') end

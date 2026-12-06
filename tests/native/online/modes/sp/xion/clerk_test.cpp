@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.sp's copy of tests/native/online/modes/nightop/roxanne_test.cpp, for the SP clerk's choice list
 // (online/modes/sp/xion/clerk.h) against fake memory laid out like the pinned build: the world global, its +0xe0
 // holder, the TMap's elements at +0x5f0, Barry's test list among others. Its four rows are checked as a set in the cache's own
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::spclerk;
+using namespace sbo::spclerk;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kWorld = 0x20000, kHolderAt = 0x30000, kElements = 0x40000,
@@ -63,7 +63,7 @@ struct Game {
     return uint64_t(number) << 32 | it->second;
   }
   uint64_t name(const char *text) {
-    const coop::lion::NameParts p = coop::lion::split_number(text);
+    const sbo::lion::NameParts p = sbo::lion::split_number(text);
     return name(text, p.len, p.number);
   }
   uint64_t elements_at = kElements;

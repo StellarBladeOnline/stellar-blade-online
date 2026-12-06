@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # pack.py - packs the cooked /Game/Art/Character/SBO/ folder into the IO Store container zSBO_Characters_P (.utoc,
 # .ucas and the small .pak) with retoc. Nothing outside that folder goes in.
 #

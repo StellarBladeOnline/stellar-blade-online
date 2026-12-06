@@ -2,13 +2,13 @@
 
 The story dump prints the state of the story that Stellar Blade keeps in a save: quests and their tasks, mission
 records, and the state of each zone's doors, lifts, pickups, NPCs, triggers and event actors. It is a research tool
-for the co-op work, to see which of these values change at a story step and which ones two players would have to
+for the coop work, to see which of these values change at a story step and which ones two players would have to
 share. It only reads. Nothing in it writes a save or changes the running game.
 
 It has three parts:
 
-- `coop story`, in game, reads the game's save object in memory (`SBSaveGame`) and writes its story lines to
-  `StellarCoopStory.txt` in the mod folder (`story/together/snapshot.lua`).
+- `sbo story`, in game, reads the game's save object in memory (`SBSaveGame`) and writes its story lines to
+  `sbo-story-dump.txt` in the mod folder (`story/together/snapshot.lua`).
 - `tools/story_lines.py` reads a `.sav` file and prints the same lines, so that two saves, or a save and an in-game
   dump, compare line by line.
 - `tools/save_read.py` prints every value of a `.sav` file, for looking past the story lines.
@@ -16,26 +16,26 @@ It has three parts:
 The tools run on the build machine with Python 3 and are not in the release zip. The save files are where
 [players/saves.md](../players/saves.md#where-the-saves-are) says. Copy one out before reading it while the game runs.
 
-## In game: `coop story`
+## In game: `sbo story`
 
 | Command | What it does |
 | --- | --- |
-| `coop story` or `coop story dump` | Write the story lines of the fullest live save object to `StellarCoopStory.txt` |
-| `coop story find` | Write a list of the objects that may hold the story state to the same file, and no story lines |
+| `sbo story` or `sbo story dump` | Write the story lines of the fullest live save object to `sbo-story-dump.txt` |
+| `sbo story find` | Write a list of the objects that may hold the story state to the same file, and no story lines |
 
 Any other word, or a second one, gets the usage line and writes nothing. The command works on any save, with or
-without the Steam link, and is refused after `coop off` like every other command. It runs on the game thread, so the
-game waits until the file is written. Its result is a `[StellarCoop] OK:` or `STOP:` line in `UE4SS.log`, and its
-progress goes to `[StellarCoop][ST]` lines: which enum objects were found, each candidate object and its zone count,
+without the Steam link, and is refused after `sbo off` like every other command. It runs on the game thread, so the
+game waits until the file is written. Its result is a `[SBO] OK:` or `STOP:` line in `UE4SS.log`, and its
+progress goes to `[SBO][ST]` lines: which enum objects were found, each candidate object and its zone count,
 the line count after each part, and at the end the total, the time taken and the file's path.
 
-### The request file `coop-story.txt`
+### The request file `sbo-story.txt`
 
-A player without the UE4SS console can ask for the same run with a file. Put `coop-story.txt` in the mod folder
-(`Mods/StellarCoop/`, next to `Scripts`). While a world is loaded, the mod checks for it every 250 ms, removes it and
-runs once. A file whose first word is `find` (any case, after any blank space) asks for the list; anything else, an
+A player without the UE4SS console can ask for the same run with a file. Put `sbo-story.txt` in the mod folder
+(`Mods/StellarBladeOnline/`, next to `Scripts`). While a world is loaded, the mod checks for it every 250 ms, removes it
+and runs once. A file whose first word is `find` (any case, after any blank space) asks for the list; anything else, an
 empty file included, asks for the dump. At the title screen and while a map loads the file stays where it is, and it
-is acted on once a world is loaded. The check runs only with the Steam link loaded and stops after `coop off`. A file
+is acted on once a world is loaded. The check runs only with the Steam link loaded and stops after `sbo off`. A file
 the mod cannot remove gives one `STOP:` line and no run.
 
 ### Which object it reads
@@ -59,13 +59,13 @@ same dump each time, so two dumps taken a short time apart show what changed in 
 
 ### The file
 
-`StellarCoopStory.txt` is replaced at each run. It starts with `#` comment lines: the UTC time of the run, the object
+`sbo-story-dump.txt` is replaced at each run. It starts with `#` comment lines: the UTC time of the run, the object
 read and every candidate with its zone count, and the last part finished. The sorted story lines follow. The dump
 works in parts (the quests, the mission records, one part per zone that has a `ZoneAlias`, the world actors) and
 rewrites the whole file after each one, so if the game crashes during a run the file holds every part finished up to
 then, and its header names the last one.
 
-When no candidate is found, or for `coop story find`, the file holds comment lines only: the candidates' names (for
+When no candidate is found, or for `sbo story find`, the file holds comment lines only: the candidates' names (for
 `find`), then for each of `SBSaveGame`, `SBSaveManager`, `SBSaveGameComponent`, `SBGameInstance` and `SBGameState` its
 number of live instances and the names of up to five, and for a class whose objects hold one of the three story
 properties, which ones and the class's property names (60 at most). With no candidate, the result says so.
@@ -87,7 +87,7 @@ python3 tools/save_read.py diff OLD NEW
 | `story_lines.py snapshot SAVE [PREFIX]` | The save's story lines, sorted; with PREFIX, the lines whose key starts with it, such as `quest ` or `zone Zone_Example_N ` | 0 |
 | `story_lines.py diff OLD NEW` | Each story line that changed, sorted by key: `~ key: old -> new`, `+ key = value` (only in NEW), `- key = value` (only in OLD); nothing when the stories agree | 0 |
 | `story_lines.py digest SAVE` | The digest of the save's story lines | 0 |
-| `story_lines.py digest-lines FILE` | The digest of a file of lines, such as `StellarCoopStory.txt`: UTF-8, trailing blanks cut (CRLF files work), blank and `#` lines left out, the rest sorted | 0, or 2 with a `story_lines:` message for a missing file or one that holds a NUL byte |
+| `story_lines.py digest-lines FILE` | The digest of a file of lines, such as `sbo-story-dump.txt`: UTF-8, trailing blanks cut (CRLF files work), blank and `#` lines left out, the rest sorted | 0, or 2 with a `story_lines:` message for a missing file or one that holds a NUL byte |
 | `story_lines.py compare SAVE FILE` | A `save` line and a `dump` line with each side's digest and line count; then `same story: every line matches`, or a `+` line for each dump line the save lacks, a `-` line for each save line the dump lacks, and both counts | 0 same, 1 different, 2 when the save or the file cannot be read |
 | `save_read.py dump SAVE [PREFIX]` | A comment line with the save class, the engine version and the bytes read, then one `path = value` line per value in save order; with PREFIX, the paths that start with it. A list or a map of plain values is one value, in Python's list notation. A struct inside a map that has no tags (the zone objects' `VectorBufferData`) is read as raw bytes of the size that makes the map end where its size says: three floats for 12 bytes, hex otherwise | 0 |
 | `save_read.py diff OLD NEW` | One line per path that differs, sorted, in the same `+`, `-` and `~` form | 0 |
@@ -95,8 +95,8 @@ python3 tools/save_read.py diff OLD NEW
 Both tools also take `selftest`, and print their usage line with exit code 2 for anything else. A file that is not a
 save, or whose CRC-32 does not match, stops `save_read.py`, `snapshot`, `diff` and `digest` with a Python error.
 
-To check an in-game dump against a save: load the save, type `coop story`, copy the save file and
-`StellarCoopStory.txt` out, then run `python3 tools/story_lines.py compare <save> StellarCoopStory.txt`.
+To check an in-game dump against a save: load the save, type `sbo story`, copy the save file and
+`sbo-story-dump.txt` out, then run `python3 tools/story_lines.py compare <save> sbo-story-dump.txt`.
 
 ## The line format
 

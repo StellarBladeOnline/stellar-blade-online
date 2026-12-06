@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO login's Windows side, for glue/steam.cpp's worker (online/auth/ holds its logic). Each job's requests go
 // through WinHTTP on a thread of its own, to online/auth/login.h's kEndpoint only: HTTPS to
 // auth.stellarbladeonline.com, or plain HTTP to 127.0.0.1:8787 in the owner's test build. They never follow a redirect
@@ -24,11 +24,11 @@
 #include "online/auth/json.h"  // kMaxJson
 #include "online/auth/login.h" // kEndpoint, kLoginPath, kJwksPath, kRedirectPolicy, kJobMs, login_body, request_headers
 
-#ifndef STELLARCOOP_VERSION
-#define STELLARCOOP_VERSION "dev"
+#ifndef SBO_VERSION
+#define SBO_VERSION "dev"
 #endif
 
-namespace coop::net {
+namespace sbo::net {
 
 // One HTTPS answer. status 0: no answer (no connection, a timeout, a fault or a body over kMaxJson).
 struct Http {
@@ -36,7 +36,7 @@ struct Http {
   std::string body;
 };
 
-// coop::auth::Verify on CNG: the ES256 signature (64 bytes, R then S) of input under a P-256 BCRYPT_ECCPUBLIC_BLOB.
+// sbo::auth::Verify on CNG: the ES256 signature (64 bytes, R then S) of input under a P-256 BCRYPT_ECCPUBLIC_BLOB.
 // True only when BCryptVerifySignature returns 0 (STATUS_SUCCESS). The two providers open once; the key each call.
 inline bool es256_verify(const std::array<uint8_t, 72> &blob, std::string_view input, std::string_view signature) {
   const auto open = [](LPCWSTR id) {
@@ -45,7 +45,7 @@ inline bool es256_verify(const std::array<uint8_t, 72> &blob, std::string_view i
   };
   static const BCRYPT_ALG_HANDLE ecdsa = open(BCRYPT_ECDSA_P256_ALGORITHM), // L"ECDSA_P256"
       sha256 = open(BCRYPT_SHA256_ALGORITHM);                              // L"SHA256"
-  if (!ecdsa || !sha256 || signature.size() != 64 || input.size() > coop::auth::kMaxJson)
+  if (!ecdsa || !sha256 || signature.size() != 64 || input.size() > sbo::auth::kMaxJson)
     return false;
   uint8_t hash[32];
   if (BCryptHash(sha256, nullptr, 0, reinterpret_cast<PUCHAR>(const_cast<char *>(input.data())),
@@ -73,7 +73,7 @@ struct Job {
 
 namespace auth_detail {
 
-static_assert(coop::auth::kRedirectPolicy == WINHTTP_OPTION_REDIRECT_POLICY_NEVER, "a job never follows a redirect");
+static_assert(sbo::auth::kRedirectPolicy == WINHTTP_OPTION_REDIRECT_POLICY_NEVER, "a job never follows a redirect");
 
 inline std::wstring wide(const char *ascii) {
   return std::wstring(ascii, ascii + std::char_traits<char>::length(ascii));
@@ -87,11 +87,11 @@ inline Http request(HINTERNET connection, const wchar_t *verb, const char *path,
   Http out;
   // WINHTTP_FLAG_SECURE 0x00800000: TLS, 0 plain HTTP; WINHTTP_NO_REFERER and WINHTTP_DEFAULT_ACCEPT_TYPES are NULL.
   HINTERNET r = WinHttpOpenRequest(connection, verb, wide(path).c_str(), nullptr, WINHTTP_NO_REFERER,
-                                   WINHTTP_DEFAULT_ACCEPT_TYPES, coop::auth::kEndpoint.tls ? WINHTTP_FLAG_SECURE : 0);
+                                   WINHTTP_DEFAULT_ACCEPT_TYPES, sbo::auth::kEndpoint.tls ? WINHTTP_FLAG_SECURE : 0);
   if (!r)
     return out;
   // A headers length of -1: the text ends at its NUL.
-  const std::string extra = coop::auth::request_headers(coop::auth::kEndpoint, !body.empty()) + more;
+  const std::string extra = sbo::auth::request_headers(sbo::auth::kEndpoint, !body.empty()) + more;
   const std::wstring headers = wide(extra.c_str());
   DWORD status = 0, size = sizeof status;
   bool ok = WinHttpSendRequest(r, extra.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : headers.c_str(),
@@ -112,7 +112,7 @@ inline Http request(HINTERNET connection, const wchar_t *verb, const char *path,
     ok = WinHttpQueryDataAvailable(r, &n);
     if (!ok || !n) // n 0: the body ended.
       break;
-    if (text.size() + n > coop::auth::kMaxJson) {
+    if (text.size() + n > sbo::auth::kMaxJson) {
       ok = false; // Over 64 KiB counts as no answer.
       break;
     }
@@ -134,11 +134,11 @@ inline Http request(HINTERNET connection, const wchar_t *verb, const char *path,
 // of a body starts once kJobMs has passed, so the last one ends within the 15 s receive timeout. WinHTTP's own wait
 // for the headers comes on top. The POST starts only before kJobMs.
 inline void work(Job &job) {
-  using coop::auth::kEndpoint;
-  const uint64_t end_ms = GetTickCount64() + coop::auth::kJobMs;
+  using sbo::auth::kEndpoint;
+  const uint64_t end_ms = GetTickCount64() + sbo::auth::kJobMs;
   // WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4: Windows' proxy settings; WINHTTP_ACCESS_TYPE_NO_PROXY 1: a direct
   // connection. WINHTTP_NO_PROXY_NAME and _BYPASS are NULL.
-  HINTERNET session = WinHttpOpen(L"StellarCoop/" STELLARCOOP_VERSION,
+  HINTERNET session = WinHttpOpen(L"SBO/" SBO_VERSION,
                                   kEndpoint.system_proxy ? WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
                                                          : WINHTTP_ACCESS_TYPE_NO_PROXY,
                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
@@ -147,17 +147,17 @@ inline void work(Job &job) {
   // WINHTTP_OPTION_REDIRECT_POLICY 88 set on the session holds for its requests: never follow a redirect. When it
   // cannot be set, no request starts. Resolve, connect, send and receive timeouts in ms; the port is an INTERNET_PORT
   // (WORD).
-  DWORD redirects = coop::auth::kRedirectPolicy;
+  DWORD redirects = sbo::auth::kRedirectPolicy;
   HINTERNET connection =
       WinHttpSetOption(session, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof redirects) &&
               WinHttpSetTimeouts(session, 10000, 10000, 10000, 15000)
           ? WinHttpConnect(session, wide(kEndpoint.host).c_str(), kEndpoint.port, 0)
           : nullptr;
   if (connection) {
-    job.jwks = request(connection, L"GET", coop::auth::kJwksPath, std::string(), end_ms);
+    job.jwks = request(connection, L"GET", sbo::auth::kJwksPath, std::string(), end_ms);
     if (!job.ticket_hex.empty() && GetTickCount64() < end_ms)
       job.login =
-          request(connection, L"POST", coop::auth::kLoginPath, coop::auth::login_body(job.ticket_hex), end_ms);
+          request(connection, L"POST", sbo::auth::kLoginPath, sbo::auth::login_body(job.ticket_hex), end_ms);
     WinHttpCloseHandle(connection);
   }
   WinHttpCloseHandle(session);
@@ -198,4 +198,4 @@ inline bool start(Job &job) {
   return true;
 }
 
-} // namespace coop::net
+} // namespace sbo::net

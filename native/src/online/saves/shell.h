@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online save (the shell slot): StellarBladeOnln00.sav, rewritten from the SBO server's data at each connection.
 // The game never uploads it: the server is the source of truth and the next connection writes it again.
 //
-// The input: coop-online.txt beside coop-request.txt, which Lua writes from the server's GET /v1/me/online answer.
+// The input: sbo-online.txt beside sbo-request.txt, which Lua writes from the server's GET /v1/me/online answer.
 // Its format is defined here and nowhere else (parse()). One record a line, words split on spaces, '#' lines and blank
 // lines skipped, '\r' dropped:
 //   sbo-online 1                       the first line, always
@@ -26,7 +26,7 @@
 // equips at all": an account that unequips everything keeps the template's equips; add an "equip none" word when the
 // server needs it.
 //
-// The template: one of coop shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
+// The template: one of sbo shortcut load's developer saves, cleaned (game/shortcut_load.h: no SBAchievement, none of
 // the six gears). write() edits its GVAS body and wraps it as the game's writer does (shortcut::wrap: EVAS, 1, three
 // zero bytes, the body, CRC-32 0x1428e15e0's zlib CRC). A new inventory entry is a copy of the template's first entry
 // with its ItemInstance's ItemAlias, ItemCount, ItemChargeCount, SavedGuid and PocketGuid replaced (new GUIDs made
@@ -56,11 +56,11 @@
 #include "game/shortcut_load.h" // Tag, tag(), body(), wrap(), check(), same_name()
 #include "game/twins.h"         // fstring(), game_save(), crc32()
 
-namespace coop::online_shell {
+namespace sbo::online_shell {
 
 using shortcut::Tag;
 
-constexpr char kInput[] = "coop-online.txt"; // Beside coop-request.txt.
+constexpr char kInput[] = "sbo-online.txt"; // Beside sbo-request.txt.
 constexpr char kVersion[] = "sbo-online 1";
 constexpr size_t kMaxInput = 256 << 10, kMaxNames = 64, kMaxItems = 4096;
 constexpr int32_t kMaxCount = 999999999, kMaxType = 63, kMaxIndex = 15;
@@ -110,7 +110,7 @@ inline bool float_ok(const std::string &s, float limit, float &out) {
   return end == s.c_str() + s.size() && std::isfinite(out) && std::fabs(out) <= limit;
 }
 
-// coop-online.txt's records into out: empty, or why the file is refused (out then holds what was read so far).
+// sbo-online.txt's records into out: empty, or why the file is refused (out then holds what was read so far).
 inline std::string parse(const std::string &text, Data &out) {
   out = Data();
   if (text.size() > kMaxInput)
@@ -695,4 +695,4 @@ template <class Entry> int32_t newest(int32_t count, Entry &&entry) {
   return slot;
 }
 
-} // namespace coop::online_shell
+} // namespace sbo::online_shell

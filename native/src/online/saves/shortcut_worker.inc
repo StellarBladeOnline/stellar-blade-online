@@ -1,22 +1,22 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// coop shortcut's worker side (game/shortcut.h): the ask, then each file's line and the summary.
+// sbo shortcut's worker side (game/shortcut.h): the ask, then each file's line and the summary.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t shortcut_asks = 0;        // The asks made: the last one's number.
 int shortcut_logged = -1;          // The last ask's files logged so far; -1 when no list is under way.
 bool shortcut_fault_logged = false;
-uint32_t shortcut_loads = 0;     // coop shortcut load: the asks made, the last one's number,
+uint32_t shortcut_loads = 0;     // sbo shortcut load: the asks made, the last one's number,
 uint32_t shortcut_load_want = 0; // and the one waiting for the game thread's read (0: none).
 // The latch's fault, said once a run by whichever pass sees it first: the list's or the load's.
 std::string shortcut_fault_line(const char *what) {
   shortcut_fault_logged = true;
   char text[200];
-  std::snprintf(text, sizeof text, "%s fault 0x%08llx in %s reading 0x%llx: coop shortcut off for the run", what,
+  std::snprintf(text, sizeof text, "%s fault 0x%08llx in %s reading 0x%llx: sbo shortcut off for the run", what,
                 static_cast<unsigned long long>(shortcut_fault_code.load()), fault_where(shortcut_fault_rva).c_str(),
                 static_cast<unsigned long long>(shortcut_fault_address.load()));
   return text;
@@ -25,8 +25,8 @@ std::string shortcut_fault_line(const char *what) {
 
 std::string ask_shortcut_load(int file) {
   if (!game_pinned || blocked || shortcut_faulted)
-    return "shortcut load refused: " + (blocked            ? std::string("coop off")
-                                        : shortcut_faulted ? std::string("coop shortcut stopped for this run (a fault)")
+    return "shortcut load refused: " + (blocked            ? std::string("sbo off")
+                                        : shortcut_faulted ? std::string("sbo shortcut stopped for this run (a fault)")
                                                            : engine_reason);
   if (file < 0 || file >= shortcut::kFiles)
     return "shortcut load refused: there is no such file";
@@ -44,7 +44,7 @@ bool shortcut_load_pass(std::string &save, std::string &line) {
     return false;
   if (shortcut_faulted || blocked) {
     shortcut_load_want = 0;
-    line = !shortcut_faulted       ? "shortcut load stopped: coop off"
+    line = !shortcut_faulted       ? "shortcut load stopped: sbo off"
            : shortcut_fault_logged ? "shortcut load stopped: a fault in the game thread's read"
                                    : shortcut_fault_line("shortcut load");
     return true;
@@ -66,8 +66,8 @@ bool shortcut_load_pass(std::string &save, std::string &line) {
 
 std::string ask_shortcut() {
   if (!game_pinned || blocked || shortcut_faulted)
-    return "shortcut list refused: " + (blocked            ? std::string("coop off")
-                                        : shortcut_faulted ? std::string("coop shortcut stopped for this run (a fault)")
+    return "shortcut list refused: " + (blocked            ? std::string("sbo off")
+                                        : shortcut_faulted ? std::string("sbo shortcut stopped for this run (a fault)")
                                                            : engine_reason);
   if (shortcut_logged >= 0)
     return "shortcut list refused: a list is under way";
@@ -89,8 +89,8 @@ std::vector<std::string> shortcut_pass() {
   }
   const uint32_t word = shortcut_word; // First: the entries below its count are written.
   if (word >> 8 != shortcut_asks) {
-    if (blocked) { // coop off before the game thread took it: nothing more is read.
-      lines.push_back("shortcut list stopped: coop off");
+    if (blocked) { // sbo off before the game thread took it: nothing more is read.
+      lines.push_back("shortcut list stopped: sbo off");
       shortcut_logged = -1;
     }
     return lines;
@@ -102,11 +102,11 @@ std::vector<std::string> shortcut_pass() {
     lines.push_back(shortcut::summary(shortcut_entries, count));
     shortcut_logged = -1;
   } else if (blocked) {
-    lines.push_back("shortcut list stopped: coop off, " + std::to_string(count) + " of " +
+    lines.push_back("shortcut list stopped: sbo off, " + std::to_string(count) + " of " +
                     std::to_string(shortcut::kFiles) + " files read");
     shortcut_logged = -1;
   }
   return lines;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

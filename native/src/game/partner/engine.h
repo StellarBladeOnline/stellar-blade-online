@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The game's memory for the native pose path: the build pin, object liveness and the published-component checks, EVE's
 // pose (her drone's block among it), effects and morph weights read and the ghost's written behind CopyPose's own
 // gate. Plain accesses of addresses only, but for alive()'s first read (safe_read); the caller runs every one of them
@@ -19,7 +19,7 @@
 
 #include "game/table.h" // Table (its effect read), and game/core.h
 
-namespace coop::pose {
+namespace sbo::pose {
 
 template <class T> T at(uintptr_t where) {
   T value;
@@ -551,4 +551,4 @@ inline Io write_morphs(uintptr_t objects, const Part &puppet, const uint8_t *wei
   return Io::ok;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

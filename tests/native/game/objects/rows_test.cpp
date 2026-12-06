@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world's generated lists on the build machine: each list strictly sorted (so the binary searches hold) and
 // every SetEnvActive and no-progress row with states of its own; the lookups at both ends of each list and on near
 // misses; and rows of build 26123051 each rule keeps or leaves out: a door and a lift with every state, the monorail
@@ -18,7 +18,7 @@
 #include <string_view>
 #include <utility>
 
-using namespace coop::world;
+using namespace sbo::world;
 using std::string_view;
 
 namespace {

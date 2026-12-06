@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/rules.h: what hides a realm body, the 30 m tag and the audible set (nearest 8 within 30 m, none
 // while every body hides or the bench mutes them).
 #include "online/mmo/bodies/rules.h"
@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 BodySlot slot(uint16_t state = 0) {

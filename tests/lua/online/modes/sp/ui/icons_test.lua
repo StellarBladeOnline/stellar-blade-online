@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/icons.lua over a fake import and a fake clock: imports stop for the frame once they took BUDGET
 -- and go on after pass(); a cached texture imports nothing, a freed one imports again; a missing file and a failed
 -- import are said once and never tried again; no player controller is tried again later; drop empties the holder's
 -- brush and the next import reuses that holder.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Icons=require('online.modes.sp.ui.icons')
 
 local n=0

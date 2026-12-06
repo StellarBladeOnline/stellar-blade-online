@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """install_test, save_guard_test and story_lines_test as Python runs them on Windows, simulated here: text files and
 subprocess text in cp1252, '\\n' written as CRLF and no signal.alarm. Symbolic links are first refused with WinError
 1314 (Windows without Developer Mode), then allowed where this machine can make links. Without them install_test and
@@ -39,7 +39,7 @@ if links == 'no-links': os.symlink = no_privilege
 sys.argv = [test]
 runpy.run_path(test, run_name='__main__')
 '''
-SKIPPED = {'install_test': 2, 'save_guard_test': 2, 'story_lines_test': 0}  # 'not tested' lines without links.
+SKIPPED = {'install_test': 3, 'save_guard_test': 2, 'story_lines_test': 0}  # 'not tested' lines without links.
 
 with tempfile.TemporaryDirectory() as tmp:  # On Windows without Developer Mode the 'links' run has none either.
     try:

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // world/daynight/sky.h on the build machine: the hour from UTC, the sun and moon path, the light factors and the env
 // writer.
 #include "world/daynight/sky.h"
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::sky;
+using namespace sbo::sky;
 
 namespace {
 bool near(double a, double b, double eps = 1e-4) { return std::fabs(a - b) <= eps; }
@@ -383,8 +383,8 @@ int main() {
     for (int i = 0; i < 3; ++i)
       v.glow[i] = 1, v.fog[i] = 0.2f;
     Values r = v;
-    coop::worldclock::Weather w;
-    w.kind = coop::worldclock::Kind::rain, w.amount = 1;
+    sbo::worldclock::Weather w;
+    w.kind = sbo::worldclock::Kind::rain, w.amount = 1;
     weather_light(r, w);
     assert(near(r.sun, 4) && near(r.sky, 1.5) && near(r.glow[0], 0.4) && near(r.glow[2], 0.4));
     assert(near(r.fog[0], 0.35) && near(r.fog[1], 0.375) && near(r.fog[2], 0.40));
@@ -409,9 +409,9 @@ int main() {
     put<uint64_t>(cv, kVolume, 0x1001), put<uint64_t>(cv, kData, 0x2001), put<float>(cv, kSky, 1);
     put<float>(cv, kFogDensity, 0.02f), put<float>(cv, kFogMaxOpacity, 0.6f);
     put<uint64_t>(ws2, kArray, sl), put<int32_t>(ws2, kNum, 2);
-    coop::worldclock::Overrides ov;
-    coop::worldclock::Override o;
-    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = coop::worldclock::Kind::rain, o.peak = 1;
+    sbo::worldclock::Overrides ov;
+    sbo::worldclock::Override o;
+    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = sbo::worldclock::Kind::rain, o.peak = 1;
     ov.put(o);
     const uint64_t noon = kBase + 1920000; // 12:00 of the game day.
     static Sky rain;
@@ -449,8 +449,8 @@ int main() {
     assert(flashes == 2);
     Values v{};
     v.sun = 10, v.sky = 2;
-    coop::worldclock::Weather w;
-    w.kind = coop::worldclock::Kind::storm, w.amount = 1, w.bolt.n = 5, w.bolt.age_ms = 10;
+    sbo::worldclock::Weather w;
+    w.kind = sbo::worldclock::Kind::storm, w.amount = 1, w.bolt.n = 5, w.bolt.age_ms = 10;
     Values f = v;
     weather_light(f, w);
     assert(near(f.sun, 16) && near(f.sky, 6)); // Rain at 1: 4 and 1.5, then times 4.
@@ -460,7 +460,7 @@ int main() {
     w.bolt.n = 0, w.bolt.age_ms = 10, f = v;
     weather_light(f, w);
     assert(near(f.sun, 4)); // No bolt, no flash.
-    w.kind = coop::worldclock::Kind::rain, w.bolt.n = 5, f = v;
+    w.kind = sbo::worldclock::Kind::rain, w.bolt.n = 5, f = v;
     weather_light(f, w);
     assert(near(f.sun, 4)); // A bolt counts only in a storm.
 
@@ -468,9 +468,9 @@ int main() {
     const uintptr_t ws = reinterpret_cast<uintptr_t>(set.data()), e = reinterpret_cast<uintptr_t>(arr.data());
     put<uint64_t>(e, kVolume, 0x1000), put<uint64_t>(e, kData, 0x2000), put<float>(e, kSun, 10), put<float>(e, kSky, 2);
     put<uint64_t>(ws, kArray, e), put<int32_t>(ws, kNum, 1);
-    coop::worldclock::Overrides ov;
-    coop::worldclock::Override o;
-    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = coop::worldclock::Kind::storm;
+    sbo::worldclock::Overrides ov;
+    sbo::worldclock::Override o;
+    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = sbo::worldclock::Kind::storm;
     o.peak = 1;
     ov.put(o);
     const uint64_t noon = kBase + 1920000;
@@ -478,7 +478,7 @@ int main() {
     for (int64_t win = int64_t(noon / 10000) + 1; !t0; ++win) {
       uint32_t moment = 0;
       uint16_t metres = 0;
-      if (coop::worldclock::window_bolt(win, 0, moment, metres) && moment >= 200)
+      if (sbo::worldclock::window_bolt(win, 0, moment, metres) && moment >= 200)
         t0 = uint64_t(win) * 10000 + moment;
     }
     static Sky storm;
@@ -513,13 +513,13 @@ int main() {
     v.sun = 10, v.sky = 2, v.density = 0.02f, v.falloff = 0.2f, v.max_opacity = 0.6f;
     for (int i = 0; i < 3; ++i)
       v.color[i] = 1, v.fog[i] = 0.2f, v.glow[i] = 1;
-    coop::worldclock::Weather w;
+    sbo::worldclock::Weather w;
     w.mist = 1;
     Values m = v;
     weather_light(m, w);
     assert(near(m.density, 0.08) && near(m.falloff, 0.6) && near(m.fog[0], 0.2) && near(m.sun, 10));
     assert(near(m.sky, 2) && near(m.color[2], 1) && near(m.max_opacity, 0.6));
-    w.mist = 0, w.kind = coop::worldclock::Kind::snow, w.amount = 1;
+    w.mist = 0, w.kind = sbo::worldclock::Kind::snow, w.amount = 1;
     Values s = v;
     weather_light(s, w);
     assert(near(s.sky, 2.2) && near(s.color[0], 0.90) && near(s.color[1], 0.95) && near(s.color[2], 1.05));
@@ -533,7 +533,7 @@ int main() {
     Values both = v;
     weather_light(both, w);
     assert(near(both.density, 0.10) && near(both.falloff, 0.6)); // 0.02 * (1 + 3 + 1).
-    w.mist = 0.5f, w.kind = coop::worldclock::Kind::clear, w.amount = 0;
+    w.mist = 0.5f, w.kind = sbo::worldclock::Kind::clear, w.amount = 0;
     Values half = v;
     weather_light(half, w);
     assert(near(half.density, 0.05) && near(half.falloff, 0.4));
@@ -551,8 +551,8 @@ int main() {
     v.sun = 10, v.sky = 2, v.density = 0.02f, v.falloff = 0.2f, v.max_opacity = 0.6f, v.aerial = 1;
     for (int i = 0; i < 3; ++i)
       v.color[i] = 1, v.fog[i] = 0.2f, v.glow[i] = 1, v.sky_color[i] = 1;
-    coop::worldclock::Weather w;
-    w.kind = coop::worldclock::Kind::sand, w.amount = 1;
+    sbo::worldclock::Weather w;
+    w.kind = sbo::worldclock::Kind::sand, w.amount = 1;
     Values s = v;
     weather_light(s, w);
     assert(near(s.fog[0], 0.458) && near(s.fog[1], 0.609) && near(s.fog[2], 0.124) && near(s.density, 0.10));
@@ -562,7 +562,7 @@ int main() {
     s = v;
     weather_light(s, w);
     assert(near(s.fog[0], 0.329) && near(s.density, 0.06) && near(s.max_opacity, 0.8) && near(s.aerial, 1.5));
-    w.kind = coop::worldclock::Kind::toxic, w.amount = 1;
+    w.kind = sbo::worldclock::Kind::toxic, w.amount = 1;
     Values t = v;
     weather_light(t, w);
     assert(near(t.glow[0], 0.542) && near(t.glow[1], 0.833) && near(t.glow[2], 0.704) && near(t.density, 0.06));
@@ -586,8 +586,8 @@ int main() {
     v.sun = 10;
     for (int i = 0; i < 4; ++i)
       v.gain[i] = 0.5f; // Not used while the bit is off.
-    coop::worldclock::Weather w;
-    w.kind = coop::worldclock::Kind::toxic, w.amount = 1;
+    sbo::worldclock::Weather w;
+    w.kind = sbo::worldclock::Kind::toxic, w.amount = 1;
     Values t = v;
     weather_light(t, w);
     assert(t.gain_set && near(t.gain[0], 0.73) && near(t.gain[1], 1.05) && near(t.gain[2], 0.76) && near(t.gain[3], 1));
@@ -597,7 +597,7 @@ int main() {
     v.gain_set = true, v.gain[0] = 2, v.gain[3] = 0.9f, t = v;
     weather_light(t, w);
     assert(near(t.gain[0], 1.365) && near(t.gain[3], 0.9));
-    w.kind = coop::worldclock::Kind::sand, t = v;
+    w.kind = sbo::worldclock::Kind::sand, t = v;
     weather_light(t, w);
     assert(t.gain[0] == 2 && t.gain_set); // Sand keeps the gain.
 
@@ -608,9 +608,9 @@ int main() {
     for (int i = 0; i < 4; ++i)
       put<float>(e, kGain + 4 * i, 1);
     put<uint64_t>(ws, kArray, e), put<int32_t>(ws, kNum, 1);
-    coop::worldclock::Overrides ov;
-    coop::worldclock::Override o;
-    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = coop::worldclock::Kind::toxic, o.peak = 1;
+    sbo::worldclock::Overrides ov;
+    sbo::worldclock::Override o;
+    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = sbo::worldclock::Kind::toxic, o.peak = 1;
     ov.put(o);
     static Sky gas;
     assert(gas.pass(0xE100, ws, Want{Mode::cycle, 0, 8, 0, 50, true, 0}, kBase + 1920000, &ov) == State::cycle);
@@ -685,9 +685,9 @@ int main() {
     twin.pass(0xF100, ws, Want{}, midnight);
     put<float>(a, kFogDensity, 0.02f), put<float>(b, kFogDensity, 0.02f);
     twin.twins(0xF100, pairs, 2);
-    coop::worldclock::Overrides ov;
-    coop::worldclock::Override o;
-    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = coop::worldclock::Kind::toxic, o.peak = 1;
+    sbo::worldclock::Overrides ov;
+    sbo::worldclock::Override o;
+    o.region = 0, o.from_ms = 0, o.to_ms = kBase + 10 * 3600000ULL, o.kind = sbo::worldclock::Kind::toxic, o.peak = 1;
     ov.put(o);
     twin.pass(0xF100, ws, Want{Mode::cycle, 0, 8, 0, 50, true, 0}, midnight, &ov);
     assert(twin.twinned() == 2 && near(get<float>(a, kFogDensity), 0.06) && get<float>(b, kFogDensity) == 0.02f);

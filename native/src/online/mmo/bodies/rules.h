@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // When a realm body hides, gets a name tag or is heard (DESIGN 10.7, 10.8, 10.10). Every body hides during her
 // cutscene, her photo mode and in an SB solo area. A stranger hides while she is in her own cutscene (state bit 1) and
 // while she is inside an interior (bit 7) that the viewer is not in. A stranger in photo mode or a menu (bits 2, 5)
@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr float kNearCm = 3000; // Tags and sounds.
 constexpr uint16_t kStateCutscene = 0x02, kStateInterior = 0x80;
@@ -70,4 +70,4 @@ inline size_t audible(const Body *bodies, size_t n, const View &v, std::array<ui
   return k;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

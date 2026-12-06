@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Steam facts of the SBO login's Web API ticket. glue/steam.cpp makes the calls on the Steam worker; this header
 // has no Windows call. tests/native/online/auth/ticket_test.cpp checks it.
 // Every Steamworks fact below is from SDK 1.59's isteamuser.h, steamclientpublic.h and steam_api.json as Steamworks.NET
@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 // GetTicketForWebApiResponse_t, callback k_iSteamUserCallbacks + 68 (steam_api.json's callback_id 168), packed on 8
 // like every callback on Windows (VALVE_CALLBACK_PACK_LARGE). HAuthTicket is a uint32 (steamclientpublic.h), EResult an
@@ -49,4 +49,4 @@ inline size_t web_size(const WebTicket &web) {
   return web.size < 0 ? 0 : std::min(size_t(web.size), kWebTicketMax);
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

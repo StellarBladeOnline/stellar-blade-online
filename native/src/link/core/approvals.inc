@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // Who gets in: the block list, a private session, the host's no and her questions one at a time, session requests.
 public:
 
-  // The block list from coop-blocked.txt (glue/steam.cpp, once at start): one block_hash() in 16 hex digits a line,
+  // The block list from sbo-blocked.txt (glue/steam.cpp, once at start): one block_hash() in 16 hex digits a line,
   // any other line skipped. whole=false: the file is there but was not read in full (another program held it, a read
   // error, over kMaxBlockFile). The lines read still apply. The file is never written in this game run, so the
   // players it holds that were not read stay on it.
   void blocks(const std::string &text, bool whole = true) {
     if (!whole) {
       blocks_kept_ = true;
-      event("coop-blocked.txt could not be read in full: it stays as it is until the game restarts");
+      event("sbo-blocked.txt could not be read in full: it stays as it is until the game restarts");
       notice("Could not read the whole block list: changes to it are not saved until the game restarts.");
     }
     for (size_t at = 0, end; at < text.size(); at = end + 1) {
@@ -24,18 +24,18 @@ public:
         blocked_.insert(hash);
     }
   }
-  // coop-blocked.txt's new text once remove, block or unblock changed the list (glue/steam.cpp writes it); empty when
+  // sbo-blocked.txt's new text once remove, block or unblock changed the list (glue/steam.cpp writes it); empty when
   // it did not change.
   std::string take_blocks() {
     if (!std::exchange(blocks_changed_, false))
       return {};
     if (blocks_kept_) {
-      event("block list not saved: coop-blocked.txt was not read in full");
+      event("block list not saved: sbo-blocked.txt was not read in full");
       notice("Could not save the block list: it holds until the game closes.");
       return {};
     }
-    std::string text = "# SBO's block list: the players coop remove and coop block keep out of every game you host. "
-                       "coop unblock all empties it.\n"
+    std::string text = "# SBO's block list: the players sbo remove and sbo block keep out of every game you host. "
+                       "sbo unblock all empties it.\n"
                        "# Each line hashes a SteamID. Trying every SteamID finds them again, so keep this file private.\n";
     char line[20];
     for (uint64_t hash : blocked_) {
@@ -57,7 +57,7 @@ private:
                ? "not let in by the host yet"
                : "not in our lobby";
   }
-  // On a guest of an online session: a member other than the host whom the host's let line does not name. We neither
+  // On a guest of a Coop session: a member other than the host whom the host's let line does not name. We neither
   // greet her nor read her, as the host has not let her in (she may wait for its answer, or have been refused).
   bool held(uint64_t id) const { return lobby_ && !host_ && !match() && id != host_id_ && !let_.count(id); }
   // A member who is not in the session yet: she waits for our answer as host, or for the host's let line as a guest.
@@ -66,7 +66,7 @@ private:
   // Whether the block list keeps her out of the lobby we host. A guest's list applies only in a Public match lobby,
   // which quick match chose for her (poll_members() leaves it); any other game she chose.
   bool barred(uint64_t id) const { return host_ && blocked_.count(block_hash(id)); }
-  // We host a Private online session (who_can_join=closed): Steam refuses every join; we refuse any member it lets in.
+  // We host a Private Coop session (who_can_join=closed): Steam refuses every join; we refuse any member it lets in.
   bool closed() const { return host_ && lobby_ && !match() && hosting_ == Who::closed; }
   // Whether the list changed.
   bool block(uint64_t id, bool on) {
@@ -80,7 +80,7 @@ private:
   }
 
   // The host's no (deny, remove, or no answer in time): a reject with why, which every protocol reads and on which a
-  // StellarCoop game leaves, then she is out for the rest of this lobby (after a remove, the block list keeps her out
+  // SBO game leaves, then she is out for the rest of this lobby (after a remove, the block list keeps her out
   // of the later ones). Her session stays open, so the reject still goes out (CloseSessionWithUser drops unsent
   // reliable data). An empty text shows no notice.
   // ponytail: Steam has no kick, so a game that ignores the reject keeps its place in the lobby (rejects every 10 s,

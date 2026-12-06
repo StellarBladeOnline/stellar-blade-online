@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The closet's hold on SB's Equipment and Hair Salon input (closet/equip_hold.h), checked on the build machine (no
-// Windows): the verdict for each hold level and action, coop off passing everything, the action from the event's FName
+// Windows): the verdict for each hold level and action, sbo off passing everything, the action from the event's FName
 // and the pinned slots, functions and FName globals of build 26123051.
 #include "closet/equip_hold.h"
 
@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-using namespace coop::equip_hold;
+using namespace sbo::equip_hold;
 
 int main() {
   const Action actions[] = {Action::game_menu, Action::left_trigger, Action::right_trigger, Action::cancel,
@@ -40,7 +40,7 @@ int main() {
   // off: everything reaches SB.
   for (Action a : actions)
     assert(decide(Hold::off, true, a) == Verdict::pass);
-  // coop_off_passes_everything
+  // sbo_off_passes_everything
   for (Hold h : holds)
     for (Action a : actions)
       assert(decide(h, false, a) == Verdict::pass);
@@ -133,7 +133,7 @@ int main() {
 
   // back_on_the_custom_list_closes_sbs_list: SB's own Cancel of state 2 (LAB_141db7280), asked by Lua, acted on at the
   // next Equipment tick: only in state 2, never while the delay +0x240 runs or input is off (+0x340), dropped after
-  // coop off, in another state or after kCloseWaitUs.
+  // sbo off, in another state or after kCloseWaitUs.
   static_assert(kSetState == 0x141db5360 && kState == 0x1e8 && kStateDelay == 0x240 && kInputOff == 0x340);
   static_assert(kGridState == 1 && kListState == 2);
   assert(close_verdict(true, 0, kListState, 0.f, false) == Close::act);

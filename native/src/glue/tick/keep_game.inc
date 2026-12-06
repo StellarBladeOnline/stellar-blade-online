@@ -1,17 +1,17 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The keep (game/keep.h): SB's async loader holds what SBO uses, the game thread's calls ----
-// Lua writes every object path a module uses at a talk, an arrival or a screen to coop-keep.txt (core/keep.lua); the
+// Lua writes every object path a module uses at a talk, an arrival or a screen to sbo-keep.txt (core/keep.lua); the
 // worker adds the file's lines to the list. Every keep::kPollMs the game thread asks SB's streamable manager for the
 // paths added since its last look, in one request at priority 100 as the bike's preload asks (bike_game.inc). It
 // keeps the handle. Once a handle's loaded flag is set it finds each of its paths in memory (a find, never a load)
 // and settles the batch. The handles are never released: they keep the assets from the garbage collector for the game
-// run, so nothing loads them on the game thread later. Every call runs in coop_tick on the pinned build before coop
+// run, so nothing loads them on the game thread later. Every call runs in sbo_tick on the pinned build before sbo
 // off, under its own SEH latch: the first fault ends the keep for the run and leaves the handles as they are (a leaked
 // reference only keeps the assets in memory, as the bike's fault path).
 std::string fault_where(uint64_t rva); // fight_worker_shared.inc's, after this part.
@@ -81,7 +81,7 @@ __declspec(noinline) void keep_step(int first, int count) {
     keep_owed[0] += keep_count[b], keep_owed[1] += in;
   }
 }
-// Each frame on the pinned build before coop off until the latch; a look every keep::kPollMs. A busy lock waits a
+// Each frame on the pinned build before sbo off until the latch; a look every keep::kPollMs. A busy lock waits a
 // look: the new paths stay in the list, the settled counts in keep_owed.
 void keep_tick(uint64_t now) {
   if (now < keep_next)
@@ -104,7 +104,7 @@ void keep_tick(uint64_t now) {
 }
 } // namespace
 
-// coop-keep.txt's lines into the list (glue/steam.cpp takes the file at each pass). Lua writes the whole list each
+// sbo-keep.txt's lines into the list (glue/steam.cpp takes the file at each pass). Lua writes the whole list each
 // time it grows, so the paths already in are no-ops. A refused line is said once a run.
 std::string keep_take(const std::string &text) {
   int refused = 0;
@@ -129,4 +129,4 @@ std::string keep_pass() {
                 static_cast<unsigned long long>(keep_fault_address.load()));
   return text;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/realm_tables.py on the trimmed listing of realm_tables_fixture/ (three NIKKE clips of DLC_2, two shows: the
 NIKKE shot with an anim, a sound and a Niagara key plus a vibration key, a conditional sound, an anim key that needs a
 show key tag, an other-actor effect and a voice key that must stay out; a sword attack with a trail key). Ids run from 16 with no gap, names are unique, a run
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / 'tools/realm_tables.py'
 FIXTURE = ROOT / 'tests/tools/realm_tables_fixture'
 DLC2 = '/Game/DLC_2/Art/Character/PC/CH_P_EVE_01/Animation/'
-LUA = 'mod/StellarCoop/Scripts/online/mmo/bodies'
+LUA = 'mod/StellarBladeOnline/Scripts/online/mmo/bodies'
 NATIVE = 'native/src/online/mmo/bodies'
 FILES = (f'{LUA}/clips.lua', f'{LUA}/shows.lua', f'{NATIVE}/clips_table.h', f'{NATIVE}/shows_table.h')
 TEMP = []

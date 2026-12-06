@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's copy of the records part of tests/lua/online/modes/scoreattack/challenges_test.lua (2026-11-21), for
--- its copy in online/modes/photohunt/records.lua: the best photo hunt of each world in coop-records.txt (read,
+-- its copy in online/modes/photohunt/records.lua: the best photo hunt of each world in sbo-records.txt (read,
 -- compared, rewritten) under its own key, beside the challenges', score attack's and the fishing tournament's bests.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rec=require('online.modes.photohunt.records')
 
 -- Records: best_photohunt_<world>=<points> <seconds>, the world in lower case, read the way the mod reads its settings
@@ -40,7 +40,7 @@ assert(text==file..'best_photohunt_wastelandb=1 77\r\n','Added with the file\'s 
 assert(text:find('\nbest_match_targets=1590 31\nbest_fish_10=1250 37\nbest_swarm=314 46\n',1,true),'The other bests stay')
 for _,empty in pairs({[1]=false,[2]=''}) do
     text=assert(Rec.write(empty or nil,'Xion',1,6))
-    assert(text=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=1 6\n',
+    assert(text=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_photohunt_xion=1 6\n',
         text)
 end
 assert(Rec.write('# kept\n','Xion',1,2)=='# kept\nbest_photohunt_xion=1 2\n','A file with lines gets no second comment')

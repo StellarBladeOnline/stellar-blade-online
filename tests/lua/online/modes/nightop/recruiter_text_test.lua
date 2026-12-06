@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/nightop/recruiter_text.lua, pure (no fakes): exactly the game's 23 text cultures, each with exactly the
 -- recruiter's 7 lines; every line one clean UTF-8 string the subtitle and choice widgets can show as it is (no control,
 -- invisible format or rich-text character, no format brace, nothing outside the BMP, no edge space); no Korean and no
@@ -8,7 +8,7 @@
 -- the French no-break space; the 12 keys, their lines and their Korean sources against a copy of the asset text kept
 -- here; culture()'s mapping of the names the game can report; that online/modes/nightop/guard_text.h holds the same
 -- 12 keys, sources and lines and the same 23 cultures; and that ui/text/culture.lua's CULTURES holds TEXT's names.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('online.modes.nightop.recruiter_text')
 local CULTURES={'ko','en','en-GB','fr','de','it','es','es-MX','pt','pt-BR','nl','da','no','sv','fi','pl','ru','tr','ar',
     'th','ja','zh-Hans','zh-Hant'}

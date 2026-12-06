@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a Doro race round (online/modes/race/match/game.lua) on fakes of our race, the round, the lobby and
 -- the records file: each sit-out with its notice and nothing sent (race_match=off, the bike, a Night Operation run,
--- not a co-op save, out of the lobby room, the track on another map, the track outside the room's fence, SB's own
+-- not a coop save, out of the lobby room, the track on another map, the track outside the room's fence, SB's own
 -- hall chair seating her, our race's own refusal); EVE up from the mod's hall seat first; the other players' ghosts
 -- by SteamID; ready after our race started; our splits and end to the round; the late rule's first finish and the
 -- host's ranking with names, as our race reads them; for the HUD the players still racing, each other racer's place
 -- in the race and whether our finish wrote a new best; the records written only for a better finish; the round's
 -- end: a host who left, a round cancelled or voided before its ranking, none after it or for a player who sat out,
 -- the host's room with no track and a guest's track that did not come whole.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('online.modes.race.match.game')
 local Mm=require('online.modes.race.match.model')
 local MAP='/game/art/bg/worldmap/level_p/e04'
@@ -35,7 +35,7 @@ local round={round=function() return {ids=f.ids,board=f.board,list=f.list} end,r
     cp=function(lap,i,ms) f.cps[#f.cps+1]={lap,i,ms} end,done=function(l) f.dones[#f.dones+1]=l end}
 local game=G.new({run=run,round=round,log=function(m) f.logs[#f.logs+1]=m end,on=function() return f.on end,
     riding=function() return f.riding end,night=function() return f.night end,
-    slot=function() if f.saved then return true end return false,'not a co-op save' end,
+    slot=function() if f.saved then return true end return false,'not a coop save' end,
     target=function() return f.room end,map=function() return f.map end,resting=function() return f.resting end,
     seated=function() return f.seated end,stand=function() f.stands=f.stands+1 end,me=function() return '1001' end,
     ghost=function(id) return f.ghosts[id] end,
@@ -49,7 +49,7 @@ local function told() return table.concat(f.told,',') end
 
 -- Each sit-out: one log line, one notice, nothing asked of our race, no ready.
 for _,c in ipairs({{'off','on',false,'race_match=off'},{'bike','riding',true,'EVE rides the bike'},
-    {'night','night',true,'a Night Operation run is on'},{'save','saved',false,'not a co-op save'},
+    {'night','night',true,'a Night Operation run is on'},{'save','saved',false,'not a coop save'},
     {'room','room',false,'EVE is not in the lobby room'}}) do
     reset()
     f[c[2]]=c[3]
@@ -185,12 +185,12 @@ local function ended(why,raced,list)
     return told()
 end
 assert(ended('host_left',true)=='host_left' and ended('host_lost',true)=='host_left')
-assert(ended('host',true)=='cancelled','coop match end before the ranking')
+assert(ended('host',true)=='cancelled','sbo match end before the ranking')
 assert(ended('void',true)=='cancelled','The host lost the round (a Lua reload)')
 assert(ended('host',true,{{id='1001',ms=1}})=='' and ended('host_left',true,{{id='1001',ms=1}})=='',
     'After the ranking the end is no news')
 assert(ended('host_left',false)=='','A player who sat out sees only her notice')
-assert(ended('left',true)=='' and ended('replaced',true)=='' and ended('coop off',true)==''
+assert(ended('left',true)=='' and ended('replaced',true)=='' and ended('sbo off',true)==''
     and ended('reload',true)=='')
 assert(ended('notrack',false)=='notrack','The host whose room offers none')
 assert(ended('track',false)=='track' and f.logs[#f.logs]=='sit out: the track did not come whole')

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The online entry (online/entry/entry.lua) over a fake engine: nothing away from the title; at the title the classes
 -- once a visit (waiting for a pawn), the hooks once a Lua load once the classes are in memory (every 4th pass), the
 -- menu looked up once a second until found (10 looks at most) and ShortCut shown; RefreshMenuItem shows it again;
@@ -9,7 +9,7 @@
 -- else; the visit's counts at its end; off() and stop() silence the hooks and the tick; stop collapses ShortCut it
 -- showed; the newestsave= line once a stay in SBO Xion, or the older-DLL line after WAIT passes; a raising engine
 -- call costs one log line and never raises out.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Entry=require('online.entry.entry')
 
 local lines,hooks,said={},{},0
@@ -224,12 +224,12 @@ do
     assert(opened==2)
 end
 
--- coop off: ShortCut collapsed again; nothing after.
+-- sbo off: ShortCut collapsed again; nothing after.
 st.title,st.map=true,nil
 passes(4)
 assert(button.vis==0)
 e.stop()
-assert(button.vis==1 and has('entry: coop off: ShortCut collapsed again'))
+assert(button.vis==1 and has('entry: sbo off: ShortCut collapsed again'))
 n=#lines
 hooks.event(button,'PressAccept'); hooks.refresh(set); passes(8)
 assert(#lines==n and button.vis==1 and said==1,'Stopped: silent')

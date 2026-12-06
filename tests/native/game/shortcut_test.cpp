@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop shortcut's names for the cut menu's saves (game/shortcut.h), on built GVAS bytes: the paths, the header's
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo shortcut's names for the cut menu's saves (game/shortcut.h), on built GVAS bytes: the paths, the header's
 // branch and the three map values, an EVAS header stripped as the game does, a value before or after its map ignored,
 // copies, the lines and the summary.
 #include "game/shortcut.h"
@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::shortcut;
+using namespace sbo::shortcut;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -54,7 +54,7 @@ int main() {
   const std::string f02 = save("F02", "DED10_EnvS_158", 637856024939380000LL);
   Entry e = read(f02);
   assert(e.gvas && e.branch == "++UE4+Release-4.26" && e.map == "F02" && e.camp == "DED10_EnvS_158");
-  assert(e.ticks == 637856024939380000LL && e.crc == coop::twins::crc32(f02.data(), f02.size()));
+  assert(e.ticks == 637856024939380000LL && e.crc == sbo::twins::crc32(f02.data(), f02.size()));
 
   // An EVAS header (8 bytes, version 1) and the CRC after the body are stripped first, as the game does.
   Entry wrapped = read("EVAS" + std::string("\x01\0\0\0", 4) + f02 + i32(0));
@@ -90,9 +90,9 @@ int main() {
   assert(line(entries, 13) == "shortcut Matrix_XI 2: 10 bytes, not a GVAS save");
   assert(summary(entries, kFiles) ==
          "shortcut saves: 5 of 16 found: B07 1 SE_01_EnvS_049, F02 1 DED10_EnvS_158, G03 2 = F02 1, G03 3 unread, "
-         "G03 4 unread, Matrix_XI 2 ?; each one's line is in coop-link.log; loading one needs shortcut_load=on "
+         "G03 4 unread, Matrix_XI 2 ?; each one's line is in sbo-link.log; loading one needs shortcut_load=on "
          "(docs/usage.md)");
-  assert(summary(entries, 0) == "shortcut saves: 0 of 0 found; each one's line is in coop-link.log; loading one needs "
+  assert(summary(entries, 0) == "shortcut saves: 0 of 0 found; each one's line is in sbo-link.log; loading one needs "
                                 "shortcut_load=on (docs/usage.md)");
 
   std::puts("shortcut_test: ok");

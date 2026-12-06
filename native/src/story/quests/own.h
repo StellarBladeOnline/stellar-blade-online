@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The mod's own quests, the prologue "A Second Signal" (Quest_Sub_MX13_00, QuestTable 164) and "On Time"
 // (Quest_Sub_MX13_01, QuestTable 163) (world/maps/matrix13/signal_rows.h's signal batch,
 // world/maps/matrix13/quest/on_time.lua), in the local player's quest unit, free of Windows:
 // tests/native/story/quests/own_test.cpp checks it against fake memory laid out like the pinned build. Every 250 ms on
-// a co-op save, once Lua's signal watch came, the game thread reads whether the unit's ID map holds each of them,
+// a coop save, once Lua's signal watch came, the game thread reads whether the unit's ID map holds each of them,
 // Quest_Epic_11 (ID 24, Phase 5: its state and active group; group M04, index 3, is "Talk to Lily to decide on the next
 // destination") and Quest_Epic_12 (ID 25, which Lily's "Follow the bike signal and leave" starts: past the point of no
 // return), Quest_Sub_005's state (ID 44, game/quests/sync.h: while it runs, Lily shows six rows of her own, every slot
@@ -29,7 +29,7 @@
 #include "game/memory.h"
 #include "game/quests/engine.h"
 
-namespace coop::quest::own {
+namespace sbo::quest::own {
 
 constexpr uint32_t kId = 163, kPrologue = 164, kEpic11 = 24, kEpic12 = 25, kSub005 = 44, kSub030 = 69;
 // On Time's groups as they count from 0: M01 (its task enters Zone_DLC02_10), M05 (the drive room, signal zone4), M06
@@ -37,7 +37,7 @@ constexpr uint32_t kId = 163, kPrologue = 164, kEpic11 = 24, kEpic12 = 25, kSub0
 constexpr int32_t kFirstGroup = 0, kZone4Group = 4, kTellGroup = 5, kActive = -1;
 
 enum class Held : uint8_t { unread, none, held };
-// One quest of the map: unread (no co-op save, no world, manager or unit yet, or SB's logic thread), none or held; with
+// One quest of the map: unread (no coop save, no world, manager or unit yet, or SB's logic thread), none or held; with
 // held, its state (ESBQuestState: 1 in progress, 2 can complete, 3 complete, 4 reward taken, 5 failed), its active
 // group and that group's first task's state (0 not started, 1 in progress, 2 complete, 3 failed, 4 inactive), -1 when
 // unread.
@@ -56,7 +56,7 @@ struct Look : Progress {
   uint64_t mgr = 0;
   uint32_t owner = 0;
 };
-// Why an ask did nothing: none (done), unread, slot (not a co-op save), held (acquire: already in the map), refused
+// Why an ask did nothing: none (done), unread, slot (not a coop save), held (acquire: already in the map), refused
 // (SB's acquire said false), absent (complete: no quest), group (not in progress at that group), task (its first task
 // not in progress, not in that group, or no task's Complete in its vtable).
 enum class Why : uint8_t { none, unread, slot, held, refused, absent, group, task };
@@ -99,7 +99,7 @@ template <class Game> void progress(Game &g, uint64_t base, uint64_t quest, Prog
   p.task = task_state, p.task_object = task, p.group_object = group;
 }
 
-// The look: only on a co-op save (the save-slot line), never on SB's logic thread, and the unit getter only once the
+// The look: only on a coop save (the save-slot line), never on SB's logic thread, and the unit getter only once the
 // world and the manager exist (it would make them). The ID map is walked through its allocation bits, as the shared
 // quests' walk does (free slots keep stale pointers).
 template <class Game> Look look(Game &g, uint64_t base, std::string_view slot) {
@@ -158,7 +158,7 @@ template <class Game> Look look(Game &g, uint64_t base, std::string_view slot) {
   return l;
 }
 
-// An acquire of id (On Time or the prologue): once, on a co-op save, while the map does not hold it.
+// An acquire of id (On Time or the prologue): once, on a coop save, while the map does not hold it.
 template <class Game> Why acquire(Game &g, uint64_t base, std::string_view slot, uint32_t id = kId) {
   if (!coop_slot(slot))
     return Why::slot;
@@ -243,7 +243,7 @@ inline Answer unpack(uint64_t w) {
   l.state = from_nibble(w, 8), l.group = from_nibble(w, 4), l.task = from_nibble(w, 0);
   return a;
 }
-// coop-status.txt's signalquest line (world/maps/matrix13/quest/on_time.lua reads it):
+// sbo-status.txt's signalquest line (world/maps/matrix13/quest/on_time.lua reads it):
 //   signalquest=<unread|none|held> state=<s> group=<g> task=<t> epic12=<0|1> sub005=<s> oblivion=<0|1>
 //     pro=<unread|none|held>
 //     prostate=<s> progroup=<g> protask=<t> epic11=<g> epic11state=<s> asks=<a> want=<ask> why=<w>
@@ -266,4 +266,4 @@ inline std::string status_line(const Answer &a, bool faulted = false, const std:
          " want=" + ask_word(a.want) + " why=" + why_word(a.why);
 }
 
-} // namespace coop::quest::own
+} // namespace sbo::quest::own

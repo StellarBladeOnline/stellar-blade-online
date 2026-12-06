@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/session.h on a fake clock: hello every 500 ms and the end after 10, the welcome, presence at 10 a second
 // and never before a place, ping every 2 s, the ack of a rel at the next datagram, rel numbers delivered in order only,
 // the roster, mid and far sets by tick, chat and notice lines with no full SteamID, the clock sample of the lowest rtt,
@@ -14,7 +14,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 namespace {
 void le(std::string &s, uint64_t v, int n) {

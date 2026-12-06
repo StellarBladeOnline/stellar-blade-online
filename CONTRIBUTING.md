@@ -47,7 +47,7 @@ Force pushes and branch deletions are refused on `main` and `dev`.
 [docs/dev/structure.md](docs/dev/structure.md) is the rule. In short:
 
 - Every feature is a module: one folder in its category under
-  `mod/StellarCoop/Scripts/` (for example `online/lobby/` or
+  `mod/StellarBladeOnline/Scripts/` (for example `online/lobby/` or
   `fight/bosses/`), the same folder under `native/src/` for its C++ parts,
   and under `tests/` for its tests. `eve/`, `cutmenus/`, `closet/` and
   `characters/` are modules with a folder of their own at the top.
@@ -80,7 +80,7 @@ rules for it, including how to run a workflow of several agents.
 
 Native code that reads or writes the game's memory runs on the game thread
 behind its feature's fault guard. It stops cleanly on a map change, a
-cutscene, photo mode and `coop off`.
+cutscene, photo mode and `sbo off`.
 
 ## Tests
 
@@ -115,6 +115,8 @@ Every change keeps the tests passing. New logic comes with a test.
 
 - Docs, comments and commit messages are in English.
 - Write plainly: say what the code does, with names, numbers and commands.
+- Use three names. SBO is the mod. Coop is the mode where players play the story together on the coop save; the
+  host decides. Online is the MMO behind the title menu's Online entry; the server decides.
 - Text shown in game goes into every language file under `ui/text/`.
 
 ## What never goes into the repository

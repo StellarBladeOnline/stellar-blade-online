@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/port/make_signatures.py: its instruction decoder on hand-written instructions, every kind of signature on a
 small PE file built here, its main writing signatures.json and ue4ss.json in one pass, then the form of each entry in
 tools/port/signatures.json and tools/port/ue4ss.json. tools/port/find.py on that file and on copies of it with moved

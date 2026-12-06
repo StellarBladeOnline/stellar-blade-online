@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's equipped exterior items of our EVE, read for the closet's presets (closet/presets.lua: a preset is how EVE
 // looks, SB's own suit, hair, earring and face accessory included). Read only: the closet never equips (SB's equip is
 // FUN_141cc3750, its unequip FUN_141cc3bb0; neither is called).
@@ -21,7 +21,7 @@
 #include "game/memory.h" // kImageBase, plausible
 #include "game/pilot.h"  // kWorldAt, kActorManager, kActorArray, kActorCount, kLocalIndex, kNamePool, fname
 
-namespace coop::sb_equip {
+namespace sbo::sb_equip {
 
 // FSBActor's equipped-item map (FUN_141a87e50): element data at +0x3e8, element count at +0x3f0, free count at +0x41c
 // (empty when they are equal), the inline hash at +0x420 or the hash pointer at +0x428 when it is not null, the hash
@@ -158,7 +158,7 @@ size_t text(Read &read, uint64_t world_at, uint64_t pool, uint64_t none, char *o
   return len;
 }
 
-// One character a call (coop_closet_sb's result count, closet/native.lua's M.closet_sb): at the start of a text the
+// One character a call (sbo_closet_sb's result count, closet/native.lua's M.closet_sb): at the start of a text the
 // caller reads it into buf. Each call then hands 1 + the next character (2 to 128). At its end a call hands 1; the
 // next call starts a new text.
 struct Stream {
@@ -179,4 +179,4 @@ struct Stream {
   }
 };
 
-} // namespace coop::sb_equip
+} // namespace sbo::sb_equip

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's screens (online/modes/photohunt/ui/board.lua): the card's title line from the countdown to Time up
 -- (also at a full board), its target rows (open, you, the taker's name) and its last line (our points and place, as
 -- the host ranks); the world's words; the result panel's line, notes and ranking with each last point's time. Then on
@@ -12,7 +12,7 @@
 -- the photo checks, a reloaded game); a photo hunt without a ranking says why once; with the kit off GO, our end, the
 -- first three, our place and a new personal best come as notices; an error in the HUD gives one STOP line and notices
 -- from then on; stop hides every group.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Board=require('online.modes.photohunt.ui.board')
 local T=require('ui.text')
 local en=T.en
@@ -121,7 +121,7 @@ assert(kit.shown.photohunt and not kit.shown.photohunt_result and card.title.tex
 assert(card.title.c=='warn' and card.rows[1].label.text=='Cat 4' and card.rows[1].value.text=='open')
 assert(card.rows[4].label.text=='0 points · place 1' and card.rows[4].value.text=='' and card.rows[4].label.c=='text')
 assert(#told==0,'Nothing said with the kit up')
--- The title screen: the co-op saves' badge takes the card's place.
+-- The title screen: the coop saves' badge takes the card's place.
 title_screen=true; board.tick()
 assert(not kit.shown.photohunt,'Hidden on the title screen')
 title_screen=false; board.tick()
@@ -227,7 +227,7 @@ assert(not kit.shown.photohunt_result)
 round={seed=11,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why='void',rows=ROWS,board={}}
 board.tick(); board.tick()
 assert(#told==2 and told[2]=='The photo hunt was cancelled.',told[2])
-for _,why in ipairs({'left','replaced','out','coop off'}) do
+for _,why in ipairs({'left','replaced','out','sbo off'}) do
     round={seed=12,minutes=1,ids={'1001','2002'},me='2002',go=100,phase='over',why=why,rows=ROWS,board={}}
     board.tick()
 end
@@ -241,7 +241,7 @@ assert(told[2]=='Use the Camera to take the photos.' and #told==2)
 board.notice('starts','Ann',15,'WasteLandB','Fish7','Butterfly2','Odd_Row')
 assert(told[3]=='Ann starts a photo hunt in the Great Desert: Fish 7, Butterfly 2, Odd_Row. 15 min.',told[3])
 board.notice('out','off'); board.notice('out','slot'); board.notice('out','checks')
-assert(told[5]=="Photo hunt is off in the SBO menu's Settings." and told[6]=='Load a co-op save to play the photo hunt.')
+assert(told[5]=="Photo hunt is off in the SBO menu's Settings." and told[6]=='Load a coop save to play the photo hunt.')
 assert(told[7]=='Photo checks are off in this game.')
 board.notice('stopped','fault'); board.notice('stopped','unpinned'); board.notice('stopped','names')
 assert(told[8]=='Photo checks stopped in this game: restart the game to play.')
@@ -298,7 +298,7 @@ assert(#told==0,'GO was marked said before the HUD failed')
 clock=165
 board.tick()
 assert(#logs==1 and #told==1 and told[1]=='Photo hunt over: 0 points.','Notices now')
--- stop hides every group (coop off: no tick may come after it).
+-- stop hides every group (sbo off: no tick may come after it).
 local b2=Board.new({round=function() return round end,name=name,clock=function() return clock end,
     log=function() end})
 b2.hud({kit=kit,theme=theme,settings=settings})

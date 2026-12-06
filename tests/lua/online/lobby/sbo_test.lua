@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/lobby/sbo.lua's data and pure rules: the spots, the fence, the row sets, the notices and the entry checks;
 -- then Sbo.new over a fake world (the native part's sbo line as link.sbo() gives it, a player controller that counts
 -- its move-input holds as UE does, the rows of the set test, the requests asked and the notice keys said): the gate,
--- the entry from a Join or coop sbo enter with its checks, a double Join, a Lua load mid-entry, each end word of the
+-- the entry from a Join or sbo lobby enter with its checks, a double Join, a Lua load mid-entry, each end word of the
 -- native part (the move input back, the notice, the rows put back after a refused warp), the late arrival, the return
--- and SB's own reload, the title's put-back, coop off while warping, and the status line. Then the waiting room at each
--- arrival (the room shown, EVE to her spot, the fence), the spots' re-place, the rounds' ids, coop sbo hop and back,
+-- and SB's own reload, the title's put-back, sbo off while warping, and the status line. Then the waiting room at each
+-- arrival (the room shown, EVE to her spot, the fence), the spots' re-place, the rounds' ids, sbo lobby hop and back,
 -- and a Lua reload in the lobby. Then the menu camera (made once, the view switched to it and back, swept after a Lua
--- reload), coop sbo view and view set, and coop sbo seq. Last, the arrival's hold: the warps that arm it, the ends that
--- disarm it, what the lobby still waits for (unready) and the chairs' budget under the hold.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- reload), sbo lobby view and view set, and sbo lobby seq. Last, the arrival's hold: the warps that arm it, the ends
+-- that disarm it, what the lobby still waits for (unready) and the chairs' budget under the hold.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sbo=require('online.lobby.sbo')
 local S=Sbo.SPOTS
 assert(#S==8 and S[1].X==-63228.5 and S[1].Y==151213.6 and S[1].Yaw==180)
@@ -83,7 +83,7 @@ assert(Sbo.checks(with('fight',true))=='no.fight' and Sbo.checks(with('nightop',
 -- The fake world. status: what link.sbo() gives (S builds it); pc: UE's move-input count (SetIgnoreMoveInput adds or
 -- takes one, never below 0) plus game, the holds the game itself keeps (a dialogue, its loading), each view target set
 -- (views: '<target> <blend> ...'), and its camera manager's view (cm). The menu camera: each camera spawned (spawns:
--- its place and turn), each path swept, and coop-sbo.txt's line (stored).
+-- its place and turn), each path swept, and sbo-sbo.txt's line (stored).
 local status,mode,saves,fight,night,eve,room,roster,round
 -- The match lobby as the link= line names it (nil: none): {lobby=, owner=, room=, hall=}.
 local steam
@@ -113,7 +113,7 @@ local link={sbo=function() return status end,mode=function() return mode end,sav
     members=function() return roster end,round=function() return round end,
     lobby=function() return steam and steam.lobby end,owner=function() return steam and steam.owner end,
     room=function() return steam and steam.room end,hall=function() return steam and steam.hall end,
-    store=function(name) assert(name=='coop-sbo.txt',name); return store end,
+    store=function(name) assert(name=='sbo-sbo.txt',name); return store end,
     request=function(line) asked[#asked+1]=line; return true,'asked the native part: '..line end}
 local settings={}
 local NAMES={Zone_Xion_Boss_Mann=1692,Xion_Boss_Mann=1693,Zone_NK_Boss_Scarlet=3191,NK_Boss_Scarlet=3192,
@@ -170,7 +170,7 @@ local sb
 -- until the hall lobby tests at the end give one.
 local gate_paks,pak_files,hall_ok=nil,{},nil
 local function gate_read(path,limit) return pak_files[path] and pak_files[path]:sub(1,limit) end
--- The hall lobby seats' input: coop emote's seat loops (em: on while one plays, refuse: why sit refuses, the kinds sat,
+-- The hall lobby seats' input: sbo emote's seat loops (em: on while one plays, refuse: why sit refuses, the kinds sat,
 -- each stop's why and each kind whose loop was looked up ahead, found but for camp; preload_error: the kind whose
 -- look-up raises, with that error); each loop started is also one of EVE's calls.
 local em={}
@@ -193,7 +193,7 @@ local emote={active=function() return em.on end,
 local hold={}
 local arrival={arm=function() hold.arms=hold.arms+1 end,disarm=function(why) hold.disarms[#hold.disarms+1]=why end,
     held=function() return hold.on end}
--- left: coop-sbo.txt's line from an earlier Lua load.
+-- left: sbo-sbo.txt's line from an earlier Lua load.
 local function fresh(gate,left)
     hold.arms,hold.disarms,hold.on=0,{},false
     status,mode,saves,fight,night,eve,room,roster,round=nil,'none',{saves='coop',slot='coop'},false,false,nil,nil,{},nil
@@ -242,7 +242,7 @@ assert(#asked==0)
 tick(S(1,'closed'))
 assert(list(asked)==ENTER and pc:IsMoveInputIgnored() and list(said)=='sbo.saving',list(asked))
 assert(sb.active()==false,'closed is no session')
--- A double Join in one pass: one entry; coop sbo enter while it runs is refused.
+-- A double Join in one pass: one entry; sbo lobby enter while it runs is refused.
 fresh()
 tick(S(0,'closed')); tick(S(2,'closed'))
 assert(list(asked)==ENTER and pc.ours==1)
@@ -351,7 +351,7 @@ assert(ok and list(order)=='leave,write,write,write,write,sbo leave' and list(wr
 assert(pc:IsMoveInputIgnored(),'The return holds EVE')
 rows.write=write
 link.request=function(line) asked[#asked+1]=line; return true,'asked the native part: '..line end
--- Its end: the record closed after leaving: EVE free once, coop recruiter once she is back.
+-- Its end: the record closed after leaving: EVE free once, sbo recruiter once she is back.
 pc.game=1 -- SB's reload left her input held.
 tick(S(1,'leaving','3 leave running','1692:0'))
 tick(S(1,'closed','3 leave done','1692:0'))
@@ -376,7 +376,7 @@ sb.leave()
 tick(S(1,'leaving','3 leave running'))
 tick(S(1,'arrived','3 leave timeout'))
 assert(said[#said]=='sbo.fail.leave' and not pc:IsMoveInputIgnored(),said[#said])
--- coop sbo leave outside a session asks nothing.
+-- sbo lobby leave outside a session asks nothing.
 fresh()
 status=S(0,'warping','2 warp running')
 ok,why=sb.leave()
@@ -408,7 +408,7 @@ fresh(false)
 values['NK_Boss_Scarlet_ZTrigger_002']=2
 sb.title()
 assert(list(writes)=='NK_Boss_Scarlet_ZTrigger_002 InitActivate 1',list(writes))
--- coop off while warping: the put-back only, nothing asked, EVE free, the record's notice.
+-- sbo off while warping: the put-back only, nothing asked, EVE free, the record's notice.
 fresh()
 joined()
 tick(S(1,'open','1 enter done'))
@@ -598,9 +598,9 @@ assert(#eve.went==3 and eve.went[3]==spot_at(3) and sb.spot()==3,list(eve.went))
 tick(S(1,'leaving','3 leave running',LOBBY,1)); tick(S(1,'closed','3 leave done',LOBBY,1))
 tick(S(1,'warping','4 warp done',LOBBY,1)); tick(S(1,'arrived','4 warp done',LOBBY,2))
 assert(sb.spot()==2,sb.spot())
--- coop sbo hop: the arena's rows, then its warp; only from the lobby with no match lobby.
-local HOP='coop sbo hop: only in the SBO lobby with no match lobby open'
-local BACK='coop sbo back: only in an arena of the SBO session'
+-- sbo lobby hop: the arena's rows, then its warp; only from the lobby with no match lobby.
+local HOP='sbo lobby hop: only in the SBO lobby with no match lobby open'
+local BACK='sbo lobby back: only in an arena of the SBO session'
 landed()
 asked,writes={},{}
 ok,why=sb.hop()
@@ -612,7 +612,7 @@ ok,why=sb.hop()
 assert(ok==false and why==HOP and #asked==0 and #writes==0,why)
 ok,why=sb.back()
 assert(ok==false and why==BACK and #asked==0,why)
--- coop sbo back: the warp to the lobby, from an arena of the session.
+-- sbo lobby back: the warp to the lobby, from an arena of the session.
 landed(ARENA)
 asked={}
 ok,why=sb.hop()
@@ -623,7 +623,7 @@ fresh(false)
 assert(select(2,sb.hop())==Sbo.OFF and select(2,sb.back())==Sbo.OFF)
 
 -- The menu camera (design-lobby 2.6, 2.7): one camera at the Agit with the camera manager's FOV, the view on it with
--- blend 0 and the move input ignored, its path kept in coop-sbo.txt; to_room gives the view back to her pawn with blend
+-- blend 0 and the move input ignored, its path kept in sbo-sbo.txt; to_room gives the view back to her pawn with blend
 -- 0 and the move input back; the next to_menu takes the live camera again.
 local AGIT='-13413.0 18383.0 250.0 -5 175 0'
 landed()
@@ -637,7 +637,7 @@ sb.to_menu(); sb.to_room()
 assert(#spawns==1 and pc.views[3]=='camera 1 0 0 0 false' and pc.resets==1 and not pc:IsMoveInputIgnored())
 sb.to_room()
 assert(#pc.views==4,'Given back once')
--- coop off in the menu: the view and the move input back.
+-- sbo off in the menu: the view and the move input back.
 sb.to_menu(); sb.off()
 assert(pc.views[#pc.views]=='pawn 0 0 0 false' and not pc:IsMoveInputIgnored())
 -- The next arrival (a new world, a new controller): the camera made again, the move input ignored again.
@@ -653,7 +653,7 @@ tick(HERE)
 assert(list(sweeps)=='/Game/Camera_7' and stored==nil and #spawns==0,list(sweeps))
 sb.to_menu()
 assert(#sweeps==1 and list(spawns)==AGIT and stored=='/Game/Camera_1' and pc.ours==1)
--- coop sbo view: the camera manager's view; view set keeps it for the menu camera and moves a live one.
+-- sbo lobby view: the camera manager's view; view set keeps it for the menu camera and moves a live one.
 landed()
 ok,why=sb.view()
 assert(ok and why=='sbo view: X=-13000.0 Y=18000.1 Z=262.5 Pitch=-7.2 Yaw=171.5 FOV=80.0',why)
@@ -666,17 +666,17 @@ cm.at={X=-13100,Y=18100,Z=255}
 sb.view_set()
 assert(cams[1].moved=='-13100.0 18100.0 255.0 -7.25 171.5' and #spawns==1,tostring(cams[1].moved))
 cm.at,cm.fov={X=-13000.04,Y=18000.06,Z=262.5},80
--- coop sbo seq: four aliases, in the lobby only.
+-- sbo lobby seq: four aliases, in the lobby only.
 landed()
 asked={}
 ok=sb.seq('Xion_10_E_Seq_011')
 assert(ok and list(asked)=='sbo seq 5123 0',list(asked))
 ok,why=sb.seq('Other')
-assert(ok==false and why=='coop sbo seq: one of Xion_10_E_Seq_011, Xion_10_E_Seq_013, Xion_10_E_Seq_012, '
+assert(ok==false and why=='sbo lobby seq: one of Xion_10_E_Seq_011, Xion_10_E_Seq_013, Xion_10_E_Seq_012, '
     ..'Xion_10_E_Seq_019' and #asked==1,why)
 landed(ARENA)
 ok,why=sb.seq('Xion_10_E_Seq_011')
-assert(ok==false and why=='coop sbo seq: only in the SBO lobby' and #asked==0,why)
+assert(ok==false and why=='sbo lobby seq: only in the SBO lobby' and #asked==0,why)
 fresh(false)
 assert(select(2,sb.view())==Sbo.OFF and select(2,sb.view_set())==Sbo.OFF
     and select(2,sb.seq('Xion_10_E_Seq_011'))==Sbo.OFF)
@@ -778,8 +778,8 @@ assert(spawns[3]=='-13000.0 18000.1 262.5 -7.25 171.5 0' and cams[3].fov==80,lis
 -- seq_xion_only: Zone_Xion_10's sequences are Xion's.
 asked={}
 ok,why=sb.seq('Xion_10_E_Seq_011')
-assert(ok==false and why=='coop sbo seq: only in the SBO lobby in Xion' and #asked==0,why)
--- coop sbo hop from a hall, and back to that hall.
+assert(ok==false and why=='sbo lobby seq: only in the SBO lobby in Xion' and #asked==0,why)
+-- sbo lobby hop from a hall, and back to that hall.
 landed(STATION)
 asked={}
 assert(sb.hop() and list(asked)=='sbo warp 3191 0 3192 0',list(asked))
@@ -798,13 +798,13 @@ assert(logged('lobby Station, fence on (3971 cm), EVE left where she stands'),li
 eve.at={X=3685,Y=0,Z=110}; tick(S(1,'arrived','2 warp done',STATION,4))
 assert(list(eve.went)==hall_spot(1),list(eve.went))
 -- The match lobby's map and pak version (link.room(), link.hall()), followed by a guest only: a host's lobby names the
--- map she stood on, and a co-op lobby names none. member_on_other_hall_warps_once: a guest of a lobby in Hotel,
+-- map she stood on, and a coop lobby names none. member_on_other_hall_warps_once: a guest of a lobby in Hotel,
 -- standing in Station, warps there once in that arrival, even when the native part refuses the warp; in Hotel, nothing.
 landed(STATION)
 asked={}
 mode,steam='guest',{lobby='5'}
 tick(IN_STATION)
-assert(#asked==0,'A co-op lobby')
+assert(#asked==0,'A coop lobby')
 mode,steam='host',{lobby='7',owner=ME,room='hotel',hall=VERSION}
 tick(IN_STATION)
 assert(#asked==0,'Our own lobby')
@@ -1120,7 +1120,7 @@ assert(logs[#logs]=='lobby seat 1: SB\'s interaction ended',logs[#logs])
 -- hall EVE stands in within 1.5 m of where she stands on it; none while EVE sits, and none in Xion. A member's copy on
 -- a seat leaves it free (two EVEs may sit in one place). sit(seat): her collision off, the teleport to the seat at her
 -- standing height (her mesh's 97 cm over the floor), her movement held (MOVE_None: with no collision she would fall
--- through the floor) and the seat's loop. stand(), or the loop's end (coop emote's end rules), or coop off: the loop
+-- through the floor) and the seat's loop. stand(), or the loop's end (sbo emote's end rules), or sbo off: the loop
 -- stopped, the teleport to the seat's approach point while her collision is still off (with it on the game's spot
 -- test refused every stand-up of the 2026-11-14 test), then her collision back and walking, also when the teleport
 -- raises; the next pass logs where she stands. A seat refused on the way is undone the same way. An arrival forgets
@@ -1137,11 +1137,11 @@ landed(HOTEL)
 tick(AT_HOTEL,1) -- The bind check: SB bound none (bind_zone nil).
 eve.at,eve.did={X=-910,Y=2200,Z=183},{}
 assert(sb.near_seat()==seat1,'The nearest')
--- While EVE rides the bike: refused before anything is written on her or asked of coop emote.
+-- While EVE rides the bike: refused before anything is written on her or asked of sbo emote.
 rides=true
 ok,why=sb.sit(seat1)
 rides=false
-assert(ok==false and why=='EVE rides the bike: coop bike gets her off first' and sb.seated()==nil,why)
+assert(ok==false and why=='EVE rides the bike: sbo bike gets her off first' and sb.seated()==nil,why)
 assert(#eve.did==0 and #em.sits==0,list(eve.did))
 -- sit_turns_collision_off_then_plays_loop
 ok,why=sb.sit(seat1)
@@ -1205,7 +1205,7 @@ sb.sit(seat1)
 eve.did={}
 tick(S(1,'warping','3 warp done',HOTEL,1)); tick(S(1,'arrived','3 warp done',STATION,2))
 assert(sb.seated()==nil and not list(eve.did):find('collision',1,true),list(eve.did))
--- Seated when a warp starts (the regroup, a guest's follow, a Private create, hop, a round, sbo leave): coop emote ends
+-- Seated when a warp starts (the regroup, a guest's follow, a Private create, hop, a round, sbo leave): sbo emote ends
 -- the loop on the new world's EVE before the record reads arrived. The seat is forgotten with its line, and nothing
 -- is asked of that EVE, nor of none, nor of a new EVE the game put at the old one's address.
 for _,next_eve in ipairs({'new','none','same'}) do
@@ -1225,7 +1225,7 @@ for _,next_eve in ipairs({'new','none','same'}) do
         none='lobby seat 1: forgotten, no EVE in the world (the loop ended)',
         same='lobby seat 1: forgotten, a warp since she sat (the loop ended)'})[next_eve],list(logs))
 end
--- coop off while seated: up at the approach point.
+-- sbo off while seated: up at the approach point.
 landed(HOTEL)
 tick(AT_HOTEL,1)
 eve.at={X=-910,Y=2200,Z=183}
@@ -1235,7 +1235,7 @@ local read=rows.read
 rows.read=function() error('rows: boom',0) end -- A put-back that raises: she stood up before it.
 assert(select(2,pcall(sb.off))=='rows: boom')
 rows.read=read
-assert(list(eve.did)==UP_1 and em.stops[#em.stops]=='coop off' and sb.seated()==nil,list(eve.did))
+assert(list(eve.did)==UP_1 and em.stops[#em.stops]=='sbo off' and sb.seated()==nil,list(eve.did))
 -- A Lua load in a hall with EVE left seated by the last one (her collision off): up at the approach point of the seat
 -- nearest her, as a stand-up, once.
 fresh()
@@ -1256,9 +1256,9 @@ landed(HOTEL)
 tick(AT_HOTEL,1)
 eve.at={X=-557,Y=-68,Z=97}
 assert(sb.near_seat()==nil,'A skipped seat')
--- The arrival's hold: each warp into a lobby arms it (the entry's, a guest's follow, a Private match's, coop sbo back),
--- the hop to an arena does not; a lobby warp the native part ends without an arrival, SB's own reload and coop off
--- disarm it.
+-- The arrival's hold: each warp into a lobby arms it (the entry's, a guest's follow, a Private match's, sbo lobby
+-- back), the hop to an arena does not; a lobby warp the native part ends without an arrival, SB's own reload and sbo
+-- off disarm it.
 math.random=function() return 2 end
 fresh(); entered()
 assert(list(asked)==ENTER..',sbo warp 9102 0 9202 0' and hold.arms==1,list(asked))
@@ -1284,7 +1284,7 @@ assert(hold.arms==1)
 sb.create('match create ffa','station') -- Where she stands: no warp.
 assert(hold.arms==1)
 sb.off()
-assert(list(hold.disarms)=='coop off',list(hold.disarms))
+assert(list(hold.disarms)=='sbo off',list(hold.disarms))
 landed(STATION)
 tick(S(1,'arrived','3 sb running',STATION,1))
 assert(list(hold.disarms)=='SB\'s reload',list(hold.disarms))

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// online/mmo/bodies/feed.h: coop-realm-bodies.txt's exact lines, a name as hex on one line, who counted up when a slot's
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// online/mmo/bodies/feed.h: sbo-realm-bodies.txt's exact lines, a name as hex on one line, who counted up when a slot's
 // SteamID changes (not for a look change), at most two writes a second, no file while no slot is drawn, the mirror
 // slot 3 m to her right.
 #include "online/mmo/bodies/feed.h"
@@ -11,7 +11,7 @@
 #include <memory>
 #include <string>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 struct Pass { // One worker pass's input, on the heap (256 slots).
@@ -117,7 +117,7 @@ int main() {
     assert(b.act.action && gear(b) == 0);
     b.act.action = clip_id("P_Eve_GunNikke_Reload");
     assert(b.act.action && gear(b) == 0);
-    b.act.arg = coop::mmo::acts::kArgShow;
+    b.act.arg = sbo::mmo::acts::kArgShow;
     assert(gear(b) == kGearSword);
   }
   { // gear_change_rewrites: the gear is part of the file; a change gives a rewrite, the same gear none.
@@ -134,7 +134,7 @@ int main() {
     assert(feed.pass(4'000'000, p->slots, p->ids, p->names).find(" - 4\n") != std::string::npos);
   }
   { // mirror_placed_3m: 300 cm on her right vector, her yaw and her act, same z.
-    coop::mmo::acts::LatestValue v;
+    sbo::mmo::acts::LatestValue v;
     v.x = 1000, v.y = -500, v.z = 120, v.yaw = 0, v.vx = 300, v.state = 4, v.anim = 2;
     v.act.aseq = 6, v.act.action = 512, v.act.arg = 0x11, v.act_seen_us = 9'000'000;
     const std::array<uint8_t, 24> outfit = {1, 2};

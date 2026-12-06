@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Stage 3a's pure core (native/src/game/pilot.h) on the build machine: the SBE message (round trip, every refusal, a
 // fuzz that re-encodes whatever it accepts byte for byte) and the gen and oe filters; the short rotator; the per-enemy
 // samples drawn on the ghost's own playback clock, with interpolation, the 150 ms extrapolation cap, the warp, hole and
@@ -15,7 +15,7 @@
 // side, own lines on hers, give-backs, place 0 and clears) with random hand-overs across a delayed link, the capture
 // that never tells a replay of ours on a pair just taken over (R35), and the take-over itself (Taker: the copy put back
 // first, then SB's force target, its net mode and logic task gates, a stale copy, the refusals named for the job's
-// own-no, the latch, coop fight pilot test target); and two worlds through a fake Steam
+// own-no, the latch, sbo fight pilot test target); and two worlds through a fake Steam
 // (120 +/- 30 ms, 2 % loss): the guest's copies against the host's enemies at the same host time, the show lines in
 // order, and restore at host loss.
 #include "game/pilot.h"
@@ -31,7 +31,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::pilot;
+using namespace sbo::pilot;
 
 namespace {
 bool near(double a, double b, double eps) { return std::fabs(a - b) <= eps; }
@@ -125,7 +125,7 @@ std::string decoded(Pool &m, uint32_t index, uint32_t number = 0, size_t cap = 1
 // The game as the owner's capture reads it (Capturer), over Pool's FNamePool: UE's object array, the globals the
 // capture reads, enemies (FSBActor, character, root) that the two fake lookups find by GUID, and SB's show manager
 // with its stages and players. Every UObject made here is live in the object array, with a serial of its own.
-constexpr uint64_t kBase = 0x140000000, kObjectsAt = kBase + coop::pose::kObjectsRva, kChunks = 0x40000000,
+constexpr uint64_t kBase = 0x140000000, kObjectsAt = kBase + sbo::pose::kObjectsRva, kChunks = 0x40000000,
                    kChunk0 = 0x40001000;
 struct Scene : Pool {
   struct Find { // The two lookups as SB's code answers them: 0 for a GUID it does not know.
@@ -518,7 +518,7 @@ int main() {
     uint8_t buf[kMaxSbe];
     size_t size = encode_sbe(h, in, kMaxEnemies, buf);
     assert(size == 435 && size == kMaxSbe && kHeaderBytes == 19 && kEntryBytes == 26); // 16 enemies: 435 B.
-    assert(std::memcmp(buf, "SBE", 3) == 0 && buf[3] == coop::kProtocol);
+    assert(std::memcmp(buf, "SBE", 3) == 0 && buf[3] == sbo::kProtocol);
     SbeHeader got;
     Entry out[kMaxEnemies];
     size_t n = 0;
@@ -543,7 +543,7 @@ int main() {
     assert(!refused(none, size));
     assert(refused(none, size - 1) && refused(none, size + 1) && refused(none, 0) && refused(none, kHeaderBytes - 1));
     assert(refused([](uint8_t *c) { c[0] = 'X'; }, size));
-    assert(refused([](uint8_t *c) { c[3] = uint8_t(coop::kProtocol - 1); }, size)); // An older peer's.
+    assert(refused([](uint8_t *c) { c[3] = uint8_t(sbo::kProtocol - 1); }, size)); // An older peer's.
     assert(refused([](uint8_t *c) { c[18] = 2; }, size));                            // Count against the size.
     assert(refused([](uint8_t *c) { c[18] = 17; }, kHeaderBytes + 17 * kEntryBytes)); // More than 16.
     assert(refused([](uint8_t *c) { std::memset(c + 10, 0, 8); }, size));           // Publication 0.
@@ -900,7 +900,7 @@ int main() {
   // margin covers the link's jitter). A pair that leaves her list ends with exec 0. clear() forgets them all without a
   // word. A full table sends nothing for one more.
   {
-    assert(kExecSpaceMs == coop::fight::kExecMs + 250 && kExecCalmMs == 200);
+    assert(kExecSpaceMs == sbo::fight::kExecMs + 250 && kExecCalmMs == 200);
     Execs x;
     assert(x.step(4100, false, true, 0) == -1);
     assert(x.step(4100, true, true, 100) == 1 && x.step(4100, true, true, 116) == -1);
@@ -1042,7 +1042,7 @@ int main() {
     Track t;
     Drawn d;
     assert(t.push(1000 * 1000, entry(1, -1e7f)) && t.push(1101 * 1000, entry(1, 1e7f)));
-    assert(t.sample(1250, d) && !d.held && d.loc[0] == coop::pose::kMaxWorld);
+    assert(t.sample(1250, d) && !d.held && d.loc[0] == sbo::pose::kMaxWorld);
     // Nor does its velocity pass Track::kMaxSpeed, along the samples' direction.
     assert(d.vel[0] == Track::kMaxSpeed && d.vel[1] == 0 && d.vel[2] == 0);
     // 3 m in 1 µs (no warp: a peer's stamps): the velocity stays bounded too.
@@ -1067,12 +1067,12 @@ int main() {
 
   // Drawn on the ghost's own clock: an enemy whose X is its publication time in ms lands on the ghost's display time.
   {
-    coop::pose::Playback ghost;
+    sbo::pose::Playback ghost;
     ghost.reset(0);
     Track t;
     Drawn d;
     float root[10];
-    coop::pose::Effect fx[coop::pose::kEffectSlots];
+    sbo::pose::Effect fx[sbo::pose::kEffectSlots];
     uint32_t seq = 0;
     uint64_t checked = 0;
     for (uint64_t now = 5'000'000; now < 8'000'000; now += 16'667) {
@@ -1211,7 +1211,7 @@ int main() {
 
   // ---- The show lines ----
   {
-    const std::string tag = coop::fight_tag();
+    const std::string tag = sbo::fight_tag();
     ShowLine l = show_line();
     std::string text = format(l);
     assert(text == tag + " show 7 4100 3 250 123456789 0 1000 2 1 1 33 - " +
@@ -1230,7 +1230,7 @@ int main() {
     s.kind = Kind::stop, s.rate = s.step = 0;
     assert(format(s) == tag + " show-stop 7 4100 3 250 99" && same(parsed(format(s)), s));
     // Channel 2's worker tells all three from the shared fight's lines, which never parse as one.
-    assert(coop::fight::pilot_line(text) && coop::fight::pilot_line(format(s)) && coop::fight::pilot_line(good_set));
+    assert(sbo::fight::pilot_line(text) && sbo::fight::pilot_line(format(s)) && sbo::fight::pilot_line(good_set));
     assert(parsed(tag + " world 3").kind == Kind::invalid && parsed(tag + " on").kind == Kind::invalid);
     // Form 1, as given: each Show root.
     for (const char *path : {"/Game/Art/Show/A/B.C", "/Game/Art/FX/Show/X/Y", "/Game/DLC_1/Art/Show/Boss/P_1"}) {
@@ -1326,7 +1326,7 @@ int main() {
       n = INT32_MIN;
     assert(set_path(big, 1, "/Game/Art/Show/" + std::string(kMaxPath - 15, 'Z')));
     text = format(big);
-    assert(text.size() <= coop::kMaxMessage && text.find(" - /Game/Art/Show/ZZ") != std::string::npos);
+    assert(text.size() <= sbo::kMaxMessage && text.find(" - /Game/Art/Show/ZZ") != std::string::npos);
     ShowLine back = parsed(text);
     assert(back.kind == Kind::show && back.ctx[0] == 0 && back.path_len == kMaxPath && back.t_ms == UINT64_MAX);
 
@@ -1585,7 +1585,7 @@ int main() {
            r.e[0].rot[2] == 0 && r.e[0].speed == 0);
     assert(r.e[1].guid == 102 && r.e[1].flags == kDying && r.e[1].loc[0] == -500 && r.e[1].rot[1] == axis_short(-45));
     assert(s.fsb_calls == 2 && s.character_calls == 2 && c.counts.captures == 1 && c.counts.entries == 2);
-    // The probe's line for it (coop-fight.log), and for bytes decode_sbe refuses.
+    // The probe's line for it (sbo-fight.log), and for bytes decode_sbe refuses.
     uint8_t raw[kMaxSbe];
     const size_t raw_size = encode_sbe(r.h, r.e, r.n, raw);
     assert(sbe_text(raw, raw_size) == "sbe gen=7 seq=1 pub=5000000: 101 oe=3 flags=1 at 100,200,300 yaw=90.0 speed=0; "
@@ -1734,7 +1734,7 @@ int main() {
 
     // B pending kill (SB's lookup would say null; ours refuses it too): left out of the SBE, its lines untouched.
     const uint64_t flags_at = s.item(b) + 8, unresolved = c.counts.unresolved;
-    s.put<int32_t>(flags_at, coop::pose::kPendingKill);
+    s.put<int32_t>(flags_at, sbo::pose::kPendingKill);
     r = capture(c, s, both, next());
     assert(r.n == 1 && r.e[0].guid == 101 && r.lines.empty() && c.counts.unresolved == unresolved + 1);
     s.put<int32_t>(flags_at, 0);
@@ -1951,7 +1951,7 @@ int main() {
     assert(s.since(seen).empty() && s.writes == 0 && d3.counts.unresolved == 1 && d3.holding());
     assert(d3.counts.not_drawn == 1 && d3.counts.shows == 0);
   }
-  // coop fight pilot test (T11d-solo, from a recording): how far the drawn side goes. freeze: the copy never touched
+  // sbo fight pilot test (T11d-solo, from a recording): how far the drawn side goes. freeze: the copy never touched
   // here (our freeze is the job's); cmc: its movement component out too, nothing written, and the drift probe reads how
   // far the game moves the copy at rest; drive: root, speed and Velocity too, but no Show replayed (counted as a Show
   // for a copy not driven); replay: all of it, the default. A change puts each pair back once at its next frame, so
@@ -1961,7 +1961,7 @@ int main() {
     const uint64_t ch = s.copy(501, 100, 200, 20), cmc = s.cmc(ch);
     Stage::Game g = s.game();
     Driver d;
-    d.limit(coop::PilotTest::freeze);
+    d.limit(sbo::PilotTest::freeze);
     const Row row{4100, 501, kHost, 0, true, false, false};
     d.rows(g, kBase, 7, kGuest, &row, 1);
     SbeHeader h;
@@ -1974,7 +1974,7 @@ int main() {
     size_t seen = 0;
     d.draw(g, kBase, 5000, 1000);
     assert(s.since(seen).empty() && d.counts.frames == 0 && s.get<uint8_t>(cmc + kCmcParallel) == 1);
-    d.limit(coop::PilotTest::cmc);
+    d.limit(sbo::PilotTest::cmc);
     d.draw(g, kBase, 5016, 1016); // Each change: put back alone at the next frame (nothing was ours yet), then taken.
     assert(s.since(seen).empty() && d.counts.cmc_out == 0);
     d.draw(g, kBase, 5032, 1016);
@@ -1982,7 +1982,7 @@ int main() {
     s.put<float>(s.root(ch) + 0x200, 101); // The game moves it 1 cm in 16 ms: a mover the drive would fight.
     d.draw(g, kBase, 5048, 1020);
     assert(s.since(seen).empty() && near(d.counts.drift_cm, 1000.0 / 16, 0.5));
-    d.limit(coop::PilotTest::drive);
+    d.limit(sbo::PilotTest::drive);
     ShowLine l;
     l.kind = Kind::show, l.gen = 7, l.guid = 4100, l.id = 1, l.t_ms = 1030, l.rate = 1000;
     assert(set_path(l, 0, "A/B"));
@@ -1992,12 +1992,12 @@ int main() {
     assert(d.counts.shows == 0 && d.counts.not_drawn == 1 && d.counts.frames == 0);
     d.draw(g, kBase, 5080, 1033);
     assert(s.since(seen) == "cmc off write1 write4 move write12" && near(s.x(ch), 110, 1e-3));
-    d.limit(coop::PilotTest::freeze); // All of it back at once.
+    d.limit(sbo::PilotTest::freeze); // All of it back at once.
     d.draw(g, kBase, 5096, 1033);
     assert(s.since(seen) == "write12 cmc on write1" && s.get<uint8_t>(ch + kSpeedOverride) == 0);
     d.draw(g, kBase, 5112, 1033);
     assert(s.since(seen).empty());
-    d.limit(coop::PilotTest::replay);
+    d.limit(sbo::PilotTest::replay);
     l.id = 2, l.t_ms = 1040;
     d.line(l, 1033);
     d.draw(g, kBase, 5128, 1033); // Nothing of ours left to put back.
@@ -2264,7 +2264,7 @@ int main() {
     uint8_t bytes[kMaxSbe];
     d.sbe(bytes, encode_sbe(h, &e, 1, bytes));
     std::string said;
-    const auto take = [&](const coop::fight::Event &ev) { return said += coop::fight::line(ev) + "; ", true; };
+    const auto take = [&](const sbo::fight::Event &ev) { return said += sbo::fight::line(ev) + "; ", true; };
     d.draw(g, kBase, 5000, 1000); // Converging from where it stands...
     d.events(take);
     assert(said.empty());
@@ -2280,7 +2280,7 @@ int main() {
     row.release = false;
     d.rows(g, kBase, 7, kGuest, &row, 1);
     d.draw(g, kBase, 5600, 1060); // Calm for 284 ms: back onto the stream, 8 m from where the game left it.
-    d.events([&](const coop::fight::Event &ev) { return said += coop::fight::line(ev) + "; ", false; });
+    d.events([&](const sbo::fight::Event &ev) { return said += sbo::fight::line(ev) + "; ", false; });
     assert(said == "released hguid=4100; snapped hguid=4100; " && d.counts.events_lost == 2);
     assert(d.counts.released == 1 && d.counts.converged == 1 && d.counts.snaps == 1);
     said.clear();
@@ -2618,7 +2618,7 @@ int main() {
     t.step(g, kBase, 7, &fifteen, 1, true, 7000);
     assert(s.since(seen).empty() && notes(t).empty());
   }
-  // coop fight pilot test target: SB's force target on the first pair this side owns (here the host's own, epoch 0),
+  // sbo fight pilot test target: SB's force target on the first pair this side owns (here the host's own, epoch 0),
   // then its target, aggro level and detect result each frame for a second, noted when they change.
   {
     Takeover s;
@@ -2674,8 +2674,8 @@ int main() {
   // back to local, its CMC in SB's movement manager and our speed override gone; the AI hold's dispel is the logic
   // side's (fight_engine_test).
   {
-    using coop::pose::DelayLine;
-    using coop::pose::Playback;
+    using sbo::pose::DelayLine;
+    using sbo::pose::Playback;
     constexpr uint32_t kGen = 5;
     constexpr int kN = 5;
     constexpr uint64_t kOffset = 7'654'321, kFrame = 16'667, kEnd = 50'000'000, kFreeze = 300'000, kWarm = 2'000'000;
@@ -2769,8 +2769,8 @@ int main() {
       if (t >= next_host) { // The host's frame: a pose every frame, SBE and the Shows every other one.
         next_host += kFrame;
         uint8_t pose[13] = {'P'}, *o = pose + 1;
-        coop::pose::codec::put(o, ++pose_seq, 4);
-        coop::pose::codec::put(o, t, 8);
+        sbo::pose::codec::put(o, ++pose_seq, 4);
+        sbo::pose::codec::put(o, t, 8);
         ch1.send(pose, sizeof pose, t);
         if (host_frames++ % 2 == 0) {
           Entry e[kN];
@@ -2826,8 +2826,8 @@ int main() {
         if (m.bytes[0] == 'P') {
           const uint8_t *at = m.bytes.data() + 1;
           Playback::Frame &f = playback.scratch();
-          f.sequence = uint32_t(coop::pose::codec::get(at, 4));
-          f.publication = coop::pose::codec::get(at, 8);
+          f.sequence = uint32_t(sbo::pose::codec::get(at, 4));
+          f.publication = sbo::pose::codec::get(at, 8);
           playback.accept(m.arrival);
           continue;
         }

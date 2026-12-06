@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""Lets the Custom Nanosuit System (CNS, DekitaRPG's mod) see the outfits unlocked on SBO's co-op saves.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""Lets the Custom Nanosuit System (CNS, DekitaRPG's mod) see the outfits unlocked on SBO's coop saves.
 CNS reads StellarBladeSave00.sav by name for its unlock check. This tool inserts two blocks of SBO's code into CNS's
 ue4ss/Mods/DekCNS/Scripts/main.lua. The first falls back to StellarBladeCoop00.sav when there is no solo save. The
 second runs CNS's own loader on both saves and keeps the outfits either one unlocks. It removes no line of CNS.
 It changes only a main.lua whose SHA-256 it knows, never while the game runs. It backs the file up into
-~/StellarCoop-install-backups first. --check changes nothing. --remove gives back CNS's file byte for byte.
+~/SBO-install-backups first. --check changes nothing. --remove gives back CNS's file byte for byte.
 It never opens a save for writing. The cause, the first patch and its game test are Schizo-Effective23's (pull
 request 8). This repository holds no code of CNS: only the names of its functions and variables.
 Run: python3 -I tools/compat/cns_coop_saves.py [--game DIR] [--check | --remove]"""
@@ -20,13 +20,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # python3 -I le
 import install  # noqa: E402
 
 CNS = Path('SB/Binaries/Win64/ue4ss/Mods/DekCNS/Scripts/main.lua')
-BEGIN, END = b'-- SBO co-op saves: begin', b'-- SBO co-op saves: end'
+BEGIN, END = b'-- SBO coop saves: begin', b'-- SBO coop saves: end'
 
 # Goes after the solo save check in ResolveSaveFilePath, inside the block where CNS's locals path, savedDir and steamId
 # are set. Schizo-Effective23's first patch (2026-11-15), here built from path.
 FALLBACK = b'''\
-            -- SBO co-op saves: begin
-            -- No solo save: try the co-op copy in the same folder (Schizo-Effective23, 2026-11-15).
+            -- SBO coop saves: begin
+            -- No solo save: try the coop copy in the same folder (Schizo-Effective23, 2026-11-15).
             local coop = path:gsub("StellarBladeSave00%.sav$", "StellarBladeCoop00.sav")
             local coopFile = io.open(coop, "rb")
             if coopFile then
@@ -34,14 +34,14 @@ FALLBACK = b'''\
                 ResolvedSaveFilePath = coop
                 return coop
             end
-            -- SBO co-op saves: end
+            -- SBO coop saves: end
 '''
 
 # Goes right after LoadOutfitKeysFromSaveFile. CNS's loader reads the file ResolvedSaveFilePath names and caches what
 # it finds in CachedOutfitsFromSaveFile. The wrapper runs it on each save that opens and caches the union.
 UNION = b'''\
--- SBO co-op saves: begin
--- With SBO's co-op saves on, the game plays from StellarBladeCoop00.sav, so an outfit can be unlocked in either save.
+-- SBO coop saves: begin
+-- With SBO's coop saves on, the game plays from StellarBladeCoop00.sav, so an outfit can be unlocked in either save.
 -- Run the loader above on the save it resolved, then on its twin (Save00 or Coop00) when that file opens.
 -- Keep an outfit as unlocked when either run has it.
 do
@@ -66,7 +66,7 @@ do
         return union
     end
 end
--- SBO co-op saves: end
+-- SBO coop saves: end
 '''
 BLOCKS = (FALLBACK, UNION)
 
@@ -131,9 +131,9 @@ def shipped_backup(known):
 def check(path, known):
     data, original, found = read(path, known)
     if not found: refuse(path, data, known)
-    if data == original: return print(f'{path}: CNS v{found[0]} as shipped. The co-op saves change is not applied.')
-    if data == insert(original, found[1]): return print(f'{path}: CNS v{found[0]} with the co-op saves change.')
-    print(f'{path}: CNS v{found[0]} with other co-op saves blocks (edited, or from another version of this tool). '
+    if data == original: return print(f'{path}: CNS v{found[0]} as shipped. The coop saves change is not applied.')
+    if data == insert(original, found[1]): return print(f'{path}: CNS v{found[0]} with the coop saves change.')
+    print(f'{path}: CNS v{found[0]} with other coop saves blocks (edited, or from another version of this tool). '
           'Applying writes the current blocks. --remove takes them out.')
 
 
@@ -141,9 +141,9 @@ def apply(path, known):
     data, original, found = read(path, known)
     if not found: refuse(path, data, known)
     patched = insert(original, found[1])
-    if data == patched: return print(f'{path}: the co-op saves change is already applied. Nothing was changed.')
+    if data == patched: return print(f'{path}: the coop saves change is already applied. Nothing was changed.')
     write(path, patched)
-    print(f'Applied the co-op saves change to CNS v{found[0]} in {path}')
+    print(f'Applied the coop saves change to CNS v{found[0]} in {path}')
 
 
 def remove(path, known):
@@ -153,14 +153,14 @@ def remove(path, known):
         return print(f'{path}: CNS v{found[0]} as shipped. Nothing to remove.')
     if found:
         write(path, original)
-        return print(f'Removed the co-op saves change: {path} is CNS v{found[0]} as shipped again.')
+        return print(f'Removed the coop saves change: {path} is CNS v{found[0]} as shipped again.')
     # Without the blocks, the file does not hash as shipped: a line of CNS changed after the blocks went in.
     copy = shipped_backup(known)
     if copy is None:
-        sys.exit(f'{path} without the co-op saves blocks is not a CNS main.lua this tool knows. {install.BACKUPS} '
+        sys.exit(f'{path} without the coop saves blocks is not a CNS main.lua this tool knows. {install.BACKUPS} '
                  'has no shipped copy of it. Nothing was changed. Reinstall CNS.')
     write(path, copy.read_bytes())
-    sys.exit(f'{path} without the co-op saves blocks did not hash as shipped: restored CNS\'s file from {copy}. The '
+    sys.exit(f'{path} without the coop saves blocks did not hash as shipped: restored CNS\'s file from {copy}. The '
              'file as it was is in the newest backup.')
 
 

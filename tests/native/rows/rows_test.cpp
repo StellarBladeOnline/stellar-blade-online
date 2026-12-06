@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Lion's rows, the Gardener's, the Tendril's, the Shock Bolt's and Matrix XIII's on the build machine against fake
 // memory laid out like the pinned build (Matrix XIII's camp and env-spawn rows with patches of their own, in the two
 // zone tables no other batch reads, and its 2 shipped trigger rows patched in place, never added, a wrong zone table,
@@ -63,7 +63,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::lion;
+using namespace sbo::lion;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;
@@ -358,7 +358,7 @@ int main() {
   static_assert(kRows == 237, "the 4 cut items' rows, the Tachy ChainSpin's 11, 21 commands, 21 skills, 80 steps, 61 "
                               "moves, 25 target filters, 5 results, the effect, 2 anim sets, 2 stances, the dead and "
                               "appearance rows and the two CharacterTable rows");
-  const auto rows_of = [](Table t) { return coop::lion::rows_of(kLion, t); };
+  const auto rows_of = [](Table t) { return sbo::lion::rows_of(kLion, t); };
   assert(rows_of(Table::step) == 89 && rows_of(Table::skill) == 23 && rows_of(Table::command) == 21 &&
          rows_of(Table::move) == 61 && rows_of(Table::filter) == 25 && rows_of(Table::result) == 5 &&
          rows_of(Table::effect) == 2 && rows_of(Table::anim) == 2 && rows_of(Table::stance) == 2 &&
@@ -366,14 +366,14 @@ int main() {
          rows_of(Table::item) == 2 && rows_of(Table::consumable) == 1 && rows_of(Table::projectile) == 0);
   // The Gardener's batch: ToxicBeam's 3 steps, 3 skills and their commands, its stance, 3 CharacterTable rows.
   static_assert(kGardenerRows == 13, "the Gardener's 13 rows");
-  assert(coop::lion::rows_of(kGardener, Table::step) == 3 && coop::lion::rows_of(kGardener, Table::skill) == 3 &&
-         coop::lion::rows_of(kGardener, Table::command) == 3 && coop::lion::rows_of(kGardener, Table::stance) == 1 &&
-         coop::lion::rows_of(kGardener, Table::character) == 3);
+  assert(sbo::lion::rows_of(kGardener, Table::step) == 3 && sbo::lion::rows_of(kGardener, Table::skill) == 3 &&
+         sbo::lion::rows_of(kGardener, Table::command) == 3 && sbo::lion::rows_of(kGardener, Table::stance) == 1 &&
+         sbo::lion::rows_of(kGardener, Table::character) == 3);
   // The Tendril's batch: 11 skills with their commands and 45 steps, 28 target filters, 5 results, its turn, 2 anim
   // sets, its stance, its dead, appearance and CharacterTable rows.
   static_assert(kTendrilRows == 107, "the Tendril's 107 rows");
   {
-    const auto of = [](Table t) { return coop::lion::rows_of(kTendril, t); };
+    const auto of = [](Table t) { return sbo::lion::rows_of(kTendril, t); };
     assert(of(Table::step) == 45 && of(Table::skill) == 11 && of(Table::command) == 11 && of(Table::filter) == 28 &&
            of(Table::result) == 5 && of(Table::move) == 1 && of(Table::anim) == 2 && of(Table::stance) == 1 &&
            of(Table::dead) == 1 && of(Table::appearance) == 1 && of(Table::character) == 1);
@@ -704,7 +704,7 @@ int main() {
     }
     assert(n == sizeof kHallsPatches / sizeof kHallsPatches[0] && n == 25 + 171 * 4 &&
            kHalls.patches == kHallsPatches && !std::strcmp(kHalls.word, "halls"));
-    assert(std::equal(seats, seats + 5, kSeats) && coop::lion::rows_of(kHalls, Table::env) == 171);
+    assert(std::equal(seats, seats + 5, kSeats) && sbo::lion::rows_of(kHalls, Table::env) == 171);
     for (const Row &r : all) // The world and zone tables are the halls batch's alone.
       assert(r.table != Table::world && r.table != Table::zone);
     for (const Batch *b : {&kMxiii, &kMxspawn, &kMxenv, &kMxupper, &kMxmiddle, &kMxlower, &kMxnames, &kMxlily,
@@ -871,7 +871,7 @@ int main() {
     for (const char *boss : {"DLC02_20_E_CharS_904", "DLC02_30_E_CharS_029", "DLC02_40_E_CharS_051"})
       assert(value(kMxspawn, row(kMxspawn, boss), 0x44) == 1); // SaveType Save.
     assert(text(kMxspawn, row(kMxspawn, "DLC02_30_E_CharS_029"), 0x20) == stalker.name);
-    // No warp switch, PlayerWarp event or warp row is left (coop mxiii warp replaces them).
+    // No warp switch, PlayerWarp event or warp row is left (sbo mxiii warp replaces them).
     for (const Batch *b : mx)
       for (size_t i = 0; i < b->count; ++i)
         assert(b->rows[i].table != Table::warp && !std::strstr(b->rows[i].name, "_E_ZoneWarp_"));
@@ -1940,7 +1940,7 @@ int main() {
     a.why = Why::net, a.detail = 3, s.word = pack(a, 4);
     assert(status_line(kLion, s) == "lion=refused added=3/237 asks=4 spawns=7 why=net table=- row=- detail=3");
     a.why = Why::off, s.word = pack(a, 5);
-    assert(status_line(kLion, s) == "lion=refused added=3/237 asks=5 spawns=7 why=coop_off table=- row=-");
+    assert(status_line(kLion, s) == "lion=refused added=3/237 asks=5 spawns=7 why=sbo_off table=- row=-");
     a = Answer(), a.state = State::fault, a.added = 30, s.word = pack(a, 6), s.fault = "the game at 0x1441815b0";
     assert(status_line(kLion, s) == "lion=fault added=30/237 asks=6 spawns=7 where=the game at 0x1441815b0");
     // The Gardener's line: its word, its own counts.

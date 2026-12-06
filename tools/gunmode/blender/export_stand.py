@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # export_stand.py - Blender, background. Opens NGM_STAND_BLEND (default NikkeGunBuild\blend\stand4\NGM_Stand4.blend, which
 # retarget_mixamo_stand.py writes), imports a clean body armature (sockets OFF, as the SB FBX README says),
 # moves every NGM_Stand_* action onto it, keeps the anims in place (Root translation flattened; the character movement

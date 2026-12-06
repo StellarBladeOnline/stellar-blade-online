@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // A realm body's root place (DESIGN 10.5): the last 4 samples of its slot, each stamped arrival - 4 x age on the game
 // thread's clock, drawn D late. Between two samples a linear blend, the yaw on the short arc; past the last one the
 // velocity carries it up to 300 ms, then it holds. A snap (no blend, a teleport) when the drawn root is more than 2 m
@@ -17,7 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr uint64_t kExtrapolateUs = 300'000;
 constexpr double kSnapCm = 200, kWarpCm = 1000;
@@ -115,4 +115,4 @@ inline Sampled draw_at(const Samples &s, const Sampled &drawn, uint64_t t_us) {
   return out;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

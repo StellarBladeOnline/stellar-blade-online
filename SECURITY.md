@@ -3,14 +3,14 @@
 ## Reporting a vulnerability
 
 Report it in private through GitHub:
-[Report a vulnerability](https://github.com/MotherSphere/stellar-blade-coop/security/advisories/new). Only the
+[Report a vulnerability](https://github.com/StellarBladeOnline/stellar-blade-online/security/advisories/new). Only the
 maintainers can read the report. Do not open a public issue or post it on Discord or Nexus Mods.
 
 Please include:
 
-- the mod version (the `[StellarCoop] Loaded version` line in `UE4SS.log`);
+- the mod version (the `[SBO] Loaded version` line in `UE4SS.log`);
 - the steps that show the problem;
-- the part of `UE4SS.log` or `coop-link.log` around it;
+- the part of `UE4SS.log` or `sbo-link.log` around it;
 - what an attacker could do with it.
 
 We reply in the advisory within 7 days. A fix ships in the next release. The advisory is published once that release
@@ -18,15 +18,15 @@ is out, with credit to the reporter unless they ask to stay anonymous.
 
 ## Supported versions
 
-Only the latest release on the [Releases](https://github.com/MotherSphere/stellar-blade-coop/releases) page gets
+Only the latest release on the [Releases](https://github.com/StellarBladeOnline/stellar-blade-online/releases) page gets
 security fixes.
 
 ## Scope
 
 In scope:
 
-- `StellarCoop.dll` and the Lua scripts in `mod/StellarCoop/`;
-- the messages two games exchange over the Steam link, including what a player in the same online session or lobby
+- `StellarBladeOnline.dll` and the Lua scripts in `mod/StellarBladeOnline/`;
+- the messages two games exchange over the Steam link, including what a player in the same Coop session or lobby
   can send to another player's game;
 - `tools/install.py` and the release zips.
 

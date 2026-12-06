@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Spectate's decisions (phase 3, spec Part 2): a player downed in a shared boss fight watches a living member instead
 // of the game's death screen, gets up once per reason and gets the death screen back when watching ends. Pure: no
 // Windows type, no game read. The game thread fills Facts each tick (Task 6) and calls the setter as hold() and
@@ -30,7 +30,7 @@
 //   read at the steps after enter. Each counts one in up_n, which the Lua respawn call is keyed on. Our life 1 or 6
 //   ends spectate with no release: SB's own event sets the screen to 0.
 // - Leave to the game's screen ("Leave"): nobody up by her vitals (nobody), boss=0 for kEndMs with no death of our
-//   copy (ended), the pair gone (link), spectate off or coop off (off), no life change kReviveMs after a reason
+//   copy (ended), the pair gone (link), spectate off or sbo off (off), no life change kReviveMs after a reason
 //   (revive: the respawn was refused or failed). release() then gives SB's own value once: 1 at life 3, 4 at life 2.
 // - A pause of the shared fight (photo mode, a pause tag, hers) keeps spectate on: no reason, no leave but link and
 //   off, kEndMs and kReviveMs not counted.
@@ -43,7 +43,7 @@
 
 #include "game/fight/sync.h" // kNoMember
 
-namespace coop::fight::spectate {
+namespace sbo::fight::spectate {
 
 enum class Up : uint8_t { none, boss, phase, scene };                // why we get up
 enum class Out : uint8_t { none, nobody, ended, link, off, revive }; // why we left to the game's screen
@@ -57,7 +57,7 @@ constexpr uint8_t kNoHud = 0xFF;
 struct Facts {
   int32_t life = 0;           // our EVE's life state (FSBActor +0x2600)
   uint8_t hud = kNoHud;       // HUDDead +0xb0; kNoHud: not found
-  bool setting = true;        // spectate=on (the native ask); false from coop off on
+  bool setting = true;        // spectate=on (the native ask); false from sbo off on
   bool paired = false;        // the Steam pair is there (Link::partner() != 0), whatever the fight's state
   bool running = false;       // the shared fight runs: not waiting, not paused (photo mode, a pause tag, hers)
   bool boss = false;          // the fight= line's boss=1
@@ -197,4 +197,4 @@ inline std::string words(uint64_t word) {
   return " spec=1 watch=" + member(uint8_t(word >> 8)) + " up=" + up_name(uint8_t(word >> 16)) + " upn=" + upn;
 }
 
-} // namespace coop::fight::spectate
+} // namespace sbo::fight::spectate

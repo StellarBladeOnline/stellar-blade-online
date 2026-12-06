@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The staff tools' requests (SBO-Server docs/api.md "Staff routes"): the stf claim of the API token, Lua's coop gm
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The staff tools' requests (SBO-Server docs/api.md "Staff routes"): the stf claim of the API token, Lua's sbo gm
 // words turned into one staff route's request (a roster slot of the shared world becomes the SteamID that roster_add
 // gave), each answer read into one word and a short message that Lua says in the player's language, one fresh sign-in
 // after a 401 (a staff route wants a token at most 15 minutes old), one request at a time. A POST is never sent twice
@@ -21,7 +21,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::staff {
+namespace sbo::staff {
 
 constexpr char kMePath[] = "/v1/staff/me", kPlayersPath[] = "/v1/staff/players/", kActionsPath[] = "/v1/staff/actions",
                kTeleportPath[] = "/v1/staff/teleport", kDevPath[] = "/v1/staff/dev";
@@ -48,7 +48,7 @@ inline std::string tidy(std::string t, size_t max) {
 }
 
 // The stf claim of an API token: "admin", "moderator" or "" (no claim, or a token that does not read). The token is not
-// verified here: the claim only shows the staff block and the coop gm words. Every staff route checks her staff row.
+// verified here: the claim only shows the staff block and the sbo gm words. Every staff route checks her staff row.
 inline std::string role_of(std::string_view token) {
   const size_t a = token.find('.'), b = a == std::string_view::npos ? a : token.find('.', a + 1);
   std::string body;
@@ -176,7 +176,7 @@ inline bool integer(const std::map<std::string, Value> &f, const char *key, int6
 }
 } // namespace staff_detail
 
-// Lua's coop gm words as one request. who(slot): the SteamID in that roster slot of her channel, 0 for none.
+// Lua's sbo gm words as one request. who(slot): the SteamID in that roster slot of her channel, 0 for none.
 //   me
 //   who <slot>
 //   kick <slot> <why>                     name_reset <slot> <why>
@@ -381,7 +381,7 @@ inline Result read(const Call &c, int status, std::string_view body) {
 // once more, each result kept as a counted note for the status line.
 class Desk {
 public:
-  // Lua's coop gm words with her role now (the token's stf claim) and the roster's slots. The log line. A refusal
+  // Lua's sbo gm words with her role now (the token's stf claim) and the roster's slots. The log line. A refusal
   // here is a note too: not_staff, busy, usage, slot (with its number) or reason.
   std::string ask(std::string_view line, const std::string &role, const std::function<uint64_t(int)> &who) {
     if (role.empty())
@@ -435,7 +435,7 @@ public:
   }
   // A refusal decided outside the desk (the glue: not staff once the sign-in came, unreachable when it failed).
   void refuse(const std::string &word) { note(word, ""); }
-  // The role the server named at the last coop gm (me), "" before one.
+  // The role the server named at the last sbo gm (me), "" before one.
   const std::string &role_seen() const { return role_; }
 
 private:
@@ -447,4 +447,4 @@ private:
   std::string word_, msg_, role_;
 };
 
-} // namespace coop::staff
+} // namespace sbo::staff

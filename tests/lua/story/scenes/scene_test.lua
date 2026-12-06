@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- story/scenes/scene.lua with fake UE4SS objects. coop scene lists the two scenes. A scene is refused, with no zone
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- story/scenes/scene.lua with fake UE4SS objects. sbo scene lists the two scenes. A scene is refused, with no zone
 -- event, with no EVE, off its map, more than 50 m from its stage or while a theater of the game plays; so it is when a
 -- donor row is not the row we know (its ID, Play or Stop, conditions, theater) or does not read back. emil points both
 -- rows at the game's farewell theater, sets its take 1 to E03 and reads it back, logs one STOP: text line naming the
@@ -9,13 +9,13 @@
 -- Lua-table map), then fires the Play row once; orcal points the rows at its own theater, with no take and no text. The
 -- observer is looked for once a second: seen, then gone, the scene ends with the take put back and a fade cleared;
 -- never seen in 10 s, it fails with the take put back; the game's own farewell playing instead is said; a finished
--- observer not yet collected no longer plays. A CreateSBZoneEvent that raises puts the take back. coop scene stop fires
--- the Stop row, and nothing while that row is no longer the row we know; coop off fires it and puts the take back at
+-- observer not yet collected no longer plays. A CreateSBZoneEvent that raises puts the take back. sbo scene stop fires
+-- the Stop row, and nothing while that row is no longer the row we know; sbo off fires it and puts the take back at
 -- once; a new Lua load stops an earlier load's scene and puts the take back, firing nothing for a sequence in memory
--- that no observer plays and walking no object while no scene's sequence is in memory. Lily's talks (talk()): coop
+-- that no observer plays and walking no object while no scene's sequence is in memory. Lily's talks (talk()): sbo
 -- scene lily refused here; a talk through Quinn's theater with its take lent and put back, its seen and done callbacks
 -- and its player; a take not honoured (Quinn's own line) stopped at once; no theater in 10 s; a talk with no theater
--- (the rows on the sequence, no take, no Stop, not even at coop off); a sequence that is no talk's refused; a lent take
+-- (the rows on the sequence, no take, no Stop, not even at sbo off); a sequence that is no talk's refused; a lent take
 -- put back at the next Lua load; busy() naming a playing theater; the player found by the sequence's name before tick
 -- saw it; no observer but windows rewritten (alive): ended 10 s after the last one, seen; the theater's copy named with
 -- a GUID seen as ours and followed past 10 s, and a talk asked meanwhile refused as blocked by our own sequence. With
@@ -23,7 +23,7 @@
 -- ours, the talk is followed through its level sequence actor of the class hash (a paused reading hold is not its
 -- end); theater=fault walks as before. The only zone events are the two rows' kind 6, and the source names no save,
 -- quest, warp, item, row or spawn call.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function at(t) clock=t end
@@ -152,7 +152,7 @@ FindAllOf=function(class)
     return observers
 end
 
--- The text libraries, which coop scene must not call (text_calls counts every call). UE4SS 3.0.1 converts a Lua table
+-- The text libraries, which sbo scene must not call (text_calls counts every call). UE4SS 3.0.1 converts a Lua table
 -- given for a map inside a struct parameter from the wrong stack slot (the outer struct's), so its FString pusher
 -- meets a number or a table: PolyglotDataToText raises with any plain Lua table as LocalizedStrings.
 local text_calls=0
@@ -220,12 +220,12 @@ for n=1,5 do assert(seen[n..'ko']==1 and seen[n..'ja']==1,'line '..n) end
 -- The usage line, the list.
 for _,w in ipairs({{'x'},{'emil','x'},{'adam'},{'STOP'}}) do
     local ok,why=sc.command(w[1],w[2])
-    assert(ok==false and why=='Use: coop scene [emil|orcal|stop]',tostring(why))
+    assert(ok==false and why=='Use: sbo scene [emil|orcal|stop]',tostring(why))
 end
 local ok,why=sc.command()
 assert(ok and why=="Scenes: emil, Emil's farewell (48 s, silent, its lines as subtitles), in the Wasteland within 50 m "
     .."of Emil's spot (11348 22974 418); orcal, Orcal's monologue from the 2022 trailer (39 s, Korean voice and "
-    .."subtitle), in Xion within 50 m of Orcal's room (34095 -1075 -34663). Co-op save only; coop where shows where "
+    .."subtitle), in Xion within 50 m of Orcal's room (34095 -1075 -34663). Coop save only; sbo where shows where "
     .."you stand.",why)
 ok,why=sc.command('stop'); assert(ok and why=='No scene plays.')
 
@@ -236,10 +236,10 @@ player=eve
 world.name=XION
 ok,why=sc.command('emil')
 assert(ok==false and why=="Emil's farewell plays only in the Wasteland, within 50 m of Emil's spot (11348 22974 418); "
-    ..'this map is /game/art/bg/worldmap/level_p/e04 (coop where shows where you stand)',why)
+    ..'this map is /game/art/bg/worldmap/level_p/e04 (sbo where shows where you stand)',why)
 world.name=WASTELAND
 eve.at.X=eve.at.X+6000
-ok,why=sc.command('emil'); assert(ok==false and why:find('; you stand 60 m from it (coop where',1,true),why)
+ok,why=sc.command('emil'); assert(ok==false and why:find('; you stand 60 m from it (sbo where',1,true),why)
 eve.at.X=eve.at.X-6000
 observe(asset(SEQUENCE,'/Game/Cinema/DED_Area01.DED_Area01'),'game')
 ok,why=sc.command('emil')
@@ -273,7 +273,7 @@ assert(#events==0 and text_calls==0,'Nothing fired, no text call')
 lines={}
 at(100)
 ok,why=sc.command('emil')
-assert(ok and why=="Emil's farewell asked: the game plays it in a moment; coop scene stop ends it ([SC] lines in "
+assert(ok and why=="Emil's farewell asked: the game plays it in a moment; sbo scene stop ends it ([SC] lines in "
     ..'UE4SS.log).',why)
 assert(rows[PLAY].TheaterAssetPath==FAREWELL and rows[STOP].TheaterAssetPath==FAREWELL and take.TemplateSequence==e03)
 assert(transit.TemplateSequence.path~=E03,'Never the transit take')
@@ -287,7 +287,7 @@ assert(lines[3]=='STOP: text: this UE4SS build cannot pass a Lua table as a map 
 assert(last()=='play: CreateSBZoneEvent(6, LYC02GO_E_Theater_002) called; EVE 0.0 m from the stage',last())
 assert(text_calls==0 and empties==0,'No text call, no FText')
 ok,why=sc.command('orcal')
-assert(ok==false and why=="Emil's farewell is under way: coop scene stop ends it",why)
+assert(ok==false and why=="Emil's farewell is under way: sbo scene stop ends it",why)
 assert(select(2,sc.command()):find("; Emil's farewell is under way.",1,true))
 -- Once a second: seen, then done (its end; the observer lingers until collected), the take back and the fade it left
 -- cleared. Once seen, the observer is read alone: no walk of every object a second for the whole scene.
@@ -306,7 +306,7 @@ assert(last()=="Emil's farewell ended after 49 s. (the farewell take back on its
 assert(take.TemplateSequence==farewell_seq and fades==1)
 at(151); assert(sc.tick()==nil and finds==1,'Nothing to follow')
 
--- orcal: its own theater, no take and no text; coop scene stop fires the Stop row, and the scene ends once gone.
+-- orcal: its own theater, no take and no text; sbo scene stop fires the Stop row, and the scene ends once gone.
 lines={}
 world.name=XION
 eve.at={X=34094.8+3000,Y=-1075.0,Z=-34663.4}
@@ -368,12 +368,12 @@ assert(take.TemplateSequence==farewell_seq,'The take put back')
 raise=nil
 at(431); assert(sc.tick()==nil)
 
--- coop off: the Stop row, the take back at once, nothing followed after.
+-- sbo off: the Stop row, the take back at once, nothing followed after.
 at(500); assert(sc.command('emil') and take.TemplateSequence==e03)
 at(501); sc.tick()
 sc.stop()
 assert(events[#events]=='6 '..STOP and #observers==0 and take.TemplateSequence==farewell_seq)
-assert(last()=="coop off: Emil's farewell ended; CreateSBZoneEvent(6, LYC02GO_E_Theater_003) called; the farewell take "
+assert(last()=="sbo off: Emil's farewell ended; CreateSBZoneEvent(6, LYC02GO_E_Theater_003) called; the farewell take "
     ..'back on its own sequence',last())
 local n=#lines
 at(510); assert(sc.tick()==nil and #lines==n)
@@ -400,12 +400,12 @@ local fresh=new()
 fresh.restore()
 assert(finds==0 and #lines==n,'No walk, no line')
 
--- Lily's talks: coop scene lily is not this file's word; a talk anywhere (no map or stage), through Quinn's theater
+-- Lily's talks: sbo scene lily is not this file's word; a talk anywhere (no map or stage), through Quinn's theater
 -- with its take lent, seen, then ended: its take back on Quinn's own sequence and done told.
 loaded[PROLOGUE],loaded[FINALE],loaded[QUINN_SEQ],loaded[QUINN]=nil,nil,nil,nil
 world.name,eve.at=XION,{X=0,Y=0,Z=0}
 local tk=new()
-ok,why=tk.command('lily'); assert(ok==false and why=='Use: coop scene [emil|orcal|stop]',why)
+ok,why=tk.command('lily'); assert(ok==false and why=='Use: sbo scene [emil|orcal|stop]',why)
 local seen,done=0,{}
 local function opts(direct,alive)
     return {direct=direct,alive=alive,seen=function() seen=seen+1 end,
@@ -479,7 +479,7 @@ copy.Player.playing=false
 at(970); ok,why=tk.tick()
 assert(ok and why=="Lily's talk ended after 19 s." and done[5][3].seen,tostring(why))
 guid=nil
--- No theater at all: both rows on the sequence, no take; no stop, not even at coop off; the rows back on a theater at
+-- No theater at all: both rows on the sequence, no take; no stop, not even at sbo off; the rows back on a theater at
 -- the next play.
 local n_events=#events
 at(1000); ok,why=tk.talk(PROLOGUE,opts(true))
@@ -492,7 +492,7 @@ ok,why=tk.stop_talk()
 assert(ok==false and why=='No stop: Subtitle_POD_1stMeetAdam_01 plays with no theater, to its end'
     and #events==n_events+1)
 tk.stop()
-assert(#events==n_events+1 and last()=="coop off: Lily's talk ended; no Stop for a sequence with no theater: it runs "
+assert(#events==n_events+1 and last()=="sbo off: Lily's talk ended; no Stop for a sequence with no theater: it runs "
     ..'to its end',last())
 observers={}
 at(1100); assert(tk.talk(FINALE,opts()))
@@ -509,7 +509,7 @@ assert(later.busy()==nil,'Nothing plays')
 -- The source names no save, quest, warp, item, reward, achievement, spawn, destroy, console or row call; it fires
 -- CreateSBZoneEvent at one place.
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/story/scenes/scene.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/story/scenes/scene.lua','rb'))
     local src=f:read('a')
     f:close()
     local count=0

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/nightop/guard_text.lua over fakes: the native part's status text, the language library (its reads
 -- counted; a nil language raises) and the asks. Covered: every culture's guardtext request (its seven lines in order,
 -- under the native part's 2048 bytes, each line as core/line.lua's clean() leaves it, the twin of the native check);
@@ -9,7 +9,7 @@
 -- asked before too); the TEXT=yes line once a culture; the fault line once, with no ask; a failed ask said once and not
 -- asked again; after a Ctrl+R, nothing asked when the native part already holds the game's language. No log line holds
 -- a line of his.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local language,reads='fr-FR',0
 local function object(t)
     t.type=t.type or function() return 'UObject' end
@@ -66,9 +66,9 @@ assert(#lines==4 and lines[4]=='text: the native part wrote his 12 texts in de: 
 language='fr'; g.tick()
 assert(#asks==3 and asks[3]==G.request('fr'),'Back to a language asked before: asked again')
 assert(#lines==5 and lines[5]=='text: game language fr -> fr: his 7 lines asked of the native part',lines[5])
-status='guardtext=fault StellarCoop.dll+0x10\n'; g.tick(); g.tick()
-assert(#asks==3 and #lines==6 and lines[6]=='STOP: text: the native part stopped at a fault (StellarCoop.dll+0x10): '
-    ..'his texts stay as they are until the game restarts: TEXT=no',lines[6])
+status='guardtext=fault StellarBladeOnline.dll+0x10\n'; g.tick(); g.tick()
+assert(#asks==3 and #lines==6 and lines[6]=='STOP: text: the native part stopped at a fault '
+    ..'(StellarBladeOnline.dll+0x10): his texts stay as they are until the game restarts: TEXT=no',lines[6])
 local read=reads
 status='guardtext=off\n'; g.tick()
 assert(#asks==3 and #lines==6 and reads==read,'Nothing while it reads off')
@@ -80,10 +80,10 @@ assert(#asks==1 and asks[1]==G.request('en'),tostring(asks[1]))
 assert(#lines==1 and lines[1]=='text: game language ? -> en: his 7 lines asked of the native part',lines[1])
 
 -- An ask that fails: said once, with its reason, and not asked again.
-g=new(false,'cannot write coop-request.txt')
+g=new(false,'cannot write sbo-request.txt')
 language='fr'; g.tick()
 assert(#asks==1 and #lines==1 and lines[1]=='STOP: text: game language fr -> fr: the request failed (cannot write '
-    ..'coop-request.txt): TEXT=no',lines[1])
+    ..'sbo-request.txt): TEXT=no',lines[1])
 g.tick(); assert(#asks==1 and #lines==1,'Not asked again')
 
 -- A Ctrl+R while the native part holds the game's language: nothing asked.

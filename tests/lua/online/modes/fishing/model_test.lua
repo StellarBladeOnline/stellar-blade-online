@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A fishing tournament without the game (online/modes/fishing/model.lua): the start's length, a round's clock, the
 -- fish texts and their refusals, who a game takes each from, the host's checks of each catch (sender, seed, fish,
 -- points, time, rate), the standings with shared places, leavers and a link that comes back, the board and the rank
 -- over a fake clock for 2, 4 and 8 players, and our catches from book reads with their baseline rules. Also the 40 row
 -- names of rows.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fm=require('online.modes.fishing.model')
 local rows=require('online.modes.fishing.rows')
 

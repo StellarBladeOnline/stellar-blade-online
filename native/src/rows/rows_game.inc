@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The Lion's rows, the Gardener's, the Tendril's, the Shock Bolt's, Matrix XIII's and the Night Operation shop's
 // (rows/rows.h's batches), the game thread's calls ----
@@ -16,7 +16,7 @@ namespace {
 // tables' are not (FSBTablePropertyBase's other children); the TMap find is its untyped second half. For the read-back,
 // the registry's own lookups by ID: FUN_141a9ee40 (CharacterTable), FUN_141a9e920 (SkillTable) and FUN_141a2cfe0 (a
 // stance's row name, the registry's table 10), on the registry at fight::kTables +0x20, read and never made (its getter
-// allocates when null). All of them run in coop_tick only while the gate holds: the build pinned, coop off not on, the
+// allocates when null). All of them run in sbo_tick only while the gate holds: the build pinned, sbo off not on, the
 // cached net mode 0 and no logic task in flight (logic +0x5c0 == 0, as stage 3b's force target waits for it), so no
 // logic task starts and reads a map AddRow grows before our call returns, and SB's game-thread HUD reads CharacterTable
 // on this thread only. A shut gate tries again at the next frame and gives up after lion::kGateTicks frames, with why.
@@ -185,7 +185,7 @@ void lion_count() {
 // (FUN_14117c560) and GMalloc (the FMalloc whose pointer is at 0x1470703c0: Malloc at vtable +0x10, Realloc at +0x20).
 // Run in the same game-thread call as the bolt batch's last AddRow, so inside the gate that call checked, under a latch
 // of its own: a fault there leaves every batch's rows as they are and only turns the Shock Bolt off for the run. Only
-// the shop asks for that batch (a Shock Bolt buy, and coop nightop shop before it opens the screen, Roxanne's supplies
+// the shop asks for that batch (a Shock Bolt buy, and sbo nightop shop before it opens the screen, Roxanne's supplies
 // choice included), so no other command grows SB's lists.
 constexpr uint64_t kStanceByName = 0x141a9dd40, kGrowNames = 0x140e482d0, kConstHash = 0x14117c560,
                    kGMalloc = 0x1470703c0;
@@ -259,7 +259,7 @@ void lion_finish(RowsJob &j, lion::Answer a) {
   a.added = uint8_t(j.builder.count());
   j.word = lion::pack(a, ++j.done);
 }
-// One job each frame: a new ask taken, a waiting one tried (refused at once after coop off, and after kGateTicks shut
+// One job each frame: a new ask taken, a waiting one tried (refused at once after sbo off, and after kGateTicks shut
 // frames). A fault in the rows' calls closes the latch and answers this ask and every other taken one with it; every
 // other batch not in yet reads fault too, its asks count unchanged (so the worker logs the fault once, by a batch that
 // was asked), and Lua's wait takes that as the end.
@@ -331,4 +331,4 @@ void lion_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

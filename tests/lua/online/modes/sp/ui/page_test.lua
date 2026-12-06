@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/page.lua: Survival Protocol's page on the SBO menu's Modes tab over a fake economy, a fake run and a fake clock.
--- No title without SP's SBO mode. The tiers start through coop sp start, a locked one refuses with no run. Leave the run
+-- No title without SP's SBO mode. The tiers start through sbo sp start, a locked one refuses with no run. Leave the run
 -- shows while a trip is on. The online rows follow the session state. A buy and the two leaves run on a second Select
 -- of the same row within 3 s. The page never gives an empty or all-heading row list.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('online.modes.sp.ui.page')
 local W=require('ui.text').en
 
@@ -69,7 +69,7 @@ assert(ids(rows)=='head:Runs\ntier1|One|Open\ntier2|Two|Locked\n'
 -- A long name is cut to the menu's 34 label columns.
 assert(#row(f,'buy b_one').label<=34)
 
--- Start: an open tier runs coop sp start <tier>; a locked one answers why with no run.
+-- Start: an open tier runs sbo sp start <tier>; a locked one answers why with no run.
 local ok,note=row(f,'tier1').select()
 assert(ok==true and note=='ran' and f.runs[1]=='sp start 1',f.runs[1])
 ok,note=row(f,'tier2').select()
@@ -79,7 +79,7 @@ ok,note=row(f,'tier1').select()
 assert(ok==false and note=='a trip is under way','The run\'s refusal is the note')
 f.refuse=nil
 
--- Leave the run while a trip is on: a second Select within 3 s runs coop sp back.
+-- Leave the run while a trip is on: a second Select within 3 s runs sbo sp back.
 assert(row(f,'back')==nil,'No trip: no Leave the run')
 f.phase='run'
 rows=f.page.rows(W)
@@ -95,7 +95,7 @@ ok,note=row(f,'back').select()
 assert(ok==true and f.runs[#f.runs]=='sp back','Within 3 s: runs')
 f.phase='idle'
 
--- Online rows by session state. Host hosts with Who can join (friends is coop sp host's default).
+-- Online rows by session state. Host hosts with Who can join (friends is sbo sp host's default).
 f=fake()
 row(f,'host').select()
 assert(f.runs[1]=='sp host public',f.runs[1])
@@ -142,7 +142,7 @@ assert(note==W.spmenu.confirm:format(15) and #f.runs==0,'Another row between: as
 f.now=f.now+2
 ok,note=row(f,'buy a_one').select()
 assert(ok==true and note==W.spmenu.bought and f.runs[1]=='sp buy a_one',f.runs[1])
--- A refused buy shows the console's why. An id coop sp buy cannot read goes by its number.
+-- A refused buy shows the console's why. An id sbo sp buy cannot read goes by its number.
 f.refuse='the Night Operation shop screen is open'
 row(f,'buy a_one').select(); ok,note=row(f,'buy a_one').select()
 assert(ok==false and note=='the Night Operation shop screen is open')
@@ -156,14 +156,14 @@ assert(ids(f.page.rows(W)):find('head:Shop\nhead:One',1,true))
 ok,note=row(f,'buy a_one').select()
 assert(ok==true and note==W.spmenu.confirm:format(15))
 
--- Not on a co-op save (or no catalogue): one row that says why, under the online rows; never all headings.
+-- Not on a coop save (or no catalogue): one row that says why, under the online rows; never all headings.
 f=fake()
-f.nolist='not on a co-op save'
+f.nolist='not on a coop save'
 rows=f.page.rows(W)
 assert(ids(rows)=='head:Runs\nnone|Not available now|\nhead:Online\nhost|Host a session|\njoin|Join a friend|',
     ids(rows))
 ok,note=row(f,'none').select()
-assert(ok==false and note=='not on a co-op save')
+assert(ok==false and note=='not on a coop save')
 f.mode=nil
 rows=f.page.rows(W)
 assert(usable(rows) and ids(rows)=='head:Runs\nnone|Not available now|',ids(rows))

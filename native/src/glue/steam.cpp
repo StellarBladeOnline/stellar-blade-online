@@ -1,20 +1,20 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// StellarCoop's native part, loaded by its Lua script (package.loadlib). It links two players over Steam, through the
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// SBO's native part, loaded by its Lua script (package.loadlib). It links two players over Steam, through the
 // Steamworks API the game loaded and started (never its own SteamAPI_Init); the logic lives in link/core.h, this file
 // is the Windows side: Steam's callbacks, the worker thread, files and fault containment.
-// Lua asks through coop-request.txt; this part answers in coop-status.txt, appends numbered UTC events to
-// coop-link.log (the previous run's is coop-link.old.log) and writes coop-report.txt on 'coop report', all in the mod
+// Lua asks through sbo-request.txt; this part answers in sbo-status.txt, appends numbered UTC events to
+// sbo-link.log (the previous run's is sbo-link.old.log) and writes sbo-report.txt on 'sbo report', all in the mod
 // folder. One worker thread makes every Steam call; the game's Steam callback thread only stores atomics. The worker
 // also carries the shared fight's channel 2 (Phase 11) between the link and the job's mailbox (glue/tick.cpp), the
-// shared quests' lines on the same channel (Phase 12, glue/tick.cpp) with their record beside each co-op slot, the
-// synced photo mode between Lua's coop-state.txt, the link's photo line and the game thread's pause (glue/tick.cpp),
+// shared quests' lines on the same channel (Phase 12, glue/tick.cpp) with their record beside each coop slot, the
+// synced photo mode between Lua's sbo-state.txt, the link's photo line and the game thread's pause (glue/tick.cpp),
 // the chat and vitals lines between the link, our EVE (glue/tick.cpp) and Lua's two short-lived chat files,
-// Night Operation's line from Lua's coop-night.txt to the link (hers comes back in the status), our parked bike's line
-// from Lua's coop-parked.txt to the link (the members' come back in the status), the race lines Lua writes into
-// coop-race.txt and coop gift's lines from Lua's gift requests (hers of both reach Lua through coop-chat.txt). It
-// makes the co-op save copies at the title and switches the game's save name to them on request (game/twins.h), and
+// Night Operation's line from Lua's sbo-night.txt to the link (hers comes back in the status), our parked bike's line
+// from Lua's sbo-parked.txt to the link (the members' come back in the status), the race lines Lua writes into
+// sbo-race.txt and sbo gift's lines from Lua's gift requests (hers of both reach Lua through sbo-chat.txt). It
+// makes the coop save copies at the title and switches the game's save name to them on request (game/twins.h), and
 // puts our join code on the clipboard on the copy request (glue/clipboard.h). The follow's camps lines go through the
 // link (link/core.h), its travel request to the game thread (glue/tick.cpp).
 // The SBO sign-in for public play (online/auth/, glue/auth.h) runs its HTTPS on a thread of its own; its Web API
@@ -33,7 +33,7 @@
 #include <vector>
 
 #include "link/pak_list.h"
-#include "closet/packs.h" // pack_list: coop-cns-packs.txt
+#include "closet/packs.h" // pack_list: sbo-cns-packs.txt
 #include "glue/auth.h"
 #include "glue/clipboard.h"
 #include "glue/realm.h" // The SBO shared world (online/mmo/): the join, the UDP session, the status line.
@@ -41,6 +41,7 @@
 #include "link/core.h"
 #include "game/events.h" // NameBook, send_from, SlotWatch: our asset names to every member
 #include "game/keep.h"  // kFileBytes
+#include "game/renamed.h" // The first run after the rename to SBO: the player's files copied once.
 #include "game/table.h" // path_allowed
 #include "game/rotation.h"      // rotation_name(), stamped()
 #include "game/shortcut_load.h" // kSlot
@@ -50,15 +51,15 @@
 #include "online/auth/login.h"
 #include "online/auth/ticket.h"
 #include "online/mmo/bodies/bench.h" // The body bench's slots 192 to 255.
-#include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, coop-realm-bodies.txt, the mirror slot.
-#include "online/saves/request.h" // The Online save: coop-online.txt read, the shell written, the name switched.
+#include "online/mmo/bodies/feed.h" // The realm's bodies feed: who per slot, sbo-realm-bodies.txt, the mirror slot.
+#include "online/saves/request.h" // The Online save: sbo-online.txt read, the shell written, the name switched.
 #include "online/saves/watch.h"
 
-#ifndef STELLARCOOP_VERSION
-#define STELLARCOOP_VERSION "dev"
+#ifndef SBO_VERSION
+#define SBO_VERSION "dev"
 #endif
 
-namespace coop::pose {
+namespace sbo::pose {
 // Shared with the pose path (glue/tick.h): binary-safe, for the recording too.
 bool write_text(const std::wstring &path, const std::string &bytes) {
   auto temp = path + L".tmp";
@@ -70,15 +71,15 @@ bool write_text(const std::wstring &path, const std::string &bytes) {
   CloseHandle(f);
   return ok && MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
 }
-} // namespace coop::pose
+} // namespace sbo::pose
 
 namespace {
-using coop::pose::write_text;
+using sbo::pose::write_text;
 std::wstring folder;           // This DLL's folder, with its trailing separator.
-wchar_t log_path[MAX_PATH];    // coop-link.log, kept for the last line written at process exit.
-// The chat's two files (UI-DESIGN 5.2) and their temporaries: coop-say.txt, Lua's typed line, taken at every pass;
-// coop-chat.txt, our lines for Lua, written only while Lua has taken the last. Each lives about 250 ms at most. Beside
-// them coop-race.txt, Lua's race lines, taken at every pass too. All six are deleted at worker start, when a chat
+wchar_t log_path[MAX_PATH];    // sbo-link.log, kept for the last line written at process exit.
+// The chat's two files (UI-DESIGN 5.2) and their temporaries: sbo-say.txt, Lua's typed line, taken at every pass;
+// sbo-chat.txt, our lines for Lua, written only while Lua has taken the last. Each lives about 250 ms at most. Beside
+// them sbo-race.txt, Lua's race lines, taken at every pass too. All six are deleted at worker start, when a chat
 // session ends, and at process exit (so kept for DllMain).
 wchar_t chat_files[6][MAX_PATH];
 void delete_chat() {
@@ -111,45 +112,45 @@ private:
   void (*on_)(const void *);
 };
 Listener on_join(
-    coop::kJoinRequestedId,
+    sbo::kJoinRequestedId,
     [](const void *p) {
-      join_requested.store(static_cast<const coop::JoinRequested *>(p)->lobby);
+      join_requested.store(static_cast<const sbo::JoinRequested *>(p)->lobby);
       ++cb333;
     },
-    sizeof(coop::JoinRequested));
-Listener on_data(coop::kDataUpdateId, [](const void *) { ++cb505; }, 24);
+    sizeof(sbo::JoinRequested));
+Listener on_data(sbo::kDataUpdateId, [](const void *) { ++cb505; }, 24);
 Listener on_chat(
-    coop::kChatUpdateId,
+    sbo::kChatUpdateId,
     [](const void *p) {
-      const auto *u = static_cast<const coop::ChatUpdate *>(p);
+      const auto *u = static_cast<const sbo::ChatUpdate *>(p);
       chat_lobby.store(u->lobby);
       chat_state.store(u->state);
       chat_user.store(u->user); // Last: the worker takes the event by it.
       ++cb506;
     },
-    sizeof(coop::ChatUpdate));
+    sizeof(sbo::ChatUpdate));
 Listener on_session(
-    coop::kSessionRequestId, // SteamNetworkingMessagesSessionRequest_t: the requester's identity.
+    sbo::kSessionRequestId, // SteamNetworkingMessagesSessionRequest_t: the requester's identity.
     [](const void *p) {
-      session_requested.store(coop::steam_id_of(*static_cast<const coop::Identity *>(p)));
+      session_requested.store(sbo::steam_id_of(*static_cast<const sbo::Identity *>(p)));
       ++cb1251;
     },
-    sizeof(coop::Identity));
+    sizeof(sbo::Identity));
 // The SBO login's Web API ticket: copied once, for the handle the worker waits for (web_wait), then web_came is set.
 // The worker stores the handle right after the call returns; the callback comes after a round trip to Steam's servers.
 std::atomic<uint32_t> web_wait{0};
 std::atomic<bool> web_came{false};
-coop::auth::WebTicket web_ticket; // Written before web_came, read by the worker after it.
+sbo::auth::WebTicket web_ticket; // Written before web_came, read by the worker after it.
 Listener on_ticket(
-    coop::auth::kWebTicketId,
+    sbo::auth::kWebTicketId,
     [](const void *p) {
-      const auto *t = static_cast<const coop::auth::WebTicket *>(p);
+      const auto *t = static_cast<const sbo::auth::WebTicket *>(p);
       if (t->handle && t->handle == web_wait.load() && !web_came.load()) {
         web_ticket = *t;
         web_came.store(true);
       }
     },
-    sizeof(coop::auth::WebTicket));
+    sizeof(sbo::auth::WebTicket));
 
 std::string utf8(const std::wstring &text) {
   if (text.empty())
@@ -167,6 +168,49 @@ std::wstring wide(const std::string &text) {
     MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), n);
   return out;
 }
+
+// The file names in dir (with its trailing separator) that FindFirstFileW's pattern finds, folders left out. A
+// character past ASCII reads '?', which no kept name has. At most twice renamed::kMaxFiles.
+std::vector<std::string> names_in(const std::wstring &dir, const wchar_t *pattern) {
+  std::vector<std::string> out;
+  WIN32_FIND_DATAW found;
+  HANDLE h = FindFirstFileW((dir + pattern).c_str(), &found);
+  if (h == INVALID_HANDLE_VALUE)
+    return out;
+  do {
+    if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+      continue;
+    std::string name;
+    for (const wchar_t *c = found.cFileName; *c && name.size() <= sbo::renamed::kMaxName; ++c)
+      name += *c < 128 ? char(*c) : '?';
+    out.push_back(name);
+  } while (out.size() < 2 * sbo::renamed::kMaxFiles && FindNextFileW(h, &found));
+  FindClose(h);
+  return out;
+}
+
+// The first run after the rename (game/renamed.h): the player's coop-<name> files of our folder, or of the old
+// Mods\StellarCoop beside it, copied to sbo-<name> when missing, never over a file; the old ones stay. The names
+// copied are added to sbo-renamed.txt. Once a process, before anything reads them: the worker's start and Lua's
+// sbo_renamed, whichever comes first; the other waits for it.
+INIT_ONCE renamed_once = INIT_ONCE_STATIC_INIT;
+BOOL CALLBACK copy_renamed(PINIT_ONCE, PVOID, PVOID *) {
+  namespace renamed = sbo::renamed;
+  if (folder.empty())
+    return TRUE; // Idle: no folder known.
+  const std::wstring old = renamed::old_folder(folder);
+  bool exists = false;
+  const std::string record = sbo::pose::read_file(folder + wide(renamed::kRecord), exists, renamed::kMaxRecord);
+  const std::vector<std::string> olds = old.empty() ? std::vector<std::string>() : names_in(old, L"coop-*");
+  std::string added;
+  for (const renamed::Copy &c : renamed::plan(names_in(folder, L"*"), olds, record))
+    if (CopyFileW(((c.old_folder ? old : folder) + wide(c.from)).c_str(), (folder + wide(c.to)).c_str(), TRUE))
+      added += c.from + "\n";
+  if (!added.empty())
+    write_text(folder + wide(renamed::kRecord), record + (record.empty() || record.back() == '\n' ? "" : "\n") + added);
+  return TRUE;
+}
+void copy_renamed_once() { InitOnceExecuteOnce(&renamed_once, copy_renamed, nullptr, nullptr); }
 
 // UTC, ISO 8601 with milliseconds, like UE4SS.log under Proton.
 std::string utc_stamp() {
@@ -197,10 +241,10 @@ std::string take_text(const std::wstring &path, DWORD max = 512) {
   text.resize(n);
   return text;
 }
-// coop-race.txt: Lua's queue holds 512 lines at most (core/link.lua), each shorter than kMaxMessage.
-constexpr DWORD kRaceFile = 512 * coop::kMaxMessage;
+// sbo-race.txt: Lua's queue holds 512 lines at most (core/link.lua), each shorter than kMaxMessage.
+constexpr DWORD kRaceFile = 512 * sbo::kMaxMessage;
 
-// Appends raw bytes to coop-link.log; stack only, so it is also safe at process exit.
+// Appends raw bytes to sbo-link.log; stack only, so it is also safe at process exit.
 void append_raw(const char *text, DWORD size) {
   HANDLE f = CreateFileW(log_path, FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL,
                          nullptr);
@@ -218,16 +262,16 @@ bool log_capped = false;
 void append(const std::string &line) {
   if (log_capped)
     return;
-  std::string text = coop::masked(line) + "\r\n";
+  std::string text = sbo::masked(line) + "\r\n";
   if (log_bytes + text.size() > kLogCap) {
     log_capped = true;
-    text = utc_stamp() + " log capped at 1 MB: coop report still lists the last 100 events\r\n";
+    text = utc_stamp() + " log capped at 1 MB: sbo report still lists the last 100 events\r\n";
   }
   log_bytes += text.size();
   append_raw(text.data(), static_cast<DWORD>(text.size()));
 }
 
-coop::Journal journal;
+sbo::Journal journal;
 void event(const std::string &text) {
   for (auto &line : journal.add(text, utc_stamp()))
     append(line);
@@ -256,7 +300,8 @@ std::string exe_stamp() {
 // Run id, versions, exe, the save folder (for backups) and DLLs from other mods that can change test results.
 std::vector<std::string> header_lines;
 std::wstring saves_dir;   // %LOCALAPPDATA%\SB\Saved\SaveGames, or empty.
-std::wstring backups_dir; // %LOCALAPPDATA%\SB\Saved\StellarCoopBackups (outside the synced folder), or empty.
+std::wstring backups_dir; // %LOCALAPPDATA%\SB\Saved\SBOBackups (outside the synced folder), or empty.
+std::wstring old_backups_dir; // Its name before the rename to SBO, StellarCoopBackups: still read, never written.
 void write_header() {
   LARGE_INTEGER counter;
   QueryPerformanceCounter(&counter);
@@ -266,36 +311,37 @@ void write_header() {
   DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
   if (n && n < MAX_PATH) {
     saves_dir = std::wstring(local, n) + L"\\SB\\Saved\\SaveGames";
-    backups_dir = std::wstring(local, n) + L"\\SB\\Saved\\StellarCoopBackups";
+    backups_dir = std::wstring(local, n) + L"\\SB\\Saved\\SBOBackups";
+    old_backups_dir = std::wstring(local, n) + L"\\SB\\Saved\\StellarCoopBackups";
   }
   std::string saves = saves_dir.empty() ? "unknown" : utf8(saves_dir);
   header_lines = {
-      "run " + std::string(run) + " mod " + coop::token(STELLARCOOP_VERSION) + " protocol " +
-          std::to_string(coop::kProtocol) + " exe " + module_path(nullptr) + " stamp " + exe_stamp(),
+      "run " + std::string(run) + " mod " + sbo::token(SBO_VERSION) + " protocol " +
+          std::to_string(sbo::kProtocol) + " exe " + module_path(nullptr) + " stamp " + exe_stamp(),
       "saves " + saves,
       // Other mods' proxies: the Minecraft bridge (xinput1_3.dll) and the xion agent (dinput8.dll) count as foreign
       // when loaded from the game folder; dwmapi.dll there is UE4SS's own loader.
       "loaded xinput1_3.dll=" + module_path(L"xinput1_3.dll") + " dinput8.dll=" + module_path(L"dinput8.dll") +
           " dwmapi.dll=" + module_path(L"dwmapi.dll") + " steam_api64.dll=" + module_path(L"steam_api64.dll"),
   };
-  if (std::string local = coop::auth::test_build_line(); !local.empty()) // The test build says so, in coop report too.
+  if (std::string local = sbo::auth::test_build_line(); !local.empty()) // The test build says so, in sbo report too.
     header_lines.push_back(std::move(local));
   for (auto &line : header_lines)
     append(utc_stamp() + " " + line);
 }
 
 // The save watcher: every 5 s, the name, size and write time of every file under the save folder (never opened), and
-// this account's co-op marker (the only file there that is read).
-coop::SaveWatch save_watch;
+// this account's coop marker (the only file there that is read).
+sbo::SaveWatch save_watch;
 uint64_t next_save_watch = 0;
-int coop_marker = coop::slot::kNotRead; // StellarCoopSlot.txt's slot, kNone or kBad, once the SteamID is known.
-int slot_index = coop::slot::kUnread;   // The slot the game entered, every 250 ms (pose::loaded_slot).
-coop::slot::Saves saves_state = coop::slot::Saves::unread; // The save files the game uses, with it (pose::saves).
+int coop_marker = sbo::slot::kNotRead; // StellarCoopSlot.txt's slot, kNone or kBad, once the SteamID is known.
+int slot_index = sbo::slot::kUnread;   // The slot the game entered, every 250 ms (pose::loaded_slot).
+sbo::slot::Saves saves_state = sbo::slot::Saves::unread; // The save files the game uses, with it (pose::saves).
 uint64_t next_slot = 0;
-bool sbo_title_held = false; // C1 holds a co-op slot (pose::sbo_title_pass): the conversion's pass waits.
+bool sbo_title_held = false; // C1 holds a coop slot (pose::sbo_title_pass): the conversion's pass waits.
 bool probed = false; // The save name's probe ran at load.
 // The files under dir, in folders down to deepest levels below it, most of them at most.
-void list_saves(const std::wstring &dir, const std::string &prefix, std::vector<coop::SaveWatch::Entry> &out, int depth,
+void list_saves(const std::wstring &dir, const std::string &prefix, std::vector<sbo::SaveWatch::Entry> &out, int depth,
                 int deepest = 3, size_t most = SIZE_MAX) {
   WIN32_FIND_DATAW f;
   HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &f);
@@ -323,17 +369,17 @@ void list_saves(const std::wstring &dir, const std::string &prefix, std::vector<
 // SB\Binaries\Win64 and its folders 8 levels down (4096 files at most; the engine mounts paks at any depth), read once
 // at start: a header line names them, and each friend gets their count and hash, and our mod containers by name. The
 // CNS packs among the files (.dekcns.json under ~mods, kMaxCnsPacks read, kMaxCnsBytes each) are counted with their
-// outfits for the log and the status's cns= line, and the assets they declare (cns_assets) go to coop-cns.txt, a
+// outfits for the log and the status's cns= line, and the assets they declare (cns_assets) go to sbo-cns.txt, a
 // "<path> <outfit>" line each, sorted, written at every start (empty without CNS packs): the only paths of a mod
 // online/partner/puppet.lua loads when a friend's table names one, and the outfits online/partner/capture.lua tags her
-// parts with. The pack files themselves go to coop-cns-packs.txt ("<size> <time> <path>" lines, closet/packs.h's
+// parts with. The pack files themselves go to sbo-cns-packs.txt ("<size> <time> <path>" lines, closet/packs.h's
 // pack_list), also at every start, for closet/packs.lua, which reads and parses them. A pack whose path Lua cannot open
 // (a byte outside ASCII) is copied beside the list first, its line naming the copy.
 // The .uasset paths each mod container's .utoc indexes (utoc_assets, kMaxUtocBytes read of each), by container name,
-// kMaxModAssets in all, each path one game/table.h's path_allowed takes: what coop-shared-assets.txt lists of the
+// kMaxModAssets in all, each path one game/table.h's path_allowed takes: what sbo-shared-assets.txt lists of the
 // containers a friend has in the same version.
-coop::Paks game_paks;
-std::vector<coop::PakMod> game_mods;
+sbo::Paks game_paks;
+std::vector<sbo::PakMod> game_mods;
 std::map<std::string, std::vector<std::string>> game_mod_assets;
 std::string cns_line; // "cns=<packs> <outfits>\n", or empty without CNS packs.
 void log_paks() {
@@ -342,62 +388,62 @@ void log_paks() {
   std::wstring dir(exe, n && n < MAX_PATH ? n : 0);
   for (int up = 0; up < 3; ++up) // The exe's name, Win64, Binaries.
     dir.resize(dir.find_last_of(L"\\/") == std::wstring::npos ? 0 : dir.find_last_of(L"\\/"));
-  std::vector<coop::SaveWatch::Entry> files;
+  std::vector<sbo::SaveWatch::Entry> files;
   if (!dir.empty())
     list_saves(dir + L"\\Content\\Paks", "", files, 0, 8, 4096);
-  std::vector<coop::PakFile> paks;
-  std::vector<coop::closet::PackFile> pack_files; // Every file, for the closet's pack list.
+  std::vector<sbo::PakFile> paks;
+  std::vector<sbo::closet::PackFile> pack_files; // Every file, for the closet's pack list.
   size_t packs = 0;
   uint64_t outfits = 0;
   std::map<std::string, std::string> assets;
   for (auto &f : files) {
     paks.push_back({f.name, f.size});
     pack_files.push_back({f.name, f.size, f.mtime});
-    if (packs < coop::kMaxCnsPacks && coop::cns_pack(f.name)) {
+    if (packs < sbo::kMaxCnsPacks && sbo::cns_pack(f.name)) {
       bool exists = false;
       ++packs;
       const std::string json =
-          coop::pose::read_file(dir + L"\\Content\\Paks\\" + wide(f.name), exists, coop::kMaxCnsBytes);
-      outfits += coop::cns_outfits(json);
-      coop::cns_assets(json, assets);
+          sbo::pose::read_file(dir + L"\\Content\\Paks\\" + wide(f.name), exists, sbo::kMaxCnsBytes);
+      outfits += sbo::cns_outfits(json);
+      sbo::cns_assets(json, assets);
     }
   }
   size_t mod_assets = 0;
   for (auto &f : files) {
-    const std::string path = coop::paks_detail::lower(f.name);
-    if (!coop::paks_detail::ends(path, ".utoc") || coop::base_pak(path) || mod_assets >= coop::kMaxModAssets)
+    const std::string path = sbo::paks_detail::lower(f.name);
+    if (!sbo::paks_detail::ends(path, ".utoc") || sbo::base_pak(path) || mod_assets >= sbo::kMaxModAssets)
       continue;
     bool exists = false;
     const std::string toc =
-        coop::pose::read_file(dir + L"\\Content\\Paks\\" + wide(f.name), exists, coop::kMaxUtocBytes);
+        sbo::pose::read_file(dir + L"\\Content\\Paks\\" + wide(f.name), exists, sbo::kMaxUtocBytes);
     std::vector<std::string> found;
-    coop::utoc_assets(toc, found, coop::kMaxModAssets - mod_assets);
-    auto &kept = game_mod_assets[coop::mod_name(path.substr(0, path.rfind('.')))];
+    sbo::utoc_assets(toc, found, sbo::kMaxModAssets - mod_assets);
+    auto &kept = game_mod_assets[sbo::mod_name(path.substr(0, path.rfind('.')))];
     for (std::string &asset : found)
-      if (coop::pose::path_allowed(asset))
+      if (sbo::pose::path_allowed(asset))
         kept.push_back(std::move(asset)), ++mod_assets;
   }
   std::string declared;
   for (const auto &[path, fit] : assets)
     declared += path + " " + fit + "\n";
-  write_text(folder + L"coop-cns.txt", declared);
+  write_text(folder + L"sbo-cns.txt", declared);
   // The closet's pack list, after the copies it names. A copy reads one byte past kMaxCnsBytes, so Lua still finds a
   // longer pack too long. A pack gone since the listing leaves no copy. Copies a previous start left past these go:
   // they are numbered from 1, so the first one missing ends them.
-  const coop::closet::PackList listed = coop::closet::pack_list(std::move(pack_files));
+  const sbo::closet::PackList listed = sbo::closet::pack_list(std::move(pack_files));
   for (const auto &[path, copy] : listed.copies) {
     bool exists = false;
     const std::string json =
-        coop::pose::read_file(dir + L"\\Content\\Paks\\" + wide(path), exists, coop::kMaxCnsBytes + 1);
+        sbo::pose::read_file(dir + L"\\Content\\Paks\\" + wide(path), exists, sbo::kMaxCnsBytes + 1);
     if (!exists || !write_text(folder + wide(copy), json))
       DeleteFileW((folder + wide(copy)).c_str());
   }
   for (size_t stale = listed.copies.size() + 1;
-       DeleteFileW((folder + wide(coop::closet::copy_name(stale))).c_str()) && stale < coop::kMaxCnsPacks; ++stale)
+       DeleteFileW((folder + wide(sbo::closet::copy_name(stale))).c_str()) && stale < sbo::kMaxCnsPacks; ++stale)
     continue;
-  write_text(folder + L"coop-cns-packs.txt", listed.text); // For closet/packs.lua.
-  game_paks = coop::digest(paks);
-  game_mods = coop::mods(paks);
+  write_text(folder + L"sbo-cns-packs.txt", listed.text); // For closet/packs.lua.
+  game_paks = sbo::digest(paks);
+  game_mods = sbo::mods(paks);
   std::string names = game_paks.names.size() > 1000 ? game_paks.names.substr(0, 1000) + "..." : game_paks.names;
   header_lines.push_back("paks " + std::to_string(game_paks.count) + " beyond the base game, hash " +
                          std::to_string(game_paks.hash) + (names.empty() ? "" : ": " + names));
@@ -420,27 +466,28 @@ void watch_saves(uint64_t now_ms, uint64_t steam_id) {
   if (saves_dir.empty() || now_ms < next_save_watch)
     return;
   next_save_watch = now_ms + 5000;
-  std::vector<coop::SaveWatch::Entry> files;
+  std::vector<sbo::SaveWatch::Entry> files;
   list_saves(saves_dir, "", files, 0);
   for (auto &line : save_watch.update(files, utc_stamp()))
     append(line);
   if (steam_id) {
     bool exists = false;
-    std::string text = coop::pose::read_file(saves_dir + L"\\" + std::to_wstring(steam_id) + L"\\StellarCoopSlot.txt",
-                                             exists, coop::slot::kMaxMarker + 1);
-    coop_marker = exists ? coop::slot::marker(text) : coop::slot::kNone;
+    std::string text = sbo::pose::read_file(saves_dir + L"\\" + std::to_wstring(steam_id) + L"\\StellarCoopSlot.txt",
+                                             exists, sbo::slot::kMaxMarker + 1);
+    coop_marker = exists ? sbo::slot::marker(text) : sbo::slot::kNone;
   }
 }
 
-// The co-op saves' file functions (game/twins.h): names in this account's save folder, and in a new folder of the
+// The coop saves' file functions (game/twins.h): names in this account's save folder, and in a new folder of the
 // backups' folder. Reads share everything, so the game's own writes are never blocked; writes are flushed before
-// their rename. The SBO lobby's (glue/tick.h's SboFs) add each co-op slot's rotation folder,
-// StellarCoopBackups\autosave\StellarBladeCoop0N\, and its sidecar backups' folder,
-// StellarCoopBackups\sidecar\StellarCoopSBO0N\, each made when first used.
-class WinFs final : public coop::pose::SboFs {
+// their rename. The SBO lobby's (glue/tick.h's SboFs) add each coop slot's rotation folder,
+// SBOBackups\autosave\StellarBladeCoop0N\, and its sidecar backups' folder,
+// SBOBackups\sidecar\StellarCoopSBO0N\, each made when first used.
+class WinFs final : public sbo::pose::SboFs {
 public:
-  WinFs(const std::wstring &dir, const std::wstring &backups) : dir_(dir + L"\\"), backups_(backups) {}
-  coop::twins::Stat stat(const std::string &name) override {
+  WinFs(const std::wstring &dir, const std::wstring &backups, const std::wstring &old_backups)
+      : dir_(dir + L"\\"), backups_(backups), old_backups_(old_backups) {}
+  sbo::twins::Stat stat(const std::string &name) override {
     WIN32_FILE_ATTRIBUTE_DATA a;
     if (!GetFileAttributesExW((dir_ + wide(name)).c_str(), GetFileExInfoStandard, &a) ||
         (a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
@@ -461,11 +508,20 @@ public:
   std::wstring folder() const override { return dir_; }
   bool rotation_write(int slot, const std::string &name, const std::string &bytes) override {
     const std::wstring dir = rotation_dir(slot);
-    return !dir.empty() && coop::rotation::rotation_name(name) && store(dir + wide(name), bytes);
+    return !dir.empty() && sbo::rotation::rotation_name(name) && store(dir + wide(name), bytes);
   }
+  // A copy not in SBOBackups is read from the folder's old name, where an SBO before the rename kept it.
   bool rotation_read(int slot, const std::string &name, std::string &out, size_t max) override {
+    if (!sbo::rotation::rotation_name(name))
+      return false;
     const std::wstring dir = rotation_dir(slot);
-    return !dir.empty() && coop::rotation::rotation_name(name) && read_at(dir + wide(name), out, max);
+    if (!dir.empty() && read_at(dir + wide(name), out, max))
+      return true;
+    if (old_backups_.empty() || slot < 0 || slot >= sbo::twins::kSlots)
+      return false;
+    const std::string twin = sbo::twins::twin_name(slot);
+    return read_at(old_backups_ + L"\\autosave\\" + wide(twin.substr(0, twin.rfind('.'))) + L"\\" + wide(name), out,
+                   max);
   }
   std::vector<std::string> rotation_list(int slot) override {
     const std::wstring dir = rotation_dir(slot);
@@ -473,12 +529,12 @@ public:
   }
   bool rotation_remove(int slot, const std::string &name) override {
     const std::wstring dir = rotation_dir(slot);
-    return !dir.empty() && coop::rotation::rotation_name(name) && DeleteFileW((dir + wide(name)).c_str());
+    return !dir.empty() && sbo::rotation::rotation_name(name) && DeleteFileW((dir + wide(name)).c_str());
   }
   // name: <UTC>.bin, or <UTC>-1.bin, -2... when it is there already, as backup_dir names its folders.
   bool sidecar_backup(int slot, const std::string &name, const std::string &bytes) override {
-    const std::wstring dir = slot_dir(L"sidecar", coop::twins::sidecar_name(slot), slot);
-    if (dir.empty() || !coop::rotation::stamped(name, ".bin") || name.size() != 20)
+    const std::wstring dir = slot_dir(L"sidecar", sbo::twins::sidecar_name(slot), slot);
+    if (dir.empty() || !sbo::rotation::stamped(name, ".bin") || name.size() != 20)
       return false;
     for (int n = 0; n < 100; ++n) {
       const std::wstring path = dir + wide(n ? name.substr(0, 16) + "-" + std::to_string(n) + ".bin" : name);
@@ -489,7 +545,7 @@ public:
     }
     return false;
   }
-  // StellarCoopBackups\<UTC time>[-n]\, new; its path, or empty.
+  // SBOBackups\<UTC time>[-n]\, new; its path, or empty.
   std::string backup_dir() {
     current_.clear();
     if (backups_.empty())
@@ -540,10 +596,10 @@ private:
     FindClose(h);
     return names;
   }
-  // StellarCoopBackups\<kind>\<name without its extension>\ for co-op slot slot, made when missing; empty when the
+  // SBOBackups\<kind>\<name without its extension>\ for coop slot slot, made when missing; empty when the
   // backups' folder is unknown or there is no such slot.
   std::wstring slot_dir(const wchar_t *kind, const std::string &name, int slot) {
-    if (backups_.empty() || slot < 0 || slot >= coop::twins::kSlots)
+    if (backups_.empty() || slot < 0 || slot >= sbo::twins::kSlots)
       return {};
     std::wstring path = backups_;
     CreateDirectoryW(path.c_str(), nullptr); // Each already there after its first use.
@@ -553,7 +609,7 @@ private:
     }
     return path + L"\\";
   }
-  std::wstring rotation_dir(int slot) { return slot_dir(L"autosave", coop::twins::twin_name(slot), slot); }
+  std::wstring rotation_dir(int slot) { return slot_dir(L"autosave", sbo::twins::twin_name(slot), slot); }
 
   static bool read_at(const std::wstring &path, std::string &out, size_t max) {
     HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
@@ -591,28 +647,28 @@ private:
     CloseHandle(f);
     return ok;
   }
-  std::wstring dir_, backups_, current_;
+  std::wstring dir_, backups_, old_backups_, current_;
 };
 
-coop::Api api;
-std::unique_ptr<coop::Link> link;
+sbo::Api api;
+std::unique_ptr<sbo::Link> link;
 bool chat_was = false;    // A chat session held at the last pass.
 uint64_t was_pair = 0;    // Link::partner() at the last pass.
 // Our asset names (game/events.h's SBA lines): every line of this link session, each member's cursor in it and byte
 // budget, when the budgets were last refilled, linked() at the last pass and each ghost slot's member.
 struct NamesSent {
-  size_t cursor = 0, budget = coop::pose::kNamesBytesPerSecond;
+  size_t cursor = 0, budget = sbo::pose::kNamesBytesPerSecond;
 };
-coop::pose::NameBook names_book;
+sbo::pose::NameBook names_book;
 std::map<uint64_t, NamesSent> names_sent;
 uint64_t names_at = 0;
 bool names_linked = false;
-coop::pose::SlotWatch names_slots;
+sbo::pose::SlotWatch names_slots;
 // Link::solo_pair() at the last pass: story together and the shared fight send nothing to the pair while it holds.
 bool pair_paused = false;
 uint64_t next_clock = 0;  // The next read of Steam's server time for the world clock: every 60 s.
 uint64_t next_vitals = 0; // Our vitals are read every 100 ms in a chat session (500 after a read over 1 ms).
-bool switched_off = false; // coop off: until the game restarts, only coop status and coop report get an answer.
+bool switched_off = false; // sbo off: until the game restarts, only sbo status and sbo report get an answer.
 std::wstring command_line;
 bool loaded = false, streaming = false; // streaming: the loopback, a recording, a replay or a friend: a pass each 5 ms.
 std::string written;
@@ -620,63 +676,63 @@ std::string written;
 // The SBO login (online/auth/), on the worker only: its state, the server's keys, the public ask held while it runs and
 // the asks refused, the Web API ticket's handle and when it was asked, the login's HTTPS job, the JWKS fetch for a kid
 // our keys lack (keys_kid, started at keys_at) and the status line.
-coop::auth::Login login;
-std::vector<coop::auth::Key> auth_keys;
+sbo::auth::Login login;
+std::vector<sbo::auth::Key> auth_keys;
 std::string held_ask;
 uint32_t asks_refused = 0;
 uint32_t ticket_handle = 0;
 uint64_t ticket_at = 0;
-coop::auth::Cancel cancel_ticket = nullptr; // Resolved with the ticket call.
-coop::net::Job job, keys_job;
+sbo::auth::Cancel cancel_ticket = nullptr; // Resolved with the ticket call.
+sbo::net::Job job, keys_job;
 std::string keys_kid;
 uint64_t keys_at = 0;
-std::string auth_status = coop::auth::status_line(coop::auth::State::off, 0, 0, 0, "");
+std::string auth_status = sbo::auth::status_line(sbo::auth::State::off, 0, 0, 0, "");
 // The SBO shared world (online/mmo/, glue/realm.h), on the worker only: Lua's realm requests, the join with the API
 // token above, the UDP session and its status line.
-coop::net::RealmLink realm_link;
+sbo::net::RealmLink realm_link;
 // The realm's bodies feed (online/mmo/bodies/feed.h) and her sender's last whole latest state, for the mirror slot.
-coop::mmo::bodies::Feed bodies_feed;
-coop::mmo::bodies::Bench bodies_bench; // The body bench's records (online/mmo/bodies/bench.h).
-coop::mmo::acts::LatestValue bodies_latest;
+sbo::mmo::bodies::Feed bodies_feed;
+sbo::mmo::bodies::Bench bodies_bench; // The body bench's records (online/mmo/bodies/bench.h).
+sbo::mmo::acts::LatestValue bodies_latest;
 bool bodies_has_latest = false;
 // The mirror's presence as her own presence makes it (online/mmo/session.h's Mine): realm at's state bits, gun stance
 // and gun shots merged into her sender's latest state, so the mirror shows her bike, rifle and shots.
-coop::mmo::Mine bodies_mirror_mine;
-coop::mmo::Presence bodies_mirror_presence;
+sbo::mmo::Mine bodies_mirror_mine;
+sbo::mmo::Presence bodies_mirror_presence;
 bool bodies_has_mirror_presence = false;
 
-// The co-op saves (game/twins.h): this account's file functions once the SteamID is known, and the requests and
+// The coop saves (game/twins.h): this account's file functions once the SteamID is known, and the requests and
 // passes, against the game as glue/tick.cpp reads it.
 std::unique_ptr<WinFs> account;
-coop::twins::Switch coop_saves;
-// The shared quests' record beside co-op slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
-const coop::pose::QuestFiles quest_files{
+sbo::twins::Switch coop_saves;
+// The shared quests' record beside coop slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
+const sbo::pose::QuestFiles quest_files{
     [](int slot, std::string &text, size_t max) {
       text.clear();
-      const std::string name = coop::twins::quests_name(slot);
+      const std::string name = sbo::twins::quests_name(slot);
       return account && (!account->stat(name).exists || account->read(name, text, max));
     },
     [](int slot, const std::string &text) {
-      return account && coop::twins::put(*account, coop::twins::quests_name(slot), text);
+      return account && sbo::twins::put(*account, sbo::twins::quests_name(slot), text);
     }};
-// The Online save (online/saves/request.h): the server's data read from coop-online.txt when "saves online" was asked,
+// The Online save (online/saves/request.h): the server's data read from sbo-online.txt when "saves online" was asked,
 // kept until the template's read comes back from the game thread (shortcut_load_pass), then written into it.
-coop::online_shell::Request online_request;
+sbo::online_shell::Request online_request;
 struct GameView {
-  coop::slot::Saves saves() { return saves_state; }
-  std::string why() { return coop::pose::saves_why(); }
-  bool world() { return coop::pose::lua_state().world; }
-  bool title() { return coop::pose::lua_state().title; }
-  int load_mode() { return coop::pose::load_mode(); }
-  int reloading() { return coop::pose::reloading(); }
+  sbo::slot::Saves saves() { return saves_state; }
+  std::string why() { return sbo::pose::saves_why(); }
+  bool world() { return sbo::pose::lua_state().world; }
+  bool title() { return sbo::pose::lua_state().title; }
+  int load_mode() { return sbo::pose::load_mode(); }
+  int reloading() { return sbo::pose::reloading(); }
   std::string swap(bool coop) {
-    std::string why = coop::pose::saves_switch(coop);
-    saves_state = coop::pose::saves(); // The status shows the switch at once.
+    std::string why = sbo::pose::saves_switch(coop);
+    saves_state = sbo::pose::saves(); // The status shows the switch at once.
     return why;
   }
   std::string swap_online() {
-    std::string why = coop::pose::saves_online();
-    saves_state = coop::pose::saves();
+    std::string why = sbo::pose::saves_online();
+    saves_state = sbo::pose::saves();
     return why;
   }
 };
@@ -684,23 +740,23 @@ struct GameView {
 struct OnlineView {
   GameView game;
   std::string not_title() {
-    return coop::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
+    return sbo::slot::not_title(game.world(), game.title(), game.load_mode(), game.reloading());
   }
   bool account() { return ::account != nullptr; }
-  coop::slot::Saves saves() { return saves_state; }
+  sbo::slot::Saves saves() { return saves_state; }
   bool busy() { return coop_saves.status().rfind("convert=busy", 0) == 0; } // twins.h's Convert::status.
   bool read(std::string &text) {
     bool exists = false;
-    text = coop::pose::read_file(folder + L"coop-online.txt", exists, coop::online_shell::kMaxInput + 1);
+    text = sbo::pose::read_file(folder + L"sbo-online.txt", exists, sbo::online_shell::kMaxInput + 1);
     return exists;
   }
-  std::string ask_load(int file) { return coop::pose::ask_shortcut_load(file); }
-  std::string put(const std::string &shell) { return coop::online_shell::put(*::account, shell); }
+  std::string ask_load(int file) { return sbo::pose::ask_shortcut_load(file); }
+  std::string put(const std::string &shell) { return sbo::online_shell::put(*::account, shell); }
   std::string swap() { return game.swap_online(); }
-  std::string hold(bool on) { return coop::pose::online_pick(on); }
+  std::string hold(bool on) { return sbo::pose::online_pick(on); }
 };
 
-// coop-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
+// sbo-shared-assets.txt (link/pak_list.h's shared_assets): rewritten when her containers of our version change, its
 // version bumped, which the status's shared= line gives Lua: "shared=<version> <paths>".
 std::vector<std::string> shared_mods;
 uint64_t shared_version = 0;
@@ -709,8 +765,8 @@ void write_shared() {
   std::vector<std::string> same = link && loaded ? link->same_mods() : std::vector<std::string>();
   if (same == shared_mods && shared_version)
     return;
-  const std::string text = coop::shared_assets(game_mod_assets, same);
-  if (!write_text(folder + L"coop-shared-assets.txt", text))
+  const std::string text = sbo::shared_assets(game_mod_assets, same);
+  if (!write_text(folder + L"sbo-shared-assets.txt", text))
     return; // Tried again next pass: shared_mods is kept until the file holds the new list.
   shared_mods = std::move(same);
   shared_count = size_t(std::count(text.begin(), text.end(), '\n'));
@@ -718,26 +774,26 @@ void write_shared() {
 }
 
 std::string status_text() {
-  std::string head = link ? link->status(coop::Counters{cb333.load(), cb505.load(), cb506.load(), cb1251.load()})
-                          : "mod=" + coop::token(STELLARCOOP_VERSION) + " proto=" +
-                                std::to_string(coop::kProtocol) + " steam=waiting\n";
+  std::string head = link ? link->status(sbo::Counters{cb333.load(), cb505.load(), cb506.load(), cb1251.load()})
+                          : "mod=" + sbo::token(SBO_VERSION) + " proto=" +
+                                std::to_string(sbo::kProtocol) + " steam=waiting\n";
   head += auth_status + "\n" + realm_link.status(GetTickCount64()) + "\n";
-  const std::string camps = coop::pose::camps_status();
-  const std::string camp_text = coop::pose::camp_text_status();
-  const std::string uidev = coop::pose::uidev_status();
+  const std::string camps = sbo::pose::camps_status();
+  const std::string camp_text = sbo::pose::camp_text_status();
+  const std::string uidev = sbo::pose::uidev_status();
   return head + cns_line + "shared=" + std::to_string(shared_version) + " " + std::to_string(shared_count) + "\n" +
-         coop::pose::status() + "\n" + coop::pose::sky_status() + coop::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
-         coop::slot::line(slot_index, coop_marker, coop::pose::lua_state().world, saves_state) + "\n" +
-         coop_saves.status() + "\n" + coop::pose::entry_status() + "\n" + coop::pose::fight_status() + "\n" + coop::pose::pilot_status() + "\n" +
-         coop::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + coop::pose::rows_status() + "\n" +
+         sbo::pose::status() + "\n" + sbo::pose::sky_status() + sbo::pose::weather_status() + (camps.empty() ? camps : camps + "\n") +
+         sbo::slot::line(slot_index, coop_marker, sbo::pose::lua_state().world, saves_state) + "\n" +
+         coop_saves.status() + "\n" + sbo::pose::entry_status() + "\n" + sbo::pose::fight_status() + "\n" + sbo::pose::pilot_status() + "\n" +
+         sbo::pose::sbo_status() + "\n" + (uidev.empty() ? uidev : uidev + "\n") + sbo::pose::rows_status() + "\n" +
          (camp_text.empty() ? camp_text : camp_text + "\n") +
-         coop::pose::quest_status() + coop::pose::world_status() + "\n" + coop::pose::story_status() + "\n" +
-         (link ? link->photo_status(coop::pose::frozen()) + "\n" : std::string()) +
+         sbo::pose::quest_status() + sbo::pose::world_status() + "\n" + sbo::pose::story_status() + "\n" +
+         (link ? link->photo_status(sbo::pose::frozen()) + "\n" : std::string()) +
          "last=" + journal.last() + "\n";
 }
 
 void write_report() {
-  std::string text = "StellarCoop report, written " + utc_stamp() + "\r\n";
+  std::string text = "SBO report, written " + utc_stamp() + "\r\n";
   for (auto &line : header_lines)
     text += line + "\r\n";
   text += "\r\nstatus:\r\n";
@@ -759,8 +815,8 @@ void write_report() {
   text += "\r\nlast events:\r\n";
   for (auto &line : journal.recent())
     text += line + "\r\n";
-  // Masked like coop-link.log: the status and the save folder's names carry SteamIDs and our join code.
-  event(write_text(folder + L"coop-report.txt", coop::masked(text)) ? "report written to coop-report.txt"
+  // Masked like sbo-link.log: the status and the save folder's names carry SteamIDs and our join code.
+  event(write_text(folder + L"sbo-report.txt", sbo::masked(text)) ? "report written to sbo-report.txt"
                                                                      : "report not written");
 }
 
@@ -772,24 +828,24 @@ void names_watch(bool linked) {
     names_linked = linked;
     names_book.clear();
     names_sent.clear();
-    coop::pose::asset_keys_clear();
+    sbo::pose::asset_keys_clear();
   }
-  uint64_t ids[coop::kMaxRemote] = {};
+  uint64_t ids[sbo::kMaxRemote] = {};
   if (linked)
     for (const auto &p : link->peers())
-      if (p.compatible && p.accepted && p.slot < coop::kMaxRemote)
+      if (p.compatible && p.accepted && p.slot < sbo::kMaxRemote)
         ids[p.slot] = p.id;
-  names_slots.pass(ids, coop::kMaxRemote, linked, [](size_t slot) { coop::pose::asset_slot_reset(slot); });
+  names_slots.pass(ids, sbo::kMaxRemote, linked, [](size_t slot) { sbo::pose::asset_slot_reset(slot); });
 }
 // Our asset names, after the fight pass. Each member past the handshake gets the book from her cursor, at
 // kNamesBytesPerSecond, while fewer than kFightQueue / 4 channel-2 lines wait for her: the pair's fight, world and
 // story lines and the poses keep their room. A member who came in later gets every earlier line. A member gone loses
 // her cursor.
 void names_pass(bool linked) {
-  for (std::string &line : coop::pose::asset_lines(linked)) // Also while not linked: the loopback's slot 0 takes them.
+  for (std::string &line : sbo::pose::asset_lines(linked)) // Also while not linked: the loopback's slot 0 takes them.
     if (linked)
       names_book.add(std::move(line));
-  const uint64_t now = GetTickCount64(), refill = (now - names_at) * coop::pose::kNamesBytesPerSecond / 1000;
+  const uint64_t now = GetTickCount64(), refill = (now - names_at) * sbo::pose::kNamesBytesPerSecond / 1000;
   names_at = now;
   if (!linked)
     return;
@@ -800,21 +856,21 @@ void names_pass(bool linked) {
     auto [it, fresh] = names_sent.try_emplace(id);
     NamesSent &n = it->second;
     if (!fresh)
-      n.budget = static_cast<size_t>(std::min<uint64_t>(coop::pose::kNamesBytesPerSecond, n.budget + refill));
-    coop::pose::send_from(names_book, n.cursor, n.budget, [id](const std::string &line) {
-      return link->queued_for(id) < coop::kFightQueue / 4 && link->send_fight(line, true, id);
+      n.budget = static_cast<size_t>(std::min<uint64_t>(sbo::pose::kNamesBytesPerSecond, n.budget + refill));
+    sbo::pose::send_from(names_book, n.cursor, n.budget, [id](const std::string &line) {
+      return link->queued_for(id) < sbo::kFightQueue / 4 && link->send_fight(line, true, id);
     });
   }
 }
 
 // The link's check of a peer's proof (link/core/proofs.inc): pass when it verifies with our keys on server time; wait
 // while the JWKS fetch for its unknown kid is due or runs (one each kKeysAgainMs at most); else fail.
-coop::ProofCheck peer_proof(uint64_t id, const std::string &jwt) {
-  if (coop::auth::check(jwt, id, login.server_time(time(nullptr)), auth_keys, coop::net::es256_verify))
-    return coop::ProofCheck::pass;
-  return coop::auth::kid_waits(coop::auth::unknown_kid(jwt, auth_keys), keys_kid, keys_at, GetTickCount64())
-             ? coop::ProofCheck::wait
-             : coop::ProofCheck::fail;
+sbo::ProofCheck peer_proof(uint64_t id, const std::string &jwt) {
+  if (sbo::auth::check(jwt, id, login.server_time(time(nullptr)), auth_keys, sbo::net::es256_verify))
+    return sbo::ProofCheck::pass;
+  return sbo::auth::kid_waits(sbo::auth::unknown_kid(jwt, auth_keys), keys_kid, keys_at, GetTickCount64())
+             ? sbo::ProofCheck::wait
+             : sbo::ProofCheck::fail;
 }
 
 // UTC of a Unix time, for the log.
@@ -838,18 +894,18 @@ void drop_ticket() {
 void start_login(uint64_t now_ms, int64_t now) {
   HMODULE dll = GetModuleHandleW(L"steam_api64.dll");
   const auto get_web =
-      dll ? reinterpret_cast<coop::auth::GetWeb>(GetProcAddress(dll, coop::auth::kGetWebName)) : nullptr;
-  cancel_ticket = dll ? reinterpret_cast<coop::auth::Cancel>(GetProcAddress(dll, coop::auth::kCancelName)) : nullptr;
+      dll ? reinterpret_cast<sbo::auth::GetWeb>(GetProcAddress(dll, sbo::auth::kGetWebName)) : nullptr;
+  cancel_ticket = dll ? reinterpret_cast<sbo::auth::Cancel>(GetProcAddress(dll, sbo::auth::kCancelName)) : nullptr;
   if (!get_web || !cancel_ticket) {
-    login.end_failed(coop::auth::Outcome::unreachable, "", now_ms, now);
+    login.end_failed(sbo::auth::Outcome::unreachable, "", now_ms, now);
     event("sign-in refused: steam_api64.dll lacks the ticket calls");
     return;
   }
   web_wait.store(0); // No copy from here on; a flag already set is dropped.
   web_came.store(false);
-  const uint32_t handle = get_web(api.user(), coop::auth::kIdentity);
+  const uint32_t handle = get_web(api.user(), sbo::auth::kIdentity);
   if (!handle) { // Steam refused: no callback will come.
-    login.end_failed(coop::auth::Outcome::unreachable, "", now_ms, now);
+    login.end_failed(sbo::auth::Outcome::unreachable, "", now_ms, now);
     event("sign-in failed: Steam gave no ticket handle");
     return;
   }
@@ -868,10 +924,10 @@ void ticket_pass(uint64_t now_ms, int64_t now) {
   std::string why;
   if (web_came.load() && web_ticket.handle == waiting) {
     web_wait.store(0);
-    const size_t size = coop::auth::web_size(web_ticket);
+    const size_t size = sbo::auth::web_size(web_ticket);
     if (web_ticket.result == 1 && size) {
-      job.ticket_hex = coop::auth::hex(web_ticket.bytes, size);
-      if (coop::net::start(job)) {
+      job.ticket_hex = sbo::auth::hex(web_ticket.bytes, size);
+      if (sbo::net::start(job)) {
         web_came.store(false);
         return;
       }
@@ -881,38 +937,38 @@ void ticket_pass(uint64_t now_ms, int64_t now) {
       why = "Steam refused the ticket (result " + std::to_string(web_ticket.result) + ")";
     }
     web_came.store(false);
-  } else if (now_ms >= ticket_at + coop::auth::kTicketMs) {
+  } else if (now_ms >= ticket_at + sbo::auth::kTicketMs) {
     web_wait.store(0);
     why = "no ticket from Steam within 10 s";
   } else {
     return;
   }
   drop_ticket();
-  login.end_failed(coop::auth::Outcome::unreachable, "", now_ms, now);
+  login.end_failed(sbo::auth::Outcome::unreachable, "", now_ms, now);
   event("sign-in failed: " + why);
 }
 
 // The login's HTTPS job done: the keys from its JWKS, then the answer. Ok needs our own proof to verify with them.
 void end_login(uint64_t now_ms, int64_t now) {
   drop_ticket();
-  auth_keys = coop::auth::keyring(job.jwks.status, job.jwks.body, auth_keys, coop::auth::fallback_key());
-  const coop::auth::Answer answer = coop::auth::parse_answer(job.login.status, job.login.body);
-  coop::auth::Proof proof;
-  if (answer.outcome == coop::auth::Outcome::ok && coop::auth::parse_proof(answer.proof, proof) &&
-      coop::auth::check(answer.proof, link->me(), proof.iat, auth_keys, coop::net::es256_verify)) {
+  auth_keys = sbo::auth::keyring(job.jwks.status, job.jwks.body, auth_keys, sbo::auth::fallback_key());
+  const sbo::auth::Answer answer = sbo::auth::parse_answer(job.login.status, job.login.body);
+  sbo::auth::Proof proof;
+  if (answer.outcome == sbo::auth::Outcome::ok && sbo::auth::parse_proof(answer.proof, proof) &&
+      sbo::auth::check(answer.proof, link->me(), proof.iat, auth_keys, sbo::net::es256_verify)) {
     login.end_ok(answer.proof, answer.token, proof.iat, proof.exp, time(nullptr));
     event("signed in until " + utc_of(proof.exp));
-  } else if (answer.outcome == coop::auth::Outcome::banned) {
-    login.end_failed(coop::auth::Outcome::banned, answer.reason, now_ms, now);
+  } else if (answer.outcome == sbo::auth::Outcome::banned) {
+    login.end_failed(sbo::auth::Outcome::banned, answer.reason, now_ms, now);
     event("sign-in refused: banned");
   } else {
-    const std::string code = answer.outcome == coop::auth::Outcome::ok ? "proof did not verify" : answer.code;
-    login.end_failed(coop::auth::Outcome::unreachable, code, now_ms, now);
+    const std::string code = answer.outcome == sbo::auth::Outcome::ok ? "proof did not verify" : answer.code;
+    login.end_failed(sbo::auth::Outcome::unreachable, code, now_ms, now);
     event("sign-in failed: " + code);
   }
   job.ticket_hex.clear();
-  job.jwks = coop::net::Http{};
-  job.login = coop::net::Http{};
+  job.jwks = sbo::net::Http{};
+  job.login = sbo::net::Http{};
   job.phase.store(0, std::memory_order_relaxed);
 }
 
@@ -920,17 +976,17 @@ void end_login(uint64_t now_ms, int64_t now) {
 void keys_pass(uint64_t now_ms) {
   if (!keys_kid.empty() && keys_job.phase.load(std::memory_order_acquire) == 0) {
     keys_at = now_ms;
-    if (!coop::net::start(keys_job))
+    if (!sbo::net::start(keys_job))
       keys_kid.clear();
   }
   if (keys_job.phase.load(std::memory_order_acquire) != 2)
     return;
   const int status = keys_job.jwks.status;
-  auth_keys = coop::auth::keyring(status, keys_job.jwks.body, auth_keys, coop::auth::fallback_key());
+  auth_keys = sbo::auth::keyring(status, keys_job.jwks.body, auth_keys, sbo::auth::fallback_key());
   event(status == 200 ? "keys fetched again: " + std::to_string(auth_keys.size()) + " keys"
                       : "keys not fetched: http " + std::to_string(status));
   keys_kid.clear();
-  keys_job.jwks = coop::net::Http{};
+  keys_job.jwks = sbo::net::Http{};
   keys_job.phase.store(0, std::memory_order_relaxed);
 }
 
@@ -938,18 +994,18 @@ void keys_pass(uint64_t now_ms) {
 // (online/auth/login.h's take()), a login started when due, its ticket and its job taken, the JWKS fetch for an
 // unknown kid, our proof given to the link, the held ask let go, a guest who waits for a proof let go, the status line.
 void auth_pass(std::string &request, uint64_t now_ms) {
-  if (!coop::kSignIn) // A build without the sign-in: public requests pass, the status stays auth=off.
+  if (!sbo::kSignIn) // A build without the sign-in: public requests pass, the status stays auth=off.
     return;
   const int64_t now = time(nullptr);
   bool wanted = false;
-  if (switched_off) { // coop off: nothing starts again until the game restarts.
+  if (switched_off) { // sbo off: nothing starts again until the game restarts.
     held_ask.clear();
     keys_kid.clear();
   } else {
     const bool held = !held_ask.empty();
-    if (coop::auth::take(request, held_ask, login, now_ms, now) == coop::auth::Ask::refuse) {
+    if (sbo::auth::take(request, held_ask, login, now_ms, now) == sbo::auth::Ask::refuse) {
       ++asks_refused;
-      event(std::string("public request refused: ") + coop::auth::word(login.state(now, true)));
+      event(std::string("public request refused: ") + sbo::auth::word(login.state(now, true)));
     }
     if (held && held_ask.empty())
       event("held public request dropped");
@@ -961,16 +1017,16 @@ void auth_pass(std::string &request, uint64_t now_ms) {
       end_login(now_ms, now);
     keys_pass(now_ms);
     link->set_proof(login.proof(now));
-    if (coop::auth::release(request, held_ask, login, now) == coop::auth::Ask::refuse) {
+    if (sbo::auth::release(request, held_ask, login, now) == sbo::auth::Ask::refuse) {
       ++asks_refused;
-      event(std::string("public request refused: ") + coop::auth::word(login.state(now, true)));
+      event(std::string("public request refused: ") + sbo::auth::word(login.state(now, true)));
     }
   }
-  if (link->waits_proof() && coop::auth::gives_up(login, now_ms, now) && link->proof_failed())
+  if (link->waits_proof() && sbo::auth::gives_up(login, now_ms, now) && link->proof_failed())
     ++asks_refused;
-  const coop::ProofCounts counts = link->proof_counts();
+  const sbo::ProofCounts counts = link->proof_counts();
   auth_status =
-      coop::auth::status_line(login.state(now, wanted), asks_refused, counts.hosts, counts.players, login.reason());
+      sbo::auth::status_line(login.state(now, wanted), asks_refused, counts.hosts, counts.players, login.reason());
 }
 
 // The PC's UTC clock in ms since 1970, for the realm's clock sample.
@@ -982,78 +1038,78 @@ int64_t utc_now_ms() {
 }
 
 // The realm's 256 body slots at each realm pass, with or without a session: the session's mid and far slots (none after
-// coop off), the mirror slot from her own sender while realm mirror holds a look and the bench's slots 192 to 255
-// around her while realm bench runs (online/mmo/bodies/bench.h; none of either after coop off), coop-realm-bodies.txt
+// sbo off), the mirror slot from her own sender while realm mirror holds a look and the bench's slots 192 to 255
+// around her while realm bench runs (online/mmo/bodies/bench.h; none of either after sbo off), sbo-realm-bodies.txt
 // when the feed says so, the table to the game thread.
 void realm_bodies() {
-  static coop::mmo::bodies::Slots slots; // 20 KB each: off the worker's stack.
-  static coop::mmo::bodies::Ids ids;
-  static coop::mmo::bodies::Names names;
+  static sbo::mmo::bodies::Slots slots; // 20 KB each: off the worker's stack.
+  static sbo::mmo::bodies::Ids ids;
+  static sbo::mmo::bodies::Names names;
   static bool drawn = false; // A slot was drawn at the last pass: the table gets the empty set once.
   slots = {}, ids = {}, names = {};
   if (!switched_off)
     realm_link.bodies(slots, ids, names);
-  const uint64_t now_us = coop::pose::realm_clock_us();
-  const uint32_t look = switched_off ? coop::kRealmMirrorOff : realm_link.mirror();
+  const uint64_t now_us = sbo::pose::realm_clock_us();
+  const uint32_t look = switched_off ? sbo::kRealmMirrorOff : realm_link.mirror();
   const bool bench = !switched_off && realm_link.bench().on;
-  if (look == coop::kRealmMirrorOff)
+  if (look == sbo::kRealmMirrorOff)
     bodies_has_mirror_presence = false;
-  if (look == coop::kRealmMirrorOff && !bench) // A later mirror or bench waits for a fresh read, never an old map's
+  if (look == sbo::kRealmMirrorOff && !bench) // A later mirror or bench waits for a fresh read, never an old map's
     bodies_has_latest = false;                 // place.
-  else if (coop::mmo::acts::LatestValue v; coop::pose::realm_latest(v)) // Refused while the game thread writes:
+  else if (sbo::mmo::acts::LatestValue v; sbo::pose::realm_latest(v)) // Refused while the game thread writes:
     bodies_latest = v, bodies_has_latest = true;                         // the last whole one stands in.
   if (bench && bodies_has_latest)
     bodies_bench.fill(realm_link.bench(), bodies_latest, realm_link.outfit().bytes, now_us, slots, ids);
-  if (look != coop::kRealmMirrorOff && bodies_has_latest) {
-    coop::mmo::bodies::BodySlot &mirror = slots[coop::mmo::bodies::kMirrorSlot];
-    coop::mmo::bodies::fill_mirror(mirror, bodies_latest, look, realm_link.outfit().bytes, now_us);
+  if (look != sbo::kRealmMirrorOff && bodies_has_latest) {
+    sbo::mmo::bodies::BodySlot &mirror = slots[sbo::mmo::bodies::kMirrorSlot];
+    sbo::mmo::bodies::fill_mirror(mirror, bodies_latest, look, realm_link.outfit().bytes, now_us);
     if (bodies_mirror_mine.make(&bodies_latest, nullptr, realm_link.at_extra(), 0, now_us, bodies_mirror_presence))
       bodies_has_mirror_presence = true;
     if (bodies_has_mirror_presence) { // Its own aseq: one record source for the mirror once it has one.
       mirror.state = bodies_mirror_presence.state, mirror.anim = bodies_mirror_presence.anim;
       mirror.act = bodies_mirror_presence.act;
     }
-    ids[coop::mmo::bodies::kMirrorSlot] = coop::mmo::bodies::kMirrorId;
+    ids[sbo::mmo::bodies::kMirrorSlot] = sbo::mmo::bodies::kMirrorId;
   }
   if (const std::string file = bodies_feed.pass(now_us, slots, ids, names); !file.empty())
-    write_text(folder + L"coop-realm-bodies.txt", file);
+    write_text(folder + L"sbo-realm-bodies.txt", file);
   const bool any = std::any_of(slots.begin(), slots.end(), [](const auto &b) { return b.tier != 0; });
   if (any || drawn)
-    coop::pose::realm_table_write(slots);
+    sbo::pose::realm_table_write(slots);
   drawn = any;
 }
 
 // The shared world's pass, right after auth_pass() with the same now_ms: the join, the session, a sign-in asked for
-// the realm, a renewal after a 401. coop off leaves the session.
+// the realm, a renewal after a 401. sbo off leaves the session.
 void realm_pass(uint64_t now_ms) {
-  realm_bodies(); // Before coop off's return: the set goes empty once, so Lua frees the bodies.
+  realm_bodies(); // Before sbo off's return: the set goes empty once, so Lua frees the bodies.
   if (switched_off) {
     realm_link.leave();
     return;
   }
   const int64_t now = time(nullptr);
   const std::string token = login.proof(now).empty() ? std::string() : login.token();
-  const coop::auth::State state = login.state(now, true);
-  // Her group of an online session: a match lobby is no group.
+  const sbo::auth::State state = login.state(now, true);
+  // Her group of a Coop session: a match lobby is no group.
   const bool grouped = !link->match();
-  const coop::net::RealmLink::Ask ask = realm_link.pass(
+  const sbo::net::RealmLink::Ask ask = realm_link.pass(
       now_ms, utc_now_ms(), token, login.running(),
-      state == coop::auth::State::unreachable || state == coop::auth::State::banned, link->me(),
+      state == sbo::auth::State::unreachable || state == sbo::auth::State::banned, link->me(),
       grouped ? link->leader() : 0, grouped && link->host() ? link->members() : std::vector<uint64_t>(),
-      coop::kProtocol, link->build(), STELLARCOOP_VERSION,
+      sbo::kProtocol, link->build(), SBO_VERSION,
       [](const std::string &line) { event(line); });
   if (ask.renew)
     login.lapse(); // A 401: the next auth_pass signs in again.
   if (std::string answer; realm_link.take_entry(answer)) // The Online flow's answer, for online/entry/api.lua.
-    if (!write_text(folder + L"coop-entry-api.txt", answer))
-      event("entry api: coop-entry-api.txt could not be written");
+    if (!write_text(folder + L"sbo-entry-api.txt", answer))
+      event("entry api: sbo-entry-api.txt could not be written");
   if (int64_t measured = 0; realm_link.clock(measured)) // The relay's clock replaces Steam's (game/worldclock.h).
-    if (const std::string said = coop::pose::clock_measure_realm(measured); !said.empty())
+    if (const std::string said = sbo::pose::clock_measure_realm(measured); !said.empty())
       event(said);
   // The relay's weather lines into the overrides, after the old session's are dropped (online/mmo/world.h).
   std::vector<std::string> lines;
   if (const bool fresh = realm_link.take_world(lines); fresh || !lines.empty())
-    for (const std::string &said : coop::pose::weather_world(fresh, lines))
+    for (const std::string &said : sbo::pose::weather_world(fresh, lines))
       event(said);
 }
 
@@ -1062,263 +1118,264 @@ bool step() {
   try {
     HMODULE dll = GetModuleHandleW(L"steam_api64.dll");
     if (dll && !loaded) {
-      std::string missing = coop::load(api, [dll](const char *name) {
+      std::string missing = sbo::load(api, [dll](const char *name) {
         return reinterpret_cast<void *>(GetProcAddress(dll, name));
       });
       if (!missing.empty()) {
         event("missing Steam export " + missing + ": the link stays off");
-        write_text(folder + L"coop-status.txt", "missing=" + missing + "\n");
+        write_text(folder + L"sbo-status.txt", "missing=" + missing + "\n");
         return false; // Another Steamworks build: never call it.
       }
       loaded = true;
-      link = std::make_unique<coop::Link>(
-          api, STELLARCOOP_VERSION, event,
-          [](size_t slot, const uint8_t *d, size_t n) { coop::pose::peer_receive(slot, d, n); });
+      link = std::make_unique<sbo::Link>(
+          api, SBO_VERSION, event,
+          [](size_t slot, const uint8_t *d, size_t n) { sbo::pose::peer_receive(slot, d, n); });
       link->set_proof_check(peer_proof);
       link->set_proof_name([](const std::string &jwt) { // A Public lobby shows the SBO name of a proof that passed.
-        coop::auth::Proof p;
-        return coop::auth::parse_proof(jwt, p) ? p.nam : std::string();
+        sbo::auth::Proof p;
+        return sbo::auth::parse_proof(jwt, p) ? p.nam : std::string();
       });
       link->paks(game_paks.count, game_paks.hash, game_mods);
       bool exists = false; // The block list, kept across game runs; no file yet is an empty list.
-      const std::wstring blocked = folder + L"coop-blocked.txt";
-      const std::string text = coop::pose::read_file(blocked, exists, coop::kMaxBlockFile);
+      const std::wstring blocked = folder + L"sbo-blocked.txt";
+      const std::string text = sbo::pose::read_file(blocked, exists, sbo::kMaxBlockFile);
       // read_file() cannot tell a missing file from one it could not open, nor a read cut short: the size can.
       WIN32_FILE_ATTRIBUTE_DATA file{};
       const bool there = GetFileAttributesExW(blocked.c_str(), GetFileExInfoStandard, &file);
       link->blocks(text, !there || (!file.nFileSizeHigh && file.nFileSizeLow == text.size()));
     }
     if (loaded && !account && !saves_dir.empty() && link->me()) { // The game's save folder for this account.
-      account = std::make_unique<WinFs>(saves_dir + L"\\" + std::to_wstring(link->me()), backups_dir);
-      coop::pose::sbo_files(account.get());
+      account = std::make_unique<WinFs>(saves_dir + L"\\" + std::to_wstring(link->me()), backups_dir,
+                                        old_backups_dir);
+      sbo::pose::sbo_files(account.get());
     }
-    std::string request = take_text(folder + L"coop-request.txt", DWORD(coop::kMaxRequestFile));
+    std::string request = take_text(folder + L"sbo-request.txt", DWORD(sbo::kMaxRequestFile));
     // Taken at every pass, even when it cannot go, so a typed line never stays on disk. Never logged.
-    const std::string typed = take_text(folder + L"coop-say.txt");
+    const std::string typed = take_text(folder + L"sbo-say.txt");
     // Night Operation's line (online/modes/nightop/run.lua), taken at every pass too: the newest state goes, an old one
     // never waits.
-    std::string night = take_text(folder + L"coop-night.txt");
+    std::string night = take_text(folder + L"sbo-night.txt");
     while (!night.empty() && (night.back() == '\n' || night.back() == '\r'))
       night.pop_back();
     // Our parked bike's line (vehicles/bike/ride.lua), taken the same way: the newest state wins.
-    std::string parked = take_text(folder + L"coop-parked.txt");
+    std::string parked = take_text(folder + L"sbo-parked.txt");
     while (!parked.empty() && (parked.back() == '\n' || parked.back() == '\r'))
       parked.pop_back();
     // The keep's list (core/keep.lua writes the whole list each time it grows), taken at every pass the same way.
-    if (const std::string kept = take_text(folder + L"coop-keep.txt", DWORD(coop::keep::kFileBytes)); !kept.empty())
-      if (const std::string said = coop::pose::keep_take(kept); !said.empty())
+    if (const std::string kept = take_text(folder + L"sbo-keep.txt", DWORD(sbo::keep::kFileBytes)); !kept.empty())
+      if (const std::string said = sbo::pose::keep_take(kept); !said.empty())
         event(said);
-    const std::string raced = take_text(folder + L"coop-race.txt", kRaceFile); // Never logged either.
-    coop::Command command = coop::parse_request(request).command;
-    if (switched_off && !request.empty() && command != coop::Command::report) {
-      event("coop off is active until the game restarts: request ignored");
+    const std::string raced = take_text(folder + L"sbo-race.txt", kRaceFile); // Never logged either.
+    sbo::Command command = sbo::parse_request(request).command;
+    if (switched_off && !request.empty() && command != sbo::Command::report) {
+      event("sbo off is active until the game restarts: request ignored");
       request.clear();
     }
-    switch (request.empty() ? coop::Command::none : command) { // The pose path's requests never reach the link.
-    case coop::Command::loopback: {
-      coop::Request r = coop::parse_request(request);
-      event(coop::pose::ask_loopback(!r.off, static_cast<uint32_t>(r.ms), static_cast<uint32_t>(r.jitter),
+    switch (request.empty() ? sbo::Command::none : command) { // The pose path's requests never reach the link.
+    case sbo::Command::loopback: {
+      sbo::Request r = sbo::parse_request(request);
+      event(sbo::pose::ask_loopback(!r.off, static_cast<uint32_t>(r.ms), static_cast<uint32_t>(r.jitter),
                                      static_cast<uint32_t>(r.loss)));
       request.clear();
       break;
     }
-    case coop::Command::record:
-      event(coop::pose::ask_record(!coop::parse_request(request).off));
+    case sbo::Command::record:
+      event(sbo::pose::ask_record(!sbo::parse_request(request).off));
       request.clear();
       break;
-    case coop::Command::replay:
-      event(coop::pose::ask_replay(!coop::parse_request(request).off));
+    case sbo::Command::replay:
+      event(sbo::pose::ask_replay(!sbo::parse_request(request).off));
       request.clear();
       break;
-    case coop::Command::nightop:
-      event(coop::pose::ask_nightop(coop::parse_request(request).rule, GetTickCount64()));
+    case sbo::Command::nightop:
+      event(sbo::pose::ask_nightop(sbo::parse_request(request).rule, GetTickCount64()));
       request.clear();
       break;
-    case coop::Command::fight:
-      event(coop::pose::ask_fight(coop::parse_request(request), coop_marker));
+    case sbo::Command::fight:
+      event(sbo::pose::ask_fight(sbo::parse_request(request), coop_marker));
       request.clear();
       break;
-    case coop::Command::quests:
-      event(coop::pose::ask_quests(coop::parse_request(request)));
+    case sbo::Command::quests:
+      event(sbo::pose::ask_quests(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::world: // The shared world's setting and status line.
-      event(coop::pose::ask_world(coop::parse_request(request)));
+    case sbo::Command::world: // The shared world's setting and status line.
+      event(sbo::pose::ask_world(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::scenes: // Story together's setting and status line.
-      event(coop::pose::ask_scenes(coop::parse_request(request)));
+    case sbo::Command::scenes: // Story together's setting and status line.
+      event(sbo::pose::ask_scenes(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::spectate: // Spectate's setting, status and test: the game thread's step reads them.
-      event(coop::pose::ask_spectate(coop::parse_request(request)));
+    case sbo::Command::spectate: // Spectate's setting, status and test: the game thread's step reads them.
+      event(sbo::pose::ask_spectate(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::travel: // The follow's call: the game thread's.
-      event(coop::pose::ask_travel(coop::parse_request(request)));
+    case sbo::Command::travel: // The follow's call: the game thread's.
+      event(sbo::pose::ask_travel(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::items: // coop gift's inventory read: the worker's, now; logged as an alias's answer changes.
-      if (const std::string said = coop::pose::ask_items(coop::parse_request(request)); !said.empty())
+    case sbo::Command::items: // sbo gift's inventory read: the worker's, now; logged as an alias's answer changes.
+      if (const std::string said = sbo::pose::ask_items(sbo::parse_request(request)); !said.empty())
         event(said);
       request.clear();
       break;
-    case coop::Command::fishbook: // The fishing tournament's book read: the worker's, now; logged as its kind changes.
-      if (const std::string said = coop::pose::ask_fishbook(coop::parse_request(request)); !said.empty())
+    case sbo::Command::fishbook: // The fishing tournament's book read: the worker's, now; logged as its kind changes.
+      if (const std::string said = sbo::pose::ask_fishbook(sbo::parse_request(request)); !said.empty())
         event(said);
       request.clear();
       break;
-    case coop::Command::photohunt: // The photo hunt's photo check: the game thread's; the worker logs each ask.
-      event(coop::pose::ask_photohunt(coop::parse_request(request)));
+    case sbo::Command::photohunt: // The photo hunt's photo check: the game thread's; the worker logs each ask.
+      event(sbo::pose::ask_photohunt(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::rows: // The rows of coop lion, coop gardener/tendril fight, the Shock Bolt, coop mxiii's four, the
+    case sbo::Command::rows: // The rows of sbo lion, sbo gardener/tendril fight, the Shock Bolt, sbo mxiii's four, the
                               // shop, Lily's signal: the game thread's.
-      event(coop::pose::ask_rows(coop::parse_request(request)));
+      event(sbo::pose::ask_rows(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::freeze: {
-      coop::Request r = coop::parse_request(request);
-      event(coop::pose::ask_freeze(!r.off, r.ms, GetTickCount64()));
+    case sbo::Command::freeze: {
+      sbo::Request r = sbo::parse_request(request);
+      event(sbo::pose::ask_freeze(!r.off, r.ms, GetTickCount64()));
       request.clear();
       break;
     }
-    case coop::Command::gate: // coop fly and coop slowmo: the game thread's.
-      event(coop::pose::ask_gate(coop::parse_request(request)));
+    case sbo::Command::gate: // sbo fly and sbo slowmo: the game thread's.
+      event(sbo::pose::ask_gate(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::anim: // coop emote's native clips: the game thread's too.
-      event(coop::pose::ask_anim(coop::parse_request(request)));
+    case sbo::Command::anim: // sbo emote's native clips: the game thread's too.
+      event(sbo::pose::ask_anim(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::bike: // The bike's preload and SB's actions while she rides: the game thread's too.
-      event(coop::pose::ask_bike(coop::parse_request(request)));
+    case sbo::Command::bike: // The bike's preload and SB's actions while she rides: the game thread's too.
+      event(sbo::pose::ask_bike(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::shortcut: // coop shortcut's list, or a load's read: the game thread's reads.
-      if (const coop::Request ask = coop::parse_request(request); ask.slot < 0) {
-        event(coop::pose::ask_shortcut());
+    case sbo::Command::shortcut: // sbo shortcut's list, or a load's read: the game thread's reads.
+      if (const sbo::Request ask = sbo::parse_request(request); ask.slot < 0) {
+        event(sbo::pose::ask_shortcut());
       } else { // Checked now and again before the write, which the read's end starts (below).
         GameView game;
         const std::string why = coop_saves.plant_refusal(account.get(), game);
-        event(why.empty() ? coop::pose::ask_shortcut_load(ask.slot) : "shortcut load refused: " + why);
+        event(why.empty() ? sbo::pose::ask_shortcut_load(ask.slot) : "shortcut load refused: " + why);
       }
       request.clear();
       break;
-    case coop::Command::race: // Doro races' hold on EVE: the game thread's too.
-      event(coop::pose::ask_race(coop::parse_request(request)));
+    case sbo::Command::race: // Doro races' hold on EVE: the game thread's too.
+      event(sbo::pose::ask_race(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::hud: // SB's HUD under the SBO lobby's screens: the game thread's; the change is logged.
-      coop::pose::ask_hud(coop::parse_request(request).on);
+    case sbo::Command::hud: // SB's HUD under the SBO lobby's screens: the game thread's; the change is logged.
+      sbo::pose::ask_hud(sbo::parse_request(request).on);
       request.clear();
       break;
-    case coop::Command::pausetab: // The pause menu's Online tab: the game thread's hook reads it; a change is logged.
-      coop::pose::ask_pause_tab(coop::parse_request(request).on);
+    case sbo::Command::pausetab: // The pause menu's Online tab: the game thread's hook reads it; a change is logged.
+      sbo::pose::ask_pause_tab(sbo::parse_request(request).on);
       request.clear();
       break;
-    case coop::Command::popups: // The game's popups during online play: the game thread's pass reads it; logged.
-      coop::pose::ask_popups(coop::parse_request(request).on);
+    case sbo::Command::popups: // The game's popups during online play: the game thread's pass reads it; logged.
+      sbo::pose::ask_popups(sbo::parse_request(request).on);
       request.clear();
       break;
-    case coop::Command::closet: // The closet's pad tap: the game thread's pad step reads it; logged.
-      coop::pose::ask_pad_closet(coop::parse_request(request).on);
+    case sbo::Command::closet: // The closet's pad tap: the game thread's pad step reads it; logged.
+      sbo::pose::ask_pad_closet(sbo::parse_request(request).on);
       request.clear();
       break;
-    case coop::Command::sky: // The day/night cycle: the game thread's; each change of state is logged.
-      coop::pose::ask_sky(coop::parse_request(request));
+    case sbo::Command::sky: // The day/night cycle: the game thread's; each change of state is logged.
+      sbo::pose::ask_sky(sbo::parse_request(request));
       request.clear();
       break;
-    case coop::Command::realm: { // The SBO shared world: the worker's own (glue/realm.h). The map hash also fills
+    case sbo::Command::realm: { // The SBO shared world: the worker's own (glue/realm.h). The map hash also fills
                                  // the pose header's map field.
-      const coop::Request ask = coop::parse_request(request);
-      if (ask.realm == coop::RealmAsk::map)
-        coop::pose::set_map_hash(ask.map_hash);
+      const sbo::Request ask = sbo::parse_request(request);
+      if (ask.realm == sbo::RealmAsk::map)
+        sbo::pose::set_map_hash(ask.map_hash);
       if (const std::string line = realm_link.request(ask, GetTickCount64()); !line.empty())
         event(line);
       request.clear();
       break;
     }
-    case coop::Command::gm: // The staff tools (online/staff/): the worker's own, through the realm's glue.
-      event(realm_link.gm(coop::parse_request(request).text, GetTickCount64()));
+    case sbo::Command::gm: // The staff tools (online/staff/): the worker's own, through the realm's glue.
+      event(realm_link.gm(sbo::parse_request(request).text, GetTickCount64()));
       request.clear();
       break;
-    case coop::Command::entry: // The title's Online flow (online/entry/api.h): through the realm's glue.
-      event(realm_link.entry(coop::parse_request(request).text));
+    case sbo::Command::entry: // The title's Online flow (online/entry/api.h): through the realm's glue.
+      event(realm_link.entry(sbo::parse_request(request).text));
       request.clear();
       break;
-    case coop::Command::weather: // The weather: the worker's own; each change of state is logged.
-      coop::pose::ask_weather(coop::parse_request(request));
+    case sbo::Command::weather: // The weather: the worker's own; each change of state is logged.
+      sbo::pose::ask_weather(sbo::parse_request(request));
       request.clear();
       break;
-    case coop::Command::loading: // The SBO lobby arrival's black lifted: the game thread's; its answer is logged.
-      event(coop::pose::ask_loading());
+    case sbo::Command::loading: // The SBO lobby arrival's black lifted: the game thread's; its answer is logged.
+      event(sbo::pose::ask_loading());
       request.clear();
       break;
-    case coop::Command::devinfo: // coop devinfo: the game thread's too.
-      event(coop::pose::ask_devinfo(coop::parse_request(request)));
+    case sbo::Command::devinfo: // sbo devinfo: the game thread's too.
+      event(sbo::pose::ask_devinfo(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::nightshop: // The Night Operation shop's screen: the game thread's.
-      event(coop::pose::ask_nightshop(coop::parse_request(request)));
+    case sbo::Command::nightshop: // The Night Operation shop's screen: the game thread's.
+      event(sbo::pose::ask_nightshop(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::teamshop: // The team shop's screen: the game thread's.
-      event(coop::pose::ask_teamshop());
+    case sbo::Command::teamshop: // The team shop's screen: the game thread's.
+      event(sbo::pose::ask_teamshop());
       request.clear();
       break;
-    case coop::Command::sboxion: // SBO Xion's warp and its way out: the game thread's.
-      event(coop::pose::ask_sboxion(coop::parse_request(request)));
+    case sbo::Command::sboxion: // SBO Xion's warp and its way out: the game thread's.
+      event(sbo::pose::ask_sboxion(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::sprun: // SP's run: SB's save, its stage entry and the way back, the game thread's.
-      if (const coop::Request ask = coop::parse_request(request); ask.sprun == 4) { // The party id: the link's own.
+    case sbo::Command::sprun: // SP's run: SB's save, its stage entry and the way back, the game thread's.
+      if (const sbo::Request ask = sbo::parse_request(request); ask.sprun == 4) { // The party id: the link's own.
         if (link)
           link->set_party(ask.number);
         event(ask.number ? "SP party: run " + std::to_string(ask.number) : std::string("SP party: off"));
       } else {
-        event(coop::pose::ask_sprun(ask));
+        event(sbo::pose::ask_sprun(ask));
       }
       request.clear();
       break;
-    case coop::Command::tiers: // World tiers' lines: the job on SB's logic thread takes them.
-      if (const std::string said = coop::pose::ask_tiers(coop::parse_request(request)); !said.empty())
+    case sbo::Command::tiers: // World tiers' lines: the job on SB's logic thread takes them.
+      if (const std::string said = sbo::pose::ask_tiers(sbo::parse_request(request)); !said.empty())
         event(said);
       request.clear();
       break;
-    case coop::Command::scaling: // Enemy scaling's line: the job on SB's logic thread takes it.
-      event(coop::pose::ask_scaling(coop::parse_request(request)));
+    case sbo::Command::scaling: // Enemy scaling's line: the job on SB's logic thread takes it.
+      event(sbo::pose::ask_scaling(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
-      event(coop::pose::ask_raid(coop::parse_request(request)));
+    case sbo::Command::raid: // Raid bosses: refused with nospot until a raid spot is read in game.
+      event(sbo::pose::ask_raid(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::roxanne: // Roxanne's Night Operation choices or Lily's signal choice: the game thread's.
-      event(coop::pose::ask_roxanne(coop::parse_request(request)));
+    case sbo::Command::roxanne: // Roxanne's Night Operation choices or Lily's signal choice: the game thread's.
+      event(sbo::pose::ask_roxanne(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::guardtext: // The Xion guard's lines: the game thread's.
-      event(coop::pose::ask_guard(coop::parse_request(request)));
+    case sbo::Command::guardtext: // The Xion guard's lines: the game thread's.
+      event(sbo::pose::ask_guard(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::signal: // The mod's own quests, their reads, acquires or a task's Complete: the game thread's.
-      event(coop::pose::ask_signal(coop::parse_request(request)));
+    case sbo::Command::signal: // The mod's own quests, their reads, acquires or a task's Complete: the game thread's.
+      event(sbo::pose::ask_signal(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::sbo: // The SBO lobby: the worker's, the Join slot's swap included.
-      event(coop::pose::ask_sbo(coop::parse_request(request)));
+    case sbo::Command::sbo: // The SBO lobby: the worker's, the Join slot's swap included.
+      event(sbo::pose::ask_sbo(sbo::parse_request(request)));
       request.clear();
       break;
-    case coop::Command::saves:
-      if (const coop::Request ask = coop::parse_request(request); ask.saves == coop::SavesAsk::probe) {
-        event(coop::pose::saves_probe());
+    case sbo::Command::saves:
+      if (const sbo::Request ask = sbo::parse_request(request); ask.saves == sbo::SavesAsk::probe) {
+        event(sbo::pose::saves_probe());
         if (account) // The plan, from stats and the manifest only.
-          event(coop::twins::describe(coop::twins::plan(*account)));
-      } else if (ask.saves == coop::SavesAsk::online_off) {
+          event(sbo::twins::describe(sbo::twins::plan(*account)));
+      } else if (ask.saves == sbo::SavesAsk::online_off) {
         OnlineView view;
         event(online_request.off(view));
-      } else if (ask.saves == coop::SavesAsk::online) { // At the title, from the player's saves or the co-op copies.
+      } else if (ask.saves == sbo::SavesAsk::online) { // At the title, from the player's saves or the coop copies.
         OnlineView view;
         event(online_request.ask(view, ask.slot));
       } else {
@@ -1327,36 +1384,36 @@ bool step() {
       }
       request.clear();
       break;
-    case coop::Command::off:
-      coop::pose::block();
+    case sbo::Command::off:
+      sbo::pose::block();
       switched_off = true;
-      event("coop off: engine access and the link stop until the game restarts");
+      event("sbo off: engine access and the link stop until the game restarts");
       request = "leave";
       break;
     default:
       break;
     }
-    coop::pose::worker_poll(folder, GetTickCount64(), event);
+    sbo::pose::worker_poll(folder, GetTickCount64(), event);
     if (!probed) { // Once, at the first pass after the pin: how far the game got when the DLL loaded (H0).
       probed = true;
-      event(coop::pose::saves_probe());
+      event(sbo::pose::saves_probe());
     }
     // After worker_poll, which pins the build. Two reads and six, so every 250 ms, not at every 5 ms pass.
     if (uint64_t now = GetTickCount64(); now >= next_slot) {
       next_slot = now + 250;
-      slot_index = coop::pose::loaded_slot();
-      const coop::slot::Saves was = saves_state;
-      saves_state = coop::pose::saves();
+      slot_index = sbo::pose::loaded_slot();
+      const sbo::slot::Saves was = saves_state;
+      saves_state = sbo::pose::saves();
       if (saves_state != was) { // Each change once, with why it reads off or ? (an entry that moved latches it: H6).
-        const std::string why = coop::pose::saves_why();
-        event(std::string("save name: saves=") + coop::slot::saves_name(saves_state) +
+        const std::string why = sbo::pose::saves_why();
+        event(std::string("save name: saves=") + sbo::slot::saves_name(saves_state) +
               (why.empty() ? std::string() : " (" + why + ")"));
       }
-      // C1, the SBO session records left open: at each title pass, before any conversion job, and after coop off too,
-      // so its two reads of the client ignore coop off (Lua still writes world= then).
+      // C1, the SBO session records left open: at each title pass, before any conversion job, and after sbo off too,
+      // so its two reads of the client ignore sbo off (Lua still writes world= then).
       GameView game;
-      sbo_title_held = coop::pose::sbo_title_pass(
-          coop::slot::not_title(game.world(), game.title(), coop::pose::load_mode(true), coop::pose::reloading(true))
+      sbo_title_held = sbo::pose::sbo_title_pass(
+          sbo::slot::not_title(game.world(), game.title(), sbo::pose::load_mode(true), sbo::pose::reloading(true))
               .empty());
     }
     if (!sbo_title_held) { // A conversion's next job, at most one a pass, then the switch asked at its end.
@@ -1364,11 +1421,11 @@ bool step() {
       for (const std::string &line : coop_saves.pass(account.get(), game, switched_off))
         event(line);
     }
-    for (const std::string &line : coop::pose::shortcut_pass()) // coop shortcut's lines, as the game thread reads.
+    for (const std::string &line : sbo::pose::shortcut_pass()) // sbo shortcut's lines, as the game thread reads.
       event(line);
-    for (const std::string &line : coop::pose::online_pick_pass()) // The Online save's pick, held until a save loads.
+    for (const std::string &line : sbo::pose::online_pick_pass()) // The Online save's pick, held until a save loads.
       event(line);
-    if (std::string save, line; coop::pose::shortcut_load_pass(save, line)) { // A load's file read and cleaned.
+    if (std::string save, line; sbo::pose::shortcut_load_pass(save, line)) { // A load's file read and cleaned.
       event(line);
       if (online_request.wanted()) { // The Online save's template: the server's data written into it, then the switch.
         OnlineView view;
@@ -1377,47 +1434,47 @@ bool step() {
       } else if (!save.empty()) {
         GameView game;
         const std::string what = line.substr(0, line.find(" cleaned:")); // "shortcut F02 1", cleaned_line's start.
-        event(coop_saves.plant(account.get(), game, coop::shortcut::kSlot, std::move(save), what));
+        event(coop_saves.plant(account.get(), game, sbo::shortcut::kSlot, std::move(save), what));
       }
     }
-    streaming = coop::pose::worker_stream();
+    streaming = sbo::pose::worker_stream();
     watch_saves(GetTickCount64(), loaded ? link->me() : 0);
     if (loaded) { // Before ready(): a +connect_lobby there is held until a world loads.
-      link->world(coop::pose::lua_state().world);
+      link->world(sbo::pose::lua_state().world);
       // Ours as Lua last wrote it; photo_sync=both is sent as notice while this game cannot pause. cut: the guest's Lua
       // asks for the pause during the host's cutscene.
-      const coop::State lua = coop::pose::lua_state();
+      const sbo::State lua = sbo::pose::lua_state();
       link->photo(lua.photo,
-                  lua.sync == coop::Sync::both && !coop::pose::can_freeze() ? coop::Sync::notice : lua.sync, lua.max,
+                  lua.sync == sbo::Sync::both && !sbo::pose::can_freeze() ? sbo::Sync::notice : lua.sync, lua.max,
                   lua.cut);
       link->mod_names(lua.names);
       link->pose_rate(lua.rate);
-      link->loopback(coop::pose::loopback());
+      link->loopback(sbo::pose::loopback());
     }
-    const uint32_t ours = coop::pose::zone_type(); // Our zone's type, once a pass: the vitals and the solo pause.
-    coop::Link::Ready ready = loaded ? link->ready(command_line) : coop::Link::Ready::no;
-    if (ready == coop::Link::Ready::no && !request.empty()) {
+    const uint32_t ours = sbo::pose::zone_type(); // Our zone's type, once a pass: the vitals and the solo pause.
+    sbo::Link::Ready ready = loaded ? link->ready(command_line) : sbo::Link::Ready::no;
+    if (ready == sbo::Link::Ready::no && !request.empty()) {
       // Before Steam is ready: a report still helps (it tells why); anything else is said, never silently dropped.
-      if (coop::parse_request(request).command == coop::Command::report)
+      if (sbo::parse_request(request).command == sbo::Command::report)
         write_report();
       else
         event("Steam is not ready yet: request ignored");
     }
     if (loaded) {
-      if (ready == coop::Link::Ready::now) {
+      if (ready == sbo::Link::Ready::now) {
         // Known race, accepted: steam_api inserts into its callback map without a lock while the game's Steam thread
         // may be dispatching. Five inserts, once per run; never register or unregister anywhere else.
-        api.register_callback(&on_join, coop::kJoinRequestedId);
-        api.register_callback(&on_data, coop::kDataUpdateId);
-        api.register_callback(&on_chat, coop::kChatUpdateId);
-        api.register_callback(&on_session, coop::kSessionRequestId);
-        api.register_callback(&on_ticket, coop::auth::kWebTicketId);
+        api.register_callback(&on_join, sbo::kJoinRequestedId);
+        api.register_callback(&on_data, sbo::kDataUpdateId);
+        api.register_callback(&on_chat, sbo::kChatUpdateId);
+        api.register_callback(&on_session, sbo::kSessionRequestId);
+        api.register_callback(&on_ticket, sbo::auth::kWebTicketId);
         // Pinned: a call in flight while the game shuts Steam down at exit then returns into mapped code.
         HMODULE pinned = nullptr;
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"steam_api64.dll", &pinned);
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"steamclient64.dll", &pinned);
       }
-      if (ready != coop::Link::Ready::no) {
+      if (ready != sbo::Link::Ready::no) {
         uint64_t join = join_requested.exchange(0), session = session_requested.exchange(0);
         if (switched_off) // Invites accepted in the overlay and session requests are dropped too.
           join = session = 0;
@@ -1432,19 +1489,19 @@ bool step() {
           next_clock = now + 60000;
           void *utils = api.utils();
           if (const uint32_t server_s = utils ? api.server_time(utils) : 0)
-            if (const std::string said = coop::pose::clock_measure(server_s); !said.empty())
+            if (const std::string said = sbo::pose::clock_measure(server_s); !said.empty())
               event(said);
         }
         if (link->take_report())
           write_report();
         if (const std::string blocks = link->take_blocks(); !blocks.empty()) {
-          const bool saved = write_text(folder + L"coop-blocked.txt", blocks);
-          event(saved ? "block list saved to coop-blocked.txt" : "block list not saved");
+          const bool saved = write_text(folder + L"sbo-blocked.txt", blocks);
+          event(saved ? "block list saved to sbo-blocked.txt" : "block list not saved");
           if (!saved)
             link->notice("Could not save the block list: it holds until the game closes.");
         }
         if (const std::string code = link->take_copy(); !code.empty()) {
-          const bool copied = coop::copy_text(std::wstring(code.begin(), code.end()));
+          const bool copied = sbo::copy_text(std::wstring(code.begin(), code.end()));
           event(copied ? "join code copied to the clipboard" : "join code not copied: the clipboard refused it");
           link->notice(copied ? "Join code " + code + " copied." : "Could not copy the join code " + code + ".");
         }
@@ -1467,18 +1524,18 @@ bool step() {
             if (end > at)
               link->race(raced.substr(at, end - at));
           // Our New Game+ count and difficulty, each pass once read, so ours is known before a link (the cycle line).
-          if (uint32_t count = 0, difficulty = 0; coop::pose::local_cycle(count, difficulty))
+          if (uint32_t count = 0, difficulty = 0; sbo::pose::local_cycle(count, difficulty))
             link->cycle(count, difficulty);
-          coop::Vitals mine;
+          sbo::Vitals mine;
           if (const uint64_t now = GetTickCount64(); chatting && now >= next_vitals) {
             uint64_t took_us = 0;
-            if (coop::pose::local_vitals(mine, took_us)) {
-              mine[coop::vital::zone] = ours;
+            if (sbo::pose::local_vitals(mine, took_us)) {
+              mine[sbo::vital::zone] = ours;
               link->vitals(mine);
             }
             next_vitals = now + (took_us > 1000 ? 500 : 100); // 10 Hz; 2 Hz after a read over 1 ms (UI-DESIGN 7.3).
           }
-          const std::wstring chat = folder + L"coop-chat.txt";
+          const std::wstring chat = folder + L"sbo-chat.txt";
           if (link->chat_waiting() && GetFileAttributesW(chat.c_str()) == INVALID_FILE_ATTRIBUTES) {
             std::string text;
             for (const std::string &line : link->take_chat())
@@ -1490,41 +1547,41 @@ bool step() {
         api.release_memory(); // Valve's advice for threads other than the game's.
       }
     }
-    bool linked = loaded && ready != coop::Link::Ready::no && !switched_off && link->linked();
+    bool linked = loaded && ready != sbo::Link::Ready::no && !switched_off && link->linked();
     // The friend's photo mode holds our pause while the link says so and a save is loaded (the title screen has nothing
     // to pause); a fault's line goes on screen.
-    std::string said = coop::pose::freeze_pass(
-        loaded && !switched_off && link->photo_freeze() && coop::pose::lua_state().world, GetTickCount64());
+    std::string said = sbo::pose::freeze_pass(
+        loaded && !switched_off && link->photo_freeze() && sbo::pose::lua_state().world, GetTickCount64());
     if (loaded && !said.empty())
       link->notice(said);
-    coop::pose::options_pass(linked); // The game's popups off while a peer is linked.
-    said = coop::pose::debug_pass(linked, coop_marker, GetTickCount64());
+    sbo::pose::options_pass(linked); // The game's popups off while a peer is linked.
+    said = sbo::pose::debug_pass(linked, coop_marker, GetTickCount64());
     if (loaded && !said.empty())
       link->notice(said);
-    said = coop::pose::anim_pass();
+    said = sbo::pose::anim_pass();
     if (loaded && !said.empty())
       link->notice(said);
-    said = coop::pose::bike_pass();
+    said = sbo::pose::bike_pass();
     if (loaded && !said.empty())
       link->notice(said);
-    said = coop::pose::race_pass();
+    said = sbo::pose::race_pass();
     if (loaded && !said.empty())
       link->notice(said);
-    coop::pose::hud_pass();
-    coop::pose::teamshop_pass();
-    coop::pose::sboxion_pass();
-    coop::pose::sprun_pass();
-    coop::pose::tiers_pass();
-    coop::pose::scaling_pass();
-    coop::pose::photohunt_pass();
-    coop::pose::loading_pass();
-    coop::pose::sky_pass();
-    coop::pose::stage_pass();
-    coop::pose::title_pass();
-    coop::pose::weather_pass();
-    if (const std::string kept = coop::pose::keep_pass(); !kept.empty())
+    sbo::pose::hud_pass();
+    sbo::pose::teamshop_pass();
+    sbo::pose::sboxion_pass();
+    sbo::pose::sprun_pass();
+    sbo::pose::tiers_pass();
+    sbo::pose::scaling_pass();
+    sbo::pose::photohunt_pass();
+    sbo::pose::loading_pass();
+    sbo::pose::sky_pass();
+    sbo::pose::stage_pass();
+    sbo::pose::title_pass();
+    sbo::pose::weather_pass();
+    if (const std::string kept = sbo::pose::keep_pass(); !kept.empty())
       event(kept);
-    if (const std::string theater = coop::pose::theater_pass(); !theater.empty())
+    if (const std::string theater = sbo::pose::theater_pass(); !theater.empty())
       event(theater);
     // Channel 2 both ways (none in a match lobby). The shared quests take their SBQ lines out first, by sender: on the
     // host, one quest::Host per guest past the handshake; on a guest, the host's only. The shared world (SBW lines),
@@ -1537,16 +1594,16 @@ bool step() {
     // unlinked, as on another map: the pair's SBS and fight lines are dropped and theirs send nothing. The world and
     // the quests go on. Players of one SP run (the same party id, sprun party) share its arena: no solo area there.
     names_watch(linked);
-    std::vector<coop::FightLine> fights = loaded ? link->take_fight() : std::vector<coop::FightLine>();
+    std::vector<sbo::FightLine> fights = loaded ? link->take_fight() : std::vector<sbo::FightLine>();
     // Asset names (SBA lines) come from every member: each goes to its sender's ghost slot, out of what the shared
     // quests, world, story and fight read.
-    const std::string names_tag = coop::asset_tag() + " ";
+    const std::string names_tag = sbo::asset_tag() + " ";
     fights.erase(std::remove_if(fights.begin(), fights.end(),
-                                [&](const coop::FightLine &l) {
+                                [&](const sbo::FightLine &l) {
                                   if (l.line.compare(0, names_tag.size(), names_tag) != 0)
                                     return false;
                                   const int slot = link->slot_of(l.from);
-                                  coop::pose::asset_line_in(slot < 0 ? coop::kMaxRemote : size_t(slot), l.line);
+                                  sbo::pose::asset_line_in(slot < 0 ? sbo::kMaxRemote : size_t(slot), l.line);
                                   return true;
                                 }),
                  fights.end());
@@ -1558,7 +1615,7 @@ bool step() {
     // holds no table of hers yet, so ours goes to every member at once (at a session's start, one table more). Our
     // asset names go to every member again from the first: the other members drop the lines they already have.
     if (partner && partner != was_pair && !link->host()) {
-      coop::pose::table_again();
+      sbo::pose::table_again();
       names_sent.clear(); // Our asset names too: the host's slot 0 forgot them (names_watch()).
     }
     was_pair = partner;
@@ -1568,12 +1625,12 @@ bool step() {
     std::vector<uint64_t> mates;
     if (linked && !link->match())
       mates = link->host() ? link->members() : std::vector<uint64_t>(link->leader() ? 1 : 0, link->leader());
-    coop::pose::quest_pass(
+    sbo::pose::quest_pass(
         GetTickCount64(), !mates.empty() && link->host(), mates, partner, coop_marker, fights,
         [](const std::string &line, uint64_t to) { return link && to && link->send_fight(line, true, to); },
         quest_files);
-    std::vector<std::string> channel2 = coop::lines_from(fights, partner);
-    coop::pose::world_pass(partner, shared && link->host(), link && link->match(), channel2,
+    std::vector<std::string> channel2 = sbo::lines_from(fights, partner);
+    sbo::pose::world_pass(partner, shared && link->host(), link && link->match(), channel2,
                            [](const std::string &line) {
                              const uint64_t pair = link ? link->partner() : 0;
                              return pair && link->send_fight(line, true, pair);
@@ -1582,33 +1639,33 @@ bool step() {
       channel2.clear();
     // Phase 3's boss QTE: the fight's owners and our spectating go to story; its ended QTE scenes to the fight.
     std::vector<uint32_t> qte_ended;
-    coop::pose::story_pass(
+    sbo::pose::story_pass(
         pair_now, pair_now && link->host(), link && link->match(), channel2,
         [](const std::string &line) {
           const uint64_t pair = link ? link->partner() : 0;
           return !pair_paused && pair && link->send_fight(line, true, pair);
         },
-        coop::pose::fight_qte_owners(), coop::pose::fight_spectating(), qte_ended);
-    bool fighting = coop::pose::fight_pass(
+        sbo::pose::fight_qte_owners(), sbo::pose::fight_spectating(), qte_ended);
+    bool fighting = sbo::pose::fight_pass(
         GetTickCount64(), pair_now != 0, pair_now && link->host(), coop_marker, channel2,
         [](const std::string &line, bool reliable) {
           const uint64_t pair = link ? link->partner() : 0;
           return !pair_paused && pair && link->send_fight(line, reliable, pair);
         },
-        pair_now ? link->mate_life() : coop::Life::unknown, pair_now, qte_ended, coop::pose::story_together());
+        pair_now ? link->mate_life() : sbo::Life::unknown, pair_now, qte_ended, sbo::pose::story_together());
     streaming = streaming || fighting;
     names_pass(linked);
     // Every send passes here, worker_poll's and worker_stream's before this pass's ready(): none once Steam shut down.
-    coop::pose::peer(
+    sbo::pose::peer(
         linked ? link->slots() : 0, GetTickCount64(),
         [](const uint8_t *d, size_t n, bool reliable) {
           if (api.user_handle())
             link->send_binary(d, n, reliable);
         },
-        linked ? link->pose_cap() : coop::kPoseCaps[0]);
+        linked ? link->pose_cap() : sbo::kPoseCaps[0]);
     write_shared();
     std::string text = status_text();
-    if (text != written && write_text(folder + L"coop-status.txt", text))
+    if (text != written && write_text(folder + L"sbo-status.txt", text))
       written = text;
   } catch (...) {
     // A C++ exception (out of memory) skips one pass.
@@ -1627,30 +1684,31 @@ int guarded(DWORD *code) {
 }
 
 DWORD WINAPI worker(void *) {
+  copy_renamed_once(); // Before any file of the mod folder is read.
   command_line = GetCommandLineW();
-  MoveFileExW((folder + L"coop-link.log").c_str(), (folder + L"coop-link.old.log").c_str(), MOVEFILE_REPLACE_EXISTING);
+  MoveFileExW((folder + L"sbo-link.log").c_str(), (folder + L"sbo-link.old.log").c_str(), MOVEFILE_REPLACE_EXISTING);
   MoveFileExW((folder + L"nightop-probe.txt").c_str(), (folder + L"nightop-probe.old.txt").c_str(),
               MOVEFILE_REPLACE_EXISTING); // A relaunch before the files were sent keeps the last T6 probe.
-  MoveFileExW((folder + L"coop-fight.log").c_str(), (folder + L"coop-fight.old.log").c_str(),
+  MoveFileExW((folder + L"sbo-fight.log").c_str(), (folder + L"sbo-fight.old.log").c_str(),
               MOVEFILE_REPLACE_EXISTING);
-  MoveFileExW((folder + L"coop-quests.log").c_str(), (folder + L"coop-quests.old.log").c_str(),
+  MoveFileExW((folder + L"sbo-quests.log").c_str(), (folder + L"sbo-quests.old.log").c_str(),
               MOVEFILE_REPLACE_EXISTING);
-  DeleteFileW((folder + L"coop-request.txt").c_str()); // A request or report left from a previous run is stale.
+  DeleteFileW((folder + L"sbo-request.txt").c_str()); // A request or report left from a previous run is stale.
   delete_chat();                                       // And chat lines nobody took.
-  DeleteFileW((folder + L"coop-report.txt").c_str());
+  DeleteFileW((folder + L"sbo-report.txt").c_str());
   // And a previous run's world state, whose world=1 would release a held invite on the title screen.
-  for (const wchar_t *stale : {L"coop-components.txt", L"coop-remote.txt", L"coop-display.txt", L"coop-state.txt",
-                               L"coop-night.txt", L"coop-parked.txt", L"coop-cns.txt", L"coop-cns-packs.txt",
-                               L"coop-shared-assets.txt",
-                               L"coop-drone.txt", L"coop-names.txt", L"coop-loaded.txt"})
+  for (const wchar_t *stale : {L"sbo-components.txt", L"sbo-remote.txt", L"sbo-display.txt", L"sbo-state.txt",
+                               L"sbo-night.txt", L"sbo-parked.txt", L"sbo-cns.txt", L"sbo-cns-packs.txt",
+                               L"sbo-shared-assets.txt",
+                               L"sbo-drone.txt", L"sbo-names.txt", L"sbo-loaded.txt"})
     DeleteFileW((folder + stale).c_str()); // Tables, addresses and a run's line from a previous run mean nothing now.
-  for (size_t k = 1; k < coop::kMaxRemote; ++k) // And those of the other ghost slots.
-    for (const char *stem : {"coop-remote", "coop-display", "coop-names", "coop-loaded"})
-      DeleteFileW((folder + wide(coop::pose::slot_file(stem, k))).c_str());
+  for (size_t k = 1; k < sbo::kMaxRemote; ++k) // And those of the other ghost slots.
+    for (const char *stem : {"sbo-remote", "sbo-display", "sbo-names", "sbo-loaded"})
+      DeleteFileW((folder + wide(sbo::pose::slot_file(stem, k))).c_str());
   write_header();
   log_paks();
   log_open = true;
-  write_text(folder + L"coop-status.txt", status_text()); // Never show the previous run's state as current.
+  write_text(folder + L"sbo-status.txt", status_text()); // Never show the previous run's state as current.
   for (;;) {
     DWORD code = 0;
     int result = guarded(&code);
@@ -1660,21 +1718,28 @@ DWORD WINAPI worker(void *) {
     }
     if (result < 0) {
       faulted = true;
-      coop::pose::block(); // The pose path never outlives its control channel (table withdrawals, coop off).
+      sbo::pose::block(); // The pose path never outlives its control channel (table withdrawals, sbo off).
       char hex[16];
       wsprintfA(hex, "0x%08lx", static_cast<unsigned long>(code));
-      write_text(folder + L"coop-status.txt", std::string("stopped=fault ") + hex + "\n");
+      write_text(folder + L"sbo-status.txt", std::string("stopped=fault ") + hex + "\n");
       append(utc_stamp() + " worker stopped: fault " + hex);
       delete_chat(); // A typed line nobody will take now.
       return 0;      // Steam may be gone or a lock held: never call it again.
     }
     Sleep(streaming ? 5 : 50);
   }
-  coop::pose::block();
+  sbo::pose::block();
   append(utc_stamp() + " worker stopped: Steam exports missing");
   return 0;
 }
 } // namespace
+
+// main/boot.lua's call before it reads any file of the mod folder: the first-run copy of the rename, made now or waited
+// for while the worker makes it. No result.
+extern "C" __declspec(dllexport) int sbo_renamed(void *) noexcept {
+  copy_renamed_once();
+  return 0;
+}
 
 extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
   if (reason == DLL_PROCESS_DETACH && reserved) {
@@ -1704,12 +1769,12 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     return TRUE; // Loaded but idle.
   folder.assign(path, n);
   folder.resize(folder.find_last_of(L"\\/") + 1);
-  std::wstring log = folder + L"coop-link.log";
+  std::wstring log = folder + L"sbo-link.log";
   if (log.size() + 4 >= MAX_PATH)
-    return TRUE; // A path this long would not be loggable, nor coop-chat.txt.tmp deletable; stay idle.
+    return TRUE; // A path this long would not be loggable, nor sbo-chat.txt.tmp deletable; stay idle.
   lstrcpyW(log_path, log.c_str());
-  const wchar_t *const chat_names[6] = {L"coop-say.txt",      L"coop-say.txt.tmp", L"coop-chat.txt",
-                                        L"coop-chat.txt.tmp", L"coop-race.txt",    L"coop-race.txt.tmp"};
+  const wchar_t *const chat_names[6] = {L"sbo-say.txt",      L"sbo-say.txt.tmp", L"sbo-chat.txt",
+                                        L"sbo-chat.txt.tmp", L"sbo-race.txt",    L"sbo-race.txt.tmp"};
   for (int i = 0; i < 6; ++i)
     lstrcpynW(chat_files[i], (folder + chat_names[i]).c_str(), MAX_PATH);
   if (HANDLE thread = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr))

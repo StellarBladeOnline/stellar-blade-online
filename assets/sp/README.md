@@ -58,7 +58,7 @@ python3 tools/install.py --sp-assets <archive or folder> [--sp-tables] [--dry-ru
 
 It installs the mod first, then the assets. Each file is checked against the stamp before the tests run. A file
 already in the game folder with the same sha256 stays as it is. The files it replaces are backed up into
-`~/StellarCoop-install-backups/<UTC time>/SP`. An archive is unpacked into `build/sp-assets` first. `--uninstall`
+`~/SBO-install-backups/<UTC time>/SP`. An archive is unpacked into `build/sp-assets` first. `--uninstall`
 leaves the SP assets: they share their paths with SP's own install.
 
 ## By hand (PowerShell)

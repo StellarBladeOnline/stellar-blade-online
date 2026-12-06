@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.sp's copy of online/modes/nightop/roxanne.h's select cache swap, for the SP clerk in SBO Xion
 // (online/modes/sp/xion/clerk.lua), free of Windows: tests/native/online/modes/sp/xion/clerk_test.cpp checks it against
 // fake memory. The clerk's graph, Xion00_NPC_Barry_Test, plays a theater whose one section is the choice list
@@ -31,7 +31,7 @@
 #include "game/memory.h"
 #include "rows/rows.h"
 
-namespace coop::spclerk {
+namespace sbo::spclerk {
 
 constexpr uint64_t kImageBase = 0x140000000, kWorldAt = 0x1470373d0, kMapFind = 0x1417024c0;
 constexpr size_t kHolder = 0xe0, kMap = 0x5f0;
@@ -177,7 +177,7 @@ template <class Game> bool disarm(Game &g, uint64_t base, const List &l, Swap &s
   return true;
 }
 
-// coop-status.txt's spclerk line (online/modes/sp/xion/clerk.lua reads it):
+// sbo-status.txt's spclerk line (online/modes/sp/xion/clerk.lua reads it):
 //   spclerk=<unread|absent|on|off|other> asks=<a> want=<on|off> why=<word>
 //   spclerk=fault asks=<a> where=<text, maybe with spaces>
 // The entry's shape as of the game thread's last look (every 250 ms after the first ask; off: the list's own rows),
@@ -197,4 +197,4 @@ inline std::string status_line(const List &l, const Status &s) {
          " want=" + (s.want ? "on" : "off") + " why=" + why_word(s.why);
 }
 
-} // namespace coop::spclerk
+} // namespace sbo::spclerk

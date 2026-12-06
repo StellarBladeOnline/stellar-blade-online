@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// coop off's block() and the native status line.
+// sbo off's block() and the native status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 void pad_hook_undo(const char *why); // pad_worker.inc's, after this part.
@@ -16,18 +16,18 @@ void block() {
   engine_on = false;
   quest_worker.block(); // Its side ends; the game thread's passes stop with it.
   fight_engine.set(false, false); // Its job ends at its next turn; the worker says why at its next pass.
-  filter_undo("coop off");
-  hold_undo("coop off");
-  race_hold_undo("coop off"); // The game thread puts the race's kept values back at its next frame.
-  region_tabs_undo("coop off");
-  pause_tab_undo("coop off");
+  filter_undo("sbo off");
+  hold_undo("sbo off");
+  race_hold_undo("sbo off"); // The game thread puts the race's kept values back at its next frame.
+  region_tabs_undo("sbo off");
+  pause_tab_undo("sbo off");
   options_block(); // The game thread puts a forced option back; options_pass gives the slots back after that.
-  pad_hook_undo("coop off");
-  sound_undo("coop off"); // Her sounds' slots back; nothing recorded after it.
-  worldfx_undo("coop off"); // Her world effects' slots back, the same way.
-  world_off("coop off"); // Before sbo_off, which swaps back the ZoneEvent slot they share.
-  story_off("coop off");
-  spectate_undo("coop off"); // The game thread's next step gives the death screen back (spectate's Out::off).
+  pad_hook_undo("sbo off");
+  sound_undo("sbo off"); // Her sounds' slots back; nothing recorded after it.
+  worldfx_undo("sbo off"); // Her world effects' slots back, the same way.
+  world_off("sbo off"); // Before sbo_off, which swaps back the ZoneEvent slot they share.
+  story_off("sbo off");
+  spectate_undo("sbo off"); // The game thread's next step gives the death screen back (spectate's Out::off).
   sbo_off();
   loopback_on = false;
   record_on = false; // worker_stream writes what was recorded and stops the replay.
@@ -36,7 +36,7 @@ void block() {
 std::string status() {
   std::string s = std::string("engine=") + (engine_on ? "on" : "off");
   if (blocked)
-    s += " reason=coop_off";
+    s += " reason=sbo_off";
   else if (!engine_on)
     s += " reason=" + engine_reason;
   if (engine_on && loopback_on)
@@ -47,7 +47,7 @@ std::string status() {
     s += " record=on"; // No seconds: each changed status line goes to UE4SS.log (the stop line gives the length).
   if (engine_on && replay.on())
     s += " replay=on";
-  // Each slot holding a table, once its coop-remote file was written at least once: slot 0 with its source, the
+  // Each slot holding a table, once its sbo-remote file was written at least once: slot 0 with its source, the
   // others from members only.
   for (size_t k = 0; k < kMaxRemote; ++k)
     if (const Remote &r = remotes[k]; engine_on && r.table.generation && r.count)
@@ -55,7 +55,7 @@ std::string status() {
            std::to_string(r.count) + (k ? std::string() : std::string(" ") + r.source);
   s += fight_worker.status();
   // The revive's guard (online/group/group.lua): a respawn or a warp in flight, and our EVE's GUID, as of the game
-  // thread's last read; none before the first one, after coop off or after its fault. With it, for online/group/ and
+  // thread's last read; none before the first one, after sbo off or after its fault. With it, for online/group/ and
   // core/link.lua: our zone's type (0 after the zone row's fault), the area (none while the world and the logic name
   // different zones), our zone resets (count, area, type) and every start of one.
   if (const int warp = warp_state; warp >= 0 && !blocked) {
@@ -72,7 +72,7 @@ std::string status() {
          (travel_faulted ? std::string("refused:fault")
                          : travel::state_text(travel::State((w >> 8) & 0xff), travel::Why(w & 0xff))) +
          " travel_calls=" + std::to_string(w >> 32);
-  // coop emote's native clips (eve/emote.lua): the last play's state and id, so Lua knows its own answer; fault
+  // sbo emote's native clips (eve/emote.lua): the last play's state and id, so Lua knows its own answer; fault
   // once the latch ended them (Lua then plays the montage).
   if (game_pinned && !blocked) {
     const anim::Word a = anim::unpack(anim_word);
@@ -99,7 +99,7 @@ std::string status() {
     // Her world effects the same way.
     s += " sounds=" + sound_status() + " world_effects=" + worldfx_status();
   }
-  // coop gift's inventory read (cutmenus/mailbox.lua): the last ask's answer, by its number.
+  // sbo gift's inventory read (cutmenus/mailbox.lua): the last ask's answer, by its number.
   if (!items_line.empty() && !blocked)
     s += items_line;
   // Spectate (fight/enemies/spectate.lua): the setting or the latch, and the death screen's state as last read.
@@ -110,7 +110,7 @@ std::string status() {
     s += fishbook_line;
   // The photo hunt's photo check (online/modes/photohunt/game.lua): the last ask's answer, by its number, or its none.
   s += photohunt_status();
-  s += pad_slate ? " pad=slate" : " pad=xinput"; // coop_pad's source: the game's controller events, or XInput.
+  s += pad_slate ? " pad=slate" : " pad=xinput"; // sbo_pad's source: the game's controller events, or XInput.
   if (nightop_on && !blocked) // Last, so Lua's unanchored remote= match still holds.
     s += poller.rule_asked() ? " nightop=rule" : " nightop=on";
   for (char &c : s)
@@ -119,7 +119,7 @@ std::string status() {
   return s; // Stable between events, the recording's seconds aside: per-frame counts go into the 60 s lines instead.
 }
 
-// coop-status.txt's activated line (game/camps.h), from what the game thread handed over; activated=none:fault once
+// sbo-status.txt's activated line (game/camps.h), from what the game thread handed over; activated=none:fault once
 // the read's latch ended it.
 std::string camps_status() {
   if (!game_pinned || blocked)
@@ -130,7 +130,7 @@ std::string camps_status() {
   return camps_text;
 }
 
-// coop-status.txt's camptext and recordtext lines (game/camp_text.h), which world/maps/matrix13/level/travel.lua waits
+// sbo-status.txt's camptext and recordtext lines (game/camp_text.h), which world/maps/matrix13/level/travel.lua waits
 // for before it asks the mxnames and mxrecords rows; from atomics, with no engine access.
 std::string camp_text_status() {
   if (!game_pinned)
@@ -143,7 +143,7 @@ std::string camp_text_status() {
   return camp_text::line(state(0)) + "\n" + camp_text::line(state(1), "recordtext");
 }
 
-// coop-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal, mxspawn, mxenv, mxupper, mxmiddle, mxlower,
+// sbo-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal, mxspawn, mxenv, mxupper, mxmiddle, mxlower,
 // mxnames, mxlily, mxrecords, halls and teamshop lines (rows/rows.h's status_line), from what the game thread
 // published, then the shock line (rows/shock.h's shock_line), read after the bolt line it was published before, then
 // the nightshop, roxanne, lily and guardtext lines (nightop_worker.inc's nightop_status), then the teamshopui line
@@ -171,4 +171,4 @@ std::string rows_status() {
          "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status();
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

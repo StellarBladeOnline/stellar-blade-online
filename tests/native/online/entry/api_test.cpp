@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online flow's server calls (online/entry/api.h): only its routes pass, the body as hex, one call at a time, a
 // first 401 asks a fresh sign-in and posts the same call again, a second 401 or any other status ends the call into the
 // answer file, a dropped call answers 0, the log line names no body.
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::entry;
+using namespace sbo::entry;
 
 int main() {
   // The routes.

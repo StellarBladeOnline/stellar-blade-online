@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of fight/enemies/fight_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The shared fight's job ----
 // SB's own functions on the pinned build (PHASE11-DESIGN.md 4.7): SendJob from the game thread to arm and from inside
@@ -53,4 +53,4 @@ bool fault_in_dll(uint64_t rva) {
   return rva < ours->OptionalHeader.SizeOfImage;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

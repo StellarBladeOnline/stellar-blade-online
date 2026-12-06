@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The timing of the EngineTick fallback in ue4ss/patches/0002: engine_tick_fallback_due as the patch adds it to
 UE4SS/src/Mod/LuaMod.cpp, compiled with the host's C++ compiler. The rest of the patch needs the Windows build and a
 game test.

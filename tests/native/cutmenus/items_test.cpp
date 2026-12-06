@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop gift's inventory read (cutmenus/items.h) against a fake memory image laid out like the pinned build: the
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo gift's inventory read (cutmenus/items.h) against a fake memory image laid out like the pinned build: the
 // manager's bucket map, the owner's bucket, the alias map and the instance map, each a TSet with its hash chains.
 // Covered: the two hashes against the game's (CityHash64 emulated in Ghidra on FUN_14283b5f0; the FName hash as
 // FUN_140ecc9d0 writes it); a count over two instances and over chains with collisions; an alias she does not carry; no
@@ -17,10 +17,10 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::items;
+using namespace sbo::items;
 
 namespace {
-constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kManager - coop::game::kImageBase);
+constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kManager - sbo::game::kImageBase);
 constexpr uint64_t kMgr = 0x100000, kTypes = 0x110000, kOwners = 0x120000, kOwnerHash = 0x121000,
                    kBucket = 0x130000, kAliasData = 0x140000, kAliasHash = 0x141000, kGuids = 0x150000,
                    kInstData = 0x160000, kInstHash = 0x161000, kItems = 0x170000;
@@ -49,7 +49,7 @@ struct Image {
     return true;
   }
   Count count(uint32_t owner, uint64_t name) {
-    return coop::items::count(kBase, owner, name,
+    return sbo::items::count(kBase, owner, name,
                               [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };

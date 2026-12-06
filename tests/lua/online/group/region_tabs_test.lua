@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The teleport screen's extra tabs (online/group/region_tabs.lua) over fakes. Covered: nothing before the game is
 -- ready; the classes loaded when not in memory, the keeper made once, the focus hook registered before the Construct
 -- hook; tabs 8 and 9 made collapsed with their count, name, slot and number, the trailing spacer last, the row clipped
 -- with its bar; a second Construct adds nothing; a row of another shape, a tab that keeps no name or a failed hook
 -- leaves 7 tabs with one log line; focus on tab 8 sends its name to the screen, focus on tab 7 sends nothing, a failed
--- send collapses the tab with one log line however often it fails, and focus still sends after coop off, which stops
--- new tabs; a coop off before the first tick registers and loads nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- send collapses the tab with one log line however often it fails, and focus still sends after sbo off, which stops
+-- new tabs; a sbo off before the first tick registers and loads nothing.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(fields)
     fields=fields or {}
     fields.type=function() return 'UObject' end
@@ -100,7 +100,7 @@ local notyet=new(false)
 notyet.tick()
 assert(#hooks==0 and #loaded==0 and #constructed==0)
 
--- coop off before the first tick: nothing registered, nothing loaded, no keeper.
+-- sbo off before the first tick: nothing registered, nothing loaded, no keeper.
 reset()
 local early=new()
 early.stop()
@@ -197,7 +197,7 @@ tabs=new()
 tabs.tick()
 assert(#loaded==0 and #constructed==0 and #hooks==2)
 
--- coop off: no new tabs, while a tab on screen keeps sending.
+-- sbo off: no new tabs, while a tab on screen keeps sending.
 reset()
 tabs=new()
 tabs.tick()

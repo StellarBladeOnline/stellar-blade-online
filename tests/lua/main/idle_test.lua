@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The engine lookups main.lua's two loops make at idle, counted by fixture.lua's FindAllOf and StaticFindObject
 -- (UE4SS's FindAllOf walks every object, 25 to 80 ms in game; a StaticFindObject of a path not in memory costs 25 to 35
 -- ms). One minute at 64 frames a second, the 250 ms loop every 16th frame, with the native part, no session and EVE

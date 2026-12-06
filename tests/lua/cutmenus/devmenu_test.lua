@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop devmenu (cutmenus/devmenu.lua) over fakes: the game's EffectTable (FindRow by name, an ID field, a raising
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo devmenu (cutmenus/devmenu.lua) over fakes: the game's EffectTable (FindRow by name, an ID field, a raising
 -- lookup), the native status text, EVE and the player controller (core/player.lua's her and controller, through the
 -- real core/effect.lua) and the controller's Cheat request, recorded or raising. Covered: the rows' names are
 -- unique and none sends an effect left out on purpose; the list names every row; a bare word, list, an unknown name and
 -- an extra word ask nothing; a row sends SBApplyEffectMe with each of its effects' IDs as read from the table, on EVE's
 -- GUID, in the menu's order; a row with an effect the table lacks, or a table that cannot be read, asks nothing;
 -- ChainSpin's target refusals ask nothing; a call that raises stops the row there; an ID of 0 or below from the table
--- never reaches the game; stop (coop off) asks clear then lockswitch once after a row reached the game, and nothing
+-- never reaches the game; stop (sbo off) asks clear then lockswitch once after a row reached the game, and nothing
 -- before; the store keeps that across Lua loads, so a new instance's stop still asks them, and stop clears it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local calls,raise={},nil
 local pc={ServerRequest_Cheat=function(_,...)
     calls[#calls+1]=table.pack(...)
@@ -29,7 +29,7 @@ package.loaded['core.unreal']={
         end}
     end,
     value_of=function(v) return type(v)=='table' and v.get and v.get() or v end,
-    why=dofile('mod/StellarCoop/Scripts/core/unreal.lua').why}
+    why=dofile('mod/StellarBladeOnline/Scripts/core/unreal.lua').why}
 local D=require('cutmenus.devmenu')
 
 -- 1. The rows: unique names, and none of the effects the header leaves out.
@@ -56,11 +56,11 @@ local function status_with(warp,me) status_text='mod=v\nengine=on peers=0 warp='
 local lines={}
 local dm=D.new({log=function(m) lines[#lines+1]=m end,status=function() return status_text end})
 status_with('idle',228)
-local USE='Use: coop devmenu [list|<row>]'
+local USE='Use: sbo devmenu [list|<row>]'
 local ok,why=dm.command()
-assert(ok and why=='coop devmenu rows: '..D.list() and #calls==0,why)
+assert(ok and why=='sbo devmenu rows: '..D.list() and #calls==0,why)
 assert(select(2,dm.command('list'))==why)
-assert(select(2,dm.command('nope'))==USE..'; rows: coop devmenu list' and #calls==0)
+assert(select(2,dm.command('nope'))==USE..'; rows: sbo devmenu list' and #calls==0)
 assert(select(2,dm.command('heal','x'))==USE and #calls==0)
 assert(dm.row('heal')==D.row('heal'),'The instance answers row too')
 -- A row of two effects: both IDs as the table gives them, in order, on EVE's GUID.
@@ -109,7 +109,7 @@ for _,bad in ipairs({0,-1}) do
 end
 ids.Test_HPRecover100pMe=9000014
 
--- 3. stop, as coop off calls it: nothing from an instance whose rows never reached the game; after one that did, clear
+-- 3. stop, as sbo off calls it: nothing from an instance whose rows never reached the game; after one that did, clear
 -- then lockswitch, each through the same checks, once.
 ids.Test_EffectDispelAll,ids.Off_LockOnDelivery_Dispel=9000029,2000805
 local fresh=D.new({log=function(m) lines[#lines+1]=m end,status=function() return status_text end})
@@ -130,11 +130,11 @@ assert(fresh.command('stealth')==false) -- Test_Stealth is not in this fake tabl
 ids.Test_Stealth=9000004; assert(fresh.command('stealth') and #calls==4)
 status_text='mod=v\nengine=off\n'
 fresh.stop()
-assert(#calls==4 and lines[#lines-1]=='coop off: devmenu clear not asked: the native status has no warp read yet: '
-    ..'try again in a moment' and lines[#lines]:find('^coop off: devmenu lockswitch not asked: '),lines[#lines])
+assert(#calls==4 and lines[#lines-1]=='sbo off: devmenu clear not asked: the native status has no warp read yet: '
+    ..'try again in a moment' and lines[#lines]:find('^sbo off: devmenu lockswitch not asked: '),lines[#lines])
 
--- 4. Across Lua loads (coop-devmenu.txt through link.store): a row that reached the game is saved once; a new
--- instance over the same file stops it at coop off, and that stop clears the file, whether its rows ran or not.
+-- 4. Across Lua loads (sbo-devmenu.txt through link.store): a row that reached the game is saved once; a new
+-- instance over the same file stops it at sbo off, and that stop clears the file, whether its rows ran or not.
 status_with('idle',228)
 calls={}
 local file,saves=nil,0
@@ -154,6 +154,6 @@ reloaded.stop(); assert(#calls==5,'Once')
 assert(reloaded.command('heal') and file=='asked' and saves==2,'Its own row saved again after the stop')
 status_with('busy',228)
 D.new({log=function(m) lines[#lines+1]=m end,status=function() return status_text end,store=store}).stop()
-assert(#calls==6 and file==nil and lines[#lines]:find('^coop off: devmenu lockswitch not asked: a respawn'),
-    'Refused at coop off: one try, the file cleared all the same')
+assert(#calls==6 and file==nil and lines[#lines]:find('^sbo off: devmenu lockswitch not asked: a respawn'),
+    'Refused at sbo off: one try, the file cleared all the same')
 print('devmenu_test: ok')

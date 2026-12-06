@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop sp start's native half (online/modes/sp/run.h): the guards (one case each: reads that pass every guard, with
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo sp start's native half (online/modes/sp/run.h): the guards (one case each: reads that pass every guard, with
 // that guard's field changed), the back's plan in each trip state, the trip's steps, the stage map walk and the pick
 // by word, the title list's newest slot, the screens, the answer word, the status line and the log lines. The walk,
 // the list and the screens read a fake memory made of byte arrays. Stage names here are made up.
@@ -15,17 +15,17 @@
 #include <string>
 #include <vector>
 
-using namespace coop::sprun;
+using namespace sbo::sprun;
 
 namespace {
 constexpr uint32_t kNone = 0x1d; // NAME_None's index in these cases.
-// On a co-op save, in game and playing on slot 2 (the newest), EVE there and alive, SB's save manager idle, not in a
+// On a coop save, in game and playing on slot 2 (the newest), EVE there and alive, SB's save manager idle, not in a
 // type-5 zone, no screen open.
 Reads clear() {
   Reads r;
   r.ready = r.names = r.coop = r.logic = true;
   r.life = 1;
-  r.flow = coop::travel::kInGame, r.phase = coop::travel::kPlaying, r.slot = 2, r.newest = 2;
+  r.flow = sbo::travel::kInGame, r.phase = sbo::travel::kPlaying, r.slot = 2, r.newest = 2;
   r.manager = 0x500000;
   return r;
 }
@@ -155,7 +155,7 @@ Screens screens_of(const Memory &m) { return screens(m.reader(), kManager, kDeat
 } // namespace
 
 int main() {
-  // ---- coop sp start's guards, in their order ----
+  // ---- sbo sp start's guards, in their order ----
   assert(start_guard(clear(), true) == Why::none);
   Reads r = clear();
   r.ready = false;
@@ -166,7 +166,7 @@ int main() {
   assert(start_guard(r, true) == Why::coop);
   r = clear(), r.slot = r.newest = -1;
   assert(start_guard(r, true) == Why::slot);
-  r = clear(), r.slot = r.newest = coop::slot::kSlots;
+  r = clear(), r.slot = r.newest = sbo::slot::kSlots;
   assert(start_guard(r, true) == Why::slot);
   r = clear(), r.newest = 1; // Another slot is the title's newest: preset 0 would load its loadout.
   assert(start_guard(r, true) == Why::newest);
@@ -234,7 +234,7 @@ int main() {
   assert(trip_refusal(Trip::started) == Why::run);
   assert(trip_refusal(Trip::arrived) == Why::run);
 
-  // ---- coop sp back from a run ----
+  // ---- sbo sp back from a run ----
   assert(trip_guard(arena(), 2) == Why::none);
   r = arena(), r.ready = false;
   assert(trip_guard(r, 2) == Why::client);
@@ -281,7 +281,7 @@ int main() {
   assert(trip_guard(r, 2) == Why::notrun);
   r = arena(), r.type5 = false; // The warp has not arrived yet.
   assert(trip_guard(r, 2) == Why::notarena);
-  // ---- coop sp back out of SBO Xion ----
+  // ---- sbo sp back out of SBO Xion ----
   assert(xion_guard(xion()) == Why::none);
   r = xion(), r.coop = false;
   assert(xion_guard(r) == Why::coop);
@@ -329,8 +329,8 @@ int main() {
 
   // ---- The trip's steps ----
   bool saw = false;
-  using coop::travel::kInGame;
-  using coop::travel::kPlaying;
+  using sbo::travel::kInGame;
+  using sbo::travel::kPlaying;
   assert(run_step(Trip::started, saw, 1, kInGame, kPlaying, true) == Trip::started && !saw); // No travel seen yet.
   assert(run_step(Trip::started, saw, 1, kInGame, 7, false) == Trip::started && saw);        // The warp's phases.
   assert(run_step(Trip::started, saw, 1, kInGame, kPlaying, false) == Trip::started);        // EVE not there yet.
@@ -343,7 +343,7 @@ int main() {
   assert(run_step(Trip::arrived, saw, 0, kInGame, kPlaying, true) == Trip::left); // SB's own exit.
   for (Trip t : {Trip::idle, Trip::saving, Trip::back, Trip::returned, Trip::left}) // Our own nine writes are no leave.
     assert(run_step(t, saw, 0, kInGame, kPlaying, true) == t);
-  using Step = coop::sbo::ReloadWatch::Step;
+  using Step = sbo::lobby::ReloadWatch::Step;
   assert(back_step(Step::wait, 1) == Trip::back);
   assert(back_step(Step::done, kInGame) == Trip::returned);
   assert(back_step(Step::timeout, kInGame) == Trip::back); // Late, still watched.
@@ -465,7 +465,7 @@ int main() {
   a.verb = Verb::back;
   assert(describe(a, none, 0) == "sprun back: SB's reload is under way");
   none.returned = true;
-  assert(describe(a, none, 0) == "sprun back: EVE is back on the co-op save");
+  assert(describe(a, none, 0) == "sprun back: EVE is back on the coop save");
   a.why = Why::stuck;
   assert(describe(a, none, 0).find("quit to the title without saving") != std::string::npos);
   a.verb = Verb::list, a.why = Why::none;

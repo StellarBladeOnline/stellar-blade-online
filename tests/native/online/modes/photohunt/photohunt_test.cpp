@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The photo hunt's photo check (online/modes/photohunt/photohunt.h) over a fake game: no ask, not selfie, no node, a
 // node of another vtable, a shot byte of 3 on a new object, 0 to 3, 3 held, 3 to 0 to 3, a new object with 3, a null
 // row, the lazy init done once, the results in the answer, a map change (the photo UI object changes and a row reads
@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <map>
 
-using namespace coop::photohunt;
+using namespace sbo::photohunt;
 
 namespace {
 constexpr uintptr_t kNode = 0x10000, kUi = 0x20000, kOtherUi = 0x30000;

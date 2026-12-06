@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/showkeys.h on fake tables (DESIGN 10.10, 16): a show's keys at their StartTime after its first
 // clip started, a key already past dropped, the caps (16 keys a second a body, 4 spawns a frame, 8 trails at once), a
 // body leaving the audible set drops its keys and ends its trails, a key with no asset or socket in the display file
@@ -11,7 +11,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 constexpr uint16_t kShow = 300, kBusy = 301, kTrails = 302, kLateClip = 303;

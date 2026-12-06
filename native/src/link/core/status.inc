@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
-// Notices, coop report, the copy request, the status file and the 60 s line.
+// Notices, sbo report, the copy request, the status file and the 60 s line.
 public:
 
   // A line for the player, numbered for the run so Lua shows each once; the last kNotices kept. No event: every site
@@ -34,7 +34,7 @@ public:
                     " cb506=" + std::to_string(c.chat_update) + " cb1251=" + std::to_string(c.session_request) + "\n";
     s += "me=" + my_name_ + "\n"; // Our Steam name, cleaned (kMaxName), maybe empty.
     s += "blocked=" + std::to_string(blocked_.size()) + "\n"; // How many players the block list holds.
-    for (const auto &[id, name] : blocked_now_) // The file keeps no SteamID: these let coop unblock take 4 digits.
+    for (const auto &[id, name] : blocked_now_) // The file keeps no SteamID: these let sbo unblock take 4 digits.
       s += "block=" + std::to_string(id) + " " + name + "\n";
     // In a match lobby, its owner's SteamID after the lobby id, then its room and hall words and its pinned minute
     // when it has them.
@@ -77,7 +77,7 @@ public:
     if (wait_until_ && lobby_ && !host_)
       s += "wait=" + std::to_string(wait_until_ > now_ ? (wait_until_ - now_ + 999) / 1000 : 0) + " " +
            name_of(host_id_) + "\n";
-    // In an online session: its host's SteamID (ours while we host), then the pair's (partner() on the host, the host's
+    // In a Coop session: its host's SteamID (ours while we host), then the pair's (partner() on the host, the host's
     // let line's on a guest: ours when we are the pair), 0 for none, then the players it holds at most (max_players:
     // ours while we host, the host's let line's on a guest, 0 before one came).
     if (lobby_ && !match())
@@ -115,7 +115,7 @@ public:
            " lost=" + (p.lost ? "1" : "0") + " invalid=" + std::to_string(p.invalid) +
            " rtt_ms=" + std::to_string(p.rtt_ms) + " session=" + std::to_string(p.session_state) +
            " session_ping=" + std::to_string(p.session_ping) + "\n";
-    // Each member: her SteamID, ghost slot, past the handshake, lost, muted (coop mute), RTT in ms (-1 before the
+    // Each member: her SteamID, ghost slot, past the handshake, lost, muted (sbo mute), RTT in ms (-1 before the
     // first pong), and her name last, so a space in it cannot shift the fields Lua reads.
     for (auto &p : peers_)
       s += "member=" + std::to_string(p.id) + " " + std::to_string(p.slot) + " " +
@@ -126,11 +126,11 @@ public:
     for (auto &p : peers_)
       if (p.compatible && p.accepted && !p.bike.empty())
         s += "bike_of=" + std::to_string(p.id) + " " + p.bike + "\n";
-    // The member in slot 0 (friend co-op's only one), the name last.
+    // The member in slot 0 (friend coop's only one), the name last.
     if (const Peer *p = slot_zero())
       s += std::string("friend=") + (p->compatible && p->accepted ? "1" : "0") + " " + (p->lost ? "1" : "0") + " " +
            p->name + "\n";
-    // The last coop mark, ours or hers, kept for the run: "mark=<n> ours[: <text>]" or "mark=<n> from <name>[:
+    // The last sbo mark, ours or hers, kept for the run: "mark=<n> ours[: <text>]" or "mark=<n> from <name>[:
     // <text>]".
     if (!mark_.empty())
       s += mark_ + "\n";

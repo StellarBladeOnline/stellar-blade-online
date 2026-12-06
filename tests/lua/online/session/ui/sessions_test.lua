@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Sessions screen (online/session/ui/sessions.lua) over a fake kit and fake SB parts, every call on a part
 -- recorded: it opens and asks for a search, shows the search, the rows, the details and the hints, Refresh and its
 -- stop, the 5 s gap, the tabs, the cursor and its scroll window, Select asking to join, the mouse, the closes by
 -- itself, the input given back, parts made again after a root build, the kit fallback of each part and the log lines.
 -- Over the whole test no part is focused or sent a call outside the lobby's list. Every part is HitTestInvisible.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return {text=s} end
 FName=function(s) return {name=s} end
 local clock=0

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world's game side on the build machine, over fake memory and fake SB functions: the four roots read from
 // their nodes (a named target, "self" through the owner env, an ObjectState action of 0, a linked env inside and
 // outside its owner's list, values no line carries), and her lines applied: A1 and each of its guards, a Disable env
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::world;
+using namespace sbo::world;
 
 namespace {
 

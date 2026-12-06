@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/air/wind.lua over fake UE calls: the foliage collections follow the wind on a change of 0.05 or more
 -- (one write a pass, so 4 a second at most), the howl above 0.6, a new world writes again, off() puts SB's defaults
 -- back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Wind=require('world.weather.air.wind')
 local sets,spawned,destroyed,logs={},{},{},{}
 local world=1

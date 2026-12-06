@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The game image's base and globals block, and the two helpers every read of game memory goes through: plausible()
 // for a pointer before it reaches a read, get() for a value inside a block already read. Offsets are for Stellar
 // Blade's Steam build 26123051.
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::game {
+namespace sbo::game {
 
 constexpr uint64_t kImageBase = 0x140000000;
 constexpr uint64_t kGlobals = 0x1470373e8; // The net-mode cache; +0x18 the const store, +0x28 the rule manager.
@@ -30,4 +30,4 @@ template <class T> T get(const uint8_t *block, size_t offset) {
   return value;
 }
 
-} // namespace coop::game
+} // namespace sbo::game

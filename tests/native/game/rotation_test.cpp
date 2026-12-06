@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The decision-9 copies' rules (game/rotation.h), on the build machine: the rotation folder's names, a free name on a
 // clash, the keep-10 drop that spares the open session's copies and never touches another name, the queue-fall watch,
 // the rewrite test and the copy kept before a restore's put.
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::rotation;
+using namespace sbo::rotation;
 
 int main() {
   for (const char *ok : {"20261111T201455Z.sav", "20261111T201455Z-2.sav", "20261111T201455Z-pre.sav",
@@ -62,7 +62,7 @@ int main() {
   fs.garbles = false, fs.writes = false;
   assert(keep_replaced(fs, 1, "20261111T201457Z", "save").empty());
   // A rewrite: the .sav there now, and new or changed since the last look.
-  using coop::twins::Stat;
+  using sbo::twins::Stat;
   assert(rewritten({true, 10, 5}, {true, 10, 6}) && rewritten({true, 10, 5}, {true, 11, 5}) &&
          rewritten({}, {true, 10, 5}));
   assert(!rewritten({true, 10, 5}, {true, 10, 5}) && !rewritten({true, 10, 5}, {}) && !rewritten({}, {}));

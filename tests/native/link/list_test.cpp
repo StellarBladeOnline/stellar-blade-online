@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The session list (Find a session) against the shared fake Steam (fake_steam.h), several Links through its Mesh: the
 // rows a Public or Friends only host writes and keeps up to date, the Public tab's search with what it hides and its
 // order, the Friends tab's walk with RequestLobbyData, a player who joins from the list and waits for the host's
@@ -23,7 +23,7 @@ Texts lines(const std::string &status, const std::string &head) {
   }
   return out;
 }
-// Link i hosts an online session with these words after host; its lobby id.
+// Link i hosts a Coop session with these words after host; its lobby id.
 uint64_t host(Mesh &m, int i, const std::string &how) {
   m.tick(i, "host " + how);
   m.round();
@@ -39,7 +39,7 @@ void lobby_of(uint64_t id, uint64_t owner, int type, bool full, const std::map<s
     F.members[id].push_back(kStranger);
   F.data[id] = data;
 }
-// The rows of a Public online session hosted by owner, as its game writes them, with her SBO peer proof.
+// The rows of a Public Coop session hosted by owner, as its game writes them, with her SBO peer proof.
 std::map<std::string, std::string> rows(uint64_t owner, const std::string &name = "Host") {
   return {{kLobbyKey, kTag}, {kListKey, "1"}, {kOwnerKey, std::to_string(owner)}, {kHostKey, name},
           {kPlayersKey, "1/2"}, {kProofKey, fake_proof(owner)}};
@@ -76,7 +76,7 @@ int main() {
     assert(ops_with("search " + id(kPlayer[2])) == 0 && m[2].lobby() == L);
     F.ping_ms["sbo2"] = 40;
     m.tick(3, "list public");
-    assert(lines(m.status(3), "list=") == Texts{"list=public searching 0"} && saw("P4: searching for public online"));
+    assert(lines(m.status(3), "list=") == Texts{"list=public searching 0"} && saw("P4: searching for public Coop sessions"));
     m.round();
     const Client &c = F.client[3];
     const Filters asked = {{kLobbyKey, kTag, kLobbyEqual}, {kListKey, "1", kLobbyEqual}};

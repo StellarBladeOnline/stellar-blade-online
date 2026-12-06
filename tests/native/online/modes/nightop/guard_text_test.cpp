@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/modes/nightop/guard_text.h on the build machine: the Xion guard's 12 keys and the 23 cultures, a guardtext
-// request's lines into UTF-16 and its refusals, what the game thread writes before and after coop off, and the
+// request's lines into UTF-16 and its refusals, what the game thread writes before and after sbo off, and the
 // guardtext= line.
 #include "online/modes/nightop/guard_text.h"
 
@@ -13,7 +13,7 @@
 #include <set>
 #include <string>
 
-using namespace coop::guard_text;
+using namespace sbo::guard_text;
 
 int main() {
   // Keys: 12, unique, 32 upper-case hex digits, a non-empty source, a line index below 7, every index used.
@@ -71,6 +71,6 @@ int main() {
   assert(line(word(State::wait, 0), "") == "guardtext=wait" && line(word(State::off, 3), "") == "guardtext=off");
   assert(line(word(State::ready, index_of("fr")), "") == "guardtext=ready fr");
   assert(line(word(State::ready, 23), "") == "guardtext=wait"); // Never past kCultures.
-  assert(line(word(State::fault, 0), "StellarCoop.dll+0x10") == "guardtext=fault StellarCoop.dll+0x10");
+  assert(line(word(State::fault, 0), "StellarBladeOnline.dll+0x10") == "guardtext=fault StellarBladeOnline.dll+0x10");
   std::puts("guard_text_test: ok");
 }

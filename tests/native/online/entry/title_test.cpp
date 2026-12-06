@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online flow's title stage (online/entry/title.h) on the build machine: the tag-Load blacks of a fake auto list
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
 // the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map
-// change repaired once (never while the map loads), coop off, the fault latch.
+// change repaired once (never while the map loads), sbo off, the fault latch.
 #include "online/entry/title.h"
 
 #include <cassert>
@@ -12,7 +12,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace coop::title;
+using namespace sbo::title;
 
 namespace {
 void black(std::vector<uint8_t> &list, int i, const Guid &g, uint8_t tag, float life) {
@@ -127,7 +127,7 @@ void test_map_change() {
   assert(t.state(g) == Answer::idle && g.hlods == 1 && t.repairs() == 1);
 }
 
-void test_coop_off_and_fault() {
+void test_sbo_off_and_fault() {
   Fake f;
   Stage s;
   assert(s.enter(f, false) == Answer::entering);
@@ -152,7 +152,7 @@ int main() {
   test_widgets();
   test_stage();
   test_map_change();
-  test_coop_off_and_fault();
+  test_sbo_off_and_fault();
   std::puts("title_test: ok");
   return 0;
 }

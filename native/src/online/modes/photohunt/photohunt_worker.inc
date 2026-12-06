@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The photo hunt's photo check, the worker's side (online/modes/photohunt/photohunt.h): Lua's ask, the engine line's
 // photohunt= field and the fault's log line. A new Lua session disarms it (glue/tick/worker.inc).
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
-// Why the last ask gets a none answer: another build, coop off, the latch's fault; nullptr while it is armed.
+// Why the last ask gets a none answer: another build, sbo off, the latch's fault; nullptr while it is armed.
 const char *photohunt_none() {
   return !game_pinned ? "unpinned" : blocked ? "off" : photohunt_faulted ? "fault" : nullptr;
 }
@@ -17,8 +17,8 @@ bool photohunt_fault_logged = false;
 
 // photohunt <ask> <index> <number> ... (online/modes/photohunt/game.lua): those rows checked at each selfie photo from
 // the game thread's next frame, replacing the last ask; photohunt off: no more checks. Refused off the pinned build,
-// after coop off and after the latch's fault: the field then reads that ask's none answer.
-std::string ask_photohunt(const coop::Request &request) {
+// after sbo off and after the latch's fault: the field then reads that ask's none answer.
+std::string ask_photohunt(const sbo::Request &request) {
   photohunt::Arm arm;
   if (!request.off) {
     arm.ask = request.ask, arm.rows = request.name_count;
@@ -60,4 +60,4 @@ std::string photohunt_status() {
 }
 } // namespace
 
-} // namespace coop::pose
+} // namespace sbo::pose

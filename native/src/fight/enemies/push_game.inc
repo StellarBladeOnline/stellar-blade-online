@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After pilot_game.inc, rows_game.inc and
 // freeze_game_shared.inc: pilot_table, lion_gate and FreezeGame.
-// Enemies stop at her ghost (fight/enemies/push.h, E3), the game thread's part. Each frame, while coop-state.txt has
+// Enemies stop at her ghost (fight/enemies/push.h, E3), the game thread's part. Each frame, while sbo-state.txt has
 // no collide=0 and push_now() holds for a ghost: each enemy of SB's actor manager within 5 m of a shown ghost's body
 // that is not a copy this side draws (same-place enemies' pilot_table) is moved out of the ghost with SB's step, SB's
 // delta and SB's movement call, when SB's rule lets her EVE push it. The ghost never moves. Under its own SEH latch: a
 // fault turns enemy contact off for the run, worker.inc logs it once, the ghost and the shared fight go on.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> push_faulted{false};
-std::atomic<bool> push_wanted{true}; // The worker's, from coop-state.txt (State::collide).
+std::atomic<bool> push_wanted{true}; // The worker's, from sbo-state.txt (State::collide).
 std::atomic<uint64_t> push_fault_code{0}, push_fault_rva{0}, push_fault_address{0};
 // The 60 s line's counts (game thread adds, worker reads and resets): moves made, copies of hers left alone,
 // overlaps SB's rule refused, frames a ghost was there and none could push, enemies whose body could not be read and
@@ -257,7 +257,7 @@ __declspec(noinline) void push_body(uint64_t now_us) {
   }
 }
 
-// Each frame on the game thread, pinned, before coop off and the latch: enemies out of the ghosts while collide is on.
+// Each frame on the game thread, pinned, before sbo off and the latch: enemies out of the ghosts while collide is on.
 void push_tick() {
   if (!push_wanted || !session)
     return;
@@ -268,4 +268,4 @@ void push_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

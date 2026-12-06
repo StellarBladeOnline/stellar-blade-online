@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A fake UE4SS skeleton and body for the tests of core/skeleton_size.lua and characters/size.lua: a small copy of
 -- EVE's bone layout (Root, Bip001, two breast helpers with mode Skeleton, physics-named bones, Bip001-Prop1 with mode
 -- AnimationRelative, a bone beside Bip001). BoneTree raises on a read or write outside 1..n (UE4SS 3.0.1 grows the

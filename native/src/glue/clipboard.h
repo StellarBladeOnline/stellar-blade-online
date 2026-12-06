@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The copy request: our join code on the Windows clipboard, for glue/steam.cpp's worker (and tests/wine/smoke.cpp,
 // which reads it back under Proton's wine). Windows only. A message-only window owns the clipboard for the call, as
 // with no owner SetClipboardData fails; the text stays after the window goes. Wine should pass it on to the desktop's
@@ -15,7 +15,7 @@
 #include <cstring>
 #include <string>
 
-namespace coop {
+namespace sbo {
 // False when the clipboard is busy or refuses the text.
 inline bool copy_text(const std::wstring &text) {
   HWND owner = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
@@ -37,4 +37,4 @@ inline bool copy_text(const std::wstring &text) {
   DestroyWindow(owner);
   return ok;
 }
-} // namespace coop
+} // namespace sbo

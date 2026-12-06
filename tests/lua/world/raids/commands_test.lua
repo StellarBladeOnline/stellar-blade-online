@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- world/raids/commands.lua: coop raid [status|list|go <tier>|leave|spot] over a fake flow, a fake sp_raid and a fake
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- world/raids/commands.lua: sbo raid [status|list|go <tier>|leave|spot] over a fake flow, a fake sp_raid and a fake
 -- EVE. Raid names and places are made up.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('world.raids.commands')
 
 local T=1800000000
@@ -22,7 +22,7 @@ local c=Commands.new({
     unix=function() return T+65 end,
     spots={{tier=1,world='WasteLandA'},{tier=2,world='WasteLandA'},{tier=4,world='WasteLandB'}},
 })
-local USE='Use: coop raid [status|list|go <tier>|leave|spot]'
+local USE='Use: sbo raid [status|list|go <tier>|leave|spot]'
 local LIST='tier 1 Made-up one WasteLandA: arena\ntier 2 Made-up two WasteLandA: locked\n'
     ..'tier 4 Made-up four WasteLandB: back in 58:55'
 

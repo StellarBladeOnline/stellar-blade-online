@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Finishes a release that Release Please created and the workflow holds as a draft. build: tools/install.py --zip in
 a temporary worktree at the tag. upload: puts the zip on the draft release and checks the uploaded asset. publish:
 checks the asset again, then publishes the release, which starts .github/workflows/nexus-upload.yml.
@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = 'MotherSphere/stellar-blade-coop'
+REPO = 'StellarBladeOnline/stellar-blade-online'
 STEPS = ('build', 'upload', 'publish')
 PLANS = {
     'build': 'git worktree add --detach <temp dir> {tag}; python3 tools/install.py --zip there (with the paks of '
@@ -46,7 +46,7 @@ def build(tag, zip_path):
     if subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'refs/tags/{tag}'], cwd=ROOT,
                       capture_output=True).returncode:
         sys.exit(f'No tag {tag} in this clone: git fetch --tags first')
-    with tempfile.TemporaryDirectory(prefix='stellarcoop-release-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='sbo-release-') as tmp:
         tree = Path(tmp) / 'tree'
         run('git', 'worktree', 'add', '--detach', tree, tag)
         try:
@@ -92,12 +92,12 @@ def main(argv=None):
     parser.add_argument('tag', help='the release tag, such as v0.8.0')
     parser.add_argument('--only', nargs='+', choices=STEPS, metavar='STEP',
                         help=f'run only these steps, always in the order {" ".join(STEPS)} (default: all)')
-    parser.add_argument('--zip', type=Path, help='an existing StellarCoop-<tag>.zip: skips the build')
+    parser.add_argument('--zip', type=Path, help='an existing StellarBladeOnline-<tag>.zip: skips the build')
     parser.add_argument('--dry-run', action='store_true', help='print what each step would do and call nothing')
     args = parser.parse_args(argv)
     tag = args.tag
     if not re.fullmatch(r'v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?', tag): parser.error(f'{tag} is not a release tag')
-    name = f'StellarCoop-{tag}.zip'
+    name = f'StellarBladeOnline-{tag}.zip'
     zip_path = args.zip or ROOT / 'build' / name
     if zip_path.name != name: parser.error(f'--zip must be named {name}')
     steps = [s for s in STEPS if s in (args.only or STEPS) and not (args.zip and s == 'build')]

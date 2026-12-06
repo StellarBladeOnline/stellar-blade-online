@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- SB's HUD under the SBO lobby's screens (main.lua's hud request), the game thread's call ----
 // SB's keyed HUD request on the pinned build, FUN_141fca0f0(const FName *key, bool visible): it takes the pooled UI
@@ -39,7 +39,7 @@ __declspec(noinline) void hud_call(bool hide) {
   game_function<HudVisible>(kHudVisible)(&hud_name, !hide);
   hud_hidden = hide;
 }
-// Each frame, after coop off too: a call only when the ask and our key disagree; coop off asks for none, so the HUD
+// Each frame, after sbo off too: a call only when the ask and our key disagree; sbo off asks for none, so the HUD
 // comes back. The first fault latches it off for the run, after one try to take our key out of SB's set.
 void hud_tick() {
   const bool hide = hud_want && !blocked;
@@ -61,4 +61,4 @@ void hud_tick() {
   hud_hidden = false;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

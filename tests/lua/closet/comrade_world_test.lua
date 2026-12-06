@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- closet/comrade_world.lua over a fake world: the player EVE and two other SBCharacters, one of them Lily (her
 -- MeshInfoList body wears the costume SB's GetEquipLilyMeshAssetPath gives), the real closet/dress.lua and fake options
 -- and colour painters. Her closet choice goes on her body only, again after SB dresses her again and after a map
--- change; her own palette paints her; EVE is never dressed; coop off gives SB's Lily back.
+-- change; her own palette paints her; EVE is never dressed; sbo off gives SB's Lily back.
 local run = dofile('tests/lua/closet/run.lua')
 package.loaded.UEHelpers = {GetPlayer = function() return nil end}
 

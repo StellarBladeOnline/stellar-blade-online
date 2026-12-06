@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). The world clock every native part reads
 // (game/worldclock.h): the PC's UTC plus the offset in use. glue/steam.cpp measures Steam's server time every 60 s on
 // the link worker (clock_measure); the game thread slews the offset in use toward it at most 250 ms a real second
 // (clock_step), so a late measure never makes the sky or the weather jump. The day/night writer and the weather part
 // read now_ms() and clock_src.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // The PC's UTC clock in ms since 1970.
 uint64_t utc_ms() {
@@ -59,4 +59,4 @@ std::string clock_measure_realm(int64_t measured_ms) {
   clock_src = uint8_t(clock_offset.src);
   return "clock: realm, offset " + std::to_string(clock_offset.target) + " ms";
 }
-} // namespace coop::pose
+} // namespace sbo::pose

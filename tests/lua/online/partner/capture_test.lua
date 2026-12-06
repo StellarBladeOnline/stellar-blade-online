@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- EVE's capture with fake UE4SS objects that only read (any write to EVE or her components fails, and so does any Set*
 -- call): the table's text, names made safe and the map lowercased, a part hung from no lower part placed from her main
 -- mesh, the generation (a new mesh bumps it, a new socket keeps it, a placement that drifts never republishes), the 2 s
@@ -11,7 +11,7 @@
 -- (hidden material slots); SBO's bike left out while she does not ride (leave_out); her body on the bike's rig read
 -- through the rig (pose_source); her drone; with faces on, her morph target names within their caps, the pose size and
 -- the table's room.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 os.time=function() return 1000 end -- Generations start at 1000 * 100.
@@ -307,7 +307,7 @@ assert(ok and message:find('^Capture %d+: ') and not t:find('\nmaterial 1 ') and
 ok,message=step(1)
 assert(ok==false and message:find('^Capture: materials not read: .*no such array$'),tostring(message))
 assert(step(1)==nil,'Said once')
--- Dyes off again (coop look dyes off): a new generation with no material lines, and the line without its tail.
+-- Dyes off again (sbo look dyes off): a new generation with no material lines, and the line without its tail.
 looks.dyes=false
 ok,message=step(1)
 assert(ok and message:find(' ms$') and not published[#published]:find('\nmaterial '),tostring(message))
@@ -848,7 +848,7 @@ raw[rig].SkeletalMesh=raw[rig_body].SkeletalMesh
 step(1)
 assert(#published==count_rigged+1 and published[#published]:find(plain(read_of(rig))),published[#published])
 
--- Her drone: drone() gives the address the native part found (coop-drone.txt). With looks.drone, the SBCharacter at
+-- Her drone: drone() gives the address the native part found (sbo-drone.txt). With looks.drone, the SBCharacter at
 -- that address (here a walk for CH_Drone_BP_C: the class hash is not proven) adds its meshes after hers and the bike's.
 -- Its main mesh is a free part: a free line in place of a place line, its SpotLight on a light line after its read
 -- line. Hidden in game (the Doro look), it goes with shown 0 under the same generation. Off, no drone() address, an

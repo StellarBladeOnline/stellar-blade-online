@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/anim.h on the build machine: which clip paths pass, the FString the call reads, the call's scalars, slot 0 as
 // read, and the track: an answer with and without an FGuid, the watch (ours, another clip, EVE gone, a slot that takes
 // no weight, a paused world), the stop, the fault, the word packed for the worker and the status line, and the log
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::anim;
+using namespace sbo::anim;
 
 namespace {
 const std::string kClap = "/Game/Art/Character/PC/CH_P_EVE_01/Animation/PhotoMode/Clap.Clap";
@@ -37,11 +37,11 @@ struct World {
   int32_t next_index = 1;
   World() {
     region(kObjects, 0x28);
-    put<uint64_t>(kObjects + coop::pose::kChunkTable, kChunks);
-    put<int32_t>(kObjects + coop::pose::kElementCount, 64);
+    put<uint64_t>(kObjects + sbo::pose::kChunkTable, kChunks);
+    put<int32_t>(kObjects + sbo::pose::kElementCount, 64);
     region(kChunks, 8);
     put<uint64_t>(kChunks, kChunk0);
-    region(kChunk0, coop::pose::kItemBytes * 64);
+    region(kChunk0, sbo::pose::kItemBytes * 64);
   }
   void region(uint64_t base, size_t size) { regions[base].resize(size); }
   template <class T> void put(uint64_t at, T value) {
@@ -75,15 +75,15 @@ struct World {
     put<int32_t>(at + 0x38, parent ? 1 : 0);
     return at;
   }
-  uint64_t item(int32_t index) { return kChunk0 + coop::pose::kItemBytes * uint64_t(index); }
+  uint64_t item(int32_t index) { return kChunk0 + sbo::pose::kItemBytes * uint64_t(index); }
   // A live UObject of class cls, its object item holding it with serial.
   uint64_t object(uint64_t cls, int32_t serial) {
     const uint64_t at = alloc(0x400);
     const int32_t index = next_index++;
-    put<int32_t>(at + coop::pose::kInternalIndex, index);
-    put<uint64_t>(at + coop::pose::kClass, cls);
+    put<int32_t>(at + sbo::pose::kInternalIndex, index);
+    put<uint64_t>(at + sbo::pose::kClass, cls);
     put<uint64_t>(item(index), at);
-    put<int32_t>(item(index) + coop::pose::kItemSerial, serial);
+    put<int32_t>(item(index) + sbo::pose::kItemSerial, serial);
     return at;
   }
 };
@@ -183,7 +183,7 @@ int main() {
   assert(w.state == State::ended && w.why == Why::weight && state_text(w.state, w.why) == "ended:weight");
   assert(describe(w, 0, 0, 1000) == "anim 9 ended after 1.0 s, weight up to 0.00: the slot took no weight, so EVE's "
                                     "animation blueprint did not show the clip");
-  // Paused (coop freeze, the photo pause on a guest): that time does not count, as her tick could not move the weight;
+  // Paused (sbo freeze, the photo pause on a guest): that time does not count, as her tick could not move the weight;
   // once the world runs again the count goes on from where it stood. The time held stays the clock's.
   t.played(16, 0, guid, 1, 20000);
   assert(!t.watch(true, ours(guid, 0), 20400, false));
@@ -199,7 +199,7 @@ int main() {
   assert(describe(w, 0, 0.01f, 7500) == "anim 10 stopped after 7.5 s (a new Lua load), weight up to 0.01");
   t.played(11, 0, guid, 1, 0);
   t.stopped(300, Why::off);
-  assert(describe(unpack(t.word()), 0, 0.5f, 300) == "anim 11 stopped after 0.3 s (coop off), weight up to 0.50");
+  assert(describe(unpack(t.word()), 0, 0.5f, 300) == "anim 11 stopped after 0.3 s (sbo off), weight up to 0.50");
   t.played(12, 0, guid, 1, 0);
   t.stopped(2000, Why::none);
   assert(describe(unpack(t.word()), 0, 1, 2000) == "anim 12 stopped after 2.0 s, weight up to 1.00");
@@ -212,7 +212,7 @@ int main() {
   assert(describe(w, 0, 0, 0) == "anim 17 refused: a new Lua load" && state_text(w.state, w.why) == "refused:session");
   t.refused(15, Why::off);
   w = unpack(t.word());
-  assert(describe(w, 0, 0, 0) == "anim 15 refused: coop off" && state_text(w.state, w.why) == "refused:off");
+  assert(describe(w, 0, 0, 0) == "anim 15 refused: sbo off" && state_text(w.state, w.why) == "refused:off");
   t.faulted();
   w = unpack(t.word());
   assert(w.state == State::fault && w.id == 15 && state_text(w.state, w.why) == "fault");
@@ -260,9 +260,9 @@ int main() {
     const uint64_t pc = m.object(m.klass(0), 1), eve_at = m.object(eve_class, 40);
     auto read = [&](uint64_t at, void *out, size_t n) { return m.read(at, out, n); };
     auto live = [&](uint64_t o, int32_t *index, int32_t *serial) {
-      return coop::pilot::live(read, World::kObjects, o, index, serial);
+      return sbo::pilot::live(read, World::kObjects, o, index, serial);
     };
-    auto is_eve = [&](uint64_t o) { return coop::pilot::is_a(read, o, character); };
+    auto is_eve = [&](uint64_t o) { return sbo::pilot::is_a(read, o, character); };
     int32_t index = 0, serial = 0;
     assert(eve(read, live, is_eve, pc, index, serial) == 0); // No pawn yet.
     m.put<uint64_t>(pc + kPawn, eve_at);
@@ -272,23 +272,23 @@ int main() {
     m.put<uint64_t>(pc + kPawn, box);
     assert(eve(read, live, is_eve, pc, index, serial) == 0);
     m.put<uint64_t>(pc + kPawn, eve_at);
-    m.put<int32_t>(m.item(2) + coop::pose::kItemFlags, coop::pose::kPendingKill);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemFlags, sbo::pose::kPendingKill);
     assert(eve(read, live, is_eve, pc, index, serial) == 0);
-    m.put<int32_t>(m.item(2) + coop::pose::kItemFlags, 0);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemFlags, 0);
 
     // Still the object played on: the same address, index and serial. Freed and its address and item given to another
     // object (a new serial), another index than the one saved, or unreachable: not ours any more. Nothing for none.
     assert(alive(live, eve_at, 2, 40));
-    m.put<int32_t>(m.item(2) + coop::pose::kItemSerial, 42);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemSerial, 42);
     assert(!alive(live, eve_at, 2, 40));
-    m.put<int32_t>(m.item(2) + coop::pose::kItemSerial, 40);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemSerial, 40);
     assert(!alive(live, eve_at, 3, 40) && !alive(live, 0, 0, 0));
-    m.put<int32_t>(m.item(2) + coop::pose::kItemFlags, coop::pose::kUnreachable);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemFlags, sbo::pose::kUnreachable);
     assert(!alive(live, eve_at, 2, 40));
   }
 
-  // Each frame: a play asked is played, or refused after coop off or at a new Lua load; with ours playing, a stop, a
-  // new Lua load or coop off stop it with why, else the watch once due; nothing without ours playing.
+  // Each frame: a play asked is played, or refused after sbo off or at a new Lua load; with ours playing, a stop, a
+  // new Lua load or sbo off stop it with why, else the watch once due; nothing without ours playing.
   {
     Why why = Why::weight;
     assert(act(true, false, false, false, false, 0, 0, why) == Act::play && why == Why::none);
@@ -332,7 +332,7 @@ int main() {
         assert(!u.watch(true, ours(second, 1.0f), 1150, false) && u.live() &&
                !u.watch(true, ours(first, 1.0f), 1250, false) && !u.live());
     }
-    // Refused at a new Lua load or coop off while ours plays: ours stopped with that why, then the play refused.
+    // Refused at a new Lua load or sbo off while ours plays: ours stopped with that why, then the play refused.
     for (bool blocked : {false, true}) {
       Track u;
       u.played(22, 0, first, 0x22, 0);

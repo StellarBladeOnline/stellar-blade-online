@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The shared quests (game/quests/engine.h), the game thread's pass ----
 // SB's on the pinned build: the local player's quest unit (FUN_141c5fad0) and the acquire by ID that a quest zone event
@@ -40,7 +40,7 @@ struct QuestGame {
 };
 const char *quest_host_hold(); // story_game.inc: why the host's game takes no step of hers now.
 __declspec(noinline) void quest_body(std::string_view slot, uint64_t now_ms) {
-  try { // coop_tick never throws: out of memory turns the shared quests off for the run, as a fault does.
+  try { // sbo_tick never throws: out of memory turns the shared quests off for the run, as a fault does.
     QuestGame g;
     quest_engine.host_hold = quest_host_hold;
     const uint64_t from = clock_us();
@@ -58,7 +58,7 @@ void quest_guarded(std::string_view slot, uint64_t now_ms) {
     quest_faulted = true;
   }
 }
-// The worker's last save-slot line, copied with no allocation (coop_tick never throws). A line over a second old (the
+// The worker's last save-slot line, copied with no allocation (sbo_tick never throws). A line over a second old (the
 // worker stuck in a Steam or file call) may name a save no longer loaded, and a step made then would go into that
 // other save: the gate gets unknown, so it only pauses.
 size_t quest_slot_copy(char (&slot)[128], uint64_t now) {
@@ -82,8 +82,8 @@ void quest_tick() {
 }
 
 // ---- The mod's own quests (story/quests/own.h): Lily's signal's prologue and "On Time" ----
-// Every 250 ms on the pinned build until coop off, once Lua's first signal request came
-// (world/maps/matrix13/quest/on_time.lua's signal watch, asked once its cheap gates hold: a co-op save, solo, the test
+// Every 250 ms on the pinned build until sbo off, once Lua's first signal request came
+// (world/maps/matrix13/quest/on_time.lua's signal watch, asked once its cheap gates hold: a coop save, solo, the test
 // pak, the rows read back), with the same save-slot line: an ask the worker handed over (with its number, taken with
 // try_lock only) runs first, its one acquire or first task's Complete (story/quests/own.h's run), then the look,
 // published for the worker as one word. Before that request nothing calls SB's quest unit getter. Under its own SEH
@@ -132,4 +132,4 @@ void own_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

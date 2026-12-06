@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // Lua's requests: one switch over Command.
 private:
@@ -40,7 +40,7 @@ private:
       } else {
         leave("hosting instead");
         drop_search("host");
-        relay_only(false); // Before a co-op lobby's first session opens (guard() asks again for a stranger).
+        relay_only(false); // Before a coop lobby's first session opens (guard() asks again for a stranger).
         hosting_ = r.who;
         ask_ = r.on;
         max_players_ = r.players;
@@ -78,7 +78,7 @@ private:
         api_.invite_dialog(friends_, lobby_);
         event("invite dialog opened");
       } else {
-        event("not in a lobby: use coop host first");
+        event("not in a lobby: use sbo host first");
       }
       break;
     case Command::join:
@@ -134,7 +134,7 @@ private:
         notice(p->name + " was let in.");
       } else if (r.command == Command::deny) {
         refuse(p->id, "you were not let in", p->name + " was not let in.");
-      } else { // Removed for good: kept out of every lobby we host from now on, until coop unblock.
+      } else { // Removed for good: kept out of every lobby we host from now on, until sbo unblock.
         block(p->id, true);
         refuse(p->id, "you were removed from this session", p->name + " was removed and blocked.");
       }
@@ -235,8 +235,8 @@ private:
         notice("No join code to copy.");
       }
       break;
-    // The pose path's, the shared fight's, the photo pause's, the saves', the shared quests', the rows', coop emote's,
-    // the bike's, coop shortcut's and the race's hold: the caller's.
+    // The pose path's, the shared fight's, the photo pause's, the saves', the shared quests', the rows', sbo emote's,
+    // the bike's, sbo shortcut's and the race's hold: the caller's.
     case Command::off:
     case Command::loopback:
     case Command::record:
@@ -291,7 +291,7 @@ private:
     case Command::friends:
       ask_pals(r);
       break;
-    case Command::where: // The rows' place, written at once while we host an online session, else at the next host.
+    case Command::where: // The rows' place, written at once while we host a Coop session, else at the next host.
       zone_ = r.zone, camp_ = r.camp;
       if (rows_)
         put(kZoneKey, zone_), put(kCampKey, camp_);

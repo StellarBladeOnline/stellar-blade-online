@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared quests in the game: game/quests/sync.h's sides on SB's quest unit. Four times a second, on the game thread
 // where SB's quest manager runs, tick() reads the local player's quests (the unit's Progress, Complete and Failed
 // arrays and its ID map, with reads only) and hands them to the Host, which sends their changes, or to the Guest, whose
@@ -15,7 +15,7 @@
 // hand-overs, never while it reads the game or calls it, so a fault there leaves nothing locked. The glue's SEH filter
 // then calls fault(), and the feature stays off for the run. The Worker below is the worker thread's side: the
 // requests, the gates that start and stop a side, channel 2's SBQ lines both ways, the record file, the recording and
-// coop-status.txt's lines. Offsets and functions are for Stellar Blade's Steam build 26123051; the glue runs it only on
+// sbo-status.txt's lines. Offsets and functions are for Stellar Blade's Steam build 26123051; the glue runs it only on
 // the pinned build.
 //
 // The Game the engine takes, every call on the game thread:
@@ -46,12 +46,12 @@
 #include "game/memory.h" // kImageBase, plausible, get
 #include "game/quests/sync.h"
 
-namespace coop::quest {
+namespace sbo::quest {
 
 using game::kImageBase;
 using game::plausible;
 
-// The save-slot line's co-op slot index (its " index=" digit), or -1.
+// The save-slot line's coop slot index (its " index=" digit), or -1.
 inline int slot_index(std::string_view slot) {
   const size_t at = slot.find(" index=");
   return at != std::string_view::npos && at + 7 < slot.size() && slot[at + 7] >= '0' && slot[at + 7] <= '4'
@@ -102,7 +102,7 @@ constexpr uint64_t kAskAgainMs = 1000; // The guest's on again when the host's o
 // What the glue shows: Why::ahead (her quest holds a part the host's lacks, once her ahead line went out; on the
 // host's side, hers said so), Why::behind (the host moved that quest without her), Why::zone (a step made with her
 // waits in zone), Why::board (a Request she hands in at her own board), and the other holds as they start; and the
-// answer to coop quests force: Why::go when the step went (warp: SB moves her), else why it did not (Why::done: no
+// answer to sbo quests force: Why::go when the step went (warp: SB moves her), else why it did not (Why::done: no
 // step to force, or no side ran in the game). from: on the host, the SteamID of the guest whose ahead line it is (0
 // otherwise), so the notice names her.
 struct Note {
@@ -112,7 +112,7 @@ struct Note {
   bool forced = false, warp = false;
   uint64_t from = 0;
 };
-// What the worker takes each time: lines for channel 2, coop-quests.log lines, notices, the record file's text when
+// What the worker takes each time: lines for channel 2, sbo-quests.log lines, notices, the record file's text when
 // it changed (StellarCoopQuests0N.txt, N the slot), the record mode's lines with their times, the status asked, and
 // the side's state as of the last pass ("off", "stopped" after a fault, "waiting role=<r>" until the game's quest unit
 // is found, "on role=<r>" with " partner=<on|off>" when linked, then on a host with several guests " with=<SteamID>"
@@ -123,7 +123,7 @@ struct Out {
   std::vector<Note> notes;
   std::string record, status, state;
   bool record_changed = false;
-  int slot = -1; // The co-op slot index the record belongs to.
+  int slot = -1; // The coop slot index the record belongs to.
 };
 
 enum class Mode : uint8_t {
@@ -150,21 +150,21 @@ public:
     pair_in_ = s.partner;
     setup_ = std::move(s), start_ = true, stop_.clear();
   }
-  // The host's side of an online session: its guests linked past the handshake (on() starts the list with
+  // The host's side of a Coop session: its guests linked past the handshake (on() starts the list with
   // Setup::partner). The game thread's next pass gives a new one a Host on the one record with our on line. It drops
   // the Host of one who left. The walk each pass reads feeds them all.
   void guests(std::vector<uint64_t> ids) {
     std::lock_guard<std::mutex> lock(mutex_);
     guests_ = std::move(ids);
   }
-  // The pair of an online session (link/core.h's partner(); on() starts it at Setup::partner): story together's steps
+  // The pair of a Coop session (link/core.h's partner(); on() starts it at Setup::partner): story together's steps
   // run within it only (phase 7b1). On the host, the guest whose step lines his game takes: another guest's are
   // logged and dropped. On a guest, the host while she is the pair, else 0: she sends no step line then.
   void pair(uint64_t id) {
     std::lock_guard<std::mutex> lock(mutex_);
     pair_in_ = id;
   }
-  // coop quests off, the link gone, the setting off: the next tick says off (when it said on) and drops the side.
+  // sbo quests off, the link gone, the setting off: the next tick says off (when it said on) and drops the side.
   void off(const std::string &why) {
     std::lock_guard<std::mutex> lock(mutex_);
     stop_ = why.empty() ? "-" : why, start_ = false;
@@ -212,7 +212,7 @@ public:
 
   // ---- The game thread ----
   // One pass, every 250 ms. base: the game's image base; slot: the save-slot line (slot::line), whose "slot=coop "
-  // gates the feature; while it runs, only a load's none or unknown may stand in for that co-op save.
+  // gates the feature; while it runs, only a load's none or unknown may stand in for that coop save.
   template <class Game> void tick(Game &g, uint64_t base, std::string_view slot, uint64_t now_ms) {
     std::vector<std::pair<uint64_t, std::string>> inbox;
     uint16_t force = 0;
@@ -241,7 +241,7 @@ public:
     base_ = base;
     std::vector<std::string> lines;
     std::vector<uint64_t> to;
-    // The answer coop quests force promised.
+    // The answer sbo quests force promised.
     if (!(running_ && pass(g, slot, now_ms, inbox, force, lines, to)) && force) {
       log("quests: force " + std::to_string(force) + ": no step, the side waits for the game or has ended");
       notes_.push_back(Note{Why::done, force, "", true, false});
@@ -388,7 +388,7 @@ private:
                                        : std::string(slot.substr(0, a)) +
                                              std::string(b == std::string_view::npos ? "" : slot.substr(b));
   }
-  // The gate: not on SB's logic thread, and the co-op save of on (verdict, index and saves mode). A load (the title, a
+  // The gate: not on SB's logic thread, and the coop save of on (verdict, index and saves mode). A load (the title, a
   // map) reads slot=none or unknown and no world, manager or unit for a while: the side waits through it, then takes
   // the world, manager, unit and owner SB has then; the walk sees the load by the quest objects.
   template <class Game> bool gate(Game &g, std::string_view slot) {
@@ -398,7 +398,7 @@ private:
       return false;
     if (slot.rfind("slot=coop ", 0) != 0 || (armed_ && slot_key(slot) != slot_key(slot_))) {
       drop(armed_ ? "slot" : "save",
-           std::string(armed_ ? "another save than the co-op one of on (" : "not on a co-op save (") +
+           std::string(armed_ ? "another save than the coop one of on (" : "not on a coop save (") +
                std::string(slot) + ")");
       return false;
     }
@@ -1145,13 +1145,13 @@ private:
 
 // ---- The worker's side ----
 
-constexpr size_t kNotes = 8;         // coop-status.txt keeps the last notes.
+constexpr size_t kNotes = 8;         // sbo-status.txt keeps the last notes.
 constexpr uint64_t kRecordMs = 1000; // The record file and the recording are written at most once a second.
 
 // The worker thread's side of the shared quests, between Lua's requests, the link's channel 2, the account's save
-// folder and the Engine. coop quests on waits for a friend linked past the handshake and a co-op save (slot=coop),
-// then runs the side the lobby gives (the owner hosts) with the record of that co-op slot; probe, record and replay
-// wait for a co-op save only. The host's side runs with every guest of the session (Engine::guests): a guest who comes
+// folder and the Engine. sbo quests on waits for a friend linked past the handshake and a coop save (slot=coop),
+// then runs the side the lobby gives (the owner hosts) with the record of that coop slot; probe, record and replay
+// wait for a coop save only. The host's side runs with every guest of the session (Engine::guests): a guest who comes
 // or leaves changes its list, not the side. A side ends when it is asked off, when its last guest leaves (on a guest:
 // when the host leaves or another one links), or by itself (another save, a fault); the next one starts once the
 // engine took the end, so her off always goes before a new on. A record or a replay that another save ended is not
@@ -1159,8 +1159,8 @@ constexpr uint64_t kRecordMs = 1000; // The record file and the recording are wr
 // partners' SBQ lines go to the engine, the shared fight's stay on channel 2's list. The record file is written at
 // most once a second and only on a change, at once before a new side reads it; the recording at most once a second.
 // Io: bool send(const std::string &line, uint64_t to) (channel 2 to that member, reliable; false when it cannot go);
-// void say(const std::string &line) (coop-link.log); void trace(const std::string &line) (coop-quests.log); bool
-// load(int slot, std::string &text, size_t max) (the record of co-op slot 0-4, "" when there is none; false when it
+// void say(const std::string &line) (sbo-link.log); void trace(const std::string &line) (sbo-quests.log); bool
+// load(int slot, std::string &text, size_t max) (the record of coop slot 0-4, "" when there is none; false when it
 // cannot be read); bool save(int slot, const std::string &text); bool load_recording(std::string &text) (false when
 // there is none); bool save_recording(const std::string &text).
 class Worker {
@@ -1182,18 +1182,18 @@ public:
       if (!row(r.quest))
         return "quests force refused: " + std::to_string(r.quest) + " is not a shared quest";
       e_.force(r.quest);
-      return "quests force " + std::to_string(r.quest) + ": asked, the answer follows on screen and in coop-quests.log";
+      return "quests force " + std::to_string(r.quest) + ": asked, the answer follows on screen and in sbo-quests.log";
     case Quests::none: return "quests: no such request";
     default: break;
     }
     if (blocked_)
-      return std::string("quests ") + word + " refused: coop off";
+      return std::string("quests ") + word + " refused: sbo off";
     if (e_.latched())
       return std::string("quests ") + word + " refused: shared quests stopped for this run after a fault";
     std::string unknown, replay;
     const Deny deny = parse_deny(r.deny, &unknown);
     if (r.quests == Quests::replay && !io.load_recording(replay))
-      return "quests replay refused: no recording yet (coop quests record makes one)";
+      return "quests replay refused: no recording yet (sbo quests record makes one)";
     if (ask_ == r.quests && deny == deny_ && r.quests != Quests::replay)
       return std::string("quests ") + word + ": already asked, " + state();
     if (started_ && ask_ == r.quests) // Another quest_deny, or a replay from its start: a new side, her off first.
@@ -1202,13 +1202,13 @@ public:
     if (!unknown.empty())
       io.say("quests: quest_deny names no shared quest: " + unknown);
     return std::string("quests ") + word + ": " +
-           (r.quests == Quests::on ? "shared once a friend is linked and both play a co-op save"
-                                   : "runs once a co-op save is loaded");
+           (r.quests == Quests::on ? "shared once a friend is linked and both play a coop save"
+                                   : "runs once a coop save is loaded");
   }
 
-  // coop off: the side ends, and nothing more is asked of the engine until the game restarts.
+  // sbo off: the side ends, and nothing more is asked of the engine until the game restarts.
   void block() {
-    stop("coop off");
+    stop("sbo off");
     blocked_ = true;
   }
 
@@ -1231,7 +1231,7 @@ public:
                 lines.end());
     const uint64_t partner = partners.empty() ? 0 : partners[0];
     take(now_ms, partners, io); // The last side's last record first: a new side reads the file it is written to.
-    // The side this pass wants, or why it waits: no friend, or not a co-op save.
+    // The side this pass wants, or why it waits: no friend, or not a coop save.
     Mode mode = ask_ == Quests::probe ? Mode::probe : ask_ == Quests::record ? Mode::record : Mode::replay;
     why_.clear();
     if (ask_ == Quests::on)
@@ -1245,7 +1245,7 @@ public:
       started_ = false;
       if ((mode_ == Mode::record || mode_ == Mode::replay) && !e_.latched()) { // Never again on another save.
         io.say(std::string("quests ") + ask_word(ask_) + ": ended by another save" +
-               (mode_ == Mode::record ? "; coop-quests-record.txt keeps the recording" : ""));
+               (mode_ == Mode::record ? "; sbo-quests-record.txt keeps the recording" : ""));
         ask_ = Quests::none;
       }
     }
@@ -1262,9 +1262,9 @@ public:
       e_.pair(pair_ = pair);
   }
 
-  // coop-status.txt's lines: "quests=" and the state, the last notes as "quest_note=<n> <kind> <id> <alias> <zone>"
+  // sbo-status.txt's lines: "quests=" and the state, the last notes as "quest_note=<n> <kind> <id> <alias> <zone>"
   // (kind: ahead, behind, zone, board, locked, kill, unseen, forced, forced_warp or not_forced; zone "-" but for zone)
-  // with " <SteamID>" after a host's ahead note (the guest whose line it is). Then the last coop quests status answer
+  // with " <SteamID>" after a host's ahead note (the guest whose line it is). Then the last sbo quests status answer
   // as "quests_status=<n> <line>" lines.
   //   quests=off | stopped | waiting mode=<m> why=<friend|save|game>
   //   | on mode=<m> role=<r>[ partner=<on|off>[ with=<id>]]
@@ -1338,18 +1338,18 @@ private:
       size_t bad = 0;
       keep_ = n < 0 || !io.load(n, text, kMaxRecord); // Never replaced by a shorter one: it stays for a later side.
       if (keep_)
-        io.say("quests: the record of co-op slot " + std::to_string(n) +
+        io.say("quests: the record of coop slot " + std::to_string(n) +
                " could not be read: it stays as it is and is not written while this side runs"),
             text.clear();
       s.record = parse_record(text, &bad);
       if (bad)
-        io.say("quests: " + std::to_string(bad) + " bad lines skipped in the record of co-op slot " +
+        io.say("quests: " + std::to_string(bad) + " bad lines skipped in the record of coop slot " +
                std::to_string(n));
     }
     if (mode == Mode::replay)
       s.replay = replay_;
     if (mode == Mode::record)
-      recording_ = "# StellarCoop shared quests recording: <ms> <line>, the host's lines\n", recorded_ = 0,
+      recording_ = "# SBO shared quests recording: <ms> <line>, the host's lines\n", recorded_ = 0,
       recording_dirty_ = true, full_said_ = false;
     e_.on(std::move(s));
     started_ = true, asked_ = ask_, mode_ = mode, partner_ = partner, engine_ = "off";
@@ -1359,7 +1359,7 @@ private:
   template <class Io> void save_record(Io &io) {
     record_dirty_ = false;
     if (!io.save(record_slot_, record_))
-      io.say("quests: the record of co-op slot " + std::to_string(record_slot_) + " could not be written");
+      io.say("quests: the record of coop slot " + std::to_string(record_slot_) + " could not be written");
   }
   // The engine's out: lines to her (to every partner for a line to 0), log lines, notes, the record file, the
   // recording, a status answer, its state. A line that cannot go while nobody is linked (the off after she left) is
@@ -1434,4 +1434,4 @@ private:
   std::vector<std::string> notes_, answer_;
 };
 
-} // namespace coop::quest
+} // namespace sbo::quest

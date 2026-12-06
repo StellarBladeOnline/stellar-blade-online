@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/mmo/bodies/bodies.lua with build.lua, load.lua and outfit.lua on a fake UE: a look to its roster row, an
 -- unknown look and a mesh with no Skeleton as EVE's base suit (one line a look), the keeper holding each clip, the
 -- reload sweep, the display file's lines, the real-size claim, a slot reused by another player, a new EVE, no
@@ -12,7 +12,7 @@
 -- drawn and under 30 m from her camera only, the text kept up with the name. Gear (10.2): by the file's gear bits, the
 -- sword or the rifle at the hand socket on the full tier, the bike on both tiers, shown and hidden with no rebuild.
 -- The bench (DESIGN 13): post, hair and springs off on a full body, cold's core set skipped, all back on.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local calls={}
 local addr=0x10000
@@ -157,7 +157,7 @@ local function count(list,pattern)
 end
 local function passes(B,n) for _=1,n or 30 do B.pass() end end
 local function actor_of(slot)
-    local text=files['coop-realm-display.txt'] or ''
+    local text=files['sbo-realm-display.txt'] or ''
     local a=text:match('body '..slot..' %d+ (0x%x+)')
     return a and tonumber(a)
 end
@@ -168,17 +168,17 @@ local old=new('OldBody',{Tags={'SBORealmBody'}})
 local other=new('NotOurs')
 memory['/Game/Map.Map:PersistentLevel.Old']=old
 memory['/Game/Map.Map:PersistentLevel.Other']=other
-files['coop-realm-actors.txt']='/Game/Map.Map:PersistentLevel.Old\n/Game/Map.Map:PersistentLevel.Other\n'
+files['sbo-realm-actors.txt']='/Game/Map.Map:PersistentLevel.Old\n/Game/Map.Map:PersistentLevel.Other\n'
 local B=fresh()
 status=''
 B.pass()
-assert(not old.alive and other.alive and files['coop-realm-actors.txt']=='')
+assert(not old.alive and other.alive and files['sbo-realm-actors.txt']=='')
 -- No realm_bodies line (no realm): nothing asked, no file.
-assert(files['coop-realm-display.txt']==nil and #asks==0)
+assert(files['sbo-realm-display.txt']==nil and #asks==0)
 -- Nothing drawn: no display file, no realm display; realm view sent once.
 status='realm_bodies slots=0 rb_need=-'
 B.pass()
-assert(files['coop-realm-display.txt']==nil and count(asks,'realm display')==0)
+assert(files['sbo-realm-display.txt']==nil and count(asks,'realm display')==0)
 assert(asks[1]=='realm view 0' and #asks==1)
 view=1
 B.pass()
@@ -186,7 +186,7 @@ assert(asks[2]=='realm view 1' and #asks==2)
 B.pass()
 assert(#asks==2)
 -- A bodies file while the native part says no slot (an earlier game run's file): nothing built.
-files['coop-realm-bodies.txt']=bodies_file({b(191,1,3)})
+files['sbo-realm-bodies.txt']=bodies_file({b(191,1,3)})
 passes(B,5)
 assert(not called('SpawnActor'))
 
@@ -210,13 +210,13 @@ assert(called('C2 SetAnimationMode 1') and not called('SetAnimClass SBO_Realm_An
 assert(count(logs,'the realm AnimBP does not load')==1,'fallback log line')
 assert(skel[1]=='claim online.mmo SBO_Kaya_Body','real size claims: '..tostring(skel[1]))
 for _,n in ipairs(Bodies.CORE) do assert(called('SetAnimation '..n),'core clip kept: '..n) end
-local display=files['coop-realm-display.txt']
+local display=files['sbo-realm-display.txt']
 assert(display:find('\nbody 191 1 0x%x+ 0x%x+ 0x%x+ f\n'),display)
 assert(not display:find('\nvars ') and not display:find('\nfn ') and not display:find('\nslot '),display)
 assert(display:find('\nclip 0 0x%x+\n') and display:find('\nclip '..clips['Proto_Jump_Start'].id..' 0x%x+\n'))
 local gen=tonumber(display:match('^gen (%d+)'))
 assert(asks[#asks]=='realm display '..gen)
-assert(files['coop-realm-actors.txt']:find('Actor_1\n',1,true) and files['coop-realm-actors.txt']:find('Actor_2\n',1,true),
+assert(files['sbo-realm-actors.txt']:find('Actor_1\n',1,true) and files['sbo-realm-actors.txt']:find('Actor_2\n',1,true),
     'the body and the keeper are listed for the sweep')
 -- display file contents: two bodies, exact lines.
 do
@@ -228,48 +228,48 @@ end
 -- rb_need loads the id: a clip line follows.
 status='realm_bodies slots=1 rb_need=1583'
 passes(B,2)
-assert(called('SetAnimation Proto_Run') and files['coop-realm-display.txt']:find('\nclip 1583 0x%x+\n'))
+assert(called('SetAnimation Proto_Run') and files['sbo-realm-display.txt']:find('\nclip 1583 0x%x+\n'))
 -- A file caught mid-rename (missing): the bodies stay.
 do
-    local kept=files['coop-realm-bodies.txt']
-    files['coop-realm-bodies.txt']=nil
+    local kept=files['sbo-realm-bodies.txt']
+    files['sbo-realm-bodies.txt']=nil
     passes(B,2)
-    assert(files['coop-realm-display.txt']:find('\nbody 191 1 '),'a missing file freed the body')
-    files['coop-realm-bodies.txt']=kept
+    assert(files['sbo-realm-display.txt']:find('\nbody 191 1 '),'a missing file freed the body')
+    files['sbo-realm-bodies.txt']=kept
 end
 -- name change no rebuild.
 local first=actor_of(191)
-files['coop-realm-bodies.txt']=bodies_file({b(191,1,3,'416e61')})
+files['sbo-realm-bodies.txt']=bodies_file({b(191,1,3,'416e61')})
 passes(B,3)
 assert(actor_of(191)==first and count(calls,'Actor_1 K2_DestroyActor')==0)
 -- slot reuse rebuilds: the same slot with another who frees the body, then builds a new one.
-files['coop-realm-bodies.txt']=bodies_file({b(191,2,3)})
+files['sbo-realm-bodies.txt']=bodies_file({b(191,2,3)})
 passes(B)
 assert(called('Actor_1 K2_DestroyActor') and actor_of(191)~=first)
-assert(files['coop-realm-display.txt']:find('\nbody 191 2 '))
+assert(files['sbo-realm-display.txt']:find('\nbody 191 2 '))
 -- unknown look builds EVE base: two slots with look 99, one log line.
-files['coop-realm-bodies.txt']=bodies_file({b(191,2,3),b(4,5,99),b(5,6,99)})
+files['sbo-realm-bodies.txt']=bodies_file({b(191,2,3),b(4,5,99),b(5,6,99)})
 status='realm_bodies slots=3 rb_need=-'
 passes(B)
 assert(count(logs,'look 99 is not in looks.lua')==1)
 assert(count(calls,'SetSkeletalMesh '..Paths.BASE_BODY:match('[^.]+$'))>=2)
-assert(files['coop-realm-display.txt']:find('\nbody 4 5 ') and files['coop-realm-display.txt']:find('\nbody 5 6 '))
+assert(files['sbo-realm-display.txt']:find('\nbody 4 5 ') and files['sbo-realm-display.txt']:find('\nbody 5 6 '))
 -- null skeleton guard: Raven's body has no Skeleton: never set on a component, EVE's base suit instead.
-files['coop-realm-bodies.txt']=bodies_file({b(191,2,3),b(7,8,2)})
+files['sbo-realm-bodies.txt']=bodies_file({b(191,2,3),b(7,8,2)})
 passes(B)
 assert(not called('SetSkeletalMesh RavenNoSkel') and count(logs,'look 2: ')==1)
-assert(files['coop-realm-display.txt']:find('\nbody 7 8 '))
+assert(files['sbo-realm-display.txt']:find('\nbody 7 8 '))
 -- session end clears all: the native part says no slot; the real size is released.
 status=''
 passes(B,2)
-assert(not files['coop-realm-display.txt']:find('\nbody '))
+assert(not files['sbo-realm-display.txt']:find('\nbody '))
 assert(skel[#skel]=='release online.mmo')
 -- new EVE frees all (cache cleared): a body, then another EVE object: every body and the keeper gone, the clips
 -- loaded again.
 status='realm_bodies slots=1 rb_need=-'
-files['coop-realm-bodies.txt']=bodies_file({b(9,9,0)})
+files['sbo-realm-bodies.txt']=bodies_file({b(9,9,0)})
 passes(B)
-assert(files['coop-realm-display.txt']:find('\nbody 9 9 '))
+assert(files['sbo-realm-display.txt']:find('\nbody 9 9 '))
 local keeper_before=count(calls,'SetAnimation Proto_Jump_Start')
 local destroyed=count(calls,'K2_DestroyActor')
 eve=her('EVE2')
@@ -309,12 +309,12 @@ do
     local logs_said=count(logs,'the realm AnimBP does not load')
     local B2=fresh()
     status='realm_bodies slots=2 rb_need=-'
-    files['coop-realm-bodies.txt']=bodies_file({b(10,10,0),b(11,11,3)})
+    files['sbo-realm-bodies.txt']=bodies_file({b(10,10,0),b(11,11,3)})
     passes(B2)
     assert(called('SetAnimClass SBO_Realm_AnimBP_C'),'the realm class set')
     assert(count(calls,'SetAnimClass SBO_Realm_AnimBP_C')==2,'one a body')
     assert(called('SetAnimationMode 0') and called('SetCastShadow true'))
-    local text=files['coop-realm-display.txt']
+    local text=files['sbo-realm-display.txt']
     assert(select(2,text:gsub('\nvars ',''))==1 and walks==1,'one vars line, the layout read once: '..walks)
     assert(text:find('\nvars 0x2e8 0x2ec 0x2f0 0x2f1:0x1 0x2f2:0x1 0x2f3:0x1 0x2f4:0x1 0x2f5\n',1,true),text)
     assert(text:find('\nfn play 0x%x+\n') and text:find('\nfn stop 0x%x+\n'))
@@ -344,11 +344,11 @@ do
     local single=count(calls,'SetAnimationMode 1')
     local B3=fresh()
     status='realm_bodies slots=1 rb_need=-'
-    files['coop-realm-bodies.txt']=bodies_file({b(12,12,0)})
+    files['sbo-realm-bodies.txt']=bodies_file({b(12,12,0)})
     passes(B3)
     assert(count(calls,'SetAnimationMode 1')>single,'a single-node body built')
     assert(count(logs,'the realm AnimBP does not load')==logs_said+1,'one fallback line')
-    assert(not files['coop-realm-display.txt']:find('\nvars ',1,true),'no vars line')
+    assert(not files['sbo-realm-display.txt']:find('\nvars ',1,true),'no vars line')
     passes(B3,3)
     assert(count(logs,'the realm AnimBP does not load')==logs_said+1,'said once')
 end
@@ -377,14 +377,14 @@ do
         for i=mark+1,#calls do if calls[i]:find(pattern,1,true) then n=n+1 end end
         return n
     end
-    local function body_line(slot) return files['coop-realm-display.txt']:match('\nbody '..slot..' [^\n]*') end
+    local function body_line(slot) return files['sbo-realm-display.txt']:match('\nbody '..slot..' [^\n]*') end
     -- simple tier setup: a far Kaya (slot 20) built on the simple tier at once: single-node on the locomotion blend
     -- space, no shadow and the last LOD on each of its three meshes, the hair AnimBP cleared, the post-process AnimBP
     -- off; its display line s with no a, no tag. A full EVE (slot 21, named) beside it runs the AnimBP with a tag.
     local mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line(20,'s',20,3,'4b617961'),line(21,'f',21,0,'457665')})
+    files['sbo-realm-bodies.txt']=bodies_file({line(20,'s',20,3,'4b617961'),line(21,'f',21,0,'457665')})
     passes(B4)
-    assert(body_line(20):find(' s$') and body_line(21):find(' f a$'),files['coop-realm-display.txt'])
+    assert(body_line(20):find(' s$') and body_line(21):find(' f a$'),files['sbo-realm-display.txt'])
     assert(since(mark,'SetCastShadow false')==3 and since(mark,'SetForcedLOD 99')==3,'every mesh of the simple body')
     assert(since(mark,'SetAnimClass nil')==1 and since(mark,'SetDisablePostProcessBlueprint true')==1)
     assert(since(mark,'PlayAnimation IdleRun_BS_Peaceful true')==1,'the simple body on the locomotion blend space')
@@ -406,23 +406,23 @@ do
     local kaya,evea=actor_of(20),actor_of(21)
     local destroyed=count(calls,'K2_DestroyActor')
     mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'4b617961'),line(21,'s',21,0,'457665')})
+    files['sbo-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'4b617961'),line(21,'s',21,0,'457665')})
     passes(B4,2)
     assert(actor_of(20)==kaya and actor_of(21)==evea and count(calls,'K2_DestroyActor')==destroyed,'no rebuild')
-    assert(body_line(20):find(' f a$') and body_line(21):find(' s$'),files['coop-realm-display.txt'])
+    assert(body_line(20):find(' f a$') and body_line(21):find(' s$'),files['sbo-realm-display.txt'])
     assert(since(mark,'SetCastShadow true')==3 and since(mark,'SetForcedLOD 0')==3,'Kaya full again')
     assert(since(mark,'SetAnimClass '..Looks[3].hair_anim:match('[^.]+$'))==1,'her hair AnimBP back')
     assert(since(mark,'SetDisablePostProcessBlueprint false')==1 and since(mark,'SetAnimClass SBO_Realm_AnimBP_C')==1)
     assert(since(mark,'K2_DestroyComponent')==1,'the simple EVE loses her tag')
     assert(#B4.tagged()==1 and since(mark,'K2_SetText Kaya')==1,'Kaya full and named: her tag')
     local anim_before=body_line(20):match('0x%x+ 0x%x+ (0x%x+)')
-    files['coop-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'4b617961'),line(21,'f',21,0,'457665')})
+    files['sbo-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'4b617961'),line(21,'f',21,0,'457665')})
     passes(B4,2)
     assert(body_line(20):match('0x%x+ 0x%x+ (0x%x+)')==anim_before,'the same tier: the same anim instance')
     assert(#B4.tagged()==2)
     -- A name change sets the text again; a tag is not set twice for the same name.
     mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'4b6179'),line(21,'f',21,0,'457665')})
+    files['sbo-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'4b6179'),line(21,'f',21,0,'457665')})
     passes(B4,3)
     assert(since(mark,'K2_SetText Kay')==1 and since(mark,'K2_SetText')==1)
     -- Tags only under 30 m from her camera: 30 m away, none; back, they come again.
@@ -434,7 +434,7 @@ do
     B4.pass()
     assert(#B4.tagged()==2)
     -- No name, no tag; a hidden body (the native part hid its root), no tag; no camera, no tag.
-    files['coop-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'-'),line(21,'f',21,0,'457665')})
+    files['sbo-realm-bodies.txt']=bodies_file({line(20,'f',20,3,'-'),line(21,'f',21,0,'457665')})
     B4.pass()
     assert(#B4.tagged()==1)
     local root
@@ -453,10 +453,10 @@ do
     BASE.SetDisablePostProcessBlueprint=function() error('no such function',0) end
     mark=#calls
     local said_before=count(logs,'the post-process AnimBP stays on')
-    files['coop-realm-bodies.txt']=bodies_file({line(20,'s',20,3,'4b617961'),line(21,'s',21,0,'457665')})
+    files['sbo-realm-bodies.txt']=bodies_file({line(20,'s',20,3,'4b617961'),line(21,'s',21,0,'457665')})
     passes(B4,2)
     BASE.SetDisablePostProcessBlueprint=nil
-    assert(body_line(20):find(' s$') and body_line(21):find(' s$'),files['coop-realm-display.txt'])
+    assert(body_line(20):find(' s$') and body_line(21):find(' s$'),files['sbo-realm-display.txt'])
     assert(since(mark,'PlayAnimation IdleRun_BS_Peaceful true')==2,'both bodies simple')
     assert(count(logs,'the post-process AnimBP stays on')==said_before+1,'said once')
 end
@@ -483,13 +483,13 @@ do
         end
     end
     local start=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line('f',0)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',0)})
     passes(B5)
     local actor=actor_of(30)
     assert(actor and not called('SetSkeletalMesh CH_W_Sword_01'),'no gear: no piece')
     -- sword while combat: at the hand socket, never ticking, shown.
     local mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line('f',1)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',1)})
     passes(B5,2)
     local sword=comp(mark,'CH_W_Sword_01')
     assert(sword,'sword while combat')
@@ -500,7 +500,7 @@ do
     assert(since(mark,sword..' SetVisibility')==1,'shown once')
     -- rifle while bit 5: the sword hidden, the rifle at the hand socket.
     mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line('f',2)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',2)})
     passes(B5,2)
     local rifle=comp(mark,'GunNikke_Weapon')
     assert(rifle and since(mark,sword..' SetVisibility false false')==1,'rifle while bit 5')
@@ -508,7 +508,7 @@ do
     assert(since(mark,rifle..' SetVisibility true false')==1)
     -- bike while bit 3: the rifle hidden, the bike on the body at the seat (no socket), its tick off (no wheel motion).
     mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line('f',4)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',4)})
     passes(B5,2)
     local bike=comp(mark,'Adam_Vehicle_02')
     assert(bike and since(mark,rifle..' SetVisibility false false')==1,'bike while bit 3')
@@ -517,16 +517,16 @@ do
     assert(since(mark,bike..' SetComponentTickEnabled false')==1 and since(mark,bike..' SetVisibility true false')==1)
     -- The simple tier: the bike stays (no shadow), a weapon is not drawn.
     mark=#calls
-    files['coop-realm-bodies.txt']=bodies_file({line('s',4)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('s',4)})
     passes(B5,2)
     assert(since(mark,bike..' SetCastShadow false')==1 and since(mark,bike..' SetVisibility')==0)
-    files['coop-realm-bodies.txt']=bodies_file({line('s',1)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('s',1)})
     passes(B5,2)
     assert(since(mark,bike..' SetVisibility false false')==1 and since(mark,sword..' SetVisibility')==0,'no weapon')
-    files['coop-realm-bodies.txt']=bodies_file({line('f',1)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',1)})
     passes(B5,2)
     assert(since(mark,sword..' SetVisibility true false')==1,'the sword back on the full tier')
-    files['coop-realm-bodies.txt']=bodies_file({line('f',0)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',0)})
     passes(B5,2)
     assert(since(mark,sword..' SetVisibility false false')==1)
     assert(actor_of(30)==actor and since(start,'SetSkeletalMesh CH_W_Sword_01')==1,'the gear never rebuilds the body')
@@ -534,7 +534,7 @@ do
     eve=her('EVE7')
     memory[Paths.BIKE]=nil
     local B6=fresh()
-    files['coop-realm-bodies.txt']=bodies_file({line('f',4)})
+    files['sbo-realm-bodies.txt']=bodies_file({line('f',4)})
     mark=#calls
     passes(B6)
     assert(count(logs,'bike: '..Paths.BIKE..' does not load')==1 and not comp(mark,'Adam_Vehicle_02'))
@@ -567,9 +567,9 @@ do
     eve=her('EVE9')
     local B9=fresh()
     status='realm_bodies slots=1 rb_need=- rb_fx=-'
-    files['coop-realm-bodies.txt']=bodies_file({('b 40 f 40 0 %s - 1'):format(ZERO)}) -- EVE with her sword.
+    files['sbo-realm-bodies.txt']=bodies_file({('b 40 f 40 0 %s - 1'):format(ZERO)}) -- EVE with her sword.
     passes(B9)
-    local text=files['coop-realm-display.txt']
+    local text=files['sbo-realm-display.txt']
     for _,k in ipairs({'sound','system','emitter','begin','end'}) do
         assert(text:find(('\nfn %s 0x%x\n'):format(k,memory[Bodies.FX[k]].addr),1,true),k)
     end
@@ -587,10 +587,10 @@ do
     -- rb_fx: one path a pass, each once.
     status='realm_bodies slots=1 rb_need=- rb_fx=1,2,3'
     B9.pass()
-    text=files['coop-realm-display.txt']
+    text=files['sbo-realm-display.txt']
     assert(text:find(('\nasset 1 0x%x\n'):format(memory[Shows.assets[1]].addr),1,true) and not text:find('\nasset 2 '))
     B9.pass()
-    text=files['coop-realm-display.txt']
+    text=files['sbo-realm-display.txt']
     assert(text:find(('\nasset 2 0x%x\n'):format(memory[Shows.assets[2]].addr),1,true))
     passes(B9,5)
     assert(loads[1]==1 and loads[2]==1,'each asset loaded once: '..tostring(loads[1])..' '..tostring(loads[2]))
@@ -599,15 +599,15 @@ do
     memory[Shows.assets[1]].alive=false
     status='realm_bodies slots=1 rb_need=- rb_fx=-'
     B9.pass()
-    assert(not files['coop-realm-display.txt']:find('\nasset 1 '))
+    assert(not files['sbo-realm-display.txt']:find('\nasset 1 '))
     asset(Shows.assets[1])
     status='realm_bodies slots=1 rb_need=- rb_fx=1'
     B9.pass()
-    assert(files['coop-realm-display.txt']:find(('\nasset 1 0x%x\n'):format(memory[Shows.assets[1]].addr),1,true))
+    assert(files['sbo-realm-display.txt']:find(('\nasset 1 0x%x\n'):format(memory[Shows.assets[1]].addr),1,true))
     -- The sword hidden (gear 0): no weapon line.
-    files['coop-realm-bodies.txt']=bodies_file({('b 40 f 40 0 %s - 0'):format(ZERO)})
+    files['sbo-realm-bodies.txt']=bodies_file({('b 40 f 40 0 %s - 0'):format(ZERO)})
     passes(B9,2)
-    assert(not files['coop-realm-display.txt']:find('\nweapon '))
+    assert(not files['sbo-realm-display.txt']:find('\nweapon '))
     StaticFindObject=real_load
 end
 -- The body bench's switches (DESIGN 13): with post, hair and springs off a full body's post-process goes off, its hair
@@ -629,7 +629,7 @@ do
     local B10=fresh()
     B10.bench({post=false,hair=false,springs=false,cold=true})
     status='realm_bodies slots=1 rb_need=-'
-    files['coop-realm-bodies.txt']=bodies_file({b(200,2,3)})
+    files['sbo-realm-bodies.txt']=bodies_file({b(200,2,3)})
     passes(B10)
     local hair=Looks[3].hair_anim:match('[^.]+$')
     assert(called('SetDisablePostProcessBlueprint true') and not called('SetDisablePostProcessBlueprint false'))

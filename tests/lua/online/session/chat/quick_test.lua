@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Quick,Line,T=require('online.session.chat.quick'),require('core.line'),require('ui.text')
 assert(Quick.MARK=='\u{E000}' and Quick.COUNT==8)
 assert(Quick.encode(3)=='\u{E000}3 Ready' and Quick.encode(4)=='\u{E000}4 Thanks!')

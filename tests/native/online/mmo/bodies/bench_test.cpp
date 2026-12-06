@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/bench.h: the bench's n bodies from slot 192 on, nothing below it; one ring of the ring setting's
 // radius around her, evenly spaced; acts a second per body, none at 0; the settings' words and bench off's reset.
 #include "online/mmo/bodies/bench.h"
@@ -10,15 +10,15 @@
 #include <cstdio>
 #include <memory>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 struct Pass { // One worker pass's slots and ids, on the heap (256 slots).
   Slots slots{};
   Ids ids{};
 };
-coop::mmo::acts::LatestValue her() {
-  coop::mmo::acts::LatestValue v;
+sbo::mmo::acts::LatestValue her() {
+  sbo::mmo::acts::LatestValue v;
   v.x = 1000, v.y = -2000, v.z = 300, v.yaw = 16384;
   return v;
 }

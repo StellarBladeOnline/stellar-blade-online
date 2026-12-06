@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/quest/zone_talks.lua over fakes: every scene has one trigger, its box holds its design point, a
 -- box, a boss's death, an env state and a way out latch a scene; a fight or a screen delays it and sets the kit's gate
 -- shut, and a fight cuts a scene that waits for its theater or plays through it (not marked, said once, again from its
 -- start after RETRY s, not while its scene still ends); a drop leaves a talk whose Stop row was sent to end, marked at
--- its end but not on a co-op slot loaded since; the lines asked of the game's subtitle box (play_lines), a theater,
+-- its end but not on a coop slot loaded since; the lines asked of the game's subtitle box (play_lines), a theater,
 -- sequence or kit end marked; 3B before 3C, 3I before 3J, nothing of Lily after 3K; fight scenes wait for a fight or 25
--- s in the box; oblivion lines only with oblivion=1; once per co-op slot through its file, cleared by restart; one log
+-- s in the box; oblivion lines only with oblivion=1; once per coop slot through its file, cleared by restart; one log
 -- line a scene; at most one look a second, no object walk, no theater look (the talk player waits for a theater of the
 -- game); leaving the world drops the one playing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 -- Lua prints a table as "table: 0x55d0c2a8" on Linux and as "table: 000001D2C3A8" on Windows. This test prints it the
 -- Windows way, so no check here can depend on the address format.
 local plain_tostring=tostring
@@ -150,7 +150,7 @@ calm(z)
 assert(talks.now=='zone 1A' and #lines==1 and lines[1]=='zone talk 1A (R03): 5 of 5 lines, in the game\'s subtitle box',lines[1])
 assert(talks.gate()==true)
 talks.finish()
-assert(files['coop-mxiii-talks-3.txt']=='1A\n',files['coop-mxiii-talks-3.txt'])
+assert(files['sbo-mxiii-talks-3.txt']=='1A\n',files['sbo-mxiii-talks-3.txt'])
 calm(z)
 assert(talks.now==nil and #played==1,'Once')
 away()
@@ -291,13 +291,13 @@ assert(talks.now=='zone 4A')
 -- Out of the world: the scene dropped, not marked; it plays again from its start.
 tick(z,{there=false})
 assert(talks.dropped=='out of Matrix XIII' and talks.now==nil)
-assert(not files['coop-mxiii-talks-3.txt']:find('4A',1,true))
+assert(not files['sbo-mxiii-talks-3.txt']:find('4A',1,true))
 calm(z)
 assert(talks.now=='zone 4A','A dropped scene plays again')
 -- A kit that is not up: not marked, said once, and tried again every RETRY s, not every second.
 talks.finish('none')
 assert(lines[#lines]=='STOP: zone talk 4A: none: it plays again from its start in 30 s at the earliest',lines[#lines])
-assert(not files['coop-mxiii-talks-3.txt']:find('4A',1,true))
+assert(not files['sbo-mxiii-talks-3.txt']:find('4A',1,true))
 local said_lines=#lines
 calm(z)
 assert(talks.now==nil and #lines==said_lines,'No retry before RETRY s')
@@ -311,7 +311,7 @@ talks.finish()
 
 -- Through the theater: a fight cuts the scene, not marked, said once; nothing starts while its scene still ends, even
 -- past RETRY s; again from its start once it ended, RETRY s after the cut at the earliest. Its last line shown and its
--- Stop row sent, a drop leaves it ending and its theater end marks it, but not on a co-op slot loaded since.
+-- Stop row sent, a drop leaves it ending and its theater end marks it, but not on a coop slot loaded since.
 do
     local f={}
     local y,t,said=new_world(f)
@@ -324,7 +324,7 @@ do
     assert(t.now=='zone 1A' and t.got and #t.got==5,'Asked of the subtitle box')
     foe.K2_GetActorLocation=function() return {X=100,Y=0,Z=0} end
     tick(y)
-    assert(t.done==nil and t.cut_why=='a fight' and not (f['coop-mxiii-talks-3.txt'] or ''):find('1A',1,true),'Cut')
+    assert(t.done==nil and t.cut_why=='a fight' and not (f['sbo-mxiii-talks-3.txt'] or ''):find('1A',1,true),'Cut')
     assert(said[#said]=='STOP: zone talk 1A: cut: it plays again from its start in 30 s at the earliest',said[#said])
     foe.IsBattle=function() return false end
     for _=1,Z.RETRY+Z.CALM do tick(y) end
@@ -344,13 +344,13 @@ do
     y.drop('a quest step')
     assert(t.dropped==nil and t.now=='zone 1A','Left to end')
     t.finish('theater')
-    assert(f['coop-mxiii-talks-3.txt']:find('^1A\n'),tostring(f['coop-mxiii-talks-3.txt']))
+    assert(f['sbo-mxiii-talks-3.txt']:find('^1A\n'),tostring(f['sbo-mxiii-talks-3.txt']))
     stand('1B'); calm(y)
     assert(t.now=='zone 1B')
     y.leave('a load')
     tick(y,{raw='\nslot=coop index=4\n'})
     t.finish('theater')
-    assert(not f['coop-mxiii-talks-3.txt']:find('1B',1,true) and f['coop-mxiii-talks-4.txt']==nil,'Another slot since')
+    assert(not f['sbo-mxiii-talks-3.txt']:find('1B',1,true) and f['sbo-mxiii-talks-4.txt']==nil,'Another slot since')
     t.stopping=nil
     chars[1]=nil
 end
@@ -361,13 +361,13 @@ do
     stand('1A')
     for _=1,6 do tick(y,{held=false}) end
     assert(t.now==nil,'On Time held only')
-    -- No co-op slot: nothing.
+    -- No coop slot: nothing.
     for _=1,6 do tick(y,{raw='\nslot=main index=0\n'}) end
-    assert(t.now==nil,'A co-op save only')
+    assert(t.now==nil,'A coop save only')
 end
 -- Once per save: a new Lua load reads the file; another slot has its own; restart clears it.
 do
-    local a=files['coop-mxiii-talks-3.txt']
+    local a=files['sbo-mxiii-talks-3.txt']
     assert(a:find('1A\n',1,true) and a:find('4A\n',1,true))
     local y,t=new_world(files)
     stand('1A')
@@ -376,9 +376,9 @@ do
     calm(y,{raw='\nslot=coop index=4\n'})
     assert(t.now=='zone 1A','Another slot has its own scenes')
     t.finish()
-    assert(files['coop-mxiii-talks-4.txt']=='1A\n')
+    assert(files['sbo-mxiii-talks-4.txt']=='1A\n')
     y.restart()
-    assert(files['coop-mxiii-talks-4.txt']=='')
+    assert(files['sbo-mxiii-talks-4.txt']=='')
     calm(y,{raw='\nslot=coop index=4\n'})
     assert(t.now=='zone 1A','A new On Time plays its scenes again')
 end
@@ -394,14 +394,14 @@ do
     away()
     Boss.dead['DLC02_40_E_CharS_051']=true
     tick(y)
-    assert(f['coop-mxiii-talks-3.txt']=='dead 4D\n',f['coop-mxiii-talks-3.txt'])
+    assert(f['sbo-mxiii-talks-3.txt']=='dead 4D\n',f['sbo-mxiii-talks-3.txt'])
     -- Ctrl+R during the calm: Boss.dead is gone, the Lion stays dead.
     Boss.dead={}
     local y2,t2=new_world(f)
     calm(y2); tick(y2)
     assert(t2.now=='zone 4D','The death outlives the Lua load')
     t2.finish()
-    assert(f['coop-mxiii-talks-3.txt']=='4D\n','Played: the mark goes')
+    assert(f['sbo-mxiii-talks-3.txt']=='4D\n','Played: the mark goes')
     calm(y2); tick(y2)
     assert(t2.now==nil,'No crossing since 4D: 4E waits for the lamp')
     stand('4E'); calm(y2); tick(y2)
@@ -432,7 +432,7 @@ do
     Boss.dead={}
     local wanted,calls={},0
     local mila={set=function(where) calls=calls+1; wanted[#wanted+1]=tostring(where) end}
-    local f={['coop-mxiii-talks-3.txt']='4D\n'}
+    local f={['sbo-mxiii-talks-3.txt']='4D\n'}
     local y,t=new_world(f,mila)
     y.leave('a load')
     assert(calls==0,'Nothing placed, nothing to do on a main save')
@@ -440,11 +440,11 @@ do
     assert(t.now=='zone 4E')
     assert(wanted[#wanted]=='shelf')
     y.drop('a quest step')
-    assert(t.dropped=='a quest step' and t.now==nil and not f['coop-mxiii-talks-3.txt']:find('4E',1,true))
+    assert(t.dropped=='a quest step' and t.now==nil and not f['sbo-mxiii-talks-3.txt']:find('4E',1,true))
     calm(y); tick(y)
     assert(t.now=='zone 4E','Plays again')
-    y.leave('not solo on a co-op save')
-    assert(t.dropped=='not solo on a co-op save' and t.now==nil and wanted[#wanted]=='nil')
+    y.leave('not solo on a coop save')
+    assert(t.dropped=='not solo on a coop save' and t.now==nil and wanted[#wanted]=='nil')
     calm(y); tick(y)
     assert(t.now=='zone 4E','A leave marks nothing')
 end

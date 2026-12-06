@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/race/drive.lua over a fake EVE, movement component, player controller and native part (its asks and the
 -- status line's race_hold): on asks race hold on and writes none of the four values itself; each frame the model's
 -- velocity as an impulse (Z at 0, the unused one cleared first) once the 250 ms read says the hold is applied, the yaw,
@@ -8,9 +8,9 @@
 -- the world's time stands still, nor under root motion, nor while the hold is not applied (each change logged); the
 -- drift keys (a change logged, a read that fails said once, no controller this frame skips this frame only); off asks
 -- race hold off, at a map change too; a hold still applied with no drive on is asked off again; nothing without the
--- native part or when the ask is refused; restore asks nothing; the probe's impulses and its free drive; coop race
+-- native part or when the ask is refused; restore asks nothing; the probe's impulses and its free drive; sbo race
 -- drive's words; the probe and its off refused while EVE rides the bike (riding()).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 FName=fname
 local SBC={type=function() return 'UObject' end,IsValid=function() return true end,path='/Script/SB.SBCharacter'}
@@ -238,12 +238,12 @@ assert(logs[#logs]=='drive off (map change): race hold off asked',logs[#logs])
 eve.gone=nil
 -- An off the link refuses: said in its line.
 assert(d.on(M.DEFAULTS,'race'))
-refuse='coop-request.txt unwritable'
-assert(d.off('error')=='drive off (error): race hold off not asked: coop-request.txt unwritable')
+refuse='sbo-request.txt unwritable'
+assert(d.off('error')=='drive off (error): race hold off not asked: sbo-request.txt unwritable')
 -- An on the link refuses: no drive, nothing else asked.
 local n=#asks
 ok,why=d.on(M.DEFAULTS,'race')
-assert(not ok and why=='race hold on not asked: coop-request.txt unwritable' and not d.active() and #asks==n)
+assert(not ok and why=='race hold on not asked: sbo-request.txt unwritable' and not d.active() and #asks==n)
 refuse=nil
 -- No native part: no drive.
 local none=Drive.new({log=log,settings=settings})
@@ -263,7 +263,7 @@ local logged=#logs
 d2.restore()
 assert(#asks==n and #logs==logged and untouched())
 
--- 7. coop race drive: the values, one changed (clamped), refusals.
+-- 7. sbo race drive: the values, one changed (clamped), refusals.
 local message
 ok,message=d.command()
 assert(ok and message=='drive: top=2200 accel=950 brake=2400 coast=250 grip=80 drift_grip=15 turn_slow=220 '
@@ -278,7 +278,7 @@ assert(not ok and not d.command('feed'),'The Velocity feed is gone')
 ok,message=d.command('off')
 assert(not ok and message=='no drive probe runs')
 
--- 8. The probe: 3 s of impulses toward 1500 cm/s along her yaw, then the model with her stick until coop race drive
+-- 8. The probe: 3 s of impulses toward 1500 cm/s along her yaw, then the model with her stick until sbo race drive
 -- off. A race's GO replaces it.
 pc.IsInputKeyDown=function(_,key) return down[key.KeyName:ToString()]==true end
 eve.yaw,eve.velocity,eve.stick=90,{X=0,Y=0,Z=0},{X=0,Y=0,Z=0}
@@ -295,21 +295,21 @@ local first=eve.impulses[before+1]
 assert(first and close(first.X,0) and close(first.Y,1500) and first.Z==0,'Toward her yaw at 1500 cm/s')
 assert(find('^drive probe impulse target=1500 read=0,0,0 gave=0,1500$') and find('^drive probe phase=free$'))
 ok,message=d.command('off')
-assert(ok and message=='drive off (coop race drive off): race hold off asked' and asks[#asks]=='race hold off')
+assert(ok and message=='drive off (sbo race drive off): race hold off asked' and asks[#asks]=='race hold off')
 assert(d.command('probe'))
 assert(d.on(M.DEFAULTS,'race') and d.racing() and find('^drive off %(replaced by a race%)'))
 ok,message=d.command('off')
-assert(not ok and message=='a race drives: coop race quit leaves it')
+assert(not ok and message=='a race drives: sbo race quit leaves it')
 d.off('done')
 
--- 9. While EVE rides the bike (its own copy of this drive since November 2026, riding()), coop race drive probe
+-- 9. While EVE rides the bike (its own copy of this drive since November 2026, riding()), sbo race drive probe
 -- and its off wait.
 local riding=true
 local r9=Drive.new({log=log,settings=settings,riding=function() return riding end,ask=ask})
 ok,message=r9.command('probe')
-assert(not ok and message=='EVE rides the bike: coop bike gets her off first',message)
+assert(not ok and message=='EVE rides the bike: sbo bike gets her off first',message)
 ok,message=r9.command('off')
-assert(not ok and message=='EVE rides the bike: coop bike gets her off first',message)
+assert(not ok and message=='EVE rides the bike: sbo bike gets her off first',message)
 riding=false
 ok,message=r9.command('off')
 assert(not ok and message=='no drive probe runs',message)

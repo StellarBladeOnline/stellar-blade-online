@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/menu.lua over a fake kit, a fake view, a fake economy, a fake run and fake SP scripts: the tabs
 -- wrap; the focus moves between the left list and the rows; every tab's action runs with pad words alone; a locked
 -- tier refuses with the reason; an accepted start closes; a buy and the leaves run on a second Select within 3 s; the
@@ -18,7 +18,7 @@
 --   status='Status', not_hosting='Not hosting', hosting='Hosting', joined='Joined',
 --   no_online='Online play is not available', online_why='The Steam link is not up yet.', music='Music volume',
 --   sounds='SP sounds', quieter='Quieter', normal='Normal', louder='Louder', change='Change',
---   refused_off='The Survival Protocol menu needs the co-op UI, which is off (see UE4SS.log).',
+--   refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
 --   refused_world='The Survival Protocol menu opens in the game world only.',
 --   refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
 --   refused_photo='The Survival Protocol menu does not open in photo mode.',
@@ -26,7 +26,7 @@
 --   refused_busy='The Survival Protocol menu does not open while another screen holds the input.'
 -- Already there and used: spmenu.back, locked, locked_why, join, seeds, shop, price, owned, no_sale, confirm,
 -- restart, no_tier; hint.move, hint.select, hint.back; row.host, row.invite, row.leave; confirm_leave.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Menu=require('online.modes.sp.ui.menu')
 local NEW={title='SURVIVAL PROTOCOL',subtitle='Combat simulation',tab_protocol='PROTOCOL',tab_rewards='REWARDS',
     tab_jukebox='JUKEBOX',tab_online='ONLINE',tab_settings='SETTINGS',start='Start run',verb_start='Start',
@@ -37,7 +37,7 @@ local NEW={title='SURVIVAL PROTOCOL',subtitle='Combat simulation',tab_protocol='
     status='Status',not_hosting='Not hosting',hosting='Hosting',joined='Joined',
     no_online='Online play is not available',online_why='The Steam link is not up yet.',music='Music volume',
     sounds='SP sounds',quieter='Quieter',normal='Normal',louder='Louder',change='Change',
-    refused_off='The Survival Protocol menu needs the co-op UI, which is off (see UE4SS.log).',
+    refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
     refused_world='The Survival Protocol menu opens in the game world only.',
     refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
     refused_photo='The Survival Protocol menu does not open in photo mode.',
@@ -229,7 +229,7 @@ assert(f.menu.open())
 nav(f,'right','select')
 assert(#f.runs==0,'Select before ARM does nothing')
 
--- Leave the run: first row while a trip is on, a second Select within 3 s runs coop sp back.
+-- Leave the run: first row while a trip is on, a second Select within 3 s runs sbo sp back.
 f=fake(); f.phase='run'; ready(f)
 nav(f,'right')
 assert(focused(f).label=='Leave the run')
@@ -331,11 +331,11 @@ end
 nav(f,'down','select'); assert(f.s.status.text==S.no_scripts and focused(f).label=='Play')
 
 -- No catalogue: one row that says why, no left list.
-f=fake(); f.nolist='not on a co-op save'; ready(f)
+f=fake(); f.nolist='not on a coop save'; ready(f)
 assert(labels(f)=='Survival Protocol is unavailable' and f.s.list_at==nil and f.s.focus=='rows' and f.s.wallet==nil)
-nav(f,'select'); assert(f.s.status.text=='not on a co-op save')
+nav(f,'select'); assert(f.s.status.text=='not on a coop save')
 local n=0
-for _,m in ipairs(f.logs) do if m=='sp menu: unavailable: not on a co-op save' then n=n+1 end end
+for _,m in ipairs(f.logs) do if m=='sp menu: unavailable: not on a coop save' then n=n+1 end end
 assert(n==1,'the reason is logged once: '..n)
 nav(f,'tab_right'); assert(labels(f)=='Survival Protocol is unavailable')
 -- The catalogue comes in under the focused unavailable row: Select does not run the row that took its place
@@ -380,7 +380,7 @@ for _,k in ipairs({'world','photo'}) do
     assert(not f.menu.is_open(),k)
 end
 
--- open while open switches the tab; close() (coop ui reset) closes; stop() keeps it closed.
+-- open while open switches the tab; close() (sbo ui reset) closes; stop() keeps it closed.
 f=fake(); ready(f)
 assert(f.menu.open('online') and f.s.tab==4)
 f.menu.close(); assert(not f.menu.is_open())
@@ -426,7 +426,7 @@ assert(f.runs[4]=='sp start 1' and not f.menu.is_open())
 -- No view (it failed at the first tick): open refuses and never takes the game's input.
 f=fake({noview=true})
 local ok_nv,why_nv=f.menu.open()
-assert(not ok_nv and why_nv:find('co%-op UI') and #f.inputs==0 and not f.menu.is_open(),'open without a view')
+assert(not ok_nv and why_nv:find('SBO UI') and #f.inputs==0 and not f.menu.is_open(),'open without a view')
 
 -- An offer owned in a locked tier: its art lit (not dimmed to the silhouette); one not owned there stays dim.
 f=fake(); ready(f,'rewards',2); nav(f,'right')
@@ -553,17 +553,17 @@ ready(f,'rewards')
 assert(f.menu.is_open() and f.s.title~=S.won_title,'the normal open after the run closed as a win screen')
 nav(f,'back')
 assert(not f.menu.is_open(),'the menu kept the win screen input after the run')
--- coop ui reset and the focus watchdog close with a reason: the win screen closes and confirms (the game has the
+-- sbo ui reset and the focus watchdog close with a reason: the win screen closes and confirms (the game has the
 -- input back, so the way home goes); close() with no reason still leaves it up
 f=fake()
 f.won=WON
 f.now=1 f.menu.tick(f.now)
 f.menu.close()
 assert(f.menu.is_open() and not f.confirms,'close() left the win screen')
-f.menu.close('coop ui reset')
-assert(not f.menu.is_open() and f.confirms==1,'coop ui reset kept the win screen')
+f.menu.close('sbo ui reset')
+assert(not f.menu.is_open() and f.confirms==1,'sbo ui reset kept the win screen')
 f.now=1.3 f.menu.tick(f.now)
-assert(not f.menu.is_open(),'reopened after coop ui reset')
+assert(not f.menu.is_open(),'reopened after sbo ui reset')
 -- out of the world (or a cutscene) for GIVE_UP s: the win screen confirms so the way home goes; a pause never does
 f=fake()
 f.won=WON
@@ -587,7 +587,7 @@ f.now=1 f.menu.tick(f.now)
 f.now=10 f.menu.tick(f.now)
 assert(not f.confirms,'a pause gave the win screen up')
 
--- coop off: stop() and it never opens
+-- sbo off: stop() and it never opens
 f=fake()
 f.menu.stop()
 f.won=WON

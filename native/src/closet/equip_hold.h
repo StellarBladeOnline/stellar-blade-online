@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The closet's hold on SB's Equipment and Hair Salon input: while a closet row, tile, button or page is under the
-// cursor, SB's Confirm and Cancel must reach only Lua (closet/equip/page.lua sets the level through coop_equip_hold).
+// cursor, SB's Confirm and Cancel must reach only Lua (closet/equip/page.lua sets the level through sbo_equip_hold).
 // The pause menu's GameMenu logic sees only Back on SB's pages (ui/pause_tab.h). Each page logic takes its UI actions
 // through its own vtable slot 14, the slot the GameMenu logic uses for its input (ui/pause_tab.h's kSlot):
 // - The Equipment logic (vtable 0x145c28570, written by its constructor FUN_14bd2af00) holds FUN_141db2c60 there. It
@@ -35,7 +35,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::equip_hold {
+namespace sbo::equip_hold {
 
 // Lua's level: SB gets every action, none but the pause key (a closet page where Lua takes Back), none of the two
 // triggers and Cancel (the closet camera: SB's page keys and Back), or none of Confirm and the two triggers (our row
@@ -44,7 +44,7 @@ enum class Hold : uint8_t { off = 0, all = 1, camera = 2, pick = 3 };
 enum class Action : uint8_t { game_menu, left_trigger, right_trigger, cancel, confirm, face_top, other };
 enum class Verdict : uint8_t { pass, held };
 
-// on: false after coop off, when everything reaches SB.
+// on: false after sbo off, when everything reaches SB.
 constexpr Verdict decide(Hold h, bool on, Action a) {
   if (!on || a == Action::game_menu)
     return Verdict::pass;
@@ -58,7 +58,7 @@ constexpr Verdict decide(Hold h, bool on, Action a) {
   return Verdict::pass;
 }
 
-// The top hold (the closet's own sort on): UI_FaceButton_Top kept from SB whatever the level, unless coop is off.
+// The top hold (the closet's own sort on): UI_FaceButton_Top kept from SB whatever the level, until sbo off.
 constexpr bool keeps_top(bool top, bool on, Action a) { return on && top && a == Action::face_top; }
 
 // The top hold's presses for Lua: at most kTopRead a read, the rest kept for the next one. Counted only while the hold
@@ -127,7 +127,7 @@ constexpr uint64_t kInputSingleton = 0x1470375a8; // DAT_1470375a8: FUN_1421343b
 constexpr size_t kInputSingletonSize = 0x588;      // FUN_1421343b0 allocates 0x588 bytes for it.
 constexpr size_t kRightStickX = 0x410;             // float: UI_RightStick_XAxis (FUN_142500bc0 writes it).
 constexpr size_t kRightStickY = 0x414;             // float: UI_RightStick_YAxis (FUN_142500c00 writes it).
-// sticks: Lua's stick hold (the camera mode); on: false after coop off.
+// sticks: Lua's stick hold (the camera mode); on: false after sbo off.
 constexpr bool pauses_sticks(bool sticks, bool on) { return on && sticks; }
 // Both right stick floats of the singleton at s written 0; no singleton: nothing.
 inline void zero_sticks(void *s) {
@@ -142,7 +142,7 @@ inline void zero_sticks(void *s) {
 // LAB_141db7280 (at 0x141db1281): it returns while 0 < the state-change delay +0x240 (COMISS, JC), else calls
 // FUN_141db5360(logic, 1), SB's state change, which runs state 2's exit FUN_141db6680 (InvenClose) and sets the delay
 // again. The logic's tick FUN_141db2960 counts the delay down (0x141db2a87). SB's input dispatcher FUN_141db2c60 runs
-// no handler while the byte +0x340 is set. Lua asks (coop_equip_list_close); the stick hold's tick hook, which SB
+// no handler while the byte +0x340 is set. Lua asks (sbo_equip_list_close); the stick hold's tick hook, which SB
 // calls with the live logic, acts at its next call: the same checks as SB's Cancel, then SB's own state change.
 constexpr uint64_t kSetState = 0x141db5360;  // void (logic, int state): SB's Equipment state change.
 constexpr size_t kState = 0x1e8;             // int: the Equipment logic's state (FUN_141db5360 writes it).
@@ -151,7 +151,7 @@ constexpr size_t kInputOff = 0x340;          // byte: FUN_141db2c60 runs no inpu
 constexpr int kGridState = 1, kListState = 2; // FUN_141dc0110 sets 2 from 1 (a list opens); Cancel sets 1.
 constexpr uint64_t kCloseWaitUs = 500000;    // An ask not acted on in 0.5 s is dropped (no Equipment tick meanwhile).
 enum class Close : uint8_t { wait, act, drop };
-// on: false after coop off. age_us: since Lua's ask. Acts only in state 2 with the delay run out, as SB's Cancel.
+// on: false after sbo off. age_us: since Lua's ask. Acts only in state 2 with the delay run out, as SB's Cancel.
 constexpr Close close_verdict(bool on, uint64_t age_us, int state, float delay, bool input_off) {
   if (!on || age_us > kCloseWaitUs || state != kListState)
     return Close::drop;
@@ -169,4 +169,4 @@ constexpr uint64_t kConfirmName = 0x1424fafc0;  // FName *(FName *out): SB's Con
 constexpr size_t kEventName = 0x28;             // The action event's FName.
 constexpr size_t kEventPhase = 0x30;            // The action event's phase: 0 a press (FUN_141db2c60 acts only then).
 
-} // namespace coop::equip_hold
+} // namespace sbo::equip_hold

@@ -1,22 +1,22 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The shared fight's worker side (fight/enemies/engine.h describes the whole): Mail between the logic thread, the game
-// thread and the worker, and the Worker that runs the user's coop fight requests, the gates and the lines.
+// thread and the worker, and the Worker that runs the user's sbo fight requests, the gates and the lines.
 #pragma once
 
 #include "fight/enemies/engine.h"
 #include "fight/enemies/spectate.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 // ---- Between the job and the worker ----
 
 constexpr uint64_t kGateMs = 250; // The gate asked again while on: it reads the game.
 constexpr uint64_t kStatsMs = 1000, kQuietMs = 60000; // The stats line: each second a side's count moved, else each minute.
 // What the worker waits for or why it is off, as its log, its fight= line and its off lines to her say it; her state
-// on our fight= line is sorted by them. The gate's reason off a co-op save starts with kNoCoopSave (fight_gate).
-constexpr const char *kNoCoopSave = "not on a co-op save", *kFeatureOff = "shared enemies off";
+// on our fight= line is sorted by them. The gate's reason off a coop save starts with kNoCoopSave (fight_gate).
+constexpr const char *kNoCoopSave = "not on a coop save", *kFeatureOff = "shared enemies off";
 constexpr uint64_t kTellMs = 5000;      // Our state to her again, while we do not share.
 constexpr uint64_t kMateEveryMs = 1000; // Her life to the job again, while it is down or alive.
 constexpr size_t kHerSaid = 32;         // Her offs said in the log, a link at most.
@@ -127,23 +127,23 @@ public:
   std::atomic<uint64_t> spectate{0};
 };
 
-// The worker's side, on our own thread, which never calls SB: the user's coop fight requests, the gates, channel 2's
+// The worker's side, on our own thread, which never calls SB: the user's sbo fight requests, the gates, channel 2's
 // text, the record and replay files and the log. One mode at a time, each run as a session of the job:
 //   on: with the linked friend, the lobby owner hosting (a new session when the lobby changes hands);
 //   probe (T11a): read only, each live actor traced when first seen and again when its line changes, a stats line
-//     each second the census moved; its test writes (coop fight test) wait for fight writes=armed: our job ran and its
+//     each second the census moved; its test writes (sbo fight test) wait for fight writes=armed: our job ran and its
 //     census found our EVE in this run;
 //   record: the host's side alone, as if a guest were on: its lines (world, scale, up, down, dead, hp, cc) go into
-//     coop-fight-record.txt, written when the mode ends. With scaling it writes (the enemies' maxes), so it waits for
+//     sbo-fight-record.txt, written when the mode ends. With scaling it writes (the enemies' maxes), so it waits for
 //     fight writes=armed too;
 //   replay: that file played into the guest's side from its start; the guest's own lines go nowhere. It writes, so
 //     it waits for fight writes=armed too;
-//   pvp: the PvP test (design 13), with the linked friend and on a co-op save as on: only her pvp, on and off lines
+//   pvp: the PvP test (design 13), with the linked friend and on a coop save as on: only her pvp, on and off lines
 //     reach the job, her pvp lines with her SteamID; a change of lobby owner changes nothing. Never beside another
 //     mode: either one refuses the other.
 // A mode runs while a save is loaded, our player is not in photo mode and the world is not paused (SB holds a pause
 // tag: its menu, a movie, a lost focus; and, while running, our job took no turn for kStallMs) and, for on, a friend is
-// linked and the save is a co-op one (the gate's kNoCoopSave). In photo mode SB's logic stands still, and in a paused
+// linked and the save is a coop one (the gate's kNoCoopSave). In photo mode SB's logic stands still, and in a paused
 // world its 0 s ticks may never reach our job [G]: the job would not run while her lines pile up past kMail, so she
 // hears our off, which stops her side's sharing too. Stopped, the tag alone keeps it waiting (Engine::arm arms nothing
 // under one). Any of them missing pauses it (a new session when all are back); any other refusal of the gate turns it
@@ -152,16 +152,16 @@ public:
 // fight= line. Its Io:
 //   bool send(const std::string &line, bool reliable): to her on channel 2; false when not queued;
 //   void say(const std::string &line): the log;
-//   void trace(const std::string &line): coop-fight.log: the probe's actors and the stats lines, which would fill the
+//   void trace(const std::string &line): sbo-fight.log: the probe's actors and the stats lines, which would fill the
 //     log (a few hundred actors at each resume, a stats line each second the counts move);
-//   bool save(const std::string &text), std::string load(bool &exists): coop-fight-record.txt, whole.
-// gate(): why it may not run here (the build, coop off, not on the co-op save), empty when it may. It reads the game,
+//   bool save(const std::string &text), std::string load(bool &exists): sbo-fight-record.txt, whole.
+// gate(): why it may not run here (the build, sbo off, not on the coop save), empty when it may. It reads the game,
 // so it is asked before each start and every kGateMs while running, never at every pass.
 class Worker {
 public:
   Worker(Engine &e, Mail &mail) : e_(e), mail_(mail) {}
 
-  // A coop fight request (link/protocol.h's parse_request): on, probe, record and replay with no charIds share every
+  // A sbo fight request (link/protocol.h's parse_request): on, probe, record and replay with no charIds share every
   // Monster that auto_out() keeps. The line for the log; she hears what changed at once.
   template <class Gate, class Io> std::string ask(const Request &r, Gate &&gate, Io &io) {
     std::string said = asked(r, gate, io);
@@ -245,7 +245,7 @@ public:
       replay_.deliver(now_ms, [&](const Message &m) { dropped_ += !mail_.give(m); });
       if (!replay_.on() && !replay_said_) {
         replay_said_ = true;
-        io.say("fight replay: all " + std::to_string(file_.size()) + " lines played; coop fight off ends it");
+        io.say("fight replay: all " + std::to_string(file_.size()) + " lines played; sbo fight off ends it");
       }
     }
     if (!armed_ && last_.eve && last_.job.turns) { // T11a's write gate, once a run.
@@ -303,9 +303,9 @@ public:
   const std::vector<boss_rows::Owner> &qte_owners() const { return qte_owners_; }
   // A replay runs: stage 5's solo probes may act on its copies.
   bool replaying() const { return running_ && ran_ == Fight::replay; }
-  // Same-place enemies as of the last second, for coop-status.txt's pilot line (glue/tick.cpp adds the rest): "on
+  // Same-place enemies as of the last second, for sbo-status.txt's pilot line (glue/tick.cpp adds the rest): "on
   // piloted=<n>" while they run (n: the pairs this side captures as host, or draws as guest), "off why=<fight|asked|
-  // setting|host>" (the shared fight not running a mode that pairs, coop fight pilot off, the host's same_place off on
+  // setting|host>" (the shared fight not running a mode that pairs, sbo fight pilot off, the host's same_place off on
   // its side, or as its place line said on the guest's), or "stopped" after the pilot's latch.
   std::string pilot() const {
     const char *why = !running_ || ran_ == Fight::probe || e_.latched() || last_.session != e_.session()
@@ -329,7 +329,7 @@ public:
       return " fight=on " + std::to_string(side_ ? last_.hosted : last_.paired);
     return mode_ != Fight::none ? " fight=waiting" : "";
   }
-  // coop-status.txt's own line: "fight=on mode=<on|probe|record|replay|pvp> ..." with the counts as of the last second,
+  // sbo-status.txt's own line: "fight=on mode=<on|probe|record|replay|pvp> ..." with the counts as of the last second,
   // "fight=waiting mode=<mode> why=<what it waits for>", "fight=stopped why=<the latch>", or "fight=off", with
   // " why=<why it last stopped>" once it ran; while she is linked, " her=<on|own-save|off|stopped|waiting|?>" before
   // the why. The why last: it has spaces.
@@ -401,14 +401,14 @@ private:
     if (io.send(format(m), true))
       spec_told_ = watched, spec_again_ = false;
   }
-  // ask()'s answer. On and pvp wait for a co-op save (the gate's kNoCoopSave); the solo tools need one now, and any
+  // ask()'s answer. On and pvp wait for a coop save (the gate's kNoCoopSave); the solo tools need one now, and any
   // other refusal of the gate refuses them all. fight pvp off ends a pvp mode, waiting or running, and nothing else.
   template <class Gate, class Io> std::string asked(const Request &r, Gate &&gate, Io &io) {
     switch (r.fight) {
-    case Fight::off: return mode_ == Fight::none ? "shared fight is not on" : end("coop fight off", io);
+    case Fight::off: return mode_ == Fight::none ? "shared fight is not on" : end("sbo fight off", io);
     case Fight::pvp:
       if (r.off)
-        return mode_ == Fight::pvp ? end("coop pvp off", io) : "the PvP test is not on";
+        return mode_ == Fight::pvp ? end("sbo pvp off", io) : "the PvP test is not on";
       break;
     case Fight::status:
       if (running_)
@@ -425,9 +425,9 @@ private:
     if (e_.latched())
       return std::string("shared fight off: stopped for this run (") + e_.why() + ")";
     if (mode_ != Fight::none && r.fight == Fight::pvp && mode_ != Fight::pvp)
-      return std::string("PvP test refused: the shared fight is on (") + name(mode_) + "); coop fight off first";
+      return std::string("PvP test refused: the shared fight is on (") + name(mode_) + "); sbo fight off first";
     if (mode_ == Fight::pvp && r.fight != Fight::pvp)
-      return "shared fight refused: the PvP test is on; coop pvp off first";
+      return "shared fight refused: the PvP test is on; sbo pvp off first";
     if (mode_ != Fight::none)
       return std::string("shared fight is already on (") + name(mode_) + ")";
     const std::string refused = gate();
@@ -435,16 +435,16 @@ private:
     if (!coop_ && !(with_her(r.fight) && no_coop(refused)))
       return "shared fight off: " + refused;
     if (r.fight == Fight::record && scaling(r.scale, r.bosses) && !armed_)
-      return "shared fight record refused: its scaling writes, and writes are not armed yet (coop fight probe first)";
+      return "shared fight record refused: its scaling writes, and writes are not armed yet (sbo fight probe first)";
     if (r.fight == Fight::replay) {
       if (!armed_)
-        return "shared fight replay refused: writes not armed yet (coop fight probe first)";
+        return "shared fight replay refused: writes not armed yet (sbo fight probe first)";
       bool exists = false;
       const std::string text = io.load(exists);
       if (!exists)
-        return "shared fight replay refused: no coop-fight-record.txt (coop fight record makes one)";
+        return "shared fight replay refused: no sbo-fight-record.txt (sbo fight record makes one)";
       if (const char *why = parse_recording(text, file_))
-        return std::string("shared fight replay refused: coop-fight-record.txt fails its check (") + why + ")";
+        return std::string("shared fight replay refused: sbo-fight-record.txt fails its check (") + why + ")";
     }
     e_.allow(r.chars.data(), r.chars.size()); // While off: the job reads them only while on.
     e_.confirm(r.confirmed);
@@ -466,14 +466,14 @@ private:
                          : std::string("shared fight ") + name(mode_) + ": waiting for " +
                                (with_her(mode_) && !linked_ ? "a linked friend"
                                 : !world_                    ? "a loaded save"
-                                : with_her(mode_) && !coop_  ? "a co-op save"
+                                : with_her(mode_) && !coop_  ? "a coop save"
                                 : photo_                     ? "the end of photo mode"
                                                              : "the end of the game's pause");
   }
   static bool no_coop(const std::string &why) { return why.rfind(kNoCoopSave, 0) == 0; }
   // The modes run with the linked friend: on and pvp.
   static bool with_her(Fight f) { return f == Fight::on || f == Fight::pvp; }
-  // The gate asked again: why the mode ends, or empty. For on and pvp, a save that is not a co-op one only waits.
+  // The gate asked again: why the mode ends, or empty. For on and pvp, a save that is not a coop one only waits.
   template <class Gate, class Io> std::string check(Gate &&gate, Io &io) {
     const std::string why = gate();
     coop_ = why.empty(), gate_ms_ = now_;
@@ -481,7 +481,7 @@ private:
   }
   // While she is linked and we do not share: our state as an off line, when it changes and every kTellMs (a line sent
   // as the link comes up may reach her before her side passed the handshake, which drops it). Sharing, she heard our
-  // on at its start. Not asked: why it last ended (coop fight off, coop off, the gate), or kFeatureOff before any end
+  // on at its start. Not asked: why it last ended (sbo fight off, sbo off, the gate), or kFeatureOff before any end
   // and while a solo tool runs.
   template <class Io> void tell(uint64_t now_ms, Io &io) {
     if (!linked_ || (running_ && with_her(ran_))) {
@@ -502,13 +502,13 @@ private:
       told_ = why, told_ms_ = now_ms;
   }
   // Her state from her line: on (any line but off), own-save, off, stopped, or waiting for anything else. An older
-  // build's gate said "not on the co-op save".
+  // build's gate said "not on the coop save".
   static const char *her_state(const Message &m, const std::string &why) {
     if (m.type != Type::off)
       return "on";
-    if (no_coop(why) || why.rfind("not on the co-op save", 0) == 0)
+    if (no_coop(why) || why.rfind("not on the coop save", 0) == 0)
       return "own-save";
-    if (why == kFeatureOff || why == "coop fight off")
+    if (why == kFeatureOff || why == "sbo fight off")
       return "off";
     return why.rfind("stopped for this run", 0) == 0 ? "stopped" : "waiting";
   }
@@ -538,7 +538,7 @@ private:
       return std::string();
     if (!running_ && gate_ms_ != now_) { // Asked again before each start: the save may be another slot by now.
       if (std::string why = check(gate, io); !why.empty() || !coop_)
-        return why; // On off a co-op save waits; the next check is due within kGateMs.
+        return why; // On off a coop save waits; the next check is due within kGateMs.
     }
     return start(io); // Or a new session on the other side.
   }
@@ -577,7 +577,7 @@ private:
       mail_.give(on); // As a guest's on: the host announces its enemies and sends their values.
       if (recording_.empty())
         record_start_ = now_;
-      return "shared fight record: as host, into coop-fight-record.txt when coop fight off ends it";
+      return "shared fight record: as host, into sbo-fight-record.txt when sbo fight off ends it";
     case Fight::replay: {
       replay_.start(file_, now_);
       replay_said_ = false;
@@ -588,7 +588,7 @@ private:
     }
     default:
       shown_.clear();
-      return "shared fight probe: read only, a census each second (coop fight test once fight writes=armed)";
+      return "shared fight probe: read only, a census each second (sbo fight test once fight writes=armed)";
     }
   }
   // The job ends at its next turn (she hears why from tell()); her lines it has not taken are dropped.
@@ -608,8 +608,8 @@ private:
     std::string said = stop("off", why);
     if (recorded)
       said += recording_.empty()      ? std::string("; nothing recorded")
-              : io.save(recording_) ? "; " + std::to_string(record_lines_) + " lines written to coop-fight-record.txt"
-                                      : std::string("; coop-fight-record.txt not written");
+              : io.save(recording_) ? "; " + std::to_string(record_lines_) + " lines written to sbo-fight-record.txt"
+                                      : std::string("; sbo-fight-record.txt not written");
     return said;
   }
 
@@ -655,11 +655,11 @@ private:
     if (said != text)
       io.trace(said = text);
   }
-  // coop fight test: the probe's next turn writes to the eligible enemy with the lowest HP share (the one just hit): of
+  // sbo fight test: the probe's next turn writes to the eligible enemy with the lowest HP share (the one just hit): of
   // the charIds asked with the probe, or with none a Monster that auto_out() keeps.
   std::string test(const Request &r) {
     if (!running_ || ran_ != Fight::probe)
-      return "shared fight test refused: only while coop fight probe runs";
+      return "shared fight test refused: only while sbo fight probe runs";
     if (!armed_)
       return "shared fight test refused: writes not armed yet (the probe has not found our EVE)";
     if (r.stat < -1 || r.stat >= kStats)
@@ -679,7 +679,7 @@ private:
       last_.unshared_all = last_.maxhp = last_.lonely = 0;
     }
   }
-  // coop fight status, the guest sharing: the host's enemies it left unpaired and why, then our own the host lacks.
+  // sbo fight status, the guest sharing: the host's enemies it left unpaired and why, then our own the host lacks.
   std::string unshared() const {
     const Snapshot &s = last_;
     if (!running_ || side_ || ran_ == Fight::probe || (!s.unshared_all && !s.lonely))
@@ -752,9 +752,9 @@ private:
   // Same spawns (stage 4): " spawns=off", " spawns=on", or " spawns=stopped" (on, but the pilot's latch stopped them:
   // where the other EVE stands is no longer told), and on the guest's side while not off what she created, despawned,
   // and refused, undid or kept because the two games differ (game/spawn_sync.h's differs()). The probe: "
-  // spawns=probe" while coop fight spawn probe reads, else nothing.
+  // spawns=probe" while sbo fight spawn probe reads, else nothing.
   std::string spawns_field(const Snapshot &s) const {
-    if (ran_ == Fight::probe) // coop fight spawn probe.
+    if (ran_ == Fight::probe) // sbo fight spawn probe.
       return s.spawning ? " spawns=probe" : "";
     if (!s.spawning)
       return " spawns=off";
@@ -781,7 +781,7 @@ private:
     return text;
   }
   // Each second while running: the status line's counts, and a line of them traced when the side's counts (the
-  // probe's actors, EVE or turn going back; the PvP test's counts) moved, else each minute; at once for coop fight
+  // probe's actors, EVE or turn going back; the PvP test's counts) moved, else each minute; at once for sbo fight
   // status.
   template <class Io> void stats(uint64_t now_ms, Io &io, bool force = false) {
     const Snapshot &s = last_;
@@ -887,7 +887,7 @@ private:
   bool photo_ = false;                                       // Our player in photo mode, as of the last pass.
   bool paused_ = false;                                      // The world paused, as of the last pass.
   uint64_t turns_ = 0, turns_ms_ = 0;                        // The job's turns as last read, and when they moved.
-  bool coop_ = false;                                        // The gate passed at its last ask: a co-op save.
+  bool coop_ = false;                                        // The gate passed at its last ask: a coop save.
   uint64_t gate_ms_ = UINT64_MAX;                            // When the gate was last asked.
   bool armed_ = false;                                       // fight writes=armed: tests may write, this run.
   uint16_t own_scale_[kScales] = {kMinScale, kMinScale};      // Our enemy_hp_scale and enemy_balance_scale, as asked.
@@ -933,4 +933,4 @@ private:
   std::vector<boss_rows::Owner> qte_owners_;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight

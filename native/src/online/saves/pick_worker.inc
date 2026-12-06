@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The Online save's pick, the worker's side (online/saves/pick_game.inc): online/saves/pick.h's state fed with what
 // the worker reads, its wishes handed to the game thread, its lines for the log.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 online_pick::Pick online_state;
@@ -14,7 +14,7 @@ online_pick::Seen online_seen() {
   s.pinned = pinned;
   s.blocked = blocked;
   s.online = saves_now() == slot::Saves::online;
-  const coop::State lua_now = lua_state();
+  const sbo::State lua_now = lua_state();
   s.title = lua_now.title;
   s.world = lua_now.world;
   s.answered = pick_answered;
@@ -38,4 +38,4 @@ std::vector<std::string> online_pick_pass() {
   return lines;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

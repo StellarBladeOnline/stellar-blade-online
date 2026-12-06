@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # kit_pak.py - builds the bike kit pak zSBO_BikeKit_P (.utoc, .ucas and the small .pak) from the Eve On Wheels 2.5.0
 # archive by dCharisma1 (Nexus mod 4165), used with his permission: the 16 BC_* sounds and the four get-on and get-off
 # animations of EVE (Eve_BikeGetOn, Eve_BikeGetOff and their Flip versions). Nothing else of the archive goes in: no

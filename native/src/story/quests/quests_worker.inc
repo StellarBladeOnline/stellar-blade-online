@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The shared quests' worker side: the record files, the asks and quest_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 // The shared quests' worker side (game/quests/engine.h's Worker), with channel 2 and the record files as the last
@@ -23,16 +23,16 @@ struct QuestIo {
   bool save(int slot, const std::string &text) { return files && files->save && files->save(slot, text); }
   bool load_recording(std::string &text) {
     bool exists = false;
-    text = read_file(dir + L"coop-quests-record.txt", exists, kMaxQuestRecording);
+    text = read_file(dir + L"sbo-quests-record.txt", exists, kMaxQuestRecording);
     return exists;
   }
-  bool save_recording(const std::string &text) { return write_text(dir + L"coop-quests-record.txt", text); }
+  bool save_recording(const std::string &text) { return write_text(dir + L"sbo-quests-record.txt", text); }
 };
 } // namespace
 
-std::string ask_quests(const coop::Request &request) {
+std::string ask_quests(const sbo::Request &request) {
   if (!pinned || blocked)
-    return "quests refused: " + (blocked ? std::string("coop off") : engine_reason);
+    return "quests refused: " + (blocked ? std::string("sbo off") : engine_reason);
   QuestIo io;
   return quest_worker.ask(request, io);
 }
@@ -40,24 +40,24 @@ std::string ask_quests(const coop::Request &request) {
 // The mod's own quests (story/quests/own.h, world/maps/matrix13/quest/on_time.lua): signal watch, or one of the asks
 // (acquire, complete, prologue, talked, zone4, tell, next) at the game thread's next 250 ms pass; any of them starts
 // the reads.
-// Refused off the pinned build, after coop off and after its latch's fault.
-std::string ask_signal(const coop::Request &request) {
+// Refused off the pinned build, after sbo off and after its latch's fault.
+std::string ask_signal(const sbo::Request &request) {
   const auto ask = quest::own::Ask(uint8_t(request.signal) % quest::own::kAsks);
   const std::string word = std::string("signal ") + quest::own::ask_word(ask);
   if (!game_pinned || own_faulted || blocked)
     return word + " refused: " +
            (own_faulted ? std::string("the quest's calls stopped for this run (a fault)")
-            : blocked   ? std::string("coop off")
+            : blocked   ? std::string("sbo off")
                         : engine_reason);
   own_watching = true;
   if (ask == quest::own::Ask::watch)
-    return word + " asked: the quest unit read every 250 ms on a co-op save from now on";
+    return word + " asked: the quest unit read every 250 ms on a coop save from now on";
   {
     std::lock_guard<std::mutex> lock(own_m);
     ++own_asked;
     own_ask = ask;
   }
-  return word + " asked: at the game thread's next pass (250 ms), on a co-op save only";
+  return word + " asked: at the game thread's next pass (250 ms), on a coop save only";
 }
 namespace {
 uint32_t own_logged = 0;
@@ -88,7 +88,7 @@ void own_pass() {
 } // namespace
 
 void quest_pass(uint64_t now_ms, bool hosting, const std::vector<uint64_t> &partners, uint64_t pair, int marker,
-                std::vector<coop::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
+                std::vector<sbo::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
                 const QuestFiles &files) {
   QuestIo io{send, &files};
   if (quest_faulted && !quest_fault_logged) { // Latched: off to her at this pass, nothing more this run.
@@ -122,4 +122,4 @@ std::string quest_status() {
               : std::string());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

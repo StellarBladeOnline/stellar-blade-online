@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's copy of tests/lua/online/modes/nightop/waves_test.lua (2026-11-20), for its copy of the run in
 -- online/modes/scoreattack/waves.lua: the monster pool, the wave keys, the run byte, the seeded gate order and the gate
 -- spots, a spot settled on a fake navmesh, the bodies paired with slots by place, the timer list, the score and the
 -- run's states over a fake clock. The run tests read NIGHT, a definition planted here with Night Operation's five
 -- scheduled waves (the copy has no level of its own). Then a run read from another definition: waves that wait for a
 -- clear, its own limit, heals and bonus, and its own spots. Dropped with the copy's code: the levels, the night line's
--- codecs, the co-op merge and the guest's run.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- codecs, the coop merge and the guest's run.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.scoreattack.waves')
 local NIGHT={id='night',waves={
     {at=0,ids={50110,50110,50110,50110}},

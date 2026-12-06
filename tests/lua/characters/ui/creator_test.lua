@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The character creator's model (characters/ui/creator.lua) over fakes: 13 entries with EVE first in the mock's order,
 -- the count n / 13, the outfit row k / 7 for Lily only with its labels, left and right, up and down, a click on the
 -- list, the list scroll, Retour on each tab, Keep this choice?, the order Valider runs at Confirm, the Identity tab's
 -- name rules (no check and no name call for the current name, too_soon lets the player go on and Confirm then sends
 -- no name call, each answer in the sboname words), the build without the sign-in and the guards. Confirm marks the
 -- pick unsent. An open whose show raises gives the stage EVE back and stays closed: the next open works.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Creator=require('characters.ui.creator')
 
 local calls,named,signed,guard_why
@@ -213,7 +213,7 @@ guard_why=nil; assert(c.open(2)); assert(not c.open(2),'open once')
 c.press('right'); clear(); c.tick(); assert(c.is_open() and joined()=='')
 guard_why='map'; assert(c.tick()=='map')
 assert(not c.is_open() and joined()=='restore, leave',joined())
--- close() from the wiring (coop off): the same. Nothing happens when closed.
+-- close() from the wiring (sbo off): the same. Nothing happens when closed.
 c=new(); c.open(2); clear(); c.close('stop'); c.close('stop')
 assert(joined()=='restore, leave',joined())
 -- Keys on a closed creator do nothing.

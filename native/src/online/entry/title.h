@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online flow's title stage (online/entry/title_stage.lua): SB's loading screen and SB's menu stage on the title
 // map, where SB never shows either. Facts read on Stellar Blade's Steam build 26123051.
 //
@@ -36,7 +36,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::title {
+namespace sbo::title {
 
 // online.entry's copy of online/lobby/loading.h's auto list facts: the UI manager's global (never its getter
 // 0x1421343b0, which makes one when it is null), its auto list and count, kEntry bytes each with the FGuid at +0,
@@ -70,9 +70,9 @@ constexpr size_t kState = 0x40c, kRemain = 0x430;
 constexpr int32_t kIdle = 2, kEntered = 0, kLeaving = 1;
 constexpr uint64_t kTickMs = 100;
 
-// What the coop_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
+// What the sbo_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
 // entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI
-// manager); off: not the pinned build, coop off or after the fault; leaving: the exit was sent; wait: the view switch
+// manager); off: not the pinned build, sbo off or after the fault; leaving: the exit was sent; wait: the view switch
 // is not done, ask again; idle: nothing held.
 enum class Answer : uint8_t { on = 1, entering, busy, missing, off, leaving, wait, idle };
 
@@ -172,7 +172,7 @@ public:
     phase_ = Phase::entered;
     return Answer::entering;
   }
-  // Never refused while entered, after coop off too.
+  // Never refused while entered, after sbo off too.
   template <class G> Answer leave(G &g) {
     if (faulted_)
       return Answer::off;
@@ -197,7 +197,7 @@ public:
       return Answer::leaving;
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
-  // coop_tick's pass while it holds the stage: the repair; after coop off the exit once kRemain is 0.
+  // sbo_tick's pass while it holds the stage: the repair; after sbo off the exit once kRemain is 0.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;
@@ -241,4 +241,4 @@ private:
   uint32_t repairs_ = 0;
 };
 
-} // namespace coop::title
+} // namespace sbo::title

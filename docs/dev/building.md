@@ -17,13 +17,13 @@ clang-cl. For the design, see [README.md](../README.md#how-stellar-blade-online-
 - `wine` from a Proton build, for the Wine smoke test only.
 - For SBO's `UE4SS.dll` only: what [UE4SS.dll](#ue4ssdll) lists.
 
-The CMake project in `native/` builds one target, `StellarCoop.dll`, with the C++ runtime linked statically, so there
-is no runtime DLL to ship.
+The CMake project in `native/` builds one target, `StellarBladeOnline.dll`, with the C++ runtime linked statically, so
+there is no runtime DLL to ship.
 
 ## tools/install.py
 
 `tools/install.py` runs every check, builds the DLL and copies the mod into
-`<game>/SB/Binaries/Win64/ue4ss/Mods/StellarCoop`. It refuses while the game runs.
+`<game>/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline`. It refuses while the game runs.
 
 ```
 python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--assets] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]]
@@ -35,7 +35,7 @@ python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run
 | (none) | Runs the tests, builds the DLL and installs the mod |
 | `--game <folder>` | The Stellar Blade folder (the default points at one particular Steam library; see `--help`) |
 | `--dry-run` | Runs the tests and the build, then says what an install would back up, remove and write, and changes nothing |
-| `--zip [PATH]` | Runs the tests and the build, then writes a release zip (by default `build/StellarCoop-<version>.zip`) instead of installing. The zip carries the paks of `assets/sbo` at their game paths (see [Paks in the repository](#paks-in-the-repository)). Needs a clean tree and the paks pulled from Git LFS; no game folder needed |
+| `--zip [PATH]` | Runs the tests and the build, then writes a release zip (by default `build/StellarBladeOnline-<version>.zip`) instead of installing. The zip carries the paks of `assets/sbo` at their game paths (see [Paks in the repository](#paks-in-the-repository)). Needs a clean tree and the paks pulled from Git LFS; no game folder needed |
 | `--uninstall` | Backs up SBO's pak files (those of `assets/sbo`, the hall lobby's in `~mods` and the realm's in `~mods/SBORealm`) and the installed folder, then removes them. The SP paks stay. No tests and no build; with `--dry-run` it changes nothing |
 | `--assets` | Installs the mod, then copies the paks of `assets/` (SBO's and SP's) to their paths in the game folder, each checked against `assets/manifest.json` (see [Paks in the repository](#paks-in-the-repository)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 | `--pak <folder>` | Installs the mod, then copies the hall lobby pak `zSBO_Lobby.pak`, `.ucas` and `.utoc` from the folder into `<game>/SB/Content/Paks/~mods`. With `--dry-run` it changes nothing |
@@ -60,21 +60,21 @@ A run does these steps in order:
    `build/windows-auth-local`;
 3. installs, writes a dry-run report, or writes the zip.
 
-An install puts into the mod folder the scripts, `enabled.txt`, `StellarCoop.dll`, `Scripts/version.lua` (the
+An install puts into the mod folder the scripts, `enabled.txt`, `StellarBladeOnline.dll`, `Scripts/version.lua` (the
 version) and `install-manifest.txt` (the list of installed files). Before that, it backs up the files it replaces or
-removes into `~/StellarCoop-install-backups/<UTC time>/StellarCoop`. The backups go outside the game folder because
+removes into `~/SBO-install-backups/<UTC time>/StellarBladeOnline`. The backups go outside the game folder because
 UE4SS would load a copy under `Mods`. Backups are never pruned. Files that the previous install shipped and this one
 does not are removed. Files the mod writes in game (its logs, status files and settings) are never removed.
 
-`--uninstall` backs up the whole folder (logs and `coop-settings.txt` included) into the same backup folder, then
+`--uninstall` backs up the whole folder (logs and `sbo-settings.txt` included) into the same backup folder, then
 removes it. It does not touch a folder without `install-manifest.txt` (one copied from the zip) or a symbolic link. It
-never touches saves, `StellarCoopSlot.txt` or `mods.txt`, and it reports any `mods.txt` line that still names
-StellarCoop.
+never touches saves, `StellarCoopSlot.txt` or `mods.txt`, and it reports a `mods.txt` line that still names
+StellarBladeOnline.
 
 `--pak` and `--realm-pak` install a pak built on this PC, for a try before it goes into `assets/`. They run after
 `--assets`, so their files replace the repository's. `--pak` refuses a folder that lacks one of its three files before
 the tests run. After the mod install, it backs up the `zSBO_Lobby` files it replaces into
-`~/StellarCoop-install-backups/<UTC time>/Paks`, creates `~mods` if it is missing, copies the three files, and stops
+`~/SBO-install-backups/<UTC time>/Paks`, creates `~mods` if it is missing, copies the three files, and stops
 on the first copy whose SHA-256 differs from its source's. `--uninstall` handles these three files before the mod
 folder: it backs them up into their own `Paks` backup folder and removes them. No other file in `~mods` or `LogicMods`
 is read, backed up or removed, so other mods' files stay. The Matrix XIII pak `zMXIII_P` is in assets/sbo: `--assets`
@@ -97,7 +97,7 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 `tests/tools/assets_test.py` checks that every pak under `assets/` has a line and matches it, pulled or not.
 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
-replaces are backed up into `~/StellarCoop-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
+replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
 zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
 assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: its 14 full
 SB tables wait for their rework into runtime rows. `--sp-tables` still copies it from a local SP assets folder.
@@ -121,12 +121,12 @@ how a player installs it by hand.
 Every file under `SB/` must be listed in the stamp `sbo-assets.lua` with its size and sha256. Every listed file must
 be there. It prints one line that `RoguelikeMode_P` is left out, unless `--sp-tables` is given. After the mod
 install it copies each file whose sha256 differs from the game folder's copy, backs up the files it replaces into
-`~/StellarCoop-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
+`~/SBO-install-backups/<UTC time>/SP` and checks each copy's sha256. A player's
 `survival_protocol_outfits.dekcns.json` is never in the source, so it stays. `--uninstall` leaves the SP assets: they
 share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
-`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `coop-settings.txt`, and it leaves out
+`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `sbo-settings.txt`, and it leaves out
 `Assets/MotherSphere.png`, which is not covered by the SBO License (an install still copies it). The zip's
 `CHANGELOG.md` is generated when the zip is built, from the commits after `051ab509`, the last commit under
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).
@@ -154,8 +154,8 @@ other build. The test DLL:
 - adds `X-Forwarded-Proto: https` to each request. The proxy in front of the server sets that header in production;
   without it `sbo-api` answers 400 `https_required`;
 - writes `auth: LOCAL TEST BUILD: the SBO sign-in goes to http://127.0.0.1:8787, never to the SBO server` into
-  `coop-link.log` when it loads. `coop report` lists the line too;
-- writes `auth=local <state> ...` in place of `auth=<state> ...` into `coop-status.txt`, so `coop status` shows the
+  `sbo-link.log` when it loads. `sbo report` lists the line too;
+- writes `auth=local <state> ...` in place of `auth=<state> ...` into `sbo-status.txt`, so `sbo status` shows the
   word. `online/auth/auth.lua` reads the line after the word, so the sign-in's notices are those of a release.
 
 The mod checks that a proof's issuer is `https://auth.stellarbladeonline.com`, which `sbo-api` writes wherever it runs.
@@ -194,7 +194,7 @@ folder. The package holds:
 - the release's `dwmapi.dll` and `ue4ss/` folder, without its `UE4SS.dll`, without its settings file and without the
   three example mods that change the game (CheatManagerEnablerMod, ConsoleCommandsMod and SplitScreenMod). Their
   lines leave `Mods/mods.txt` too. The release's ConsoleEnablerMod stays: it adds F10 and Tilde to the game's console
-  keys, where players type the `coop` commands;
+  keys, where players type the `sbo` commands;
 - `ue4ss/UE4SS-settings.ini` from this repository;
 - the files of `ue4ss/builds/<TimeDateStamp>-<SizeOfImage>/` for the executable's PE header, without the set's
   `README.md`;
@@ -214,7 +214,7 @@ FUObjectArray. A missing `UE4SS.dll` or one whose SHA-256 is not the pin also st
 zip, which it downloads when the cache lacks it. An unknown build, a missing or refused DLL or a refused zip stops it
 there.
 After the mod install, it backs up every file it replaces or removes into
-`~/StellarCoop-install-backups/<UTC time>/Win64`. It removes the signature scripts in `ue4ss/UE4SS_Signatures/` that
+`~/SBO-install-backups/<UTC time>/Win64`. It removes the signature scripts in `ue4ss/UE4SS_Signatures/` that
 the package lacks (the 1.3 package's `FText_Constructor.lua`, another build's scripts) and the 1.3 package's
 `ue4ss/Changelog.md`. It keeps an existing `Mods/mods.txt` and never touches a mod folder that the package lacks.
 `--uninstall` leaves UE4SS in place. An install without `--ue4ss` writes no UE4SS file.
@@ -255,12 +255,12 @@ machine. No Windows program runs: the package keeps the release's `dwmapi.dll`.
 
 ## tools/wine_smoke.py
 
-`tools/wine_smoke.py` builds `StellarCoop.dll` exactly as the installer does, builds `tests/wine/smoke.cpp`, and loads
-the DLL under Proton's `wine` in a scratch prefix with no `steam_api64.dll` present. It checks that the DLL attaches,
-waits for Steam, answers `coop_tick` and `coop_pad` (no pad event, with no window of its own in front), answers
-`coop_pause_close` with 3 (off, as on any exe that is not the game), refuses the
+`tools/wine_smoke.py` builds `StellarBladeOnline.dll` exactly as the installer does, builds `tests/wine/smoke.cpp`, and
+loads the DLL under Proton's `wine` in a scratch prefix with no `steam_api64.dll` present. It checks that the DLL
+attaches, waits for Steam, answers `sbo_tick` and `sbo_pad` (no pad event, with no window of its own in front),
+answers `sbo_pause_close` with 3 (off, as on any exe that is not the game), refuses the
 engine, the Night Operation poller, the save name's probe, `saves coop` and same-place enemies (`pilot=refused` in
-`coop-status.txt`, and a refused `coop fight pilot test`) on an exe that is not the game, takes `coop fight pilot off`
+`sbo-status.txt`, and a refused `sbo fight pilot test`) on an exe that is not the game, takes `sbo fight pilot off`
 there, logs `save name: saves=off` once, and logs a clean process exit. It also checks that `ReadProcessMemory` behaves
 as the poller needs, that the chat files an earlier run left are deleted at start, that a typed line is taken and never
 logged, that a request file the worker cannot delete is never run twice, and that the `copy` request's clipboard call
@@ -272,14 +272,14 @@ python3 tools/wine_smoke.py [--wine <wine binary>] [--prefix <scratch WINEPREFIX
 ```
 
 It does not touch the game folder or the game's prefix, and it refuses any prefix under a Steam `compatdata` folder.
-It keeps the run folder `build/wine/run` afterwards, so you can read its `coop-link.log`.
+It keeps the run folder `build/wine/run` afterwards, so you can read its `sbo-link.log`.
 
 ## Reproducible build
 
 The same commit, built through `tools/install.py` with clang-cl 23.1.3 and xwin's Windows SDK 10.0.26100 and MSVC CRT
-14.44.35220 (linked statically), gives the same `StellarCoop.dll` bytes from any checkout. The build uses `/Brepro` and
-maps the checkout path to a fixed prefix. `tools/install.py` writes the `git describe` output into the DLL; a plain
-CMake build writes `dev`.
+14.44.35220 (linked statically), gives the same `StellarBladeOnline.dll` bytes from any checkout. The build uses
+`/Brepro` and maps the checkout path to a fixed prefix. `tools/install.py` writes the `git describe` output into the
+DLL; a plain CMake build writes `dev`.
 
 The release zip is reproducible too: the same commit gives the same zip, with every entry dated from the commit and in
 sorted order. Anyone with the repository can rebuild a release and compare its `SHA256SUMS.txt` (see
@@ -327,8 +327,8 @@ A release goes through these steps, in order:
    take the last one. Put it on the draft with
    `gh release upload v0.8.0 build/SBO-SP-Assets-<assets version>.7z build/SBO-SP-Assets-<assets version>.7z.sha256`.
    Then run `tools/release.py v0.8.0 --only publish`.
-5. Publishing the release starts `.github/workflows/nexus-upload.yml`. It downloads `StellarCoop-<tag>.zip` from the
-   release and sends it to Nexus Mods as a new version of the mod's main file: the release title becomes the file's
+5. Publishing the release starts `.github/workflows/nexus-upload.yml`. It downloads `StellarBladeOnline-<tag>.zip` from
+   the release and sends it to Nexus Mods as a new version of the mod's main file: the release title becomes the file's
    name, the notes its changelog and the tag without its `v` the version. The previous version is archived and the
    mod page takes the new version number. The workflow sends the zip only. Upload the SP assets archive on Nexus
    Mods by hand, as an optional file of the mod, when it changed. `tools/release.py` publishes with the `gh` login's
@@ -380,51 +380,51 @@ it 0.8.0, but write its notes by hand in step 2.
 ## Repository layout
 
 ```
-mod/StellarCoop/            the UE4SS mod folder
+mod/StellarBladeOnline/            the UE4SS mod folder
   enabled.txt               makes UE4SS start the mod
   Assets/                   MotherSphere.png, the guide's art by timediffer24 (not covered by the SBO License)
   Scripts/                  the Lua side (see dev/architecture.md); category folders group the modules
     main.lua                the entry UE4SS runs: the state table M, the module list, the runtime's steps in order
-    main/                   the runtime every module plugs into: boot, base, the module loader, coop ui and coop off,
+    main/                   the runtime every module plugs into: boot, base, the module loader, sbo ui and sbo off,
                             the UI's build order, input, the frame loop, the 250 ms loop, the key binds
     core/                   helpers that read no module: the files shared with the native part, settings, keys,
                             UE4SS helpers, EVE and her world, the display actors, text lines, the row batches' flow
-    ui/kit/                 the on-screen kit, the co-op menu and its model, the guide, notices, the pause menu's
-                            Online tab, coop guide and coop keys
+    ui/kit/                 the on-screen kit, the SBO menu and its model, the guide, notices, the pause menu's
+                            Online tab, sbo guide and sbo keys
     ui/text.lua             the text tables' entry: each language's words from ui/text/<language>.lua
     ui/text/                one file per language, the guide's words, the game language's culture pick
     online/                 what the link shares or runs between players:
       session/              hosting and joining, the chat, the code box, the camp booths, the Sessions and Create a
                             session screens
-      lobby/                the SBO lobby, its hall maps' rows, the arrival's hold, its screens, coop match and sbo
+      lobby/                the SBO lobby, its hall maps' rows, the arrival's hold, its screens, sbo match and sbo
       partner/              the ghost: capture, the drawn model, its HUD marker, the crash sentinel
       group/                group play: the revive, the follow, the teleport screen's tabs
-      saves/                the co-op saves and their question, coop shortcut
+      saves/                the coop saves and their question, sbo shortcut
       photo/                the synced photo mode's pause setting
       modes/nightop/        Night Operation: the probe, the run, its waves, shop and challenges, the recruiter
       modes/race/           Doro races: the run, the track model, the Doro look, the driving, its HUD in ui/, races
                             in a match in match/ (the round, its model, the official tracks)
     fight/
-      enemies/              shared enemies: coop fight and their notices
-      bosses/               the cut model viewer (coop leviathan and six more); coop lion, gardener fight, tendril
+      enemies/              shared enemies: sbo fight and their notices
+      bosses/               the cut model viewer (sbo leviathan and six more); sbo lion, gardener fight, tendril
                             fight; lion_rows.lua, the Lua list of the lion, gardener, tendril, bolt and shop rows
-      gunmode/              gun mode: the NIKKE rifle in EVE's hands, coop gun (parked while it is rebuilt)
+      gunmode/              gun mode: the NIKKE rifle in EVE's hands, sbo gun (parked while it is rebuilt)
     world/
-      maps/matrix13/        the cut Matrix XIII area, by place then quest: level/ (coop mxiii's travel, rows,
+      maps/matrix13/        the cut Matrix XIII area, by place then quest: level/ (sbo mxiii's travel, rows,
                             boss_rows.lua, ladders, bosses, drone light), quest/ ("On Time" and its words, the talk
                             player subtitles.lua), talks/ (the talks' lines, one file per talk or zone), culture.lua,
                             words.lua and text/ (the words in the 21 languages past English and French, generated)
-      objects/              shared world: coop world
+      objects/              shared world: sbo world
       daynight/             the day and night cycle
     story/
-      together/             story together's coop scenes, the story dump (snapshot.lua, see story-dump.md)
-      quests/               shared quests: coop quests
-      scenes/               coop scene and coop lines
+      together/             story together's sbo scenes, the story dump (snapshot.lua, see story-dump.md)
+      quests/               shared quests: sbo quests
+      scenes/               sbo scene and sbo lines
     vehicles/bike/          the bike: the ride, its riding model and its own copy of the races' drive, the parked
                             bike, the fetch, the other players' bikes
-    eve/                    coop chainspin, wear, emote, fly, slowmo and glide; chainspin_rows.lua
-    cutmenus/               the cut menus: coop devmenu, devinfo and gift (the cut mailbox)
-    closet/                 Stellar Closet: coop closet, its menu and the CNS pack catalogue
+    eve/                    sbo chainspin, wear, emote, fly, slowmo and glide; chainspin_rows.lua
+    cutmenus/               the cut menus: sbo devmenu, devinfo and gift (the cut mailbox)
+    closet/                 Stellar Closet: sbo closet, its menu and the CNS pack catalogue
 native/                     the DLL (CMake)
   CMakeLists.txt
   src/                      platform-free headers, tested on the build machine; glue/ is the Windows side
@@ -448,7 +448,7 @@ data/
   teamshop/                 one file per team member: their ID ranges and team shop items, the one source of
                             tools/teamshop_rows.py
 tools/
-  compat/                   cns_coop_saves.py lets the CNS outfit mod see the unlocks on the co-op saves (see
+  compat/                   cns_coop_saves.py lets the CNS outfit mod see the unlocks on the coop saves (see
                             tools/compat/README.md)
   gunmode/                  the Blender and Unreal scripts that made an earlier gun mode build's standing rifle set;
                             rebuild/ holds the Windows scripts that build the rifle layer's test pak and send test input
@@ -463,7 +463,7 @@ tools/
                             shows there) and for UE4SS's signature targets into ue4ss.json; find.py finds them in
                             another build and prints the UE4SS signature scripts (see porting.md, ue4ss.md)
   release.py                builds a tagged release's zip, attaches it and publishes the release (see Releases)
-  save_guard.py             save backups and the manual co-op slot
+  save_guard.py             save backups and the manual coop slot
   save_read.py              every value of a .sav file, and the values two saves differ in (see story-dump.md)
   sbo_lobby_rows.py         writes online/lobby/sbo_maps.lua and native/src/online/lobby/halls_rows.h from
                             data/sbo-lobby.json
@@ -512,12 +512,12 @@ Platform-free headers, tested on the build machine:
 | `game/stream.h` | The loopback's delay line, the receiving clock and interpolation |
 | `game/events.h` | When the ghost's features may call the game, a pose's events, the sender's `Outbox` and asset keys, the SBA lines |
 | `online/partner/record.h` | The recording, its check and its replay |
-| `online/modes/nightop/probe.h` | The `coop no` poller's reads, lines and verdict |
+| `online/modes/nightop/probe.h` | The `sbo no` poller's reads, lines and verdict |
 | `online/modes/nightop/roxanne.h` | Roxanne's Night Operation choices and Lily's signal choice: a choice list's entry in SB's select cache pointed at rows of ours followed by the list's own, and put back; the checks and the `roxanne=` and `lily=` lines |
 | `online/modes/nightop/shop_ui.h` | The Night Operation shop in SB's own shop screen: the guard, the answer word, the `nightshop=` line and the log lines |
 | `world/teamshop/shop_ui.h` | The team shop in SB's own shop screen, open only: the guard, the answer word, the `teamshopui=` line and the log lines |
 | `rows/rows.h` | The row engine of the sixteen batches: the tables they write (`kTables`, its first 25 described by a generator outside the repository), the build of each row and its AddRow call, the read-back, the answer word, the `lion=`, `gardener=`, `tendril=`, `bolt=`, `mxiii=`, `shop=`, `signal=`, `mxspawn=`, `mxenv=`, `mxupper=`, `mxmiddle=`, `mxlower=`, `mxnames=`, `mxlily=`, `mxrecords=` and `halls=` lines and the log lines; one line per batch word naming the header that holds it |
-| `fight/bosses/lion_rows.h`, `eve/bolt_rows.h`, `online/modes/nightop/shop_rows.h` | Batches written by that generator: `coop lion`'s 237 (the Lion's 222, the cut stimpacks' 4 and the cut Tachy ChainSpin's 11), `coop gardener fight`'s 13, `coop tendril fight`'s 107; the cut Shock Bolt's 4; the Night Operation shop screen's 6 |
+| `fight/bosses/lion_rows.h`, `eve/bolt_rows.h`, `online/modes/nightop/shop_rows.h` | Batches written by that generator: `sbo lion`'s 237 (the Lion's 222, the cut stimpacks' 4 and the cut Tachy ChainSpin's 11), `sbo gardener fight`'s 13, `sbo tendril fight`'s 107; the cut Shock Bolt's 4; the Night Operation shop screen's 6 |
 | `world/maps/matrix13/signal_rows.h` | Lily's signal's 24 quest rows and 1 shipped choice row patched in place, written by hand |
 | `world/maps/matrix13/mxiii_rows.h` | Matrix XIII's nine batches (`mxiii` 75 rows, `mxspawn` 51, `mxenv` 172, `mxupper` 168, `mxmiddle` 106, `mxlower` 105, `mxlily` 6, `mxnames` 11, `mxrecords` 100), written by `tools/mxiii_rows.py` from `data/mxiii-world.json`: do not edit it by hand |
 | `online/lobby/halls_rows.h` | The SBO hall lobbies' `halls` batch: 5 WorldTable rows, 5 ZoneTable rows, then 171 ZoneEnvSpawnTable rows, one per kept seat but the 2 camp seats, written by `tools/sbo_lobby_rows.py` from `data/sbo-lobby.json`: do not edit it by hand |
@@ -525,11 +525,11 @@ Platform-free headers, tested on the build machine:
 | `rows/shock.h` | The Shock Bolt's two lists grown in place once its bolt rows are in: the fire commands at the end of EVE's two gun stances' `CommandArray` and `Bullet_Shock` at the end of the const ammo list and the slot manager's list; the checks, the answer word, the `shock=` line and the log line |
 | `online/saves/watch.h` | The save watcher |
 | `game/slot.h` | The entered slot's read, the marker's grammar, the save file name's lookup and switch, the probe and the `slot=` line |
-| `game/twins.h` | The co-op save copies, their manifest and backup, the export to a save of the player's with its scan for the mod's items and Matrix XIII, and the `saves` requests |
-| `game/shortcut.h` | `coop shortcut`: the cut Load Shortcut menu's 16 paths, the read of each save's map, camp and date, and the lines |
+| `game/twins.h` | The coop save copies, their manifest and backup, the export to a save of the player's with its scan for the mod's items and Matrix XIII, and the `saves` requests |
+| `game/shortcut.h` | `sbo shortcut`: the cut Load Shortcut menu's 16 paths, the read of each save's map, camp and date, and the lines |
 | `game/rotation.h` | The SBO lobby's copies before each save: the rotation folder's names, the keep-10 drop, the save queue's fall |
-| `game/sbo_record.h` | The SBO session record beside each co-op save: its text, its write with backup and read-back, `NewGameCreateTime` |
-| `game/shortcut_load.h` | `coop shortcut load`: the 15 files' CRC-32 pin, the GVAS walk that drops `SBAchievement` and six gears, the EVAS wrap, the check and the log line |
+| `game/sbo_record.h` | The SBO session record beside each coop save: its text, its write with backup and read-back, `NewGameCreateTime` |
+| `game/shortcut_load.h` | `sbo shortcut load`: the 15 files' CRC-32 pin, the GVAS walk that drops `SBAchievement` and six gears, the EVAS wrap, the check and the log line |
 | `game/fight/sync.h` | The shared enemies' host and guest rules, and channel 2's text |
 | `fight/enemies/engine.h` | The shared enemies' side inside the game (`Engine`), and the vitals read for the partner card. The class holds the declarations; the bodies are in `fight/enemies/engine_run.h` (settings, arming, the turn), `engine_read.h` (reads of the game), `engine_write.h` (stat writes, crowd controls, captures), `engine_pilot.h` (same-place enemies), `engine_spawns.h` (same spawns, extra enemies), `engine_bosses.h` (shared bosses), `engine_trial.h` (the solo boss trial) and `engine_lines.h` (her lines) |
 | `game/types.h` | The types around `Engine`: the pair table, the job, its counts and snapshot, the logic actors, the ring queues |
@@ -541,10 +541,10 @@ Platform-free headers, tested on the build machine:
 | `game/pilot.h` | Same-place enemies: `SBE` and the show lines, an enemy's samples, the drawn copy's states, the owner's capture and the drawn side's writes and Show replay |
 | `game/spawn_sync.h` | Same spawns: the rows that take part, each side's epoch, the host's and the guest's rounds, extra enemies' keys, and the spawn filter's blocked keys and table |
 | `online/photo/photo_freeze.h` | The synced photo mode's pause |
-| `eve/debug_keys.h` | `coop fly` and `coop slowmo`: the lookup of SB's two developer gates in its settings map and the passes that set them and put them back; the level flight's hold of the flight key |
-| `cutmenus/items.h` | `coop gift`'s inventory read: how many of one item EVE carries, through `ReadProcessMemory` along SB's item bucket manager and its hash sets |
+| `eve/debug_keys.h` | `sbo fly` and `sbo slowmo`: the lookup of SB's two developer gates in its settings map and the passes that set them and put them back; the level flight's hold of the flight key |
+| `cutmenus/items.h` | `sbo gift`'s inventory read: how many of one item EVE carries, through `ReadProcessMemory` along SB's item bucket manager and its hash sets |
 | `online/modes/fishing/fishing.h` | The fishing tournament's read of SB's fishing log book: each fish's catch count, through `ReadProcessMemory` along SB's logic actor map and the book's hash set |
-| `ui/pad.h` | The controller's events for the co-op menu, the game's controller key events as one read (`PadKeys`), Slate's handler slots and which XInput slots each read asks |
+| `ui/pad.h` | The controller's events for the SBO menu, the game's controller key events as one read (`PadKeys`), Slate's handler slots and which XInput slots each read asks |
 | `game/memory.h` | The game image's base and globals block, `plausible()` and `get()` |
 | `game/travel.h` | The follow's fast travel request, its guard, its calls and the warp watch |
 | `online/group/region_tabs.h` | The teleport screen's extra tabs: the slot, the calls and offsets, the record list's layout and append |
@@ -553,9 +553,9 @@ Platform-free headers, tested on the build machine:
 | `game/camp_text.h` | Matrix XIII's camp names: the 12 entries added to the live `StringTable_UI`, the calls and offsets, the language pick, when a pass is due and the `camptext=` and `recordtext=` status lines |
 | `game/record_text.h` | The 25 records' words for the `mxrecords` batch: the 50 entries added to the live `StringTable_Records` |
 | `game/camps.h` | The camps the save has activated, as SB's own camp list builds them, and the camp EVE respawns at: the calls and offsets, the guard, when to read and the `activated=` status line |
-| `game/dev_panels.h` | `coop devinfo`: the guard, the plan that opens one of SB's two read-only developer panels (the quest debugger, the player info) and closes the other, and their logic types and names |
-| `game/anim.h` | `coop emote`'s native clips: which clip paths pass, the path as the game's string, the call's arguments, the custom animation slot as read, our EVE and the check that she is still the object played on, what each frame does, and the track of the last play (its answer, the watch, the stop) with its log lines |
-| `game/keep.h` | The keep: the object paths Lua lists in `coop-keep.txt` (at most 256, each under `/Game/`, `/Engine/` or `/SkyCreatorPlugin/`), each asked once of SB's async loader, and the `keep=` status word |
+| `game/dev_panels.h` | `sbo devinfo`: the guard, the plan that opens one of SB's two read-only developer panels (the quest debugger, the player info) and closes the other, and their logic types and names |
+| `game/anim.h` | `sbo emote`'s native clips: which clip paths pass, the path as the game's string, the call's arguments, the custom animation slot as read, our EVE and the check that she is still the object played on, what each frame does, and the track of the last play (its answer, the watch, the stop) with its log lines |
+| `game/keep.h` | The keep: the object paths Lua lists in `sbo-keep.txt` (at most 256, each under `/Game/`, `/Engine/` or `/SkyCreatorPlugin/`), each asked once of SB's async loader, and the `keep=` status word |
 | `game/theater.h` | SB's theater for Lua: whether SB's theater manager plays a theater and the name of its sequence, read every 100 ms the way SB's widgets read them, and the `theater=` status word |
 | `link/pak_list.h` | The `.pak` mods a game loads beyond the base game, as a count and a hash and as mod containers by name; the CNS packs, their outfits and the assets they declare; the assets a mod's `.utoc` indexes and those of the mods both players have |
 
@@ -565,5 +565,5 @@ The Windows side:
 | --- | --- |
 | `glue/steam.cpp` | Steam callbacks, the worker thread, files and fault containment |
 | `glue/version.rc` | The DLL's version resource: the release (`git describe`) and "SBO License 1.0 or later" |
-| `glue/tick.cpp`, `glue/tick.h` | `coop_tick`, and the worker's side of the pose path: what is sent and received, the files shared with Lua; `coop_pad` and its XInput reads; the spawn filter's slot swap and hook; the Lion's, the Gardener's and the Tendril's rows through the game's AddRow (`rows/rows_game.inc`); SB's developer gates and the level flight's slot swap and hook in the player controller's input pass (`eve/debug_game.inc`); `coop emote`'s clips through SB's custom animation play and stop (`eve/anim_game.inc`); `coop shortcut`'s reads through the game's file manager, and the one file a load keeps (`online/saves/shortcut_game.inc`); `coop gift`'s inventory read on the worker (`cutmenus/items_worker.inc`); the read of the camps the save has activated (`online/group/camps_game.inc`); Matrix XIII's camp names (`world/maps/matrix13/camp_text_game.inc`); the teleport screen's slot swap and hook (`online/group/region_tabs_worker.inc`); the SBO lobby's Join slot swap and hook, and the copies of the co-op saves before each game save, from SB's save queue to the rotation folder (`online/lobby/sbo_game.inc`, `online/lobby/sbo_worker.inc`); the lift of the SBO lobby arrival's black (`online/lobby/loading_game.inc`, `online/lobby/loading_worker.inc`). `tick.cpp` is one translation unit made of the parts, in order: each module's `<part>_game.inc` and `<part>_worker.inc` in its own folder, `glue/tick/worker.inc` and `glue/tick/status.inc`. `*_game.inc` run on the game thread (or SB's logic thread), `*_worker.inc` on our worker. What another module's part reads of a part is in `glue/tick/<part>_shared.inc`, which `tick.cpp` includes right before that part. The DLL has no load isolation like the Lua modules' (see [Structure](structure.md)): a part's game calls run under its own SEH latch (64 `__try` blocks, 36 `*_faulted` flags): a fault there turns that feature off for the run |
+| `glue/tick.cpp`, `glue/tick.h` | `sbo_tick`, and the worker's side of the pose path: what is sent and received, the files shared with Lua; `sbo_pad` and its XInput reads; the spawn filter's slot swap and hook; the Lion's, the Gardener's and the Tendril's rows through the game's AddRow (`rows/rows_game.inc`); SB's developer gates and the level flight's slot swap and hook in the player controller's input pass (`eve/debug_game.inc`); `sbo emote`'s clips through SB's custom animation play and stop (`eve/anim_game.inc`); `sbo shortcut`'s reads through the game's file manager, and the one file a load keeps (`online/saves/shortcut_game.inc`); `sbo gift`'s inventory read on the worker (`cutmenus/items_worker.inc`); the read of the camps the save has activated (`online/group/camps_game.inc`); Matrix XIII's camp names (`world/maps/matrix13/camp_text_game.inc`); the teleport screen's slot swap and hook (`online/group/region_tabs_worker.inc`); the SBO lobby's Join slot swap and hook, and the copies of the coop saves before each game save, from SB's save queue to the rotation folder (`online/lobby/sbo_game.inc`, `online/lobby/sbo_worker.inc`); the lift of the SBO lobby arrival's black (`online/lobby/loading_game.inc`, `online/lobby/loading_worker.inc`). `tick.cpp` is one translation unit made of the parts, in order: each module's `<part>_game.inc` and `<part>_worker.inc` in its own folder, `glue/tick/worker.inc` and `glue/tick/status.inc`. `*_game.inc` run on the game thread (or SB's logic thread), `*_worker.inc` on our worker. What another module's part reads of a part is in `glue/tick/<part>_shared.inc`, which `tick.cpp` includes right before that part. The DLL has no load isolation like the Lua modules' (see [Structure](structure.md)): a part's game calls run under its own SEH latch (64 `__try` blocks, 36 `*_faulted` flags): a fault there turns that feature off for the run |
 | `glue/clipboard.h` | The `copy` request's clipboard call, also built into the Wine smoke test |

@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/sbo.h on the build machine: the Join slot's addresses, the Join match on the action's alias, the record states
-// and why words by name, the status line and coop sbo seq's pick; with game/sbo_record.h's loaded_action (C2), which
+// and why words by name, the status line and sbo lobby seq's pick; with game/sbo_record.h's loaded_action (C2), which
 // reads a record.
 #include "game/sbo.h"
 #include "game/sbo_record.h"
@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::sbo;
+using namespace sbo::lobby;
 
 int main() {
   static_assert(kJoinSlot == 0x145bfece8 && kJoinOriginal == 0x141b7a3c0 && kAliasIndex == 0xd0 &&
@@ -28,7 +28,7 @@ int main() {
   assert(std::string(why_name(Why::none)) == "none" && std::string(why_name(Why::saveread)) == "saveread" &&
          std::string(why_name(Why::late)) == "late" && std::string(why_name(Why::busy)) == "busy" &&
          std::string(why_name(Why::world)) == "world");
-  // coop sbo seq: the asked FName runs only as one of the four names the native part made, number included.
+  // sbo lobby seq: the asked FName runs only as one of the four names the native part made, number included.
   assert(std::string(kSequences[0]) == "Xion_10_E_Seq_011" && std::string(kSequences[1]) == "Xion_10_E_Seq_013" &&
          std::string(kSequences[2]) == "Xion_10_E_Seq_012" && std::string(kSequences[3]) == "Xion_10_E_Seq_019");
   const uint64_t names[4] = {5123, 5124, 5125, 5126};
@@ -161,7 +161,7 @@ int main() {
     case 6: r.bc = 1; break;         case 7: r.warp = 1; break;    case 8: r.camp = 1; break;
     case 9: r.phase = 0xd; break;    case 10: r.logic = false; break;
     }
-    assert(return_guard(r) == Why::guard); // Review Focus 4: a warp in flight refuses a coop sbo leave
+    assert(return_guard(r) == Why::guard); // Review Focus 4: a warp in flight refuses a sbo lobby leave
   }
   { ReturnReads r = back(); r.slot = r.record_slot = -1; assert(return_guard(r) == Why::guard); }
   assert(restore_action(true, true) == Restore::none && restore_action(false, true) == Restore::put &&
@@ -193,9 +193,9 @@ int main() {
   assert(loaded_action(1, rec, true, false) == Loaded::nothing);
   // The New Game+ count: SB's progress object (0x1470373c8, made by 0x141a98bc0, which SBO never calls) and its int32
   // at +0xe4, which IsPlayNewGamePlus (0x14265f740) reads as > 0. Counts 0 to 99, difficulties 0 to 2 only.
-  static_assert(coop::sbo::kCycleAt == 0x1470373c8 && coop::sbo::kCycleCount == 0xe4);
-  assert(coop::sbo::cycle_ok(0, 0) && coop::sbo::cycle_ok(99, 2) && !coop::sbo::cycle_ok(-1, 0) &&
-         !coop::sbo::cycle_ok(100, 0) && !coop::sbo::cycle_ok(0, 3) && !coop::sbo::cycle_ok(0, -1));
+  static_assert(sbo::lobby::kCycleAt == 0x1470373c8 && sbo::lobby::kCycleCount == 0xe4);
+  assert(sbo::lobby::cycle_ok(0, 0) && sbo::lobby::cycle_ok(99, 2) && !sbo::lobby::cycle_ok(-1, 0) &&
+         !sbo::lobby::cycle_ok(100, 0) && !sbo::lobby::cycle_ok(0, 3) && !sbo::lobby::cycle_ok(0, -1));
   std::puts("game_sbo_test: ok");
   return 0;
 }

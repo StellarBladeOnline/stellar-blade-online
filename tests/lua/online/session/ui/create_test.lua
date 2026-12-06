@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Create a session screen (online/session/ui/create.lua) over a fake kit and fake SB parts, every call on a part
 -- recorded: it opens on the values in effect, shows the rows, headers, right pane and hints, changes a value with Left,
 -- Right and Select (rows coming and going with it), scrolls, starts or goes back, takes the mouse, shows a locked row's
 -- look and reason, closes by itself, refuses to open, gives the input back, makes its parts again after a root build
 -- and draws its kit fallback for a part the game cannot make, with its log lines. Over the whole test no part is
 -- focused or sent a call outside the lobby's list. Every part is HitTestInvisible.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return {text=s} end
 FName=function(s) return {name=s} end
 local clock=0
@@ -120,7 +120,7 @@ local function text_at(x,y)
     for _,t in ipairs(groups.create.texts) do if t.x==x and t.y==y then return t.s end end
 end
 
--- The view main.lua gives (the settings in effect, whether coop-settings.txt reads, link.mode()); act as main.lua's:
+-- The view main.lua gives (the settings in effect, whether sbo-settings.txt reads, link.mode()); act as main.lua's:
 -- a change goes into the values in effect, as menu.set applies it, or with refuse set is not saved, as menu.set says.
 local input={values=Options.read(''),readable=true,role='none'}
 local acts,logs={},{}
@@ -242,7 +242,7 @@ assert(#acts==n+1,'A click on a header: nothing')
 screen.nav('select')
 assert(input.values.shared_enemies=='on')
 
--- coop-settings.txt cannot be read: every setting in SB's locked look (bLockItem before the canvas, then
+-- sbo-settings.txt cannot be read: every setting in SB's locked look (bLockItem before the canvas, then
 -- RefreshAppearance), its reason on the right, Back the only hint; Left, Right and Select change nothing. Start runs.
 input.readable=false
 screen.slow(true)
@@ -286,17 +286,17 @@ assert(list():find('| >Enemy HP (host\'s)=135 % | Boss HP (host\'s)=',1,true),li
 zones[10].hover=false
 screen.close()
 
--- A change that is not saved (coop-settings.txt cannot be written): no change sound, the value as it was, why on the
+-- A change that is not saved (sbo-settings.txt cannot be written): no change sound, the value as it was, why on the
 -- right until the next key.
 screen.open()
-refuse='cannot write coop-settings.txt.tmp'
+refuse='cannot write sbo-settings.txt.tmp'
 sounds={}
 screen.nav('down'); screen.nav('down'); screen.nav('down') -- Shared enemies.
 screen.nav('right')
 refuse=nil
 assert(acts[#acts].set=='shared_enemies' and table.concat(sounds,' ')=='move move move',table.concat(sounds,' '))
 assert(list():find('>Shared enemies (experimental)=On',1,true) and text_at(2600,524)=='Not saved: cannot write '
-    ..'coop-settings.txt.tmp',text_at(2600,524))
+    ..'sbo-settings.txt.tmp',text_at(2600,524))
 screen.nav('up')
 assert(text_at(2600,524)=='')
 screen.close()
@@ -312,7 +312,7 @@ for _,case in ipairs({'world','paused','lobby','off'}) do
     else off=true; screen.nav('down'); off=false end
     assert(not screen.is_open(),case)
 end
--- Open refused: the kit off or not up, the game paused, in a lobby (coop host then asks the native part).
+-- Open refused: the kit off or not up, the game paused, in a lobby (sbo host then asks the native part).
 off=true
 assert(select(2,screen.open())=='Create a session is off: the UI stopped (see the log)')
 off,ready=false,false

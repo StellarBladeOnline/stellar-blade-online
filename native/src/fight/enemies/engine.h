@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared Naytibas, stages 1 and 2 (Phase 11), and stage 3a's logic side: game/fight/sync.h's sides inside the game.
 // SB's logic thread runs a job of ours once a turn (Simulate): it reads the logic actor map, hands Host or Guest this
 // turn's enemies and turns their writes into SB's ApplyStat and their mirrored crowd controls into SB's effect call;
@@ -16,7 +16,7 @@
 // Fixed arrays only: Simulate never allocates (ApplyStat and the effect call do internally, as for SB's own
 // logic-thread callers). Mail carries the job's lines, events and probe census to our worker thread and hers back, and
 // the pair table to the game thread, without ever making the logic thread wait; Worker is the worker's side: the user's
-// coop fight requests, the gates, channel 2's text, the record and replay files and the log.
+// sbo fight requests, the gates, channel 2's text, the record and replay files and the log.
 // Offsets and functions are for Stellar Blade's Steam build 26123051 (PHASE11-DESIGN.md 4.3-4.7); the caller runs it
 // only on the pinned build, with the feature on.
 //
@@ -65,7 +65,7 @@
 
 #include "game/types.h" // Job, Actor, Snapshot, PilotTable, Ring and the stage headers
 
-namespace coop::fight {
+namespace sbo::fight {
 
 class Engine {
 public:
@@ -117,33 +117,33 @@ public:
   static_assert(kMaxPer == kMaxExtra, "the request's bound is the engine's");
   // Any thread: our spawn_filter=on (the guest's own), set while off. On the guest's side the job then publishes her
   // blocked keys (SpawnGuest::blocked) to blocks() after each of her steps and before each of her spawns, and none
-  // otherwise; with coop fight spawn probe it opens the gate over an empty table, so the hook refuses nothing.
+  // otherwise; with sbo fight spawn probe it opens the gate over an empty table, so the hook refuses nothing.
   void filter(bool on) { filter_ = on; }
-  // Any thread, the gate of the glue's hook on SB's spawn request: this session filters (the guest's side, or coop
+  // Any thread, the gate of the glue's hook on SB's spawn request: this session filters (the guest's side, or sbo
   // fight spawn probe, asked with filter), until a latch or the session's end.
   bool filtering() const;
   // The table the glue's hook reads, and its counts.
   BlockTable &blocks() { return blocks_; }
-  // Any thread: coop fight pilot off (true), until the next on, probe, record or replay (false): same-place enemies
+  // Any thread: sbo fight pilot off (true), until the next on, probe, record or replay (false): same-place enemies
   // off on this side whatever the host's same_place says, and the host tells her so.
   void pilot_off(bool off) { pilot_off_ = off; }
   // Any thread: the game thread's pilot latch (its first fault): every freeze off at the next turn, none again in this
   // run.
   void stop_pilot() { pilot_stopped_ = true; }
-  // Any thread: coop fight pilot test exec (T11d-solo's probe of stage 3c), for the next turn: the first copy this side
+  // Any thread: sbo fight pilot test exec (T11d-solo's probe of stage 3c), for the next turn: the first copy this side
   // draws and holds frozen has its balance emptied, as a hit of ours would, so it goes Groggy and can be taken down.
   void exec_test() { exec_test_ = true; }
-  // Any thread: coop fight pilot test bstart|phase|finish|summon (stage 5's solo probes, run during a replay), for the
+  // Any thread: sbo fight pilot test bstart|phase|finish|summon (stage 5's solo probes, run during a replay), for the
   // next turn on the guest's side (trial()). Another ask before that turn replaces it.
   void boss_test(PilotAsk what) { boss_test_ = uint8_t(what); }
   // Any thread: on, the boss copies this side draws get no BattleMode_5s from the owner's stream from the next session
   // on, so a boss start test there shows SetBattleMode's own path; the session that turned it on keeps the mirror, so
-  // its other tests run as the guest's side would. On from a bstart test until coop fight on (the glue's calm(false)).
+  // its other tests run as the guest's side would. On from a bstart test until sbo fight on (the glue's calm(false)).
   void calm(bool on) { calm_ = on; }
-  // Any thread. on: the user's fight on with every gate open (the link handshaken, both on the co-op slot); each on
+  // Any thread. on: the user's fight on with every gate open (the link handshaken, both on the coop slot); each on
   // starts a new session of the side (host: the lobby owner), or of the probe, so nothing carries over. off ends the
   // job at its next turn; the worker sends our on and off lines, and the job says on again at the session's first turn
-  // (simulate). A test not run yet (coop fight test, coop fight pilot test exec) goes either way. pvp: a session of the
+  // (simulate). A test not run yet (sbo fight test, sbo fight pilot test exec) goes either way. pvp: a session of the
   // PvP test (design 13) instead of the shared fight.
   void set(bool on, bool hosting, bool probing = false, bool pvp = false);
   bool pvp() const { return pvp_; } // Any thread: the last set() asked a PvP session (false once off).
@@ -162,7 +162,7 @@ public:
   uint32_t session() const { return session_; } // Any thread: the session set() last started.
   const char *why() const;
 
-  // The game thread, each coop_tick: pushes the next job of the ring when the feature is on, the world loaded in net
+  // The game thread, each sbo_tick: pushes the next job of the ring when the feature is on, the world loaded in net
   // mode 0, and our job has not run for 500 ms while the logic went on (none armed yet, a Logic Reset dropped it, an
   // orphaned push). Only while no logic task is in flight (+0x5c0 == 0): a push between the worker's drain and its
   // turn's end lands on a key already drained. Else again next tick, and after 500 ms of that anyway [G]: an orphan
@@ -310,7 +310,7 @@ private:
   // the actors with a spawn key (a warp replaces them, a load turns the turn back). A test then writes to the eligible
   // enemy with the lowest HP share (the one just hit), the first in the map on a tie: the only write a probe makes.
   template <class Game> void probe(Game &g, uint64_t logic, uint32_t turn, uint64_t now_ms);
-  // coop fight spawn probe (fight probe spawns), alone on one game: our epoch as same spawns count it (logged as it
+  // sbo fight spawn probe (fight probe spawns), alone on one game: our epoch as same spawns count it (logged as it
   // moves), then once an epoch for each Monster the shared fight shares, how its spawn row stands in our zone: "spawns
   // probe <key> takes part", save-row, keep-row, event-row, another zone or no row; "spawns probe no zone" once an
   // epoch while our zone has no ZoneTable ID. At most kProbeTold verdicts a census (each may log its row's spawns leave
@@ -581,7 +581,7 @@ private:
   // The finish guard: each copy of local (hguid: the host's GUIDs) that want(i) names, in its Finish stance this pass,
   // gets FinishReady_Dispel, then its own Passive_Immortal back, in that turn, each turn the stance shows. So hits stop
   // at 1 HP. The finisher prompt never stays on this side. Captured before its first calls (kGuard) and held while
-  // the pair lasts and want names it: a pair that goes another way (the host's down or world, the link, coop fight
+  // the pair lasts and want names it: a pair that goes another way (the host's down or world, the link, sbo fight
   // off, a latch, a winner forgotten at her off) takes our Immortal off with it. Her winning kill on the host's side
   // takes the capture off first (write()).
   template <class Game, class Want>
@@ -629,7 +629,7 @@ private:
   // each kRefreshMs. final: never made again, its row's effects refused or made and never paired, where a NewActor
   // again would do the same. Forgotten at the other side's on, off and world lines.
   template <class Game> void refuse(Game &g, uint32_t key, const char *why, bool final);
-  // ---- Stage 5's solo probes: coop fight pilot test bstart|phase|finish|summon ----
+  // ---- Stage 5's solo probes: sbo fight pilot test bstart|phase|finish|summon ----
   // On the guest's side, before the finish guard (the glue asks them only during a replay): the test asked starts at
   // this turn on the boss copy this side draws and holds frozen nearest our EVE (summon needs none), through the
   // stage's own guest path as the host's lines would take it, then follows its copy, logs what it reads (fight pilot
@@ -653,7 +653,7 @@ private:
   // A line of the test running, about its copy; the caller adds the numbers to its note.
   Event told(const char *why) const;
   template <class Game> void end_trial(Game &g, const char *why);
-  // A test cut short (its copy not drawn, coop fight off, a latch, a new session: lift_all()): finish's copy gets back
+  // A test cut short (its copy not drawn, sbo fight off, a latch, a new session: lift_all()): finish's copy gets back
   // the HP it had at the start through ApplyStat, as lift()'s scaling, so our 1 HP never outlives the test; the finish
   // guard's capture, lifted after this, then leaves its Immortal on. Then no test runs.
   template <class Game> void drop_trial(Game &g, uint64_t logic);
@@ -843,7 +843,7 @@ private:
   Extras extras_;
   uint8_t per_ = 0;
   bool extras_checked_ = false;
-  // coop fight spawn probe: the keys told in this epoch, and whether "no zone" was.
+  // sbo fight spawn probe: the keys told in this epoch, and whether "no zone" was.
   SpawnKey probed_at_[kMaxSeen];
   size_t probed_ = 0;
   bool zone_told_ = false;
@@ -917,7 +917,7 @@ private:
   uint8_t spec_zone_type_ = 0;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight
 
 // The member functions, by domain.
 #include "fight/enemies/engine_run.h"

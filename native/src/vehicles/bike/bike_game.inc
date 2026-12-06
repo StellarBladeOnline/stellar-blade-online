@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The bike (game/bike.h): its preload and SB's action gate, the game thread's calls ----
 // The preload asks SB's streamable manager for the mesh and the riding clip in one request, as SB asks for EVE's custom
 // animations, keeps the handle, reads its loaded flag every bike::kPollMs, then finds each asset in memory (a load that
 // failed sets the flag too). It releases the handle when an asset is not in memory once the flag is set, at bike free,
-// at a new load with another clip and at coop off.
+// at a new load with another clip and at sbo off.
 // The gate turns game/bike.h's actions off on the player controller (game/pilot.h's is_a: an SBPlayerController) with
-// SB's own setter. It puts each kept state back at gate off, at a new Lua load and at coop off, unless the controller
-// is gone. Every call runs in coop_tick on the pinned build, under its own SEH latch: the first fault ends the bike for
+// SB's own setter. It puts each kept state back at gate off, at a new Lua load and at sbo off, unless the controller
+// is gone. Every call runs in sbo_tick on the pinned build, under its own SEH latch: the first fault ends the bike for
 // the run after one try to put the actions back. The handle is then left as it is (a leaked reference only keeps the
 // bike in memory).
 using SetAction = void (*)(uintptr_t controller, uint64_t name, uint8_t state);
@@ -205,8 +205,8 @@ __declspec(noinline) void bike_gate_off(bike::Why why) {
   bike_set_gate(why);
 }
 
-// Each frame on the pinned build until the latch, while coop off has not come or something is still held: the gate's
-// last wish (off after coop off), a preload ask taken (a release after coop off), the loaded flag every bike::kPollMs
+// Each frame on the pinned build until the latch, while sbo off has not come or something is still held: the gate's
+// last wish (off after sbo off), a preload ask taken (a release after sbo off), the loaded flag every bike::kPollMs
 // while it loads. The first fault closes the latch, after one try to put the actions back when the gate is on:
 // bike_gate_off logs it (back, or the controller gone); a fault in it is logged as such.
 void bike_tick() {
@@ -258,4 +258,4 @@ void bike_tick() {
   bike_publish();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

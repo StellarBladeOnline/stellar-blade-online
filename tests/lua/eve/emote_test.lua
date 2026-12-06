@@ -1,21 +1,21 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- eve/emote.lua over a fake EVE, animation instance, asset store and native part: the 39 emotes (31 looped poses,
 -- two waves and six cut clips played once) under seven categories and their list; the end rule (movement input past
--- 0.1, in the air, a skill); coop emote's words; no start without EVE, in the air, during a skill, without her
+-- 0.1, in the air, a skill); sbo emote's words; no start without EVE, in the air, during a skill, without her
 -- animation instance, with a clip missing or with no montage made. Without the native part's anim field: a start plays
 -- the clip in DefaultSlot as a dynamic montage (looped for a pose, once for the rest), the clip loaded once (LoadAsset
 -- at the first command, never in a frame); nothing read in a frame while none plays; each frame's reads end it at
 -- movement input, in the air, at a skill, when the montage no longer plays and on another EVE, with a 0.25 s blend;
--- another emote, coop emote off and coop off end it; a failing frame stops it with a line for the screen; the next Lua
+-- another emote, sbo emote off and sbo off end it; a failing frame stops it with a line for the screen; the next Lua
 -- load's restore stops a dynamic montage an earlier load left, once, and never one of the game's. With the anim field:
 -- the start asks anim play with a new id, the path and once or loop, no montage made; only the answer for its id
 -- counts: playing (logged once), ended (nothing to stop), ended:weight and refused (a line for the screen), none in 5 s
--- (anim stop asked); the end rule, another emote, coop emote off, coop off and another EVE ask anim stop; a fault sends
+-- (anim stop asked); the end rule, another emote, sbo emote off, sbo off and another EVE ask anim stop; a fault sends
 -- the next start to the montage; once it plays, the status is read every 0.1 s, not each frame. Nothing starts while
 -- EVE rides the bike. GetPlayer gives a new wrapper at each call, as UE4SS does, so EVE is told by address.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -118,7 +118,7 @@ local list=Emote.list()
 assert(list:find('^Greetings: salute, kungfu, toast, wave, wave2%. Expression: clap, heart, thumbsup, victory, kiss%. '
     ..'Orders: '),list)
 assert(list:find(' Dance: flow, nataraja, somersault%. Cut: chariotstruggle, chariotcounter, chariotfail, '
-    ..'chariottakedown, kalitakedown, kaligrab%. coop emote <name> plays one; move, jump, dodge or attack to stop '
+    ..'chariottakedown, kalitakedown, kaligrab%. sbo emote <name> plays one; move, jump, dodge or attack to stop '
     ..'it%.$'),list)
 for name in pairs(Emote.POSES) do assert(list:find(' '..name..'[,.]'),name) end
 
@@ -129,17 +129,17 @@ assert(Emote.ends(0.5,false,false)=='movement input')
 assert(Emote.ends(0,true,false)=='in the air')
 assert(Emote.ends(0,false,true)=='a skill runs')
 
--- coop emote's words.
+-- sbo emote's words.
 for _,bad in ipairs({{'clap','x'},{'list','x'},{'off','now'}}) do
     local ok,why=em.command(table.unpack(bad))
-    assert(ok==false and why=='Use: coop emote [list|<name>|off]',why)
+    assert(ok==false and why=='Use: sbo emote [list|<name>|off]',why)
 end
 local ok,said=em.command()
 assert(ok and said==list)
 ok,said=em.command('list')
 assert(ok and said==list)
 ok,said=em.command('Clap')
-assert(ok==false and said=="no emote 'Clap': coop emote list names them",said)
+assert(ok==false and said=="no emote 'Clap': sbo emote list names them",said)
 ok,said=em.command('off')
 assert(ok and said=='no emote plays' and #logs==0,said)
 
@@ -228,9 +228,9 @@ assert(ok and said=='emote heart: move, jump, dodge or attack to stop it')
 assert(logs[#logs-1]=='emote clap ended (another emote) after 0.0 s',logs[#logs-1])
 assert(eve.anim.stops[#eve.anim.stops].m==first and eve.anim.active~=first)
 assert(eve.anim.plays[#eve.anim.plays].asset==memory[DIR..'HandHeart.HandHeart'])
--- coop emote off.
+-- sbo emote off.
 ok,said=em.command('off')
-assert(ok and said=='emote off' and not em.active() and last()=='emote heart ended (coop emote off) after 0.0 s')
+assert(ok and said=='emote off' and not em.active() and last()=='emote heart ended (sbo emote off) after 0.0 s')
 -- Another EVE (a map change): ended, the old one's montage stopped while it lives.
 em.command('nataraja')
 local old=eve
@@ -238,10 +238,10 @@ eve=make_eve()
 em.tick()
 assert(not em.active() and last()=='emote nataraja ended (her EVE changed) after 0.0 s',last())
 assert(old.anim.stops[#old.anim.stops].m==old.anim.active)
--- coop off.
+-- sbo off.
 em.command('clap')
 em.stop()
-assert(not em.active() and last()=='emote clap ended (coop off) after 0.0 s',last())
+assert(not em.active() and last()=='emote clap ended (sbo off) after 0.0 s',last())
 -- No montage made: refused, nothing kept.
 eve.anim.refuse=true
 ok,said=em.command('clap')
@@ -252,14 +252,14 @@ eve.anim.refuse=nil
 em.command('clap')
 eve.GetLastMovementInputVector=function() error('no input',0) end
 local good,message=em.tick()
-assert(good==false and message=='coop emote stopped: no input' and not em.active(),message)
-assert(logs[#logs-1]=='emote clap ended (error) after 0.0 s' and last()=='coop emote stopped: no input',last())
+assert(good==false and message=='sbo emote stopped: no input' and not em.active(),message)
+assert(logs[#logs-1]=='emote clap ended (error) after 0.0 s' and last()=='sbo emote stopped: no input',last())
 eve.GetLastMovementInputVector=nil
 -- A stop that fails says so.
 em.command('clap')
 eve.anim.locked=true
 em.command('off')
-assert(last()=='emote clap ended (coop emote off) after 0.0 s: not stopped (read only)',last())
+assert(last()=='emote clap ended (sbo emote off) after 0.0 s: not stopped (read only)',last())
 eve.anim.locked=nil
 
 -- The next Lua load's restore: a dynamic montage left playing is stopped, once; one of the game's is left.
@@ -285,7 +285,7 @@ assert(#logs==lines)
 local state,id=Emote.native('slot=coop x\nengine=on warp=idle me=4 travel=idle travel_calls=0 anim=refused:eve '
     ..'anim_id=77 nightop=on\nlion=off')
 assert(state=='refused:eve' and id==77,tostring(state))
-assert(Emote.native('engine=off reason=coop_off')==nil and Emote.native(nil)==nil)
+assert(Emote.native('engine=off reason=sbo_off')==nil and Emote.native(nil)==nil)
 assert(Emote.native('name=x anim=playing anim_id=3')==nil,'Not from another line')
 
 -- The native backend: the start asks anim play with a new id; no montage.
@@ -329,12 +329,12 @@ assert(last()=='emote chariotfail ended (the clip ended) after 0.0 s',last())
 nat.command('clap')
 answer('ended:weight',second+1)
 local good,message=nat.tick()
-assert(good==false and message=='coop emote: EVE did not show Clap' and #asked==4,tostring(message))
+assert(good==false and message=='sbo emote: EVE did not show Clap' and #asked==4,tostring(message))
 assert(logs[#logs-1]=='emote clap ended (her animation blueprint showed nothing) after 0.0 s',logs[#logs-1])
 nat.command('clap')
 answer('refused:game',second+2)
 good,message=nat.tick()
-assert(good==false and message=='coop emote: the game refused Clap (game)' and #asked==5,tostring(message))
+assert(good==false and message=='sbo emote: the game refused Clap (game)' and #asked==5,tostring(message))
 assert(logs[#logs-1]=='emote clap ended (the game refused it: game) after 0.0 s',logs[#logs-1])
 -- No answer in 5 s: ended, anim stop asked in case it comes late.
 nat.command('clap')
@@ -342,39 +342,39 @@ clock=clock+4.9
 assert(nat.tick()==nil and nat.active())
 clock=clock+0.2
 good,message=nat.tick()
-assert(good==false and message=='coop emote stopped: no answer from the native part' and asked[7]=='anim stop',
+assert(good==false and message=='sbo emote stopped: no answer from the native part' and asked[7]=='anim stop',
     tostring(message))
--- Another emote, coop emote off, coop off and another EVE ask anim stop.
+-- Another emote, sbo emote off, sbo off and another EVE ask anim stop.
 nat.command('clap')
 nat.command('heart')
 assert(asked[9]=='anim stop' and asked[10]:find(' '..DIR..'HandHeart%.HandHeart loop$'),asked[10])
 assert(logs[#logs-1]=='emote clap ended (another emote) after 0.0 s',logs[#logs-1])
 nat.command('off')
-assert(asked[11]=='anim stop' and last()=='emote heart ended (coop emote off) after 0.0 s',last())
+assert(asked[11]=='anim stop' and last()=='emote heart ended (sbo emote off) after 0.0 s',last())
 nat.command('clap')
 nat.stop()
-assert(asked[13]=='anim stop' and last()=='emote clap ended (coop off) after 0.0 s',last())
+assert(asked[13]=='anim stop' and last()=='emote clap ended (sbo off) after 0.0 s',last())
 nat.command('clap')
 eve=make_eve()
 nat.tick()
 assert(asked[15]=='anim stop' and last()=='emote clap ended (her EVE changed) after 0.0 s',last())
 -- A request the link cannot write: refused, nothing kept.
-refuse='cannot write coop-request.txt'
+refuse='cannot write sbo-request.txt'
 ok,said=nat.command('clap')
-assert(ok==false and said=='the native part did not take it: cannot write coop-request.txt' and not nat.active())
+assert(ok==false and said=='the native part did not take it: cannot write sbo-request.txt' and not nat.active())
 refuse=nil
 -- A stop the link cannot write says so.
 nat.command('clap')
-refuse='cannot write coop-request.txt'
+refuse='cannot write sbo-request.txt'
 nat.command('off')
-assert(last()=='emote clap ended (coop emote off) after 0.0 s: not stopped (cannot write coop-request.txt)',last())
+assert(last()=='emote clap ended (sbo emote off) after 0.0 s: not stopped (cannot write sbo-request.txt)',last())
 refuse=nil
 -- The native clips' fault: a native emote ends with nothing to stop, and the next start plays the montage.
 nat.command('clap')
 local before=#asked
 answer('fault',0)
 good,message=nat.tick()
-assert(good==false and message=='coop emote stopped: the native clips stopped' and #asked==before,tostring(message))
+assert(good==false and message=='sbo emote stopped: the native clips stopped' and #asked==before,tostring(message))
 nat.command('clap')
 assert(#asked==before and #eve.anim.plays==1 and eve.anim.plays[1].loops==1048576,'The montage after a fault')
 -- Once it plays, the status file is read every 0.1 s, not each frame: an end shows at the next read.
@@ -442,7 +442,7 @@ local rides=true
 local riding=Emote.new({log=log,ask=ask,status=function() return status end,riding=function() return rides end})
 for _,try in ipairs({function() return riding.command('clap') end,function() return riding.sit('bar') end}) do
     ok,said=try()
-    assert(ok==false and said=='EVE rides the bike: coop bike gets her off first' and #asked==n_asked
+    assert(ok==false and said=='EVE rides the bike: sbo bike gets her off first' and #asked==n_asked
         and not riding.active(),said)
 end
 rides=false

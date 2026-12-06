@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The row engine every batch shares, free of Windows: tests/native/rows/rows_test.cpp checks it on the build machine
 // against fake memory. Each batch's rows sit in the header of the module that asks for them:
 //   lion, gardener, tendril: fight/bosses/lion_rows.h
@@ -13,7 +13,7 @@
 //   nikke: fight/gunmode/nikke_rows.h
 //   sboxion: world/maps/sboxion/sboxion_rows.h
 // A Batch names its rows, its patches and the word its status line, log lines and request start with ("lion",
-// "gardener", "tendril", "bolt", "mxiii", "shop", "signal", "halls", "teamshop", "nikke", "sboxion": coop-status.txt's
+// "gardener", "tendril", "bolt", "mxiii", "shop", "signal", "halls", "teamshop", "nikke", "sboxion": sbo-status.txt's
 // shock line is rows/shock.h's); every batch shares the table checks, the block and the rules below, and each keeps its
 // own Builder.
 //
@@ -55,7 +55,7 @@
 #include <cstring>
 #include <string>
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // SB's UDataTable vtable and its AddRow slot (the exe's EmptyTable, RemoveRow and AddRow at +0x2a0, +0x2a8, +0x2b0;
 // UE4SS 3.0.1 computes them one slot off), the row struct (+0x28) and its PropertiesSize (UScriptStruct +0x58).
@@ -66,7 +66,7 @@ constexpr size_t kInitFlag = 8, kIdAt = 0x10;
 // The glue's block: the row at +0, the patches' strings and lists in the pool after it.
 constexpr size_t kRowBytes = 0x1000, kPoolBytes = 0x1000, kBlock = kRowBytes + kPoolBytes;
 
-// The 40 tables, in coop::kLionTables' order (link/protocol.h): Lua's rows requests (lion, gardener, tendril, bolt,
+// The 40 tables, in sbo::kLionTables' order (link/protocol.h): Lua's rows requests (lion, gardener, tendril, bolt,
 // mxiii, shop, signal, mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxnames, mxlily, mxrecords, halls, teamshop, nikke,
 // sboxion) name those their batch writes, each with its address. kTables describes them all: the generated part's, the
 // two zone tables camp (ZoneCampTable) and env (ZoneEnvSpawnTable) and trigger (ZoneTriggerTable), which Matrix XIII's
@@ -236,11 +236,11 @@ inline NameParts split_number(const char *text) {
 // Why a run stopped. table: not SB's UDataTable (its vtable or AddRow slot); size: its row struct's size is not the
 // SDK's; fname: no FName for a name; name: a row of the new name is already in the table; id: the new ID is taken;
 // donor: the template row is missing; pool: the block's pool is full; busy, net, unread: the gate stayed shut for
-// kGateTicks (a logic task in flight, the net mode not 0, no logic or net-mode global yet); off: coop off.
+// kGateTicks (a logic task in flight, the net mode not 0, no logic or net-mode global yet); off: sbo off.
 enum class Why : uint8_t { none, table, size, fname, name, id, donor, pool, busy, net, unread, off };
 inline const char *why_word(Why w) {
   static const char *const kWords[] = {"none",  "table", "size", "fname", "name",   "id",
-                                       "donor", "pool",  "busy", "net",   "unread", "coop_off"};
+                                       "donor", "pool",  "busy", "net",   "unread", "sbo_off"};
   return kWords[size_t(w)];
 }
 constexpr uint32_t kGateTicks = 300; // Frames an ask waits for the gate before it is refused.
@@ -251,7 +251,7 @@ struct Answer {
   State state = State::off;
   Why why = Why::none;
   uint8_t added = 0;   // Rows in so far.
-  uint8_t row = 0;     // refused: the row it stopped at, the batch's count for the gate or coop off.
+  uint8_t row = 0;     // refused: the row it stopped at, the batch's count for the gate or sbo off.
   uint32_t detail = 0; // size: the size read (24 bits); net: the net mode read.
 };
 // One word for the worker, so it never reads half an answer: detail 0-23, row 24-31, added 32-39, why 40-43, state
@@ -525,7 +525,7 @@ private:
   uint32_t count_ = 0;
 };
 
-// coop-status.txt's line for a batch (fight/bosses/lion.lua reads lion=, bolt= and shop=, fight/bosses/gardener.lua
+// sbo-status.txt's line for a batch (fight/bosses/lion.lua reads lion=, bolt= and shop=, fight/bosses/gardener.lua
 // gardener=, fight/bosses/tendril.lua tendril=, world/maps/matrix13/level/travel.lua mxiii=, mxspawn=, mxenv=,
 // mxupper=, mxmiddle= and mxlower=, world/maps/matrix13/quest/on_time.lua signal=), from its answer word, its
 // read-back, the frames its ask waited, the spawn manager's counter and, after the latch, where the fault was:
@@ -573,7 +573,7 @@ inline std::string status_line(const Batch &b, const Status &s) {
     line += " where=" + s.fault;
   return line;
 }
-// The log line for a batch's answer (coop-link.log), as the test campaign's R2 reads it.
+// The log line for a batch's answer (sbo-link.log), as the test campaign's R2 reads it.
 inline std::string describe(const Batch &b, const Answer &a) {
   const std::string added = std::to_string(a.added) + "/" + std::to_string(b.count);
   size_t shipped = 0;
@@ -615,7 +615,7 @@ inline std::string describe(const Batch &b, const Answer &a) {
   case Why::unread:
     std::snprintf(why, sizeof why, "no logic or net-mode global for %u frames", unsigned(kGateTicks));
     break;
-  case Why::off: std::snprintf(why, sizeof why, "coop off"); break;
+  case Why::off: std::snprintf(why, sizeof why, "sbo off"); break;
   default: std::snprintf(why, sizeof why, "?"); break;
   }
   return std::string(b.word) + " rows refused " + (row ? r.name : "-") + ": " + why + "; " + added + " added";
@@ -640,4 +640,4 @@ inline std::string describe_read(const Batch &batch, const Builder::ReadBack &b)
          count(b.skills, Table::skill) + ", stance " + ids(Table::stance) + " " + count(b.stance, Table::stance);
 }
 
-} // namespace coop::lion
+} // namespace sbo::lion

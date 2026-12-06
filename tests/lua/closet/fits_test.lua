@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fit maps (closet/fits.lua): each names every material slot of its mesh exactly once (skin, a piece or unknown),
 -- in known slots and regions, one piece a slot; and the lookups.
 local run = dofile('tests/lua/closet/run.lua')
 local Fits = require('closet.fits')
 local Slots = require('closet.slots')
 
--- Material slot counts of the two meshes, read in game on 25 Nov 2026 (coop closet skin <fit> <n> on refuses an n
+-- Material slot counts of the two meshes, read in game on 25 Nov 2026 (sbo closet skin <fit> <n> on refuses an n
 -- past the mesh's last slot).
 local SLOT_COUNT = {AiK_CH27_14595 = 48, AiK_CH46_xSH_14462 = 44}
 

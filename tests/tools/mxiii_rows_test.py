@@ -1,11 +1,11 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/mxiii_rows.py: the two generated files match data/mxiii-world.json (--check passes on the tree), every row's
 fields are known with their offsets inside the row struct, and the checks refuse data the native part would refuse or
 misread: an unknown field, two patches on the same bytes, a batch of 256 rows, a name given twice, a list item with
 the separator in it, a string list of one empty item, a row whose strings overflow the native pool. The data file holds
-the rows the cooked map's manifest expects: the camps, the three bosses, no warp switch left (only coop mxiii warp's 72
+the rows the cooked map's manifest expects: the camps, the three bosses, no warp switch left (only sbo mxiii warp's 72
 arrival points), the doors that stand open with no opener and the others closed at the start, and the mechanism
 rows' names chained: every event a row fires that
 the data adds is a ZoneEvent row of the data, every EnvC row the data adds has its ZoneEvent row and targets an env
@@ -46,7 +46,7 @@ for page in ('docs/world/matrix13.md', 'docs/world/matrix13-internals.md'):
         patched = sum(r['donor'] == r['name'] for r in got)
         want = (len(got), len(got), len(got) - patched, patched)
         assert tuple(map(int, counts)) == want, (page, word, counts, want)
-    # Their coop-status.txt lines too (rows.h's status_line): <word>=rows added=<N>/<N>.
+    # Their sbo-status.txt lines too (rows.h's status_line): <word>=rows added=<N>/<N>.
     for word, *counts in re.findall(r'(\w+)=rows added=(\d+)/(\d+)', (ROOT / page).read_text()):
         assert tuple(map(int, counts)) == (len(batch[word]),) * 2, (page, word, counts)
 
@@ -142,7 +142,7 @@ for boss, char in (('DLC02_20_E_CharS_904', 'M_Gardener'), ('DLC02_30_E_CharS_02
                    ('DLC02_40_E_CharS_051', 'M_LionC')):
     s = dict((f, v) for f, v, _ in rows[('EventSpawnTable', boss)]['set'])
     assert s['SpawnPointName'] == boss and s['CharacterAlias'] == [char] and s['SaveType'] == 1, boss
-# No warp switch, event or warp row is left; coop mxiii warp keeps the 72 arrival points.
+# No warp switch, event or warp row is left; sbo mxiii warp keeps the 72 arrival points.
 assert not [n for (t, n) in rows if t == 'EventZoneWarpTable' or '_E_ZoneWarp_' in n]
 assert not [n for (t, n) in rows if t == 'ZoneEnvSpawnTable' and n[-3:].isdigit() and 970 <= int(n[-3:]) <= 993]
 assert len(data['warp']) == 72 and [w['n'] for w in data['warp']] == list(range(1, 73))
@@ -237,7 +237,7 @@ for (t, n), r in rows.items():
     if t == 'EventSpawnTable' and r['donor'] != n:
         assert dict((f, v) for f, v, _ in r['set'])['SpawnPointName'] == n, n
 # 4. The generated Lua names every batch and the move, boss, warp and break lists.
-lua = (ROOT / 'mod/StellarCoop/Scripts/world/maps/matrix13/level/rows.lua').read_text()
+lua = (ROOT / 'mod/StellarBladeOnline/Scripts/world/maps/matrix13/level/rows.lua').read_text()
 for name in ('R.MXIII={', 'R.MXSPAWN={', 'R.MXENV={', 'R.MXUPPER={', 'R.MXMIDDLE={', 'R.MXLOWER={', 'R.MOVE={',
              'R.BOSS={', 'R.WARP={', 'R.BREAK={'):
     assert name in lua, name

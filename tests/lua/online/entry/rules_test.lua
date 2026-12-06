@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/entry/rules.lua over a fake API client: GET /v1/rules once the sign-in holds and nothing else may call, the
 -- answer kept, asked again after REFRESH s, a failed call retried after RETRY s with the last answer kept, nothing
 -- while the flow is busy, the title shows or a call runs.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rules=require('online.entry.rules')
 
 local calls,pending,refuse={},nil,nil

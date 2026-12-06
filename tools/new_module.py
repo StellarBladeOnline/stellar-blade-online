@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Makes a new module in a category (docs/dev/structure.md, Adding a module) with the files it needs to load and the
 registrations the checks ask for, then runs those checks. docs/dev/modding/new-module.md describes it.
 
-Created: mod/StellarCoop/Scripts/<path>/wiring.lua and commands.lua (coop <name> answers a status line),
+Created: mod/StellarBladeOnline/Scripts/<path>/wiring.lua and commands.lua (sbo <name> answers a status line),
 tests/lua/<path>/off_test.lua and <name>_test.lua, docs/<category>/<name>.md; with --native also
 native/src/<path>/<name>.h and tests/native/<path>/<name>_test.cpp.
 Edited: main.lua's MODULES, the modules table of every language file of ui/text/ (the English name in each),
@@ -27,14 +27,14 @@ from pathlib import Path
 from string import Template
 
 ROOT = Path(__file__).resolve().parent.parent
-S = 'mod/StellarCoop/Scripts'
+S = 'mod/StellarBladeOnline/Scripts'
 WIDTH = 120
 # Windows adds .exe to a program name only when the name has no dot: which() finds lua5.4.exe there.
 LUA = shutil.which('lua5.4') or 'lua5.4'
 LICENSE = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
            'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-           'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a '
-           'permission.')
+           'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+           'NOTICE adds a permission.')
 NEEDED = (f'{S}/main.lua', f'{S}/ui/text.lua', 'docs/dev/structure.md', 'tests/tools/modules_test.py',
           'tests/tools/install_test.py', 'tests/lua/ui/text_test.lua', 'tests/lua/main/isolation.lua',
           'tests/lua/main/fixture.lua')
@@ -53,7 +53,7 @@ CPP_WORDS = set('alignas alignof and_eq asm auto bitand bitor bool case catch ch
                 'mutable namespace new noexcept not_eq nullptr operator or_eq private protected public register '
                 'reinterpret_cast requires short signed sizeof static static_assert static_cast struct switch '
                 'template this thread_local throw try typedef typeid typename union unsigned using virtual void '
-                'volatile wchar_t xor xor_eq coop std'.split()) | LUA_WORDS
+                'volatile wchar_t xor xor_eq sbo std'.split()) | LUA_WORDS
 
 
 class Refused(Exception):
@@ -117,7 +117,7 @@ end,
 }
 """)
 COMMANDS = Template("""local Commands={}
-local USE='Use: coop $name [status]'
+local USE='Use: sbo $name [status]'
 function Commands.new(o)
     local self={}
     function self.$name(sub,extra)
@@ -131,21 +131,21 @@ return Commands
 OFF_TEST = Template("""dofile('tests/lua/main/isolation.lua')('$module')
 print('${module}_off_test ok')
 """)
-FIRST_TEST = Template("""package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+FIRST_TEST = Template("""package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Cmd=require('$module.commands').new({})
 local ok,line=Cmd.$name()
 assert(ok and line=='$module: nothing built yet',line)
 ok,line=Cmd.$name('status')
 assert(ok and line=='$module: nothing built yet',line)
 ok,line=Cmd.$name('nope')
-assert(not ok and line=='Use: coop $name [status]',line)
+assert(not ok and line=='Use: sbo $name [status]',line)
 print('${name}_test ok')
 """)
 HEADER = Template("""#pragma once
 
-namespace coop::$name {
+namespace sbo::$name {
 
-} // namespace coop::$name
+} // namespace sbo::$name
 """)
 NATIVE_TEST = Template("""#include "$path/$name.h"
 
@@ -164,13 +164,13 @@ def made(path, title, native):
                                        'in: what new builds and sets in M (each field in exports), the modules it '
                                        'reads later through M (in uses) and its kit groups in build, as '
                                        'docs/dev/structure.md (The manifest) says.') + WIRING.substitute(v),
-        f'{S}/{path}/commands.lua': head('--', f'coop {name}: alone or with status, the status line of {title}. '
+        f'{S}/{path}/commands.lua': head('--', f'sbo {name}: alone or with status, the status line of {title}. '
                                          f'{path}/wiring.lua builds it with new(o) at each Lua load and '
                                          'main/loader.lua merges it into the command table. o: nothing yet. To fill '
                                          'in: the words of the module and what new(o) gets from its wiring.lua.')
         + COMMANDS.substitute(v),
         f'tests/lua/{path}/off_test.lua': head('--', '') + OFF_TEST.substitute(v),
-        f'tests/lua/{path}/{name}_test.lua': head('--', f'coop {name} ({path}/commands.lua): alone and with status '
+        f'tests/lua/{path}/{name}_test.lua': head('--', f'sbo {name} ({path}/commands.lua): alone and with status '
                                                   'it answers the status line; another word is refused with the use '
                                                   'line.') + FIRST_TEST.substitute(v),
         f'docs/{category}/{name}.md': '\n\n'.join((
@@ -178,18 +178,18 @@ def made(path, title, native):
             fill(f'New module `{v["module"]}`, made by `tools/new_module.py`. It has one console word and no game code '
                  'yet.'),
             '## What players see',
-            fill(f'To fill in: what the module does in the game and its console words. `coop {name}` and '
-                 f'`coop {name} status` answer its status line for now.'),
+            fill(f'To fill in: what the module does in the game and its console words. `sbo {name}` and '
+                 f'`sbo {name} status` answer its status line for now.'),
             '## How it works',
             fill(f'To fill in: its files in `{S}/{path}/`{native_dir}, what its `wiring.lua` builds, the modules it '
                  'reads later and the fields of `M` it sets.'),
             '## Tests',
             fill(f'`tests/lua/{path}/off_test.lua` checks that a failure of this module at load turns this module off '
-                 f'alone. `tests/lua/{path}/{name}_test.lua` checks `coop {name}`.{native_test}'))) + '\n',
+                 f'alone. `tests/lua/{path}/{name}_test.lua` checks `sbo {name}`.{native_test}'))) + '\n',
     }
     if native:
         files[f'native/src/{path}/{name}.h'] = head('//', f'The native part of {title} ({path}/): nothing yet. To '
-                                                    f'fill in: its declarations in coop::{name}, its game thread part '
+                                                    f'fill in: its declarations in sbo::{name}, its game thread part '
                                                     '<part>_game.inc and its worker part <part>_worker.inc in this '
                                                     f'folder. tests/native/{path}/{name}_test.cpp checks this file on '
                                                     'the build machine.') + HEADER.substitute(v)
@@ -241,12 +241,12 @@ def plan(root, spec, title, native):
         raise Refused('main.lua does not load with tests/lua/main/fixture.lua, so the console words are unknown: '
                       + (done.stderr.strip().splitlines() or ['no error line'])[0])
     if name in re.findall(r'(?m)^word (\w+)$', done.stdout):
-        raise Refused(f'coop {name} is already a console word: pick another name')
+        raise Refused(f'sbo {name} is already a console word: pick another name')
     if native:
         for p in sorted((root / 'native/src').rglob('*')):
             if p.suffix in ('.h', '.inc', '.cpp') and re.search(rf'\bnamespace\s+(?:\w+::)*{name}\b',
                                                                  p.read_text(encoding='utf-8')):
-                raise Refused(f'{p.relative_to(root)} has a namespace {name} already, so coop::{name} would join '
+                raise Refused(f'{p.relative_to(root)} has a namespace {name} already, so sbo::{name} would join '
                               'it: pick another name')
     edits = {main_rel: (append(text(main_rel), end, f"'{module}'", ','), f"add '{module}' to MODULES")}
     quoted = f'"{title}"' if "'" in title else f"'{title}'"
@@ -293,7 +293,7 @@ def steps(path, name, native, langs):
                 '<part>_worker.inc (worker).',
                 f'- Include {path}/{name}.h at the top of native/src/glue/tick.cpp, then each part where its order '
                 'says: a part sees what the parts before it declare.',
-                '- A status line of its own goes through native/src/glue/tick/status.inc into coop-status.txt.']
+                '- A status line of its own goes through native/src/glue/tick/status.inc into sbo-status.txt.']
     return '\n'.join(out)
 
 

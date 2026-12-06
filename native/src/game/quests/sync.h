@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared quests: the host's quest progress, given to the guest's own game through SB's own quest functions, as pure
 // logic. The host is the only writer. It reads its quest unit four times a second and sends each quest that changed
 // as one line with the quest's whole state. The guest compares those lines with her own quests and plans one forward
@@ -49,7 +49,7 @@
 //                                            guest: one SB step of hers past the host's line of seq, which her quest
 //                                            held before it: her quest's whole state after it, as a q line has it,
 //                                            then the zone alias she made it in
-// The record file next to each co-op slot (record_text()) keeps the host's marks per partner (h lines) and the
+// The record file next to each coop slot (record_text()) keeps the host's marks per partner (h lines) and the
 // host's last line per quest on the guest's side (g lines), in the same fields with zone aliases in place of indices.
 #pragma once
 
@@ -66,7 +66,7 @@
 
 #include "link/protocol.h" // split, number, clean, kMaxMessage, kMaxReason, quest_tag
 
-namespace coop::quest {
+namespace sbo::quest {
 
 // ---- The quest table ----
 
@@ -813,7 +813,7 @@ inline bool in_list(std::string_view list, std::string_view zone) {
   }
 }
 
-// quest_deny in coop-settings.txt: aliases or IDs of shared quests, separated by commas or spaces. Their steps are
+// quest_deny in sbo-settings.txt: aliases or IDs of shared quests, separated by commas or spaces. Their steps are
 // marked '#' by the host. unknown gets the entries that name no shared quest.
 using Deny = std::bitset<kRowCount>;
 inline Deny parse_deny(std::string_view list, std::string *unknown = nullptr) {
@@ -1232,7 +1232,7 @@ inline Message parse(const char *data, size_t size) {
 
 // ---- The record file ----
 
-// StellarCoopQuests0N.txt beside co-op slot N: h lines, a host's marks for each partner; g lines, the last line of a
+// StellarCoopQuests0N.txt beside coop slot N: h lines, a host's marks for each partner; g lines, the last line of a
 // step a guest made with each host. A bad line only loses that quest's marks and origin; the live quests always decide.
 constexpr size_t kMaxRecord = size_t(1) << 20, kMaxRecordLines = 4096;
 struct Record {
@@ -1269,7 +1269,7 @@ inline std::string record_text(const Record &r, unsigned slot) {
            : a->partner != b->partner ? a->partner < b->partner
                                       : a->e.id < b->e.id;
   });
-  std::string out = "# StellarCoop shared quests for co-op slot " + std::to_string(slot) +
+  std::string out = "# SBO shared quests for coop slot " + std::to_string(slot) +
                     ". h = shared steps this player made as host, g = steps taken as guest.\n"
                     "# role, partner SteamID, quest ID, sequence, state, acquire mark, finished groups, active-group "
                     "tasks, completion mark.\n";
@@ -1333,7 +1333,7 @@ class Host {
 public:
   Host(Record record, uint64_t partner, Deny deny)
       : Host(std::make_shared<Record>(std::move(record)), partner, deny) {}
-  // One Host per guest of an online session, all on the record their engine holds: each keeps its partner's h lines.
+  // One Host per guest of a Coop session, all on the record their engine holds: each keeps its partner's h lines.
   // The zones are one list for all.
   Host(std::shared_ptr<Record> record, uint64_t partner, Deny deny)
       : record_(std::move(record)), partner_(partner), deny_(deny) {}
@@ -1421,7 +1421,7 @@ public:
   bool take_changed() { return std::exchange(changed_, false); }
   // Her step lines since the last call, for accept() and the engine's calls.
   std::vector<Message> take_steps() { return std::exchange(steps_, {}); }
-  std::vector<std::string> log; // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log; // Lines for sbo-*.log, taken by the glue.
 
 private:
   // Her step line, of this generation: a shared quest, fitting its row, from a line of ours, not older than her last
@@ -2074,7 +2074,7 @@ public:
     if (const int i = row_index(id); i >= 0)
       unsync(size_t(i), "the game refused its step");
   }
-  // coop quests force <id>: the next pass applies that quest's held step where she stands, once, when it waits for
+  // sbo quests force <id>: the next pass applies that quest's held step where she stands, once, when it waits for
   // a kill or as unseen. False when no host line holds that quest. forced() then holds that pass's plan for it:
   // Plan::forced when it went, else why it did not (a zone, the board, an item task and the rest are never forced).
   bool force(uint16_t id) {
@@ -2085,7 +2085,7 @@ public:
     return true;
   }
   const Plan &forced() const { return forced_; }
-  // That quest's plan in the last pass (coop quests status lists the holds).
+  // That quest's plan in the last pass (sbo quests status lists the holds).
   const Plan &planned(uint16_t id) const {
     static const Plan none;
     const int i = row_index(id);
@@ -2115,7 +2115,7 @@ public:
   const Record &record() const { return record_; }
   bool take_changed() { return std::exchange(changed_, false); }
   const Zones &zones() const { return zones_; }
-  std::vector<std::string> log;  // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log;  // Lines for sbo-*.log, taken by the glue.
   std::vector<uint16_t> behind; // Quests she is first found behind on this session, for the glue's notice.
   std::vector<uint16_t> ahead;  // Quests her ahead line went out for (after kAheadMs), for the glue's notice.
 
@@ -2203,4 +2203,4 @@ private:
   uint64_t digest_ = kOffset, bad_ = 0, window_ = 0;
 };
 
-} // namespace coop::quest
+} // namespace sbo::quest

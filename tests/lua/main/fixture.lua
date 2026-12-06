@@ -1,15 +1,15 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fixture every tests/lua/main/*_test.lua loads first: UE4SS stubbed for main.lua (the console command, key binds,
 -- game-thread queue, loops, FindAllOf and StaticFindObject), fakes of the link, the ghost and its capture, the notices,
 -- the kit, the chat model and the other modules main.lua builds, load_main() to load main.lua again, and the helpers
 -- the test files share. Everything is a global, so the test file that runs it with dofile sees it. Run from the
 -- repository root. The name has no _test suffix: tools/install.py runs only the test files.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 printed,handler,loops={},nil,{}
 print=function(text) printed[#printed+1]=text end
-RegisterConsoleCommandHandler=function(name,f) assert(name=='coop'); handler=f end
+RegisterConsoleCommandHandler=function(name,f) assert(name=='sbo'); handler=f end
 queued,executes,binds={},0,{}
 ExecuteInGameThread=function(f) executes=executes+1; queued[#queued+1]=f end
 function flush() local now=queued; queued={}; for _,f in ipairs(now) do f() end end
@@ -62,7 +62,7 @@ end
 -- The last rules line main/rules.lua logged holds each name=value pair given.
 function ruled(...)
     local line
-    for _,l in ipairs(printed) do line=l:match('^%[StellarCoop%] rules: [^:]*: (.*)\n$') or line end
+    for _,l in ipairs(printed) do line=l:match('^%[SBO%] rules: [^:]*: (.*)\n$') or line end
     if not line then return false end
     line=';'..line..';'
     for _,pair in ipairs({...}) do
@@ -129,7 +129,7 @@ NotifyOnNewObject=function(class,f) news[class]=f end
 fades={calls={}}
 fades.library={type=function() return 'UObject' end,IsValid=function() return true end,
     LoadingScreenFadeAuto=function(_,...) fades.calls[#fades.calls+1]=table.concat({...},' ') end}
-Link=dofile('mod/StellarCoop/Scripts/core/link.lua') -- The real parser behind the fake link.
+Link=dofile('mod/StellarBladeOnline/Scripts/core/link.lua') -- The real parser behind the fake link.
 LoopInGameThreadWithDelay=function(ms,f) loops[#loops+1]={ms=ms,f=f} end
 asked,huds,pausetabs,sessions,ticks,withdrawn,states,photos={},{},{},{},0,{},{},{}
 popup_asks,closet_asks,look_asks={},{},{}
@@ -144,12 +144,12 @@ cycles_mine,cycles_list=nil,{} -- link.cycles(): our New Game+ count and difficu
 friend_name,friend_linked='Kaanta',true -- link.friend()'s name and linked (fake_link.lost: lost, below).
 fight_text,fight_reads=nil,0 -- What link.fight() says (the fight= line), and how often it was asked.
 pilot_text,pilot_reads=nil,0 -- What link.pilot() says (the pilot= line), and how often it was asked.
-chatting,chat_lines,chat_takes=false,{},0 -- link.chatting(), coop-chat.txt's lines, and its takes.
-said_lines,say_refusal={},nil -- Our lines link.say wrote into coop-say.txt; why it refuses (nil: it writes).
+chatting,chat_lines,chat_takes=false,{},0 -- link.chatting(), sbo-chat.txt's lines, and its takes.
+said_lines,say_refusal={},nil -- Our lines link.say wrote into sbo-say.txt; why it refuses (nil: it writes).
 saves_info={} -- link.saves(): the slot line's verdict and saves=, the convert= line, the Steam ID.
--- Our own files beside coop-settings.txt (link.read_file, link.write_file): coop-guide.txt there unless a test removes
+-- Our own files beside sbo-settings.txt (link.read_file, link.write_file): sbo-guide.txt there unless a test removes
 -- it, so the guide does not open by itself at the title.
-link_files={['coop-guide.txt']='The co-op guide opens by itself on the title screen while this file is missing.\n'}
+link_files={['sbo-guide.txt']='The coop guide opens by itself on the title screen while this file is missing.\n'}
 -- link.code() (our join code, the players refused), link.pending(), link.stranger(), link.lobby().
 link_code,link_refused,link_pending,link_stranger,link_lobby,link_wait=nil,nil,nil,nil,'0',nil
 link_notices=nil -- link.notices() when set; nil: a friend's join and lost connection every pass.
@@ -157,9 +157,9 @@ fake_link={
     session=function(token) sessions[#sessions+1]=token; return true end,
     components=function(text) if text==nil then withdrawn[#withdrawn+1]='components' end; return true end,
     display=function(text) if text==nil then withdrawn[#withdrawn+1]='display' end; return true end,
-    -- coop-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
+    -- sbo-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
     store=function(name)
-        if name=='coop-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
+        if name=='sbo-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
         return 'store '..name
     end,
     remote=function(k) if (k or 0)==0 then return 3,1,'loopback' end end, -- No table in ghost slots 1 to 6.
@@ -170,7 +170,7 @@ fake_link={
     -- tab's to pausetabs, the popups ones (main/pass.lua's switch_pass for hide_popups) to popup_asks, the closet ones
     -- (its switch_pass for the closet's pad tap) to closet_asks, the worn character's look (characters/wiring.lua's
     -- first tick sends it) to look_asks, the others to asked.
-    -- hud_refuse: a hud request is refused with that why, as link.request answers when coop-request.txt cannot be
+    -- hud_refuse: a hud request is refused with that why, as link.request answers when sbo-request.txt cannot be
     -- written.
     request=function(line)
         if hud_refuse and line:find('^hud ') then return false,hud_refuse end
@@ -197,7 +197,7 @@ fake_link={
         return true
     end,
     notices=function() return link_notices or {'Kaanta joined.','Kaanta: connection lost.'} end,
-    summary=function(words) return words and words.summary.none or 'Co-op: not in a session.' end,
+    summary=function(words) return words and words.summary.none or 'Coop: not in a session.' end,
     paused=function() return false end,
     valid_lobby=function(text) return text:match('^%d+$')~=nil end,
     join_code=Link.join_code,
@@ -215,7 +215,7 @@ fake_link={
     cycles=function() return cycles_mine,cycles_list end,
     cns=function() return cns_v end,
     shared_version=function() return shared_v or 0 end,
-    -- coop-settings.txt for the menu: the same text the settings were read from at load, as written (so the menu
+    -- sbo-settings.txt for the menu: the same text the settings were read from at load, as written (so the menu
     -- shows the real defaults, On for those that pinned() reads as off).
     settings_text=function() return settings_text end,
     write_settings=function(text)
@@ -237,7 +237,7 @@ fake_link={
 }
 -- link.quests() says Q.line (the quests= line) and link.quest_notes() hands out Q.notes once; in fake_link.Q.
 fake_link.Q={notes={}}
--- link.night's lines (coop-night.txt), in fake_link.nights.
+-- link.night's lines (sbo-night.txt), in fake_link.nights.
 fake_link.nights={}
 fake_link.night=function(line) fake_link.nights[#fake_link.nights+1]=line; return true end
 fake_link.quests=function() return fake_link.Q.line end
@@ -279,7 +279,7 @@ fake_link.score=function(text) fake_link.scores[#fake_link.scores+1]=text; retur
 fake_link.drs={}
 fake_link.take_dr=function() return {} end
 fake_link.dr=function(text) fake_link.drs[#fake_link.drs+1]=text; return true end
--- link.take_mode(word), the lines of a mode of online sessions waiting (none in these tests), and
+-- link.take_mode(word), the lines of a mode of Coop sessions waiting (none in these tests), and
 -- link.mode_line(word, text), each sent in fake_link.modes as '<word> <text>'.
 fake_link.modes={}
 fake_link.take_mode=function() return {} end
@@ -384,7 +384,7 @@ package.loaded['ui.kit.notice']={new=function()
         tick=function() notice_ticks=notice_ticks+1; if notice_result then return table.unpack(notice_result) end end}
     return the_notice
 end}
-probe,probe_runs,probe_ticks=nil,{},0 -- What nightop.new got, coop no's arguments, its ticks.
+probe,probe_runs,probe_ticks=nil,{},0 -- What nightop.new got, sbo no's arguments, its ticks.
 rt={o=nil,ticks=0,stops=0} -- The teleport tabs: what region_tabs.new got, its ticks and stops.
 package.loaded['online.group.region_tabs']={new=function(o)
     rt.o,rt.ticks,rt.stops=o,0,0
@@ -416,10 +416,10 @@ package.loaded['online.modes.nightop.probe']={new=function(log,ask,status)
     return {run=function(sub,extra) probe_runs[#probe_runs+1]={sub,extra}; return true,'probe '..tostring(sub) end,
         tick=function() probe_ticks=probe_ticks+1 end}
 end}
--- Night Operation's run: what nightop_run.new got (o), coop nightop's and coop challenge's words, its ticks and stops,
+-- Night Operation's run: what nightop_run.new got (o), sbo nightop's and sbo challenge's words, its ticks and stops,
 -- a stop that raises.
 nr={o=nil,runs={},chs={},ticks=0,stops={},raise=nil}
--- The friend's revive and the cutscene wait (online/group/group.lua): what group.new got (o), its ticks' clocks, coop
+-- The friend's revive and the cutscene wait (online/group/group.lua): what group.new got (o), its ticks' clocks, sbo
 -- revive test's answer, the photo states main.lua hands it (owns) and what it gives back (wire, else the same), its
 -- cut, the cut each state write got (cuts), its back() calls (backs) and the camp rests the inbox gave it (rests:
 -- {zone, from} each).
@@ -442,8 +442,8 @@ package.loaded['fight.enemies.spectate']={new=function(o)
         switch=function(way) sp.switches[#sp.switches+1]=way end,watching=function() return sp.watching==true end,
         test=function() return true,'spectate test asked' end,status=function() return 'spectate: native on' end}
 end}
--- The follow (online/group/travel.lua): what travel.new got (o), its ticks' clocks, follow_key's presses, coop
--- travel probe's camps, coop travel spot's words and the member its go(id) got last (gone). Its wheel entry (entry,
+-- The follow (online/group/travel.lua): what travel.new got (o), its ticks' clocks, follow_key's presses, sbo
+-- travel probe's camps, sbo travel spot's words and the member its go(id) got last (gone). Its wheel entry (entry,
 -- travel_test tests it) runs as busy.
 tv={o=nil,ticks={},presses=0,probes={},spots={}}
 package.loaded['online.group.travel']={entry=function(_,words)
@@ -506,7 +506,7 @@ end,
 CREATURES={leviathan={meshes={'body','a'},skins={{'statue','x'}}},gardener={meshes={'body'},skins={}},
     tendril={meshes={'body'},skins={}},mann={meshes={'body'},skins={}},nier={meshes={'square'},skins={}},
     orcal={meshes={'test1'},skins={}},enya={meshes={'mech'},skins={}}}}
--- coop lion (fight/bosses/lion.lua; lion_test tests it): what new got (log, ask, status), its commands, ticks and
+-- sbo lion (fight/bosses/lion.lua; lion_test tests it): what new got (log, ask, status), its commands, ticks and
 -- stops, what a tick says, a tick that raises, the seconds a tick takes on the fake clock (cost); its rows (the shop's
 -- cut items, with the batch word it was given) answer done at once.
 li={}
@@ -522,7 +522,7 @@ package.loaded['fight.bosses.lion']={new=function(o)
         end,
         stop=function() li.stops=li.stops+1 end}
 end}
--- coop gardener fight (fight/bosses/gardener.lua; gardener_test tests it): what new got (log, ask, status), its
+-- sbo gardener fight (fight/bosses/gardener.lua; gardener_test tests it): what new got (log, ask, status), its
 -- commands, ticks and stops, what a tick says.
 gd={}
 package.loaded['fight.bosses.gardener']={new=function(o)
@@ -531,7 +531,7 @@ package.loaded['fight.bosses.gardener']={new=function(o)
         tick=function() gd.ticks=gd.ticks+1; if gd.says then return table.unpack(gd.says) end end,
         stop=function() gd.stops=gd.stops+1 end}
 end}
--- coop tendril fight (fight/bosses/tendril.lua; tendril_test tests it): the same as the Gardener's.
+-- sbo tendril fight (fight/bosses/tendril.lua; tendril_test tests it): the same as the Gardener's.
 td={}
 package.loaded['fight.bosses.tendril']={new=function(o)
     td.o=o
@@ -539,7 +539,7 @@ package.loaded['fight.bosses.tendril']={new=function(o)
         tick=function() td.ticks=td.ticks+1; if td.says then return table.unpack(td.says) end end,
         stop=function() td.stops=td.stops+1 end}
 end}
--- coop mxiii (world/maps/matrix13/level/travel.lua; world/maps/matrix13/level/travel_test tests it): what new got (log,
+-- sbo mxiii (world/maps/matrix13/level/travel.lua; world/maps/matrix13/level/travel_test tests it): what new got (log,
 -- ask, status, travel, paks, read), the folder core/pak_gate.lua's paks_of was given, its commands, ticks and stops,
 -- what a tick says, and its title calls' arguments.
 mx={}
@@ -552,13 +552,13 @@ package.loaded['world.maps.matrix13.level.travel']={
             stop=function() mx.stops=mx.stops+1 end,
             title=function(...) mx.titles[#mx.titles+1]=table.pack(...) end}
     end}
--- coop chainspin (eve/chainspin.lua; chainspin_test tests it): what new got (log, status, rows) and its commands.
+-- sbo chainspin (eve/chainspin.lua; chainspin_test tests it): what new got (log, status, rows) and its commands.
 cs={}
 package.loaded['eve.chainspin']={new=function(o)
     cs.o=o
     return {command=function(...) cs.cmds[#cs.cmds+1]=table.pack(...); return true,'cs '..tostring((...)) end}
 end}
--- coop devmenu (cutmenus/devmenu.lua; devmenu_test tests it): what new got (log, status), its commands and stops, and
+-- sbo devmenu (cutmenus/devmenu.lua; devmenu_test tests it): what new got (log, status), its commands and stops, and
 -- how many native asks there were at its last stop; heal is its one row here.
 dm={}
 package.loaded['cutmenus.devmenu']={new=function(o)
@@ -568,7 +568,7 @@ package.loaded['cutmenus.devmenu']={new=function(o)
         stop=function() dm.stops=dm.stops+1; dm.asked_at_stop=#asked end,
         on=function(name) return (dm.cmds[#dm.cmds] or {})[1]==name end} -- The last row asked reads On.
 end}
--- coop wear (eve/wear.lua; wear_test tests it): what new got (log, store, paused), its commands, restores, ticks
+-- sbo wear (eve/wear.lua; wear_test tests it): what new got (log, store, paused), its commands, restores, ticks
 -- and stops, what a tick says.
 wr={}
 package.loaded['eve.wear']={new=function(o)
@@ -578,10 +578,10 @@ package.loaded['eve.wear']={new=function(o)
         tick=function() wr.ticks=wr.ticks+1; if wr.says then return table.unpack(wr.says) end end,
         stop=function() wr.stops=wr.stops+1 end}
 end}
--- coop closet (closet/dress.lua; closet/dress_test tests it): what new got (log, store, paused), its wears, restores,
+-- sbo closet (closet/dress.lua; closet/dress_test tests it): what new got (log, store, paused), its wears, restores,
 -- ticks and stops.
 cl={wears={},restores=0,ticks=0,stops=0}
-package.loaded['closet.dress']={USE='Use: coop closet wear',parse=function(w) return w end,new=function(o)
+package.loaded['closet.dress']={USE='Use: sbo closet wear',parse=function(w) return w end,new=function(o)
     cl.o=o
     return {wear=function(c) cl.wears[#cl.wears+1]=c; return true,'cl wear' end,off=function() return true,'cl off' end,
         restore=function() cl.restores=cl.restores+1 end,tick=function() cl.ticks=cl.ticks+1 end,
@@ -590,7 +590,7 @@ package.loaded['closet.dress']={USE='Use: coop closet wear',parse=function(w) re
         choices=function() return {} end,plan=function() end,parts=function() return {} end,
         revert=function() return true end}
 end}
--- coop character's wear (characters/wear.lua; characters/wear_test tests it): what new got, its ticks and stops. No
+-- sbo character's wear (characters/wear.lua; characters/wear_test tests it): what new got, its ticks and stops. No
 -- character is worn. It never runs: link.store here gives a name, not a file.
 ch={ticks=0,stops=0}
 package.loaded['characters.wear']={new=function(o)
@@ -599,10 +599,10 @@ package.loaded['characters.wear']={new=function(o)
         status=function() return true,'ch status' end,worn=function() end,
         tick=function() ch.ticks=ch.ticks+1 end,stop=function() ch.stops=ch.stops+1 end}
 end}
--- coop closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
+-- sbo closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
 -- got, its ticks and stops. No picture is there. It never runs: link.store here gives a name, not a file.
 th={ticks=0,stops=0}
-package.loaded['closet.thumbs']={FILE='coop-closet-thumbs.txt',FULL='full',fs={exists=function() return false end},prepare=function() end,framing_off=function() end,
+package.loaded['closet.thumbs']={FILE='sbo-closet-thumbs.txt',FULL='full',fs={exists=function() return false end},prepare=function() end,framing_off=function() end,
     file=function(root,id,slot) return root..'\\closet-thumbs\\'..id..'\\'..slot..'.png' end,new=function(o)
     th.o=o
     return {run=function() return true,'th run' end,tick=function() th.ticks=th.ticks+1 end,
@@ -611,8 +611,8 @@ end}
 -- The closet's colour layer (closet/colour.lua; closet/colour_test tests it): what new
 -- got, its ticks and stops. Every role is off. It never runs: link.store here gives a name, not a file.
 co={ticks=0,stops=0}
-package.loaded['closet.colour']={FILE='coop-closet-colour.txt',ROLES={'primary','secondary','accent','glow'},
-    SWATCHES={},USE='Use: coop closet colour',new=function(o)
+package.loaded['closet.colour']={FILE='sbo-closet-colour.txt',ROLES={'primary','secondary','accent','glow'},
+    SWATCHES={},USE='Use: sbo closet colour',new=function(o)
     co.o=o
     return {tick=function() co.ticks=co.ticks+1 end,stop=function() co.stops=co.stops+1 end,
         get=function() return 'off' end,set=function() return true,'co set' end,step=function() return true end,
@@ -622,7 +622,7 @@ end}
 -- The closet's shape layer (closet/shape.lua; closet/shape_test tests it): what new got,
 -- its ticks and stops. No row, every value 0. It never runs: link.store here gives a name, not a file.
 sh={ticks=0,stops=0}
-package.loaded['closet.shape']={FILE='coop-closet-shape.txt',STEP=10,USE='Use: coop closet shape',new=function(o)
+package.loaded['closet.shape']={FILE='sbo-closet-shape.txt',STEP=10,USE='Use: sbo closet shape',new=function(o)
     sh.o=o
     return {tick=function() sh.ticks=sh.ticks+1 end,stop=function() sh.stops=sh.stops+1 end,
         rows=function() return {} end,get=function() return 0 end,set=function() return true,'sh set' end,
@@ -632,7 +632,7 @@ end}
 -- The closet's options layer (closet/options.lua; closet/options_test tests it): what new
 -- got, its ticks and stops. No outfit has a kept value. It never runs: link.store here gives a name, not a file.
 op={ticks=0,stops=0}
-package.loaded['closet.options']={FILE='coop-closet-options.txt',USE='Use: coop closet option',new=function(o)
+package.loaded['closet.options']={FILE='sbo-closet-options.txt',USE='Use: sbo closet option',new=function(o)
     op.o=o
     return {tick=function() op.ticks=op.ticks+1 end,stop=function() op.stops=op.stops+1 end,
         toggles=function() return {} end,variant=function() return 1 end,get=function() end,
@@ -643,8 +643,8 @@ end}
 -- The closet's presets and favourites (closet/presets.lua; closet/presets_test tests it):
 -- what new got. No preset and no favourite. It never reads: link.store here gives a name, not a file.
 pr={}
-package.loaded['closet.presets']={FILE='coop-closet-presets.txt',BACKUP='coop-closet-presets-v1.txt',
-    USE='Use: coop closet preset',new=function(o)
+package.loaded['closet.presets']={FILE='sbo-closet-presets.txt',BACKUP='sbo-closet-presets-v1.txt',
+    USE='Use: sbo closet preset',new=function(o)
     pr.o=o
     return {list=function() return {} end,is_fav=function() return false end,fav=function() return true,'pr fav' end,
         save=function() return 1,'pr save' end,wear=function() return true,'pr wear' end,
@@ -654,7 +654,7 @@ end}
 -- The studio camera (closet/equip/camera.lua; closet/equip/camera_test tests it): what new got. Each of its fields
 -- does nothing.
 cc={}
-package.loaded['closet.equip.camera']={FILE='coop-closet-studio.txt',new=function(o)
+package.loaded['closet.equip.camera']={FILE='sbo-closet-studio.txt',new=function(o)
     cc.o=o
     return setmetatable({},{__index=function() return function() end end})
 end}
@@ -675,7 +675,7 @@ hu={keys={},hides=0}
 package.loaded['ui.kit.menu_hud']={helpers=function(env) hu.env=env; return {} end,new=function()
     return {tick=function(key) hu.keys[#hu.keys+1]=key or 'none' end,hide=function() hu.hides=hu.hides+1 end}
 end}
--- coop scene (story/scenes/scene.lua; scene_test tests it): what new got (log), its commands, restores, ticks and
+-- sbo scene (story/scenes/scene.lua; scene_test tests it): what new got (log), its commands, restores, ticks and
 -- stops, what a tick says; its scenes' words.
 sc={}
 package.loaded['story.scenes.scene']={new=function(o)
@@ -686,7 +686,7 @@ package.loaded['story.scenes.scene']={new=function(o)
         tick=function() sc.ticks=sc.ticks+1; if sc.says then return table.unpack(sc.says) end end,
         stop=function() sc.stops=sc.stops+1 end}
 end}
--- coop lines (story/scenes/lines.lua; lines_test tests it): what new got (log, say, ready), its commands, ticks and
+-- sbo lines (story/scenes/lines.lua; lines_test tests it): what new got (log, say, ready), its commands, ticks and
 -- stops, what a tick says.
 ln={}
 package.loaded['story.scenes.lines']={new=function(o)
@@ -695,7 +695,7 @@ package.loaded['story.scenes.lines']={new=function(o)
         tick=function() ln.ticks=ln.ticks+1; if ln.says then return table.unpack(ln.says) end end,
         stop=function() ln.stops=ln.stops+1 end}
 end}
--- coop gift (cutmenus/mailbox.lua; mailbox_test tests it): what new got, its commands, her gift lines, its ticks and
+-- sbo gift (cutmenus/mailbox.lua; mailbox_test tests it): what new got, its commands, her gift lines, its ticks and
 -- stops.
 gf={}
 package.loaded['cutmenus.mailbox']={new=function(o)
@@ -704,7 +704,7 @@ package.loaded['cutmenus.mailbox']={new=function(o)
         receive=function(line) gf.received[#gf.received+1]=line end,tick=function() gf.ticks=gf.ticks+1 end,
         stop=function() gf.stops=gf.stops+1 end}
 end}
--- coop glide (eve/glide.lua; glide_test tests it): what new got (log, slot), its commands, restores, ticks and
+-- sbo glide (eve/glide.lua; glide_test tests it): what new got (log, slot), its commands, restores, ticks and
 -- stops, what a tick says.
 gl={}
 package.loaded['eve.glide']={new=function(o)
@@ -714,7 +714,7 @@ package.loaded['eve.glide']={new=function(o)
         tick=function() gl.ticks=gl.ticks+1; if gl.says then return table.unpack(gl.says) end end,
         stop=function() gl.stops=gl.stops+1 end,active=function() return gl.active==true end}
 end}
--- coop emote (eve/emote.lua; emote_test tests it): what new got (log, ask, status), its commands, restores, ticks
+-- sbo emote (eve/emote.lua; emote_test tests it): what new got (log, ask, status), its commands, restores, ticks
 -- and stops, what a tick says.
 em={}
 package.loaded['eve.emote']={new=function(o)
@@ -756,7 +756,7 @@ package.loaded['vehicles.bike.ride']={new=function(o)
         toggle=function(why)
             bk.toggles[#bk.toggles+1]=why
             if bk.raise then error(bk.raise,0) end
-            return table.unpack(bk.answer or {true,'On the bike: coop bike gets her off.'})
+            return table.unpack(bk.answer or {true,'On the bike: sbo bike gets her off.'})
         end,
         stop=function(why) bk.stops[#bk.stops+1]=why end,leave=function() bk.left=bk.stops[#bk.stops] end,
         steer=function() bk.steers=bk.steers+1; if bk.says then return table.unpack(bk.says) end end,
@@ -786,7 +786,7 @@ package.loaded['vehicles.bike.others']={new=function(o)
         clear=function(why) bo.cleared=why end}
 end}
 -- The day/night cycle (world/daynight/daynight.lua; world/daynight/daynight_test tests it): what new got (o), each 250
--- ms pass's off, coop daynight's words.
+-- ms pass's off, sbo daynight's words.
 dn={}
 package.loaded['world.daynight.daynight']={new=function(o)
     dn.o=o
@@ -794,7 +794,7 @@ package.loaded['world.daynight.daynight']={new=function(o)
         command=function(word,arg) dn.words[#dn.words+1]={word,arg}; return true,'dn '..word end}
 end}
 -- The weather (world/weather/weather.lua; world/weather/weather_test tests it): what new got (o), each 250 ms pass's
--- off, coop weather's words.
+-- off, sbo weather's words.
 wx={}
 package.loaded['world.weather.weather']={new=function(o)
     wx.o=o
@@ -802,7 +802,7 @@ package.loaded['world.weather.weather']={new=function(o)
         forecast=function() return 'weather: forecast' end,regions=function() return {} end,sky_bits=function() return false,127 end,
         command=function(word,a,b) wx.words[#wx.words+1]={word,a,b}; return true,'wx '..word end}
 end}
--- The Doro race (online/modes/race/run.lua; race_test tests it): what race.new got, coop race's words, her race lines,
+-- The Doro race (online/modes/race/run.lua; race_test tests it): what race.new got, sbo race's words, her race lines,
 -- its ticks, slows, stops and keys, whether it is armed, what a tick or the key answers, a stop, a steer or a tick that
 -- raises, its HUD; its steers and the native ticks made before the last one.
 ra={}
@@ -860,7 +860,7 @@ package.loaded['world.maps.matrix13.quest.subtitles']={new=function(o)
     ts.o=o
     return {hud=function(h) ts.hud=h end,tick=function() ts.ticks=ts.ticks+1 end}
 end}
--- coop story (story/together/snapshot.lua; story/together/snapshot_test tests it): what new got (o), its commands, each
+-- sbo story (story/together/snapshot.lua; story/together/snapshot_test tests it): what new got (o), its commands, each
 -- poll's world flag, what the next poll answers.
 st={o=nil,cmds={},polls={},says=nil}
 package.loaded['story.together.snapshot']={new=function(o)
@@ -873,7 +873,7 @@ package.loaded['story.together.snapshot']={new=function(o)
             if says then return table.unpack(says) end
         end}
 end}
--- recruiter.new's logger and on_ready, coop recruiter's arguments, its stops, ticks and auto spawn passes. The Join's
+-- recruiter.new's logger and on_ready, sbo recruiter's arguments, its stops, ticks and auto spawn passes. The Join's
 -- FName: index 4242.
 rc_log,rc_ready,rc_runs,rc_stops,rc_ticks,rc_autos,rc_raise=nil,nil,{},0,0,0,nil
 package.loaded['online.modes.nightop.recruiter']={JOIN='MultiplayTest_ZoneE_059',
@@ -885,13 +885,13 @@ package.loaded['online.modes.nightop.recruiter']={JOIN='MultiplayTest_ZoneE_059'
         tick=function() rc_ticks=rc_ticks+1 end,auto=function() rc_autos=rc_autos+1 end}
 end}
 -- The SBO lobby (online/lobby/sbo.lua; online/lobby/sbo_test tests it): what new got (o), its console words called, its
--- sbo on calls, ticks, title passes, coop off calls, how many native asks there were at its last one, and what active()
+-- sbo on calls, ticks, title passes, sbo off calls, how many native asks there were at its last one, and what active()
 -- says; what hall() says (sb.hall, nil: 'xion') and the last Private match asked (created: its request and room); the
 -- hall lobby seats: the free seat within reach (sb.seat; seat_error: what near_seat raises), the seat EVE sits on
 -- (sb.sitting), the last seat sat on (sat), the stand-ups asked (stands) and whether SB's interaction runs on EVE
 -- (sb.busy); the arrival's hold: what unready() gives (sb.unready, nil: none); the lobby EVE stands in (sb.target).
 sb={}
-package.loaded['online.lobby.sbo']={OFF='the SBO lobby is off in coop-settings.txt (sbo_lobby=off)',new=function(o)
+package.loaded['online.lobby.sbo']={OFF='the SBO lobby is off in sbo-settings.txt (sbo_lobby=off)',new=function(o)
     sb.o=o
     local function word(name) return function() sb.calls[#sb.calls+1]=name; return true,'sb '..name end end
     return {enter=word('enter'),leave=word('leave'),status=word('status'),hop=word('hop'),back=word('back'),
@@ -1139,7 +1139,7 @@ end,THEME={text='white',grey='grey',teal='teal',error='red'}}
 -- gives).
 chat_calls,chat_active,chat_out,chat_new={},false,{},nil
 chat_feed=nil -- The model's lines: its notices, once a test asks for them (nil: none kept).
-Chat=dofile('mod/StellarCoop/Scripts/online/session/chat.lua')
+Chat=dofile('mod/StellarBladeOnline/Scripts/online/session/chat.lua')
 package.loaded['online.session.chat']={new=function(lines,on)
     chat_new={lines,on}
     local function spy(name,back)
@@ -1161,7 +1161,7 @@ package.loaded['online.session.chat']={new=function(lines,on)
         enable=function() end,lines=function() return chat_feed or {} end,take=function() return table.remove(chat_out,1) end}
 end,view=Chat.view,clean=Chat.clean,wrap=Chat.wrap,entry=Chat.entry}
 package.loaded.version='v9-test'
-USAGE='Use: coop puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | '
+USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list [public|friends] | '
     ..'join [lobby id|code|row] | copy | '
     ..'allow|deny|remove|block <SteamID> | '
     ..'unblock <SteamID>|all | blocked | leave | '
@@ -1187,64 +1187,66 @@ USAGE='Use: coop puppet | host [public|friends|invitation|closed] | invite | lis
     ..'scenes on|off|status | guide | keys reset [<name>|all] | '
     ..'freeze <seconds>|off | ui reset|off | saves probe|convert|coop|main|refresh <0-4>|export <0-4> <0-4> | off'
 
--- The native part's pad export (coop_pad): each call hands back as many of its arguments as the next count queued
+-- The native part's pad export (sbo_pad): each call hands back as many of its arguments as the next count queued
 -- (q; 0 once empty), its event; calls: how often it was called; missing: an older DLL without it.
 pd={q={},calls=0,missing=false}
--- The native part's emote wheel reads (coop_stick, coop_held, coop_fkey): each hands back that many of its arguments
+-- The native part's emote wheel reads (sbo_stick, sbo_held, sbo_fkey): each hands back that many of its arguments
 -- (stick: the right stick's sector, held: 1 D-pad Left, 3 D-pad Right, 4 both, fkey: the F-key held); missing: an older DLL
 -- without them.
 wh={stick=0,held=0,fkey=0,missing=false,mouse={1920,1080},centred=0}
--- The native part's pad reads for the closet: coop_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
--- R3, 8 Back), coop_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's pad_level); calls:
--- coop_levels' calls; missing: an older DLL without them.
+-- The native part's pad reads for the closet: sbo_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
+-- R3, 8 Back), sbo_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's
+-- pad_level); calls: sbo_levels' calls; missing: an older DLL without them.
 pr={bits=0,levels={},calls=0,missing=false}
--- The native part's held keys for the closet camera: coop_keys hands back 1 + bits of its 1024 arguments (bits: 1 right
+-- The native part's held keys for the closet camera: sbo_keys hands back 1 + bits of its 1024 arguments (bits: 1 right
 -- mouse, 2 middle mouse, 4 Shift, 8 I, 16 J, 32 K, 64 L, 128 U, 256 O, 512 left mouse); missing: an older DLL without it.
 kh={bits=0,missing=false}
--- The native part's mouse wheel for the closet camera: coop_wheel hands back 65 + notches of its 130 arguments (up
+-- The native part's mouse wheel for the closet camera: sbo_wheel hands back 65 + notches of its 130 arguments (up
 -- positive, -64 to 64); missing: an older DLL without it.
 mw={notches=0,missing=false}
--- The native part's held menu keys: coop_nav hands back 1 + bits of its 4 arguments (1 up, 2 down); missing: an older
+-- The native part's held menu keys: sbo_nav hands back 1 + bits of its 4 arguments (1 up, 2 down); missing: an older
 -- DLL without it.
 nk={bits=0,missing=false}
--- The native part's Up and Down arrow presses: coop_navpress hands back answer of its 290 arguments (2 + up + 17 *
+-- The native part's Up and Down arrow presses: sbo_navpress hands back answer of its 290 arguments (2 + up + 17 *
 -- down; 1 not in front or no subclass); missing: an older DLL without it.
 np={answer=2,missing=false}
--- The native part's left mouse button presses: coop_clicks hands back answer of its 18 arguments (2 + the presses; 1
+-- The native part's left mouse button presses: sbo_clicks hands back answer of its 18 arguments (2 + the presses; 1
 -- not in front or no subclass); missing: an older DLL without it.
 lc={answer=2,missing=false}
--- coop_navdrop (1 argument, answers 1): drops counts its calls; missing: an older DLL without it.
+-- sbo_navdrop (1 argument, answers 1): drops counts its calls; missing: an older DLL without it.
 nd={drops=0,missing=false}
--- The native part's pause menu close (coop_pause_close): each call hands back answer of its three arguments (1 closed,
+-- The native part's pause menu close (sbo_pause_close): each call hands back answer of its three arguments (1 closed,
 -- 2 no pause menu, 3 off); calls: how often it was called; missing: an older DLL without it.
 pc={answer=1,calls=0,missing=false}
--- The native part's Online and Shop page entries (coop_pause_enter, coop_pause_enter_shop), tab read (coop_pause_page)
--- and asked tab (coop_pause_asked): each call hands back answer of its 5, 5, 13 or 10 arguments (enter: 1 entered to 5
+-- The native part's Online and Shop page entries (sbo_pause_enter, sbo_pause_enter_shop), tab read (sbo_pause_page)
+-- and asked tab (sbo_pause_asked): each call hands back answer of its 5, 5, 13 or 10 arguments (enter: 1 entered to 5
 -- off; page: 1 to 10 the tab, 11 other, 12 no pause menu, 13 off; asked: 9 or 10, 0 none); calls: how often it was
 -- called; missing: an older DLL without it.
 pe={answer=1,calls=0,missing=false}
 ps={answer=1,calls=0,missing=false}
 pp={answer=12,calls=0,missing=false}
 pa={answer=9,calls=0,missing=false}
--- The native part's closet hold (coop_equip_hold_off, _all, _camera, _pick, coop_equip_top_on, _off,
--- coop_equip_sticks_on, _off): each call hands
--- back answer of its 2 arguments (1 set, 2 off); coop_equip_top_read top of its 18; names: the exports called, in
+-- The native part's closet hold (sbo_equip_hold_off, _all, _camera, _pick, sbo_equip_top_on, _off,
+-- sbo_equip_sticks_on, _off): each call hands
+-- back answer of its 2 arguments (1 set, 2 off); sbo_equip_top_read top of its 18; names: the exports called, in
 -- order; missing: an older DLL without them.
 eh={answer=1,names={},missing=false,top=2}
--- The native part's open of the pause menu on Equipment (coop_pause_open_equip): answer of its 4 arguments (1 opened,
+-- The native part's open of the pause menu on Equipment (sbo_pause_open_equip): answer of its 4 arguments (1 opened,
 -- 2 shown, 3 locked, 4 off); calls: how often it was called; missing: an older DLL without it.
 po={answer=1,calls=0,missing=false}
--- The native part's read of the game's equipped items for the closet (coop_closet_sb): one character of text a call
+-- The native part's read of the game's equipped items for the closet (sbo_closet_sb): one character of text a call
 -- (1 + its byte of 129 arguments), 1 at its end; off: 0 back; missing: an older DLL without it.
 cs={text='5=BS_05:0 8=- 10=- 11=-',off=false,missing=false,at=0}
 -- source: the chunk name main.lua gets instead of its path in the repository, as UE4SS gives it ('@<path>'), which sets
 -- the mod folder.
 function load_main(with_native,no_folder,source)
     native_ok=with_native
+    renamed_calls=0 -- main/renamed.lua's ask for the native part's first-run copy of the rename.
     package.loadlib=function(_,name)
         if not native_ok then return nil,'no dll' end
-        if name=='coop_tick' then return function() ticks=ticks+1; return 0 end end
-        if name=='coop_pause_close' then
+        if name=='sbo_tick' then return function() ticks=ticks+1; return 0 end end
+        if name=='sbo_renamed' then return function() renamed_calls=renamed_calls+1; return 0 end end
+        if name=='sbo_pause_close' then
             if pc.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==3,'Three arguments: the most the native part hands back')
@@ -1252,8 +1254,8 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,pc.answer)
             end
         end
-        local pause_fakes={coop_pause_enter={pe,5},coop_pause_enter_shop={ps,5},coop_pause_page={pp,13},
-            coop_pause_asked={pa,10},coop_pause_open_equip={po,4}}
+        local pause_fakes={sbo_pause_enter={pe,5},sbo_pause_enter_shop={ps,5},sbo_pause_page={pp,13},
+            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4}}
         if pause_fakes[name] then
             local fake,most=table.unpack(pause_fakes[name])
             if fake.missing then return nil,'not exported' end
@@ -1263,7 +1265,7 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,fake.answer)
             end
         end
-        if name=='coop_closet_sb' then
+        if name=='sbo_closet_sb' then
             if cs.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==129,name..': 129 arguments, the most it hands back')
@@ -1273,7 +1275,7 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,1+cs.text:byte(cs.at))
             end
         end
-        if name=='coop_equip_top_read' then
+        if name=='sbo_equip_top_read' then
             if eh.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==18,name..': 18 arguments, the most it hands back')
@@ -1281,7 +1283,7 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,eh.top)
             end
         end
-        if name:find('^coop_equip_hold_') or name:find('^coop_equip_top_') or name:find('^coop_equip_sticks_') then
+        if name:find('^sbo_equip_hold_') or name:find('^sbo_equip_top_') or name:find('^sbo_equip_sticks_') then
             if eh.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==2,name..': 2 arguments, the most it hands back')
@@ -1289,68 +1291,68 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,eh.answer)
             end
         end
-        if name=='coop_stick' or name=='coop_held' or name=='coop_fkey' then
+        if name=='sbo_stick' or name=='sbo_held' or name=='sbo_fkey' then
             if wh.missing then return nil,'not exported' end
-            local word,most=name:match('_(%a+)$'),({coop_stick=73,coop_held=4,coop_fkey=13})[name]
+            local word,most=name:match('_(%a+)$'),({sbo_stick=73,sbo_held=4,sbo_fkey=13})[name]
             return function(...)
                 assert(select('#',...)==most,name..': '..most..' arguments, the most it hands back')
                 return table.unpack({...},1,wh[word])
             end
         end
-        if name=='coop_padbits' or name=='coop_levels' then
+        if name=='sbo_padbits' or name=='sbo_levels' then
             if pr.missing then return nil,'not exported' end
-            local most=name=='coop_padbits' and 16 or 390
+            local most=name=='sbo_padbits' and 16 or 390
             return function(...)
                 assert(select('#',...)==most,name..': '..most..' arguments, the most it hands back')
-                if name=='coop_padbits' then return table.unpack({...},1,1+pr.bits) end
+                if name=='sbo_padbits' then return table.unpack({...},1,1+pr.bits) end
                 pr.calls=pr.calls+1
                 return table.unpack({...},1,pr.levels[(pr.calls-1)%6+1])
             end
         end
-        if name=='coop_nav' then
+        if name=='sbo_nav' then
             if nk.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==16,'coop_nav: 16 arguments, the most it hands back')
+                assert(select('#',...)==16,'sbo_nav: 16 arguments, the most it hands back')
                 return table.unpack({...},1,1+nk.bits)
             end
         end
-        if name=='coop_navdrop' then
+        if name=='sbo_navdrop' then
             if nd.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==1,'coop_navdrop: 1 argument')
+                assert(select('#',...)==1,'sbo_navdrop: 1 argument')
                 nd.drops=nd.drops+1
                 return ...
             end
         end
-        if name=='coop_clicks' then
+        if name=='sbo_clicks' then
             if lc.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==18,'coop_clicks: 18 arguments, the most it hands back')
+                assert(select('#',...)==18,'sbo_clicks: 18 arguments, the most it hands back')
                 return table.unpack({...},1,lc.answer)
             end
         end
-        if name=='coop_navpress' then
+        if name=='sbo_navpress' then
             if np.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==290,'coop_navpress: 290 arguments, the most it hands back')
+                assert(select('#',...)==290,'sbo_navpress: 290 arguments, the most it hands back')
                 return table.unpack({...},1,np.answer)
             end
         end
-        if name=='coop_wheel' then
+        if name=='sbo_wheel' then
             if mw.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==130,'coop_wheel: 130 arguments, the most it hands back')
+                assert(select('#',...)==130,'sbo_wheel: 130 arguments, the most it hands back')
                 return table.unpack({...},1,65+mw.notches)
             end
         end
-        if name=='coop_keys' then
+        if name=='sbo_keys' then
             if kh.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==1024,'coop_keys: 1024 arguments, the most it hands back')
+                assert(select('#',...)==1024,'sbo_keys: 1024 arguments, the most it hands back')
                 return table.unpack({...},1,1+kh.bits)
             end
         end
-        if name=='coop_pad' then
+        if name=='sbo_pad' then
             if pd.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==15,'Fifteen arguments: the most the native part hands back')
@@ -1424,22 +1426,22 @@ function load_main(with_native,no_folder,source)
     fake_link.Q={notes={}}
     local chunk
     if no_folder or source then -- no_folder: a chunk name with no Scripts folder in it, the mod folder unknown.
-        local f=assert(io.open('mod/StellarCoop/Scripts/main.lua','rb'))
+        local f=assert(io.open('mod/StellarBladeOnline/Scripts/main.lua','rb'))
         chunk=assert(load(f:read('a'),source or '=main.lua'))
         f:close()
-    else chunk=assert(loadfile('mod/StellarCoop/Scripts/main.lua')) end
+    else chunk=assert(loadfile('mod/StellarBladeOnline/Scripts/main.lua')) end
     chunk()
 end
 function last() return printed[#printed] end
-function coop(...) assert(handler(nil,{...})==true); flush() end
-function logged(text) return table.concat(printed,'|'):find('[StellarCoop] '..text..'\n',1,true)~=nil end
+function sbo(...) assert(handler(nil,{...})==true); flush() end
+function logged(text) return table.concat(printed,'|'):find('[SBO] '..text..'\n',1,true)~=nil end
 
--- Shared by the test files: the status text with no slot line (plain), with one (with_slot) and on a co-op save (COOP);
--- the refusals off a co-op save; the notices said over some 250 ms passes; the co-op menu's keys and rows.
+-- Shared by the test files: the status text with no slot line (plain), with one (with_slot) and on a coop save (COOP);
+-- the refusals off a coop save; the notices said over some 250 ms passes; the SBO menu's keys and rows.
 plain=status_text
 function with_slot(line) return 'mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=on\n'..line..'last=#1 ready\n' end
-STOP='[StellarCoop] STOP: coop no runs only on a co-op save (INSTALL.md: Co-op saves); now '
-RC_STOP='[StellarCoop] STOP: coop recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now '
+STOP='[SBO] STOP: sbo no runs only on a coop save (INSTALL.md: Coop saves); now '
+RC_STOP='[SBO] STOP: sbo recruiter runs only on a coop save (INSTALL.md: Coop saves); now '
 COOP=with_slot('slot=coop index=4 marker=4\n')
 function fight_notices_since(n)
     local out={}

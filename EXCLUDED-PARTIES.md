@@ -79,7 +79,7 @@ Only a new version of the SBO License adds or removes a party (section 14).
 The Licensor signs each version and publishes it, with its Appendix A, at
 the publication address and in the Stellar Blade Online source repository
 (section 14). For version 1.0 both are
-https://github.com/MotherSphere/stellar-blade-coop. The new version gets a
+https://github.com/StellarBladeOnline/stellar-blade-online. The new version gets a
 new number, its Appendix A carries the new list, and this file gets a new
 section for that version. A party listed in one version
 stays listed in every later version, unless the later version removes it by
