@@ -55,6 +55,9 @@ Dress.RETRY=3 -- s before a mesh whose skeleton did not read is asked again (ins
 -- An outside fight: this many mixes again within this many seconds (something undoes every mix: CNS put Ocean Maid's
 -- mesh back on her body each second on 26 Nov 2026). A map load sets her body twice or three times, never five.
 Dress.FIGHT={mixes=5,within=15}
+-- s after a new world (o.world rising) in which the watchdog reads her body each frame, not once a second, and wears
+-- the look again at its first wrong read, not its second. Measured in game: a save load showed SB's look for 2 to 3 s.
+Dress.FRESH=10
 -- Review of 3316d707 (studio 106-149 ms a wear in): a wear over Dress.SLOW s by Dress.now logs its
 -- phases' ms, so a game check names the one that costs. The wear is not split across frames: between SetSkeletalMesh,
 -- clear, the variant's materials and show_only the body would draw a frame with the new mesh under the old overrides
@@ -622,6 +625,8 @@ function Dress.new(o)
     local again=nil
     local head_kept,restoring=false,false -- head.restore called this Lua load; restore's apply going on.
     local pending,tries,retry_at=nil,0,0 -- The kept line's fields once read; restore's failed wears; its next try.
+    -- early: the restore's last try went in before the stock (its tries not counted); early_said: said once.
+    local early,early_said=false,false
     local bare,left_out=false,{} -- Restore wears without head pieces (after RETRIES head refusals); the ones said.
     local mode='auto' -- Dress.plan's body rule for this Lua load (body_mode).
     local fights={} -- The clock of each mix again since the last wear (an outside fight, Dress.FIGHT).
@@ -1242,6 +1247,13 @@ function Dress.new(o)
         end
         return out
     end
+    -- Whether the kept words name a stock piece (an SB. id), which only the stock's read brings into the catalogue.
+    local function needs_stock(kept)
+        for x in (kept or ''):gmatch('%S+') do
+            if x:sub(1,3)=='SB.' then return true end
+        end
+        return false
+    end
     local function look_paths(kept)
         local words={}
         for x in kept:gmatch('%S+') do words[#words+1]=x end
@@ -1279,7 +1291,13 @@ function Dress.new(o)
         local now=clock()
         if now<retry_at then return end
         -- The pack catalogue read first: a pack suit on her body is a closet mesh, the kept words may name one.
-        if o.packs and o.packs(true)==false then return end
+        -- Measured in game (a first world: EVE at 46.4 s, the look worn at 62.0 s, 12 s of it the stock's read): a kept
+        -- look with no stock piece (no SB. id: closet/suits.lua's and closet/head/stock.lua's) waits for the packs alone.
+        if o.packs then
+            local only=not needs_stock(f[5])
+            if o.packs(true,only)==false then return end
+            early=only and o.packs(true)==false -- Gone through before the stock.
+        end
         -- Measured in game (one 556 ms closet pass at the restore, the earrings' skeleton about 250 ms, the wear's
         -- loads 93 ms): the kept look's meshes are asked async first (o.preload: closet/wiring.lua's route of the stock
         -- preload, EVE as world context), one budget a pass; the look is worn at a pass after they are in (or after
@@ -1312,6 +1330,17 @@ function Dress.new(o)
             head_on=false
             tries=tries+1
             if tries<Dress.RETRIES then retry_at=now+1; return end
+            -- Measured in game (6 Dec 2026: FitBase's body asked async at +0.45 s of a first world, still not in at
+            -- its fifth try, 5.4 s later; worn at the stock's end before): before the stock a try is not counted, the
+            -- look is tried each second until its loads are in.
+            if early then
+                tries,retry_at=0,now+1
+                if not early_said then
+                    early_said=true
+                    log('restore: '..kept..' not worn yet: tried each second until the stock is read')
+                end
+                return
+            end
             if not bare then
                 bare,tries,retry_at=true,0,now+1
                 log('restore: '..kept..' not worn after '..Dress.RETRIES..' tries: tried without its head pieces')
@@ -1401,8 +1430,40 @@ function Dress.new(o)
         end
         tried(ran,worn,e,plan)
     end
-    -- Once a second at most, on the game thread: the watchdog.
+    -- A new world (o.world rising from false): for Dress.FRESH s the watchdog reads her body each frame and wears the
+    -- look again at its first wrong read. Each change of the pause and of her body mesh in that window is logged with
+    -- its time since the world came (the game check of the loading screen's order: when SB puts its look on her).
+    local world_was,fresh_t0,fresh_until,fresh_paused,fresh_body=nil,nil,nil,nil,nil
+    local function fresh_tick()
+        if not o.world then return false end
+        local w=o.world()==true
+        if w and world_was==false then
+            fresh_t0=clock()
+            fresh_until,fresh_paused,fresh_body=fresh_t0+Dress.FRESH,nil,nil
+            log(('a new world: her look checked each frame for %d s'):format(Dress.FRESH))
+        end
+        world_was=w
+        if not fresh_until then return false end
+        local now=clock()
+        if now>=fresh_until or not w then fresh_until=nil; return false end
+        local p=paused()==true
+        if p~=fresh_paused then
+            fresh_paused=p
+            log(('a new world +%.2f s: %s'):format(now-fresh_t0,p and 'the game paused' or 'the game runs'))
+        end
+        local found,eve=pcall(her)
+        local body=found and eve and valid(body_of(eve))
+        local mesh=body and valid(body.SkeletalMesh)
+        local path=mesh and path_of(mesh) or 'none'
+        if path~=fresh_body then
+            fresh_body=path
+            log(('a new world +%.2f s: her body %s'):format(now-fresh_t0,path))
+        end
+        return true
+    end
+    -- Once a second at most (each frame for Dress.FRESH s after a new world), on the game thread: the watchdog.
     function self.tick()
+        local fresh=fresh_tick()
         if not restored then self.restore() end
         if body_due then return end -- The restore's body comes at the next frame, then the watchdog.
         -- No plan: nothing mixed. Stopped: an outside fight over the body (below).
@@ -1446,9 +1507,8 @@ function Dress.new(o)
         end
         local now=clock()
         -- The second's due first, so paused() (kit.paused, garbage each call) is asked once a second.
-        if now<due or paused() or again then return end
-        due=now+1
-        head.tick()
+        if now<due and not fresh or paused() or again then return end
+        if now>=due then due=now+1; head.tick() end
         if o.watch==false then return end -- The studio: nothing outside changes its body.
         if not state.plan.body then return end -- A head-only look: no body to watch.
         local eve=her()
@@ -1485,7 +1545,7 @@ function Dress.new(o)
             end
             state.waiting=nil
             state.wrong=state.wrong+1
-            if state.wrong<2 and not was_paused then return end
+            if state.wrong<(fresh and 1 or 2) and not was_paused then return end
             log(string.format('the game changed EVE (body %s): mix again',tostring(path)))
             local plan,choices,kept=state.plan,state.choices,state.kept
             -- A look put on from outside is hers from now on; a closet mesh still on her body is the closet's own.

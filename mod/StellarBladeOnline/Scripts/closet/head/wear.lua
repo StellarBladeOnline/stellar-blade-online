@@ -386,6 +386,11 @@ function Head.new(o)
     local toggles=o.toggles or function() return {} end
     local read_parts=o.read_parts
     local own_cut=nil
+    -- o.own_store (or nil): the last cut of SB's own hair that the catalogue named ('<mesh>|<slots>', a store of
+    -- closet/wiring.lua). Measured in game (6 Dec 2026): SB's own hair is in the catalogue after the stock's read, 15 s
+    -- after a first world; until then the same mesh gets the kept cut.
+    local own_store=o.own_store
+    local own_kept=nil -- own_store's line read: {mesh=, off=} or false.
     local unworn={} -- 'fit:slot' -> slot: the choices of list the last wear left off (plan's skipped).
     -- SB's face accessories hidden while a Glasses fit with no mesh is worn (hide_face): path -> component.
     local face_hidden,hide_face={},false
@@ -1099,23 +1104,45 @@ function Head.new(o)
     -- as on a closet hair, again when the game showed one again; every part shown again once none is off.
     local function own_parts()
         if parts[HAIR] and parts[HAIR].worn then return end -- put_on keeps a closet hair's.
+        if own_kept==nil then
+            local line=own_store and own_store.load()
+            local mesh,slots=(line or ''):match('^(.-)|([%d,]+)$')
+            own_kept=false
+            if mesh then
+                own_kept={mesh=mesh,off={}}
+                for i in slots:gmatch('%d+') do own_kept.off[#own_kept.off+1]=math.tointeger(tonumber(i)) end
+            end
+        end
         local on=toggles()
-        if not own_cut and next(on)==nil then return end -- No toggle kept, nothing hidden: no engine read.
+        -- No toggle kept, nothing hidden, no kept cut: no engine read.
+        if not own_cut and next(on)==nil and not own_kept then return end
         local eve=her()
         local c=eve and components(eve)[HAIR]
         local m=c and mesh_of(c)
-        local off={}
+        local off,named={},false
         if m then
             for _,id in ipairs(fits.heads and fits.heads('Hair') or {}) do
                 local f=fits.get(id)
                 if f and f.Origin=='original' and f.Mesh==m then
+                    named=true
                     if read_parts then pcall(read_parts,id); f=fits.get(id) or f end
                     off=parts_off(f,id,on)
                     if #off>0 then break end
                 end
             end
+            if named and own_store then -- The catalogue's word: kept for the next world, or forgotten.
+                local line=#off>0 and m..'|'..table.concat(off,',') or nil
+                local was=own_kept and own_kept.mesh..'|'..table.concat(own_kept.off,',') or nil
+                if line~=was then
+                    if line then own_store.save(line) else own_store.clear() end
+                    own_kept=line and {mesh=m,off=off} or false
+                end
+            elseif not named and own_kept and own_kept.mesh==m then
+                off=own_kept.off
+            end
         end
         if #off==0 then
+            if not named then return end -- Not in the catalogue yet: a cut stays until it is.
             if own_cut then
                 local cc=Doro.same(own_cut.c,own_cut.path)
                 if cc then cut(cc,0,{}) end
