@@ -363,7 +363,10 @@ local function world(o)
     player = w.eve
     local words = {closet = {head = {face_rig = 'FACE_RIG'}}}
     w.on, w.reads = {}, {} -- closet/options.lua's toggles(); the fits handed to read_parts.
-    w.head = Head.new({log = function(m) w.logs[#w.logs + 1] = m end, fits = fits,
+    -- o.own_store: its line in w.kept.
+    w.store = {save = function(line) w.kept = line end, load = function() return w.kept end,
+        clear = function() w.kept = nil end}
+    w.head = Head.new({log = function(m) w.logs[#w.logs + 1] = m end, fits = fits, own_store = w.store,
         toggles = function() return w.on end, read_parts = function(id) w.reads[#w.reads + 1] = id end,
         paused = function() return w.paused end, clock = function() return w.now end,
         tell = function(build) w.told[#w.told + 1] = build(words) end})
@@ -529,6 +532,31 @@ local tests = {
         w.head.stop() same(w.eve.hair.cut, {}, 'sbo off: shown again')
         w.paused = true
         tick() same(w.eve.hair.cut, {}, 'paused: no call')
+    end,
+    -- Game check (Schizo, 6 Dec 2026: the headphones of SB's own hair hidden 15 s after a save load, at the stock's
+    -- read). The cut the catalogue named is kept; a later Lua load cuts the same mesh before the catalogue names it,
+    -- keeps the cut while it does not, and follows the catalogue once it does.
+    sbs_own_hair_cut_is_kept_for_the_next_world = function()
+        local w = world()
+        local function tick(h) w.now = w.now + 1; h.parts_tick() end
+        w.on['SB.Hair_Own'] = {[0] = false}
+        tick(w.head) same(w.eve.hair.cut, {[0] = true})
+        eq(w.kept, hr01.at_path .. '|0', 'the cut kept')
+        local unread = {get = function() end, heads = function() return {} end}
+        local function later(f, on)
+            w.eve.hair.cut = {} -- A new world: SB's hair whole.
+            return Head.new({log = function(m) w.logs[#w.logs + 1] = m end, fits = f, own_store = w.store,
+                toggles = function() return on end, clock = function() return w.now end})
+        end
+        local h = later(unread, {})
+        tick(h) same(w.eve.hair.cut, {[0] = true}, 'cut before the catalogue')
+        tick(h) same(w.eve.hair.cut, {[0] = true}, 'and kept while it does not name the hair')
+        eq(w.kept, hr01.at_path .. '|0')
+        h = later(fits, {})
+        tick(h) same(w.eve.hair.cut, {}, 'nothing kept by the catalogue: no cut')
+        eq(w.kept, nil, 'the kept cut forgotten')
+        h = later(unread, {})
+        tick(h) same(w.eve.hair.cut, {}, 'none kept: none cut')
     end,
     -- Game check of 68a56f21 (Schizo, 3 Dec 2026: the ponytail stayed after it was turned off). A closet hair taken off
     -- by a wear that keeps another piece on (the file's line reads SB's look back at once), SB's salon's own hair with

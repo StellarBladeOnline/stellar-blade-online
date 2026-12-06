@@ -274,15 +274,25 @@ local tests = {
         eq(given.scans, 1, 'not again') eq(given.steps, 1, 'no more steps')
     end,
     -- The dress's restore and the world Lily wait (false) while the read goes on; at its end in a world the stock is
-    -- read and the catalogue merged, then they get true. Each later rise of our HUD (a save load) begins the load check.
+    -- read and the catalogue merged, then they get true. A kept look with no stock piece (packs(true, true)) gets true
+    -- a pass after the packs alone are merged, before the stock. Each later rise of our HUD (a save load) begins the
+    -- load check.
     the_packs_read_in_steps_then_a_load_check_at_each_load = function()
         local M, _, _, given = wire({})
         eq(given.dress.packs(true), false, 'the restore waits') eq(given.begun, 1, 'its ask begins the read')
         M.closet.tick()
         eq(given.dress.packs(true), false, 'still going') eq(given.steps, 1)
+        eq(given.dress.packs(true, true), false, 'a packs-only look waits for the packs too')
         given.step_done = true
         M.closet.tick()
-        eq(given.dress.packs(true), false, 'the packs done, the stock waits for a world')
+        eq(given.dress.packs(true, true), false, 'the packs read, their merge at the next pass')
+        local early = nil
+        given.on_tick = {dress = function() early = given.dress.packs(true, true) end}
+        M.closet.tick()
+        given.on_tick = nil
+        eq(given.merges, 1, 'the packs merged alone') eq(early, false, 'no restore in their merge pass')
+        eq(given.dress.packs(true, true), true, 'a packs-only look goes on before the stock')
+        eq(given.dress.packs(true), false, 'a look with a stock piece waits for the stock, which waits for a world')
         M.hud_shown = true
         M.closet.tick()
         eq(given.dress.packs(true), false, 'the preload in a world, the read at the next pass')
@@ -294,7 +304,7 @@ local tests = {
         given.on_tick = {dress = function() in_pass = given.dress.packs(true) end}
         M.closet.tick()
         given.on_tick = nil
-        eq(given.merges, 1, 'merged in steps') eq(in_pass, false, 'no restore in the merge pass')
+        eq(given.merges, 2, 'merged in steps, with the stock') eq(in_pass, false, 'no restore in the merge pass')
         ok(given.printed[#given.printed]:find('closet packs: merged in 1 pass(es)', 1, true))
         eq(given.dress.packs(true), true, 'merged in a world') eq(given.scans, nil, 'never read at once')
         M.hud_shown = false
@@ -413,6 +423,7 @@ local tests = {
             local M, _, _, given = wire({}, {['closet.head.stock'] = true})
             given.step_done = true
             M.closet.tick()
+            M.closet.tick() -- The packs merged alone first.
             M.hud_shown = true
             M.closet.tick()
             eq(steps, 0, 'the preload ended (no route here): no read in its pass')
@@ -456,6 +467,7 @@ local tests = {
             local M, _, _, given = wire({}, {['closet.head.stock'] = true})
             given.step_done = true
             M.closet.tick()
+            M.closet.tick() -- The packs merged alone first.
             M.hud_shown = true
             M.closet.tick()
             M.closet.tick()
@@ -487,7 +499,8 @@ local tests = {
         eq(given.quiet, true, "the boot read of the restore's wait is quiet")
         M.closet.tick()
         M.hud_shown = true
-        for _ = 1, 3 do M.closet.tick() end
+        -- The packs' merge, the stock's preload, its read, the merge.
+        for _ = 1, 4 do M.closet.tick() end
         eq(given.dress.packs(true), true, 'merged') eq(given.scans, nil, 'a wait reads nothing again')
         M.closet_packs.once()
         eq(given.scans, 1, 'the first page reads the packs again')

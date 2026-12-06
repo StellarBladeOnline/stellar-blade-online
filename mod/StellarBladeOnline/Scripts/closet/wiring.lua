@@ -90,6 +90,7 @@ local frames=0
 -- walks wait for one.
 local function in_world() return M.hud_shown==true end
 local head=require('closet.head.wear').new({log=log,
+    own_store=M.link and M.link.store('sbo-closet-own-hair.txt'), -- SB's own hair's cut, before the stock's read.
     preload=function(paths,what) if look_preload then return look_preload(paths,what) end end, -- .
     frame=function() return frames end, -- Its held.
     fits=require('closet.fits'),paused=paused,read_parts=read_parts,
@@ -100,7 +101,8 @@ M.closet=require('closet.dress').new({
     frame=function() return frames end,world=in_world,
     log=log,
     store=M.link and M.link.store('sbo-closet.txt'),paused=paused,
-    packs=function(wait) return M.closet_packs.once(wait) end,toggles=function() return M.closet_options.toggles() end,head=head,
+    packs=function(wait,packs_only) return M.closet_packs.once(wait,packs_only) end,
+    toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
     -- SB's suit painted by Global colours (closet/tints.lua's world, made below) gets its materials back first.
     unpaint=function() if world_tint then world_tint.unpaint() end end,
@@ -684,7 +686,11 @@ function look_preload(paths,what)
         clock=os.clock,budget=STOCK_BUDGET,wait=RESTORE_WAIT,log=log})
 end
 local ready=false -- The catalogue was merged into Fits at least once this Lua load.
-local phase=nil -- The read in steps: 'read' (packs), 'stock' (the preload, in a world), 'stock read', 'merge', or nil.
+-- The packs alone were merged into Fits (the boot read's 'packs' phase), before the stock: a kept look with no stock
+-- piece is worn again then (once(true,true)), not after the stock's preload and read (16 s at a first world).
+local packs_ready=false
+local phase=nil -- The read in steps: 'read' (packs), 'packs' (their merge), 'stock' (the preload, in a world),
+-- 'stock read', 'merge', or nil.
 local hud_was,loads=false,0 -- Our HUD at the last tick; its rises (the first is the boot's own world).
 local keys_left=true -- Key icons of the hints still to preload (closet/equip/hints.lua preload_next).
 -- Review of 083f44eb (tests/lua/main/idle_test.lua: 10 StaticFindObject calls at the title, one a key icon, each with a
@@ -719,7 +725,7 @@ M.closet_packs.scan=function(fresh)
     last=catalogue or {}
     if not stock_ok then build_stock() end
     merge()
-    ready,phase,merging=true,nil,nil
+    ready,packs_ready,phase,merging=true,true,nil,nil
     return catalogue,report
 end
 -- The packs' step of a closet pass: the read at boot, the load check at each later load, then the stock and merge.
@@ -743,6 +749,13 @@ local function packs_tick()
         last=catalogue or {}
         phase=(not ready or not stock_ok) and 'stock' or nil
         if not phase and changed then merge() end -- A load check that changed the catalogue.
+        if not ready and not packs_ready then phase='packs' end -- The packs alone first (packs_ready above).
+    elseif phase=='packs' then
+        merging=merging or Fits.use_steps(merged_catalogue())
+        merge_passes=merge_passes+1
+        if not merging(PACKS_BUDGET) then return end
+        merging,merged_at,merge_passes=nil,pass_n,0
+        packs_ready,phase=true,'stock'
     elseif phase=='stock' and hud then -- Stock.read finds the game's tables in a world only.
         if not stock_ok and not stock_preloaded() then return end
         -- Measured in game ('stock 90.0, packs 92.0' in the pass of the preload's last poll, the read's first step
@@ -776,10 +789,14 @@ local function packs_tick()
     end
 end
 -- The catalogue for a caller: true once merged. wait (the dress's restore, the world Lily): false while the read in
--- steps goes on, so the caller tries again later. Else (a page, a wear) a read not ended is ended now, under a guard
+-- steps goes on, so the caller tries again later. packs_only (with wait: a kept look with no stock piece) is true
+-- once the packs alone are merged, before the stock. Else (a page, a wear) a read not ended is ended now, under a guard
 -- of its own, one line said. A stock read that failed is made again at the next call in a world (a map load).
-M.closet_packs.once=function(wait)
-    if ready and wait and in_pass and merged_at==pass_n then return false end -- A pass after the merge.
+M.closet_packs.once=function(wait,packs_only)
+    if (ready or packs_only and packs_ready) and wait and in_pass and merged_at==pass_n then
+        return false -- A pass after the merge.
+    end
+    if not ready and wait and packs_only and packs_ready then return true end
     if ready then -- A load check going on keeps the catalogue it began with.
         if not stock_ok and M.hud_shown and not phase then
             M.guarded('closet stock',function() build_stock(); merge() end)

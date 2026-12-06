@@ -160,6 +160,8 @@ fake_link={
     -- sbo-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
     store=function(name)
         if name=='sbo-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
+        -- SB's own hair's kept cut (closet/head/wear.lua's own_store): none.
+        if name=='sbo-closet-own-hair.txt' then return {load=function() end,save=function() end,clear=function() end} end
         return 'store '..name
     end,
     remote=function(k) if (k or 0)==0 then return 3,1,'loopback' end end, -- No table in ghost slots 1 to 6.

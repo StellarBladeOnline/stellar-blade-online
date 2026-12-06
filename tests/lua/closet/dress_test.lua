@@ -130,7 +130,8 @@ local function world(wrapped)
     w.new = function()
         return Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
             clock = function() return w.now end, paused = function() return w.paused == true end,
-            packs = function(wait) if w.packs then return w.packs(wait) end end,
+            packs = function(wait, packs_only) if w.packs then return w.packs(wait, packs_only) end end,
+            world = function() return w.world ~= false end,
             unread = function() return w.unread or 0 end})
     end
     w.d = w.new()
@@ -1328,6 +1329,32 @@ local tests = {
         w.d.tick() w.d.tick()
         eq(steps, n, 'dropped by the wear')
     end,
+    -- A save load showed SB's look for 2 to 3 s (the watchdog's once a second, two wrong reads): for Dress.FRESH s after
+    -- a new world her body is checked each frame and the look goes on again at the first wrong read, never while the
+    -- game is paused (its loading screen).
+    a_new_world_gets_the_mix_again_at_its_first_frame = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        w.world = false
+        w.d.tick()
+        w.eve.comps[2]:K2_DestroyComponent()
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.world, w.paused = true, true
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'not while paused (the loading screen)')
+        ok(logged(w, 'a new world: her look checked each frame'), table.concat(w.log, '\n'))
+        w.paused = false
+        w.now = w.now + 0.01
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again at the first frame out of the pause') eq(#w.eve.comps, 2)
+        ok(logged(w, 'mix again'))
+        w.now = w.now + w.Dress.FRESH + 1
+        w.eve.Mesh:SetSkeletalMesh(w.assets[OWN])
+        w.d.tick()
+        eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'after the window: two wrong reads again, as before')
+    end,
     a_map_load_gets_the_mix_again = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
@@ -1974,6 +2001,51 @@ local tests = {
         ready = true
         w2.d.tick()
         eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn once they are')
+    end,
+    -- A first world waited 16 s for the stock's preload and read before the kept look went on again: a look with no
+    -- stock piece (no SB. id) asks for the packs alone (packs(true, true)); one with a stock piece for all of it.
+    a_look_with_no_stock_piece_waits_for_the_packs_only = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        local asked = {}
+        w2.packs = function(wait, packs_only)
+            if wait then asked[#asked + 1] = packs_only == true end -- The restore's wait (a wear asks too).
+            return packs_only == true
+        end
+        w2.d.tick()
+        eq(asked[1], true, 'packs only') eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn before the stock')
+        local w3 = world()
+        w3.file = w.file:gsub('(AiK_CH46_xSH_14462)', '%1 SB.Hair_01:Hair')
+        asked = {}
+        w3.packs = function(wait, packs_only)
+            if wait then asked[#asked + 1] = packs_only == true end -- The restore's wait (a wear asks too).
+            return packs_only == true
+        end
+        w3.d.tick()
+        eq(asked[1], false, 'a stock piece: the whole catalogue')
+        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, 'not worn before the stock') eq(w3.file, w.file:gsub('(AiK_CH46_xSH_14462)',
+            '%1 SB.Hair_01:Hair'), 'file kept')
+    end,
+    -- Game check (6 Dec 2026: FitBase's body asked async at +0.45 s of a first world, not in after Dress.RETRIES
+    -- tries): before the stock a packs-only look is tried each second, its tries not counted, until it is worn.
+    a_look_not_worn_before_the_stock_is_tried_until_it_is = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        local kept = w2.assets[KS]
+        w2.assets[KS] = nil
+        w2.Dress.late(KS, 1) -- Its async load not in yet.
+        w2.packs = function(wait, packs_only) return packs_only == true end -- The stock never read here.
+        for _ = 1, 3 * w2.Dress.RETRIES do w2.d.tick(); w2.now = w2.now + 1.01 end
+        eq(count_of(w2, 'not worn yet: tried each second until the stock is read'), 1, 'said once')
+        ok(not logged(w2, 'could not wear'), 'never given up') ok(not logged(w2, 'without its head pieces'))
+        eq(w2.eve.Mesh.SkeletalMesh.path, OWN, 'not worn yet')
+        w2.assets[KS] = kept -- Its async load came in.
+        for _ = 1, 3 do w2.d.tick(); w2.now = w2.now + 1.01 end
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn once in, before the stock')
     end,
     an_old_four_field_line_only_gives_her_look_back = function()
         local w = world()
