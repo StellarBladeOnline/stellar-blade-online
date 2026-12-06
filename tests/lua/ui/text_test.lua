@@ -63,8 +63,8 @@ for name,t in pairs(T) do
     end
 end
 assert(T.fr and next(T.fr),'French stays complete')
--- Every table names each body family a shipped sidecar uses (closet/compat, task 9c of the mix and match plan): a
--- tile's "Needs body" line.
+-- Every table names each body family a shipped sidecar uses (closet/compat, task 9c of the mix and match plan): Base
+-- Body's family rows.
 for culture,t in pairs(T) do if type(t)=='table' and t.closet then
     for _,family in ipairs({'eve','peakform','horsen','p_series','minervha','ripped','muse'}) do
         assert(type(t.closet.families[family])=='string',culture..': closet.families.'..family)
@@ -590,9 +590,11 @@ for name in pairs(CULTURES) do
     assert(Chat.clean('Right arrow  '..eq.hints.colour)=='Right arrow  '..eq.hints.colour,
         name..'.closet.equip.hints.colour: not clean')
     assert(eq.colour==nil,name..'.closet.equip.colour: no Colour and options row any more')
-    -- Task 9f (Schizo 5 Dec 2026): the tiles Presets and Body (mix); each has its line in the detail panel.
-    assert(eq.tiles.presets and eq.tiles.mix and eq.tiles.head==nil and eq.tiles.region==nil and eq.tiles.coming==nil,
-        name..'.closet.equip.tiles: presets and mix only')
+    -- Schizo 5 Dec 2026: the tiles Presets, Head, Body (mix) and Weapons (a placeholder); each has its line in the
+    -- detail panel. No Mix and Match row says 'Needs body' any more: pieces for another body are not listed.
+    assert(eq.tiles.presets and eq.tiles.head and eq.tiles.mix and eq.tiles.weapons and eq.tiles.region==nil
+        and eq.tiles.coming==nil,name..'.closet.equip.tiles: presets, head, mix and weapons only')
+    assert(eq.needs_body==nil,name..'.closet.equip.needs_body: no user')
     -- Our tiles' section title (closet/equip/buttons.lua's copy of SB's Comrades title): one line, as SB's titles.
     fits(name..'.closet.equip.tiles.title',eq.tiles.title,LABEL)
     -- Task 9e: Base Body's first row, which takes the base body off.
@@ -621,8 +623,9 @@ for _,menu in ipairs(Slots.MENUS) do
 end
 assert(#slot_ids==77 and #menu_ids==8 and #sub_ids==10 and #Slots.REGIONS==10,'closet/slots.lua: '..#slot_ids..' slots')
 keys_are('T.en.closet.slots.',T.en.closet.slots,slot_ids)
--- The tabs also name the Presets and Mix and Match tiles, which are no Slots.MENUS id; the subs name the subcategories.
-keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix',table.unpack(menu_ids)})
+-- The tabs also name the Presets, Mix and Match and Weapons tiles, which are no Slots.MENUS id; the subs name the
+-- subcategories.
+keys_are('T.en.closet.tabs.',T.en.closet.tabs,{'presets','mix','weapons',table.unpack(menu_ids)})
 keys_are('T.en.closet.subs.',T.en.closet.subs,sub_ids)
 -- The Global colours rows (closet/colour.lua): a name for each role, a name for Off and each swatch.
 local Colour=require('closet.colour')

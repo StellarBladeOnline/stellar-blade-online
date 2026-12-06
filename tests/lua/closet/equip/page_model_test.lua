@@ -217,8 +217,8 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
-    -- Schizo 5 Dec 2026: Base Body lists one row per body family '<Family> · N parts' (the parts of that family, a
-    -- piece only on one of its bodies too), most parts first; a family with no base body is not listed. Its row wears
+    -- Schizo 5 Dec 2026: Base Body lists one row per body family '<Family> · N parts' (the parts of the base body
+    -- the row wears: body-only lists hide a piece only on another of its bodies), most parts first; a family with no base body is not listed. Its row wears
     -- the family's Primary base body (else its first by pack). region_rows('base', family) lists the family's base
     -- bodies, each with its own count. The worn base body is marked on both.
     base_body_lists_one_row_per_family_by_parts = function()
@@ -254,7 +254,8 @@ return run('page_model', {
             eq(rows[1].text, T.en.closet.equip.no_base) eq(rows[1].slot, 'BaseBody') eq(rows[1].worn, nil)
             local pf, h = row_of(rows, 'family:peakform'), row_of(rows, 'family:horsen')
             eq(pf.text, T.en.closet.equip.parts:format('Peak Form', 3), 'its family name: Crown is a head piece')
-            eq(h.text, T.en.closet.equip.parts:format('Horsen', 2), "the skirt only on Ayane counts")
+            -- Review of 5 Dec 2026: Ayane worn, the row counts her lists (her skirt; Horsen nude's heels are hers alone).
+            eq(h.text, T.en.closet.equip.part:format('Horsen', 1), "Ayane's parts, as her lists show them")
             -- Review of b4548f6d6: the worn family's row is the worn base body (its hover keeps her body).
             eq(pf.fit, 'pf', 'no Primary: the first by pack') eq(h.fit, 'h0', 'its family worn: Ayane, the worn one')
             eq(pf.slot, 'BaseBody') eq(h.family, 'horsen') eq(h.bodies, 2) eq(pf.icon, '/Game/I/Peak Form')
@@ -266,8 +267,13 @@ return run('page_model', {
             worn = {{fit = 'top'}}
             eq(row_of(pm.region_rows('base'), 'family:horsen').worn, nil, 'no base body')
             eq(row_of(pm.region_rows('base'), 'family:horsen').fit, 'h1', 'not worn: the Primary')
+            -- Review of 5 Dec 2026: the row wears Horsen nude, whose lists hide Ayane's skirt: its heels alone.
+            eq(row_of(pm.region_rows('base'), 'family:horsen').text, T.en.closet.equip.part:format('Horsen', 1),
+                'the skirt only on Ayane is not counted on Horsen nude')
             eq(row_of(pm.region_rows('base'), 'none:BaseBody').worn, true, 'No base body marked')
-            same(pm.regions(), {'head', 'base', 'torso', 'legs'}, 'the Crown under Head, the heels under Legs')
+            -- Schizo 5 Dec 2026: a list shows only the pieces for her body (no base body: EVE's own). The Horsen heels
+            -- and Ayane's skirt are not listed, so Legs is gone; Head is the Head tile's page.
+            same(pm.regions(), {'base', 'torso'}, 'no Legs: its heels are for Horsen')
         end)
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
@@ -283,13 +289,13 @@ return run('page_model', {
             same(pm.regions(), {'base', 'torso'}, 'Base Body first')
         end)
     end,
-    -- Task 9f (Schizo 5 Dec 2026): Head is the Body page's first region (no Head tile); its pieces need no base body.
-    head_is_the_body_pages_first_region = function()
+    -- Schizo 5 Dec 2026: Head is a page of its own (its tile), never a region of the Body page (Mix and Match).
+    head_is_no_body_page_region = function()
         with_parts(function(pm)
             Fits.PACKS.fbface = {Outfit = 'PF Head', Pack = 'Pk', Origin = 'custom', Slot = 'Face', Mesh = '/Game/F',
                 Whole = true, Body = 'peakform', Role = 'head', Pieces = {{Slot = 'Face', Name = 'PF Head'}}}
-            same(pm.subs('head'), {'face'}, 'Head has its face')
-            same(pm.regions(), {'head', 'base', 'torso'}, 'Head first')
+            same(pm.subs('head'), {'face'}, 'the Head page has its face')
+            same(pm.regions(), {'base', 'torso'}, 'no head region')
         end)
     end,
     -- The Peak Form Head's piercings are rows under Head > Piercings (Ruling 4), each by its word; a piece's own Sub
@@ -321,7 +327,7 @@ return run('page_model', {
                 dress = {choices = function() return {{fit = 'pf'}} end}, studio = {show = function() return true end},
                 presets = {list = function() return {} end}})
             local rows = whole.region_rows('torso')
-            eq(row_of(rows, 'Chest:bq').unavailable, nil) eq(row_of(rows, 'Chest:top').unavailable, 'eve')
+            ok(row_of(rows, 'Chest:bq'), 'its family piece') eq(row_of(rows, 'Chest:top'), nil, "EVE's piece: not listed")
         end)
     end,
     -- Game check of b4548f6d6: two rows both named 'Pubic hair' from two packs, and the detail line named the pack's
@@ -352,8 +358,8 @@ return run('page_model', {
             ok(pf.text:find('^' .. T.en.closet.families.peakform), 'a family of ours keeps its name: ' .. pf.text)
         end)
     end,
-    -- Review of b4548f6d6: after a body family switch an old family's piece stays in the choices, off her. Its Needs
-    -- body row is not marked worn; the slot's None is.
+    -- Review of b4548f6d6: after a body family switch an old family's piece stays in the choices, off her. Its row is
+    -- not listed (Schizo 5 Dec 2026: only pieces for her body); the slot's None is marked worn.
     a_piece_off_her_marks_its_none_not_its_row = function()
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         Fits.BY_ID = {}
@@ -372,7 +378,7 @@ return run('page_model', {
                 presets = {list = function() return {} end}})
             local rows = pm.region_rows('torso')
             local bq, none = row_of(rows, 'Chest:bq'), row_of(rows, 'none:Chest')
-            eq(bq.unavailable, 'peakform') eq(bq.worn, nil, 'off her: not Equipped')
+            eq(bq, nil, 'off her: not listed on Horsen')
             eq(none.worn, true, 'the None row is')
             worn[1] = {fit = 'pf', slots = {'BaseBody'}}
             rows = pm.region_rows('torso')
@@ -381,20 +387,23 @@ return run('page_model', {
         Fits.BY_ID, Fits.PACKS = by_id, packs
         ok(good, why)
     end,
-    an_unavailable_row_shows_its_reason = function()
+    -- Schizo 5 Dec 2026: on a base body every list shows only the pieces for that body; pieces made for another
+    -- body (once 'Needs body: X' rows at the end) are not listed, Base Body's SkinSuit slot included. A sub or region
+    -- left with None rows alone is not offered.
+    pieces_for_another_body_are_not_listed = function()
         with_parts(function(pm)
             Fits.BY_ID.aaa = {Outfit = 'AAA', Pack = 'Aa', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/A.A',
                 Pieces = {{Slot = 'Chest', Name = 'AAA'}}}
+            Fits.PACKS.cat = {Outfit = 'Latex Catsuit', Pack = 'Cat', Origin = 'custom', Slot = 'FullOutfit',
+                Mesh = '/Game/C', Whole = true, Body = 'horsen', Role = 'parts', Pieces = {{Slot = 'SkinSuit', Name = 'Catsuit'},
+                    {Slot = 'Shoes', Name = 'Boots'}}}
             local rows = pm.region_rows('torso')
-            local top, bq = row_of(rows, 'Chest:top'), row_of(rows, 'Chest:bq')
-            ok(top, 'listed') eq(top.unavailable, 'eve') eq(top.slot, nil, 'cannot be worn') eq(top.fit, 'top')
-            eq(top.line, T.en.closet.equip.needs_body:format(T.en.closet.families.eve))
-            ok(top.line:find('EVE', 1, true), top.line)
-            eq(bq.unavailable, nil) eq(bq.slot, 'Chest')
-            -- Game check of e5058733e: the rows that can be worn come before the Needs body pieces.
-            local at = {}
-            for i, r in ipairs(rows) do at[r.id] = i end
-            ok(at['Chest:bq'] < at['Chest:top'] and at['Chest:bq'] < at['Chest:aaa'], table.concat(ids_of(rows), ' '))
+            ok(row_of(rows, 'Chest:bq') and row_of(rows, 'Cape.cloth:bq'), "Peak Form's pieces")
+            eq(row_of(rows, 'Chest:top'), nil, "EVE's Top: not listed") eq(row_of(rows, 'Chest:aaa'), nil, 'nor AAA')
+            for _, r in ipairs(rows) do eq(r.unavailable, nil, r.id) ok(r.none or r.slot, r.id .. ' can be worn') end
+            eq(row_of(pm.region_rows('base'), 'SkinSuit:cat'), nil, "the Horsen catsuit: not on Base Body's SkinSuit")
+            ok(row_of(pm.region_rows('base'), 'none:SkinSuit'), 'its None stays')
+            same(pm.regions(), {'base', 'torso'}, 'Legs (the Horsen boots alone) is not offered')
         end)
     end,
     region_rows_lists_its_slots = function()

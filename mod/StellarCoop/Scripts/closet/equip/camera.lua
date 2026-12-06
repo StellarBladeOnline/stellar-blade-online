@@ -922,8 +922,9 @@ function Cam.new(o)
             log("camera: lighting reset to SB's own")
         end
         apply()
-        -- Game check of a8ce90d99: Backspace on the Body page's Head region gave her whole body. While a region
-        -- frames, the reset goes back to its framing (frame keeps the zoom from before).
+        -- Game check of a8ce90d99: Backspace on the Body page's Head region (the Head page since Schizo 5 Dec 2026)
+        -- gave her whole body. While a region or the Head page frames, the reset goes back to its framing (frame keeps
+        -- the zoom from before).
         if framed~=nil and framed_at~=nil then self.frame(framed_at) end
     end
     function self.shot()

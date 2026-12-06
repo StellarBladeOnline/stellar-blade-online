@@ -331,8 +331,9 @@ local function frame_icons()
     frame_one()
     icons.pass()
 end
--- Our Exterior buttons (closet/equip/buttons.lua) under SB's seven: Presets, then Mix and Match while a region has
--- pieces, each with its glyph (closet/ui/icons/<id>.png). The regions are read again only when the catalogue (Fits.use
+-- Our Exterior buttons (closet/equip/buttons.lua) under SB's seven: Presets, Head and Body (Mix and Match) while
+-- they have pieces, then Weapons (a placeholder), each with its glyph (closet/ui/icons/<id>.png; Weapons the weapon
+-- slot's weapon.png). The regions are read again only when the catalogue (Fits.use
 -- makes a new Fits.PACKS) or the count of shape rows changed, not each second (closet/ui/model.lua's tiles walk every fit).
 local Buttons=require('closet.equip.buttons')
 -- The key: the catalogue tables and the shape row count, compared one by one (no string built at each read).
@@ -346,10 +347,11 @@ local function shown_read()
         shown_ids,shown_regions=Buttons.shown(model,slots,shape),Buttons.regions(model,slots,shape)
     end
 end
-local buttons=Buttons.new({log=log,master=menu_up,glyph=icons.glyph,
-    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end,
-    -- The Wardrobe title over one row of two tiles (Task 9f, Schizo 5 Dec 2026).
-    title=function() local e=words().equip; return e and e.tiles and e.tiles.title end})
+local buttons=Buttons.new({log=log,master=menu_up,
+    glyph=function(id) return icons.glyph(id==Buttons.WEAPONS and 'weapon' or id) end,
+    -- No Wardrobe title (Schizo 5 Dec 2026 12:15): with three tiles its row pushed SB's Comrades rows off screen. Nor
+    -- over the four tiles Presets, Head / Body, Weapons (Schizo 5 Dec 2026).
+    pass=function() return in_pass and pass_n or nil end,shown=function() shown_read(); return shown_ids end})
 -- A region's page (closet/equip/region_list.lua): our instance of SB's live list class with copies of SB's row (the
 -- class kept by the list, else the class of a row SB's list still holds on the grid), the icons of icons.lua. In SB's
 -- list frame its header reads the page's name (ui/text's closet.tabs).

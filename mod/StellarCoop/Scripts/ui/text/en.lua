@@ -623,18 +623,16 @@ return {
             save_look='Save current look',save_look_line="Saves EVE's whole look as a new preset.",
             load='Load',overwrite='Overwrite with current look',
             overwrite_ask='Overwrite %s with the current look?',missing='Missing pieces',load_failed='This preset did not load. UE4SS.log says why.',
-            -- A Mix and Match row of a piece another base body's family needs (closet/equip/page_model.lua): %s
-            -- that family's name (families).
-            needs_body='Needs body: %s',
             -- A Base Body row: a family's or a base body's name and the parts it can wear (plural, singular).
             parts='%s · %d parts',
             part='%s · %d part',
             -- Base Body's first row: the base body off, the look worn on EVE's own body.
             no_base='No base body',
-            -- Our two tiles (Presets, Body) on the Equipment grid in SB's detail panel (closet/equip/page.lua):
-            -- the line under each tile (mix: the Body tile's, the Mix and Match page); title their section's title
-            -- above them (closet/equip/buttons.lua, Schizo 5 Dec 2026).
-            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",mix='Wear single pieces of different outfits together. In beta.'},
+            -- Our four tiles (Presets, Head, Body, Weapons) on the Equipment grid in SB's detail panel (closet/equip/
+            -- page.lua): the line under each tile (mix: the Body tile's, the Mix and Match page; weapons: the placeholder
+            -- Weapons tile's, Schizo 5 Dec 2026); title a section title above them (closet/equip/buttons.lua), shown by
+            -- no layout today (Schizo 5 Dec 2026: no Wardrobe title).
+            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",weapons='Weapon customization is coming in a later version.',mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
             -- the D-pad Right or Right arrow hint on a highlighted suit row or salon tile (its Colour and options page);
@@ -652,7 +650,7 @@ return {
                 save_preset='Save preset',preset_saved='%s saved',
                 fav='Favorite',preview='Make preview',snap='Take picture',cancel='Cancel',select='Select',back='Back',
                 letter='Change letter',value='Change value',apply='Apply'}},
-        tabs={presets='Presets',head='Head',base='Base Body',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Body',mix='Mix and Match (Beta)'},
+        tabs={presets='Presets',head='Head',weapons='Weapons',base='Base Body',torso='Torso',arms='Arms',hips='Hips',intimate='Intimate',legs='Legs',body='Body',mix='Mix and Match (Beta)'},
         slots={Face='Face',Hair='Hair',Ponytail='Ponytail',Ears='Ears',Eyes='Eyes',Makeup='Makeup',
             FaceTattoo='Face tattoo',HairAccessory='Hair accessory',Headwear='Headwear',Mask='Mask',Glasses='Glasses',
             EarringL='Earring L',EarringR='Earring R',BrowPiercing='Eyebrow piercing',NosePiercing='Nose piercing',
