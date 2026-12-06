@@ -62,14 +62,29 @@ for name,t in pairs(G) do
     end
 end
 assert(count==#codes and count==22,count)
--- The first page gives the players a session holds at most as the default max_players (core/link.lua's), in every
--- language: no other player count (100 is the goal; F5 a key).
+-- The first page gives the players a Coop session holds at most as the default max_players (core/link.lua's), in
+-- every language: no other player count (F5 a key).
 local most=require('core.link').DEFAULT:match('\nmax_players=(%d)\n')
-assert(most=='4' and G.en.pages[1].body:find('A session holds up to 4 players for now.',1,true))
+assert(most=='4' and G.en.pages[1].body:find('A Coop session holds up to 4 players for now.',1,true))
 for name,t in pairs(G) do
     if type(t)=='table' then
         local body=t.pages[1].body:gsub('F5','')
         assert(body:find(most,1,true) and not body:find('[235-9]'),name)
+    end
+end
+-- The first page names the three: SBO is the mod, Coop runs on the coop save where the host decides, Online starts
+-- from the title screen's Online entry (ui/text.lua's entry.online in every language) where the server decides. The
+-- second page is the Coop sessions'. SBO is never called a co-op mod.
+local p1=G.en.pages[1].body
+for _,s in ipairs({'Stellar Blade Online (SBO) is a mod','\nCoop: ','coop save','The host decides the rules.',
+    "\nOnline: the title screen's Online entry",'the server decides every rule'}) do
+    assert(p1:find(s,1,true),'Page 1: '..s)
+end
+assert(not p1:lower():find('co-op',1,true) and G.en.pages[2].title=='Coop sessions')
+for name,t in pairs(G) do
+    if type(t)=='table' then
+        local body=t.pages[1].body
+        assert(body:find('SBO',1,true) and body:find(T[name].entry.online,1,true),name..': page 1 names SBO and Online')
     end
 end
 -- Each translated string keeps what its English holds of the console commands, file names, keys, the Discord address
@@ -385,7 +400,7 @@ assert(art.t==import.last and art.on==true,'The art shown')
 -- cannot run; select from 1 s after it shows.
 local n=#calls
 key('left'); assert(v.page.s=='Page 1 of 9' and #calls==n and lit()=='1','No page before the first')
-key('right'); assert(v.page.s=='Page 2 of 9' and v.title.s=='Play together' and calls[#calls]=='sound change')
+key('right'); assert(v.page.s=='Page 2 of 9' and v.title.s=='Coop sessions' and calls[#calls]=='sound change')
 assert(lit()=='2','The second dot lit')
 assert(rows()=="Next|focus Back|normal Don't show again|normal Close|normal")
 key('left'); assert(v.page.s=='Page 1 of 9' and rows()=="Next|focus Back|disabled Don't show again|normal Close|normal")

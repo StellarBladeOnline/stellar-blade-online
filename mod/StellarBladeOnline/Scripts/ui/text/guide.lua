@@ -15,10 +15,12 @@ local G={}
 G.en={
     pages={
         {title='Welcome to Stellar Blade Online',
-         body="Stellar Blade Online lets a friend's EVE join your world over Steam. A session holds up to 4 players "
-            .."for now. The goal is 100 players.\nOpen this guide again at any time from the SBO menu's Help tab "
-            .."(F5)."},
-        {title='Play together',
+         body='Stellar Blade Online (SBO) is a mod with two ways to play with others over Steam.\nCoop: your '
+            .."friends' EVEs join your story on your coop save. The host decides the rules. A Coop session holds "
+            .."up to 4 players for now.\nOnline: the title screen's Online entry signs you in to the SBO server. "
+            ..'There the server decides every rule. Online is still in development.\nOpen this guide again at any '
+            .."time from the SBO menu's Help tab (F5)."},
+        {title='Coop sessions',
          body='Press F5 in the world to open the SBO menu on its Online tab. Hold F1, or D-pad Right on a '
             ..'controller, for the function wheel. On the Online tab, Host a session opens Create a session: pick Who can join '
             ..'and the session rules, then Start. Find a session lists the open sessions you can join.\nWith '
@@ -67,10 +69,12 @@ G.en={
 G.fr={
     pages={
         {title='Bienvenue dans Stellar Blade Online',
-         body="Stellar Blade Online permet à l'EVE d'un ami de rejoindre votre monde via Steam. Une session accueille "
-            .."jusqu'à 4 joueurs pour l'instant. Le but est d'atteindre 100 joueurs.\nRouvrez ce guide à tout moment "
-            .."depuis l'onglet Aide du menu SBO (F5)."},
-        {title='Jouer ensemble',
+         body="Stellar Blade Online (SBO) est un mod qui offre deux façons de jouer avec d'autres via Steam.\nCoop "
+            ..": les EVE de vos amis rejoignent votre histoire sur votre sauvegarde coop. L'hôte décide des "
+            .."règles. Une session Coop accueille jusqu'à 4 joueurs pour l'instant.\nEn ligne : l'entrée En ligne "
+            .."de l'écran titre vous connecte au serveur SBO. Là, le serveur décide de toutes les règles. Ce mode "
+            .."est encore en développement.\nRouvrez ce guide à tout moment depuis l'onglet Aide du menu SBO (F5)."},
+        {title='Sessions Coop',
          body='Dans le monde du jeu, appuyez sur F5 pour ouvrir le menu SBO sur son onglet En ligne. Maintenez F1, '
             ..'ou D-pad Right à la manette, pour la roue des fonctions. Sous l\'onglet En ligne, Héberger une session ouvre Créer une '
             ..'session : choisissez Qui peut rejoindre et les règles de la session, puis Lancer. Trouver une session '
@@ -124,10 +128,12 @@ G.fr={
 G.ar={
     pages={
         {title='مرحبًا بك في Stellar Blade Online',
-         body='يتيح Stellar Blade Online لـ EVE صديقك الانضمام إلى عالمك عبر Steam. تتسع الجلسة حاليًا لما يصل إلى 4 '
-            ..'لاعبين. والهدف هو 100 لاعب.\nيمكنك فتح هذا الدليل مجددًا في أي وقت من تبويب "المساعدة" في قائمة SBO '
-            ..'(F5).'},
-        {title='اللعب معًا',
+         body='Stellar Blade Online (SBO) تعديل يتيح طريقتين للعب مع الآخرين عبر Steam.\nاللعب التعاوني: تنضم EVE '
+            ..'أصدقائك إلى قصتك على ملف الحفظ التعاوني. المضيف هو من يقرر القواعد. تتسع جلسة اللعب التعاوني '
+            ..'حاليًا لما يصل إلى 4 لاعبين.\nعبر الإنترنت: يسجّل خيار "عبر الإنترنت" في القائمة الرئيسية دخولك إلى '
+            ..'خادم SBO. هناك يقرر الخادم كل القواعد. هذا الوضع ما زال قيد التطوير.\nيمكنك فتح هذا الدليل مجددًا '
+            ..'في أي وقت من تبويب "المساعدة" في قائمة SBO (F5).'},
+        {title='جلسات اللعب التعاوني',
          body='اضغط F5 في عالم اللعبة لفتح قائمة SBO على تبويب "أونلاين". اضغط مطولًا على F1، أو D-pad Right في يد '
             ..'التحكم، لفتح عجلة الوظائف. في تبويب "أونلاين"، يفتح "استضافة جلسة" "إنشاء جلسة": اختر "من يمكنه الانضمام" وقواعد '
             ..'الجلسة، ثم "بدء". ويعرض "البحث عن جلسة" الجلسات المفتوحة التي يمكنك الانضمام إليها.\nمع "بدعوة"، '
@@ -175,10 +181,12 @@ G.ar={
 G.da={
     pages={
         {title='Velkommen til Stellar Blade Online',
-         body='Stellar Blade Online lader en vens EVE komme ind i din verden via Steam. En session har plads til op '
-            ..'til 4 spillere indtil videre. Målet er 100 spillere.\nÅbn denne guide igen når som helst fra fanen '
-            ..'Hjælp i SBO-menuen (F5).'},
-        {title='Spil sammen',
+         body='Stellar Blade Online (SBO) er en mod med to måder at spille med andre på via Steam.\nCoop: dine '
+            ..'venners EVE kommer ind i din historie på dit gemte coop-spil. Værten bestemmer reglerne. En '
+            ..'Coop-session har plads til op til 4 spillere indtil videre.\nOnline: punktet Online i hovedmenuen '
+            ..'logger dig ind på SBO-serveren. Der bestemmer serveren alle regler. Online er stadig under '
+            ..'udvikling.\nÅbn denne guide igen når som helst fra fanen Hjælp i SBO-menuen (F5).'},
+        {title='Coop-sessioner',
          body='Tryk på F5 i spilverdenen for at åbne SBO-menuen på fanen Online. Hold F1, eller D-pad Right på en '
             ..'controller, nede for funktionshjulet. På fanen Online åbner Vær vært for en session Opret en session: vælg Hvem '
             ..'kan deltage og sessionsreglerne. Vælg derefter Start. Find en session viser de åbne sessioner, du kan '
@@ -229,10 +237,13 @@ G.da={
 G.de={
     pages={
         {title='Willkommen bei Stellar Blade Online',
-         body='Mit Stellar Blade Online kann die EVE eines Freundes über Steam deiner Welt beitreten. Eine Sitzung '
-            ..'fasst vorerst bis zu 4 Spieler. Das Ziel sind 100 Spieler.\nDiese Anleitung kannst du jederzeit im Tab '
-            ..'„Hilfe“ des SBO-Menüs (F5) wieder öffnen.'},
-        {title='Zusammen spielen',
+         body='Stellar Blade Online (SBO) ist ein Mod mit zwei Arten, über Steam mit anderen zu spielen.\nKoop: '
+            ..'Die EVEs deiner Freunde treten deiner Geschichte auf deinem Koop-Speicherstand bei. Der Host '
+            ..'bestimmt die Regeln. Eine Koop-Sitzung fasst vorerst bis zu 4 Spieler.\nOnline: Der Eintrag Online '
+            ..'im Hauptmenü meldet dich beim SBO-Server an. Dort bestimmt der Server alle Regeln. Online ist noch '
+            ..'in Entwicklung.\nDiese Anleitung kannst du jederzeit im Tab „Hilfe“ des SBO-Menüs (F5) wieder '
+            ..'öffnen.'},
+        {title='Koop-Sitzungen',
          body='Drück in der Spielwelt F5, um das SBO-Menü auf seinem Tab „Online“ zu öffnen. Halte F1 oder am '
             ..'Controller D-pad Right für das Funktionsrad. Auf dem Tab „Online“ öffnet „Sitzung hosten“ „Sitzung erstellen“: Wähl '
             ..'„Wer darf beitreten“ und die Sitzungsregeln, dann „Starten“. „Sitzung finden“ listet die offenen '
@@ -288,10 +299,13 @@ G.de={
 G.es={
     pages={
         {title='Bienvenido a Stellar Blade Online',
-         body='Stellar Blade Online permite que la EVE de un amigo se una a tu mundo a través de Steam. Por ahora, '
-            ..'una sesión admite hasta 4 jugadores. El objetivo es llegar a 100.\nPuedes volver a abrir esta guía en '
-            ..'cualquier momento desde la pestaña Ayuda del menú SBO (F5).'},
-        {title='Jugar juntos',
+         body='Stellar Blade Online (SBO) es un mod con dos formas de jugar con otros a través de Steam.\nCoop: '
+            ..'las EVE de tus amigos se unen a tu historia en tu partida coop. El anfitrión decide las reglas. '
+            ..'Por ahora, una sesión Coop admite hasta 4 jugadores.\nEn línea: la opción En línea del menú '
+            ..'principal te conecta al servidor SBO. Allí el servidor decide todas las reglas. Este modo aún está '
+            ..'en desarrollo.\nPuedes volver a abrir esta guía en cualquier momento desde la pestaña Ayuda del '
+            ..'menú SBO (F5).'},
+        {title='Sesiones Coop',
          body='Pulsa F5 en el mundo del juego para abrir el menú SBO en su pestaña En línea. Mantén F1, o D-pad '
             ..'Right en el mando, para la rueda de funciones. En la pestaña En línea, Crear una sesión abre una pantalla donde eliges '
             ..'Quién puede unirse y las reglas de la sesión; luego elige Empezar. Buscar una sesión muestra las '
@@ -345,10 +359,13 @@ G.es={
 G['es-MX']={
     pages={
         {title='Bienvenido a Stellar Blade Online',
-         body='Con Stellar Blade Online, la EVE de un amigo se une a tu mundo a través de Steam. Por ahora, una '
-            ..'sesión admite hasta 4 jugadores. La meta es llegar a 100 jugadores.\nPuedes volver a abrir esta guía '
-            ..'cuando quieras desde la pestaña Ayuda del menú SBO (F5).'},
-        {title='Jugar juntos',
+         body='Stellar Blade Online (SBO) es un mod con dos formas de jugar con otros a través de Steam.\nCoop: '
+            ..'las EVE de tus amigos se unen a tu historia en tu partida coop. El anfitrión decide las reglas. '
+            ..'Por ahora, una sesión Coop admite hasta 4 jugadores.\nEn línea: la opción En línea del menú '
+            ..'principal te conecta al servidor SBO. Ahí el servidor decide todas las reglas. Este modo todavía '
+            ..'está en desarrollo.\nPuedes volver a abrir esta guía cuando quieras desde la pestaña Ayuda del menú '
+            ..'SBO (F5).'},
+        {title='Sesiones Coop',
          body='Presiona F5 en el mundo para abrir el menú SBO en su pestaña En línea. Mantén presionado F1, o D-pad '
             ..'Right en un control, para la rueda de funciones. En la pestaña En línea, Crear una sesión abre una pantalla donde eliges '
             ..'Quién puede unirse y las reglas de la sesión; después elige Comenzar. Buscar una sesión muestra las '
@@ -403,10 +420,12 @@ G['es-MX']={
 G.fi={
     pages={
         {title='Tervetuloa Stellar Blade Onlineen',
-         body='Stellar Blade Onlinen avulla kaverin EVE voi liittyä maailmaasi Steamin kautta. Istuntoon mahtuu '
-            ..'toistaiseksi enintään 4 pelaajaa. Tavoite on 100 pelaajaa.\nVoit avata tämän oppaan milloin tahansa '
-            ..'uudelleen SBO-valikon Ohje-välilehdeltä (F5).'},
-        {title='Pelatkaa yhdessä',
+         body='Stellar Blade Online (SBO) on modi, jolla voit pelata muiden kanssa Steamin kautta kahdella '
+            ..'tavalla.\nCoop: kavereidesi EVEt liittyvät tarinaasi coop-tallennuksellasi. Isäntä päättää säännöt. '
+            ..'Coop-istuntoon mahtuu toistaiseksi enintään 4 pelaajaa.\nVerkkopeli: päävalikon Verkkopeli-kohta '
+            ..'kirjaa sinut SBO-palvelimelle. Siellä palvelin päättää kaikki säännöt. Verkkopeli on vielä '
+            ..'kehitteillä.\nVoit avata tämän oppaan milloin tahansa uudelleen SBO-valikon Ohje-välilehdeltä (F5).'},
+        {title='Coop-istunnot',
          body='Avaa SBO-valikko sen Online-välilehdelle painamalla pelimaailmassa F5. Pidä F1 pohjassa, tai '
             ..'ohjaimella D-pad Right, niin toimintoympyrä avautuu. Online-välilehdellä Isännöi istuntoa avaa näkymän Luo '
             ..'istunto: valitse Kuka voi liittyä ja istunnon säännöt, sitten Aloita. Etsi istunto näyttää avoimet '
@@ -459,10 +478,12 @@ G.fi={
 G.it={
     pages={
         {title='Benvenuti in Stellar Blade Online',
-         body="Con Stellar Blade Online l'EVE di un amico entra nel tuo mondo tramite Steam. Per ora una sessione "
-            .."ospita fino a 4 giocatori. L'obiettivo è 100 giocatori.\nPuoi riaprire questa guida in qualsiasi "
-            .."momento dalla scheda «Aiuto» del menu SBO (F5)."},
-        {title='Giocare insieme',
+         body='Stellar Blade Online (SBO) è una mod con due modi per giocare con altri tramite Steam.\nCoop: le '
+            .."EVE dei tuoi amici entrano nella tua storia sul tuo salvataggio coop. L'host decide le regole. Per "
+            ..'ora una sessione Coop ospita fino a 4 giocatori.\nOnline: la voce Online del menu principale ti '
+            ..'collega al server SBO. Lì il server decide tutte le regole. La modalità online è ancora in '
+            ..'sviluppo.\nPuoi riaprire questa guida in qualsiasi momento dalla scheda «Aiuto» del menu SBO (F5).'},
+        {title='Sessioni Coop',
          body='Nel mondo di gioco premi F5 per aprire il menu SBO sulla scheda «Online». Tieni premuto F1, o D-pad '
             ..'Right sul controller, per la ruota delle funzioni. Nella scheda «Online», «Ospita una sessione» apre «Crea una '
             ..'sessione»: scegli «Chi può unirsi» e le regole della sessione, poi «Avvia». «Trova una sessione» '
@@ -517,9 +538,12 @@ G.it={
 G.ja={
     pages={
         {title='Stellar Blade Onlineへようこそ',
-         body='Stellar Blade Onlineでは、フレンドのEVEがSteam経由であなたの世界に参加できます。現在、1セッションの人数は最大4人です。目標は100人です。\n'
-            ..'このガイドはSBOメニューの「ヘルプ」タブ（F5）からいつでも開けます。'},
-        {title='一緒に遊ぶ',
+         body='Stellar Blade Online（SBO）は、Steam経由でほかのプレイヤーと遊べ'
+            ..'るMODです。\n協力プレイ：フレンドのEVEが、あなたの協力プレイ用セーブであなたの物語に参加します。ルー'
+            ..'ルはホストが決めます。現在、協力プレイの1セッションの人数は最大4人です。\nオンライン：メインメニュー'
+            ..'の「オンライン」からSBOサーバーにログインします。そこではルールをすべてサーバーが決めます。オンライ'
+            ..'ンはまだ開発中です。\nこのガイドはSBOメニューの「ヘルプ」タブ（F5）からいつでも開けます。'},
+        {title='協力プレイのセッション',
          body='ゲームプレイ中にF5を押すと、SBOメニューが「オンライン」タブで開きます。F1を長押しするか、コントローラーではD-pad Rightを長押しすると、ファンクションホイールが開きます。「オンライン」タブで「セッション'
             ..'をホスト」を選ぶと「セッションを作成」が開きます。「参加できる人」とセッションのルールを選び、「開始」を選んでください。「セッションを探す」には参加できるセッションが表示されます。\n「招待」の場合は、「'
             ..'自分のコードをコピー」で7文字のコードを相手に送ります。Steamのフレンドでない人は、あなたが承認するまで待ちます。\nF6：状態\nF8：セッションから退出\nEnter：チャット'
@@ -564,9 +588,12 @@ G.ja={
 G.ko={
     pages={
         {title='Stellar Blade Online에 어서 오세요',
-         body="Stellar Blade Online에서는 친구의 EVE가 Steam을 통해 내 월드에 참가합니다. 현재 세션 하나에 4명까지 플레이할 수 있습니다. 목표는 100명입니다.\n이 "
-            .."가이드는 언제든 SBO 메뉴의 '도움말' 탭(F5)에서 다시 열 수 있습니다."},
-        {title='함께 플레이하기',
+         body='Stellar Blade Online(SBO)은 Steam을 통해 다른 플레이어와 함께 플레이하는 모드입니다.\n코옵: 친구의 '
+            ..'EVE가 내 코옵 세이브에서 내 이야기에 참가합니다. 규칙은 호스트가 정합니다. 현재 코옵 세션 하나에 '
+            .."4명까지 플레이할 수 있습니다.\n온라인: 메인 화면의 '온라인' 항목으로 SBO 서버에 로그인합니다. "
+            ..'그곳의 모든 규칙은 서버가 정합니다. 온라인은 아직 개발 중입니다.\n이 가이드는 언제든 SBO 메뉴의 '
+            .."'도움말' 탭(F5)에서 다시 열 수 있습니다."},
+        {title='코옵 세션',
          body="월드에서 F5를 누르면 SBO 메뉴가 '온라인' 탭으로 열립니다. F1을 길게 누르거나 컨트롤러는 D-pad Right를 길게 누르면 기능 휠이 열립니다. '온라인' 탭에서 '세션 열기'는 "
             .."'세션 만들기'를 엽니다. '참가 가능 대상'과 세션 규칙을 고른 뒤 '시작'을 누르세요. '세션 찾기'에는 참가할 수 있는 세션이 표시됩니다.\n'초대'로 설정했다면 '내 코드 "
             .."복사'로 7자리 코드를 복사해 보내세요. Steam 친구가 아닌 사람은 수락할 때까지 기다립니다.\nF6: 상태\nF8: 세션 나가기\nEnter: 채팅"
@@ -610,10 +637,12 @@ G.ko={
 G.nl={
     pages={
         {title='Welkom bij Stellar Blade Online',
-         body='Met Stellar Blade Online komt de EVE van een vriend via Steam in jouw wereld. Een sessie heeft '
-            ..'voorlopig plaats voor maximaal 4 spelers. Het doel is 100 spelers.\nJe kunt deze gids altijd opnieuw '
-            ..'openen via het tabblad Hulp van het SBO-menu (F5).'},
-        {title='Samen spelen',
+         body='Stellar Blade Online (SBO) is een mod met twee manieren om via Steam met anderen te spelen.\nCoop: '
+            .."de EVE's van je vrienden komen in jouw verhaal op je opgeslagen coopgame. De host bepaalt de "
+            ..'regels. Een Coop-sessie heeft voorlopig plaats voor maximaal 4 spelers.\nOnline: het item Online in '
+            ..'het hoofdmenu meldt je aan bij de SBO-server. Daar bepaalt de server alle regels. Online is nog in '
+            ..'ontwikkeling.\nJe kunt deze gids altijd opnieuw openen via het tabblad Hulp van het SBO-menu (F5).'},
+        {title='Coop-sessies',
          body='Druk in de gamewereld op F5 om het SBO-menu op het tabblad Online te openen. Houd F1, of D-pad Right '
             ..'op een controller, ingedrukt voor het functiewiel. Op het tabblad Online opent Een sessie hosten Een sessie maken: '
             ..'kies Wie mag meedoen en de sessieregels, daarna Starten. Een sessie zoeken toont de open sessies '
@@ -666,10 +695,12 @@ G.nl={
 G.no={
     pages={
         {title='Velkommen til Stellar Blade Online',
-         body='Med Stellar Blade Online kan en venns EVE bli med i verdenen din via Steam. Foreløpig har en økt plass '
-            ..'til opptil 4 spillere. Målet er 100 spillere.\nDu kan åpne denne veiledningen igjen når som helst fra '
-            ..'fanen «Hjelp» i SBO-menyen (F5).'},
-        {title='Spill sammen',
+         body='Stellar Blade Online (SBO) er en mod med to måter å spille med andre på via Steam.\nCoop: vennenes '
+            ..'EVE blir med i historien din på coop-lagringen din. Verten bestemmer reglene. Foreløpig har en '
+            ..'Coop-økt plass til opptil 4 spillere.\nOnline: Online-valget i hovedmenyen logger deg inn på '
+            ..'SBO-serveren. Der bestemmer serveren alle reglene. Online er fortsatt under utvikling.\nDu kan åpne '
+            ..'denne veiledningen igjen når som helst fra fanen «Hjelp» i SBO-menyen (F5).'},
+        {title='Coop-økter',
          body='Trykk på F5 i spillverdenen for å åpne SBO-menyen på fanen «Online». Hold inne F1, eller D-pad Right '
             ..'på en kontroller, for funksjonshjulet. På fanen «Online» åpner «Vær vert for en økt» «Opprett en økt»: velg «Hvem '
             ..'kan bli med» og reglene for økten, deretter «Start». «Finn en økt» viser de åpne øktene du kan bli '
@@ -720,10 +751,12 @@ G.no={
 G.pl={
     pages={
         {title='Witaj w Stellar Blade Online',
-         body='Stellar Blade Online pozwala EVE znajomego dołączyć do twojego świata przez Steam. Na razie sesja '
-            ..'mieści do 4 graczy. Celem jest 100 graczy.\nTen poradnik możesz otworzyć ponownie w każdej chwili z '
-            ..'karty „Pomoc” w menu SBO (F5).'},
-        {title='Wspólna gra',
+         body='Stellar Blade Online (SBO) to mod z dwoma sposobami gry z innymi przez Steam.\nCoop: EVE znajomych '
+            ..'dołączają do twojej historii na twoim zapisie coop. Zasady ustala host. Na razie sesja Coop mieści '
+            ..'do 4 graczy.\nOnline: pozycja Online w menu głównym loguje cię na serwer SBO. Tam wszystkie zasady '
+            ..'ustala serwer. Tryb online jest jeszcze w budowie.\nTen poradnik możesz otworzyć ponownie w każdej '
+            ..'chwili z karty „Pomoc” w menu SBO (F5).'},
+        {title='Sesje Coop',
          body='W świecie gry naciśnij F5, aby otworzyć menu SBO na karcie „Online”. Przytrzymaj F1, a na padzie '
             ..'D-pad Right, aby otworzyć koło funkcji. Na karcie „Online” pozycja „Utwórz sesję” otwiera ekran, na którym wybierasz '
             ..'„Kto może dołączyć” i zasady sesji, a potem „Rozpocznij”. „Znajdź sesję” pokazuje otwarte sesje, do '
@@ -774,10 +807,13 @@ G.pl={
 G.pt={
     pages={
         {title='Bem-vindo ao Stellar Blade Online',
-         body='O Stellar Blade Online permite que a EVE de um amigo entre no teu mundo através do Steam. Por agora, '
-            ..'uma sessão aceita até 4 jogadores. O objetivo é chegar aos 100 jogadores.\nPodes voltar a abrir este '
-            ..'guia a qualquer momento no separador Ajuda do menu SBO (F5).'},
-        {title='Jogar em conjunto',
+         body='O Stellar Blade Online (SBO) é um mod com duas formas de jogar com outros através do Steam.\nCoop: '
+            ..'as EVE dos teus amigos entram na tua história nos teus dados guardados coop. O anfitrião decide as '
+            ..'regras. Por agora, uma sessão Coop aceita até 4 jogadores.\nOnline: a opção Online do menu '
+            ..'principal liga-te ao servidor SBO. Aí o servidor decide todas as regras. O modo online ainda está '
+            ..'em desenvolvimento.\nPodes voltar a abrir este guia a qualquer momento no separador Ajuda do menu '
+            ..'SBO (F5).'},
+        {title='Sessões Coop',
          body='Prime F5 no mundo para abrir o menu SBO no separador Online. Mantém F1 premido, ou D-pad Right num '
             ..'comando, para a roda de funções. No separador Online, Criar uma sessão abre um ecrã onde escolhes Quem pode entrar e '
             ..'as regras da sessão; depois escolhe Começar. Procurar uma sessão mostra as sessões abertas em que '
@@ -831,10 +867,13 @@ G.pt={
 G['pt-BR']={
     pages={
         {title='Boas-vindas ao Stellar Blade Online',
-         body='O Stellar Blade Online deixa a EVE de um amigo entrar no seu mundo pelo Steam. Por enquanto, uma '
-            ..'sessão tem até 4 jogadores. A meta é chegar a 100 jogadores.\nAbra este guia de novo quando quiser '
-            ..'pela aba Ajuda do menu SBO (F5).'},
-        {title='Jogar junto',
+         body='O Stellar Blade Online (SBO) é um mod com duas formas de jogar com outras pessoas pelo '
+            ..'Steam.\nCoop: as EVEs dos seus amigos entram na sua história no seu jogo salvo coop. O anfitrião '
+            ..'decide as regras. Por enquanto, uma sessão Coop tem até 4 jogadores.\nOnline: a opção Online do '
+            ..'Menu Principal conecta você ao servidor SBO. Lá o servidor decide todas as regras. O modo online '
+            ..'ainda está em desenvolvimento.\nAbra este guia de novo quando quiser pela aba Ajuda do menu SBO '
+            ..'(F5).'},
+        {title='Sessões Coop',
          body='Aperte F5 no mundo do jogo para abrir o menu SBO na aba Online. Segure F1, ou D-pad Right no '
             ..'controle, para a roda de funções. Na aba Online, Hospedar uma sessão abre Criar uma sessão: escolha Quem pode '
             ..'entrar e as regras da sessão, depois Começar. Encontrar uma sessão mostra as sessões abertas em que '
@@ -889,10 +928,13 @@ G['pt-BR']={
 G.ru={
     pages={
         {title='Добро пожаловать в Stellar Blade Online',
-         body='Stellar Blade Online позволяет EVE вашего друга присоединиться к вашему миру через Steam. Пока в '
-            ..'сессии может быть до 4 игроков. Цель — 100 игроков.\nЭто руководство можно снова открыть в любой '
-            ..'момент на вкладке "Справка" меню SBO (F5).'},
-        {title='Совместная игра',
+         body='Stellar Blade Online (SBO) — мод, в котором можно играть с другими через Steam двумя '
+            ..'способами.\nКооператив: EVE ваших друзей присоединяются к вашей истории на вашем кооперативном '
+            ..'сохранении. Правила задает хост. Пока в кооперативной сессии может быть до 4 игроков.\nОнлайн: '
+            ..'пункт "Онлайн" в главном меню подключает вас к серверу SBO. Там все правила задает сервер. Онлайн '
+            ..'еще в разработке.\nЭто руководство можно снова открыть в любой момент на вкладке "Справка" меню SBO '
+            ..'(F5).'},
+        {title='Кооперативные сессии',
          body='Нажмите F5 в игровом мире, чтобы открыть меню SBO на вкладке "Онлайн". Удерживайте F1 или на '
             ..'контроллере D-pad Right, чтобы открыть колесо функций. На вкладке "Онлайн" строка "Создать сессию" открывает экран, '
             ..'где вы выбираете "Кто может присоединиться" и правила сессии, затем "Начать". "Найти сессию" '
@@ -945,10 +987,12 @@ G.ru={
 G.sv={
     pages={
         {title='Välkommen till Stellar Blade Online',
-         body='Med Stellar Blade Online kan en väns EVE gå med i din värld via Steam. Just nu rymmer en session upp '
-            ..'till 4 spelare. Målet är 100 spelare.\nÖppna den här guiden igen när som helst från fliken Hjälp i '
-            ..'SBO-menyn (F5).'},
-        {title='Spela tillsammans',
+         body='Stellar Blade Online (SBO) är en mod med två sätt att spela med andra via Steam.\nCoop: dina '
+            ..'vänners EVE går med i din berättelse på din coop-sparfil. Värden bestämmer reglerna. Just nu '
+            ..'rymmer en Coop-session upp till 4 spelare.\nOnline: valet Online i huvudmenyn loggar in dig på '
+            ..'SBO-servern. Där bestämmer servern alla regler. Online är fortfarande under utveckling.\nÖppna den '
+            ..'här guiden igen när som helst från fliken Hjälp i SBO-menyn (F5).'},
+        {title='Coop-sessioner',
          body='Tryck på F5 i spelvärlden för att öppna SBO-menyn på fliken Online. Håll in F1, eller D-pad Right på '
             ..'handkontrollen, för funktionshjulet. På fliken Online öppnar Bli värd för en session Skapa en session: välj Vem '
             ..'kan gå med och sessionsreglerna, sedan Starta. Hitta en session visar de öppna sessioner du kan gå '
@@ -999,10 +1043,12 @@ G.sv={
 G.th={
     pages={
         {title='ยินดีต้อนรับสู่ Stellar Blade Online',
-         body='Stellar Blade Online ให้ EVE ของเพื่อนเข้ามาในโลกของคุณผ่าน Steam '
-            ..'ตอนนี้เซสชันหนึ่งรองรับผู้เล่นได้สูงสุด 4 คน เป้าหมายคือ 100 คน\n'
-            ..'เปิดคู่มือนี้อีกครั้งได้ทุกเมื่อจากแท็บ [ช่วยเหลือ] ของเมนู SBO (F5)'},
-        {title='เล่นด้วยกัน',
+         body='Stellar Blade Online (SBO) เป็นม็อดสำหรับเล่นกับผู้อื่นผ่าน Steam\nCoop: EVE '
+            ..'ของเพื่อนเข้าร่วมเรื่องราวของคุณบนเซฟ coop ของคุณ โฮสต์เป็นผู้กำหนดกฎ ตอนนี้เซสชัน Coop '
+            ..'หนึ่งรองรับผู้เล่นได้สูงสุด 4 คน\nออนไลน์: ตัวเลือก [ออนไลน์] ในเมนูหลักจะเข้าสู่ระบบเซิร์ฟเวอร์ '
+            ..'SBO ที่นั่นเซิร์ฟเวอร์เป็นผู้กำหนดกฎทั้งหมด โหมดออนไลน์ยังอยู่ระหว่างการพัฒนา\nเปิดคู่มือนี้อีก'
+            ..'ครั้งได้ทุกเมื่อจากแท็บ [ช่วยเหลือ] ของเมนู SBO (F5)'},
+        {title='เซสชัน Coop',
          body='กด F5 ในโลกของเกมเพื่อเปิดเมนู SBO ที่แท็บ [ออนไลน์] กด F1 ค้างไว้ หรือบนคอนโทรลเลอร์ให้กด D-pad '
             ..'Right ค้างไว้ เพื่อเปิดวงล้อฟังก์ชัน ที่แท็บ [ออนไลน์] [โฮสต์เซสชัน] จะเปิด [สร้างเซสชัน] ให้เลือก '
             ..'[ใครเข้าร่วมได้] และกฎของเซสชัน แล้วกด [เริ่ม] ส่วน [ค้นหาเซสชัน] '
@@ -1048,10 +1094,13 @@ G.th={
 G.tr={
     pages={
         {title="Stellar Blade Online'a hoş geldin",
-         body="Stellar Blade Online, bir arkadaşının EVE'sinin Steam üzerinden senin dünyana katılmasını sağlar. "
-            .."Şimdilik bir oturumda en fazla 4 oyuncu olabilir. Hedef 100 oyuncu.\nBu rehberi istediğin zaman SBO "
-            .."menüsünün Yardım sekmesinden (F5) yeniden açabilirsin."},
-        {title='Birlikte oyna',
+         body='Stellar Blade Online (SBO), Steam üzerinden başkalarıyla iki şekilde oynamanı sağlayan bir '
+            .."moddur.\nCoop: arkadaşlarının EVE'leri coop kaydında senin hikâyene katılır. Kuralları ev sahibi "
+            ..'belirler. Şimdilik bir Coop oturumunda en fazla 4 oyuncu olabilir.\nÇevrim içi: ana menüdeki Çevrim '
+            ..'içi seçeneği seni SBO sunucusuna bağlar. Orada tüm kuralları sunucu belirler. Çevrim içi mod hâlâ '
+            ..'geliştiriliyor.\nBu rehberi istediğin zaman SBO menüsünün Yardım sekmesinden (F5) yeniden '
+            ..'açabilirsin.'},
+        {title='Coop oturumları',
          body="SBO menüsünü Çevrimiçi sekmesinde açmak için oyun dünyasında F5'e bas. Fonksiyon çarkı için F1'i, "
             .."kumandada D-pad Right'ı basılı tut. Çevrimiçi sekmesinde Oturum kur, Oturum oluştur ekranını açar: Kimler "
             .."katılabilir ayarını ve oturum kurallarını seç, sonra Başlat'a bas. Oturum bul, katılabileceğin açık "
@@ -1103,8 +1152,11 @@ G.tr={
 G['zh-Hans']={
     pages={
         {title='欢迎来到Stellar Blade Online',
-         body='Stellar Blade Online让好友的EVE通过Steam加入你的世界。目前一个房间最多4名玩家，目标是100名。\n随时可在SBO菜单的“帮助”标签页（F5）中再次打开本指南。'},
-        {title='一起玩',
+         body='Stellar Blade Online（SBO）是一个通过Steam与他人一起玩的模组。\n'
+            ..'合作：好友的EVE在你的合作存档中加入你的故事，规则由房主决定。目前一个合作房间最多4名玩家。\n在线：主'
+            ..'菜单的“在线”会登录SBO服务器，那里的所有规则由服务器决定。在线模式仍在开发中。\n随时可在SBO菜单的“帮'
+            ..'助”标签页（F5）中再次打开本指南。'},
+        {title='合作房间',
          body='在游戏世界中按F5会在“在线”标签页打开SBO菜单。按住F1（手柄上按住D-pad Right）打开功能轮盘。在“在线”标签页，“创建房间”会打开设置界面：选择“谁可以加入”和房间规则，然后选“开始”。“查找房间”'
             ..'会列出你可以加入的房间。\n选择“邀请”时，用“复制我的房间码”复制7位房间码，发给对方。不是你Steam好友的玩家要等你接受。\nF6：状态\nF8：离开房间\nEnter：聊天'
             ..'（手柄上按住LB再按D-pad Left，或在功能轮盘中选择“聊天”）'
@@ -1143,8 +1195,11 @@ G['zh-Hans']={
 G['zh-Hant']={
     pages={
         {title='歡迎來到Stellar Blade Online',
-         body='Stellar Blade Online讓好友的EVE透過Steam加入你的世界。目前一個房間最多4名玩家。目標是100名玩家。\n隨時可從SBO選單的「說明」分頁（F5）再次開啟本指南。'},
-        {title='一起遊玩',
+         body='Stellar Blade Online（SBO）是一個透過Steam與他人一起玩的模組。\n'
+            ..'合作：好友的EVE在你的合作存檔中加入你的故事，規則由主機決定。目前一個合作房間最多4名玩家。\n線上：主'
+            ..'選單的「線上」會登入SBO伺服器，那裡的所有規則由伺服器決定。線上模式仍在開發中。\n隨時可從SBO選單的「'
+            ..'說明」分頁（F5）再次開啟本指南。'},
+        {title='合作房間',
          body='在遊戲世界中按F5會在「線上」分頁開啟SBO選單。按住F1（控制器請長按D-pad Right）開啟功能輪盤。在「線上」分頁，「建立房間」會開啟設定畫面：選擇「誰可以加入」和房間規則，再選「開始」。「尋找房間」會'
             ..'列出你可以加入的房間。\n選擇「邀請」時，把「複製我的代碼」取得的7字元代碼傳給對方。不是你Steam好友的人要等你接受。\nF6：狀態\nF8：離開房間\nEnter：聊天'
             ..'（控制器請按住LB再按D-pad Left，或在功能輪盤中選擇「聊天」）'
