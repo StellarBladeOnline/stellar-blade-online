@@ -104,7 +104,7 @@ local function refused(pattern,...)
 end
 for _,bad in ipairs({0,7,1.5,'x'}) do refused('whole number from 1 to 6',bad) end
 refused('whole number from 1 to 6',nil)
-f.off=true refused('coop is off',1) f.off=false
+f.off=true refused('SBO is off',1) f.off=false
 -- SP's game tables pak missing (left out until its rework into runtime rows): the start names the missing files.
 f.notables={'RoguelikeMode_P.pak','RoguelikeMode_P.utoc'}
 refused('RoguelikeMode_P is not installed (RoguelikeMode_P.pak, RoguelikeMode_P.utoc missing)',1)
@@ -419,7 +419,7 @@ f=fake()
 f.me=XION
 f.off=true
 ok,why=f.run.leave()
-assert(not ok and why:find('coop is off',1,true) and not f.run.left(),why)
+assert(not ok and why:find('SBO is off',1,true) and not f.run.left(),why)
 f.off=false f.slot=false
 ok,why=f.run.leave()
 assert(not ok and why:find('co-op save',1,true),why)

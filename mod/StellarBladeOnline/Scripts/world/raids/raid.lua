@@ -70,7 +70,7 @@ function Raid.new(o)
 
     -- sbo raid go <tier> and the page's second Select: true and what happens, or false and why.
     function self.go(tier)
-        if o.off() then return false,'coop is off until the game restarts' end
+        if o.off() then return false,'SBO is off until the game restarts' end
         local ok,why=o.slot()
         if not ok then return false,why end
         local mode=o.mode()

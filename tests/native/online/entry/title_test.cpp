@@ -127,7 +127,7 @@ void test_map_change() {
   assert(t.state(g) == Answer::idle && g.hlods == 1 && t.repairs() == 1);
 }
 
-void test_coop_off_and_fault() {
+void test_sbo_off_and_fault() {
   Fake f;
   Stage s;
   assert(s.enter(f, false) == Answer::entering);
@@ -152,7 +152,7 @@ int main() {
   test_widgets();
   test_stage();
   test_map_change();
-  test_coop_off_and_fault();
+  test_sbo_off_and_fault();
   std::puts("title_test: ok");
   return 0;
 }

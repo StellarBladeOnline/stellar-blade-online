@@ -146,7 +146,7 @@ function Run.new(o)
         if kind~=nil and kind~='raid' then return false,'the kind is raid or none' end
         local s=line()
         if t.phase~='idle' or native(s) then return false,BUSY end
-        if o.off() then return false,'sbo sp start: coop is off until the game restarts' end
+        if o.off() then return false,'sbo sp start: SBO is off until the game restarts' end
         local gone=o.tables()
         if gone then
             local why=Run.NO_TABLES:format(table.concat(gone,', '))
@@ -202,7 +202,7 @@ function Run.new(o)
         out,out_why=false,nil
         local s=line()
         if t.phase~='idle' or native(s) then return false,BUSY end
-        if o.off() then return false,'coop is off until the game restarts' end
+        if o.off() then return false,'SBO is off until the game restarts' end
         local ok,why=o.slot('a raid')
         if not ok then return false,why end
         local me=o.me()

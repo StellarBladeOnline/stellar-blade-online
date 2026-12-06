@@ -39,7 +39,7 @@ struct Wants {
 class Pick {
 public:
   // "saves online" after the switch (on) or "saves online off": the line for the log. why: saves_why() when the build
-  // is not pinned or coop is off.
+  // is not pinned or SBO is off (sbo off).
   std::string hold(bool on, const Seen &s, const std::string &why) {
     if (on && (!s.pinned || s.blocked))
       return "online pick refused: " + why;

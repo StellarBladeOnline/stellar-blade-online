@@ -53,7 +53,7 @@ CPP_WORDS = set('alignas alignof and_eq asm auto bitand bitor bool case catch ch
                 'mutable namespace new noexcept not_eq nullptr operator or_eq private protected public register '
                 'reinterpret_cast requires short signed sizeof static static_assert static_cast struct switch '
                 'template this thread_local throw try typedef typeid typename union unsigned using virtual void '
-                'volatile wchar_t xor xor_eq coop std'.split()) | LUA_WORDS
+                'volatile wchar_t xor xor_eq sbo std'.split()) | LUA_WORDS
 
 
 class Refused(Exception):
