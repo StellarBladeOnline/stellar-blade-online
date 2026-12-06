@@ -488,7 +488,10 @@ function PageModel.new(o)
             n = parts(base, fam)
             return (n == 1 and t.closet.equip.part or t.closet.equip.parts):format(what, n), n
         end
-        local function line(tile) return t.closet.options.named:format(name, tile.pack or t.closet.tabs.base) end
+        -- The outfit's name (Peak Form, not its folder FitBase).
+        local function line(tile)
+            return t.closet.options.named:format(name, tile.outfit or tile.pack or t.closet.tabs.base)
+        end
         for _, list in pairs(by) do
             table.sort(list, function(a, b)
                 if (a.pack or '') ~= (b.pack or '') then return (a.pack or '') < (b.pack or '') end
@@ -508,9 +511,14 @@ function PageModel.new(o)
         for _, fam in ipairs(bodies) do
             local main = by[fam][1]
             for _, tile in ipairs(by[fam]) do if Fits.get(tile.fit).Primary then main = tile; break end end
-            local text, n = count(nil, t.closet.families[fam] or fam, main.fit, fam)
+            -- A family with no name of ours: its main base body's outfit name, not the sidecar's Body id
+            -- (game check of b4548f6d6: Haley_Bunny, HarrisOffshore).
+            local text, n = count(nil, t.closet.families[fam] or main.outfit or fam, main.fit, fam)
+            -- Review of b4548f6d6: the worn family's row is the base body worn (its hover and Select keep her body),
+            -- the others their main one.
+            local wear = worn_family == fam and on or main.fit
             out[#out + 1] = {id = 'family:' .. fam, text = text, n = n, family = fam, bodies = #by[fam],
-                icon = (Fits.get(main.fit) or {}).Image, slot = 'BaseBody', fit = main.fit,
+                icon = (Fits.get(main.fit) or {}).Image, slot = 'BaseBody', fit = wear,
                 worn = worn_family == fam or nil, line = line(main)}
         end
         table.sort(out, function(a, b)
@@ -538,6 +546,12 @@ function PageModel.new(o)
             local tiles = o.model.tiles(slot, worn)
             -- BaseBody: its None, then a row per body family (base_rows) in place of a tile per base body.
             if slot == 'BaseBody' then tiles = {tiles[1], {bodies = base_rows(t, worn, nil, on, name)}} end
+            -- Review of b4548f6d6: after a body family switch the old family's piece stays in the choices but is off
+            -- her (Dress.plan): its Needs body row is not worn, the slot's None is.
+            local off_her = false
+            for _, tile in ipairs(tiles) do
+                if not tile.none and tile.unavailable and on == tile.fit then off_her = true end
+            end
             for _, tile in ipairs(tiles) do
                 -- A piece's own Sub (its sidecar's) wins over its slot's when it is a sub of this region (Ruling 9);
                 -- None goes with the slot's.
@@ -546,24 +560,38 @@ function PageModel.new(o)
                         -- Base Body's None: No base body (task 9e), the look worn on EVE's own body.
                         local none = slot == 'BaseBody' and t.closet.equip.no_base
                             or t.closet.options.named:format(name, t.closet.row.none)
-                        out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot, worn = on == nil or nil, line = region}
+                        out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot,
+                            worn = (on == nil or off_her) or nil, line = region}
                     elseif tile.bodies then table.move(tile.bodies, 1, #tile.bodies, #out + 1, out)
                     else
                         -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
-                        local mine = on == tile.fit and (word == tile.slot
+                        local mine = on == tile.fit and not tile.unavailable and (word == tile.slot
                             or Fits.piece(on, word) ~= nil and Fits.piece(on, word) == Fits.piece(on, tile.slot))
                         local need = tile.unavailable
                         out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
                             icon = (Fits.get(tile.fit) or {}).Image, slot = not need and tile.slot or nil, fit = tile.fit,
                             worn = mine or nil, unavailable = need, line = need
                                 and t.closet.equip.needs_body:format(t.closet.families[need] or need)
-                                or t.closet.options.named:format(name, tile.pack or region)}
+                                -- The outfit's name (Battle Queen, not its folder StageFighter), its pack's when
+                                -- the outfit is the piece itself (a head pack).
+                                or t.closet.options.named:format(name, tile.outfit ~= tile.name and tile.outfit
+                                    or tile.pack or region),
+                            outfit = tile.outfit or tile.pack}
                     end
                 end
             end
         end
         -- Game check of e5058733e (Schizo 5 Dec 2026: the list buried the pieces that fit): every row that can be worn
         -- (the None rows, the pieces for the worn base body) first, the Needs body pieces after them, each in order.
+        -- Game check of b4548f6d6: Intimate listed two rows both named 'Pubic hair' (two packs). Pieces of one name
+        -- get their outfit's name after it.
+        local named = {}
+        for _, r in ipairs(out) do if r.fit and not r.action then named[r.text] = (named[r.text] or 0) + 1 end end
+        for _, r in ipairs(out) do
+            if r.fit and r.outfit and named[r.text] and named[r.text] > 1 and r.outfit ~= r.text then
+                r.text = r.text .. ' · ' .. r.outfit
+            end
+        end
         local fits, needs = {}, {}
         for _, r in ipairs(out) do table.insert(r.unavailable and needs or fits, r) end
         out = table.move(needs, 1, #needs, #fits + 1, fits)

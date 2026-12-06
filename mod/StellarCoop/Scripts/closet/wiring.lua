@@ -941,6 +941,8 @@ equip=function(M,Ui)
         list_close=list_close(M),
         -- SB's input device: 3 to 6 a pad, 1 or 2 a keyboard [R ui/kit/kit.lua device()].
         pad_device=function() local d=M.link and M.link.uidev and M.link.uidev(); return d~=nil and d>=3 and d<=6 end,
+        -- The AZERTY layout (main/keys.lua binds W for Z there): the Region hint names the bound key.
+        azerty=function() return M.kit and M.kit.azerty and M.kit.azerty() or false end,
         tell=function(pick) if M.tell then M.tell(pick) end end,
         made=function(fit) -- Make preview's square icon read again: on its salon tile and SB's list rows now.
             local file=require('closet.thumbs').framed_file(M.folder,fit)

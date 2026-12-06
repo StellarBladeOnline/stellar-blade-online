@@ -134,16 +134,46 @@ function Model.new(o)
         local pieces = false
         for _, slot in ipairs(worn or {}) do pieces = pieces or Slots.group(Fits.base(slot)) ~= 'head' end
         local list = pieces and {} or list_of('MaterialToggles')
+        -- Game check of b4548f6d6: Battle Queen's Top alone on the Body page listed the pack's pubic hair, skin and
+        -- heels colours. Worn as pieces (no BaseBody among them), only the controls whose material chain (the
+        -- leader and its followers) touches a worn piece's materials (a sidecar piece's Materials, a hint's
+        -- MaterialIndex) are rows; shape keys stay. No worn piece with materials: every control, as before.
+        local keep, body_worn = nil, false
+        for _, slot in ipairs(worn or {}) do body_worn = body_worn or Fits.base(slot) == 'BaseBody' end
+        if pieces and not body_worn then
+            local words = {}
+            for _, slot in ipairs(worn) do words[slot] = true end
+            for _, piece in ipairs(fit.Pieces or {}) do
+                local word = piece.Key and (piece.Slot .. '.' .. piece.Key) or piece.Slot
+                if words[word] or words[piece.Slot] then
+                    for _, index in ipairs(piece.Materials or {}) do keep = keep or {}; keep[index] = true end
+                end
+            end
+            for _, h in ipairs(fit.Hints or {}) do
+                if words[h.Slot] and type(h.MaterialIndex) == 'number' then
+                    keep = keep or {}; keep[math.tointeger(h.MaterialIndex)] = true
+                end
+            end
+        end
         local function text(v) return type(v) == 'string' and v ~= '' and v or nil end
         -- The control rows of each material slot: finishes, colours (with their channels), numbers.
         local on_slot, any = {}, #list > 0 or #(fit.Variants or {}) > 1
         for _, kind in ipairs({{'TextureOptions', 'finish'}, {'VectorControls', 'colour'}, {'ScalarControls', 'number'},
             {'ShapeKeys', 'shape'}}) do
             local controls = list_of(kind[1])
+            local hit = nil -- With keep: the leaders whose chain touches a kept material.
+            if keep and kind[2] ~= 'shape' then
+                hit = {}
+                for _, c in ipairs(controls) do
+                    local i = type(c) == 'table' and type(c.MaterialIndex) == 'number' and math.tointeger(c.MaterialIndex)
+                    if i and keep[i] then hit[Fits.leader(controls, c)] = true end
+                end
+            end
             for n, c in ipairs(controls) do
                 local index = type(c) == 'table' and type(c.MaterialIndex) == 'number'
                     and math.tointeger(c.MaterialIndex)
-                if type(c) == 'table' and Fits.leader(controls, c) == c and (index or kind[2] == 'shape') then
+                if type(c) == 'table' and Fits.leader(controls, c) == c and (index or kind[2] == 'shape')
+                    and (not hit or hit[c]) then
                     any = true
                     local key = index or 'shape'
                     on_slot[key] = on_slot[key] or {}
