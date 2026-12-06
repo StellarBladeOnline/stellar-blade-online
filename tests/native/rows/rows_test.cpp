@@ -52,6 +52,7 @@
 #include "world/teamshop/teamshop_rows.h"
 #include "fight/gunmode/nikke_rows.h"
 #include "world/maps/sboxion/sboxion_rows.h"
+#include "online/modes/sp/sp_rows.h"
 
 #include <algorithm>
 #include <cassert>
@@ -196,6 +197,8 @@ struct Game {
     donor_rows(kTeamshop);
     donor_rows(kNikke);
     donor_rows(kSboxion);
+    for (const Batch *b : kSpBatches)
+      donor_rows(*b);
   }
   uint64_t vtable_at = 0;
 
@@ -2050,6 +2053,105 @@ int main() {
     a = Answer(), a.state = State::rows, a.added = 6;
     ss.word = pack(a, 2);
     assert(status_line(kShop, ss) == "shop=rows added=6/6 asks=2 spawns=? char=0/0 skills=0/0 stance=0/0");
+  }
+
+  {
+    // sp_rows: Survival Protocol's batches (online/modes/sp/sp_rows.h, tools/sp/rows/gen.py): sp1 to sp7, at most 255
+    // rows each (a byte counts them), 1617 rows in all; names and IDs unique in each table across them and against
+    // every other batch's added rows; every patch inside its struct past the ID, clear of a Transient array, no two of
+    // a row on the same bytes, its kind's value in range; each batch's CharacterTable rows last; a row with a template
+    // names one of its table added earlier in its batch, or itself (the 7 shipped rows SP changes); the four renumbered
+    // IDs and the rows SP fires kept, the dead ones left out. Then a whole run of the seven batches in order.
+    static_assert(sizeof kSpBatches / sizeof kSpBatches[0] == 7, "seven SP batches");
+    const Batch *const others[] = {&kLion,   &kGardener, &kTendril, &kBolt,    &kMxiii,     &kShop,
+                                   &kSignal, &kMxspawn,  &kMxenv,   &kMxupper, &kMxmiddle,  &kMxlower,
+                                   &kMxnames, &kMxlily,  &kMxrecords, &kHalls, &kTeamshop, &kNikke,
+                                   &kSboxion};
+    std::set<std::pair<size_t, std::string>> names;
+    std::set<std::pair<size_t, uint32_t>> ids;
+    for (const Batch *b : others)
+      for (size_t i = 0; i < b->count; ++i)
+        if (!shipped_row(b->rows[i]))
+          names.insert({size_t(b->rows[i].table), b->rows[i].name}), ids.insert({size_t(b->rows[i].table), b->rows[i].id});
+    size_t total = 0, shipped = 0;
+    std::map<std::string, uint32_t> sp_ids;
+    for (const Batch *b : kSpBatches) {
+      assert(b->count <= 255 && b->count > 0 && !std::strncmp(b->word, "sp", 2));
+      total += b->count;
+      bool characters = false;
+      size_t patches = 0;
+      for (size_t i = 0; i < b->count; ++i) {
+        const Row &r = b->rows[i];
+        const TableInfo &info = table_info(r.table);
+        assert(r.first == patches);
+        patches += r.count;
+        characters = characters || r.table == Table::character;
+        assert(!characters || r.table == Table::character);
+        if (shipped_row(r))
+          ++shipped, assert(r.table == Table::boss || r.table == Table::spawn);
+        else {
+          assert(names.insert({size_t(r.table), r.name}).second && info.id && ids.insert({size_t(r.table), r.id}).second);
+          bool earlier = !r.donor;
+          for (size_t k = 0; k < i && !earlier; ++k)
+            earlier = b->rows[k].table == r.table && !std::strcmp(b->rows[k].name, r.donor);
+          assert(earlier);
+        }
+        sp_ids[std::string(info.name) + "." + r.name] = r.id;
+        for (size_t p = r.first; p < size_t(r.first) + r.count; ++p) {
+          const Patch &x = b->patches[p];
+          assert(x.at >= kIdAt + 4 && x.at + kind_size(x.kind) <= info.size);
+          for (uint16_t at : info.transient)
+            assert(!at || x.at + kind_size(x.kind) <= at || x.at >= at + 16u);
+          const bool num = x.kind == Kind::f32 || x.kind == Kind::i32 || x.kind == Kind::u8;
+          assert(num ? x.text == nullptr : x.text != nullptr);
+          assert(x.kind == Kind::f32 || (x.f == float(int32_t(x.f)) && x.f > -16777216.0f && x.f < 16777216.0f));
+          assert(x.kind != Kind::u8 || (x.f >= 0 && x.f <= 255));
+          for (size_t q = r.first; q < p; ++q)
+            assert(b->patches[q].at + kind_size(b->patches[q].kind) <= x.at || x.at + kind_size(x.kind) <= b->patches[q].at);
+        }
+      }
+    }
+    assert(total == 1617 && shipped == 7);
+    assert(sp_ids.at("EventActorEffectTable.RL_AE_Recover") == 1060 &&
+           sp_ids.at("EventActorEffectTable.RL_AE_KillMobs") == 1061 &&
+           sp_ids.at("ZoneEventTable.RL_ZE_StartWaves") == 8594 && sp_ids.at("ZoneEventTable.RL_ZE_Refill_001") == 8595);
+    assert(sp_ids.count("EventActorEffectTable.RL_AE_RavenPhase2") && sp_ids.count("EventActorEffectTable.RL_AE_ScarletPhase2") &&
+           sp_ids.count("EffectTable.RL_E_ScarletPhase2") && sp_ids.count("BossChallengeTable.BC_RL_D1") &&
+           sp_ids.count("BossChallengeTable.BC_Xion_Boss_Mann"));
+    assert(!sp_ids.count("EventActorEffectTable.RL_AE_Dmg20") && !sp_ids.count("EffectTable.RL_E_MaxHPDmg20") &&
+           !sp_ids.count("EventSpawnTable.RL_W09_E_CharS_001") && !sp_ids.count("CharacterTable.SP_Mob_RL_M_Behemoth_001") &&
+           !sp_ids.count("ZoneEventTable.RL_MX_P_001"));
+    Game g;
+    size_t from = 0, put = 0;
+    for (const Batch *b : kSpBatches) {
+      Builder sb(*b);
+      const Answer a = sb.run(g, kBase, g.tables, g.block);
+      assert(a.state == State::rows && a.why == Why::none && a.added == b->count);
+      verify(g, sb, *b, from, put);
+      size_t in_place = 0;
+      for (size_t i = 0; i < b->count; ++i)
+        in_place += shipped_row(b->rows[i]);
+      from += b->count - in_place, put += in_place;
+      assert(sb.run(g, kBase, g.tables, g.block).added == b->count && g.adds.size() == from); // Nothing twice.
+    }
+    // Spot checks: the stage row's zone (an FName), a renumbered ID in its table's ID map, an EventSpawn row's place,
+    // a phase row's event kinds as bytes.
+    const auto added = [&g](Table t, const char *name) -> const Game::Add & {
+      for (const Game::Add &x : g.adds)
+        if (x.table == size_t(t) && g.name_text(x.name) == name)
+          return x;
+      assert(false);
+      return g.adds[0];
+    };
+    assert(g.name_text(Game::field<uint64_t>(added(Table::boss, "BC_RL_D1"), 0x20)) == "Zone_Xion_Boss_Mann");
+    assert(g.id_name(g.tables[size_t(Table::zevent)], 8594) == g.name("RL_ZE_StartWaves"));
+    assert(Game::field<float>(added(Table::spawn, "RL2_W01_E_CharS_001"), 0x208) == 87513.9296875f);
+    assert(g.list_field(added(Table::phase, "RL_PB1_Abaddon"), 0x18, Kind::bytes) == "0");
+    Status st;
+    Answer last;
+    last.state = State::rows, last.added = uint8_t(kSp7.count);
+    st.word = pack(last, 1);
+    assert(status_line(kSp7, st) == "sp7=rows added=177/177 asks=1 spawns=? char=0/54 skills=0/0 stance=0/0");
   }
 
   std::puts("lion_rows_test: ok");
