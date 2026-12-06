@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // sbo sp start and sbo sp back, the worker's side (online/modes/sp/run.h): Lua's three requests, the log lines of
 // the game thread's answers and the sprun status line. The SP clerk's choice list (online/modes/sp/xion/clerk.h): its
-// on and off, their log lines and the spclerk status line.
+// on and off, their log lines and the spclerk status line. SP's text keys (online/modes/sp/text.h): their log lines.
 
 namespace sbo::pose {
 
@@ -40,6 +40,26 @@ void spclerk_pass() {
                                      : std::string(" refused: ") + spclerk::why_word(s.why) + ", his list reads " +
                                            spclerk::shape_word(s.shape)));
   }
+}
+uint32_t sptext_logged[sptext::kTableCount] = {}; // SP's text keys: each table's last pass said.
+bool sptext_fault_logged = false;
+// Each worker pass: SP's text keys (online/modes/sp/text_game.inc), a line for each table's pass and the fault once.
+void sptext_pass() {
+  if (sptext_faulted) {
+    if (std::exchange(sptext_fault_logged, true))
+      return;
+    char text[300];
+    std::snprintf(text, sizeof text,
+                  "sptext: fault 0x%08llx at %s reading 0x%llx, off until the game restarts; the keys already added "
+                  "stay",
+                  static_cast<unsigned long long>(sptext_fault_code.load()), fault_where(sptext_fault_rva).c_str(),
+                  static_cast<unsigned long long>(sptext_fault_address.load()));
+    say(text);
+    return;
+  }
+  for (size_t t = 0; t < sptext::kTableCount; ++t)
+    if (const uint32_t w = sptext_words[t]; w != sptext_logged[t])
+      sptext_logged[t] = w, say(sptext::line(t, w));
 }
 uint32_t sprun_count = 0;  // The requests answered or handed over, the worker's.
 uint32_t sprun_logged = 0; // The last answer said.
@@ -105,6 +125,7 @@ std::string ask_sprun(const sbo::Request &request) {
 // once, with a warning when it came while SB's entry or the way back's writes ran.
 void sprun_pass() {
   spclerk_pass();
+  sptext_pass();
   if (sprun_faulted) {
     if (std::exchange(sprun_fault_logged, true))
       return;

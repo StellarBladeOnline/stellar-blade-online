@@ -37,7 +37,14 @@ build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, ph
 items, conditions, turntable tracks and enemies. They also patch the 7 shipped boss rows SP changes. The rows nothing
 reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
 is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
-`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in. SP's item and UI string table keys are not added yet.
+`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
+SP's 40 text keys go in at run time too (`native/src/online/modes/sp/text.h`): 20 item names in `ItemStringTable` and
+20 turntable titles in `StringTable_UI`, the keys SP's item and turntable rows name. SB has no row add for a string
+table, so the game thread adds each key the way SB's `ImportStrings` adds one, under the table's two locks. It never
+calls `ImportStrings`, which clears the table first. The pass runs every 250 ms once the `sp1` batch was asked, at the
+title too. It stops at `sbo off`. A key already in the table keeps its text. A table that lost SP's keys gets them
+again. Each pass that wrote says `sptext <table>: <n> of SP's 20 keys added (pass <p>)` in `UE4SS.log`. The 2 copyright
+keys SP's old table changed keep the game's text.
 
 A pak keeps the name `RoguelikeMode_P`: it holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
 `SP_Phase_c02` and the like), no table. It is not in `assets/` until a game test passed: `tools/install.py --sp-pak
@@ -541,6 +548,8 @@ reload mid-run. It also checks the hold after a won run: the confirm, the 30 s t
 the ledger (`ledger_test`), the shop (`shop_test`) and the payout, the console words' bodies, the request, the file
 errors and `sbo-sp-player.txt` (`economy_test`).
 `tests/native/online/modes/sp/run_test.cpp` checks the native trip's guards, stage pick, states and status line.
+`tests/native/online/modes/sp/text_test.cpp` checks the 40 text keys and the pass over fake tables: the waits, the
+adds under both locks, the keys left alone, the refill and the log line.
 `tests/lua/online/modes/sp/xion/clerk_test.lua` checks the clerk over a fake game side: his rows (none of another
 module's, in `clerk.h`'s order), the labels, no spawn before `spclerk=on`, the look and the kiosk, a pick and its page,
 nothing without SP, `spclerk off` on leaving, the despawn on `sbo off` and `sbo sp clerk`.
