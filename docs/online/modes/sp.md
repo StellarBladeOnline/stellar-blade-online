@@ -474,7 +474,10 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - SP's zone events pass `RL_ZONE.allowed` (`tests/tools/matchmaking_scan_test.py` holds the Ghidra proof and the
   check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 88 of the effect rows SP's scripts name and
   to the heal row `SE_10_E_ActorEff_011`. `RL_AE_RavenPhase2`, `RL_AE_ScarletPhase2`, `RL_AE_ElderPhase2` and
-  `T_Item_RecoveryItems` stay refused. Kind 13 goes to SP's refill and LP rows. Kind 32 goes to the six arenas' finish
+  `T_Item_RecoveryItems` stay refused. The Raven and Scarlet rows attach game effect rows (`M_Raven_PhaseChange`
+  and the three `M_Scarlet_` rows `RL_E_ScarletPhase2` chains). Those rows are in the game's paks, so Ghidra cannot
+  show whether their actions warp: an effect row's actions include `EffectAction_WarpCamp`.
+  Kind 13 goes to SP's refill and LP rows. Kind 32 goes to the six arenas' finish
   rows. Any other row is refused.
 - Kind 22 (ZonePhaseEvent) goes to SP's 318 RL phase rows only: for each prefix `RL_`, `RL2_` .. `RL6_` the rows
   `Phase_001` to `Phase_008`, `Phase_010` to `Phase_018` and `PB1_<boss>`, `PB2_<boss>` for the 18 bosses of
