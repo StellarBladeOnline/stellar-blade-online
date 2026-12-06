@@ -1418,6 +1418,28 @@ return run('page', {
             ok(at[1] < first_switch and at[2] > first_switch, 'the open line before the first switch, the switch line after it')
         end)
     end,
+    -- The tiles log never breaks the page: info returning nil or a table, or raising, still opens and switches.
+    mix_tiles_log_survives_a_bad_info = function()
+        local cases = {
+            {function() return nil end, 'nil'},
+            {function() return {} end, 'table: '},
+            {function() error('boom') end, '?'},
+        }
+        for _, c in ipairs(cases) do
+            with_more(function()
+                local p, s, _, _, _, B, R = on_button({}, 'mix')
+                B.info = c[1]
+                eq(p.pad('select'), true) eq(R.opens[#R.opens], 'base', 'the page opened')
+                pick(p, R) eq(R.opens[#R.opens], 'torso')
+                p.pad('sub_right') eq(R.opens[#R.opens], 'arms', 'the switch ran')
+                local n = 0
+                for _, l in ipairs(s.logs) do
+                    if l:find('equip: our tiles on Mix and Match: ' .. c[2], 1, true) then n = n + 1 end
+                end
+                ok(n >= 1, 'a line said for ' .. c[2])
+            end)
+        end
+    end,
     -- D-pad Left and Right (sbo_held 1 and 3, a press edge in the tick; the Left and Right arrows on keys) step the
     -- subcategory of the region and wrap. The triggers zoom nothing on the page (the camera turns only).
     dpad_steps_the_category = function() with_more(function()
