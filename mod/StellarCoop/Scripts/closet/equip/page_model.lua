@@ -549,10 +549,17 @@ function PageModel.new(o)
             if slot == 'BaseBody' then tiles = {tiles[1], {bodies = base_rows(t, worn, nil, on, name)}} end
             -- Review of b4548f6d6: after a body family switch the old family's piece stays in the choices but is off
             -- her (Dress.plan): its row is not listed, the slot's None is worn.
-            local off_her = false
+            local off_her, mine = false, 0
             for _, tile in ipairs(tiles) do
                 if not tile.none and tile.unavailable and on == tile.fit then off_her = true end
+                if not tile.none and not tile.unavailable then mine = mine + 1 end
             end
+            -- Game check of 6d682fc76: with the other bodies' pieces gone, a slot with nothing for her body still
+            -- listed its None row alone (Skin suit: None, four tattoo Nones on Hips). Such a slot lists no row; Base
+            -- Body's None (No base body) stays. Review: its pieces are counted in every sub (a piece's own Sub can put
+            -- them under another sub than the slot's None), and a slot with a choice (one off her too) keeps its None,
+            -- the only way to take the choice off.
+            local none_at = nil
             for _, tile in ipairs(tiles) do
                 -- A piece's own Sub (its sidecar's) wins over its slot's when it is a sub of this region (Ruling 9);
                 -- None goes with the slot's.
@@ -563,12 +570,20 @@ function PageModel.new(o)
                             or t.closet.options.named:format(name, t.closet.row.none)
                         out[#out + 1] = {id = 'none:' .. slot, text = none, none = true, slot = slot,
                             worn = (on == nil or off_her) or nil, line = region}
+                        if slot ~= 'BaseBody' then none_at = #out end
                     elseif tile.bodies then table.move(tile.bodies, 1, #tile.bodies, #out + 1, out)
                     elseif not tile.unavailable then -- Schizo 5 Dec 2026: pieces for another body are not listed.
                         -- Worn: the worn word's piece (an old look's Slot is the first piece in it).
                         local mine = on == tile.fit and (word == tile.slot
                             or Fits.piece(on, word) ~= nil and Fits.piece(on, word) == Fits.piece(on, tile.slot))
-                        out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = tile.name or tile.outfit or tile.fit,
+                        -- Game check of 6d682fc76: 'Top · Battle Queen' read 'Top' once its twin of another body
+                        -- left the list. A Mix and Match piece's row names its outfit after it (unless its name
+                        -- already does); the Head page's rows keep their own names (a head pack is mostly one piece).
+                        local text = tile.name or tile.outfit or tile.fit
+                        if id ~= 'head' and tile.outfit and tile.outfit ~= text and not text:find(tile.outfit, 1, true) then
+                            text = text .. ' · ' .. tile.outfit
+                        end
+                        out[#out + 1] = {id = tile.slot .. ':' .. tile.fit, text = text,
                             icon = (Fits.get(tile.fit) or {}).Image, slot = tile.slot, fit = tile.fit,
                             worn = mine or nil,
                             -- The outfit's name (Battle Queen, not its folder StageFighter), its pack's when the
@@ -579,6 +594,7 @@ function PageModel.new(o)
                     end
                 end
             end
+            if none_at and mine == 0 and on == nil then table.remove(out, none_at) end
         end
         -- Game check of b4548f6d6: Intimate listed two rows both named 'Pubic hair' (two packs). Pieces of one name
         -- get their outfit's name after it.

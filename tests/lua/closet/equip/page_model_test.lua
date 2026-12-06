@@ -167,7 +167,7 @@ return run('page_model', {
             local rows = pm.region_rows('torso')
             local cloth, static = row_of(rows, 'Cape.cloth:bq'), row_of(rows, 'Cape.static:bq')
             ok(cloth and static, 'both capes listed')
-            eq(cloth.slot, 'Cape.cloth') eq(static.slot, 'Cape.static') eq(cloth.text, 'Cape (cloth)')
+            eq(cloth.slot, 'Cape.cloth') eq(static.slot, 'Cape.static') eq(cloth.text, 'Cape (cloth) · Battle Queen')
             eq(static.worn, true, 'the worn cape') eq(cloth.worn, nil, 'the other cape is not worn')
             eq(row_of(rows, 'none:Cape').worn, nil, 'a cape is worn')
         end)
@@ -183,9 +183,9 @@ return run('page_model', {
             for _, r in ipairs(clothing) do
                 eq(Slots.sub((r.slot or r.id):match('^(%w+)')), 'clothing', r.id)
             end
-            same(ids_of(pm.region_rows('torso', 'piercings')), {'none:NippleL', 'none:NippleR', 'none:Navel'},
-                'a sub with no piece: its None rows only')
-            eq(#pm.region_rows('torso'), #clothing + 3 + 5, 'no sub: every slot as before')
+            same(ids_of(pm.region_rows('torso', 'piercings')), {},
+                'a sub with no piece: no row (game check of 6d682fc76: a None alone is not listed)')
+            eq(#pm.region_rows('torso'), #clothing, 'no sub: the slots with a piece, as clothing')
             ok(row_of(pm.region_rows('base'), 'family:peakform'), "the base body's family under Base Body")
             eq(row_of(pm.region_rows('base'), 'shape'), nil, 'the Shape row under Body only')
         end)
@@ -248,8 +248,8 @@ return run('page_model', {
                 dress = {choices = function() return worn end}, studio = {show = function() return true end},
                 presets = {list = function() return {} end}})
             local rows = pm.region_rows('base')
-            same(ids_of(rows), {'none:BaseBody', 'family:peakform', 'family:horsen', 'none:SkinSuit'},
-                'most parts first; eve has no base body')
+            same(ids_of(rows), {'none:BaseBody', 'family:peakform', 'family:horsen'},
+                'most parts first; eve has no base body; SkinSuit has nothing for Ayane (game check of 6d682fc76)')
             -- Task 9e: its first row takes the base body off; marked while none is picked.
             eq(rows[1].text, T.en.closet.equip.no_base) eq(rows[1].slot, 'BaseBody') eq(rows[1].worn, nil)
             local pf, h = row_of(rows, 'family:peakform'), row_of(rows, 'family:horsen')
@@ -341,7 +341,7 @@ return run('page_model', {
             eq(row_of(rows, 'Chest:bq').text, 'BQ top · Battle Queen')
             eq(row_of(rows, 'Chest:bq2').text, 'BQ top · Ruby Set')
             eq(row_of(rows, 'Chest:bq2').line, T.en.closet.slots.Chest .. ': Ruby Set', 'the outfit, not its folder')
-            eq(row_of(rows, 'Cape.cloth:bq').text, 'Cape (cloth)', 'a name of its own: as it is')
+            eq(row_of(rows, 'Cape.cloth:bq').text, 'Cape (cloth) · Battle Queen', 'game check of 6d682fc76: every piece names its outfit')
         end)
     end,
     -- Game check of b4548f6d6: a body family with no name of ours showed its sidecar Body id (Haley_Bunny) and the
@@ -360,6 +360,23 @@ return run('page_model', {
     end,
     -- Review of b4548f6d6: after a body family switch an old family's piece stays in the choices, off her. Its row is
     -- not listed (Schizo 5 Dec 2026: only pieces for her body); the slot's None is marked worn.
+    -- Game check of 6d682fc76: a slot with nothing for her body lists no row at all; with a piece for her body its
+    -- None comes back. Piece rows name their outfit ('Top · Battle Queen').
+    slot_rows_need_a_piece_for_her_body = function()
+        with_parts(function(pm)
+            local rows = pm.region_rows('torso')
+            for _, r in ipairs(rows) do
+                if r.none then
+                    local any = false
+                    for _, q in ipairs(rows) do if q.fit and (q.slot or ''):match('^[^.]+') == r.slot then any = true end end
+                    ok(any, 'a None row only beside a piece of its slot: ' .. r.id)
+                end
+                if r.fit and r.outfit and r.outfit ~= r.text:sub(1, #r.outfit) and not r.action then
+                    ok(r.text:find(r.outfit, 1, true), 'a piece names its outfit: ' .. r.text)
+                end
+            end
+        end)
+    end,
     a_piece_off_her_marks_its_none_not_its_row = function()
         local by_id, packs = Fits.BY_ID, Fits.PACKS
         Fits.BY_ID = {}
@@ -379,7 +396,7 @@ return run('page_model', {
             local rows = pm.region_rows('torso')
             local bq, none = row_of(rows, 'Chest:bq'), row_of(rows, 'none:Chest')
             eq(bq, nil, 'off her: not listed on Horsen')
-            eq(none.worn, true, 'the None row is')
+            eq(none.worn, true, 'the None row is: it takes the choice off (review of the empty-slot rule)')
             worn[1] = {fit = 'pf', slots = {'BaseBody'}}
             rows = pm.region_rows('torso')
             eq(row_of(rows, 'Chest:bq').worn, true, 'on her body: Equipped') eq(row_of(rows, 'none:Chest').worn, nil)
@@ -402,7 +419,7 @@ return run('page_model', {
             eq(row_of(rows, 'Chest:top'), nil, "EVE's Top: not listed") eq(row_of(rows, 'Chest:aaa'), nil, 'nor AAA')
             for _, r in ipairs(rows) do eq(r.unavailable, nil, r.id) ok(r.none or r.slot, r.id .. ' can be worn') end
             eq(row_of(pm.region_rows('base'), 'SkinSuit:cat'), nil, "the Horsen catsuit: not on Base Body's SkinSuit")
-            ok(row_of(pm.region_rows('base'), 'none:SkinSuit'), 'its None stays')
+            eq(row_of(pm.region_rows('base'), 'none:SkinSuit'), nil, 'nor its None: nothing for her body (game check of 6d682fc76)')
             same(pm.regions(), {'base', 'torso'}, 'Legs (the Horsen boots alone) is not offered')
         end)
     end,
@@ -411,7 +428,8 @@ return run('page_model', {
         local rows = pm.region_rows('head')
         local want, starts = {}, {}
         for _, slot in ipairs(Slots.in_menu('head')) do
-            if not HAIRS[slot] then want[#want + 1] = 'none:' .. slot end
+            -- Game check of 6d682fc76: a slot with no piece lists no row, its None neither.
+            if not HAIRS[slot] and #model.tiles(slot) > 1 then want[#want + 1] = 'none:' .. slot end
         end
         local at = {}
         for i, r in ipairs(rows) do
@@ -419,8 +437,7 @@ return run('page_model', {
             if r.none then starts[#starts + 1] = r.id; at[#at + 1] = i end
         end
         same(starts, want, 'Slots.in_menu order without hair and earring, each slot opened by its None row')
-        same(starts, {'none:Face', 'none:Eyes', 'none:Glasses', 'none:Headwear', 'none:Mask', 'none:BrowPiercing',
-            'none:NosePiercing', 'none:SeptumPiercing', 'none:BridgePiercing'})
+        same(starts, {'none:Face', 'none:Eyes', 'none:Glasses', 'none:Headwear', 'none:Mask'})
         for k, i in ipairs(at) do
             local n = rows[i]
             local name = T.en.closet.slots[n.slot]
