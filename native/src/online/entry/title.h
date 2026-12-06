@@ -52,6 +52,20 @@ constexpr size_t kController = 0x298, kWidgets = 0x18, kWidgetCount = 0x20, kWid
 constexpr int kMaxWidgets = 256;
 constexpr size_t kTipCount = 0x740; // int32: SBLoadingScreenWidget's game tip count (tick 0x142531ec0).
 constexpr uint64_t kWeakGet = 0x142ba9510; // FWeakObjectPtr::Get(const FWeakObjectPtr *): the object or null.
+// The UI manager: the getter 0x1421343b0 allocates kUiManagerSize bytes and constructs it with 0x14c917ec0, which
+// writes kUiManagerVtable at +0 (its destructor 0x1424ee7f0 too). Only the getter and 0x142538190 write the global,
+// with the same lazy make; nothing clears it, so a set global is the live manager for the run.
+constexpr uint64_t kUiManagerVtable = 0x145d08480;
+constexpr size_t kUiManagerSize = 0x588;
+// The addresses read on the UI manager m, computed here with sbo::title's names. The glue includes them into a
+// namespace with names of its own: sbo::pose's kController (the photo pause's controller getter 0x142321ee0) stood in
+// for this kController there, so the widget count was read at m + 0x142321f00 and the first call faulted.
+constexpr uintptr_t auto_list_at(uintptr_t m) { return m + kAutoList; }
+constexpr uintptr_t auto_count_at(uintptr_t m) { return m + kAutoCount; }
+constexpr uintptr_t widgets_at(uintptr_t m) { return m + kController + kWidgets; }
+constexpr uintptr_t widget_count_at(uintptr_t m) { return m + kController + kWidgetCount; }
+static_assert(kAutoCount + sizeof(int32_t) <= kUiManagerSize, "the auto list count lies inside the UI manager");
+static_assert(kController + kWidgetCount + sizeof(int32_t) <= kUiManagerSize, "so does the widget count");
 
 // Stage facts (characters/stage.h has the same: its kTag, kState, kRemain, kHlod, kScan, kWorld).
 constexpr uint64_t kStudioTagName = 0x141fcfc70; // FUN_141fcfc70(FName *out): tuning UIStudioGameMenuTag's FName.

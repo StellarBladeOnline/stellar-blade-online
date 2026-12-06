@@ -17,7 +17,8 @@ build={
 saves=function(M,Ui)
     M.saves_ui=M.guide.front(require('online.saves.saves').new({kit=M.kit,link=M.link,settings=M.settings,
         theme=Ui.THEME,
-        say=M.say,log=M.log,wait=M.guide.waiting}))
+        say=M.say,log=M.log,wait=M.guide.waiting,
+        online=function() return M.online() end}))
 end,
 },
 }

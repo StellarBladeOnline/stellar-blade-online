@@ -11,7 +11,7 @@
 -- click takes the choice under the mouse; Don't ask again rewrites only auto_coop_save's line, then plays coop; the
 -- title left closes it. With always, no question: the request at each visit, its result as a notice. With off, nothing.
 -- The game's input is the question's while it is open and comes back 150 ms after it closes. While the game uses the
--- coop copies, a badge at the top right of the title. English and French.
+-- coop copies, a badge at the top right of the title, none while the Online flow is open. English and French.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local Saves=require('online.saves.saves')
@@ -84,9 +84,11 @@ local said,said_en,logs={},{},{} -- said_en: the English given with each.
 local env={LOCALAPPDATA='C:\\Users\\Ana\\AppData\\Local'}
 local present,opened={},{} -- The files that exist; every path looked at.
 local view
+local online=false -- M.online(): the title's Online flow open.
 local function new()
     calls,built,holder,inputting,said,said_en,logs,asked,opened={},{},nil,false,{},{},{},{},{}
     return Saves.new({kit=kit,link=link,settings=settings,theme={shade='shade',text='white'},
+        online=function() return online end,
         say=function(text,en) said[#said+1]=text; said_en[#said]=en end,log=function(line) logs[#logs+1]=line end,
         env=function(name) return env[name] end,
         exists=function(path) opened[#opened+1]=path; return present[path]==true end})
@@ -132,8 +134,10 @@ assert(since(0)=='show badge true' and #asked==0 and built.badge.view.text.s=='C
 assert(built.badge.place.pivot.X==1 and not built.badge.place.shown and not built.badge.place.hit,'Top right, hidden')
 quarter(true,false); assert(since(1)=='show badge false','Not in a world')
 quarter(false,true); assert(since(2)=='show badge true')
+online=true; quarter(false,true); assert(since(3)=='show badge false','Online: the Online save, no coop badge')
+online=false; quarter(false,true); assert(since(4)=='show badge true','Back when the Online flow closes')
 info=at()
-state.whole=false; quarter(false,true); assert(since(3)=='show badge false','The kit still warms its look: it waits')
+state.whole=false; quarter(false,true); assert(since(5)=='show badge false','The kit still warms its look: it waits')
 calls={}
 state.whole=true
 assert(quarter(false,true)==nil and saves.is_open(),'Then it shows')

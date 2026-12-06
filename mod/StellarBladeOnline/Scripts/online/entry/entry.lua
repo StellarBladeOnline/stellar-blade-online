@@ -15,10 +15,16 @@
 --   takes the focus);
 -- - once a title visit, the menu looked up once a second (TRIES at most) until ShortCut shows, since SB may have run
 --   RefreshMenuItem before the hooks were on.
+-- - the left mouse button's presses since the last pass (o.clicks): while ShortCut shows under the mouse and the
+--   Online flow is not open, one or more is an accept. Presses made at other times are dropped. SB binds the click of
+--   the Button_Action child of 11 lobby slots in 0x141ef3420 (to 0x141eeee40, which sends PressAccept to the UI
+--   manager's current widget), never ShortCut's, so a click on it reaches no EventNotification. An accept by click and
+--   one by PressAccept less than SAME s apart are one accept: the second is dropped with a line. Without a count (nil)
+--   it says so once a Lua load.
 -- Leaving the title logs the visit's counts. Away from the title nothing is touched. In SBO Xion (a type-5 zone, where
 -- SB builds EVE again from the newest save of its list) it logs the native part's newestsave= status line once a
 -- stay. stop (sbo off) collapses ShortCut again if it shows it. The hooks stay registered: each asks off() first.
-local Entry={TRY=4,TRIES=10,WAIT=20}
+local Entry={TRY=4,TRIES=10,WAIT=20,SAME=0.5}
 Entry.BUTTON='WB_Lobby_Menu_Btn_ShortCut'
 Entry.ACCEPT='PressAccept'
 Entry.XION='/game/sbo_world/xion_p' -- online.entry's copy of world/maps/sboxion/data.lua's D.MAP.
@@ -29,7 +35,8 @@ function Entry.newest(status) return ('\n'..(status or '')):match('\n(newestsave
 -- o: log(line), engine (online/entry/engine.lua), hook(path, callback) (RegisterHook with the off check),
 -- title() (the title shown), map() (EVE's map or nil), status() (the status text), off() (sbo off or the module off),
 -- text() (Online in the menu's words), later() (the notice that Online opens in a later build), accept() (the Online
--- flow opened: true; optional).
+-- flow opened: true; optional), busy() (the Online flow is open: a click is its own; optional), clicks() (the left
+-- mouse button's presses since the last call, or nil; optional), clock() (seconds; os.clock when not given).
 function Entry.new(o)
     local E,log=o.engine,o.log
     local hooked=nil -- nil: not tried this Lua load; true; or why not.
@@ -38,6 +45,10 @@ function Entry.new(o)
     local touched=nil -- The ShortCut slot shown, until the visit ends.
     local counts={}
     local stay_said,stay_waits,stopped=false,0,false
+    local clock=o.clock or os.clock
+    local last=nil -- The last accept on Online: {how='click' or 'event', at=clock()}.
+    local missed_said=false -- A click at the title not on Online, logged once a visit.
+    local no_clicks_said=false -- No click count, logged once a Lua load.
     local function reset_counts() counts={refresh=0,events=0,accepts=0,focus=0,mine=0} end
     reset_counts()
     local function show(set,why)
@@ -62,6 +73,22 @@ function Entry.new(o)
         counts.refresh=counts.refresh+1
         guard('RefreshMenuItem',function() show(assert(E.object(ctx),'no menu'),'RefreshMenuItem') end)
     end
+    -- An accept on Online, by PressAccept (event) or by a click: the Online flow, or the later notice.
+    local function accept(how)
+        local now=clock()
+        if last and last.how~=how and now-last.at<Entry.SAME then
+            log(('entry: Online accepted by %s %.2f s after the %s: the same accept (dropped)'):format(how,now-last.at,
+                last.how))
+            return
+        end
+        last={how=how,at=now}
+        counts.accepts=counts.accepts+1
+        if o.accept and o.accept() then log('entry: Online accepted: the Online flow opens')
+        else
+            log('entry: Online accepted; it opens in a later build (no action)')
+            o.later()
+        end
+    end
     local function on_event(ctx,param)
         if stopped or o.off() then return end
         guard('EventNotification',function()
@@ -70,14 +97,7 @@ function Entry.new(o)
             local mine=name==Entry.BUTTON
             log(('entry: event %s on %s%s (last input gamepad: %s)'):format(tostring(text),tostring(name),
                 mine and ' (the Online entry)' or '',gamepad()))
-            if mine and text==Entry.ACCEPT then
-                counts.accepts=counts.accepts+1
-                if o.accept and o.accept() then log('entry: Online accepted: the Online flow opens')
-                else
-                    log('entry: Online accepted; it opens in a later build (no action)')
-                    o.later()
-                end
-            end
+            if mine and text==Entry.ACCEPT then accept('event') end
         end)
     end
     local function on_focus(ctx)
@@ -90,8 +110,35 @@ function Entry.new(o)
                 name==Entry.BUTTON and ' (the Online entry)' or '',gamepad()))
         end)
     end
+    -- The left clicks since the last pass: an accept when ShortCut shows under the mouse. Read at every title pass, so
+    -- the presses made before ShortCut shows or while the flow is open are dropped.
+    local function clicks_pass()
+        if not o.clicks then return end
+        local ok,n=pcall(o.clicks)
+        if not ok or n==nil then
+            if not no_clicks_said then
+                no_clicks_said=true
+                log('entry: no left click count (the closet module off or an older DLL): a click on Online does nothing'
+                    ..(ok and '' or ': '..tostring(n)))
+            end
+            return
+        end
+        local b=touched
+        if n<1 or not b or o.busy and o.busy() then return end
+        guard('click',function()
+            if not (E.object(b) and E.shown(b)) then return end
+            if E.hovered(b) then
+                log('entry: click on '..Entry.BUTTON..' (the Online entry)')
+                accept('click')
+            elseif not missed_said then
+                missed_said=true
+                log('entry: a click at the title, not on Online (said once a visit)')
+            end
+        end)
+    end
     local function title_pass()
         passes=passes+1
+        clicks_pass()
         if not classes_said then
             local ok,c=pcall(E.classes)
             if ok and (c.pawn or passes>=Entry.WAIT) or not ok and passes>=Entry.WAIT then
@@ -151,7 +198,7 @@ function Entry.new(o)
         if stopped or o.off() then return end
         local title=o.title()==true
         if title and not at_title then
-            visit,passes,classes_said,found,tries,touched=visit+1,0,false,false,0,nil
+            visit,passes,classes_said,found,tries,touched,missed_said=visit+1,0,false,false,0,nil,false
             reset_counts()
             log('entry: title visit '..visit)
         elseif at_title and not title then
