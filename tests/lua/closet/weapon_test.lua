@@ -1,0 +1,201 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The Weapons tab's core (closet/weapon.lua) over fakes: rows (Blood Edge, then EVE's CNS weapons by name, variants in
+-- pack order), a pick saved and worn on the component whose mesh is Blood Edge's, worn again on a new component after
+-- SB replaces it, a pack gone at load (Blood Edge, one line, line cleared), a mesh that fails usable (nothing set, one
+-- line per path), Blood Edge given back as SB's own mesh object.
+local run = dofile('tests/lua/closet/run.lua')
+local BLOOD = '/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/CH_W_Sword_01.CH_W_Sword_01'
+local SPEAR_CL, SPEAR_OP = '/Game/Mods/Dia/DIA_SPEAR_CL.DIA_SPEAR_CL', '/Game/Mods/Dia/DIA_SPEAR_OP.DIA_SPEAR_OP'
+local AXE = '/Game/Mods/Axe/AXE.AXE'
+
+local function mesh(path) return {path = path, Skeleton = {}} end
+local function component(path)
+    local c = {SkeletalMesh = mesh(path), sets = {}, alive = true}
+    function c:SetSkeletalMesh(m, reinit) self.sets[#self.sets + 1] = m; self.SkeletalMesh = m end
+    return c
+end
+local CATALOGUE = {
+    spear = {UniqueFitID = 'spear', Slot = 'Weapon', CharacterID = 'EVE', DisplayName = 'Spear - Dia Elias',
+        Image = '/Game/Mods/Dia/T_Spear', Variants = {{Mesh = SPEAR_CL, Name = 'Closed'}, {Mesh = SPEAR_OP,
+        Name = 'Open'}}},
+    axe = {UniqueFitID = 'axe', Slot = 'Weapon', DisplayName = 'Axe', Variants = {{Mesh = AXE, Name = 'Axe'}}},
+    lily_gun = {UniqueFitID = 'lily_gun', Slot = 'Weapon', CharacterID = 'LILY', DisplayName = 'Gun',
+        Variants = {{Mesh = '/Game/Gun.Gun'}}},
+    suit = {UniqueFitID = 'suit', Slot = 'FullOutfit', CharacterID = 'EVE', DisplayName = 'Suit',
+        Variants = {{Mesh = '/Game/Suit.Suit'}}},
+}
+
+local function rig(opts)
+    opts = opts or {}
+    local r = {log = {}, saved = {}, line = opts.line, bad = opts.bad or {}, loads = {}}
+    r.sword = component(BLOOD)
+    r.comps = {component('/Game/Other.Other'), r.sword}
+    r.catalogue = opts.catalogue or CATALOGUE
+    package.loaded['closet.weapon'] = nil
+    r.Weapon = require('closet.weapon')
+    r.w = r.Weapon.new({
+        items = function() return r.catalogue end,
+        usable = function(path)
+            r.loads[#r.loads + 1] = path
+            if r.bad[path] then return nil, path .. ' not found' end
+            return mesh(path)
+        end,
+        pawn = function() return {} end,
+        components = function() return r.comps end,
+        mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+        valid = function(x) return x ~= nil and x.alive ~= false end,
+        store = function() return r.line end,
+        save = function(line) r.saved[#r.saved + 1] = line or 'nil'; r.line = line end,
+        log = function(m) r.log[#r.log + 1] = m end,
+        words = function() return {closet = {equip = {blood_edge = 'Blood Edge'}}} end,
+    })
+    return r
+end
+local function ids(rows)
+    local out = {}
+    for i, row in ipairs(rows) do out[i] = row.id end
+    return out
+end
+
+local tests = {
+    rows_are_blood_edge_then_eves_weapons_by_name = function()
+        local r = rig()
+        local rows = r.w.rows()
+        same(ids(rows), {'weapon:stock', 'weapon:axe:1', 'weapon:spear:1', 'weapon:spear:2'}, 'order')
+        same(rows[1], {id = 'weapon:stock', text = 'Blood Edge', stock = true}, 'stock row')
+        same(rows[3], {id = 'weapon:spear:1', fit = 'spear', v = 1, text = 'Spear - Dia Elias · Closed',
+            icon = '/Game/Mods/Dia/T_Spear'}, 'variant row')
+        eq(r.w.worn(), 'weapon:stock', 'Blood Edge worn at first')
+    end,
+    pick_saves_the_line_and_wears_it_on_the_sword = function()
+        local r = rig()
+        ok(r.w.pick('weapon:spear:2'))
+        same(r.saved, {'weapon spear 2'}, 'saved')
+        eq(r.w.worn(), 'weapon:spear:2')
+        eq(r.sword.SkeletalMesh.path, SPEAR_OP, 'worn now')
+        same(r.comps[1].sets, {}, 'the other component untouched')
+        r.w.tick()
+        eq(#r.sword.sets, 1, 'a tick with the pick on sets nothing more')
+    end,
+    tick_puts_the_pick_back_when_sb_resets_the_mesh = function()
+        local r = rig()
+        r.w.pick('weapon:axe:1')
+        r.sword.SkeletalMesh = mesh(BLOOD) -- An equip change.
+        r.w.tick()
+        eq(r.sword.SkeletalMesh.path, AXE)
+        eq(#r.sword.sets, 2)
+    end,
+    a_replaced_component_is_dropped_and_the_new_one_worn = function()
+        local r = rig()
+        r.w.pick('weapon:axe:1')
+        local old = r.sword
+        old.alive = false -- A world load: SB's new pawn has a new sword component.
+        local new = component(BLOOD)
+        r.comps = {new}
+        r.w.tick()
+        eq(new.SkeletalMesh.path, AXE, 'the new one worn')
+        eq(#old.sets, 1, 'never the stale one')
+    end,
+    the_sword_found_by_the_mesh_we_put_on = function()
+        local r = rig()
+        r.w.pick('weapon:axe:1')
+        r.sword.alive = false
+        local again = component(AXE) -- Still ours, on a component the cache lost.
+        r.comps = {component('/Game/Other.Other'), again}
+        r.w.pick('weapon:spear:1')
+        eq(again.SkeletalMesh.path, SPEAR_CL)
+    end,
+    blood_edge_puts_back_sbs_own_mesh_object = function()
+        local r = rig()
+        local own = r.sword.SkeletalMesh
+        r.w.pick('weapon:spear:1')
+        r.loads = {}
+        ok(r.w.pick('weapon:stock'))
+        ok(r.sword.SkeletalMesh == own, 'the object read before the first swap')
+        same(r.loads, {}, 'no load of a guessed path')
+        same(r.saved, {'weapon spear 1', 'nil'}, 'the line cleared')
+        eq(r.w.worn(), 'weapon:stock')
+    end,
+    blood_edge_loaded_only_when_no_original_was_read = function()
+        local r = rig()
+        r.w.pick('weapon:spear:1')
+        r.sword.alive = false
+        r.comps = {component(SPEAR_CL)}
+        package.loaded['closet.weapon'] = nil
+        -- A fresh module (a Lua reload) with the spear still on: the sword is found by the restored pick's mesh.
+        r.line = 'weapon spear 1'
+        local w = require('closet.weapon').new({
+            items = function() return r.catalogue end,
+            usable = function(path) r.loads[#r.loads + 1] = path; return mesh(path) end,
+            pawn = function() return {} end, components = function() return r.comps end,
+            mesh_path = function(c) return c.SkeletalMesh.path end, valid = function(x) return x ~= nil and x.alive ~= false end,
+            store = function() return r.line end, save = function(l) r.line = l end, log = function() end,
+            words = function() return {closet = {equip = {blood_edge = 'Blood Edge'}}} end,
+        })
+        w.restore()
+        w.tick()
+        r.loads = {}
+        w.pick('weapon:stock')
+        same(r.loads, {BLOOD}, 'Blood Edge through usable')
+        eq(r.comps[1].SkeletalMesh.path, BLOOD)
+    end,
+    restore_wears_the_kept_pick = function()
+        local r = rig({line = 'weapon spear 2'})
+        r.w.restore()
+        eq(r.w.worn(), 'weapon:spear:2')
+        r.w.tick()
+        eq(r.sword.SkeletalMesh.path, SPEAR_OP)
+    end,
+    a_pack_gone_at_load_is_blood_edge_with_one_line = function()
+        local r = rig({line = 'weapon gone 1'})
+        r.w.restore()
+        eq(r.w.worn(), 'weapon:stock')
+        same(r.saved, {'nil'}, 'the line cleared')
+        eq(#r.log, 1)
+        ok(r.log[1]:find('gone', 1, true), r.log[1])
+        r.w.tick()
+        same(r.sword.sets, {}, 'nothing worn')
+    end,
+    a_mesh_that_fails_usable_sets_nothing_and_says_it_once = function()
+        local r = rig({bad = {[AXE] = true}})
+        local done, why = r.w.pick('weapon:axe:1')
+        eq(done, false)
+        ok(why and why:find(AXE, 1, true), why)
+        eq(r.w.worn(), 'weapon:stock', 'not taken')
+        same(r.saved, {}, 'not saved')
+        r.w.tick(); r.w.tick()
+        same(r.sword.sets, {}, 'nothing set')
+        local n = 0
+        for _, l in ipairs(r.log) do if l:find(AXE, 1, true) then n = n + 1 end end
+        eq(n, 1, 'one line per path')
+        ok(r.w.pick('weapon:stock'), 'Blood Edge still selectable')
+        eq(r.w.worn(), 'weapon:stock')
+    end,
+    a_kept_pick_that_fails_usable_says_it_once_a_path = function()
+        local r = rig({bad = {[AXE] = true}, line = 'weapon axe 1'})
+        r.w.restore()
+        r.w.tick(); r.w.tick()
+        same(r.sword.sets, {}, 'nothing set')
+        eq(#r.log, 1, 'one line')
+        ok(r.w.pick('weapon:stock'), 'Blood Edge still selectable')
+    end,
+    no_sword_says_it_once = function()
+        local r = rig()
+        r.comps = {component('/Game/Other.Other')}
+        ok(r.w.pick('weapon:axe:1'), 'kept for when the sword shows')
+        r.w.tick(); r.w.tick()
+        eq(#r.log, 1, 'one line')
+        r.comps = {r.sword}
+        r.w.tick()
+        eq(r.sword.SkeletalMesh.path, AXE, 'worn once it shows')
+    end,
+    an_unknown_row_is_refused = function()
+        local r = rig()
+        local done = r.w.pick('weapon:nope:1')
+        eq(done, false)
+        same(r.saved, {}, 'nothing saved')
+    end,
+}
+run('closet/weapon', tests)
