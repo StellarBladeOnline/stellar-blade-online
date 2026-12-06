@@ -45,7 +45,7 @@
 #include "game/partner/engine.h" // UE's object array, UObject and transform offsets
 #include "game/stream.h" // blend_transform
 
-namespace coop::pilot {
+namespace sbo::pilot {
 
 // ---- SBE ----
 
@@ -2470,4 +2470,4 @@ inline std::string sbe_text(const uint8_t *data, size_t size) {
   return text;
 }
 
-} // namespace coop::pilot
+} // namespace sbo::pilot

@@ -42,7 +42,7 @@
 
 #include "game/anim.h" // path_ok: the riding clip is one of EVE's clips
 
-namespace coop::bike {
+namespace sbo::bike {
 constexpr uint64_t kEngineAt = 0x1470e7eb8; // GEngine.
 constexpr size_t kAssetManager = 0x2a0, kStreamable = 0x178;
 constexpr uint64_t kRequestAsyncLoad = 0x1445c5440;
@@ -259,4 +259,4 @@ inline std::string describe_ride(uint64_t w) {
          (w & 1 ? "" : ", so SB's play loads it") + " (not in memory before " + std::to_string(w >> 1 & 0x7fffffff) +
          " of " + plays + ")";
 }
-} // namespace coop::bike
+} // namespace sbo::bike

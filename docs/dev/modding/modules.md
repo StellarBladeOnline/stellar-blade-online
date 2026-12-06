@@ -76,7 +76,7 @@ files:
 
 - `link/protocol.h`: `Command::loading` and the parse of `loading lift`;
 - `link/core/requests.inc`: `case Command::loading:` among the words the glue answers;
-- `glue/steam.cpp`: `event(coop::pose::ask_loading())` for the word, `coop::pose::loading_pass()` in the worker's
+- `glue/steam.cpp`: `event(sbo::pose::ask_loading())` for the word, `sbo::pose::loading_pass()` in the worker's
   pass;
 - `glue/tick.h`: the declarations of `ask_loading` and `loading_pass`;
 - `tests/native/link/protocol_test.cpp`: `loading lift` parses, its near misses do not.

@@ -19,7 +19,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr uint64_t kMaxWorldSpanMs = 6 * 3600000ull, kMaxWorldAheadMs = 3600000ull;
 
@@ -114,4 +114,4 @@ inline std::string apply_world(worldclock::Overrides &t, std::string_view line, 
          std::to_string((to - from) / 60000) + " min, peak " + std::to_string(peak);
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

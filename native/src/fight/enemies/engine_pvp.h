@@ -13,7 +13,7 @@
 #include <initializer_list>
 #include <iterator>
 
-namespace coop::fight {
+namespace sbo::fight {
 
 // Those of states that held holds, as "3,23", or "-".
 inline void held_note(uint64_t held, std::initializer_list<int32_t> states, char (&out)[16]) {
@@ -277,4 +277,4 @@ template <class Game> int32_t Engine::running_skill(Game &g, uint64_t logic, uin
              : 0;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

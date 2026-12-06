@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // sbo emote's native clips, the worker's side (game/anim.h): the asks and anim_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint64_t anim_logged = 0;
@@ -14,7 +14,7 @@ bool anim_fault_logged = false;
 
 // Lua's anim play <id> <path> once|loop|ride, or anim stop: for the game thread's next frame. An ask it has not taken yet is
 // replaced. Refused off the pinned build, after sbo off and after the latch.
-std::string ask_anim(const coop::Request &request) {
+std::string ask_anim(const sbo::Request &request) {
   if (!game_pinned || blocked || anim_faulted)
     return "anim refused: " + (blocked        ? std::string("sbo off")
                                : anim_faulted ? std::string("native clips stopped for this run (a fault)")
@@ -55,4 +55,4 @@ std::string anim_pass() {
   return "sbo emote's native clips stopped until the game restarts (a fault); emotes go back to the montage.";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

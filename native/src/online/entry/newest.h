@@ -15,7 +15,7 @@
 
 #include "game/memory.h" // plausible(), kImageBase
 
-namespace coop::entry {
+namespace sbo::entry {
 
 constexpr uint64_t kClient = 0x1470373f8; // The client game-flow singleton's pointer (getter 0x141a987d0).
 // The client's slot list (a TArray filled from the save files by 0x141cd7310): its data at +0xa08, its count at +0xa10,
@@ -85,4 +85,4 @@ template <class Read> std::string line(uint64_t base, Read &&read) {
          " count=" + std::to_string(count) + " entered=" + std::to_string(entered) + " list=" + text;
 }
 
-} // namespace coop::entry
+} // namespace sbo::entry

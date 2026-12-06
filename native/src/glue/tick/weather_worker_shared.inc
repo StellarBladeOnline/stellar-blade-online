@@ -6,7 +6,7 @@
 // overrides (game/worldclock.h's Overrides: the test spells, the SBO relay's from weather_world). Only the worker
 // writes it, with the sequence counter odd while it writes; the game thread copies it when the counter is even and the
 // same across the copy, so it never draws a table torn between two writes.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 worldclock::Overrides weather_overrides;
 std::atomic<uint32_t> weather_overrides_seq{0};
@@ -47,4 +47,4 @@ std::vector<std::string> weather_world(bool fresh, const std::vector<std::string
   });
   return said;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

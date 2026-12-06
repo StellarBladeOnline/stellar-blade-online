@@ -14,7 +14,7 @@
 #include <cstring>
 #include <map>
 
-using namespace coop::race;
+using namespace sbo::race;
 
 namespace {
 struct FakeMem {

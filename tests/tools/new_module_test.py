@@ -173,7 +173,7 @@ with tempfile.TemporaryDirectory() as tmp:
         'docs/online/modes/nm_duel.md', 'native/src/online/modes/nm_duel/nm_duel.h',
         'tests/native/online/modes/nm_duel/nm_duel_test.cpp'}, sorted(set(after) - set(before))
     header = text(root, 'native/src/online/modes/nm_duel/nm_duel.h')
-    assert header.startswith('// ' + LICENSE) and '#pragma once' in header and 'namespace coop::nm_duel {' in header
+    assert header.startswith('// ' + LICENSE) and '#pragma once' in header and 'namespace sbo::nm_duel {' in header
     native_test = text(root, 'tests/native/online/modes/nm_duel/nm_duel_test.cpp')
     assert '#include "online/modes/nm_duel/nm_duel.h"' in native_test, native_test
     assert modules(root)[-2:] == ['world.nm_lanterns', 'online.modes.nm_duel']

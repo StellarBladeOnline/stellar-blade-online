@@ -14,7 +14,7 @@
 #include <set>
 #include <string>
 
-using namespace coop::bike;
+using namespace sbo::bike;
 
 namespace {
 const std::string kClip = "/Game/Art/Character/PC/CH_P_EVE_01/Animation/event/G03/MV_SD20_AfterBruteBattle_Main/eve/"
@@ -49,8 +49,8 @@ bool has(const std::string &text, const std::string &part) { return text.find(pa
 
 int main() {
   // The preload path rule: the mesh in object path form; the clip one of EVE's clips, in object path form.
-  assert(object_path(kMesh) && !coop::anim::path_ok(kMesh));
-  assert(clip_ok(kClip) && coop::anim::path_ok(kClip));
+  assert(object_path(kMesh) && !sbo::anim::path_ok(kMesh));
+  assert(clip_ok(kClip) && sbo::anim::path_ok(kClip));
   for (const std::string &bad :
        {kClip.substr(0, kClip.find('.')), kClip + "x", kClip.substr(0, kClip.size() - 1),
         std::string(kMesh), std::string("/Game/Art/Character/PC/CH_P_EVE_01/Animation/A.B"),

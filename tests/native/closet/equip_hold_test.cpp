@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-using namespace coop::equip_hold;
+using namespace sbo::equip_hold;
 
 int main() {
   const Action actions[] = {Action::game_menu, Action::left_trigger, Action::right_trigger, Action::cancel,

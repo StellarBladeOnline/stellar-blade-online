@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::quest;
+using namespace sbo::quest;
 using own::acquire;
 using own::Answer;
 using own::complete;

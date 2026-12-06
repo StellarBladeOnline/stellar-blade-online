@@ -35,7 +35,7 @@
 // game a load of slot 0. shortcut: a frame's delay; a menu whose step queue empties in the frame of its accept would
 // load before the guard sees it (none seen in the code read). Its fault latches the pick off with the detour.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 constexpr uint64_t kPickNewest = 0x141cf3750; // FUN_141cf3750: the newest entry of the client's slot list.
 // Its first 12 bytes: push rbx (40 53); mov r11d,[rcx+0xa10] (44 8b 99 10 0a 00 00); mov rbx,rcx (48 8b d9).
@@ -133,4 +133,4 @@ void pick_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

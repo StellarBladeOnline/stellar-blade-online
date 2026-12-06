@@ -80,7 +80,7 @@
 #include "game/core.h"   // Part, hex(), kMaxParts, kMaxBones; number() and kProtocol from link/protocol.h
 #include "game/events.h" // kEventSlots, kEventBytes
 
-namespace coop::pose {
+namespace sbo::pose {
 
 constexpr size_t kMaxTable = 65536, kMaxWord = 64, kMaxPath = 255, kMaxMap = 128, kMaxMaterials = 16, kMaxSlots = 64;
 constexpr size_t kMaxValues = 512, kMaxSlotValues = 32;
@@ -354,7 +354,7 @@ inline bool hide_line(const Words &w, size_t i, uint64_t &hidden) {
 }
 
 static_assert(kMaxMap == kMaxMapWord);
-inline bool map_allowed(std::string_view map) { return coop::map_word(map); }
+inline bool map_allowed(std::string_view map) { return sbo::map_word(map); }
 } // namespace grammar
 
 // The wire form: no read, light or effect lines (fx lines go), floats as %.9g, so a table always reads back to the same
@@ -734,4 +734,4 @@ inline std::optional<Display> parse_display(const std::string &text, const Table
   return d;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

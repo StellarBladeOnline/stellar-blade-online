@@ -7,7 +7,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 template <class Game> bool Engine::cast(Game &g, uint64_t logic, uint32_t guid, int32_t id, uint32_t ms) {
   Actor a;
@@ -299,4 +299,4 @@ template <class Game> void Engine::lift_all(Game &g, uint64_t logic) {
     lift(g, logic, 0);
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

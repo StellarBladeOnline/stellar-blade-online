@@ -10,7 +10,7 @@
 #include <cstring>
 #include <initializer_list>
 
-using namespace coop::devinfo;
+using namespace sbo::devinfo;
 
 namespace {
 Reads good() {

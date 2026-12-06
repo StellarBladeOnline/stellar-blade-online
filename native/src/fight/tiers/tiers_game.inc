@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- World tiers (fight/tiers/tiers.h): the game thread's hold and arm, the job on SB's logic thread ----
 // The worker hands Lua's lines over under tiers_m; the job takes them with try_lock only. The game thread reads the
@@ -67,7 +67,7 @@ bool tiers_read(uint64_t la, uint32_t guid, fight::tiers::Actor &a, uint64_t &fs
 // The census: the logic actor map walked as fight's Engine::walk walks it (at most fight::kMaxCensus slots), each
 // actor read, its spawn row read when census() needs it, then SB's calls for each raise census() makes.
 void tiers_census(uint64_t logic, bool rolling) {
-  using namespace fight; // kMaxSlots is named fight:: below: game/table.h's coop::pose::kMaxSlots (64) would hide it.
+  using namespace fight; // kMaxSlots is named fight:: below: game/table.h's sbo::pose::kMaxSlots (64) would hide it.
   const uint64_t data = at<uint64_t>(logic + kMapData), heap = at<uint64_t>(logic + kMapBitsHeap);
   const int32_t num = at<int32_t>(logic + kMapNum), bits = at<int32_t>(logic + kMapNumBits);
   const int32_t slots = std::min(num, bits);
@@ -306,9 +306,9 @@ __declspec(noinline) void tiers_frame(bool on) {
   const int32_t mode = at<int32_t>(net + fight::kNetMode);
   Hold h = mode != 0 ? Hold::net : Hold::none;
   if (h == Hold::none) {
-    const uint64_t zone = at<uint64_t>(client + sbo::kZone); // A copy, as 0x141ce8050 passes its local.
-    const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(sbo::kCurrentZoneRow)(&zone);
-    h = !row || row[sbo::kZoneType] != fight::tiers::kZonePublic ? Hold::zone
+    const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
+    const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
+    h = !row || row[lobby::kZoneType] != fight::tiers::kZonePublic ? Hold::zone
         : theater_was.plays || theater_faulted                ? Hold::theater
         : fight::photo_mode(base, tiers_plain)                ? Hold::photo
                                                               : Hold::none;
@@ -335,4 +335,4 @@ void tiers_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

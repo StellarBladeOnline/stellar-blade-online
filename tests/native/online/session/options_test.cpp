@@ -11,7 +11,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace coop::options;
+using namespace sbo::options;
 
 namespace {
 // A piece of fake memory at a base address: reads inside it succeed, reads outside fail.

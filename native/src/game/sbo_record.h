@@ -36,7 +36,7 @@
 #include "game/shortcut_load.h" // body(), Tag
 #include "game/twins.h"         // put(), sidecar_name()
 
-namespace coop::sbo {
+namespace sbo::lobby {
 
 constexpr size_t kMaxRecord = 4096;
 using twins::sidecar_name; // StellarCoopSBO0<n>.bin
@@ -220,4 +220,4 @@ bool restore_session(Fs &fs, int n, const std::string &stamp, const std::string 
   return !kept.empty() && twins::put(fs, name, session) && fs.read(name, back, twins::kMaxSave) && back == session;
 }
 
-} // namespace coop::sbo
+} // namespace sbo::lobby

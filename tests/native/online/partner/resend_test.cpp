@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 // The times a resend went from from_ms to to_ms (excluded), each pass calling event(now) first.

@@ -6,7 +6,7 @@
 
 #include <cassert>
 
-using coop::FrameTimes;
+using sbo::FrameTimes;
 
 int main() {
   static FrameTimes t;

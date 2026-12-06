@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop;
+using namespace sbo;
 
 static_assert(kMaxBinary == pose::kMaxTable, "channel 1 carries a whole component table");
 

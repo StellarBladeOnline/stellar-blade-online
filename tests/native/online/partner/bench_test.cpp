@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 template <class T> void poke(uintptr_t where, T value) {

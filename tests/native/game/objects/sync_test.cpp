@@ -24,9 +24,9 @@
 #include <string>
 #include <vector>
 
-using namespace coop::world;
-using coop::kMaxMessage;
-using coop::world_tag;
+using namespace sbo::world;
+using sbo::kMaxMessage;
+using sbo::world_tag;
 
 namespace {
 
@@ -161,13 +161,13 @@ void test_lines() {
   // Leading zeros read as the number.
   assert(P(T + "s 007 Z A B").seq == 7 && P(T + "l 1 Z A B 02 0012").progress == 12);
   // The largest legal line fits kMaxMessage.
-  const std::string w(coop::kMaxAlias, 'W');
+  const std::string w(sbo::kMaxAlias, 'W');
   const std::string big = T + "l 4294967295 " + w + " " + w + " " + w + " 2 -2147483648";
   assert(big.size() <= kMaxMessage && round(big));
 }
 
 void test_malformed() {
-  const std::string w(coop::kMaxAlias + 1, 'W');
+  const std::string w(sbo::kMaxAlias + 1, 'W');
   for (const std::string &l :
        {std::string(), std::string("SBW"), T, T + "on ", T + "on 1", T + "on reply ", T + "on  reply", T + "on Reply",
         T + "on replies", T + "reply", T + "off", T + "off ", T + "off a b",

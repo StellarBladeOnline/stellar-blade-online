@@ -63,7 +63,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::lion;
+using namespace sbo::lion;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;
@@ -358,7 +358,7 @@ int main() {
   static_assert(kRows == 237, "the 4 cut items' rows, the Tachy ChainSpin's 11, 21 commands, 21 skills, 80 steps, 61 "
                               "moves, 25 target filters, 5 results, the effect, 2 anim sets, 2 stances, the dead and "
                               "appearance rows and the two CharacterTable rows");
-  const auto rows_of = [](Table t) { return coop::lion::rows_of(kLion, t); };
+  const auto rows_of = [](Table t) { return sbo::lion::rows_of(kLion, t); };
   assert(rows_of(Table::step) == 89 && rows_of(Table::skill) == 23 && rows_of(Table::command) == 21 &&
          rows_of(Table::move) == 61 && rows_of(Table::filter) == 25 && rows_of(Table::result) == 5 &&
          rows_of(Table::effect) == 2 && rows_of(Table::anim) == 2 && rows_of(Table::stance) == 2 &&
@@ -366,14 +366,14 @@ int main() {
          rows_of(Table::item) == 2 && rows_of(Table::consumable) == 1 && rows_of(Table::projectile) == 0);
   // The Gardener's batch: ToxicBeam's 3 steps, 3 skills and their commands, its stance, 3 CharacterTable rows.
   static_assert(kGardenerRows == 13, "the Gardener's 13 rows");
-  assert(coop::lion::rows_of(kGardener, Table::step) == 3 && coop::lion::rows_of(kGardener, Table::skill) == 3 &&
-         coop::lion::rows_of(kGardener, Table::command) == 3 && coop::lion::rows_of(kGardener, Table::stance) == 1 &&
-         coop::lion::rows_of(kGardener, Table::character) == 3);
+  assert(sbo::lion::rows_of(kGardener, Table::step) == 3 && sbo::lion::rows_of(kGardener, Table::skill) == 3 &&
+         sbo::lion::rows_of(kGardener, Table::command) == 3 && sbo::lion::rows_of(kGardener, Table::stance) == 1 &&
+         sbo::lion::rows_of(kGardener, Table::character) == 3);
   // The Tendril's batch: 11 skills with their commands and 45 steps, 28 target filters, 5 results, its turn, 2 anim
   // sets, its stance, its dead, appearance and CharacterTable rows.
   static_assert(kTendrilRows == 107, "the Tendril's 107 rows");
   {
-    const auto of = [](Table t) { return coop::lion::rows_of(kTendril, t); };
+    const auto of = [](Table t) { return sbo::lion::rows_of(kTendril, t); };
     assert(of(Table::step) == 45 && of(Table::skill) == 11 && of(Table::command) == 11 && of(Table::filter) == 28 &&
            of(Table::result) == 5 && of(Table::move) == 1 && of(Table::anim) == 2 && of(Table::stance) == 1 &&
            of(Table::dead) == 1 && of(Table::appearance) == 1 && of(Table::character) == 1);
@@ -704,7 +704,7 @@ int main() {
     }
     assert(n == sizeof kHallsPatches / sizeof kHallsPatches[0] && n == 25 + 171 * 4 &&
            kHalls.patches == kHallsPatches && !std::strcmp(kHalls.word, "halls"));
-    assert(std::equal(seats, seats + 5, kSeats) && coop::lion::rows_of(kHalls, Table::env) == 171);
+    assert(std::equal(seats, seats + 5, kSeats) && sbo::lion::rows_of(kHalls, Table::env) == 171);
     for (const Row &r : all) // The world and zone tables are the halls batch's alone.
       assert(r.table != Table::world && r.table != Table::zone);
     for (const Batch *b : {&kMxiii, &kMxspawn, &kMxenv, &kMxupper, &kMxmiddle, &kMxlower, &kMxnames, &kMxlily,

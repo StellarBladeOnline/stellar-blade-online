@@ -41,7 +41,7 @@
 #include "game/memory.h" // kImageBase, plausible, get
 #include "game/types.h"  // fight::kMapData, kActorVtable, kGuid, kAlive, kFsb; pilot::kLogicSingletonAt
 
-namespace coop::fishing {
+namespace sbo::fishing {
 
 using game::get;
 using game::plausible;
@@ -191,4 +191,4 @@ inline std::string answer(const Book &b) {
   return s.empty() ? "-" : s;
 }
 
-} // namespace coop::fishing
+} // namespace sbo::fishing

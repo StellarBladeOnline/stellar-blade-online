@@ -30,7 +30,7 @@
 
 #include "game/twins.h" // crc32()
 
-namespace coop::shortcut {
+namespace sbo::shortcut {
 
 constexpr int kMaps = 4, kPerMap = 4, kFiles = kMaps * kPerMap; // FUN_142295f40 reads slots 1 to 4.
 constexpr const char *kMapNames[kMaps] = {"B07", "F02", "G03", "Matrix_XI"};
@@ -195,4 +195,4 @@ inline std::string summary(const Entry *entries, int count) {
          "; each one's line is in sbo-link.log; loading one needs shortcut_load=on (docs/usage.md)";
 }
 
-} // namespace coop::shortcut
+} // namespace sbo::shortcut

@@ -9,7 +9,7 @@
 // spectate_filter, which swallows Left and Right as spectate.h says and hands every other press to SB's handler
 // unchanged.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // HUDDead on 26123051 (read in Ghidra): the death screen's UI logic (ESBUILogicType_HUDDead 0x14: its vtable +0x10,
 // 0x141619b70, is mov eax,0x14; ret), found as the death path FUN_141a6efe0 reaches it: the client cache
@@ -245,4 +245,4 @@ void spectate_filter(void *hud, void *msg) {
   game_function<SpecPress>(kSpecPress)(hud, msg);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

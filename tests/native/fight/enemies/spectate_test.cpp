@@ -9,8 +9,8 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::fight::spectate;
-using coop::fight::kNoMember;
+using namespace sbo::fight::spectate;
+using sbo::fight::kNoMember;
 
 namespace {
 

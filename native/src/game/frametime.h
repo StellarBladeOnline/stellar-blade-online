@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop {
+namespace sbo {
 
 struct FrameTimes {
   static constexpr int kSize = 4096;
@@ -39,4 +39,4 @@ private:
   int n_ = 0, next_ = 0;
 };
 
-} // namespace coop
+} // namespace sbo

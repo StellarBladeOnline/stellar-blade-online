@@ -37,7 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::stage {
+namespace sbo::stage {
 
 constexpr uint64_t kRegistry = 0x141a98bc0; // FUN_141a98bc0(): the studio registry singleton (cache DAT_1470373c8).
 constexpr size_t kOwner = 0x58;             // The singleton's registry owner: both wrappers pass it to kFind.
@@ -191,4 +191,4 @@ private:
   uint32_t repairs_ = 0;
 };
 
-} // namespace coop::stage
+} // namespace sbo::stage

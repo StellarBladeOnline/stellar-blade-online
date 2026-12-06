@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr float kNearCm = 3000; // Tags and sounds.
 constexpr uint16_t kStateCutscene = 0x02, kStateInterior = 0x80;
@@ -70,4 +70,4 @@ inline size_t audible(const Body *bodies, size_t n, const View &v, std::array<ui
   return k;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of fight/enemies/fight_worker.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // Why the shared fight may not run now, or empty: the pinned build, before sbo off, on a co-op save (a save loaded
 // from the co-op copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a co-op
@@ -53,4 +53,4 @@ bool swap_slot(uint64_t at, uint64_t from, uint64_t to, uint64_t &held) {
   return true;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

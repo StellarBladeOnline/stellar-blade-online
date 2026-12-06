@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::entry;
+using namespace sbo::entry;
 
 int main() {
   // The routes.

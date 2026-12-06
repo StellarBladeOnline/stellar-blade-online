@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace coop::online_pick {
+namespace sbo::online_pick {
 
 // What the worker reads at each pass.
 struct Seen {
@@ -109,4 +109,4 @@ inline bool guard(int32_t &mode, int32_t &slot, uint8_t &ng_plus) {
   return true;
 }
 
-} // namespace coop::online_pick
+} // namespace sbo::online_pick

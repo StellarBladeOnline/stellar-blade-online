@@ -8,7 +8,7 @@
 // sends our theater while we lead a scene (phase 3: the host, or a guest a boss QTE Leader names) and our story trips
 // while we host. Also the shared quests' holds on a step of hers the host would make (quest_host_hold).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // story_undo's own latch, said once by the worker.
 std::atomic<bool> story_undo_faulted{false};
@@ -332,4 +332,4 @@ void story_undo() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

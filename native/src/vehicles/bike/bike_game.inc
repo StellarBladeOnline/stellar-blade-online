@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The bike (game/bike.h): its preload and SB's action gate, the game thread's calls ----
 // The preload asks SB's streamable manager for the mesh and the riding clip in one request, as SB asks for EVE's custom
@@ -258,4 +258,4 @@ void bike_tick() {
   bike_publish();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

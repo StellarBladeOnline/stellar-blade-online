@@ -24,7 +24,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-namespace coop {
+namespace sbo {
 
 // The tuning, named so an evening of tests can change it.
 constexpr uint64_t kPadMenuHoldMs = 1000;   // View or D-pad Right held this long: the menu or function wheel event.
@@ -455,4 +455,4 @@ constexpr uint64_t kSlots[3] = {0x145fe54b8, 0x145fe54c0, 0x145fe54c8};
 constexpr uint64_t kOriginals[3] = {0x142cdef50, 0x142cdf0a0, 0x142cdf1c0};
 } // namespace slate
 
-} // namespace coop
+} // namespace sbo

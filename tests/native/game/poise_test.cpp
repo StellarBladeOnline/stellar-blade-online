@@ -10,7 +10,7 @@
 #include <cstring>
 #include <string>
 
-using namespace coop::poise;
+using namespace sbo::poise;
 
 int main() {
   { // level(): HitLevel plus the additive level cut toward zero, as CVTTSS2SI does; not finite: kNoLevel.

@@ -30,7 +30,7 @@
 
 #include "game/travel.h" // The globals and the client's and world's offsets the travel's guard reads too.
 
-namespace coop::camps {
+namespace sbo::camps {
 // SB's list (above), FMemory::Free (the list's TArray is SB's to free) and a ZoneEnvSpawnTable row by name on the
 // tables' +0x20 (the getter FUN_141d1f860 itself calls; its second argument is unused), on the pinned build. GMalloc,
 // which FMemory's calls make when null: the mod never lets them.
@@ -102,4 +102,4 @@ inline std::string line(Why why, const std::vector<std::string> &camps, const st
       list += (n++ ? "," : "") + c;
   return "activated=" + std::to_string(n) + ":" + list + (clean(rested) ? " rested=" + rested : std::string());
 }
-} // namespace coop::camps
+} // namespace sbo::camps

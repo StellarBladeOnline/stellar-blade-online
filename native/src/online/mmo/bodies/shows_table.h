@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 struct ShowKey {
     uint8_t kind;
@@ -4530,4 +4530,4 @@ inline const ShowRow *show_row(uint16_t id) {
     return &kShows[kShowById[id - kFirstShow]];
 }
 
-}  // namespace coop::mmo::bodies
+}  // namespace sbo::mmo::bodies

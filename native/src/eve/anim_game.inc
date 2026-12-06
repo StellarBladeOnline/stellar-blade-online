@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using PlayByPath = int32_t (*)(void *character, int32_t slot, const FStringArg *path, int32_t *guid_out,
                                const int32_t *guid, float start, float end, float rate, float blend_in, float blend_out,
@@ -187,4 +187,4 @@ void anim_tick() {
     anim_publish();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

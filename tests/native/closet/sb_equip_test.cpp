@@ -12,7 +12,7 @@
 #include <map>
 #include <string>
 
-using namespace coop::sb_equip;
+using namespace sbo::sb_equip;
 
 namespace {
 // Bytes by address; a read of any byte not written fails.

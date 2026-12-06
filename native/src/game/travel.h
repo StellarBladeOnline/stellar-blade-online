@@ -24,7 +24,7 @@
 #include <iterator>
 #include <string>
 
-namespace coop::travel {
+namespace sbo::travel {
 // The globals the call reaches through SB's getters, which allocate when the pointer is null: 141a987d0 (client),
 // 141a98b50 (world), 141a98e30 (the tables; it reads +0x20) and 141a98bc0 (the registry). The mod never calls them:
 // it reads the globals and calls only when all of them are set.
@@ -194,4 +194,4 @@ inline std::string state_text(State s, Why w) {
   return s == State::refused ? std::string("refused:") + why_name(w) : kStates[size_t(s)];
 }
 inline std::string state_text(const Watch &w) { return state_text(w.state, w.why); }
-} // namespace coop::travel
+} // namespace sbo::travel

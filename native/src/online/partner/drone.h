@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::drone {
+namespace sbo::drone {
 
 // On the pinned build: FUN_141aafe60(kind) returns the CharID of a companion kind, FUN_142623400(FUN_141a986c0(),
 // hash(L"CharID_N_Drone"), 0x4e2a) for kDroneKind 0x11 (20010 when the table has no row); FUN_141aae2f0(manager,
@@ -58,10 +58,10 @@ inline bool may_ask(uint64_t char_table, uint64_t tables, bool globals, bool cal
   return char_table && tables && globals && calls_ok;
 }
 
-} // namespace coop::drone
+} // namespace sbo::drone
 
-namespace coop::pose {
+namespace sbo::pose {
 // Her drone's character (CH_Drone_BP_C), 0 for none. The game thread writes it once a second (drone_game.inc); the
 // worker names it in sbo-drone.txt.
 inline std::atomic<uint64_t> drone_actor{0};
-} // namespace coop::pose
+} // namespace sbo::pose

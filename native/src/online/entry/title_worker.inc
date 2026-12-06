@@ -5,7 +5,7 @@
 // The Online flow's title stage, the worker's side (online/entry/title_game.inc): its memory reads, its repairs and its
 // fault in the log.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool title_fault_logged = false;
@@ -34,4 +34,4 @@ void title_pass() {
   say(text);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

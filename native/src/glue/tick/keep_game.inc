@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The keep (game/keep.h): SB's async loader holds what SBO uses, the game thread's calls ----
 // Lua writes every object path a module uses at a talk, an arrival or a screen to sbo-keep.txt (core/keep.lua); the
@@ -129,4 +129,4 @@ std::string keep_pass() {
                 static_cast<unsigned long long>(keep_fault_address.load()));
   return text;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

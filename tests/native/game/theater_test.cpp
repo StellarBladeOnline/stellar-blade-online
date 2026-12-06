@@ -13,7 +13,7 @@
 #include <map>
 #include <string>
 
-using namespace coop;
+using namespace sbo;
 
 namespace {
 struct Fake {

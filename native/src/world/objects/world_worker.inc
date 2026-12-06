@@ -6,7 +6,7 @@
 // with the SBO lobby), channel 2's SBW lines both ways, the gates handed to the game thread, a fault said once, and
 // sbo-status.txt's world line.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 bool world_setting = false; // shared_world as Lua last asked it (world on or off); off until its first ask.
 bool world_tried = false;   // The swaps were made or refused this run.
@@ -113,12 +113,12 @@ std::string world_status() {
          " unsent=" + std::to_string(world_outbox.dropped) + " elsewhere=" + std::to_string(world_elsewhere.load());
 }
 
-std::string ask_world(const coop::Request &request) {
+std::string ask_world(const sbo::Request &request) {
   if (!pinned || blocked)
     return "world refused: " + (blocked ? std::string("sbo off") : engine_reason);
-  if (request.world == coop::WorldAsk::status)
+  if (request.world == sbo::WorldAsk::status)
     return "world status: " + world_status();
-  world_setting = request.world == coop::WorldAsk::on;
+  world_setting = request.world == sbo::WorldAsk::on;
   return world_setting ? "world on: the shared world runs while a friend is linked and both play a co-op save"
                        : "world off: neither our changes nor hers are shared until world on";
 }
@@ -158,7 +158,7 @@ void world_pass(uint64_t partner, bool host, bool match, std::vector<std::string
   g.setting = world_setting;
   g.partner = partner;
   g.host = host;
-  g.match = match || sbo_run.record.state != sbo::Record::closed; // A match lobby, or the SBO lobby's session.
+  g.match = match || sbo_run.record.state != lobby::Record::closed; // A match lobby, or the SBO lobby's session.
   g.coop_save = world::slot_coop(quest_slot_line, world_slot_coop);
   if (!world_tried && g.setting && g.partner && !g.match && g.coop_save)
     world_install();
@@ -181,4 +181,4 @@ void world_pass(uint64_t partner, bool host, bool match, std::vector<std::string
     say(line);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

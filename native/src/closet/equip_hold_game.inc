@@ -17,23 +17,23 @@
 // not at all. The DLL is pinned, so a call still inside a hook after the give-back is safe. Nothing is logged here: the
 // worker's log is not the game thread's, so Lua logs the exports' answer (closet/equip/page.lua).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using LogicInput = void (*)(void *logic, void *event);   // FUN_141db2c60 and FUN_141e25f10: (logic, event).
 // FUN_1424fb070 (Cancel) and FUN_1424fafc0 (Confirm): write the FName to out, return out.
 using EquipHoldName = uint64_t *(*)(uint64_t *out);
-std::atomic<uint8_t> equip_hold_level{0};                 // coop::equip_hold::Hold, Lua's last.
+std::atomic<uint8_t> equip_hold_level{0};                 // sbo::equip_hold::Hold, Lua's last.
 std::atomic<bool> equip_hold_top{false};                  // The top hold: the closet's own sort is on.
-coop::equip_hold::TopPresses equip_top_presses;           // Its kept presses; game thread only (hooks and exports).
+sbo::equip_hold::TopPresses equip_top_presses;           // Its kept presses; game thread only (hooks and exports).
 std::atomic<bool> equip_hold_live{false}, equip_hold_faulted{false};
 std::atomic<uint64_t> equip_hold_fault_code{0}, equip_hold_fault_rva{0}, equip_hold_fault_address{0};
 Filter equip_hold_state = Filter::untried; // The game thread's.
 
 // The reads of the decision, from SB's own event in SB's own call: the event's FName against the four FName globals
 // and the Cancel and Confirm names (0 when the level does not need one). A kept top press is counted.
-__declspec(noinline) coop::equip_hold::Verdict equip_hold_decide(uintptr_t event, coop::equip_hold::Hold h,
+__declspec(noinline) sbo::equip_hold::Verdict equip_hold_decide(uintptr_t event, sbo::equip_hold::Hold h,
                                                                  uint64_t cancel, uint64_t confirm) {
-  using namespace coop::equip_hold;
+  using namespace sbo::equip_hold;
   const auto global = [](uint64_t g) { return at<uint64_t>(base + (g - game::kImageBase)); };
   const Names names{global(kGameMenu), global(kLeftTrigger), global(kRightTrigger), cancel, confirm, global(kFaceTop)};
   const Action a = to_action(at<uint64_t>(event + kEventName), names);
@@ -47,7 +47,7 @@ __declspec(noinline) coop::equip_hold::Verdict equip_hold_decide(uintptr_t event
 // True when the action is kept from SB. Cancel's and Confirm's names are SB's own calls, outside the guard as SB makes
 // them, each only at the level that needs it (Cancel: camera, Confirm: pick); all keeps every name but the pause key's.
 bool equip_hold_keeps(void *event) {
-  using namespace coop::equip_hold;
+  using namespace sbo::equip_hold;
   const Hold h = static_cast<Hold>(equip_hold_level.load());
   if ((h == Hold::off && !equip_hold_top) || !equip_hold_live || equip_hold_faulted || blocked)
     return false;
@@ -90,8 +90,8 @@ Filter equip_sticks_state = Filter::untried; // The game thread's.
 std::atomic<uint64_t> equip_sticks_next{0};
 // The singleton's right stick floats written 0 (FUN_1421343b0's global read, never the function: it would make one).
 __declspec(noinline) void equip_sticks_zero() {
-  using coop::equip_hold::kInputSingleton;
-  coop::equip_hold::zero_sticks(reinterpret_cast<void *>(at<uintptr_t>(base + (kInputSingleton - game::kImageBase))));
+  using sbo::equip_hold::kInputSingleton;
+  sbo::equip_hold::zero_sticks(reinterpret_cast<void *>(at<uintptr_t>(base + (kInputSingleton - game::kImageBase))));
 }
 // The list close Lua asked for (sbo_equip_list_close, closet/equip_hold.h's close_verdict): its clock_us, 0 none.
 // Game thread only. Its own SEH latch: a fault drops the ask and ends the close for the run, the stick hold kept.
@@ -102,7 +102,7 @@ using SetState = void (*)(void *logic, int state); // FUN_141db5360.
 // SB's live logic (slot 9's this) read as SB's Cancel would. True when SB's state change is due. A map change, a
 // cutscene or photo mode (no Equipment tick) lets the ask run out; sbo off drops it.
 __declspec(noinline) bool equip_close_try(void *logic) {
-  using namespace coop::equip_hold;
+  using namespace sbo::equip_hold;
   const uintptr_t p = reinterpret_cast<uintptr_t>(logic);
   const uint64_t now = clock_us();
   const Close c = close_verdict(!blocked, now >= equip_close_asked ? now - equip_close_asked : 0,
@@ -127,11 +127,11 @@ void equip_close_tick(void *logic) {
     act = false;
   }
   if (act)
-    game_function<SetState>(coop::equip_hold::kSetState)(logic, coop::equip_hold::kGridState);
+    game_function<SetState>(sbo::equip_hold::kSetState)(logic, sbo::equip_hold::kGridState);
 }
 void equip_sticks_tick(void *logic, float dt) { // In 0x145c285b8, the Equipment logic's slot 9.
   equip_close_tick(logic); // Before SB's tick, as SB's input dispatch runs its Cancel.
-  if (coop::equip_hold::pauses_sticks(equip_sticks_on, !blocked) && equip_sticks_live && !equip_sticks_faulted) {
+  if (sbo::equip_hold::pauses_sticks(equip_sticks_on, !blocked) && equip_sticks_live && !equip_sticks_faulted) {
     __try {
       equip_sticks_zero();
     } __except (fault_filter(GetExceptionInformation(), equip_sticks_fault_code, equip_sticks_fault_rva,
@@ -143,11 +143,11 @@ void equip_sticks_tick(void *logic, float dt) { // In 0x145c285b8, the Equipment
 }
 // Once a run: slot 9 ours by a compare-and-swap from the value it holds then (SB's tick or another mod's hook).
 void equip_sticks_install() {
-  using coop::equip_hold::kEquipTick;
+  using sbo::equip_hold::kEquipTick;
   equip_sticks_state = Filter::refused;
   const uint64_t hook = reinterpret_cast<uintptr_t>(&equip_sticks_tick);
   const uint64_t next = *reinterpret_cast<const volatile uint64_t *>(base + (kEquipTick.slot - game::kImageBase));
-  if (!coop::pause_tab::may_swap(next, hook))
+  if (!sbo::pause_tab::may_swap(next, hook))
     return; // 0 or our hook already: left as it is.
   equip_sticks_next = next; // Before the swap: the hook calls it from its first call.
   uint64_t held = 0;
@@ -166,17 +166,17 @@ void equip_sticks_give_back() {
   equip_sticks_state = Filter::off;
   // Not ours any more (another mod swapped in after us): left, our hook passes every call on.
   uint64_t held = 0;
-  swap_slot(coop::equip_hold::kEquipTick.slot, reinterpret_cast<uintptr_t>(&equip_sticks_tick), equip_sticks_next,
+  swap_slot(sbo::equip_hold::kEquipTick.slot, reinterpret_cast<uintptr_t>(&equip_sticks_tick), equip_sticks_next,
             held);
 }
 
 // Once a run: both slots ours, or neither (a refused second swap puts the first back).
 void equip_hold_install() {
-  using coop::equip_hold::kSlots;
+  using sbo::equip_hold::kSlots;
   equip_hold_state = Filter::refused;
   for (size_t i = 0; i < kSlots.size(); ++i) {
     const uint64_t next = *reinterpret_cast<const volatile uint64_t *>(base + (kSlots[i].slot - game::kImageBase));
-    if (!coop::pause_tab::may_swap(next, equip_hold_hook(i)))
+    if (!sbo::pause_tab::may_swap(next, equip_hold_hook(i)))
       return; // 0 or our hook already: left as it is.
     equip_hold_next[i] = next; // Before the swap: the hook calls it from its first call.
   }
@@ -202,14 +202,14 @@ void equip_hold_tick() {
   equip_hold_state = Filter::off;
   // A slot not ours any more (another mod swapped in after us) is left: our hook passes every action on.
   uint64_t held = 0;
-  for (size_t i = 0; i < coop::equip_hold::kSlots.size(); ++i)
-    swap_slot(coop::equip_hold::kSlots[i].slot, equip_hold_hook(i), equip_hold_next[i], held);
+  for (size_t i = 0; i < sbo::equip_hold::kSlots.size(); ++i)
+    swap_slot(sbo::equip_hold::kSlots[i].slot, equip_hold_hook(i), equip_hold_next[i], held);
 }
 } // namespace
 
 // sbo_equip_hold_*'s answer: 1 the level is set, 2 off (not the pinned build, sbo off, a slot that would not swap or
 // after a fault: SB gets every action).
-int equip_hold_set(coop::equip_hold::Hold h) {
+int equip_hold_set(sbo::equip_hold::Hold h) {
   if (!game_pinned || blocked || equip_hold_faulted)
     return 2;
   if (equip_hold_state == Filter::untried)
@@ -264,4 +264,4 @@ int equip_top_read() {
     return 1;
   return 2 + equip_top_presses.read();
 }
-} // namespace coop::pose
+} // namespace sbo::pose

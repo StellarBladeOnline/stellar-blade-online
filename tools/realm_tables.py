@@ -263,7 +263,7 @@ def write_headers(clips, shows, assets, sockets):
     head = ''.join(f'// {line}\n' for line in HEAD)
     c = [head, '// The clip table of the realm bodies, the rows of online/mmo/bodies/clips.lua. kClips is sorted by name\n',
          '// for clip_id; kClipLen holds each length in ms by id - kFirstClip. Ids are append-only, from 16 with no gap.\n',
-         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace coop::mmo::bodies {\n\n',
+         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace sbo::mmo::bodies {\n\n',
          'struct ClipRow { const char *name; uint16_t id; uint32_t len_ms; };\n\n',
          f'inline constexpr uint16_t kFirstClip = {FIRST_ID};\n',
          'inline constexpr ClipRow kClips[] = {\n']
@@ -286,7 +286,7 @@ def write_headers(clips, shows, assets, sockets):
              'inline uint32_t clip_len(uint16_t id) {\n'
              '    if (id < kFirstClip || size_t(id - kFirstClip) >= sizeof(kClipLen) / sizeof(kClipLen[0])) return 0;\n'
              '    return kClipLen[id - kFirstClip];\n'
-             '}\n\n}  // namespace coop::mmo::bodies\n')
+             '}\n\n}  // namespace sbo::mmo::bodies\n')
     ai, si = index_of(assets), index_of(sockets)
     s = [head, '// The show table of the realm bodies, the rows of online/mmo/bodies/shows.lua. kShows is sorted by name\n',
          '// for show_id; kShowById holds each row\'s place in kShows by id - kFirstShow. kShowKeys holds the keys of\n',
@@ -294,7 +294,7 @@ def write_headers(clips, shows, assets, sockets):
          '// sock and sock2 index kShowSockets; 0 is none. flags: bit 0 follow, 1 attach, 2 target equipment, 3 the\n',
          '// secondary weapon, 4 Accessory3. width_mode: 0 centre, 1 first, 2 second (the engine\'s ETrailWidthMode).\n',
          '// first_clip: the clip of the show\'s first anim key, 0 when it has none.\n',
-         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace coop::mmo::bodies {\n\n',
+         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace sbo::mmo::bodies {\n\n',
          'struct ShowKey {\n    uint8_t kind;\n    uint32_t at_ms, dur_ms;\n    uint16_t asset, clip;\n'
          '    uint8_t sock, sock2, flags, width_mode;\n    float volume, pitch, scale, loc[3], rot[3];\n};\n',
          'struct ShowRow { const char *name; uint16_t id, first_key, key_count, first_clip; };\n\n',
@@ -347,7 +347,7 @@ def write_headers(clips, shows, assets, sockets):
              'inline const ShowRow *show_row(uint16_t id) {\n'
              '    if (id < kFirstShow || size_t(id - kFirstShow) >= sizeof(kShowById) / sizeof(kShowById[0])) return nullptr;\n'
              '    return &kShows[kShowById[id - kFirstShow]];\n'
-             '}\n\n}  // namespace coop::mmo::bodies\n')
+             '}\n\n}  // namespace sbo::mmo::bodies\n')
     return ''.join(c), ''.join(s)
 
 

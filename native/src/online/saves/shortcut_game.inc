@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- sbo shortcut: the cut Load Shortcut menu's saves, read through SB's file manager (game/shortcut.h) ----
 // The calls FUN_142295f40 makes for the menu's own list: IFileManager::Get()'s object (FUN_1428269c0 returns its
@@ -106,4 +106,4 @@ void shortcut_tick() {
   shortcut_word = shortcut_taken << 8 | uint32_t(file + 1);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -7,7 +7,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 template <class Game> void Engine::pilot_turn(Game &g, uint64_t logic, size_t n, bool census, uint64_t now) {
   const bool hosting = hosting_seen_;
@@ -325,4 +325,4 @@ template <class Game> void Engine::no(Game &g, uint32_t hguid, uint8_t oe, uint8
   g.event(Event{"own-no", kOwnNo[why], hguid});
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

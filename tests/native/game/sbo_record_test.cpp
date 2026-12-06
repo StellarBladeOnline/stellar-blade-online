@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-using namespace coop::sbo;
-using coop::twins::Stat;
+using namespace sbo::lobby;
+using sbo::twins::Stat;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -128,12 +128,12 @@ int main() {
   assert(sidecar_name(3) == "StellarCoopSBO03.bin");
 
   // NewGameCreateTime, a top-level Int64Property of the save, as SB writes it.
-  const std::string with = coop::shortcut::wrap(
+  const std::string with = sbo::shortcut::wrap(
       gvas(tag("SaveSlotName", "StrProperty", fs("x")) + tag("NewGameCreateTime", "Int64Property",
                                                                 i64(133761234567890000))));
   int64_t created = 0;
   assert(created_of(with, created) && created == 133761234567890000);
-  const std::string without = coop::shortcut::wrap(gvas(tag("SaveSlotName", "StrProperty", fs("x"))));
+  const std::string without = sbo::shortcut::wrap(gvas(tag("SaveSlotName", "StrProperty", fs("x"))));
   assert(!created_of(without, created) && !created_of("", created) && !created_of(with.substr(8), created));
 
   // A missing sidecar reads as a closed record of that slot.
@@ -192,7 +192,7 @@ int main() {
 
   // The restore: the .sav kept first as <stamp>-replaced.sav, then the session copy put and read back. No keep, no put.
   FakeFs h;
-  const std::string twin = coop::twins::twin_name(1);
+  const std::string twin = sbo::twins::twin_name(1);
   h.files[twin] = "later play";
   std::string kept;
   h.rotation_fails = true;

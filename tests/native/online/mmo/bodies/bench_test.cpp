@@ -10,15 +10,15 @@
 #include <cstdio>
 #include <memory>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 struct Pass { // One worker pass's slots and ids, on the heap (256 slots).
   Slots slots{};
   Ids ids{};
 };
-coop::mmo::acts::LatestValue her() {
-  coop::mmo::acts::LatestValue v;
+sbo::mmo::acts::LatestValue her() {
+  sbo::mmo::acts::LatestValue v;
   v.x = 1000, v.y = -2000, v.z = 300, v.yaw = 16384;
   return v;
 }

@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::pause_tab;
+using namespace sbo::pause_tab;
 
 namespace {
 // A fake GameMenu logic: the TMap's fields at their offsets, its entries and buckets apart.

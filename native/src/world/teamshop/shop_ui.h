@@ -27,7 +27,7 @@
 #include "game/dev_panels.h"
 #include "world/teamshop/teamshop_rows.h"
 
-namespace coop::teamshop {
+namespace sbo::teamshop {
 
 // ESBUILogicType_Shop: the type the vending node passes to the find and the open (MOV EDX,0xab at 0x141b8b2d8 and
 // 0x141b8b348).
@@ -90,4 +90,4 @@ inline std::string describe(const Answer &a) {
   return std::string("teamshop open: SB's shop screen opened on ") + lion::kTeamshopShop;
 }
 
-} // namespace coop::teamshop
+} // namespace sbo::teamshop

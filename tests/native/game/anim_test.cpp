@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::anim;
+using namespace sbo::anim;
 
 namespace {
 const std::string kClap = "/Game/Art/Character/PC/CH_P_EVE_01/Animation/PhotoMode/Clap.Clap";
@@ -37,11 +37,11 @@ struct World {
   int32_t next_index = 1;
   World() {
     region(kObjects, 0x28);
-    put<uint64_t>(kObjects + coop::pose::kChunkTable, kChunks);
-    put<int32_t>(kObjects + coop::pose::kElementCount, 64);
+    put<uint64_t>(kObjects + sbo::pose::kChunkTable, kChunks);
+    put<int32_t>(kObjects + sbo::pose::kElementCount, 64);
     region(kChunks, 8);
     put<uint64_t>(kChunks, kChunk0);
-    region(kChunk0, coop::pose::kItemBytes * 64);
+    region(kChunk0, sbo::pose::kItemBytes * 64);
   }
   void region(uint64_t base, size_t size) { regions[base].resize(size); }
   template <class T> void put(uint64_t at, T value) {
@@ -75,15 +75,15 @@ struct World {
     put<int32_t>(at + 0x38, parent ? 1 : 0);
     return at;
   }
-  uint64_t item(int32_t index) { return kChunk0 + coop::pose::kItemBytes * uint64_t(index); }
+  uint64_t item(int32_t index) { return kChunk0 + sbo::pose::kItemBytes * uint64_t(index); }
   // A live UObject of class cls, its object item holding it with serial.
   uint64_t object(uint64_t cls, int32_t serial) {
     const uint64_t at = alloc(0x400);
     const int32_t index = next_index++;
-    put<int32_t>(at + coop::pose::kInternalIndex, index);
-    put<uint64_t>(at + coop::pose::kClass, cls);
+    put<int32_t>(at + sbo::pose::kInternalIndex, index);
+    put<uint64_t>(at + sbo::pose::kClass, cls);
     put<uint64_t>(item(index), at);
-    put<int32_t>(item(index) + coop::pose::kItemSerial, serial);
+    put<int32_t>(item(index) + sbo::pose::kItemSerial, serial);
     return at;
   }
 };
@@ -260,9 +260,9 @@ int main() {
     const uint64_t pc = m.object(m.klass(0), 1), eve_at = m.object(eve_class, 40);
     auto read = [&](uint64_t at, void *out, size_t n) { return m.read(at, out, n); };
     auto live = [&](uint64_t o, int32_t *index, int32_t *serial) {
-      return coop::pilot::live(read, World::kObjects, o, index, serial);
+      return sbo::pilot::live(read, World::kObjects, o, index, serial);
     };
-    auto is_eve = [&](uint64_t o) { return coop::pilot::is_a(read, o, character); };
+    auto is_eve = [&](uint64_t o) { return sbo::pilot::is_a(read, o, character); };
     int32_t index = 0, serial = 0;
     assert(eve(read, live, is_eve, pc, index, serial) == 0); // No pawn yet.
     m.put<uint64_t>(pc + kPawn, eve_at);
@@ -272,18 +272,18 @@ int main() {
     m.put<uint64_t>(pc + kPawn, box);
     assert(eve(read, live, is_eve, pc, index, serial) == 0);
     m.put<uint64_t>(pc + kPawn, eve_at);
-    m.put<int32_t>(m.item(2) + coop::pose::kItemFlags, coop::pose::kPendingKill);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemFlags, sbo::pose::kPendingKill);
     assert(eve(read, live, is_eve, pc, index, serial) == 0);
-    m.put<int32_t>(m.item(2) + coop::pose::kItemFlags, 0);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemFlags, 0);
 
     // Still the object played on: the same address, index and serial. Freed and its address and item given to another
     // object (a new serial), another index than the one saved, or unreachable: not ours any more. Nothing for none.
     assert(alive(live, eve_at, 2, 40));
-    m.put<int32_t>(m.item(2) + coop::pose::kItemSerial, 42);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemSerial, 42);
     assert(!alive(live, eve_at, 2, 40));
-    m.put<int32_t>(m.item(2) + coop::pose::kItemSerial, 40);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemSerial, 40);
     assert(!alive(live, eve_at, 3, 40) && !alive(live, 0, 0, 0));
-    m.put<int32_t>(m.item(2) + coop::pose::kItemFlags, coop::pose::kUnreachable);
+    m.put<int32_t>(m.item(2) + sbo::pose::kItemFlags, sbo::pose::kUnreachable);
     assert(!alive(live, eve_at, 2, 40));
   }
 

@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::loading {
+namespace sbo::loading {
 
 constexpr uint64_t kUiManager = 0x1470375a8;
 constexpr size_t kAutoList = 0x3b0, kAutoCount = 0x3b8, kEntry = 0x40, kLife = 0x14, kTag = 0x2c;
@@ -39,4 +39,4 @@ inline int lift(uint8_t *list, int n) {
   return ended;
 }
 
-} // namespace coop::loading
+} // namespace sbo::loading

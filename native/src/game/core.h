@@ -14,7 +14,7 @@
 
 #include "link/protocol.h" // number() and kProtocol, for the table's grammar; kMaxRemote
 
-namespace coop::pose {
+namespace sbo::pose {
 
 constexpr size_t kMaxParts = 32, kMaxBones = 1024, kTransformBytes = 48; // FTransform: rotation, translation, scale.
 // A pose carries 6 effect slots of 15 bytes (game/codec.h); an asset is an index into Lua's list of systems, 1 to
@@ -49,7 +49,7 @@ struct Part {
 
 // One ghost slot per other member of a match lobby, 0 to kMaxRemote - 1 (link/peer.h's Peer::slot). Each has its own
 // files in the mod folder: slot 0 keeps the co-op names (sbo-remote.txt), slot k from 1 adds -<k> (sbo-remote-3.txt).
-using coop::kMaxRemote;
+using sbo::kMaxRemote;
 inline std::string slot_file(std::string_view stem, size_t slot) {
   return std::string(stem) + (slot ? "-" + std::to_string(slot) : std::string()) + ".txt";
 }
@@ -92,4 +92,4 @@ inline bool hex(std::string_view text, uint64_t &out) {
   return true;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

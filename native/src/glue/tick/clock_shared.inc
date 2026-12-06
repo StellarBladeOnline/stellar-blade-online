@@ -6,7 +6,7 @@
 // the link worker (clock_measure); the game thread slews the offset in use toward it at most 250 ms a real second
 // (clock_step), so a late measure never makes the sky or the weather jump. The day/night writer and the weather part
 // read now_ms() and clock_src.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // The PC's UTC clock in ms since 1970.
 uint64_t utc_ms() {
@@ -59,4 +59,4 @@ std::string clock_measure_realm(int64_t measured_ms) {
   clock_src = uint8_t(clock_offset.src);
   return "clock: realm, offset " + std::to_string(clock_offset.target) + " ms";
 }
-} // namespace coop::pose
+} // namespace sbo::pose

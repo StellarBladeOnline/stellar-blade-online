@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::game {
+namespace sbo::game {
 
 constexpr uint64_t kImageBase = 0x140000000;
 constexpr uint64_t kGlobals = 0x1470373e8; // The net-mode cache; +0x18 the const store, +0x28 the rule manager.
@@ -30,4 +30,4 @@ template <class T> T get(const uint8_t *block, size_t offset) {
   return value;
 }
 
-} // namespace coop::game
+} // namespace sbo::game

@@ -5,7 +5,7 @@
 // SBO Xion's warp and its way out, the worker's side (world/maps/sboxion/sboxion.h): Lua's two requests, the log
 // lines of the game thread's answers and the sboxionwarp status line with EVE's life state while she is inside.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t sboxion_count = 0;  // The requests answered or handed over, the worker's.
@@ -18,7 +18,7 @@ bool sboxion_fault_logged = false;
 // and "sboxion leave <zone FName index>", for the game thread's next frame. A request it has not taken yet is
 // replaced. Refused off the pinned build, after sbo off and after the latch's fault: the answer then reads off,
 // build or fault with no call made.
-std::string ask_sboxion(const coop::Request &request) {
+std::string ask_sboxion(const sbo::Request &request) {
   sboxion::Ask ask;
   ask.asks = ++sboxion_count;
   ask.verb = request.on ? sboxion::Verb::enter : sboxion::Verb::leave;
@@ -83,8 +83,8 @@ std::string sboxion_status() {
   int32_t life = -1;
   if (sboxion_in && game_pinned && !blocked) {
     if (const uint64_t now = GetTickCount64(); now >= sboxion_life_next) {
-      coop::Vitals v{};
-      sboxion_life = fight::vitals(base, rpm, v) ? int32_t(v[coop::vital::life]) : -1;
+      sbo::Vitals v{};
+      sboxion_life = fight::vitals(base, rpm, v) ? int32_t(v[sbo::vital::life]) : -1;
       sboxion_life_next = now + sboxion::kLifeMs;
     }
     life = sboxion_life;
@@ -93,4 +93,4 @@ std::string sboxion_status() {
                               sboxion_faulted ? fault_where(sboxion_fault_rva) : std::string(), life);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

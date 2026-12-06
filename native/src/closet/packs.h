@@ -14,7 +14,7 @@
 
 #include "link/pak_list.h"
 
-namespace coop::closet {
+namespace sbo::closet {
 
 // One file under Content/Paks as glue/steam.cpp lists it: its path from there, its size in bytes and its last write
 // time (a FILETIME as one number).
@@ -63,4 +63,4 @@ inline PackList pack_list(std::vector<PackFile> files) {
   return out;
 }
 
-} // namespace coop::closet
+} // namespace sbo::closet

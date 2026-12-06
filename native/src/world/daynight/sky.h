@@ -19,7 +19,7 @@
 
 #include "game/worldclock.h"
 
-namespace coop::sky {
+namespace sbo::sky {
 
 constexpr double kPeak = 65, kDeep = 30; // The sun's noon peak and midnight depth, degrees.
 // Full night's factors at the night darkness 0, 50 and 100 (the daynight_dark setting, DESIGN-A 6.3), linear between:
@@ -246,11 +246,11 @@ struct Values {
   bool gain_set;                                                // Its override bit.
 };
 
-} // namespace coop::sky
+} // namespace sbo::sky
 
 #include "world/daynight/weather_light.h" // After Values: the weather's factors on an element's values.
 
-namespace coop::sky {
+namespace sbo::sky {
 
 // Writes the light of the hour into every element of SB's env array from the originals it read there, so SB's own
 // blend does the per-frame work. Memory is reached by address: the caller runs it under its own fault guard. SB's
@@ -624,4 +624,4 @@ private:
   bool drew_ = false; // A pass of this world and WorldSettings reached the elements: drawn_ is a light of this world.
 };
 
-} // namespace coop::sky
+} // namespace sbo::sky

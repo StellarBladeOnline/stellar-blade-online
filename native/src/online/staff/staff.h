@@ -21,7 +21,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::staff {
+namespace sbo::staff {
 
 constexpr char kMePath[] = "/v1/staff/me", kPlayersPath[] = "/v1/staff/players/", kActionsPath[] = "/v1/staff/actions",
                kTeleportPath[] = "/v1/staff/teleport", kDevPath[] = "/v1/staff/dev";
@@ -447,4 +447,4 @@ private:
   std::string word_, msg_, role_;
 };
 
-} // namespace coop::staff
+} // namespace sbo::staff

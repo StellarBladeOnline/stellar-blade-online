@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- SB's theater for Lua (game/theater.h): the status line's theater= field ----
 // Every theater::kPollMs on the pinned build while coop is on: SB's theater manager, its theater, that theater's take,
@@ -90,4 +90,4 @@ std::string theater_pass() {
                 static_cast<unsigned long long>(theater_fault_address.load()));
   return text;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

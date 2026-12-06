@@ -17,7 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr uint64_t kExtrapolateUs = 300'000;
 constexpr double kSnapCm = 200, kWarpCm = 1000;
@@ -115,4 +115,4 @@ inline Sampled draw_at(const Samples &s, const Sampled &drawn, uint64_t t_us) {
   return out;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

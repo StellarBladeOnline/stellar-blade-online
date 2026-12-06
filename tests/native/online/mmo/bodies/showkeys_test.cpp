@@ -11,7 +11,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 constexpr uint16_t kShow = 300, kBusy = 301, kTrails = 302, kLateClip = 303;

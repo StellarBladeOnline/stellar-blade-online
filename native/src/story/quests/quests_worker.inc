@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The shared quests' worker side: the record files, the asks and quest_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 // The shared quests' worker side (game/quests/engine.h's Worker), with channel 2 and the record files as the last
@@ -30,7 +30,7 @@ struct QuestIo {
 };
 } // namespace
 
-std::string ask_quests(const coop::Request &request) {
+std::string ask_quests(const sbo::Request &request) {
   if (!pinned || blocked)
     return "quests refused: " + (blocked ? std::string("sbo off") : engine_reason);
   QuestIo io;
@@ -41,7 +41,7 @@ std::string ask_quests(const coop::Request &request) {
 // (acquire, complete, prologue, talked, zone4, tell, next) at the game thread's next 250 ms pass; any of them starts
 // the reads.
 // Refused off the pinned build, after sbo off and after its latch's fault.
-std::string ask_signal(const coop::Request &request) {
+std::string ask_signal(const sbo::Request &request) {
   const auto ask = quest::own::Ask(uint8_t(request.signal) % quest::own::kAsks);
   const std::string word = std::string("signal ") + quest::own::ask_word(ask);
   if (!game_pinned || own_faulted || blocked)
@@ -88,7 +88,7 @@ void own_pass() {
 } // namespace
 
 void quest_pass(uint64_t now_ms, bool hosting, const std::vector<uint64_t> &partners, uint64_t pair, int marker,
-                std::vector<coop::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
+                std::vector<sbo::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
                 const QuestFiles &files) {
   QuestIo io{send, &files};
   if (quest_faulted && !quest_fault_logged) { // Latched: off to her at this pass, nothing more this run.
@@ -122,4 +122,4 @@ std::string quest_status() {
               : std::string());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

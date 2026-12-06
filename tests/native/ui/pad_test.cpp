@@ -14,10 +14,10 @@
 #include <string>
 #include <vector>
 
-using coop::Pad;
-using coop::PadKeys;
-using coop::PadSlots;
-using coop::PadState;
+using sbo::Pad;
+using sbo::PadKeys;
+using sbo::PadSlots;
+using sbo::PadState;
 
 namespace {
 
@@ -45,9 +45,9 @@ int main() {
                 Pad::kBack == 6 && Pad::kMenu == 7 && Pad::kTabLeft == 8 && Pad::kTabRight == 9 && Pad::kBike == 10 &&
                 Pad::kRefresh == 11 && Pad::kPauseTab == 12 && Pad::kWheel == 13 && Pad::kCloset == 14 &&
                 Pad::kChat == 15);
-  static_assert(coop::slate::kSlots[0] == coop::slate::kHandlerVtable + 0x88 &&
-                coop::slate::kSlots[1] == coop::slate::kHandlerVtable + 0x90 &&
-                coop::slate::kSlots[2] == coop::slate::kHandlerVtable + 0x98 && coop::slate::kHandlerAt == 0x118);
+  static_assert(sbo::slate::kSlots[0] == sbo::slate::kHandlerVtable + 0x88 &&
+                sbo::slate::kSlots[1] == sbo::slate::kHandlerVtable + 0x90 &&
+                sbo::slate::kSlots[2] == sbo::slate::kHandlerVtable + 0x98 && sbo::slate::kHandlerAt == 0x118);
 
   { // Edges: one event per press, none while held (before the repeat), none on release.
     Pad pad;
@@ -473,7 +473,7 @@ int main() {
     for (int i = 0; i < PadKeys::kKeys; ++i)
       keys.names[i] = key(PadKeys::Key(i));
     Pad pad;
-    coop::PadFocus focus;
+    sbo::PadFocus focus;
     const auto poll = [&](bool in_front, uint64_t now) {
       if (focus.poll(in_front, pad, keys, now))
         pad.step(keys.state(), now);
@@ -510,7 +510,7 @@ int main() {
       poll(false, t);
     assert(drain(pad).empty());
     // Read with the game in front only; the change itself reads nothing.
-    coop::PadFocus x;
+    sbo::PadFocus x;
     assert(x.poll(true, pad, keys, 5000));
     assert(!x.poll(false, pad, keys, 5016));
     assert(!x.poll(false, pad, keys, 5032));
@@ -522,12 +522,12 @@ int main() {
       for (int i = 0; i < PadKeys::kKeys; ++i)
         k.names[i] = key(PadKeys::Key(i));
       Pad p;
-      coop::PadFocus f;
+      sbo::PadFocus f;
       const auto step = [&](bool front, uint64_t now) {
         if (f.poll(front, p, k, now))
           p.step(k.state(), now);
       };
-      const auto held = [&] { return f.cancels(0) ? 2 : coop::dpad_held(p.held()); };
+      const auto held = [&] { return f.cancels(0) ? 2 : sbo::dpad_held(p.held()); };
       const auto sector = [&] { return f.cancels(1) ? 73 : p.sector(); };
       uint64_t t = 0;
       step(true, t);
@@ -558,23 +558,23 @@ int main() {
     assert(drain(pad) == (V{Pad::kPauseTab, Pad::kSelect}));
     for (int i = 0; i < 9; ++i)
       pad.post(Pad::kPauseTab);
-    assert(drain(pad).size() == coop::kPadRing);
+    assert(drain(pad).size() == sbo::kPadRing);
   }
 
   { // The right stick's sector: 0 inside the dead zone, then 5 degree sectors clockwise from up.
-    assert(coop::stick_sector(0, 0) == 0 && coop::stick_sector(16383, 0) == 0 && coop::stick_sector(0, -16383) == 0);
-    assert(coop::stick_sector(0, 16384) == 1 && coop::stick_sector(0, 32767) == 1);
-    assert(coop::stick_sector(32767, 0) == 19 && coop::stick_sector(0, -32768) == 37);
-    assert(coop::stick_sector(-32768, 0) == 55 && coop::stick_sector(-200, 32767) == 72);
-    assert(coop::stick_sector(32767, 32767) == 10); // 45 degrees: the start of the tenth sector.
-    assert(coop::stick_sector(11585, 11585) == 0);  // 16383.6 long: inside.
-    assert(coop::stick_sector(11586, 11586) == 10); // 16385.1 long: out, at 45 degrees.
+    assert(sbo::stick_sector(0, 0) == 0 && sbo::stick_sector(16383, 0) == 0 && sbo::stick_sector(0, -16383) == 0);
+    assert(sbo::stick_sector(0, 16384) == 1 && sbo::stick_sector(0, 32767) == 1);
+    assert(sbo::stick_sector(32767, 0) == 19 && sbo::stick_sector(0, -32768) == 37);
+    assert(sbo::stick_sector(-32768, 0) == 55 && sbo::stick_sector(-200, 32767) == 72);
+    assert(sbo::stick_sector(32767, 32767) == 10); // 45 degrees: the start of the tenth sector.
+    assert(sbo::stick_sector(11585, 11585) == 0);  // 16383.6 long: inside.
+    assert(sbo::stick_sector(11586, 11586) == 10); // 16385.1 long: out, at 45 degrees.
   }
   { // The wheels' D-pad hold (sbo_held): Left 1, Right 3, both 4 (a wheel then closes with nothing played).
-    assert(coop::dpad_held(0) == 0 && coop::dpad_held(PadState::DPAD_LEFT) == 1);
-    assert(coop::dpad_held(PadState::DPAD_RIGHT) == 3 && coop::dpad_held(PadState::DPAD_UP) == 0);
-    assert(coop::dpad_held(PadState::DPAD_LEFT | PadState::DPAD_RIGHT) == 4);
-    assert(coop::dpad_held(PadState::DPAD_LEFT | PadState::DPAD_RIGHT | PadState::DPAD_UP) == 4);
+    assert(sbo::dpad_held(0) == 0 && sbo::dpad_held(PadState::DPAD_LEFT) == 1);
+    assert(sbo::dpad_held(PadState::DPAD_RIGHT) == 3 && sbo::dpad_held(PadState::DPAD_UP) == 0);
+    assert(sbo::dpad_held(PadState::DPAD_LEFT | PadState::DPAD_RIGHT) == 4);
+    assert(sbo::dpad_held(PadState::DPAD_LEFT | PadState::DPAD_RIGHT | PadState::DPAD_UP) == 4);
   }
   { // D-pad Left held 300 ms: the wheel's event once a hold, after the press's left; a release and a new hold again.
     Pad pad;

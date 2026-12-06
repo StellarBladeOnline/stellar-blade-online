@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of online/partner/pose_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it, with partner's sound_game.inc between them.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 uintptr_t base = 0, objects = 0;
 std::atomic<bool> engine_on{false}, blocked{false}, faulted{false};
@@ -144,4 +144,4 @@ void refused(Drawn &ghost, int part, Io r) {
   pending.push_back(line);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

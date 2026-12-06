@@ -25,7 +25,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr size_t kMirrorSlot = 191;     // Bench slots are 192 to 255 (S9).
 constexpr uint64_t kMirrorId = 1;       // The mirror's stand-in SteamID: never a real one.
@@ -121,4 +121,4 @@ private:
   uint32_t gen_ = 0;
 };
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

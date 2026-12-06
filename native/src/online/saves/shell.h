@@ -56,7 +56,7 @@
 #include "game/shortcut_load.h" // Tag, tag(), body(), wrap(), check(), same_name()
 #include "game/twins.h"         // fstring(), game_save(), crc32()
 
-namespace coop::online_shell {
+namespace sbo::online_shell {
 
 using shortcut::Tag;
 
@@ -695,4 +695,4 @@ template <class Entry> int32_t newest(int32_t count, Entry &&entry) {
   return slot;
 }
 
-} // namespace coop::online_shell
+} // namespace sbo::online_shell

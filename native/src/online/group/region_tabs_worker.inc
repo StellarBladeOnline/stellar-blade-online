@@ -5,7 +5,7 @@
 // The between-regions teleport screen's extra tabs (online/group/region_tabs.h): the slot's hook, on the game thread,
 // and the worker's swap, undo and log.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // One aligned 8-byte store into the Region logic's vtable, as the spawn filter does (fight_worker.inc): no instruction
 // byte of the game changes. The worker makes it once a run by a compare-and-swap from kInit only, and undoes it at sbo
@@ -162,4 +162,4 @@ void region_tabs_pass() {
       std::to_string(region_records.load()) + " in the list, " + std::to_string(tabs) + " tabs in the Region logic");
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

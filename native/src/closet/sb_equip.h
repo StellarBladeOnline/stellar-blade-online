@@ -21,7 +21,7 @@
 #include "game/memory.h" // kImageBase, plausible
 #include "game/pilot.h"  // kWorldAt, kActorManager, kActorArray, kActorCount, kLocalIndex, kNamePool, fname
 
-namespace coop::sb_equip {
+namespace sbo::sb_equip {
 
 // FSBActor's equipped-item map (FUN_141a87e50): element data at +0x3e8, element count at +0x3f0, free count at +0x41c
 // (empty when they are equal), the inline hash at +0x420 or the hash pointer at +0x428 when it is not null, the hash
@@ -179,4 +179,4 @@ struct Stream {
   }
 };
 
-} // namespace coop::sb_equip
+} // namespace sbo::sb_equip

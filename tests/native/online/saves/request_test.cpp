@@ -9,8 +9,8 @@
 #include <cassert>
 #include <cstdio>
 
-namespace sh = coop::online_shell;
-namespace sc = coop::shortcut;
+namespace sh = sbo::online_shell;
+namespace sc = sbo::shortcut;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -51,7 +51,7 @@ struct G {
   std::vector<std::string> titles; // not_title()'s answers in turn, then "".
   std::string file = "sbo-online 1\nitem BetaCrystal 7\nend\n", put_why, swap_why;
   bool has_account = true, is_busy = false, exists = true;
-  coop::slot::Saves name = coop::slot::Saves::main;
+  sbo::slot::Saves name = sbo::slot::Saves::main;
   std::vector<std::string> calls; // In order: read, ask_load, put, swap, hold on|off.
   std::string not_title() {
     if (titles.empty())
@@ -61,7 +61,7 @@ struct G {
     return why;
   }
   bool account() { return has_account; }
-  coop::slot::Saves saves() { return name; }
+  sbo::slot::Saves saves() { return name; }
   bool busy() { return is_busy; }
   bool read(std::string &text) {
     calls.push_back("read");
@@ -74,7 +74,7 @@ struct G {
   }
   std::string put(const std::string &shell) {
     calls.push_back("put");
-    assert(coop::twins::game_save(shell));
+    assert(sbo::twins::game_save(shell));
     return put_why;
   }
   std::string swap() {
@@ -106,7 +106,7 @@ int main() {
   g.has_account = false;
   refused(g, "Steam account");
   g = G();
-  g.name = coop::slot::Saves::online;
+  g.name = sbo::slot::Saves::online;
   refused(g, "save name reads online");
   g = G();
   g.is_busy = true;

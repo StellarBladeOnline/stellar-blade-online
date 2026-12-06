@@ -10,7 +10,7 @@
 #include <memory>
 #include <thread>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 // Every field of slot 0 and the last slot set from i.
 static void fill(Slots &s, uint32_t i) {

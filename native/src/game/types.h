@@ -25,7 +25,7 @@
 #include "game/pvp.h"        // pvp::Counts: the PvP test's counts
 #include "game/memory.h"      // kImageBase, kGlobalsBlock, plausible, get
 
-namespace coop::fight {
+namespace sbo::fight {
 
 using game::kImageBase;
 using game::plausible;
@@ -561,4 +561,4 @@ private:
 constexpr size_t kMail = 128; // Lines or events each way between two hand-overs; more are lost (counted).
 constexpr size_t kProbeTold = kMail / 4; // sbo fight spawn probe's verdicts a census.
 
-} // namespace coop::fight
+} // namespace sbo::fight

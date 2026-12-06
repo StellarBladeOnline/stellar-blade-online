@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 template <class T, size_t N> constexpr size_t count(const T (&)[N]) { return N; }

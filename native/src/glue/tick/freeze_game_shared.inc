@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of online/photo/freeze_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The synced photo mode's pause (online/photo/photo_freeze.h) ----
 // SB's on the pinned build (FEATURE-PARITY.md 6.2): the pause-tag function photo mode pauses with, the player
@@ -44,4 +44,4 @@ struct FreezeGame {
   }
 };
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

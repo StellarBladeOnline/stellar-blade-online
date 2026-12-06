@@ -5,7 +5,7 @@
 // sbo fly's and sbo slowmo's worker side (eve/debug_keys.h): the asks and debug_pass, which also logs sbo devinfo's
 // answers (game/dev_panels.h).
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 constexpr const char *kGateWords[debug::kGates] = {"fly", "slowmo"};
@@ -62,9 +62,9 @@ void hold_undo(const char *why) {
 }
 } // namespace
 
-std::string ask_gate(const coop::Request &request) {
+std::string ask_gate(const sbo::Request &request) {
   const auto gate = debug::Gate(request.gate);
-  const std::string word = std::string("coop ") + kGateWords[gate];
+  const std::string word = std::string("sbo ") + kGateWords[gate];
   if (request.off) {
     debug_asks.ask(gate, false);
     return word + " off: the game's value back at the game thread's next pass";
@@ -85,7 +85,7 @@ namespace {
 uint32_t devinfo_logged = 0; // The number of the last ask whose answer is logged.
 bool devinfo_fault_logged = false;
 } // namespace
-std::string ask_devinfo(const coop::Request &request) {
+std::string ask_devinfo(const sbo::Request &request) {
   const uint8_t panel = request.panel % devinfo::kPanels;
   const std::string word = std::string("sbo devinfo ") + devinfo::kNames[panel];
   if (!game_pinned || devinfo_faulted || (blocked && panel != devinfo::kOff))
@@ -144,7 +144,7 @@ std::string debug_pass(bool linked, int marker, uint64_t now_ms) {
         (why == debug::Why::none ? std::string() : std::string(" (") + debug::why_name(why) + ")") + ", " +
         std::to_string(writes) + " writes");
     if (seen.refused & (1u << g)) // A gate this build lays out otherwise: not asked again until the player asks.
-      notice = std::string("coop ") + kGateWords[g] + " refused: " + debug::why_name(why) + ".";
+      notice = std::string("sbo ") + kGateWords[g] + " refused: " + debug::why_name(why) + ".";
   }
   if (hold_faulted && !hold_fault_logged) {
     hold_fault_logged = true;
@@ -190,4 +190,4 @@ std::string debug_pass(bool linked, int marker, uint64_t now_ms) {
   return notice;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

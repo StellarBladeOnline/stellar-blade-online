@@ -20,7 +20,7 @@
 
 #include "game/memory.h" // kImageBase, kGlobalsBlock, plausible, get
 
-namespace coop::nightop {
+namespace sbo::nightop {
 
 using game::get;
 using game::kGlobalsBlock;
@@ -287,4 +287,4 @@ private:
   int rearms_ = 0;
 };
 
-} // namespace coop::nightop
+} // namespace sbo::nightop

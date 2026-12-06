@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 constexpr char kIssuer[] = "https://auth.stellarbladeonline.com", kPeerAudience[] = "sbo-peer";
 constexpr int64_t kLeewayS = 60, kMaxLifeS = 13 * 3600; // The server signs for 12 h.
@@ -158,4 +158,4 @@ inline std::string unknown_kid(std::string_view jwt, const std::vector<Key> &key
   return p.kid;
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

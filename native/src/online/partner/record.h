@@ -30,7 +30,7 @@
 #include "game/pilot.h" // decode_sbe, parse_show, format
 #include "game/codec.h"  // codec::get and put, kPoseHeader, kMaxPose, parse_table, kProtocol
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // 120 s at 60 poses and 30 SBE a second is 10800 entries, which leaves 46 show lines a second. At the sender's byte
 // budget (192 KiB/s, SBE's 16 KiB/s included) that is 22.5 MiB; with the largest table (64 KiB) resent every 5 s and
@@ -271,4 +271,4 @@ private:
   uint64_t base_ = 0, last_ = 0;
 };
 
-} // namespace coop::pose
+} // namespace sbo::pose

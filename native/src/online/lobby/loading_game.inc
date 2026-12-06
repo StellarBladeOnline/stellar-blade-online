@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The SBO lobby arrival's black lifted (online/lobby/arrival.lua's loading lift), the game thread's write ----
 // online/lobby/loading.h: each tag-Load entry of the UI manager's auto list gets lifetime 0, so SB's loading controller
@@ -37,4 +37,4 @@ void loading_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

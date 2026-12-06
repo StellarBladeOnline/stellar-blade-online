@@ -17,7 +17,7 @@
 #include "game/slot.h"     // Saves
 #include "game/twins.h"    // Stat
 
-namespace coop::pose {
+namespace sbo::pose {
 // Worker thread, every pass: pins the build once; reads sbo-session.txt, sbo-components.txt (EVE's capture, sent on
 // as the wire table) and each ghost slot's sbo-display file (the ghost Lua built for the slot's remote table, read
 // only while the slot holds one; game/core.h's slot_file) when they change, the last at every pass while the ghost for
@@ -37,7 +37,7 @@ void asset_keys_clear();
 void asset_slot_reset(size_t slot);
 // Worker thread: sbo-state.txt as last read (every 250 ms): whether a save is loaded, the send rate, the synced photo
 // mode's fields (ours, photo_sync and photo_freeze_max); its defaults until Lua wrote one.
-coop::State lua_state();
+sbo::State lua_state();
 // Worker thread, every pass after worker_poll: sends the newest encoded pose, hands what the loopback's delay line and
 // the replay have due to the receiving side, and stops a recording at its cap. True while the loopback, a recording, a
 // replay or a linked friend runs (the worker then passes every 5 ms, not 50).
@@ -70,7 +70,7 @@ bool loopback();
 // Worker thread, every 100 ms in a chat session: our EVE's vitals for the friend's partner card
 // (fight/enemies/engine.h's vitals()); false off the pinned build, after sbo off, or when they cannot be read (no
 // world, a load). took_us: the read's time (0 when none ran), whose worst goes in a 60 s line (UI-DESIGN 7.3).
-bool local_vitals(coop::Vitals &out, uint64_t &took_us);
+bool local_vitals(sbo::Vitals &out, uint64_t &took_us);
 // Worker thread: our game's New Game+ count (0 to 99) and difficulty (0 Normal, 1 Story, 2 Hard) for the link's cycle
 // line, as the game thread last read them in game (cycle_game.inc, once a second); false before the first good read.
 bool local_cycle(uint32_t &count, uint32_t &difficulty);
@@ -115,7 +115,7 @@ std::vector<std::string> online_pick_pass();
 // refused with why; probe, record and replay also need a co-op save (slot=coop) then. It runs while a save is loaded
 // and our player is not in SB's photo mode (and, for on, a friend is linked and the save is a co-op one). record and
 // replay use sbo-fight-record.txt in the mod folder. Returns the line for the log.
-std::string ask_fight(const coop::Request &request, int marker);
+std::string ask_fight(const sbo::Request &request, int marker);
 // Worker, every pass after the link's tick. lines: her channel-2 lines; send: ours to her (hp unreliable, false when
 // not queued); hosting: we own the lobby. Hands her lines to the job and its lines to send (or to the recording), logs
 // its events, its probe census, a fault and a stats line each second its counts move; starts, pauses or stops it for
@@ -126,12 +126,12 @@ std::string ask_fight(const coop::Request &request, int marker);
 // together: story_together(), so the host names QTE owners only while it runs. True while the job runs (the
 // worker then passes every 5 ms, not 50). Also logs the rows' answers (ask_rows').
 bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const std::vector<std::string> &lines,
-                bool (*send)(const std::string &, bool), coop::Life mate, uint64_t partner,
+                bool (*send)(const std::string &, bool), sbo::Life mate, uint64_t partner,
                 const std::vector<uint32_t> &qte_ended, bool together);
 // Worker: each boss QTE's owner as the latest qte-own line named it, sent as the host or heard as the guest (phase 3;
 // fight/enemies/worker.h's Worker::qte_owners), for story together through the hub. Empty after a world change or the
 // end of the shared fight's session.
-std::vector<coop::boss_rows::Owner> fight_qte_owners();
+std::vector<sbo::boss_rows::Owner> fight_qte_owners();
 // Worker: sbo-status.txt's fight line (fight/enemies/engine.h's Worker::detail).
 std::string fight_status();
 // The shared quests' record beside each co-op slot, in this account's save folder (glue/steam.cpp's, through
@@ -143,7 +143,7 @@ struct QuestFiles {
 };
 // Worker thread, the shared quests (Phase 12, game/quests/engine.h's Worker): a sbo quests request (Command::quests),
 // refused off the pinned build and after sbo off. Returns the line for the log.
-std::string ask_quests(const coop::Request &request);
+std::string ask_quests(const sbo::Request &request);
 // Worker, every pass after the link's tick and before fight_pass: takes the SBQ lines out of lines (a partner's go to
 // the engine; the rest are the shared fight's, world's and story's), hands the game thread the save-slot line its gate
 // reads, starts and stops the side for the asks and the gates. It sends, logs and writes what the game thread's passes
@@ -153,13 +153,13 @@ std::string ask_quests(const coop::Request &request);
 // none sent while 0); send: a line to that member on channel 2, reliable (false when it cannot go); marker: the slot
 // StellarCoopSlot.txt names.
 void quest_pass(uint64_t now_ms, bool hosting, const std::vector<uint64_t> &partners, uint64_t pair, int marker,
-                std::vector<coop::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
+                std::vector<sbo::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
                 const QuestFiles &files);
 // Worker thread, the shared world (game/objects/sync.h, game/objects/engine.h): Lua's world request (Command::world).
 // on and off set shared_world until the next ask (off until the first one); status returns sbo-status.txt's world
 // line.
 // Refused off the pinned build and after sbo off. Returns the line for the log.
-std::string ask_world(const coop::Request &request);
+std::string ask_world(const sbo::Request &request);
 // Worker, every pass after quest_pass and before fight_pass: takes her SBW lines out of lines and hands them to the
 // game thread with the gates (shared_world, partner: her SteamID while she is linked, else 0; host: true on the
 // session's host within the pair, so its values win a catch-up conflict; match: a match lobby, the SBO lobby's session
@@ -176,11 +176,11 @@ std::string world_status();
 // Worker thread, story together (game/story/sync.h, game/story/engine.h): Lua's scenes request (Command::scenes). on
 // and off set shared_story until the next ask (on until the first one); status returns sbo-status.txt's story line.
 // Refused off the pinned build and after sbo off. Returns the line for the log.
-std::string ask_scenes(const coop::Request &request);
+std::string ask_scenes(const sbo::Request &request);
 // Worker thread, spectate (fight/enemies/spectate.h): Lua's spectate request (Command::spectate). on and off set the
 // setting until the next ask (on until the first one); status returns its words; test hides the death screen at life
 // 3 while nobody is paired, until our EVE is up or 14 s passed. Returns the line for the log.
-std::string ask_spectate(const coop::Request &request);
+std::string ask_spectate(const sbo::Request &request);
 // Worker: our player watches a boss fight (spectate's on bit, as the game thread last published it); false off the
 // pinned build and after sbo off. The hub hands it to story_pass.
 bool fight_spectating();
@@ -196,7 +196,7 @@ bool fight_spectating();
 // scene of the host waits on our side while our player watches the fight; qte_ended, filled with the spawns whose
 // QTE scene ended in our game while followed or led, for fight_pass.
 void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string> &lines,
-                bool (*send)(const std::string &), const std::vector<coop::boss_rows::Owner> &qte, bool spectating,
+                bool (*send)(const std::string &), const std::vector<sbo::boss_rows::Owner> &qte, bool spectating,
                 std::vector<uint32_t> &qte_ended);
 // Worker: sbo-status.txt's story line (game/story/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
 // unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or story=off why=build|sbo_off, or
@@ -210,7 +210,7 @@ bool story_together();
 // frame, which calls SB's fast travel once game/travel.h's guard passes; or its travel spot request, a place and a yaw
 // for SB's position warp under the same guard (refused in a solo zone too). Refused off the pinned build, after sbo
 // off and after the travel latch's fault. Returns the line for the log; the call's own line follows from worker_poll.
-std::string ask_travel(const coop::Request &request);
+std::string ask_travel(const sbo::Request &request);
 // Worker thread: our zone's type as the vit line carries it (vital::zone, wire_zone()'s 0 to 6), from the game thread's
 // read of the zone's ZoneTable row (online/group/warp_game.inc); 0 before the first read and after a fault of that
 // read or of the warp read.
@@ -221,7 +221,7 @@ uint32_t zone_type();
 // writes (1 to 25 of them) for the game thread, which adds that batch's rows through SB's AddRow once its gate holds.
 // Refused off the pinned build, after sbo off and after the rows' fault, and not asked again once every row of the
 // batch is in. Returns the line for the log; fight_pass logs the game thread's answer.
-std::string ask_rows(const coop::Request &request);
+std::string ask_rows(const sbo::Request &request);
 // Worker: sbo-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal and teamshop lines (rows/rows.h's
 // status_line), one per batch, joined by a line break: "<word>=off", or the state (waiting, rows, refused, fault) with
 // added=<n>/<N>, asks=<a>, spawns=<s> and that state's own fields; then the shock line (rows/shock.h's shock_line: off,
@@ -249,27 +249,27 @@ bool shortcut_load_pass(std::string &save, std::string &line);
 // through ReadProcessMemory; the answer goes in the engine line's items= (status()). Refused off the pinned build,
 // after sbo off and with no EVE read. Returns the line for the log, empty while the alias's answer stays the same:
 // gun mode asks once a second while the rifle is out.
-std::string ask_items(const coop::Request &request);
+std::string ask_items(const sbo::Request &request);
 // Worker thread, the fishing tournament (online/modes/fishing/fishing.h): Lua's fishbook request, our EVE's fishing log
 // book, read now through ReadProcessMemory; the answer goes in the engine line's fish= (status()). Refused off the
 // pinned build and after sbo off. Returns the line for the log, empty while the answer's kind (read, or none and why)
 // stays the same: Lua asks once a second.
-std::string ask_fishbook(const coop::Request &request);
+std::string ask_fishbook(const sbo::Request &request);
 // Worker thread, the photo hunt (online/modes/photohunt/photohunt.h): Lua's photohunt request, SB's photo check of 1 to
 // 3 rows at each photo of the selfie mode, from the game thread's next frame, or photohunt off; the answer goes in the
 // engine line's photohunt= (status()). Refused off the pinned build, after sbo off and after its latch's fault, with a
 // none answer. Returns the line for the log.
-std::string ask_photohunt(const coop::Request &request);
+std::string ask_photohunt(const sbo::Request &request);
 // Worker thread, the Night Operation shop's screen (online/modes/nightop/shop_ui.h): Lua's nightshop request, SB's shop
 // screen opened on Shop_NightOperation_Coop or _CoopBolt, or closed, at the game thread's next frame. Refused off the
 // pinned build and after its latch's fault; after sbo off, only a close. Returns the line for the log; fight_pass logs
 // the game thread's answer.
-std::string ask_nightshop(const coop::Request &request);
+std::string ask_nightshop(const sbo::Request &request);
 // Worker thread, Roxanne's Night Operation choices and Lily's signal choice (online/modes/nightop/roxanne.h): Lua's
 // roxanne on or off, or lily on or off, at the first frame the rows' gate holds. Refused off the pinned build and after
 // that list's latch's fault; after sbo off, only off. Returns the line for the log; fight_pass logs the game thread's
 // answer.
-std::string ask_roxanne(const coop::Request &request);
+std::string ask_roxanne(const sbo::Request &request);
 // Worker thread, the team shop's screen (world/teamshop/shop_ui.h): Lua's teamshop open, SB's shop screen opened on
 // SBOTeam_Shop at the game thread's next frame. Refused off the pinned build, after sbo off and after its latch's
 // fault. Returns the line for the log; teamshop_pass logs the game thread's answer.
@@ -278,22 +278,22 @@ std::string ask_teamshop();
 // at the request's point) or sboxion leave (SB's reload of the entered slot, only from that zone), at the game
 // thread's next frame. Refused off the pinned build, after sbo off and after its latch's fault. Returns the line for
 // the log; sboxion_pass logs the game thread's answer.
-std::string ask_sboxion(const coop::Request &request);
+std::string ask_sboxion(const sbo::Request &request);
 // Worker thread, SP's run (online/modes/sp/run.h): Lua's sprun list, sprun start <tier> <stage word> (SB's save, then
 // SB's stage entry) or sprun back (SB's reload of the co-op slot), at the game thread's next frame. Refused off the
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
-std::string ask_sprun(const coop::Request &request);
+std::string ask_sprun(const sbo::Request &request);
 // Worker thread, world tiers (fight/tiers/tiers.h): Lua's tiers on, off, set and force, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log (empty for an
 // accepted on, off or set).
-std::string ask_tiers(const coop::Request &request);
+std::string ask_tiers(const sbo::Request &request);
 // Worker thread, Enemy scaling (fight/scaling/scaling.h): Lua's scaling set and scaling off, for the job on SB's logic
 // thread. Refused off the pinned build, after sbo off and after its latch. Returns the line for the log.
-std::string ask_scaling(const coop::Request &request);
+std::string ask_scaling(const sbo::Request &request);
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
 // read in game) and raid drop. Returns the line for the log.
-std::string ask_raid(const coop::Request &request);
+std::string ask_raid(const sbo::Request &request);
 // Worker: sbo-status.txt's shared quests lines (game/quests/engine.h's Worker::status), then the signalquest line
 // (story/quests/own.h's status_line, on the pinned build until sbo off), each ending in a line break.
 std::string quest_status();
@@ -302,7 +302,7 @@ std::string quest_status();
 // pass, on a co-op save only. Refused off
 // the pinned build, after sbo off and after its latch's fault. Returns the line for the log; quest_pass logs the game
 // thread's answer.
-std::string ask_signal(const coop::Request &request);
+std::string ask_signal(const sbo::Request &request);
 // Worker thread, the SBO lobby (game/sbo.h): Lua's sbo request. on starts the co-op saves' copies for this game run;
 // arm swaps the ZoneEvent action's slot to the hook that counts the Join with that alias (once a run; a second arm
 // changes the alias only), refused when the slot holds anything but the game's function. enter starts the entry (E1 to
@@ -310,7 +310,7 @@ std::string ask_signal(const coop::Request &request);
 // closes an open session record; leave returns from the lobby through SB's own reload (R1, R4 to R9). Refused off the
 // pinned build and after sbo off. Each raises the sbo line's last; enter, warp and leave read running until they end.
 // SB's own reload during a session reads sb running, then sb done or a why. Returns the line for the log.
-std::string ask_sbo(const coop::Request &request);
+std::string ask_sbo(const sbo::Request &request);
 // Worker thread, every 250 ms: C1, the SBO session records left open (design-lobby 12.8). title: Lua says the title is
 // shown and game/slot.h's not_title is empty. Whatever sbo_lobby and saves say. True while a co-op slot's record waits
 // for C1 or its check runs, so the co-op saves' conversion pass waits.
@@ -358,12 +358,12 @@ std::string ask_freeze(bool on, uint64_t ms, uint64_t now_ms);
 // SB's developer gates (eve/debug_keys.h), worker thread. The sbo fly or sbo slowmo request (Command::gate): on
 // until off, sbo off or the next Lua load; refused off the pinned build, after sbo off and after the gates' fault.
 // Returns the line for the log.
-std::string ask_gate(const coop::Request &request);
+std::string ask_gate(const sbo::Request &request);
 // SB's developer panels (game/dev_panels.h), worker thread. The sbo devinfo request (Command::devinfo): the quest
 // debugger or the player info opened (the other closed), or both closed, at the game thread's next frame; refused off
 // the pinned build and after the panels' fault, and after sbo off unless it is off. Returns the line for the log;
 // debug_pass logs the game thread's answer.
-std::string ask_devinfo(const coop::Request &request);
+std::string ask_devinfo(const sbo::Request &request);
 // Every pass after the link's tick: hands the game thread the gates to set (the asks, on a co-op save, slow motion with
 // no friend linked; marker: the slot StellarCoopSlot.txt names), logs what its passes did (and sbo devinfo's answers)
 // and returns a line for the player's screen (a refusal, a fault), or empty.
@@ -371,7 +371,7 @@ std::string debug_pass(bool linked, int marker, uint64_t now_ms);
 // sbo emote's native clips (game/anim.h), worker thread. Lua's anim request (Command::anim): a play of one of EVE's
 // clips by path, once or in a loop, or a stop of ours, for the game thread's next frame; refused off the pinned build,
 // after sbo off and after the clips' fault. Returns the line for the log.
-std::string ask_anim(const coop::Request &request);
+std::string ask_anim(const sbo::Request &request);
 // Every pass: logs each change the game thread made (a play taken or refused, ours ended or stopped) and returns a
 // line for the player's screen (the fault's), or empty.
 std::string anim_pass();
@@ -380,7 +380,7 @@ std::string anim_pass();
 // gameplay actions off while she rides, then each back as it was), for the game thread's next frame; refused off the
 // pinned build, after sbo off and after the bike's fault. A new Lua load and sbo off turn the gate off and sbo off
 // releases the preload. Returns the line for the log.
-std::string ask_bike(const coop::Request &request);
+std::string ask_bike(const sbo::Request &request);
 // Every pass: logs each change the game thread made (the preload loading, ready with its time, failed or released; the
 // gate on with each action's earlier state, off, refused; each ride play's clip in memory or not) and returns a line
 // for the player's screen (the fault's), or empty.
@@ -389,7 +389,7 @@ std::string bike_pass();
 // (Command::race): her movement's four fields, or her mesh's tick option, set from the game thread's next frame, or put
 // back; refused off the pinned build, after sbo off and after its fault. A new Lua load and sbo off put both back.
 // Returns the line for the log.
-std::string ask_race(const coop::Request &request);
+std::string ask_race(const sbo::Request &request);
 // Every pass: logs each change the game thread made (what is applied and why not, a field the game wrote again, kept
 // values dropped with their object) and returns a line for the player's screen (the fault's), or empty.
 std::string race_pass();
@@ -450,7 +450,7 @@ void set_map_hash(uint32_t hash);
 // (Command::sky): SB's light back (off), the shared clock (cycle), a pinned minute (hour) or the hour shown kept
 // (hold), with the map's horizon and noon heading, from the game thread's next 100 ms pass; sbo off puts SB's light
 // back too.
-void ask_sky(const coop::Request &request);
+void ask_sky(const sbo::Request &request);
 // Every pass: logs each state the game thread reached, a refusal once an ask and its fault once.
 void sky_pass();
 // SB's menu stage (characters/stage_game.inc), worker thread. Every pass: a line for each repair after a map change.
@@ -471,7 +471,7 @@ std::string theater_pass();
 // The weather (world/weather/weather_worker.inc, world/weather/weather.h), worker thread. Lua's weather request
 // (Command::weather): its state with the map's region (want), a test spell for that region (set), the test spells
 // cleared (clear), the frame time bench (bench).
-void ask_weather(const coop::Request &request);
+void ask_weather(const sbo::Request &request);
 // Every pass: logs each new state or region Lua asks.
 void weather_pass();
 // sbo-status.txt's wx= and wxf= lines, each with its newline: the weather of the asked region at the shared clock
@@ -502,7 +502,7 @@ std::string uidev_status();
 // Worker thread, the Xion guard's lines (online/modes/nightop/guard_text.h): Lua's guardtext request, a culture and his
 // seven lines, written into his 12 texts at the game thread's next frame. Refused off the pinned build, after sbo off
 // and after its fault. Returns the line for the log, which never holds his lines.
-std::string ask_guard(const coop::Request &request);
+std::string ask_guard(const sbo::Request &request);
 // The realm sender (online/mmo/acts/acts_game.inc, DESIGN 6), worker thread. realm_latest: the game thread's latest
 // state of her EVE (position, velocity, state and anim bytes, newest action record), false while it writes or before
 // the first. ask_realm_game: glue/realm.h's realm on and off (the sender runs while the realm is on or its probe
@@ -513,18 +513,18 @@ std::string ask_guard(const coop::Request &request);
 // empty for none.
 // realm_game_lines: the probe's log lines since the last call, the sender's fault once and the bodies' fault and
 // refused notify slot once.
-bool realm_latest(coop::mmo::acts::LatestValue &out);
-std::string ask_realm_game(const coop::Request &request);
+bool realm_latest(sbo::mmo::acts::LatestValue &out);
+std::string ask_realm_game(const sbo::Request &request);
 std::string realm_game_status();
 std::vector<std::string> realm_game_lines();
 // The realm's bodies (online/mmo/bodies/bodies_game.inc, DESIGN 8.3), worker thread: realm_table_write puts the 256
 // slots of glue/steam.cpp's realm_pass into the game thread's table under its counter; realm_clock_us is the game
 // thread's clock in us, which the slots' times use.
-void realm_table_write(const coop::mmo::bodies::Slots &slots);
+void realm_table_write(const sbo::mmo::bodies::Slots &slots);
 uint64_t realm_clock_us();
 // A complete file: written beside it, then renamed over it (glue/steam.cpp).
 bool write_text(const std::wstring &path, const std::string &bytes);
 // At most about max bytes of a file, shared for delete; exists says whether it opened (glue/tick.cpp). Shared with
 // glue/steam.cpp: the co-op marker.
 std::string read_file(const std::wstring &path, bool &exists, size_t max);
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace coop {
+namespace sbo {
 
 class SaveWatch {
 public:
@@ -72,4 +72,4 @@ private:
   int added_ = 0, changed_ = 0, removed_ = 0;
 };
 
-} // namespace coop
+} // namespace sbo

@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 namespace {
 std::string hex(const uint8_t *p, size_t n) {

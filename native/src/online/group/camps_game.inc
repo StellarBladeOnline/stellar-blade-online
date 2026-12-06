@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The camps this save has activated, the game thread's read (game/camps.h) ----
 // Every 250 ms the guard over the globals the list's own getters reach (read, never called: they allocate when null),
@@ -120,4 +120,4 @@ void camps_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

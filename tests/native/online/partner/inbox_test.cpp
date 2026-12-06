@@ -17,7 +17,7 @@
 #include <cstdio>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 struct Result {

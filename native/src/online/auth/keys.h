@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 // The built-in key: the release copies the server's current JWKS key (kid, x, y) here by hand (docs/dev/building.md).
 // While the slot is empty, a login whose JWKS fetch fails cannot check its own proof: it counts as unreachable and
@@ -37,4 +37,4 @@ inline std::vector<Key> keyring(int status, std::string_view body, const std::ve
   return ring;
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

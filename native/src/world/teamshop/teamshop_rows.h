@@ -12,7 +12,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 constexpr Patch kTeamshopPatches[] = {
     // SBOTeam_GothicRose (ItemTable, kwisatz_haderach)
@@ -40,4 +40,4 @@ constexpr Batch kTeamshop{"teamshop", kTeamshopRecipe, kTeamshopRows, kTeamshopP
 // The ShopTable row world/teamshop opens SB's shop screen on.
 constexpr char kTeamshopShop[] = "SBOTeam_Shop";
 
-} // namespace coop::lion
+} // namespace sbo::lion

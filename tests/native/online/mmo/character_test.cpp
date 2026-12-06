@@ -9,7 +9,7 @@
 #include <cassert>
 #include <string>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 int main() {
   assert(character_id("eve") && character_id("lily_stargazer") && character_id(std::string(32, 'a')));

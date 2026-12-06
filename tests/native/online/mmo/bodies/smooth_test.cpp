@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 Sample at(uint64_t us, int32_t x, uint16_t yaw = 0, int16_t vx = 0) {

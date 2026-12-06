@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of eve/debug_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- sbo devinfo, SB's two read-only developer panels (game/dev_panels.h), the game thread's calls ----
 // The worker hands over the panel asked (or off) with an ask number; the next frame takes it with try_lock only, reads
@@ -32,4 +32,4 @@ devinfo::Reads ui_reads() {
   return r;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

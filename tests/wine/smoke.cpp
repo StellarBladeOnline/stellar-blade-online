@@ -264,7 +264,7 @@ int wmain(int argc, wchar_t **argv) {
 
   // The copy request's clipboard call: the code is read back as any program would. wine_smoke.py runs with no display,
   // so this clipboard is wine's own and the desktop's is never touched.
-  const bool clip_ok = coop::copy_text(L"CCS-CBMH") && clipboard_text() == L"CCS-CBMH";
+  const bool clip_ok = sbo::copy_text(L"CCS-CBMH") && clipboard_text() == L"CCS-CBMH";
 
   // sbo_tick is required since Phase 2; the fake client must be mapped, or index=? proves nothing.
   bool ok = waiting && page && !steam && tick && ticked == 0 && nightop && fight && pilot && target && pilot_off &&

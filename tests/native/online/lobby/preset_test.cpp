@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::preset;
+using namespace sbo::preset;
 
 // One string per call; held, equip and matches answer as the slots below say.
 struct FakeG {

@@ -42,7 +42,7 @@
 
 #include "game/memory.h" // plausible
 
-namespace coop::anim {
+namespace sbo::anim {
 constexpr uint64_t kPlayByPath = 0x1420b7800, kStop = 0x1420b23f0;
 constexpr size_t kSlots = 0x21b8, kSlotCount = 0x21c0; // The slot array and its count on the ASBCharacter.
 // Slot 0's fields: the weight, the playing byte, the FGuid (16 bytes), the clip's FName (8 bytes). The watch reads the
@@ -366,4 +366,4 @@ inline std::string describe(const Word &w, int32_t ret, float peak, uint64_t hel
   }
   return id + " idle";
 }
-} // namespace coop::anim
+} // namespace sbo::anim

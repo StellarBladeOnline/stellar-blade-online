@@ -22,7 +22,7 @@
 #include <tuple>
 #include <vector>
 
-using namespace coop::fight;
+using namespace sbo::fight;
 
 namespace {
 // A fake world: its enemies, and what our side wrote, started, sent and logged. apply() acts as ApplyStat does for our
@@ -287,7 +287,7 @@ int main() {
     for (int32_t &id : rows.ids)
       id = INT32_MAX - rows.idn++;
     const std::string widest_phase = format(rows);
-    assert(widest_phase.size() <= coop::kMaxMessage && msg(widest_phase).idn == kMaxPhaseIds);
+    assert(widest_phase.size() <= sbo::kMaxMessage && msg(widest_phase).idn == kMaxPhaseIds);
     std::string ids17 = "SBF36 phase 3 77 0 1"; // kMaxPhaseIds + 1 IDs: no.
     for (size_t i = 2; i <= kMaxPhaseIds + 1; ++i)
       ids17 += "," + std::to_string(i);
@@ -300,7 +300,7 @@ int main() {
     for (SpawnKey &k : wide.keys)
       k = SpawnKey{UINT32_MAX - wide.keyed++, 255};
     const std::string widest = format(wide);
-    assert(widest.size() <= coop::kMaxMessage && valid(widest) && msg(widest).keyed == kHaveKeys);
+    assert(widest.size() <= sbo::kMaxMessage && valid(widest) && msg(widest).keyed == kHaveKeys);
     Message odd;
     odd.type = Type::own_no, odd.gen = 3, odd.guid = 77, odd.why = 99; // Never written: read as unpaired.
     assert(format(odd) == "SBF36 own-no 3 77 0 unpaired");
@@ -326,7 +326,7 @@ int main() {
       v.value[kHp] = v.value[kShield] = v.value[kStamina] = kMaxStat;
     }
     std::string text = format(worst);
-    assert(text.size() <= coop::kMaxMessage && valid(text));
+    assert(text.size() <= sbo::kMaxMessage && valid(text));
     std::string thirteen = "SBF36 hp 1 1 0";
     for (int i = 1; i <= 13; ++i)
       thirteen += " " + std::to_string(i) + ":1:1:1";
@@ -470,12 +470,12 @@ int main() {
       Message m = parse(text.data(), text.size(), &reason);
       if (m.type == Type::invalid)
         continue;
-      assert(text.size() <= coop::kMaxMessage && m.count <= kHpPerMessage && m.pre_hp <= kMaxStat);
+      assert(text.size() <= sbo::kMaxMessage && m.count <= kHpPerMessage && m.pre_hp <= kMaxStat);
       for (int s = 0; s < kStats; ++s)
         assert(m.delta[s] >= 0 && m.delta[s] <= kMaxStat);
       for (uint16_t pct : m.scale)
-        assert(pct >= coop::kMinScale && pct <= coop::kMaxScale);
-      assert(m.type == Type::bosses ? m.boss >= coop::kMinScale && m.boss <= coop::kMaxScale : !m.boss);
+        assert(pct >= sbo::kMinScale && pct <= sbo::kMaxScale);
+      assert(m.type == Type::bosses ? m.boss >= sbo::kMinScale && m.boss <= sbo::kMaxScale : !m.boss);
       assert(m.why < kOwnNoCount);
       assert(m.keyed <= kHaveKeys && m.part <= m.parts && m.parts <= kHaveParts && m.yaw >= 0 && m.yaw < 360);
       assert(m.idn <= kMaxPhaseIds && m.effect >= 0);
@@ -483,7 +483,7 @@ int main() {
         assert(m.ids[i] > 0 && std::count(m.ids, m.ids + m.idn, m.ids[i]) == 1);
       assert(m.type != Type::spawn || is_summon(m.spawn) == (m.guid != 0 && m.effect != 0));
       assert(m.type != Type::pvp || (m.seq && m.skill > 0 && m.delta[kHp] > 0));
-      assert(m.level >= 0 && m.level <= coop::poise::kMaxLevel && m.ms <= coop::poise::kMaxWindowMs && m.k <= 2);
+      assert(m.level >= 0 && m.level <= sbo::poise::kMaxLevel && m.ms <= sbo::poise::kMaxWindowMs && m.k <= 2);
       assert(m.type != Type::poise || (m.k >= 1 && m.ms >= 1));
       const bool membered = m.type == Type::fin || m.type == Type::qte_own || m.type == Type::spec;
       assert(membered ? member_ok(m.member) : m.member == kNoMember);
@@ -2621,7 +2621,7 @@ int main() {
   { // Phase 3: the boss fight lines.
     auto P = [](const std::string &s) { return parse(s.data(), s.size()); };
     auto rt = [&](const std::string &s) { Message m = P(s); assert(m.type != Type::invalid); return format(m) == s; };
-    const std::string t = coop::fight_tag() + " ";
+    const std::string t = sbo::fight_tag() + " ";
     assert(rt(t + "bosses 3 200 first") && rt(t + "bosses 3 200 host") && rt(t + "fin 3 77 1"));
     assert(rt(t + "qte-own 3 77 1410024156 1 0") && rt(t + "spec 1 0") && rt(t + "spec 0 -"));
     assert(rt(t + "fin 4294967295 4294967295 7") && rt(t + "qte-own 4294967295 4294967295 4294967295 7 255"));

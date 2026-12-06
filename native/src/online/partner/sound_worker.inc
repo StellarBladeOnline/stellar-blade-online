@@ -9,7 +9,7 @@
 // sound_undo gives the sound sets back at sbo off and after a sounds fault, worldfx_undo the world-effect set at sbo
 // off and after a world effects fault; a look turned off gives a set back until it is on again.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 bool shared_scene() { return story_scene; }
 
@@ -162,4 +162,4 @@ std::string worldfx_status() {
   return sound_sets[kWorldSet].state == Filter::on && worldfx_wanted ? "on" : "off";
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

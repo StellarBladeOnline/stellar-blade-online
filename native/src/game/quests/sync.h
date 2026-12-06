@@ -66,7 +66,7 @@
 
 #include "link/protocol.h" // split, number, clean, kMaxMessage, kMaxReason, quest_tag
 
-namespace coop::quest {
+namespace sbo::quest {
 
 // ---- The quest table ----
 
@@ -2203,4 +2203,4 @@ private:
   uint64_t digest_ = kOffset, bad_ = 0, window_ = 0;
 };
 
-} // namespace coop::quest
+} // namespace sbo::quest

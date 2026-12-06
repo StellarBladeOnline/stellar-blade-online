@@ -35,7 +35,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::equip_hold {
+namespace sbo::equip_hold {
 
 // Lua's level: SB gets every action, none but the pause key (a closet page where Lua takes Back), none of the two
 // triggers and Cancel (the closet camera: SB's page keys and Back), or none of Confirm and the two triggers (our row
@@ -169,4 +169,4 @@ constexpr uint64_t kConfirmName = 0x1424fafc0;  // FName *(FName *out): SB's Con
 constexpr size_t kEventName = 0x28;             // The action event's FName.
 constexpr size_t kEventPhase = 0x30;            // The action event's phase: 0 a press (FUN_141db2c60 acts only then).
 
-} // namespace coop::equip_hold
+} // namespace sbo::equip_hold

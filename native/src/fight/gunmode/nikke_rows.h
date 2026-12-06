@@ -29,7 +29,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // The rifle's round, a shipped ItemTable row.
 constexpr char kNikkeRound[] = "Bullet_Nikke";
@@ -121,4 +121,4 @@ constexpr size_t kNikkeRows = sizeof kNikkeRecipe / sizeof kNikkeRecipe[0];
 static_assert(sizeof kNikkePatches / sizeof kNikkePatches[0] == 39, "every row's patches");
 constexpr Batch kNikke{"nikke", kNikkeRecipe, kNikkeRows, kNikkePatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 struct ClipRow { const char *name; uint16_t id; uint32_t len_ms; };
 
@@ -3693,4 +3693,4 @@ inline uint32_t clip_len(uint16_t id) {
     return kClipLen[id - kFirstClip];
 }
 
-}  // namespace coop::mmo::bodies
+}  // namespace sbo::mmo::bodies

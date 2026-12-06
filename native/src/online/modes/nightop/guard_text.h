@@ -24,7 +24,7 @@
 
 #include "link/protocol.h" // chat_clean
 
-namespace coop::guard_text {
+namespace sbo::guard_text {
 
 // The lines, by index: T (the title), Q, J (Join), C (Cancel), A1, A2, A3.
 constexpr size_t kLineCount = 7, kKeyCount = 12, kCultureCount = 23;
@@ -134,4 +134,4 @@ inline std::string line(uint16_t word, const std::string &where) {
   return "guardtext=wait";
 }
 
-} // namespace coop::guard_text
+} // namespace sbo::guard_text

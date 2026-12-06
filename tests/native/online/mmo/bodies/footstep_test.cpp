@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 int main() {
   { // cap_32_a_second

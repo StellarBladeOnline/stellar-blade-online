@@ -32,7 +32,7 @@
 
 #include "game/memory.h"
 
-namespace coop::devinfo {
+namespace sbo::devinfo {
 
 constexpr uint64_t kClientAt = 0x1470373f8;
 constexpr uint64_t kManager = 0x48, kFlow = 0xa00, kPhase = 0xb9c;
@@ -112,4 +112,4 @@ inline Plan plan(Panel want, const bool (&open)[kPanels]) {
   return p;
 }
 
-} // namespace coop::devinfo
+} // namespace sbo::devinfo

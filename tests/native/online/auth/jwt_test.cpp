@@ -12,8 +12,8 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop;
-using namespace coop::auth;
+using namespace sbo;
+using namespace sbo::auth;
 using namespace vectors;
 
 int main() {

@@ -7,23 +7,23 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::shopui;
+using namespace sbo::shopui;
 
 int main() {
   // The guard: a client and its UI manager always; in game and playing for an open only. Called by its full name:
   // devinfo::refuse takes the same Reads.
   Reads r;
-  assert(coop::shopui::refuse(r, true) == Why::client && coop::shopui::refuse(r, false) == Why::client);
+  assert(sbo::shopui::refuse(r, true) == Why::client && sbo::shopui::refuse(r, false) == Why::client);
   r.client = 0x20000;
-  assert(coop::shopui::refuse(r, false) == Why::manager);
+  assert(sbo::shopui::refuse(r, false) == Why::manager);
   r.manager = 0x30000;
-  assert(coop::shopui::refuse(r, true) == Why::flow && coop::shopui::refuse(r, false) == Why::none);
-  r.flow = coop::devinfo::kInGame;
-  assert(coop::shopui::refuse(r, true) == Why::phase);
-  r.phase = coop::devinfo::kPlaying;
-  assert(coop::shopui::refuse(r, true) == Why::none);
+  assert(sbo::shopui::refuse(r, true) == Why::flow && sbo::shopui::refuse(r, false) == Why::none);
+  r.flow = sbo::devinfo::kInGame;
+  assert(sbo::shopui::refuse(r, true) == Why::phase);
+  r.phase = sbo::devinfo::kPlaying;
+  assert(sbo::shopui::refuse(r, true) == Why::none);
   r.client = 0x20001; // Not 8-aligned: no client.
-  assert(coop::shopui::refuse(r, false) == Why::client);
+  assert(sbo::shopui::refuse(r, false) == Why::client);
 
   // The answer word round-trips.
   Answer a;

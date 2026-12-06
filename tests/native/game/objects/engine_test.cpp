@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::world;
+using namespace sbo::world;
 
 namespace {
 

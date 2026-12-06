@@ -4,7 +4,7 @@
 // online.modes.nightop's copy of online/modes/nightop/nightop_game.inc's shop part, cut to the open ask.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The team shop in SB's own shop screen (world/teamshop/shop_ui.h), the game thread's calls ----
 // The worker hands over an open ask with its number; the next frame takes it with try_lock only, reads the client and
@@ -68,4 +68,4 @@ void teamshop_tick() {
   teamshop_done = teamshop::pack(a);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

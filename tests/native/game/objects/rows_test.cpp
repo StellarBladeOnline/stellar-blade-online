@@ -18,7 +18,7 @@
 #include <string_view>
 #include <utility>
 
-using namespace coop::world;
+using namespace sbo::world;
 using std::string_view;
 
 namespace {

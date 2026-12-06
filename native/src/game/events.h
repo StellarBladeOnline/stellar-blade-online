@@ -27,7 +27,7 @@
 #include "link/pose_cap.h" // kPoseCaps, kPoseCapCount
 #include "link/protocol.h" // asset_tag, kMaxMessage, kMaxRemote
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // A pose's event slots, each kEventBytes on the wire (game/codec.h); at most kMaxAssetKeys asset keys per sender in a
 // link session; kNoPart: an event placed relative to part 0, not attached to a part.
@@ -547,4 +547,4 @@ inline bool game_calls_ok(bool gate_open, int32_t flow, int32_t phase, bool logi
   return gate_open && flow == travel::kInGame && phase == travel::kPlaying && !logic_thread;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -10,7 +10,7 @@
 #include <cstring>
 #include <string>
 
-using namespace coop;
+using namespace sbo;
 using weather::State;
 
 int main() {

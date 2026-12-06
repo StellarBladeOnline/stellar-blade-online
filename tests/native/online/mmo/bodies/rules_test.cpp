@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 BodySlot slot(uint16_t state = 0) {

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace coop {
+namespace sbo {
 
 // Numbered events, repeats collapsed, the last 100 kept for sbo report. add() returns the lines to append to the log.
 class Journal {
@@ -60,4 +60,4 @@ private:
   std::deque<std::string> recent_;
 };
 
-} // namespace coop
+} // namespace sbo

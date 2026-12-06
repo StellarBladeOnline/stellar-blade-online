@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::fight {
+namespace sbo::fight {
 
 // A capsule as SB's overlap reads it: its centre, its scaled radius and half height (cm). An upright capsule: the test
 // is its cylinder.
@@ -112,4 +112,4 @@ inline bool sb_lets_push(const Mover &m, const Stand &her) {
   return !(her.weight < m.weight);
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

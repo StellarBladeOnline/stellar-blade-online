@@ -26,7 +26,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::mmo::acts {
+namespace sbo::mmo::acts {
 
 constexpr size_t kEquipElements = 0x3e8, kEquipCount = 0x3f0, kEquipFree = 0x41c, kEquipHashInline = 0x420,
                  kEquipHashHeap = 0x428, kEquipHashSize = 0x430;
@@ -166,4 +166,4 @@ struct OutfitRecord {
   }
 };
 
-} // namespace coop::mmo::acts
+} // namespace sbo::mmo::acts

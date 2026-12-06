@@ -8,7 +8,7 @@
 #include "fight/enemies/engine.h"
 #include "fight/enemies/spectate.h" // kNearCm
 
-namespace coop::fight {
+namespace sbo::fight {
 
 static_assert(poise::kHitDefense == kStatBase + 4 * 37 && poise::kAdditiveHit == kStatBase + 4 * 103,
               "the poise offsets are stats 37 (HitDefenseLevel) and 103 (AdditiveHitLevel)");
@@ -552,4 +552,4 @@ inline bool Engine::given_up(uint32_t guid) const {
   return std::find(unshared_, end, guid) != end;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

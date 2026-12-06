@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // sbo off's block() and the native status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 void pad_hook_undo(const char *why); // pad_worker.inc's, after this part.
@@ -171,4 +171,4 @@ std::string rows_status() {
          "\n" + tiers_status() + "\n" + raid_status() + "\n" + scaling_status();
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

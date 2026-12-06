@@ -31,7 +31,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::photohunt {
+namespace sbo::photohunt {
 
 // ---- SB's own, build 26123051 ----
 // The photo UI's logic type and vtable: vtable 0x145c3bee0, whose slot 2 (0x145c3bef0, FUN_141f09650) returns 0xf2.
@@ -147,4 +147,4 @@ inline std::string field(uint32_t ask, const char *why, const Answer &a) {
   return a.ask == ask ? " photohunt=" + text(a) : std::string();
 }
 
-} // namespace coop::photohunt
+} // namespace sbo::photohunt

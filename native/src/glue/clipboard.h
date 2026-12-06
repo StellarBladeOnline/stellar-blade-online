@@ -15,7 +15,7 @@
 #include <cstring>
 #include <string>
 
-namespace coop {
+namespace sbo {
 // False when the clipboard is busy or refuses the text.
 inline bool copy_text(const std::wstring &text) {
   HWND owner = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
@@ -37,4 +37,4 @@ inline bool copy_text(const std::wstring &text) {
   DestroyWindow(owner);
   return ok;
 }
-} // namespace coop
+} // namespace sbo

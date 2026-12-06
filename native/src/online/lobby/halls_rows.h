@@ -32,7 +32,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 constexpr Patch kHallsPatches[] = {
     {0x18, Kind::string, 0, "/Game/SBO_Lobby/Lobby_Hotel.Lobby_Hotel"}, // UMapPath (SBO_Hotel)
@@ -1108,4 +1108,4 @@ constexpr size_t kHallsRows = sizeof kHallsRecipe / sizeof kHallsRecipe[0];
 static_assert(kHallsRows < 256, "a row index fits a byte");
 constexpr Batch kHalls{"halls", kHallsRecipe, kHallsRows, kHallsPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 struct Gain {
@@ -100,7 +100,7 @@ std::pair<uint64_t, uint64_t> report(const char *name, const Recording &r) {
 // slowly (0.05 to 0.3 degrees at 0.25 Hz, with float noise of 1e-7 on each component, as an animation blend leaves it)
 // and 30 % turn up to amplitude degrees at hz; the body's root bone bobs 1 cm at hz; the world moves 3 m a second.
 std::string synthetic(double hz, double amplitude) {
-  const std::string text = "SBT " + std::to_string(coop::kProtocol) +
+  const std::string text = "SBT " + std::to_string(sbo::kProtocol) +
                            "\ngeneration 9\nmap /game/art/bg/worldmap/level_p/e04\npart 0 - - - 1 260 Body -\nnames 0" +
                            [] {
                              std::string names;

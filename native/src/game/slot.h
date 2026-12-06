@@ -24,7 +24,7 @@
 
 #include "game/memory.h" // plausible(), kImageBase
 
-namespace coop::slot {
+namespace sbo::slot {
 
 constexpr uint64_t kClient = 0x1470373f8; // The client game-flow singleton's pointer (getter 0x141a987d0), 0x10
                                           // bytes after game::kGlobals. Its +0x54 is the slot the game entered
@@ -347,4 +347,4 @@ inline std::string line(int index, int marker, bool world, Saves saves) {
          " saves=" + saves_name(saves);
 }
 
-} // namespace coop::slot
+} // namespace sbo::slot

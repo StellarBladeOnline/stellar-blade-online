@@ -16,7 +16,7 @@
 // Her face and shape keys (Task 12): the morph arrays of the ghost's parts Lua named reserved once a ghost, then the
 // dirty call for each part pose_game.inc wrote new weights into. Under the faces latch (pose_game.inc's).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // SB's calls as its footstep notify FUN_142019370 makes them, 0x14201a79e to 0x14201aac2 (Ghidra, build 26123051):
 // FUN_1441ff120 makes the audio component (world context RCX, sound RDX, volume and pitch in XMM2 and XMM3, a
@@ -378,4 +378,4 @@ void play_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

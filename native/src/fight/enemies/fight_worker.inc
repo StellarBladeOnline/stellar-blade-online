@@ -5,7 +5,7 @@
 // The shared fight's worker side: the gates, same-place enemies' asks and pass, the spawn filter's hook and fight_pass;
 // and the rows' asks and log (rows/rows.h's batches), whose game-thread calls share the take-over's gate.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 // sbo fight pilot probe|on|off|status|test <how far>|test target|test exec. probe: while on, same-place enemies' lines
@@ -18,7 +18,7 @@ namespace {
 // (Engine::exec_test); test bstart|phase|finish|summon: stage 5's solo probes at the job's next turn, only while a
 // replay runs (Engine::boss_test).
 bool pilot_stats_now = false;
-std::string ask_pilot(const coop::Request &request) {
+std::string ask_pilot(const sbo::Request &request) {
   switch (request.pilot) {
   case PilotAsk::off: {
     const bool probe = pilot_probe.exchange(false);
@@ -252,7 +252,7 @@ void pilot_pass(uint64_t now_ms, bool linked, const std::vector<std::string> &li
 }
 } // namespace
 
-std::string ask_fight(const coop::Request &request, int marker) {
+std::string ask_fight(const sbo::Request &request, int marker) {
   if (request.fight == Fight::pilot)
     return ask_pilot(request);
   // A refused on leaves a running test as it is.
@@ -451,7 +451,7 @@ void filter_pass() {
 // the tables that batch writes (0 for the others) for the game thread, which adds that batch's rows at the first frame
 // its gate holds. An ask it has not taken yet is replaced. Refused off the pinned build, after sbo off and after the
 // rows' fault; once every row of a batch is in, nothing more is asked of it (the rows stay for the game run).
-std::string ask_rows(const coop::Request &request) {
+std::string ask_rows(const sbo::Request &request) {
   RowsJob &j = *kJobs[request.batch < kRowWordCount ? request.batch : 0];
   const std::string word = j.batch.word, n = std::to_string(j.batch.count);
   if (!game_pinned || blocked || lion_faulted)
@@ -535,7 +535,7 @@ void lion_pass() {
 } // namespace
 
 bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const std::vector<std::string> &lines,
-                bool (*send)(const std::string &, bool), coop::Life mate, uint64_t partner,
+                bool (*send)(const std::string &, bool), sbo::Life mate, uint64_t partner,
                 const std::vector<uint32_t> &qte_ended, bool together) {
   fight_send = send;
   lion_pass(); // The rows' answers, logged here at every pass whatever the fight does.
@@ -573,6 +573,6 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
   return fight_engine.on();
 }
 
-std::vector<coop::boss_rows::Owner> fight_qte_owners() { return fight_worker.qte_owners(); }
+std::vector<sbo::boss_rows::Owner> fight_qte_owners() { return fight_worker.qte_owners(); }
 
-} // namespace coop::pose
+} // namespace sbo::pose

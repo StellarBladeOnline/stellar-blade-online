@@ -24,9 +24,9 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::story;
-using coop::kMaxMessage;
-using coop::story_tag;
+using namespace sbo::story;
+using sbo::kMaxMessage;
+using sbo::story_tag;
 
 namespace {
 
@@ -101,7 +101,7 @@ void test_lines() {
   const Message o = P(T + "on reply 6");
   assert(o.type == Type::on && o.reply && o.hooks == (kHookQte | kHookCounter) && !P(T + "on 1").reply);
   // The largest legal line fits kMaxMessage.
-  const std::string w(coop::kMaxAlias, 'W'), path = "/" + std::string(kMaxPath - 1, 'p');
+  const std::string w(sbo::kMaxAlias, 'W'), path = "/" + std::string(kMaxPath - 1, 'p');
   const std::string big = T + "talk 4294967295 4294967295 " + w + " " + path +
                           " -2147483648 -2147483648 -2147483648 -2147483648 -2147483648 -2147483648 -2147483648 "
                           "-2147483648";
@@ -111,7 +111,7 @@ void test_lines() {
 }
 
 void test_malformed() {
-  const std::string w(coop::kMaxAlias + 1, 'W');
+  const std::string w(sbo::kMaxAlias + 1, 'W');
   for (const std::string &l :
        {std::string(), std::string("SBS"), T, T + "on", T + "on reply", T + "on ", T + "on 8", T + "on -1",
         T + "on 1 2", T + "on reply x", T + "on  1", T + "off", T + "off a b", T + "off bad-word",
@@ -1190,19 +1190,19 @@ void test_leaders() {
     assert(!p.hostgame.paused && p.hostgame.plays == 1);
   }
   { // exosuit_two_paths: the hub's mapping names one Leader for each QTE scene of the owner's spawn.
-    const std::vector<Leader> l = leaders_of({coop::boss_rows::Owner{1810024004, 1, 0}});
+    const std::vector<Leader> l = leaders_of({sbo::boss_rows::Owner{1810024004, 1, 0}});
     assert(l.size() == 2 && l[0].path.find("Lily_QTE_Save.") != std::string::npos);
     assert(l[1].path.find("Lily_QTE_Die.") != std::string::npos);
     for (const Leader &x : l)
       assert(x.member == 1 && x.tries == 0 && qte_scene(x.path));
-    assert(leaders_of({coop::boss_rows::Owner{1710024026, 1, 0}}).empty()); // HedgeBoarBrute: no QTE.
+    assert(leaders_of({sbo::boss_rows::Owner{1710024026, 1, 0}}).empty()); // HedgeBoarBrute: no QTE.
     // Back: the ended QTE scenes' spawns; a scene that is no boss QTE gives none.
     const std::vector<uint32_t> s = spawns_of({l[1].path, R, plain_row().path, "/Game/x.x"});
     assert(s == (std::vector<uint32_t>{1810024004, 1410024156}));
   }
   { // play_waits_while_spectating: the host's boss trigger scene waits on her side while she watches the fight.
     const Scene &b = *scene_row("WLA_10_E_Theater_006"); // MV_Nest_RavenBattle, the Raven's 60 % scene.
-    assert(coop::boss_rows::by_scene(b.path) && !coop::boss_rows::by_scene(plain_row().path));
+    assert(sbo::boss_rows::by_scene(b.path) && !sbo::boss_rows::by_scene(plain_row().path));
     for (int run = 0; run < 3; ++run) {
       Pair p;
       p.zone(b.zone);

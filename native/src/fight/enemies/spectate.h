@@ -43,7 +43,7 @@
 
 #include "game/fight/sync.h" // kNoMember
 
-namespace coop::fight::spectate {
+namespace sbo::fight::spectate {
 
 enum class Up : uint8_t { none, boss, phase, scene };                // why we get up
 enum class Out : uint8_t { none, nobody, ended, link, off, revive }; // why we left to the game's screen
@@ -197,4 +197,4 @@ inline std::string words(uint64_t word) {
   return " spec=1 watch=" + member(uint8_t(word >> 8)) + " up=" + up_name(uint8_t(word >> 16)) + " upn=" + upn;
 }
 
-} // namespace coop::fight::spectate
+} // namespace sbo::fight::spectate

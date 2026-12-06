@@ -29,7 +29,7 @@
 
 #include "game/memory.h" // kImageBase, plausible, get
 
-namespace coop::items {
+namespace sbo::items {
 
 using game::get;
 using game::plausible;
@@ -175,4 +175,4 @@ inline bool said_anew(Said &said, const std::string &alias, const std::string &a
   return true;
 }
 
-} // namespace coop::items
+} // namespace sbo::items

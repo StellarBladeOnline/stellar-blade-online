@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::spclerk;
+using namespace sbo::spclerk;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kWorld = 0x20000, kHolderAt = 0x30000, kElements = 0x40000,
@@ -63,7 +63,7 @@ struct Game {
     return uint64_t(number) << 32 | it->second;
   }
   uint64_t name(const char *text) {
-    const coop::lion::NameParts p = coop::lion::split_number(text);
+    const sbo::lion::NameParts p = sbo::lion::split_number(text);
     return name(text, p.len, p.number);
   }
   uint64_t elements_at = kElements;

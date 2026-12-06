@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 Table table() {

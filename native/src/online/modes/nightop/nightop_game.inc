@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The Night Operation shop in SB's own shop screen (online/modes/nightop/shop_ui.h), the game thread's calls ----
 // The worker hands over the ask (open, open bolt, close) with its number; the next frame takes it with try_lock only,
@@ -222,4 +222,4 @@ void swap_tick(SwapSide &side) {
     swap_publish(side, shape);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

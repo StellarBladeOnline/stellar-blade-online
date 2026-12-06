@@ -61,7 +61,7 @@
 #include "game/travel.h" // kInGame, kPlaying
 #include "online/modes/sp/xion/clerk.h" // The SP clerk's choice list: run_game.inc and run_worker.inc swap it.
 
-namespace coop::sprun {
+namespace sbo::sprun {
 
 // ---- SB's function and globals, this module's own (image addresses) ----
 // Boss Challenge entry: (client, const FName *key, const u8 *preset, u8 D).
@@ -317,8 +317,8 @@ inline Trip run_step(Trip t, bool &saw_travel, uint8_t run, int32_t flow, int32_
 // The way back after SB's reload was queued, from game/sbo.h's ReloadWatch: done is the return; past its 60 s on the
 // title (flow 0) or in the lobby flow (flow 1) the reload will not come back, the trip ends as left; else it is
 // still watched.
-inline Trip back_step(sbo::ReloadWatch::Step w, int32_t flow) {
-  using Step = sbo::ReloadWatch::Step;
+inline Trip back_step(lobby::ReloadWatch::Step w, int32_t flow) {
+  using Step = lobby::ReloadWatch::Step;
   return w == Step::done                                ? Trip::returned
          : w == Step::timeout && (flow == 0 || flow == 1) ? Trip::left
                                                           : Trip::back;
@@ -531,4 +531,4 @@ inline std::string list_line(size_t n, const char *key, bool ok) {
   return "sprun list " + std::to_string(n) + ": " + key + " usable=" + (ok ? "1" : "0");
 }
 
-} // namespace coop::sprun
+} // namespace sbo::sprun

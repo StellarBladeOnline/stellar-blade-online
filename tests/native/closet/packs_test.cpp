@@ -10,10 +10,10 @@
 #include <cassert>
 #include <cstdio>
 
-using coop::kMaxCnsPacks;
-using coop::closet::copy_name;
-using coop::closet::pack_list;
-using coop::closet::PackFile;
+using sbo::kMaxCnsPacks;
+using sbo::closet::copy_name;
+using sbo::closet::pack_list;
+using sbo::closet::PackFile;
 using Copies = std::vector<std::pair<std::string, std::string>>;
 
 int main() {

@@ -6,7 +6,7 @@
 // glue/tick/fight_game_shared.inc (its kApplyEffect, kSendJob and game_function).
 #pragma once
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 namespace toxic_job {
 // FUN_141acb6f0, SB's effect context init: zeroes and fills 0x9c bytes (+0x40 = 1.0f), which FUN_141bc6af0 copies to
@@ -37,4 +37,4 @@ inline uint64_t effect_ctx(uint64_t logic, uint64_t la, uint64_t caster, int32_t
 inline void push(fight::Job *job) { game_function<SendJob>(kSendJob)(nullptr, job, 0); }
 } // namespace toxic_job
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

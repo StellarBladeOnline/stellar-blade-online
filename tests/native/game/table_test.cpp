@@ -15,7 +15,7 @@
 #include <regex>
 #include <string>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 const std::string kBody = "/Game/Art/Character/PC/CH_P_EVE_52/CH_P_EVE_52_TypeB.CH_P_EVE_52_TypeB",
@@ -29,7 +29,7 @@ const std::string kBody = "/Game/Art/Character/PC/CH_P_EVE_52/CH_P_EVE_52_TypeB.
                   kCloth = "/Game/Art/Character/PC/CH_P_EVE_52/CH_P_EVE_52_TypeB_PonytailPhysicsAsset."
                            "CH_P_EVE_52_TypeB_PonytailPhysicsAsset",
                   kIris = "/Game/Mods/DekCNS_P/Textures/T_Iris.T_Iris";
-const std::string kSbt = "SBT " + std::to_string(coop::kProtocol) + "\n";
+const std::string kSbt = "SBT " + std::to_string(sbo::kProtocol) + "\n";
 const std::string kDrone = "/Game/Art/Character/NPC/CH_NPC_Drone/CH_NPC_Drone.CH_NPC_Drone";
 // Her drone: part 1 is free, a leader hung from nothing that the pose's free block places.
 const std::string kFreeTable = kSbt + "generation 7\nmap /game/x\npart 0 - - - 1 2 Body " + kBody + "\nnames 0 a b\n"
@@ -365,7 +365,7 @@ int main() {
   }
   for (const std::string &bad : {
            with(kWire, kSbt, ""),                                                                // no SBT line
-           with(kWire, kSbt, "SBT " + std::to_string(coop::kProtocol + 1) + "\n"),               // another protocol
+           with(kWire, kSbt, "SBT " + std::to_string(sbo::kProtocol + 1) + "\n"),               // another protocol
            with(kWire, "generation 100001\n", ""),                                               // no generation
            with(kWire, "generation 100001", "generation 0"),                                     // generation 0
            with(kWire, "generation 100001", "generation 9007199254740993"),                      // over 2^53
@@ -407,7 +407,7 @@ int main() {
            with(kWire, kSbt, kSbt + "\n"),                                                       // an empty line
            with(kWire, "part 1 0 0 -", "part 1 0 0 "),                                           // an empty socket
            with(kWire, "SBSkeletalMeshComponent_7 " + kMods, "SBSkeletalMeshComponent_7 "),       // an empty path
-           with(kWire, kSbt, "SBT " + std::to_string(coop::kProtocol) + "\r\n"),                 // CRLF
+           with(kWire, kSbt, "SBT " + std::to_string(sbo::kProtocol) + "\r\n"),                 // CRLF
            kWire.substr(0, kWire.size() - 1),                                                    // cut short
            blade(long_path),                                                                     // over 64 KiB
            with(kWire, "1.5 -2", "1.5x -2"),                                                     // not a number

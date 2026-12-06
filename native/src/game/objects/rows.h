@@ -19,7 +19,7 @@
 #include <string_view>
 #include <utility>
 
-namespace coop::world {
+namespace sbo::world {
 
 struct Pair {
   const char *alias; // ZoneEnvSpawnTable row name
@@ -12958,4 +12958,4 @@ inline const ZoneEnv *zone_env(std::string_view zone, std::string_view alias) {
   return at != last && alias == at->alias ? at : nullptr;
 }
 
-} // namespace coop::world
+} // namespace sbo::world

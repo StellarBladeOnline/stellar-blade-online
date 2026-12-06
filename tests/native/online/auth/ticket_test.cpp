@@ -7,7 +7,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::auth;
+using namespace sbo::auth;
 
 int main() {
   static_assert(sizeof(WebTicket) == 2572 && kWebTicketId == 168 && kWebTicketMax == 2560);

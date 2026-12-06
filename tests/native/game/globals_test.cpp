@@ -17,7 +17,7 @@
 
 #include <cassert>
 
-using namespace coop;
+using namespace sbo;
 
 int main() {
   constexpr uint64_t kRegistry = 0x1470373c8, kWorld = 0x1470373d0, kLogic = 0x1470373e0, kNet = 0x1470373e8,

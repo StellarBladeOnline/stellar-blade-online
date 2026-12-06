@@ -37,7 +37,7 @@
 
 #include "game/types.h" // fight::Job, kRing, kHeartbeatMs, kFallbackMs, kNever
 
-namespace coop::scaling {
+namespace sbo::scaling {
 
 constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatStamina = 12, kStatMaxStamina = 13,
               kStatAttackRate = 28; // ESBActorStatType, from its enumerators at 0x145e28920
@@ -289,4 +289,4 @@ private:
   uint64_t waiting_ms_ = 0;
 };
 
-} // namespace coop::scaling
+} // namespace sbo::scaling

@@ -6,7 +6,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline void Engine::saw(const Message &m) {
   switch (m.type) {
@@ -65,4 +65,4 @@ template <class Game> void Engine::publish(Game &g, uint64_t now) {
   g.publish(table_, flags_);
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

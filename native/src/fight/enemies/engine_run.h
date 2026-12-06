@@ -7,7 +7,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline void Engine::init(uint64_t base, const void *vtable) {
   base_ = base;
@@ -424,4 +424,4 @@ inline Snapshot Engine::snapshot() const {
   return s;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

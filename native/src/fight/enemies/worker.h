@@ -8,7 +8,7 @@
 #include "fight/enemies/engine.h"
 #include "fight/enemies/spectate.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 // ---- Between the job and the worker ----
 
@@ -933,4 +933,4 @@ private:
   std::vector<boss_rows::Owner> qte_owners_;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight

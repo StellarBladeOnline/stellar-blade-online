@@ -9,7 +9,7 @@
 // delta and SB's movement call, when SB's rule lets her EVE push it. The ghost never moves. Under its own SEH latch: a
 // fault turns enemy contact off for the run, worker.inc logs it once, the ghost and the shared fight go on.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> push_faulted{false};
 std::atomic<bool> push_wanted{true}; // The worker's, from sbo-state.txt (State::collide).
@@ -268,4 +268,4 @@ void push_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

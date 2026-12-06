@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::fight;
+using namespace sbo::fight;
 
 namespace {
 constexpr uint32_t kZone = 40, kOther = 41;

@@ -22,7 +22,7 @@
 
 #include "game/twins.h" // Stat, same()
 
-namespace coop::rotation {
+namespace sbo::rotation {
 
 constexpr size_t kKeep = 10; // Copies kept per slot, the session's two among them unless older.
 
@@ -106,4 +106,4 @@ private:
 // The co-op .sav is there and was written since the look before (or was not there then).
 inline bool rewritten(const twins::Stat &before, const twins::Stat &now) { return now.exists && !twins::same(before, now); }
 
-} // namespace coop::rotation
+} // namespace sbo::rotation

@@ -15,7 +15,7 @@
 // A job still queued then does nothing. The drain calls slot 1 then slot 2 of each job (FUN_141accf80).
 #include "world/weather/effect_job.h"
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // FUN_141ad7d90: the logic singleton's first actor (map +0x170, count +0x198) whose vtable +0x28 says alive and whose
 // +0xbc byte (controlled) is set: EVE's logic actor, or null (damage.md #13). Logic thread only.
@@ -163,4 +163,4 @@ void weather_tick() {
     why = uint8_t(Stop::fault);
   toxic_why = why;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

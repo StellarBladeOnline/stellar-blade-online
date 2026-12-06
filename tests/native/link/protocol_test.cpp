@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop;
+using namespace sbo;
 
 static Message parse_text(const std::string &text) { return parse(text.data(), text.size()); }
 
@@ -2194,16 +2194,16 @@ int main() {
   for (const char *bad : {"guardtext", "guardtext ", "guardtextfr", "Guardtext fr\ta", "guard fr\ta"})
     assert(parse_request(bad).command == Command::none);
   // Every signal word, in story/quests/own.h's Ask order (the glue casts the index to an Ask), and only those.
-  static_assert(kSignalWordCount == coop::quest::own::kAsks, "one word for each ask");
+  static_assert(kSignalWordCount == sbo::quest::own::kAsks, "one word for each ask");
   for (size_t w = 0; w < kSignalWordCount; ++w) {
-    assert(!std::strcmp(kSignalWords[w], coop::quest::own::kAskWords[w]));
+    assert(!std::strcmp(kSignalWords[w], sbo::quest::own::kAskWords[w]));
     const std::string line = std::string("signal ") + kSignalWords[w];
     assert(parse_request(line).command == Command::signal && parse_request(line).signal == w &&
            parse_request(line + "\r\n").signal == w);
   }
-  assert(parse_request("signal acquire\n").signal == uint8_t(coop::quest::own::Ask::acquire) &&
-         parse_request("signal watch").signal == uint8_t(coop::quest::own::Ask::watch) &&
-         parse_request("signal next").signal == uint8_t(coop::quest::own::Ask::next));
+  assert(parse_request("signal acquire\n").signal == uint8_t(sbo::quest::own::Ask::acquire) &&
+         parse_request("signal watch").signal == uint8_t(sbo::quest::own::Ask::watch) &&
+         parse_request("signal next").signal == uint8_t(sbo::quest::own::Ask::next));
   for (const char *bad : {"nightshop", "nightshop open shock", "nightshop opens", "nightshop close bolt", "nightshop w",
                           "nightshop  open", "Nightshop open", "roxanne", "roxanne On", "roxanne on now", "roxane on",
                           "lily", "lily On", "lily on now", "Lily on", "signal", "signal acquire 163", "signal Acquire",

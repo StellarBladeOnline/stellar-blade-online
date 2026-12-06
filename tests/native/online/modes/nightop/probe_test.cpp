@@ -10,7 +10,7 @@
 #include <limits>
 #include <map>
 
-using namespace coop::nightop;
+using namespace sbo::nightop;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kGlobalsBlock - kImageBase);
@@ -41,7 +41,7 @@ struct Image {
   }
   Sample sample() {
     asked.clear();
-    return coop::nightop::sample(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::nightop::sample(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
   bool touched(uint64_t pointer) const { // Any read in the 0x1000 bytes from pointer.
     for (uint64_t a : asked)

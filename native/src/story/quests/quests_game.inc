@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The shared quests (game/quests/engine.h), the game thread's pass ----
 // SB's on the pinned build: the local player's quest unit (FUN_141c5fad0) and the acquire by ID that a quest zone event
@@ -132,4 +132,4 @@ void own_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

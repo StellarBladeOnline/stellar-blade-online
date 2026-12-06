@@ -43,7 +43,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // The Lion's own rows, the cut items' and EVE's Tachy ChainSpin's (SkillTable P_Eve_Sword_Normal_Buff_1,
 // ItemConsumableTable Buff_HP2MP, ItemTable HP2Burst_Potion, ItemTable Buff_HP2MP, SkillActiveStepTable
@@ -6007,4 +6007,4 @@ constexpr Batch kLion{"lion", kRecipe, kRows, kPatches},
     kGardener{"gardener", kGardenerRecipe, kGardenerRows, kPatches},
     kTendril{"tendril", kTendrilRecipe, kTendrilRows, kPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

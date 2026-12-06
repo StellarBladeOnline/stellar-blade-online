@@ -33,7 +33,7 @@
 
 #include "game/dev_panels.h"
 
-namespace coop::shopui {
+namespace sbo::shopui {
 
 constexpr uint64_t kWorldAt = 0x1470373d0, kPlayerData = 0xe8;
 constexpr int32_t kShopType = 0xab;
@@ -120,4 +120,4 @@ inline std::string describe(const Answer &a) {
   return word + ": SB's shop screen opened on " + kShops[a.ask == kOpenBolt];
 }
 
-} // namespace coop::shopui
+} // namespace sbo::shopui

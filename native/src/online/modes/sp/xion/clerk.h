@@ -31,7 +31,7 @@
 #include "game/memory.h"
 #include "rows/rows.h"
 
-namespace coop::spclerk {
+namespace sbo::spclerk {
 
 constexpr uint64_t kImageBase = 0x140000000, kWorldAt = 0x1470373d0, kMapFind = 0x1417024c0;
 constexpr size_t kHolder = 0xe0, kMap = 0x5f0;
@@ -197,4 +197,4 @@ inline std::string status_line(const List &l, const Status &s) {
          " want=" + (s.want ? "on" : "off") + " why=" + why_word(s.why);
 }
 
-} // namespace coop::spclerk
+} // namespace sbo::spclerk

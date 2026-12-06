@@ -16,7 +16,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::stage;
+using namespace sbo::stage;
 
 namespace {
 // SB's side: the world, the studio's fields and what the wrappers do to them.

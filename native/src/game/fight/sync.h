@@ -110,7 +110,7 @@
 #include "game/poise.h"     // kHitStun, kMaxLevel, kMaxReactionMs, kMaxWindowMs, kGuessLevel
 #include "link/protocol.h" // split, number, clean, fight_tag, kMaxMessage, kMaxReason
 
-namespace coop::fight {
+namespace sbo::fight {
 
 enum Stat : int { kHp, kShield, kStamina, kStats };
 constexpr uint8_t kStatType[kStats] = {1, 7, 12}; // ESBActorStatType, ApplyStat's second argument.
@@ -2672,4 +2672,4 @@ private:
   uint64_t base_ = 0;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight

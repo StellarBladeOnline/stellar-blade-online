@@ -9,7 +9,7 @@
 #include <string>
 #include <type_traits>
 
-namespace coop {
+namespace sbo {
 
 // Steamworks 1.59 types, as the game's steam_api64.dll lays them out (callbacks packed on 8 bytes).
 struct FriendGame { // FriendGameInfo_t
@@ -219,4 +219,4 @@ template <class Resolve> std::string load(Api &api, Resolve resolve) {
   return missing;
 }
 
-} // namespace coop
+} // namespace sbo

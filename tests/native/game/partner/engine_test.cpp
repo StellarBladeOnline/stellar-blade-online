@@ -19,7 +19,7 @@
 #include <sys/uio.h>
 #include <unistd.h>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 template <class T> void put(std::vector<uint8_t> &mem, size_t at, T value) { std::memcpy(mem.data() + at, &value, sizeof value); }

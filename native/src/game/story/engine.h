@@ -125,7 +125,7 @@
 #include "game/memory.h" // kImageBase, plausible
 #include "game/story/sync.h"
 
-namespace coop::story {
+namespace sbo::story {
 
 using game::kImageBase;
 
@@ -921,4 +921,4 @@ template <class Game> int32_t node_play(Game &g, uint64_t node) {
   return g.read(node + kNodePathCount, &count, 4) && count >= 2 && g.read(node + kNodePlay, &id, 4) ? id : -1;
 }
 
-} // namespace coop::story
+} // namespace sbo::story

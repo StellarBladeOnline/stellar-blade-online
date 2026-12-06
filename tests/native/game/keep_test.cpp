@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::keep;
+using namespace sbo::keep;
 
 int main() {
   // 1. The path rule.

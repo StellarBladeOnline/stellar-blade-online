@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::shortcut;
+using namespace sbo::shortcut;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -54,7 +54,7 @@ int main() {
   const std::string f02 = save("F02", "DED10_EnvS_158", 637856024939380000LL);
   Entry e = read(f02);
   assert(e.gvas && e.branch == "++UE4+Release-4.26" && e.map == "F02" && e.camp == "DED10_EnvS_158");
-  assert(e.ticks == 637856024939380000LL && e.crc == coop::twins::crc32(f02.data(), f02.size()));
+  assert(e.ticks == 637856024939380000LL && e.crc == sbo::twins::crc32(f02.data(), f02.size()));
 
   // An EVAS header (8 bytes, version 1) and the CRC after the body are stripped first, as the game does.
   Entry wrapped = read("EVAS" + std::string("\x01\0\0\0", 4) + f02 + i32(0));

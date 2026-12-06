@@ -28,7 +28,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 struct Play {
   uint8_t slot = 0;
@@ -272,4 +272,4 @@ inline AnimVars anim_vars(int16_t vx, int16_t vy, uint16_t yaw, uint16_t state, 
   return v;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

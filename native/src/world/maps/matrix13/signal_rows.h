@@ -39,7 +39,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // Both "Talk to Lily" tasks' TrackingTargetFilter: the 8 filters below, one per Tetrapod Lily.
 constexpr const char kLilyFilters[] = "Quest_Sub_MX13_01_LevelTargetFilter_001|Quest_Sub_MX13_01_LevelTargetFilter_002|"
@@ -171,4 +171,4 @@ constexpr size_t kSignalRows = sizeof kSignalRecipe / sizeof kSignalRecipe[0];
 static_assert(kSignalRows < 256, "a row index fits a byte");
 constexpr Batch kSignal{"signal", kSignalRecipe, kSignalRows, kSignalPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

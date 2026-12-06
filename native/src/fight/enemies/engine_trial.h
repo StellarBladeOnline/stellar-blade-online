@@ -7,7 +7,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline const char *Engine::trial_name(uint8_t what) {
   return PilotAsk(what) == PilotAsk::bstart  ? "pilot test bstart"
@@ -341,4 +341,4 @@ inline const char *Engine::ids_note(char *out, size_t size, const int32_t *ids, 
   return out;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

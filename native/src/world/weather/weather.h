@@ -12,7 +12,7 @@
 
 #include "game/worldclock.h"
 
-namespace coop::weather {
+namespace sbo::weather {
 
 // on: drawn; off: the setting, in solo; held: photo mode or another player's pause; still: a pinned hour; none: no
 // region on this map; down: the zone rule (Boss Challenge, training room, the SBO lobby).
@@ -136,4 +136,4 @@ inline bool due(Tick &t, const Input &in) {
 
 } // namespace toxic
 
-} // namespace coop::weather
+} // namespace sbo::weather

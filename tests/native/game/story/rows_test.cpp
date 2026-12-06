@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-using namespace coop::story;
+using namespace sbo::story;
 using std::string_view;
 
 namespace {

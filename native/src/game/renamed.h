@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace coop::renamed {
+namespace sbo::renamed {
 constexpr char kOldFolder[] = "StellarCoop";  // The mod's folder before the rename, beside ours under Mods.
 constexpr char kOldPrefix[] = "coop-";        // The old file names' prefix.
 constexpr char kNewPrefix[] = "sbo-";         // The new one.
@@ -125,4 +125,4 @@ template <class S> S old_folder(const S &dir) {
     return S();
   return dir.substr(0, at + 1) + name + dir.substr(dir.size() - 1);
 }
-} // namespace coop::renamed
+} // namespace sbo::renamed

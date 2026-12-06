@@ -12,7 +12,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace coop::title;
+using namespace sbo::title;
 
 namespace {
 void black(std::vector<uint8_t> &list, int i, const Guid &g, uint8_t tag, float life) {

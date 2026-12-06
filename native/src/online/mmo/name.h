@@ -19,7 +19,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr char kNamePath[] = "/v1/me/name";
 constexpr size_t kMaxNameBytes = 48; // api.md: at most 48 bytes of UTF-8, the relay's name limit.
@@ -193,4 +193,4 @@ private:
   uint64_t note_ = 0;
 };
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

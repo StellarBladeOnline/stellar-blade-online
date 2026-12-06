@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::sprun;
+using namespace sbo::sprun;
 
 namespace {
 constexpr uint32_t kNone = 0x1d; // NAME_None's index in these cases.
@@ -25,7 +25,7 @@ Reads clear() {
   Reads r;
   r.ready = r.names = r.coop = r.logic = true;
   r.life = 1;
-  r.flow = coop::travel::kInGame, r.phase = coop::travel::kPlaying, r.slot = 2, r.newest = 2;
+  r.flow = sbo::travel::kInGame, r.phase = sbo::travel::kPlaying, r.slot = 2, r.newest = 2;
   r.manager = 0x500000;
   return r;
 }
@@ -166,7 +166,7 @@ int main() {
   assert(start_guard(r, true) == Why::coop);
   r = clear(), r.slot = r.newest = -1;
   assert(start_guard(r, true) == Why::slot);
-  r = clear(), r.slot = r.newest = coop::slot::kSlots;
+  r = clear(), r.slot = r.newest = sbo::slot::kSlots;
   assert(start_guard(r, true) == Why::slot);
   r = clear(), r.newest = 1; // Another slot is the title's newest: preset 0 would load its loadout.
   assert(start_guard(r, true) == Why::newest);
@@ -329,8 +329,8 @@ int main() {
 
   // ---- The trip's steps ----
   bool saw = false;
-  using coop::travel::kInGame;
-  using coop::travel::kPlaying;
+  using sbo::travel::kInGame;
+  using sbo::travel::kPlaying;
   assert(run_step(Trip::started, saw, 1, kInGame, kPlaying, true) == Trip::started && !saw); // No travel seen yet.
   assert(run_step(Trip::started, saw, 1, kInGame, 7, false) == Trip::started && saw);        // The warp's phases.
   assert(run_step(Trip::started, saw, 1, kInGame, kPlaying, false) == Trip::started);        // EVE not there yet.
@@ -343,7 +343,7 @@ int main() {
   assert(run_step(Trip::arrived, saw, 0, kInGame, kPlaying, true) == Trip::left); // SB's own exit.
   for (Trip t : {Trip::idle, Trip::saving, Trip::back, Trip::returned, Trip::left}) // Our own nine writes are no leave.
     assert(run_step(t, saw, 0, kInGame, kPlaying, true) == t);
-  using Step = coop::sbo::ReloadWatch::Step;
+  using Step = sbo::lobby::ReloadWatch::Step;
   assert(back_step(Step::wait, 1) == Trip::back);
   assert(back_step(Step::done, kInGame) == Trip::returned);
   assert(back_step(Step::timeout, kInGame) == Trip::back); // Late, still watched.

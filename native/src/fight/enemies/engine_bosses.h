@@ -6,7 +6,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline bool Engine::summoned(Actor &a) {
   for (size_t i = 0; !a.seen.spawn && i < summoned_count_; ++i)
@@ -432,4 +432,4 @@ template <class Game> void Engine::refuse(Game &g, uint32_t key, const char *why
   r->final = r->final || final;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

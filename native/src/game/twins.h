@@ -53,7 +53,7 @@
 #include "link/protocol.h" // number(), split(), SavesAsk
 #include "game/slot.h"     // Saves, not_title()
 
-namespace coop::twins {
+namespace sbo::twins {
 
 constexpr int kSlots = slot::kSlots;
 constexpr size_t kMaxSave = 64 << 20; // The game's are 2 to 20 MB.
@@ -1002,4 +1002,4 @@ private:
   slot::Saves at_ = slot::Saves::main;
 };
 
-} // namespace coop::twins
+} // namespace sbo::twins

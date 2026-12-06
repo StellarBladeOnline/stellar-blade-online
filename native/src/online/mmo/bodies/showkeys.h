@@ -22,7 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 // The slots of the audible set this frame (rules.h's audible, by slot).
 struct Audible {
@@ -257,4 +257,4 @@ private:
   uint32_t spawned_ = 0, capped_ = 0, missing_ = 0, past_ = 0, quiet_ = 0;
 };
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

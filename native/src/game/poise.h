@@ -35,7 +35,7 @@
 #include <string>
 #include <utility>
 
-namespace coop::poise {
+namespace sbo::poise {
 
 // FSB: HitDefenseLevel (stat 37), AdditiveHitLevel (stat 103).
 constexpr size_t kHitDefense = 0x1ac, kAdditiveHit = 0x2b4;
@@ -249,4 +249,4 @@ private:
   Entry e_[kEnemies * 4];
 };
 
-} // namespace coop::poise
+} // namespace sbo::poise

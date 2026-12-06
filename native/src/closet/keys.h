@@ -19,7 +19,7 @@
 
 #include "ui/pad.h"
 
-namespace coop::closet {
+namespace sbo::closet {
 
 // Win32 virtual-key codes in bit order (bit 0 first): VK_RBUTTON 0x02, VK_MBUTTON 0x04, VK_SHIFT 0x10, then the
 // letters, whose codes are their upper-case ASCII, then VK_LBUTTON 0x01 (bit 9, last: the older bits keep their
@@ -204,4 +204,4 @@ inline int pad_level(const PadState &s, int which) {
   return 1 + 65 * which + 32 + int(std::lround(axis * 32.0 / 32767));
 }
 
-} // namespace coop::closet
+} // namespace sbo::closet

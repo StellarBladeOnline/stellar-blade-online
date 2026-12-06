@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr size_t kMaxJson = 65536; // The largest answer the login reads; bigger counts as no answer.
 
@@ -245,4 +245,4 @@ inline bool integer(const Value &v, int64_t &out) {
   return true;
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

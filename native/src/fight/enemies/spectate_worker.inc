@@ -6,7 +6,7 @@
 // facts only the worker knows (the pair, the shared fight running), Lua's ask, the status words and the log. The
 // fight= line's words and the spec lines are fight::Worker's (fight/enemies/worker.h).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // One aligned 8-byte store into HUDDead's vtable (0x145c34250, its +0x70 in .rdata), as the pause tab's slot: no
 // instruction byte of the game changes. Made once a run by a compare-and-swap from SB's press handler only, undone at
@@ -114,8 +114,8 @@ bool fight_spectating() { return pinned && !blocked && (fight_mail.spectate.load
 // Lua's spectate on, off, status or test (link/protocol.h). on and off: the setting, read by the game thread's next
 // step (off ends spectate with the death screen back). test: alone at life 3, the death screen hidden from the next
 // frame until our EVE is up or 14 s passed, so Lua's camera and respawn can be tried with nobody linked.
-std::string ask_spectate(const coop::Request &request) {
-  using coop::Spectate;
+std::string ask_spectate(const sbo::Request &request) {
+  using sbo::Spectate;
   switch (request.spectate) {
   case Spectate::on:
   case Spectate::off: {
@@ -138,4 +138,4 @@ std::string ask_spectate(const coop::Request &request) {
   }
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

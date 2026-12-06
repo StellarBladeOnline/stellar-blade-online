@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 // relay.md's kRealmWire: the join's wire, the hello's and the welcome's. 2: world. 3: SBO names (the hello's name is
 // ignored, the game sends none), the staff lines and the close reason kicked. 4: the action record in presence and mid
@@ -359,4 +359,4 @@ inline bool newer(uint16_t a, uint16_t b) {
   return d >= 1 && d <= 32767;
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

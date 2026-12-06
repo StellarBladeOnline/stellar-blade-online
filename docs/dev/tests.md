@@ -2330,7 +2330,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   `game/objects/rows.h`'s list right before the call. It also serves story together's scene starts and trips
   (`game/story/engine.h`), whose rows are on `game/story/rows.h`'s lists (`scene_row()`, `trip_sent()`);
 - `sbo_difficulty_scan_test.py`: a scan that fails unless `native/src` calls Stellar Blade's difficulty setter
-  (`sbo::kSetDifficulty`, 0x141cf3180) exactly once, in R8 after the return's reload. Called in game outside a
+  (`lobby::kSetDifficulty`, 0x141cf3180) exactly once, in R8 after the return's reload. Called in game outside a
   Boss Challenge zone, the setter makes the game reload the save, and on 2026-11-12 the call the SBO lobby's entry made
   right after its warp did that and sent the player back to the saved spot;
 - `port_addresses_test.py`: `tools/port/addresses.py` on a fake source file (addresses in comments, strings and raw

@@ -58,7 +58,7 @@
 #include "game/events.h"   // Event, Kind, kEventSlots, kEventBytes, kNoPart, kMaxAssetKeys
 #include "game/table.h"    // Table, pose_size, kMaxPose, kTransformBytes
 
-namespace coop::pose {
+namespace sbo::pose {
 
 constexpr uint8_t kWorld = 1, kBones = 2, kFree = 4;
 constexpr float kMaxWorld = 1e7f; // cm: UE4's world is ±1048576; a farther (or non-finite) position is refused.
@@ -719,4 +719,4 @@ private:
   uint32_t key_sequence_ = 0;
 };
 
-} // namespace coop::pose
+} // namespace sbo::pose

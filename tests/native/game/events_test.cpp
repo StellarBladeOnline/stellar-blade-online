@@ -23,16 +23,16 @@
 #include "game/codec.h" // value_byte, put_event, get_event
 #include "game/travel.h"
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 void test_game_calls_ok() {
-  using namespace coop::travel;
-  assert(coop::pose::game_calls_ok(true, kInGame, kPlaying, false));
-  assert(!coop::pose::game_calls_ok(false, kInGame, kPlaying, false));    // lion_gate shut (loading, a task)
-  assert(!coop::pose::game_calls_ok(true, kInGame + 1, kPlaying, false)); // the client not in game
-  assert(!coop::pose::game_calls_ok(true, kInGame, kPlaying + 1, false)); // not playing
-  assert(!coop::pose::game_calls_ok(true, kInGame, kPlaying, true));      // SB's logic thread
+  using namespace sbo::travel;
+  assert(sbo::pose::game_calls_ok(true, kInGame, kPlaying, false));
+  assert(!sbo::pose::game_calls_ok(false, kInGame, kPlaying, false));    // lion_gate shut (loading, a task)
+  assert(!sbo::pose::game_calls_ok(true, kInGame + 1, kPlaying, false)); // the client not in game
+  assert(!sbo::pose::game_calls_ok(true, kInGame, kPlaying + 1, false)); // not playing
+  assert(!sbo::pose::game_calls_ok(true, kInGame, kPlaying, true));      // SB's logic thread
 }
 
 // A sound event with asset i + 1, placed on her main mesh.
@@ -212,7 +212,7 @@ void test_asset_keys() { // words: what the SBA line carries after k
   assert(k.add(Kind::decal, 0x9, 0, 0, 1, 1, "decal /Game/Art/D.D 30,30,10 4000", fresh) == 1 && fresh);
 }
 void test_asset_line() {
-  const std::string v = std::to_string(coop::kProtocol);
+  const std::string v = std::to_string(sbo::kProtocol);
   const std::string l = asset_line(12, Kind::sound, "/Game/Sound/SoundAsset/Footstep/SC_PC_Step.SC_PC_Step",
                                    "/Game/Sound/SoundAsset/SoundClass/PC_Footstep.PC_Footstep", "-");
   assert(l == "SBA" + v + " 12 sound /Game/Sound/SoundAsset/Footstep/SC_PC_Step.SC_PC_Step "
@@ -225,7 +225,7 @@ void test_asset_line() {
   assert(q && q->params.size() == 2 && q->params[1].value == -1);
   assert(!parse_asset_line("SBA" + v + " 13 sound /Game/Sound/A.A - - Surface:x"));
   assert(!parse_asset_line("SBA" + v + " 13 sound /Game/Sound/A.A - - a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1")); // 9
-  assert(!parse_asset_line("SBA" + std::to_string(coop::kProtocol - 1) + " 12 sound /Game/Sound/A.A - - -"));
+  assert(!parse_asset_line("SBA" + std::to_string(sbo::kProtocol - 1) + " 12 sound /Game/Sound/A.A - - -"));
   assert(!parse_asset_line(l.substr(0, l.size() - 2))); // a word missing
   assert(!parse_asset_line("SBA" + v + " 0 sound /Game/Sound/A.A - - -") &&
          !parse_asset_line("SBA" + v + " 4097 sound /Game/Sound/A.A - - -"));
@@ -311,7 +311,7 @@ void test_namebook_late_member() { // Review Focus 1
 
 void test_take_name() { // a slot's names: a key lives for the link session; her book sent again is no refusal
   std::unordered_map<uint16_t, std::string> names;
-  const std::string v = std::to_string(coop::kProtocol), a = "SBA" + v + " 1 niagara /Game/Art/FX/A.A - -";
+  const std::string v = std::to_string(sbo::kProtocol), a = "SBA" + v + " 1 niagara /Game/Art/FX/A.A - -";
   assert(take_name(names, a) == Taken::fresh && names.at(1) == a);
   assert(take_name(names, a) == Taken::again && names.size() == 1); // her game became the pair: its book again
   assert(take_name(names, "SBA" + v + " 1 niagara /Game/Art/FX/B.B - -") == Taken::refused && names.at(1) == a);

@@ -7,7 +7,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::auth;
+using namespace sbo::auth;
 
 int main() {
   std::map<std::string, Value> f;

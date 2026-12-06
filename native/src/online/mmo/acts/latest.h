@@ -15,7 +15,7 @@
 #include <cstring>
 #include <type_traits>
 
-namespace coop::mmo::acts {
+namespace sbo::mmo::acts {
 
 // The 6-byte action record of DESIGN 6.5. action: 0 back to locomotion, 1 jump, 2 double jump, 16 to 4095 a clip id,
 // or a show id when arg bit 7 is set. ago_ms: ms from the moment the sender saw it, saturated at 65535. arg: bits 0 to
@@ -98,4 +98,4 @@ struct Motion {
   }
 };
 
-} // namespace coop::mmo::acts
+} // namespace sbo::mmo::acts

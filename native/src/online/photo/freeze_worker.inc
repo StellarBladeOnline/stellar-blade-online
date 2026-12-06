@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The synced photo mode's pause, the worker's asks.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 bool can_freeze() { return pinned && !blocked && !freeze_faulted; }
 bool frozen() { return freeze_held; }
@@ -58,4 +58,4 @@ std::string freeze_pass(bool sync, uint64_t now_ms) {
   return "Photo sync can no longer pause this game: notices only until the game restarts.";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

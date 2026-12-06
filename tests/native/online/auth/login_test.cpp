@@ -10,9 +10,9 @@
 #include <cassert>
 #include <cstdio>
 
-using coop::parse_request; // Not all of coop: its State would clash with auth::State.
-using coop::Request;
-using namespace coop::auth;
+using sbo::parse_request; // Not all of coop: its State would clash with auth::State.
+using sbo::Request;
+using namespace sbo::auth;
 using namespace vectors;
 
 int main() {

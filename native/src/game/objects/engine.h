@@ -78,7 +78,7 @@
 #include "game/memory.h" // kImageBase, plausible
 #include "game/objects/sync.h"
 
-namespace coop::world {
+namespace sbo::world {
 
 using game::kImageBase;
 
@@ -348,4 +348,4 @@ template <class Game> bool read_root(Game &g, uint64_t base, Kind kind, uint64_t
   return true;
 }
 
-} // namespace coop::world
+} // namespace sbo::world

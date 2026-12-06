@@ -12,7 +12,7 @@
 // Niagara and Cascade start slots record into the same rings under the same marks and rules; worldfx_take names them.
 // They have their own latch: a fault turns her world effects off for the run and leaves her sounds on.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> sounds_faulted{false};
 std::atomic<uint64_t> sounds_fault_code{0}, sounds_fault_rva{0}, sounds_fault_address{0};
@@ -418,4 +418,4 @@ void worldfx_take(const sound::Record &r, const Table &capture, AssetKeys &keys,
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

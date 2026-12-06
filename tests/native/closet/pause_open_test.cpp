@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::pause_open;
+using namespace sbo::pause_open;
 
 int main() {
   // The codes sbo_pause_open_equip hands Lua as its result count (closet/native.lua's M.pause_open_equip).

@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of eve/anim_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- sbo emote's clips on EVE (game/anim.h), the game thread's calls ----
 // SB's by-path custom animation play FUN_1420b7800, in the shape the MovingTarget animation calls it (0x142094ff3):
@@ -28,4 +28,4 @@ bool anim_live(uint64_t object, int32_t *index, int32_t *serial) {
   return pilot::live(anim_read, objects, object, index, serial);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

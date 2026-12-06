@@ -52,7 +52,7 @@
 #include "game/memory.h"
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // The stances, their IDs, and the two fire commands both get.
 constexpr const char *kGunStances[2] = {"P_Eve_Gun", "P_Eve_GunBlockSword"};
@@ -360,4 +360,4 @@ inline std::string describe_shock(uint64_t word) {
   return text;
 }
 
-} // namespace coop::lion
+} // namespace sbo::lion

@@ -12,7 +12,7 @@
 #include <string>
 #include <utility>
 
-using namespace coop::camp_text;
+using namespace sbo::camp_text;
 
 int main() {
   constexpr size_t count = sizeof kEntries / sizeof *kEntries;

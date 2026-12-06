@@ -8,23 +8,23 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::teamshop;
+using namespace sbo::teamshop;
 
 int main() {
   // The guard of an open: a client, its UI manager, in game and playing. Called by its full name: devinfo::refuse
   // takes the same Reads.
   Reads r;
-  assert(coop::teamshop::refuse(r) == Why::client);
+  assert(sbo::teamshop::refuse(r) == Why::client);
   r.client = 0x20000;
-  assert(coop::teamshop::refuse(r) == Why::manager);
+  assert(sbo::teamshop::refuse(r) == Why::manager);
   r.manager = 0x30000;
-  assert(coop::teamshop::refuse(r) == Why::flow);
-  r.flow = coop::devinfo::kInGame;
-  assert(coop::teamshop::refuse(r) == Why::phase);
-  r.phase = coop::devinfo::kPlaying;
-  assert(coop::teamshop::refuse(r) == Why::none);
+  assert(sbo::teamshop::refuse(r) == Why::flow);
+  r.flow = sbo::devinfo::kInGame;
+  assert(sbo::teamshop::refuse(r) == Why::phase);
+  r.phase = sbo::devinfo::kPlaying;
+  assert(sbo::teamshop::refuse(r) == Why::none);
   r.client = 0x20001; // Not 8-aligned: no client.
-  assert(coop::teamshop::refuse(r) == Why::client);
+  assert(sbo::teamshop::refuse(r) == Why::client);
 
   // The answer word round-trips.
   Answer a;

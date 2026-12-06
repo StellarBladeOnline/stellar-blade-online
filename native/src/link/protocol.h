@@ -75,7 +75,7 @@
 #include "game/worldclock.h" // Kind, kNoRegion: the sky and weather asks
 #include "link/pak_list.h"
 
-namespace coop {
+namespace sbo {
 // The SBO sign-in for public play (online/auth/) runs in the owner's test build only (CMake option SBO_AUTH_LOCAL,
 // tools/install.py --auth-local). Any other build keeps public play as it was before the sign-in: no login and no SBO
 // peer proof asked, sent or checked. Both builds read the same wire: this one sends no proof field and no sbo_proof.
@@ -2235,4 +2235,4 @@ inline uint64_t connect_lobby(const std::wstring &command_line) {
   }
   return 0;
 }
-} // namespace coop
+} // namespace sbo

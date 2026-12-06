@@ -14,11 +14,11 @@
 // the next one in front. sbo off subclasses nothing more and gives the old procedure back (wheel_give_back, from
 // sbo_tick). Pure Win32: no game memory is read or written.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<int> wheel_delta{0};
-coop::closet::NavPresses nav_presses; // The window procedure adds, the game thread reads and drops.
-coop::closet::WheelHook<HWND, WNDPROC> wheel_hook; // The game thread's (wheel_read, wheel_give_back).
+sbo::closet::NavPresses nav_presses; // The window procedure adds, the game thread reads and drops.
+sbo::closet::WheelHook<HWND, WNDPROC> wheel_hook; // The game thread's (wheel_read, wheel_give_back).
 LRESULT CALLBACK wheel_proc(HWND window, UINT message, WPARAM w, LPARAM l) {
   if (message == WM_MOUSEWHEEL)
     wheel_delta.fetch_add(GET_WHEEL_DELTA_WPARAM(w), std::memory_order_relaxed);
@@ -51,7 +51,7 @@ int wheel_read(bool in_front) {
   const bool front = in_front && wheel_hook.hook(win, &wheel_proc, blocked);
   if (front && wheel_hook.window() != was)
     wheel_delta.store(0, std::memory_order_relaxed);
-  return coop::closet::wheel_answer(front, carry, wheel_delta.exchange(0, std::memory_order_relaxed));
+  return sbo::closet::wheel_answer(front, carry, wheel_delta.exchange(0, std::memory_order_relaxed));
 }
 // sbo_navpress's answer: closet/keys.h's press_answer of the Up and Down arrow presses since the last read, the rest
 // kept; 1 while no window of SB's is in front, after sbo off or while its game window could not be subclassed. A
@@ -83,4 +83,4 @@ void wheel_give_back() {
   WheelWin win;
   wheel_hook.give_back(win, &wheel_proc);
 }
-} // namespace coop::pose
+} // namespace sbo::pose

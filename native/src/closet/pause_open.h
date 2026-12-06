@@ -22,7 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::pause_open {
+namespace sbo::pause_open {
 
 constexpr uint64_t kAsk = 0x141fcaa50;       // SB's request to open the pause menu: (manager, request, 0, 0, 0).
 constexpr uint64_t kAskVtable = 0x145c0f6a0; // The request's vtable, as FUN_141fca5c0 writes it (0x141fca86a).
@@ -69,4 +69,4 @@ inline Plan plan(bool open, bool entry, int32_t current, uint8_t lock, bool play
 // The manager's +0xc0 after SB's request: 1 when SB took it, else SB refused it.
 inline Open asked(int32_t pending) { return pending == 1 ? Open::opened : Open::locked; }
 
-} // namespace coop::pause_open
+} // namespace sbo::pause_open

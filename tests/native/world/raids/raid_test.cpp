@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::raids;
+using namespace sbo::raids;
 
 namespace {
 

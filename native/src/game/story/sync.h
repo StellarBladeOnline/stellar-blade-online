@@ -64,7 +64,7 @@
 #include "game/boss_rows.h"   // by_scene, qte_rows, Owner
 #include "game/story/rows.h"
 
-namespace coop::story {
+namespace sbo::story {
 
 // ---- Lines ----
 
@@ -1225,4 +1225,4 @@ private:
   std::set<std::string> said_;
 };
 
-} // namespace coop::story
+} // namespace sbo::story

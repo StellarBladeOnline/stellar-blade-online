@@ -36,7 +36,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 struct DisplayBody {
   uint8_t slot = 0;
@@ -210,4 +210,4 @@ inline bool parse_display(std::string_view text, Display &out) {
   return true;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

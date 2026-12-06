@@ -9,7 +9,7 @@
 // with the process memory every 10 s. The files go at bench off. Lua drives it by its file alone, so it also ends
 // after sbo off.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // As last taken; "\x01" is never a real one, so the next one is taken whatever it is.
 std::string bench_text = "\x01", bench_table_text = "\x01";
@@ -96,4 +96,4 @@ void bench_pass(uint64_t now_ms) {
                                                           working_set_mb, private_mb));
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -9,8 +9,8 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop;
-using namespace coop::mmo;
+using namespace sbo;
+using namespace sbo::mmo;
 
 namespace {
 constexpr uint64_t kNow = 1800000000000ull;

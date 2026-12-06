@@ -28,12 +28,12 @@
 #include <string>
 #include <vector>
 
-using namespace coop::quest;
-using coop::fight_tag;
-using coop::FightLine;
-using coop::parse_request;
-using coop::quest_tag;
-using coop::Request;
+using namespace sbo::quest;
+using sbo::fight_tag;
+using sbo::FightLine;
+using sbo::parse_request;
+using sbo::quest_tag;
+using sbo::Request;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;

@@ -25,8 +25,8 @@
 #include <map>
 #include <vector>
 
-using namespace coop::debug;
-namespace game = coop::game;
+using namespace sbo::debug;
+namespace game = sbo::game;
 
 namespace {
 // UE 4.26's Strihash_DEPRECATED over an ASCII name, with CRCTable_DEPRECATED (polynomial 0x04C11DB7, MSB first).

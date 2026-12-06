@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::preset {
+namespace sbo::preset {
 
 constexpr char kPreset[] = "Preset_Eve_Max";
 // ChangeLevel's type and the row's level field, in the applier's order (0x141c248f8 to 0x141c24975).
@@ -107,4 +107,4 @@ template <class G> Pass apply(G &g) {
   return p;
 }
 
-} // namespace coop::preset
+} // namespace sbo::preset

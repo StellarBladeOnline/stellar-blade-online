@@ -143,9 +143,9 @@ print('${name}_test ok')
 """)
 HEADER = Template("""#pragma once
 
-namespace coop::$name {
+namespace sbo::$name {
 
-} // namespace coop::$name
+} // namespace sbo::$name
 """)
 NATIVE_TEST = Template("""#include "$path/$name.h"
 
@@ -189,7 +189,7 @@ def made(path, title, native):
     }
     if native:
         files[f'native/src/{path}/{name}.h'] = head('//', f'The native part of {title} ({path}/): nothing yet. To '
-                                                    f'fill in: its declarations in coop::{name}, its game thread part '
+                                                    f'fill in: its declarations in sbo::{name}, its game thread part '
                                                     '<part>_game.inc and its worker part <part>_worker.inc in this '
                                                     f'folder. tests/native/{path}/{name}_test.cpp checks this file on '
                                                     'the build machine.') + HEADER.substitute(v)
@@ -246,7 +246,7 @@ def plan(root, spec, title, native):
         for p in sorted((root / 'native/src').rglob('*')):
             if p.suffix in ('.h', '.inc', '.cpp') and re.search(rf'\bnamespace\s+(?:\w+::)*{name}\b',
                                                                  p.read_text(encoding='utf-8')):
-                raise Refused(f'{p.relative_to(root)} has a namespace {name} already, so coop::{name} would join '
+                raise Refused(f'{p.relative_to(root)} has a namespace {name} already, so sbo::{name} would join '
                               'it: pick another name')
     edits = {main_rel: (append(text(main_rel), end, f"'{module}'", ','), f"add '{module}' to MODULES")}
     quoted = f'"{title}"' if "'" in title else f"'{title}'"

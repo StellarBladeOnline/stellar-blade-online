@@ -39,8 +39,8 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::fight;
-namespace poise = coop::poise;
+using namespace sbo::fight;
+namespace poise = sbo::poise;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;
@@ -176,7 +176,7 @@ struct Game {
   StreamFlags flags; // What the game thread says of the owner's stream, without a Mail.
 
   explicit Game(int32_t slots = 64) {
-    const uint64_t globals = rebased(coop::game::kGlobalsBlock);
+    const uint64_t globals = rebased(sbo::game::kGlobalsBlock);
     mem.regions[globals].assign(0x50, 0);
     net = mem.alloc(0x18);
     logic = mem.alloc(0x5c8);
@@ -324,7 +324,7 @@ struct Game {
     for (const Summon &m : kSummons)
       if (m.effect == id || std::count(m.list, m.list + kMaxSummonEffects, id))
         return Row{id, 1 << 30, 0, 0};
-    if (coop::boss_rows::lv_dead(id)) // A death's LV_Dead rows on our EVE (phase 3's pit relocation).
+    if (sbo::boss_rows::lv_dead(id)) // A death's LV_Dead rows on our EVE (phase 3's pit relocation).
       return Row{id, 1 << 30, 0, 0};
     assert(false);
     return rows[0];
@@ -675,7 +675,7 @@ struct Game {
     mem.put(holder + kTablesAt, tables);
     mem.put(rebased(kSpawnManager), spawn_manager);
     mem.put(rebased(kJobSender), sender);
-    mem.put(rebased(coop::game::kGlobalsBlock) + kPauseAt, mem.alloc(0x220)); // The reg: no pause tag.
+    mem.put(rebased(sbo::game::kGlobalsBlock) + kPauseAt, mem.alloc(0x220)); // The reg: no pause tag.
     mem.put<uint32_t>(spawn_manager + kSpawnState, 3);
   }
   void zone(uint64_t alias, uint32_t id) {
@@ -1523,10 +1523,10 @@ int main() {
     // The host's GUID and ours, the host its owner (3a) at epoch 0, drawn here; state 39 starts at the turn's end.
     const PilotPair &p = g.table.pairs[0];
     assert(g.table.on && g.table.count == 1 && g.table.session == e->session() && p.hguid == 101 && p.local == 501 &&
-           p.owner == coop::pilot::kHost && p.oe == 0 && p.bits == kRowDrawn);
+           p.owner == sbo::pilot::kHost && p.oe == 0 && p.bits == kRowDrawn);
     // The guest's side, in the host's generation (its world line's): a copy she draws is never hers to capture.
-    coop::pilot::Owned owned_rows[kMaxPairs];
-    assert(g.table.side == coop::pilot::kGuest && g.table.gen == 1 && owned(g.table, owned_rows) == 0);
+    sbo::pilot::Owned owned_rows[kMaxPairs];
+    assert(g.table.side == sbo::pilot::kGuest && g.table.gen == 1 && owned(g.table, owned_rows) == 0);
     frame(g, *e, t += 16);
     assert(Game::held(g.body(501), kBlockAiState) && p.bits == (kRowDrawn | kRowFrozen) && g.table.ms == t);
     assert(g.casts.size() == 2 && e->counts.frozen == 1);
@@ -1668,22 +1668,22 @@ int main() {
     g.inbox.push_back(msg("SBF36 on"));
     frame(g, *e, 16);
     const PilotPair &p = g.table.pairs[0];
-    assert(g.table.on && p.hguid == 101 && p.local == 101 && p.owner == coop::pilot::kHost && p.bits == kRowBattle);
-    assert(g.table.side == coop::pilot::kHost && g.table.gen == e->host.gen() && g.table.gen != 0);
+    assert(g.table.on && p.hguid == 101 && p.local == 101 && p.owner == sbo::pilot::kHost && p.bits == kRowBattle);
+    assert(g.table.side == sbo::pilot::kHost && g.table.gen == e->host.gen() && g.table.gen != 0);
     g.state(102, kDelayDeath, 1);
     frame(g, *e, 32);
     assert(g.table.pairs[1].bits == kRowDying && g.casts.empty());
     // The game thread captures both, with their SBE flags; a row the side draws, or another side's, never.
-    coop::pilot::Owned o[kMaxPairs];
+    sbo::pilot::Owned o[kMaxPairs];
     assert(owned(g.table, o) == 2 && o[0].hguid == 101 && o[0].local == 101 && o[0].oe == 0 &&
-           o[0].flags == coop::pilot::kBattle && o[1].hguid == 102 && o[1].flags == coop::pilot::kDying);
+           o[0].flags == sbo::pilot::kBattle && o[1].hguid == 102 && o[1].flags == sbo::pilot::kDying);
     PilotTable mixed = g.table;
     mixed.pairs[0].bits |= kRowDrawn | kRowFrozen | kRowRelease;
-    mixed.pairs[1].owner = coop::pilot::kGuest;
+    mixed.pairs[1].owner = sbo::pilot::kGuest;
     mixed.pairs[1].oe = 4;
     assert(owned(mixed, o) == 0);
-    mixed.side = coop::pilot::kGuest; // 3b's: hers, at her epoch.
-    assert(owned(mixed, o) == 1 && o[0].hguid == 102 && o[0].oe == 4 && o[0].flags == coop::pilot::kDying);
+    mixed.side = sbo::pilot::kGuest; // 3b's: hers, at her epoch.
+    assert(owned(mixed, o) == 1 && o[0].hguid == 102 && o[0].oe == 4 && o[0].flags == sbo::pilot::kDying);
     // The game thread's reading: fresh for kTableMs after its publication while the engine is not latched. The lines
     // told so far are forgotten on a new session or generation or when the table's on turns, never because the table
     // went stale (a menu stops the job): she still holds them, so a resumed Show told again would play twice.
@@ -1807,13 +1807,13 @@ int main() {
     g.state(501, kDelayDeath, 1);
     g.knock(502, 2006004);
     frame(g, *e, t += 16);
-    coop::pilot::Row rows[kMaxPairs];
+    sbo::pilot::Row rows[kMaxPairs];
     assert(drawn(g.table, rows) == 2 && rows[0].hguid == 101 && rows[0].local == 501 &&
-           rows[0].owner == coop::pilot::kHost && rows[0].oe == 0 && rows[0].frozen && rows[0].dying &&
+           rows[0].owner == sbo::pilot::kHost && rows[0].oe == 0 && rows[0].frozen && rows[0].dying &&
            !rows[0].release && rows[1].hguid == 102 && rows[1].frozen && rows[1].release && !rows[1].dying);
     PilotTable off = g.table, mine = g.table;
     off.on = false;
-    mine.side = coop::pilot::kHost; // The host's own rows are its capture's, never driven.
+    mine.side = sbo::pilot::kHost; // The host's own rows are its capture's, never driven.
     assert(drawn(off, rows) == 0 && drawn(mine, rows) == 0);
     const auto dispels = [&](uint32_t guid) {
       size_t n = 0;
@@ -1897,7 +1897,7 @@ int main() {
       frame(g, *e, t += 16);
       if (kept && way == 9) { // Not hers while the game's freeze holds it: still drawn, nothing cast.
         assert(has(lines(g), "SBF36 own-no 1 101 1 state\n") && g.casts.empty() && count(g, "thaw skipped") == 0);
-        assert(g.table.pairs[0].owner == coop::pilot::kHost && (g.table.pairs[0].bits & kRowDrawn));
+        assert(g.table.pairs[0].owner == sbo::pilot::kHost && (g.table.pairs[0].bits & kRowDrawn));
         assert(Game::held(g.body(501), kBlockAiState));
         continue;
       }
@@ -2206,18 +2206,18 @@ int main() {
       return false;
     };
     hers(1008); // Frames every 16 ms from 0.
-    assert(row.owner == coop::pilot::kHost && !until(3984, "own"));
+    assert(row.owner == sbo::pilot::kHost && !until(3984, "own"));
     assert(until(4100, "SBF36 own 1 101 G 1\n") && t == 4000 && casts() == std::to_string(kBlockAi) + " " +
                                                                            std::to_string(kSkillCancel) + " ");
-    assert(row.owner == coop::pilot::kGuest && row.oe == 1 && row.bits == kRowDrawn && e->counts.owns == 1 &&
+    assert(row.owner == sbo::pilot::kGuest && row.oe == 1 && row.bits == kRowDrawn && e->counts.owns == 1 &&
            count(g, "own", "to her") == 1);
     frame(g, *e, t += 16);
     assert(row.bits == (kRowDrawn | kRowFrozen) && casts().empty());
-    coop::pilot::Owned o[kMaxPairs];
+    sbo::pilot::Owned o[kMaxPairs];
     assert(owned(g.table, o) == 0); // Drawn: never ours to capture (R35).
     g.inbox.push_back(msg("SBF36 own-no 1 101 1 state"));
     frame(g, *e, t = 4496);
-    assert(casts() == std::to_string(kDispel) + " " && row.owner == coop::pilot::kHost && row.oe == 1 &&
+    assert(casts() == std::to_string(kDispel) + " " && row.owner == sbo::pilot::kHost && row.oe == 1 &&
            !(row.bits & kRowDrawn) && e->counts.own_nos == 1 && count(g, "own-no", "state") == 1);
     assert(owned(g.table, o) == 1 && o[0].hguid == 101 && o[0].oe == 1 && !o[0].taken && !(row.bits & kRowTaken));
     const uint64_t stale = e->host.counts.stale;
@@ -2225,7 +2225,7 @@ int main() {
                              "SBF36 own-no 2 101 1 off", "SBF36 own-no 1 102 1 off"})
       g.inbox.push_back(msg(late));
     frame(g, *e, t += 16);
-    assert(e->host.counts.stale == stale + 5 && e->host.counts.bad == 0 && row.owner == coop::pilot::kHost);
+    assert(e->host.counts.stale == stale + 5 && e->host.counts.bad == 0 && row.owner == sbo::pilot::kHost);
     // Not hers again for 30 s after her own-no, however often she hits it; then at once.
     for (uint64_t at = 4496 + 2000; at < 4496 + 30000; at += 2000) {
       assert(!until(at, "own"));
@@ -2250,13 +2250,13 @@ int main() {
     assert(!until(g2 + 4504, "own"));
     g.flags.skill_count = 0;
     assert(until(g2 + 4604, "SBF36 own 1 101 H 3\n") && casts() == std::to_string(kDispel) + " ");
-    assert(row.owner == coop::pilot::kHost && row.oe == 3 && !(row.bits & kRowDrawn) && count(g, "own", "back") == 1);
+    assert(row.owner == sbo::pilot::kHost && row.oe == 3 && !(row.bits & kRowDrawn) && count(g, "own", "back") == 1);
     assert(owned(g.table, o) == 1 && o[0].oe == 3 && o[0].taken);
     // An AI task on our copy: no hand-over while it runs (and our SBE says kSkill).
     g.mem.put<int32_t>(g.fsb(101) + kAiTask, 3);
     hers(t + 96);
     const uint64_t her_hit = t;
-    assert(owned(g.table, o) == 1 && o[0].flags == coop::pilot::kSkill && (row.bits & kRowSkill));
+    assert(owned(g.table, o) == 1 && o[0].flags == sbo::pilot::kSkill && (row.bits & kRowSkill));
     assert(!until(t + 6000, "own"));
     g.mem.put<int32_t>(g.fsb(101) + kAiTask, 0);
     assert(until(t + 100, "SBF36 own 1 101 G 4\n"));
@@ -2278,7 +2278,7 @@ int main() {
     // Ours now: her EVE 60 m away and 40 m closer than ours never takes it, however long.
     g.mem.put<float>(ours, 10000.f);
     g.flags.her[0] = 6000;
-    assert(!until(t + 8000, "own") && row.owner == coop::pilot::kHost);
+    assert(!until(t + 8000, "own") && row.owner == sbo::pilot::kHost);
     g.mem.put<float>(ours, 100.f);
     g.flags.her_ok = false;
     // aggro=host: told at once, and nothing goes to her.
@@ -2294,7 +2294,7 @@ int main() {
     casts();
     e->same_place(false);
     frame(g, *e, t += 16);
-    assert(has(lines(g), "SBF36 place 1 0\n") && row.owner == coop::pilot::kHost && row.oe == 6 && !g.table.on);
+    assert(has(lines(g), "SBF36 place 1 0\n") && row.owner == sbo::pilot::kHost && row.oe == 6 && !g.table.on);
     assert(casts() == std::to_string(kDispel) + " ");
     e->same_place(true);
     frame(g, *e, t += 16);
@@ -2305,7 +2305,7 @@ int main() {
     // Her off: the epochs start over, and nothing is frozen any more.
     g.inbox.push_back(msg("SBF36 off photo mode"));
     frame(g, *e, t += 16);
-    assert(!g.table.on && row.owner == coop::pilot::kHost && row.oe == 0 && casts() == std::to_string(kDispel) + " ");
+    assert(!g.table.on && row.owner == sbo::pilot::kHost && row.oe == 0 && casts() == std::to_string(kDispel) + " ");
     frame(g, *e, t += 16);
     assert(!Game::held(g.body(101), kBlockAiState) && e->host.counts.bad == 0);
   }
@@ -2332,9 +2332,9 @@ int main() {
       sent += lines(g);
     }
     const std::string own = "SBF36 own 1 101 G 1\n";
-    assert(host_only ? !has(sent, " own ") && e->counts.owns == 0 && g.table.pairs[0].owner == coop::pilot::kHost
+    assert(host_only ? !has(sent, " own ") && e->counts.owns == 0 && g.table.pairs[0].owner == sbo::pilot::kHost
                      : has(sent, own) && sent.find(own) == sent.rfind(own) && e->counts.owns == 1 &&
-                           g.table.pairs[0].owner == coop::pilot::kGuest);
+                           g.table.pairs[0].owner == sbo::pilot::kGuest);
     assert(e->host.counts.claims >= 19 && e->host.counts.bad == 0);
   }
   // Her lethal claim on a pair of hers that a floor keeps alive (Immortal): our freeze off before the kill, then on
@@ -2374,11 +2374,11 @@ int main() {
     frame(g, *e, t = 1008);
     assert(until(4100, "SBF36 own 1 101 G 1\n") && casts() == (first ? "" : freeze));
     frame(g, *e, t += 16);
-    assert(row.owner == coop::pilot::kGuest && row.bits == (kRowDrawn | kRowFrozen));
+    assert(row.owner == sbo::pilot::kGuest && row.bits == (kRowDrawn | kRowFrozen));
     if (first) {
       assert(count(g, "frozen", "the game froze it first") == 1);
       g.hit(101, kShield, 5);
-      assert(!until(t + 6000, "own") && casts().empty() && row.owner == coop::pilot::kGuest);
+      assert(!until(t + 6000, "own") && casts().empty() && row.owner == sbo::pilot::kGuest);
       g.dispel(101);
       assert(until(t + 1000, "SBF36 own 1 101 H 2\n") && e->counts.refrozen == 1 && casts() == freeze + thaw);
       frame(g, *e, t += 16);
@@ -2388,7 +2388,7 @@ int main() {
     g.body(101).immortal = true;
     g.inbox.push_back(msg("SBF36 hit 1 2 101 1600 0 0 1600 1"));
     frame(g, *e, t += 16);
-    assert(e->host.counts.floored == 1 && g.hp(101) == 1 && casts() == thaw && row.owner == coop::pilot::kGuest);
+    assert(e->host.counts.floored == 1 && g.hp(101) == 1 && casts() == thaw && row.owner == sbo::pilot::kGuest);
     frame(g, *e, t += 16);
     assert(casts() == freeze && count(g, "frozen", "the game froze it first") == 0 && e->counts.frozen == 2);
     e->same_place(false);
@@ -2410,7 +2410,7 @@ int main() {
         g.inbox.push_back(msg("SBF36 hit 1 1 101 0 0 10 1590 0"));
       frame(g, *e, t), sent += lines(g);
     }
-    assert(has(sent, "SBF36 own 1 101 G 1\n") && g.table.pairs[0].owner == coop::pilot::kGuest);
+    assert(has(sent, "SBF36 own 1 101 G 1\n") && g.table.pairs[0].owner == sbo::pilot::kGuest);
     g.flags.refused[0] = 101, g.flags.refused_count = 1;
     g.flags.skill[0] = 101, g.flags.skill_count = 1;
     for (sent.clear(); t <= 4064; t += 16) // The word comes a turn late, and the copy is lost from the next turn.
@@ -2420,7 +2420,7 @@ int main() {
     g.inbox.push_back(msg("SBF36 hit 1 2 101 0 0 10 1580 0"));
     for (sent.clear(); t <= 20000; t += 16)
       frame(g, *e, t), sent += lines(g);
-    assert(!has(sent, "own") && g.table.pairs[0].owner == coop::pilot::kHost && !(g.table.pairs[0].bits & kRowDrawn));
+    assert(!has(sent, "own") && g.table.pairs[0].owner == sbo::pilot::kHost && !(g.table.pairs[0].bits & kRowDrawn));
     assert(!Game::held(g.body(101), kBlockAiState));
   }
   // Her own-no about a pair (here unpaired: her game has no copy of it) keeps it the host's for 30 s, though her ghost
@@ -2444,7 +2444,7 @@ int main() {
     g.inbox.push_back(msg("SBF36 own-no 1 101 1 unpaired"));
     frame(g, *e, t += 16);
     const uint64_t no = t;
-    assert(g.table.pairs[0].owner == coop::pilot::kHost && !until(no + 29984, "own"));
+    assert(g.table.pairs[0].owner == sbo::pilot::kHost && !until(no + 29984, "own"));
     assert(until(no + 30100, "SBF36 own 1 101 G 2\n") && t == no + 30000 && e->counts.owns == 2);
   }
   // The guards of the host's, read on its copy, hold a hand-over back while they last: a takedown marker
@@ -2531,18 +2531,18 @@ int main() {
       frame(g, *e, t), sent += lines(g);
     }
     const PilotPair &row = g.table.pairs[0];
-    assert(has(sent, "SBF36 own 1 101 G 1\n") && row.owner == coop::pilot::kGuest);
+    assert(has(sent, "SBF36 own 1 101 G 1\n") && row.owner == sbo::pilot::kGuest);
     g.flags.skill[0] = 101, g.flags.skill_count = 1; // Her stream's AI task on it.
     for (const char *line : {"SBF36 place 1 0", "SBF36 dead 1 101", "SBF36 down 1 101"})
       g.inbox.push_back(msg(line));
     frame(g, *e, t += 16);
     assert(!has(lines(g), "own") && e->host.counts.bad == 3 && !e->host.ignored());
-    assert(row.owner == coop::pilot::kGuest && row.oe == 1 && (row.bits & kRowDrawn) && g.table.on);
+    assert(row.owner == sbo::pilot::kGuest && row.oe == 1 && (row.bits & kRowDrawn) && g.table.on);
     for (int i = 0; i < 13; ++i)
       g.inbox.push_back(msg("SBF36 place 1 0"));
     frame(g, *e, t += 16);
     assert(e->host.ignored() && has(lines(g), "SBF36 own 1 101 H 2\n"));
-    assert(row.owner == coop::pilot::kHost && !(row.bits & kRowDrawn));
+    assert(row.owner == sbo::pilot::kHost && !(row.bits & kRowDrawn));
   }
   // ---- A down EVE, the host's side ----
   // Her life comes as the worker's local mate message, never a wire line. Hers down: the pair she runs comes back in
@@ -2572,7 +2572,7 @@ int main() {
     uint64_t t = 0, last = 0;
     uint32_t claim = 0;
     frame(g, *e, t);
-    const auto life = [&](coop::Life state) { // Taken at the next frame.
+    const auto life = [&](sbo::Life state) { // Taken at the next frame.
       Message m;
       m.type = Type::mate, m.life = state;
       g.inbox.push_back(m);
@@ -2587,7 +2587,7 @@ int main() {
         if (g.table.pairs[r].hguid == hguid)
           return g.table.pairs[r].owner;
       assert(false);
-      return coop::pilot::kHost;
+      return sbo::pilot::kHost;
     };
     const auto until = [&](uint64_t end, const std::string &line) { // Frames until the line goes out.
       for (std::string sent; t < end; frame(g, *e, t += 16))
@@ -2597,25 +2597,25 @@ int main() {
     };
     hers(101, 0), hers(102, 0);
     frame(g, *e, t = 1008);
-    assert(until(4100, "SBF36 own 1 101 G 1\n") && owner(101) == coop::pilot::kGuest);
+    assert(until(4100, "SBF36 own 1 101 G 1\n") && owner(101) == sbo::pilot::kGuest);
     frame(g, *e, t += 16);
-    assert(owner(102) == coop::pilot::kGuest && owner(130) == coop::pilot::kHost);
+    assert(owner(102) == sbo::pilot::kGuest && owner(130) == sbo::pilot::kHost);
     // Hers down.
     g.flags.skill[0] = 101, g.flags.skill_count = 1;
-    life(coop::Life::down);
+    life(sbo::Life::down);
     frame(g, *e, t += 16);
     assert(has(lines(g), "SBF36 own 1 101 H 2\n") && count(g, "own", "back: her EVE is down") == 1);
     std::string sent;
     g.place(101, 6000, 0);
     for (const uint64_t down = t; t < down + 20000; sent += lines(g)) {
       if ((t - down) % 1008 == 0)
-        life(coop::Life::down), hers(101, 0);
+        life(sbo::Life::down), hers(101, 0);
       frame(g, *e, t += 16);
     }
-    assert(!has(sent, "own") && owner(101) == coop::pilot::kHost && claim > 20);
+    assert(!has(sent, "own") && owner(101) == sbo::pilot::kHost && claim > 20);
     g.place(101, 0, 0);
-    assert(owner(102) == coop::pilot::kGuest); // 60 m from our EVE: hers still.
-    life(coop::Life::coma); // In Coma (her vitals' life 2) she still reads down here.
+    assert(owner(102) == sbo::pilot::kGuest); // 60 m from our EVE: hers still.
+    life(sbo::Life::coma); // In Coma (her vitals' life 2) she still reads down here.
     g.place(102, 1000, 0);
     frame(g, *e, t += 16);
     assert(has(lines(g), "SBF36 own 1 102 H 2\n") && count(g, "own", "back: her EVE is down") == 2);
@@ -2640,26 +2640,26 @@ int main() {
     sent.clear();
     for (const uint64_t end = t + 6000; t < end; sent += lines(g)) {
       if (t % 1008 == 0)
-        life(coop::Life::alive);
+        life(sbo::Life::alive);
       frame(g, *e, t += 16);
     }
     assert(has(sent, "SBF36 own 1 101 G 5\n") && has(sent, "SBF36 own 1 130 G 1\n") &&
-           owner(101) == coop::pilot::kGuest);
-    assert(owner(130) == coop::pilot::kGuest && count(g, "own", "to her: our EVE is down") == 2);
-    assert(!has(sent, "own 1 102 ") && owner(102) == coop::pilot::kHost); // 60 m from her ghost: ours still.
+           owner(101) == sbo::pilot::kGuest);
+    assert(owner(130) == sbo::pilot::kGuest && count(g, "own", "to her: our EVE is down") == 2);
+    assert(!has(sent, "own 1 102 ") && owner(102) == sbo::pilot::kHost); // 60 m from her ghost: ours still.
     g.flags.her[0] = 6000;
-    life(coop::Life::alive);
+    life(sbo::Life::alive);
     assert(until(t + 2000, "SBF36 own 1 102 G 3\n") && count(g, "own", "to her: our EVE is down") == 3);
     sent.clear();
     for (const uint64_t end = t + 4000; t < end; sent += lines(g)) { // 101 by our EVE, her ghost 60 m away.
       if (t % 1008 == 0)
-        life(coop::Life::alive);
+        life(sbo::Life::alive);
       frame(g, *e, t += 16);
     }
-    assert(!has(sent, "own") && owner(101) == coop::pilot::kGuest);
+    assert(!has(sent, "own") && owner(101) == sbo::pilot::kGuest);
     g.flags.her[0] = 0;
     // Her claims on the boss while we are down and she is up: they count.
-    life(coop::Life::alive);
+    life(sbo::Life::alive);
     hers(130, 100);
     frame(g, *e, t += 16);
     assert(g.hp(130) == 1500 && count(g, "claim dropped") == 0);
@@ -2688,7 +2688,7 @@ int main() {
     hers(130, 100);
     frame(g, *e, t += 16);
     assert(g.hp(130) == 1400 && count(g, "claim dropped") == 1);
-    assert(!until(t + 3000, "own") && owner(101) == coop::pilot::kGuest);
+    assert(!until(t + 3000, "own") && owner(101) == sbo::pilot::kGuest);
     // Down again, her state still unknown: logged again.
     g.mem.put<int32_t>(g.fsb(1) + kLife, 4);
     hers(130, 100);
@@ -2713,7 +2713,7 @@ int main() {
     uint32_t claim = 0;
     frame(g, *e, t);
     g.mem.put<int32_t>(g.fsb(1) + kLife, 3); // Our EVE dead.
-    const auto mate = [&](coop::Life state) {
+    const auto mate = [&](sbo::Life state) {
       Message m;
       m.type = Type::mate, m.life = state;
       g.inbox.push_back(m);
@@ -2723,17 +2723,17 @@ int main() {
                             std::to_string(hp) + " 0 0 " + std::to_string(g.hp(130)) + " 0"));
     };
     // mate_before_claim
-    mate(coop::Life::alive);
+    mate(sbo::Life::alive);
     frame(g, *e, t += 16);
     hers(100);
     frame(g, *e, t += 16);
     assert(g.hp(130) == 1500 && count(g, "claim dropped") == 0);
-    mate(coop::Life::coma); // In Coma she is still up.
+    mate(sbo::Life::coma); // In Coma she is still up.
     frame(g, *e, t += 16);
     hers(100);
     frame(g, *e, t += 16);
     assert(g.hp(130) == 1400 && count(g, "claim dropped") == 0);
-    mate(coop::Life::down);
+    mate(sbo::Life::down);
     frame(g, *e, t += 16);
     hers(100);
     frame(g, *e, t += 16);
@@ -2741,7 +2741,7 @@ int main() {
     // mate_same_pass: her claim, then her vitals alive, then her next claim, in one drain (the worker's order).
     frame(g, *e, t += 1008);
     hers(100);
-    mate(coop::Life::alive);
+    mate(sbo::Life::alive);
     hers(200);
     frame(g, *e, t += 16);
     assert(g.hp(130) == 1200 && count(g, "claim dropped") == 1); // The first judged on down, the second on alive.
@@ -2770,7 +2770,7 @@ int main() {
     g.mem.put<uint8_t>(g.fsb(130) + kBattleFlag, 1);
     g.place(130, 0, 0);
     g.inbox.push_back(msg("SBF36 on"));
-    const auto mate = [&](coop::Life state) {
+    const auto mate = [&](sbo::Life state) {
       Message m;
       m.type = Type::mate, m.life = state;
       g.inbox.push_back(m);
@@ -2782,7 +2782,7 @@ int main() {
     };
     const SpectateFacts &f = g.table.spec;
     g.flags.her_ok = true, g.flags.her[0] = 5000;
-    mate(coop::Life::alive);
+    mate(sbo::Life::alive);
     run(500);
     assert(f.boss && f.up == 1 && f.me == 0 && f.nearby == kNoMember && f.phase_sig == 0 && !f.copy_died);
     g.mem.put<int32_t>(g.fsb(1) + kLife, 3); // Our EVE dead.
@@ -2793,15 +2793,15 @@ int main() {
     run(1500);
     assert(f.nearby == kNoMember && f.up == 1);
     g.flags.her[0] = 5000;
-    mate(coop::Life::down);
+    mate(sbo::Life::down);
     run(2000);
     assert(f.nearby == kNoMember && f.up == kNoMember);
-    mate(coop::Life::coma);
+    mate(sbo::Life::coma);
     run(2500);
     assert(f.nearby == 1 && f.up == 1);
-    run(2500 + coop::kMateMs);
+    run(2500 + sbo::kMateMs);
     assert(f.nearby == kNoMember && f.up == kNoMember);
-    mate(coop::Life::alive);
+    mate(sbo::Life::alive);
     run(6000);
     assert(f.nearby == 1 && f.up == 1);
     // spectate_phase_sig: a phase row added on our boss copy changes the signature; the same set again (the row twice,
@@ -2906,7 +2906,7 @@ int main() {
     frame(g, *e, t);
     g.mem.put<int32_t>(g.fsb(1) + kLife, 3); // Our EVE dead.
     Message mate;
-    mate.type = Type::mate, mate.life = coop::Life::alive;
+    mate.type = Type::mate, mate.life = sbo::Life::alive;
     g.inbox.push_back(mate);
     g.flags.spectating = true;
     frame(g, *e, t += 16);
@@ -2934,7 +2934,7 @@ int main() {
     const auto gate = [] { return std::string(); };
     const std::vector<std::string> none;
     uint64_t t = 0;
-    w.ask(coop::parse_request("fight on 900"), gate, io);
+    w.ask(sbo::parse_request("fight on 900"), gate, io);
     w.pass(t, true, true, true, none, gate, io);
     assert(w.sharing() && !w.both() && io.lines() == "SBF36 on\n");
     assert(has(w.detail(), " her=? spec=0 watch=- up=- upn=0 her_spec=- mem=0"));
@@ -2990,7 +2990,7 @@ int main() {
     frame(g, *e, t += 16);
     lines(g);
     const PilotPair &row = g.table.pairs[0];
-    assert(row.bits == (kRowDrawn | kRowFrozen) && row.owner == coop::pilot::kHost);
+    assert(row.bits == (kRowDrawn | kRowFrozen) && row.owner == sbo::pilot::kHost);
     size_t seen = 0;
     const auto casts = [&] {
       std::string ids;
@@ -3005,19 +3005,19 @@ int main() {
       frame(g, *e, t += 16);
       return lines(g);
     };
-    coop::pilot::Owned o[kMaxPairs];
+    sbo::pilot::Owned o[kMaxPairs];
     assert(own("SBF36 own 1 101 G 1").empty() && casts() == std::to_string(kDispel) + " ");
-    assert(row.owner == coop::pilot::kGuest && row.oe == 1 && !(row.bits & kRowDrawn) && e->counts.owns == 1);
+    assert(row.owner == sbo::pilot::kGuest && row.oe == 1 && !(row.bits & kRowDrawn) && e->counts.owns == 1);
     assert(owned(g.table, o) == 1 && o[0].hguid == 101 && o[0].local == 501 && o[0].oe == 1 && o[0].taken);
     assert(count(g, "own", "taken") == 1);
     frame(g, *e, t += 16);
     assert(!Game::held(g.body(501), kBlockAiState));
     assert(own("SBF36 own 1 101 H 2").empty() && casts() == std::to_string(kBlockAi) + " " +
                                                                std::to_string(kSkillCancel) + " ");
-    assert(row.owner == coop::pilot::kHost && row.oe == 2 && (row.bits & kRowDrawn));
+    assert(row.owner == sbo::pilot::kHost && row.oe == 2 && (row.bits & kRowDrawn));
     g.state(501, kNoDamageNoHit, 1);
     assert(own("SBF36 own 1 101 G 3") == "SBF36 own-no 1 101 3 state\n" && casts().empty());
-    assert(row.owner == coop::pilot::kHost && row.oe == 3 && (row.bits & kRowDrawn) && e->counts.own_nos == 1);
+    assert(row.owner == sbo::pilot::kHost && row.oe == 3 && (row.bits & kRowDrawn) && e->counts.own_nos == 1);
     g.state(501, kNoDamageNoHit, 0);
     const uint64_t bad = e->guest.counts.bad;
     assert(own("SBF36 own 1 101 G 5") == "SBF36 own-no 1 101 5 epoch\n" && e->guest.counts.bad == bad + 1);
@@ -3027,22 +3027,22 @@ int main() {
     g.inbox.push_back(msg("SBF36 aggro 1 host"));
     assert(own("SBF36 own 1 101 G 6") == "SBF36 own-no 1 101 6 aggro\n");
     g.inbox.push_back(msg("SBF36 aggro 1 game"));
-    assert(own("SBF36 own 1 101 G 7").empty() && row.owner == coop::pilot::kGuest &&
+    assert(own("SBF36 own 1 101 G 7").empty() && row.owner == sbo::pilot::kGuest &&
            casts() == std::to_string(kDispel) + " ");
     e->pilot_off(true); // sbo fight pilot off here: given back, her copy local.
     frame(g, *e, t += 16);
-    assert(lines(g) == "SBF36 own-no 1 101 7 off\n" && row.owner == coop::pilot::kHost && !g.table.on);
+    assert(lines(g) == "SBF36 own-no 1 101 7 off\n" && row.owner == sbo::pilot::kHost && !g.table.on);
     e->pilot_off(false);
     frame(g, *e, t += 16);
-    assert(row.owner == coop::pilot::kHost && row.oe == 7 && (row.bits & kRowDrawn) &&
+    assert(row.owner == sbo::pilot::kHost && row.oe == 7 && (row.bits & kRowDrawn) &&
            casts() == std::to_string(kBlockAi) + " " + std::to_string(kSkillCancel) + " ");
-    assert(own("SBF36 own 1 101 G 8").empty() && row.owner == coop::pilot::kGuest);
+    assert(own("SBF36 own 1 101 G 8").empty() && row.owner == sbo::pilot::kGuest);
     g.inbox.push_back(msg("SBF36 place 1 0")); // The host's same place off: back to it, no word.
     frame(g, *e, t += 16);
-    assert(lines(g).empty() && row.owner == coop::pilot::kHost && row.oe == 8 && !g.table.on);
+    assert(lines(g).empty() && row.owner == sbo::pilot::kHost && row.oe == 8 && !g.table.on);
     g.inbox.push_back(msg("SBF36 place 1 1"));
     frame(g, *e, t += 16);
-    assert(own("SBF36 own 1 101 G 9").empty() && row.owner == coop::pilot::kGuest);
+    assert(own("SBF36 own 1 101 G 9").empty() && row.owner == sbo::pilot::kGuest);
     g.unlink(501); // Her copy gone from the map: unpaired, given back.
     frame(g, *e, t += 16);
     assert(lines(g) == "SBF36 own-no 1 101 9 unpaired\n" && g.table.count == 0 && e->counts.own_nos == 6);
@@ -3067,17 +3067,17 @@ int main() {
     g.inbox.push_back(msg("SBF36 own 1 101 G 1"));
     frame(g, *e, t += 16);
     const PilotPair &row = g.table.pairs[0];
-    assert(lines(g).empty() && row.owner == coop::pilot::kGuest && row.oe == 1);
+    assert(lines(g).empty() && row.owner == sbo::pilot::kGuest && row.oe == 1);
     g.flags.untaken[0] = 101, g.flags.untaken_oe[0] = 0, g.flags.untaken_count = 1;
     frame(g, *e, t += 16);
     frame(g, *e, t += 16);
-    assert(lines(g).empty() && row.owner == coop::pilot::kGuest);
+    assert(lines(g).empty() && row.owner == sbo::pilot::kGuest);
     const size_t casts = g.casts.size();
     g.flags.untaken_oe[0] = 1;
     frame(g, *e, t += 16); // The flags reach the job at this turn's end,
     frame(g, *e, t += 16); // and its answers at the next.
     assert(lines(g) == "SBF36 own-no 1 101 1 target\n" && count(g, "own-no", "target") == 1);
-    assert(row.owner == coop::pilot::kHost && row.oe == 1 && (row.bits & kRowDrawn) && e->counts.own_nos == 1);
+    assert(row.owner == sbo::pilot::kHost && row.oe == 1 && (row.bits & kRowDrawn) && e->counts.own_nos == 1);
     assert(g.casts.size() == casts + 2 && g.casts[casts].la == la && g.casts[casts].id == kBlockAi);
     frame(g, *e, t += 16); // Still named by the game thread: the pair is the host's now, nothing more to say.
     assert(lines(g).empty() && e->counts.own_nos == 1);
@@ -3156,7 +3156,7 @@ int main() {
       frame(H, *eh, t);
       frame(G, *eg, t);
       for (const auto &[X, side] : {std::pair<Game *, int>{&H, 0}, {&G, 1}}) {
-        coop::pilot::Owned o[kMaxPairs];
+        sbo::pilot::Owned o[kMaxPairs];
         const size_t n = owned(X->table, o);
         for (size_t k = 0; k < n && X->table.on; ++k) {
           const auto key = std::make_pair(o[k].hguid, o[k].oe);
@@ -3186,8 +3186,8 @@ int main() {
           for (uint8_t r = 0; r < G.table.count; ++r)
             g = G.table.pairs[r].hguid == 100 + i ? &G.table.pairs[r] : g;
           assert(h && g && h->owner == g->owner && h->oe == g->oe);
-          assert(((h->bits & kRowDrawn) != 0) == (h->owner == coop::pilot::kGuest));
-          assert(((g->bits & kRowDrawn) != 0) == (g->owner == coop::pilot::kHost));
+          assert(((h->bits & kRowDrawn) != 0) == (h->owner == sbo::pilot::kGuest));
+          assert(((g->bits & kRowDrawn) != 0) == (g->owner == sbo::pilot::kHost));
         }
         ++agreed;
       }
@@ -3261,7 +3261,7 @@ int main() {
     g.state(101, 7, 1);
     turn();
     assert(has(turn("SBF36 exec 1 101 1"), "SBF36 own 1 101 G 1\n") && casts(101) == freeze);
-    assert(row(101).owner == coop::pilot::kGuest && (row(101).bits & kRowDrawn) && (row(101).bits & kRowRelease));
+    assert(row(101).owner == sbo::pilot::kGuest && (row(101).bits & kRowDrawn) && (row(101).bits & kRowRelease));
     assert(e->host.executing(101, t) && count(g, "exec", "her takedown begins") == 1 && e->counts.owns == 1);
     turn("SBF36 hit 1 1 101 1600 0 0 1600 1");
     assert(g.hp(101) == 1 && !g.dying(101) && count(g, "kill held", "her takedown") == 1);
@@ -3280,7 +3280,7 @@ int main() {
     g.state(102, 7, 0);
     while (t < taken + 6000)
       assert(!has(turn(), "own"));
-    assert(row(102).owner == coop::pilot::kGuest);
+    assert(row(102).owner == sbo::pilot::kGuest);
     // 103.
     g.state(103, 7, 1);
     turn();
@@ -3291,8 +3291,8 @@ int main() {
       turn();
     casts(103);
     g.knock(103, 5000039);
-    assert(has(turn(), "SBF36 own 1 103 H 2\n") && casts(103) == thaw && row(103).owner == coop::pilot::kHost);
-    coop::pilot::Owned o[kMaxPairs];
+    assert(has(turn(), "SBF36 own 1 103 H 2\n") && casts(103) == thaw && row(103).owner == sbo::pilot::kHost);
+    sbo::pilot::Owned o[kMaxPairs];
     const auto flags = [&](uint32_t h) {
       const size_t n = owned(g.table, o);
       for (size_t k = 0; k < n; ++k)
@@ -3300,7 +3300,7 @@ int main() {
           return int(o[k].flags);
       return -1;
     };
-    assert(flags(103) == coop::pilot::kExec && (row(103).bits & kRowExec));
+    assert(flags(103) == sbo::pilot::kExec && (row(103).bits & kRowExec));
     g.end(103, 5000039);
     turn();
     assert(flags(103) == 0);
@@ -3360,7 +3360,7 @@ int main() {
     g.knock(501, 5000039);
     g.state(501, kNoDamageNoHit, 1);
     assert(turn() == "SBF36 exec 1 101 1\n" && count(g, "exec", "our takedown begins") == 1);
-    assert(turn("SBF36 own 1 101 G 1").empty() && g.table.pairs[0].owner == coop::pilot::kGuest);
+    assert(turn("SBF36 own 1 101 G 1").empty() && g.table.pairs[0].owner == sbo::pilot::kGuest);
     assert(turn().empty());
     g.end(501, 5000039);
     assert(turn().empty());
@@ -3368,7 +3368,7 @@ int main() {
     assert(turn().empty());
     g.end(501, 2006004);
     const uint64_t last = t; // Its last marked turn.
-    while (t + 16 < last + coop::pilot::kExecCalmMs)
+    while (t + 16 < last + sbo::pilot::kExecCalmMs)
       assert(turn().empty());
     assert(turn() == "SBF36 exec 1 101 0\n" && count(g, "exec", "our takedown ends") == 1);
     g.knock(502, 2006004);
@@ -3378,7 +3378,7 @@ int main() {
     e->pilot_off(true);
     assert(turn() == "SBF36 own-no 1 101 1 off\nSBF36 exec 1 102 0\n");
     e->pilot_off(false);
-    for (int k = 0; t + 16 < told + coop::pilot::kExecSpaceMs; ++k) { // Marked all along: told again 2.25 s after.
+    for (int k = 0; t + 16 < told + sbo::pilot::kExecSpaceMs; ++k) { // Marked all along: told again 2.25 s after.
       if (k % 40 == 0)
         g.knock(502, 2006004);
       assert(turn().empty());
@@ -4451,7 +4451,7 @@ int main() {
     };
     H.spawn(130, 30, 0, 15005100, 1600, kTypeBoss);
     H.knock(130, kImmortalRow);
-    w.ask(coop::parse_request("fight on bosses 100"), gate, io);
+    w.ask(sbo::parse_request("fight on bosses 100"), gate, io);
     run(32);
     hers = {"SBF36 on"}; // Once we share: hers before that goes nowhere.
     run(500);
@@ -4462,14 +4462,14 @@ int main() {
     hers = {"SBF36 exec " + std::to_string(e->host.gen()) + " 130 1"};
     run(t + 100);
     assert(e->finisher() == 1 && has(w.detail(), " mem=0 fin=1") && has(io.lines(), " fin "));
-    w.ask(coop::parse_request("fight off"), gate, io);
+    w.ask(sbo::parse_request("fight off"), gate, io);
     assert(!has(w.detail(), " fin="));
   }
   // ---- Phase 3: the boss QTE's owner on the host's side ----
   // Raven (131, spawn 1410024156: its QTE at HP <= 1) at HP 3 of 100000, our EVE standing. Story together's flag comes
   // as a local qte_on message, her life as a mate message.
   {
-    const auto raven = [](Game &g, Engine &e, uint64_t &t, coop::Life her, bool together) {
+    const auto raven = [](Game &g, Engine &e, uint64_t &t, sbo::Life her, bool together) {
       e.allow(nullptr, 0);
       e.bosses(100);
       e.set(true, true);
@@ -4494,7 +4494,7 @@ int main() {
       Game g;
       auto e = engine(false, true);
       uint64_t t = 0;
-      raven(g, *e, t, coop::Life::coma, true);
+      raven(g, *e, t, sbo::Life::coma, true);
       hers(g, *e, 1, 2);
       frame(g, *e, t += 16);
       const std::string gen = std::to_string(e->host.gen());
@@ -4505,8 +4505,8 @@ int main() {
       Game g;
       auto e = engine(false, true);
       uint64_t t = 0;
-      raven(g, *e, t, coop::Life::alive, true);
-      frame(g, *e, t += coop::kMateMs);
+      raven(g, *e, t, sbo::Life::alive, true);
+      frame(g, *e, t += sbo::kMateMs);
       lines(g);
       hers(g, *e, 1, 2);
       frame(g, *e, t += 16);
@@ -4517,7 +4517,7 @@ int main() {
       Game g;
       auto e = engine(false, true);
       uint64_t t = 0;
-      raven(g, *e, t, coop::Life::alive, true);
+      raven(g, *e, t, sbo::Life::alive, true);
       hers(g, *e, 1, 2);
       frame(g, *e, t += 16);
       const std::string gen = std::to_string(e->host.gen());
@@ -4540,7 +4540,7 @@ int main() {
       Game g;
       auto e = engine(false, true);
       uint64_t t = 0;
-      raven(g, *e, t, coop::Life::alive, false);
+      raven(g, *e, t, sbo::Life::alive, false);
       assert(count(g, "qte off") == 1);
       Message q;
       q.type = Type::qte_on, q.on = false;
@@ -4638,7 +4638,7 @@ int main() {
       boss(g, *e, 131, 1410024156, 35026001, false);
       g.mem.put(g.stat_at(131, kHp), 3.f);
       Message mate, q;
-      mate.type = Type::mate, mate.life = coop::Life::alive;
+      mate.type = Type::mate, mate.life = sbo::Life::alive;
       q.type = Type::qte_on, q.on = true;
       g.inbox.push_back(mate);
       g.inbox.push_back(q);
@@ -4814,7 +4814,7 @@ int main() {
     assert(eg->guest.linked() == 1 && Game::held(G.body(930), kBlockAiState));
     G.inbox.push_back(msg("SBF36 own 1 130 G 1"));
     run(600);
-    assert(G.table.pairs[0].owner == coop::pilot::kGuest && !Game::held(G.body(930), kBlockAiState));
+    assert(G.table.pairs[0].owner == sbo::pilot::kGuest && !Game::held(G.body(930), kBlockAiState));
     G.mem.put<uint8_t>(G.fsb(930) + kBattleFlag, 1);
     G.knock(930, 5026013);
     std::string sent = run(1200);
@@ -4858,12 +4858,12 @@ int main() {
     assert(eg->guest.counts.stale == stale && eg->counts.phase_rows == 0);
     G.inbox.push_back(msg("SBF36 own 1 130 G 1"));
     run(700);
-    assert(G.table.pairs[0].owner == coop::pilot::kGuest);
+    assert(G.table.pairs[0].owner == sbo::pilot::kGuest);
     G.knock(930, 5026013);
     assert(has(run(1300), "SBF36 phase 1 130 1 5026013\n"));
     G.inbox.push_back(msg("SBF36 own 1 130 H 2"));
     run(1400);
-    assert(G.table.pairs[0].owner == coop::pilot::kHost && Game::held(G.body(930), kBlockAiState));
+    assert(G.table.pairs[0].owner == sbo::pilot::kHost && Game::held(G.body(930), kBlockAiState));
     const uint64_t op = G.ops;
     G.inbox.push_back(msg("SBF36 phase 1 130 2 5026013"));
     run(1500);
@@ -4889,13 +4889,13 @@ int main() {
     const auto run = [&](uint64_t until) {
       for (; t < until; t += 16) {
         frame(H, *e, t);
-        w.pass(t, true, true, true, hers, gate, io, false, coop::Life::alive, false, 0, ended, together);
+        w.pass(t, true, true, true, hers, gate, io, false, sbo::Life::alive, false, 0, ended, together);
         hers.clear(), ended.clear();
       }
     };
     H.spawn(131, 1410024156, 0, 35026001, 100000, kTypeBoss);
     H.mem.put(H.stat_at(131, kHp), 3.f);
-    w.ask(coop::parse_request("fight on bosses 100"), gate, io);
+    w.ask(sbo::parse_request("fight on bosses 100"), gate, io);
     run(32);
     hers = {"SBF36 on"};
     run(500);
@@ -4920,7 +4920,7 @@ int main() {
     assert(io.saying("fight qte off ") == 1 && w.qte_owners().size() == 1);
     w.pass(t, true, false, true, hers, gate, io); // The lobby changes hands: a new session as the guest.
     assert(w.sharing() && w.qte_owners().empty() && has(w.detail(), " qte=-"));
-    w.ask(coop::parse_request("fight off"), gate, io);
+    w.ask(sbo::parse_request("fight off"), gate, io);
     assert(!has(w.detail(), " qte=") && w.qte_owners().empty() && !e->latched());
   }
   // qte_owners_guest: as the guest, the host's qte-own lines feed the line and the list, never the job; its world
@@ -4934,8 +4934,8 @@ int main() {
     const std::vector<std::string> none;
     const std::vector<uint32_t> ended = {1410024156};
     uint64_t t = 0;
-    w.ask(coop::parse_request("fight on 900"), gate, io);
-    w.pass(t, true, false, true, none, gate, io, false, coop::Life::alive, false, 0, ended, true);
+    w.ask(sbo::parse_request("fight on 900"), gate, io);
+    w.pass(t, true, false, true, none, gate, io, false, sbo::Life::alive, false, 0, ended, true);
     Snapshot s;
     Message m;
     assert(w.sharing() && mail.exchange(s));
@@ -4944,7 +4944,7 @@ int main() {
       given.push_back(m.type);
     assert((given == std::vector<Type>{Type::mate, Type::qte_on}));
     w.pass(t += 16, true, false, true, {"SBF36 world 1", "SBF36 qte-own 1 77 1410024156 1 0"}, gate, io, false,
-           coop::Life::alive, false, 0, ended, true);
+           sbo::Life::alive, false, 0, ended, true);
     assert(has(w.detail(), " mem=1 fin=- qte=1:0") && w.qte_owners().size() == 1 && w.qte_owners()[0].member == 1);
     given.clear();
     assert(mail.exchange(s));
@@ -4956,7 +4956,7 @@ int main() {
     // The host's off empties it too, as does the mode's end. A new session with story together still on gives the
     // new job its qte_on again.
     const auto heard = [&](const std::vector<std::string> &l) {
-      w.pass(t += 16, true, false, true, l, gate, io, false, coop::Life::alive, false, 0, ended, true);
+      w.pass(t += 16, true, false, true, l, gate, io, false, sbo::Life::alive, false, 0, ended, true);
     };
     heard({"SBF36 world 3", "SBF36 qte-own 3 77 1410024156 1 0"});
     assert(w.qte_owners().size() == 1);
@@ -4964,9 +4964,9 @@ int main() {
     assert(has(w.detail(), " qte=-") && w.qte_owners().empty());
     heard({"SBF36 world 4", "SBF36 qte-own 4 77 1410024156 0 1"});
     assert(has(w.detail(), " qte=0:1") && w.qte_owners().size() == 1);
-    w.ask(coop::parse_request("fight off"), gate, io);
+    w.ask(sbo::parse_request("fight off"), gate, io);
     assert(w.qte_owners().empty());
-    w.ask(coop::parse_request("fight on 900"), gate, io);
+    w.ask(sbo::parse_request("fight on 900"), gate, io);
     heard({});
     bool again = false;
     assert(w.sharing() && mail.exchange(s));
@@ -5233,7 +5233,7 @@ int main() {
       const std::vector<int32_t> c = G.cast_ids(guid);
       return std::count(c.begin(), c.end(), kBattleMode);
     };
-    eg->boss_test(coop::PilotAsk::summon); // No host list yet: same place is not running.
+    eg->boss_test(sbo::PilotAsk::summon); // No host list yet: same place is not running.
     run(t);
     assert(said("pilot test summon") ==
            std::vector<std::string>{"pilot test summon 4026531841:0 refused: same place off"});
@@ -5242,7 +5242,7 @@ int main() {
                                 "SBF36 up 1 133 33 0 900 1600", "SBF36 hp 1 1 0 131:1600:100:200 132:1600:100:200"};
     for (const char *line : host) // 132 first: the nearer copy is not the pair table's first.
       G.inbox.push_back(msg(line));
-    eg->boss_test(coop::PilotAsk::phase); // Nothing paired yet.
+    eg->boss_test(sbo::PilotAsk::phase); // Nothing paired yet.
     run(t);
     assert(said("pilot test phase") == std::vector<std::string>{"pilot test phase refused: no frozen boss copy drawn"});
     G.flags.battle[0] = 131, G.flags.battle[1] = 132, G.flags.battle[2] = 133, G.flags.count = 3;
@@ -5250,7 +5250,7 @@ int main() {
     assert(eg->guest.linked() == 3 && Game::held(G.body(931), kBlockAiState) && Game::held(G.body(932), kBlockAiState));
     assert(mirrors(931) && mirrors(932) && mirrors(933) && G.battles.empty());
     // bstart.
-    eg->boss_test(coop::PilotAsk::bstart);
+    eg->boss_test(sbo::PilotAsk::bstart);
     run(t + 1100);
     assert((G.battles == std::vector<uint64_t>{G.fsb(931)}) && eg->counts.bstarts == 1 && count(G, "bstart") == 1);
     std::vector<std::string> b = said("pilot test bstart");
@@ -5260,7 +5260,7 @@ int main() {
     assert(b[2] == "pilot test bstart 31:0 hguid=131 after 16 ms: b58=1 45a=1 45b=0 state30=1 state39=1 ai=0");
     assert(b[3] == "pilot test bstart 31:0 hguid=131 done: b58=1 45a=1 45b=0 state30=1 state39=1 ai=0");
     const auto m931 = mirrors(931), m932 = mirrors(932), m933 = mirrors(933);
-    eg->boss_test(coop::PilotAsk::bstart); // One SetBattleMode a copy.
+    eg->boss_test(sbo::PilotAsk::bstart); // One SetBattleMode a copy.
     run(t + 4000);
     b = said("pilot test bstart");
     assert(G.battles.size() == 1 && b.size() == 7);
@@ -5271,7 +5271,7 @@ int main() {
     G.flags.count = 0;
     run(t + 100);
     uint64_t op = G.ops;
-    eg->boss_test(coop::PilotAsk::phase);
+    eg->boss_test(sbo::PilotAsk::phase);
     const uint64_t asked = t;
     run(t + 16);
     std::vector<std::string> p = said("pilot test phase");
@@ -5291,7 +5291,7 @@ int main() {
     assert(p[7] == "pilot test phase 31:0 hguid=131 done");
     assert((G.cast_ids(931, op) == std::vector<int32_t>{5005115, kFloorDispel}) && eg->counts.phase_rows == 2);
     assert(running(931, 5005115) && !running(931, 1001307) && G.cast_ids(932, op).empty());
-    eg->boss_test(coop::PilotAsk::phase);
+    eg->boss_test(sbo::PilotAsk::phase);
     run(t + 100);
     assert(said("pilot test phase").back() == "pilot test phase 31:0 hguid=131 refused: every phase row held");
     // finish. 932's own Finish stance first, so the guard's turns before the test are not 0.
@@ -5300,14 +5300,14 @@ int main() {
     const uint64_t guards = eg->counts.finish_guards;
     assert(guards > 0 && count(G, "finish guard") == 1 && G.hp(932) == 1600);
     lines(G);
-    eg->boss_test(coop::PilotAsk::finish);
+    eg->boss_test(sbo::PilotAsk::finish);
     const uint64_t held = t;
     run(t + 100);
     std::vector<std::string> f = said("pilot test finish");
     assert(f.size() == 2 && G.hp(931) == 1 && G.hp(932) == 1600);
     assert(f[0] == "pilot test finish 31:0 hguid=131 start: HP 1600, floor 0, 2001101=0 2001102=0 state27=1 state3=0");
     assert(f[1] == "pilot test finish 31:0 hguid=131 after 16 ms: HP 1 2001101=0 2001102=0 state27=1 state3=0");
-    eg->boss_test(coop::PilotAsk::phase);
+    eg->boss_test(sbo::PilotAsk::phase);
     run(t);
     assert(said("pilot test phase").back() == "pilot test phase refused: another test runs");
     G.knock(931, kDeathReady); // The Finish stance at HP under 2.
@@ -5334,7 +5334,7 @@ int main() {
     run(t + 100);
     assert(G.hp(931) == 1600 && !has(lines(G), "SBF36 hit "));
     // summon.
-    eg->boss_test(coop::PilotAsk::summon);
+    eg->boss_test(sbo::PilotAsk::summon);
     const uint64_t made = t;
     run(t);
     assert(G.extras.size() == 1 && G.extras[0].id == 0xF0000001 && G.extras[0].index == 0);
@@ -5353,7 +5353,7 @@ int main() {
     assert(s.size() == 6 && has(s[3], " ms: life 1 state39=0"));
     assert(s[4] == "pilot test summon 4026531841:0 frozen again");
     assert(has(s[5], " ms: life 1 state39=1") && Game::held(G.body(doll), kBlockAiState));
-    eg->boss_test(coop::PilotAsk::bstart);
+    eg->boss_test(sbo::PilotAsk::bstart);
     run(t);
     assert(said("pilot test bstart").back() == "pilot test bstart refused: another test runs" && G.battles.size() == 1);
     run(made + 9900);
@@ -5362,7 +5362,7 @@ int main() {
     s = said("pilot test summon");
     assert(s.size() == 7 && s[6] == "pilot test summon 4026531841:0 done: 1 freezes again; unpaired, it goes in 3 s "
                                      "or at sbo fight off");
-    eg->boss_test(coop::PilotAsk::summon);
+    eg->boss_test(sbo::PilotAsk::summon);
     run(t);
     assert(said("pilot test summon").back() == "pilot test summon 4026531841:0 refused: its summon is still here");
     run(made + 12800);
@@ -5373,7 +5373,7 @@ int main() {
     // Our freeze refused on what NewActor made: despawned at once (unfrozen, it would run its own AI).
     run(t + 1100); // The census after it left the map drops its capture.
     G.make_refuses = kBlockAi;
-    eg->boss_test(coop::PilotAsk::summon);
+    eg->boss_test(sbo::PilotAsk::summon);
     run(t);
     G.make_refuses = 0;
     assert(G.extras.size() == 2 && G.despawned.back() == G.extras[1].guid);
@@ -5383,7 +5383,7 @@ int main() {
     // hold_freeze() leaves one the game froze first. When the row's freeze ends, ours goes on; refused, it goes.
     run(t + 100);
     G.starts_now = true;
-    eg->boss_test(coop::PilotAsk::summon);
+    eg->boss_test(sbo::PilotAsk::summon);
     run(t);
     G.starts_now = false;
     const uint32_t doll2 = G.extras.at(2).guid;
@@ -5396,7 +5396,7 @@ int main() {
     assert(G.despawned.back() == doll2 && count(G, "summon despawned", "freeze refused") == 2);
     // A test cut short gives its copy back: sbo fight off during finish, with the finish guard's capture of 931 from
     // the test above, leaves 931 at the HP it had at the start, its Immortal on.
-    eg->boss_test(coop::PilotAsk::finish);
+    eg->boss_test(sbo::PilotAsk::finish);
     run(t + 100);
     assert(G.hp(931) == 1);
     eg->set(false, false);
@@ -5408,7 +5408,7 @@ int main() {
       G.inbox.push_back(msg(line));
     G.flags.count = 3;
     run(t + 600);
-    eg->boss_test(coop::PilotAsk::phase);
+    eg->boss_test(sbo::PilotAsk::phase);
     run(t + 100);
     assert(said("pilot test phase").back() == "pilot test phase 31:0 hguid=131 refused: every phase row held");
     assert(G.hp(931) == 1600 && !eg->latched());
@@ -5426,7 +5426,7 @@ int main() {
     assert(mirrors(931) > c931 && mirrors(932) > c932 && !eg->latched());
     // The host's down for 131 during finish, after a guard turn: the pair goes (no correction then), the test stops,
     // and 931 gets the HP it had at the start back before the guard's capture lets go, so its Immortal stays.
-    eg->boss_test(coop::PilotAsk::finish);
+    eg->boss_test(sbo::PilotAsk::finish);
     run(t + 100);
     G.knock(931, kDeathReady);
     run(t + 800);
@@ -5614,7 +5614,7 @@ int main() {
     eh->same_spawns(true), eh->enemy_extra(3);
     H.spawns(), H.zone(0xA1, 40), H.enter(0xA1);
     if (run == 4)
-      H.mem.put<uint64_t>(rebased(coop::game::kGlobalsBlock) + kPauseAt, 0);
+      H.mem.put<uint64_t>(rebased(sbo::game::kGlobalsBlock) + kPauseAt, 0);
     for (uint32_t id = 1; id <= 6; ++id)
       H.spawn_row(id, 2, 0xA1, id == 4 ? 1 : id == 5 ? 2 : 0);
     if (run == 1)
@@ -5881,7 +5881,7 @@ int main() {
     if (run == 3)
       G.mem.put<uint64_t>(rebased(kJobSender), 0);
     if (run == 5)
-      G.mem.put<uint64_t>(rebased(coop::game::kGlobalsBlock) + kPauseAt, 0);
+      G.mem.put<uint64_t>(rebased(sbo::game::kGlobalsBlock) + kPauseAt, 0);
     if (run == 4) {
       G.state(903, kBattleState, 1);
       G.knock(904, 5000039), G.body(904).effects.back().left = 1 << 30;
@@ -6616,7 +6616,7 @@ int main() {
     g.mem.put<int32_t>(g.net + kNetMode, 4); // Not resolved yet.
     assert(!e->arm(g, t) && g.queue.empty());
     g.mem.put<int32_t>(g.net + kNetMode, 0);
-    const uint64_t world_at = rebased(coop::game::kGlobalsBlock) + kWorldAt;
+    const uint64_t world_at = rebased(sbo::game::kGlobalsBlock) + kWorldAt;
     g.mem.put<uint64_t>(world_at, 0); // No world loaded.
     assert(!e->arm(g, t) && g.queue.empty());
     g.mem.put(world_at, g.world);
@@ -6751,7 +6751,7 @@ int main() {
   {
     Game g;
     auto e = engine(true, true);
-    const uint64_t tags = g.mem.alloc(0x220), pauser = rebased(coop::game::kGlobalsBlock) + kPauseAt;
+    const uint64_t tags = g.mem.alloc(0x220), pauser = rebased(sbo::game::kGlobalsBlock) + kPauseAt;
     g.mem.put(pauser, tags);
     g.spawn(101, 5001, 0);
     g.inbox.push_back(msg("SBF36 on"));
@@ -6787,7 +6787,7 @@ int main() {
     Game g;
     auto e = engine(true, true);
     const uint64_t tags = g.mem.alloc(0x220);
-    g.mem.put(rebased(coop::game::kGlobalsBlock) + kPauseAt, tags);
+    g.mem.put(rebased(sbo::game::kGlobalsBlock) + kPauseAt, tags);
     g.mem.put<uint64_t>(g.logic + kTask, 0x51ca);
     assert(!e->arm(g, 0) && e->counts.deferred == 1);
     g.mem.put<int32_t>(tags + kTagsNum, 1);
@@ -6819,7 +6819,7 @@ int main() {
   // implausible one.
   {
     Memory mem;
-    const uint64_t at = rebased(coop::game::kGlobalsBlock) + kPauseAt;
+    const uint64_t at = rebased(sbo::game::kGlobalsBlock) + kPauseAt;
     mem.regions[at].assign(8, 0);
     const auto read = [&](uint64_t address, void *out, size_t n) { return mem.read(address, out, n); };
     assert(!world_paused(kBase, read));
@@ -6854,16 +6854,16 @@ int main() {
         during(reads + 1);
       return ++reads != fail_at && g.mem.read(address, out, n);
     };
-    const auto sample = [&](coop::Vitals &v) {
+    const auto sample = [&](sbo::Vitals &v) {
       reads = 0;
       return vitals(kBase, read, v);
     };
-    coop::Vitals v{};
-    assert(sample(v) && reads == 8 && (v == coop::Vitals{1501, 1600, 30, 50, 5, 400, 1000, 0, 0, 0, 0, 1}));
+    sbo::Vitals v{};
+    assert(sample(v) && reads == 8 && (v == sbo::Vitals{1501, 1600, 30, 50, 5, 400, 1000, 0, 0, 0, 0, 1}));
     stat(1, 0.25f); // A sliver of HP is not down.
-    assert(sample(v) && v[coop::vital::hp] == 1);
+    assert(sample(v) && v[sbo::vital::hp] == 1);
     stat(1, 1600);
-    assert(sample(v) && v[coop::vital::hp] == 1600);
+    assert(sample(v) && v[sbo::vital::hp] == 1600);
     for (fail_at = 1; fail_at <= 8; ++fail_at)
       assert(!sample(v) && reads == fail_at);
     fail_at = 0;
@@ -6894,8 +6894,8 @@ int main() {
       assert(!sample(v));
     }
     g.mem.put<int32_t>(f + kLife, 255);
-    assert(sample(v) && v[coop::vital::life] == 255);
-    g.mem.put<uint64_t>(rebased(coop::game::kGlobalsBlock) + kWorldAt, 0); // The title screen.
+    assert(sample(v) && v[sbo::vital::life] == 255);
+    g.mem.put<uint64_t>(rebased(sbo::game::kGlobalsBlock) + kWorldAt, 0); // The title screen.
     assert(!sample(v) && reads == 1);
   }
 
@@ -7038,7 +7038,7 @@ int main() {
     Snapshot s;
     uint64_t t = 0;
     const auto given = [&] { // The mate messages the job takes at its next hand-over, in order.
-      std::vector<coop::Life> out;
+      std::vector<sbo::Life> out;
       Message m;
       assert(mail.exchange(s));
       while (mail.receive(m))
@@ -7046,35 +7046,35 @@ int main() {
           out.push_back(m.life);
       return out;
     };
-    using L = std::vector<coop::Life>;
-    w.pass(t, true, false, true, none, gate, io, false, coop::Life::down);
+    using L = std::vector<sbo::Life>;
+    w.pass(t, true, false, true, none, gate, io, false, sbo::Life::down);
     assert(given().empty()); // Not asked.
-    w.ask(coop::parse_request("fight on 900"), gate, io);
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::down);
-    assert(e->on() && given() == L{coop::Life::down});
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::down);
+    w.ask(sbo::parse_request("fight on 900"), gate, io);
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::down);
+    assert(e->on() && given() == L{sbo::Life::down});
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::down);
     assert(given().empty());
-    w.pass(t = 1000, true, false, true, none, gate, io, false, coop::Life::down);
+    w.pass(t = 1000, true, false, true, none, gate, io, false, sbo::Life::down);
     assert(given().empty());
-    w.pass(t = 1016, true, false, true, none, gate, io, false, coop::Life::down);
-    assert(given() == L{coop::Life::down});
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::alive);
-    assert(given() == L{coop::Life::alive});
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::unknown);
-    assert(given() == L{coop::Life::unknown});
+    w.pass(t = 1016, true, false, true, none, gate, io, false, sbo::Life::down);
+    assert(given() == L{sbo::Life::down});
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::alive);
+    assert(given() == L{sbo::Life::alive});
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::unknown);
+    assert(given() == L{sbo::Life::unknown});
     for (t += 16; t < 4000; t += 16) {
-      w.pass(t, true, false, true, none, gate, io, false, coop::Life::unknown);
+      w.pass(t, true, false, true, none, gate, io, false, sbo::Life::unknown);
       assert(given().empty());
     }
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::alive);
-    assert(given() == L{coop::Life::alive});
-    w.pass(t += 16, true, false, true, none, gate, io, true, coop::Life::alive); // Photo mode: paused.
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::alive);
+    assert(given() == L{sbo::Life::alive});
+    w.pass(t += 16, true, false, true, none, gate, io, true, sbo::Life::alive); // Photo mode: paused.
     assert(!e->on() && given().empty());
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::alive); // A new session.
-    assert(e->on() && given() == L{coop::Life::alive});
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::alive); // A new session.
+    assert(e->on() && given() == L{sbo::Life::alive});
     assert(!has(io.lines(), "mate"));
     Message m;
-    m.type = Type::mate, m.life = coop::Life::down;
+    m.type = Type::mate, m.life = sbo::Life::down;
     const std::string line = "SBF36 mate 2";
     assert(format(m).empty() && parse(line.data(), line.size()).type == Type::invalid);
   }
@@ -7092,7 +7092,7 @@ int main() {
       ++asked;
       return loaded ? why : std::string(kNoCoopSave) + " (slot=none index=0 marker=4 saves=main)";
     };
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     const std::vector<std::string> none;
     Snapshot s;
     Message m;
@@ -7223,7 +7223,7 @@ int main() {
     for (const uint64_t end = t + 3000; t < end;) {
       ++s.job.turns;
       assert(mail.exchange(s));
-      w.pass(t += 16, true, false, true, {"SBF36 world 8"}, gate, io, false, coop::Life::unknown, true);
+      w.pass(t += 16, true, false, true, {"SBF36 world 8"}, gate, io, false, sbo::Life::unknown, true);
     }
     assert(e->on() && e->session() == held && io.lines().empty() && mail.exchange(s) && mail.receive(m));
     while (mail.receive(m))
@@ -7232,13 +7232,13 @@ int main() {
     // reliable ones included, would be lost. Paused like photo mode once no turn came for kStallMs: she hears why,
     // and 20 s of her dead and world lines reach no ring; a new session at the resume, so both sides start over from
     // our on.
-    w.pass(t += kStallMs - 16, true, false, true, {"SBF36 world 8"}, gate, io, false, coop::Life::unknown, true);
+    w.pass(t += kStallMs - 16, true, false, true, {"SBF36 world 8"}, gate, io, false, sbo::Life::unknown, true);
     assert(e->on());
-    w.pass(t += 16, true, false, true, none, gate, io, false, coop::Life::unknown, true);
+    w.pass(t += 16, true, false, true, none, gate, io, false, sbo::Life::unknown, true);
     assert(!e->on() && io.lines() == "SBF36 off world paused\n");
     assert(io.said.back() == "shared fight paused: world paused");
     for (const uint64_t end = t + 20000; t < end;)
-      w.pass(t += 16, true, false, true, {"SBF36 dead 8 132", "SBF36 world 9"}, gate, io, false, coop::Life::unknown,
+      w.pass(t += 16, true, false, true, {"SBF36 dead 8 132", "SBF36 world 9"}, gate, io, false, sbo::Life::unknown,
              true);
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=world paused" &&
            mail.exchange(s) && !mail.receive(m));
@@ -7319,7 +7319,7 @@ int main() {
     Worker w(*e, mail);
     std::string why;
     const auto gate = [&] { return why; };
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     const uint64_t kHer = 76561198000000001;
     Snapshot s;
     Message m;
@@ -7331,26 +7331,26 @@ int main() {
     assert(ask("fight pvp off") == "the PvP test is not on");
     assert(ask("fight pvp") == "shared fight pvp: waiting for a linked friend" && !e->on());
     assert(ask("fight on") == "shared fight refused: the PvP test is on; sbo pvp off first");
-    w.pass(t, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
+    w.pass(t, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(e->on() && e->pvp() && io.lines() == "SBF36 on\n" &&
            io.said.back() == "shared fight pvp: on with her (the PvP test)");
     assert(w.status() == " fight=pvp" && !w.sharing());
     // Her pvp, on and off lines reach the job, the pvp one with her SteamID; her shared-fight lines do not.
     w.pass(t += 16, true, false, true, {"SBF36 pvp 1 1001001 45", "SBF36 hp 1 1 0 101:1500:100:200", "SBF36 on"},
-           gate, io, false, coop::Life::unknown, false, kHer);
+           gate, io, false, sbo::Life::unknown, false, kHer);
     assert(mail.exchange(s) && mail.receive(m) && m.type == Type::pvp && m.from == kHer && m.delta[kHp] == 45);
     assert(mail.receive(m) && m.type == Type::on && !mail.receive(m));
     // The job's pvp line goes out reliable.
     mail.send(msg("SBF36 pvp 3 1001001 60"));
     assert(mail.exchange(s));
-    w.pass(t += 16, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
+    w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(io.lines() == "SBF36 pvp 3 1001001 60\n");
     // The fight= line and the stats line hold the PvP test's counts, none of the shared enemies'.
     s.session = e->session(), s.pvp.proxy = 50000, s.pvp.sent = 3, s.pvp.lines = 2, s.pvp.applied = 2;
     s.pvp.refusals[size_t(pvp::Refusal::range)] = 1, s.pvp.floor = true;
     assert(mail.exchange(s));
     io.traced.clear();
-    w.pass(t = 1000, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
+    w.pass(t = 1000, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(w.detail() == "fight=on mode=pvp proxy=50000 sent=3 unnamed=0 lines=2 applied=2 capped=0 refused=1 "
                          "game_refused=0 floor=on sim_us=0/0 threads=0/0/0 her=on spec=0 watch=- up=- upn=0 "
                          "her_spec=- mem=1");
@@ -7361,12 +7361,12 @@ int main() {
                               0) == 0);
     // A host change does not restart it; her link gone pauses it, back starts a new session.
     const uint32_t session = e->session();
-    w.pass(t += 16, true, true, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
+    w.pass(t += 16, true, true, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(e->session() == session && e->on());
     w.pass(t += 16, false, false, true, {}, gate, io);
     assert(!e->on() &&
            w.detail() == "fight=waiting mode=pvp spec=0 watch=- up=- upn=0 her_spec=- mem=0 why=no friend linked");
-    w.pass(t += 16, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
+    w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(e->on() && e->session() == session + 1);
     assert(ask("fight pvp off") == "shared fight off: sbo pvp off" && !e->on() && !e->pvp());
     // Not on a co-op save: it waits, as sbo fight on does.
@@ -7374,13 +7374,13 @@ int main() {
     assert(ask("fight pvp").rfind("shared fight pvp: waiting for a co-op save", 0) == 0);
     why.clear(); // Back on a co-op save, it starts within 250 ms, nothing asked.
     for (const uint64_t end = t + 300; !e->on() && t < end;)
-      w.pass(t += 16, true, false, true, {}, gate, io, false, coop::Life::unknown, false, kHer);
+      w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(e->on() && e->pvp());
     assert(ask("fight off") == "shared fight off: sbo fight off");
     // Shared enemies first: the PvP test is refused; in on mode her pvp lines are dropped.
     ask("fight on");
     assert(ask("fight pvp") == "PvP test refused: the shared fight is on (on); sbo fight off first");
-    w.pass(t += 16, true, false, true, {"SBF36 pvp 1 1001001 45"}, gate, io, false, coop::Life::unknown, false, kHer);
+    w.pass(t += 16, true, false, true, {"SBF36 pvp 1 1001001 45"}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(mail.exchange(s));
     while (mail.receive(m))
       assert(m.type != Type::pvp);
@@ -7710,7 +7710,7 @@ int main() {
     Mail mail;
     Worker w(*e, mail);
     const auto gate = [] { return std::string(); };
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     const std::vector<std::string> none;
     uint64_t t = 0;
     w.pass(t, false, false, true, none, gate, io);
@@ -7877,7 +7877,7 @@ int main() {
     Worker w(*e, *mail);
     Desk io;
     const auto gate = [] { return std::string(); };
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     const std::vector<std::string> none;
     uint64_t t = 0;
     const auto run = [&](uint64_t until) {
@@ -7963,7 +7963,7 @@ int main() {
     Worker w(*e, *mail);
     Desk io;
     const auto gate = [] { return std::string(); };
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     const std::vector<std::string> none;
     uint64_t t = 0;
     bool linked = false, hosting = false;
@@ -8025,7 +8025,7 @@ int main() {
       H.spawn(102, 5002, 0);
       uint64_t t = 0;
       w.pass(t, false, false, true, none, gate, io);
-      assert(w.ask(coop::parse_request("fight record 900"), gate, io) ==
+      assert(w.ask(sbo::parse_request("fight record 900"), gate, io) ==
              "shared fight record: as host, into sbo-fight-record.txt when sbo fight off ends it");
       const std::vector<std::string> her = {"SBF36 on", "SBF36 hit 1 1 101 10 0 0 1600 0"}; // Her guest's claim.
       for (; t < 2500; t += 16) {
@@ -8041,7 +8041,7 @@ int main() {
       // Only the two hits: the job never got her claim (an ApplyStat of ours ignores NoDamage).
       assert(H.calls.size() == 2 && !H.calls[0].ignore && !H.calls[1].ignore && !io.saying("malformed"));
       assert(has(w.detail(), "fight=on mode=record role=host enemies=1 "));
-      const std::string said = w.ask(coop::parse_request("fight off"), gate, io);
+      const std::string said = w.ask(sbo::parse_request("fight off"), gate, io);
       assert(said.rfind("shared fight off: sbo fight off; ", 0) == 0);
       assert(has(said, " lines written to sbo-fight-record.txt"));
       // The friend linked for a pass heard only that we do not share with her.
@@ -8053,7 +8053,7 @@ int main() {
       assert(has(io.file, " SBF36 cc 1 102 3000300 1 0\n"));
       recording = io.file;
       // A second session shows none of the first one's counts, not even before its job's first turn.
-      assert(w.ask(coop::parse_request("fight record 900"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record 900"), gate, io).rfind("shared fight record: ", 0) == 0);
       for (const uint64_t from = t; t < from + 1500; t += 16)
         w.pass(t, false, false, true, none, gate, io);
       assert(has(w.detail(), "fight=on mode=record role=host enemies=0 ") && w.status() == " fight=on 0");
@@ -8076,7 +8076,7 @@ int main() {
       uint64_t t = 0;
       assert(w.pilot() == "off why=fight");
       w.pass(t, false, false, true, none, gate, io);
-      assert(w.ask(coop::parse_request("fight record place"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record place"), gate, io).rfind("shared fight record: ", 0) == 0);
       assert(w.pilot() == "off why=fight"); // Before its first turn.
       const auto run = [&](uint64_t ms) {
         for (const uint64_t from = t; t < from + ms; t += 16) {
@@ -8089,64 +8089,64 @@ int main() {
       e->pilot_off(true);
       run(100);
       assert(w.pilot() == "off why=asked");
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       assert(has(io.file, " SBF36 place 1 1\n") && has(io.file, " SBF36 place 1 0\n"));
       assert(w.pilot() == "off why=fight");
-      assert(w.ask(coop::parse_request("fight record"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(200);
       assert(w.pilot() == "off why=setting"); // pilot off ended with the start; same_place off this time.
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       assert(!has(io.file, "place"));
       // aggro-host: the host's aggro=host, kept as an aggro line after the place line, read back with the recording;
       // the next start without it is aggro=game again (no line).
-      assert(w.ask(coop::parse_request("fight record place aggro-host"), gate, io).rfind("shared fight record: ", 0) ==
+      assert(w.ask(sbo::parse_request("fight record place aggro-host"), gate, io).rfind("shared fight record: ", 0) ==
              0);
       run(200);
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       std::vector<Line> back;
       assert(has(io.file, " SBF36 place 1 1\n") && has(io.file, " SBF36 aggro 1 host\n") &&
              !parse_recording(io.file, back));
-      assert(w.ask(coop::parse_request("fight record place"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record place"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(200);
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       assert(has(io.file, " SBF36 place 1 1\n") && !has(io.file, "aggro"));
       // reactions and resist: the host's hit_reactions and stagger_resist, from the start's words (each off without
       // its word), kept as a stagger line. sbo fight stagger changes them while it runs: a new line at the next turn.
-      assert(w.ask(coop::parse_request("fight record reactions"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record reactions"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(200);
-      assert(w.ask(coop::parse_request("fight stagger 0 1"), gate, io) == "stagger: reactions off, resist on");
+      assert(w.ask(sbo::parse_request("fight stagger 0 1"), gate, io) == "stagger: reactions off, resist on");
       run(100);
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       assert(has(io.file, " SBF36 stagger 1 1 0\n") && has(io.file, " SBF36 stagger 1 0 1\n"));
       assert(!has(io.file, " SBF36 stagger 1 1 1\n"));
       // spawns: the host's same_spawns=on, from the next start; its epoch line is never recorded. The stats line says
       // whether same spawns run, and the epoch.
       H.spawns(), H.zone(0xA1, 40), H.enter(0xA1);
-      assert(w.ask(coop::parse_request("fight record spawns"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record spawns"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(300);
       io.traced.clear();
-      w.ask(coop::parse_request("fight status"), gate, io);
+      w.ask(sbo::parse_request("fight status"), gate, io);
       assert(io.tracing("; same spawns on, epoch 1 (ours moved 1 times), 0 rounds answered") == 1);
       assert(has(w.detail(), " floored=0 spawns=on scale=")); // The host's: no counts of the guest's.
       assert(io.tracing(", 0 refused, 0 differ, 0 stale, ") == 1);
       assert(io.tracing("; extras 0 an enemy, 0 made, 0 despawned; bosses: 0 summons sent; job: ") == 1);
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       assert(!has(io.file, "epoch") && !io.lines().size());
       // extra: the host's enemy_extra, from the next start; the stats line says how many an enemy once its key range
       // passed the check.
-      assert(w.ask(coop::parse_request("fight record spawns extra 2"), gate, io).rfind("shared fight record: ", 0) == 0);
+      assert(w.ask(sbo::parse_request("fight record spawns extra 2"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(300);
       io.traced.clear();
-      w.ask(coop::parse_request("fight status"), gate, io);
+      w.ask(sbo::parse_request("fight status"), gate, io);
       assert(io.tracing("; extras 2 an enemy, ") == 1);
-      w.ask(coop::parse_request("fight off"), gate, io);
-      assert(w.ask(coop::parse_request("fight record"), gate, io).rfind("shared fight record: ", 0) == 0);
+      w.ask(sbo::parse_request("fight off"), gate, io);
+      assert(w.ask(sbo::parse_request("fight record"), gate, io).rfind("shared fight record: ", 0) == 0);
       run(300);
       io.traced.clear();
-      w.ask(coop::parse_request("fight status"), gate, io);
+      w.ask(sbo::parse_request("fight status"), gate, io);
       assert(io.tracing("; same spawns off, epoch 0 (ours moved 0 times)") == 1);
       assert(has(w.detail(), " floored=0 spawns=off scale="));
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
     }
     Game G;
     auto mail = std::make_unique<Mail>();
@@ -8154,7 +8154,7 @@ int main() {
     auto e = engine(false, false);
     Worker w(*e, *mail);
     Desk io;
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     G.spawn(901, 5001, 0);
     G.spawn(902, 5002, 0);
     uint64_t t = 0;
@@ -8227,7 +8227,7 @@ int main() {
       H.spawn(102, 5002, 0, 15005100, 1600, 4);
       uint64_t t = 0;
       w.pass(t, false, false, true, none, gate, io);
-      const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+      const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
       // Its scaling writes: refused before fight writes=armed, as a replay is; a boss's scaling alone too.
       assert(ask("fight record scale 135 115 900") == "shared fight record refused: its scaling writes, and writes are "
                                                        "not armed yet (sbo fight probe first)");
@@ -8245,7 +8245,7 @@ int main() {
       }
       assert(has(w.detail(), " scale=135/115 sim_us=") && max_hp(H, 101) == 2160 && max_hp(H, 102) == 3200);
       assert(has(w.detail(), " bosses=200"));
-      w.ask(coop::parse_request("fight off"), gate, io);
+      w.ask(sbo::parse_request("fight off"), gate, io);
       assert(has(io.file, " SBF36 world 1\n") && has(io.file, " SBF36 scale 1 135 115\n"));
       assert(has(io.file, " SBF36 bosses 1 200 first\n") && has(io.file, " SBF36 up 1 102 5002 0 15005100 1600\n"));
       assert(has(io.file, " SBF36 up 1 101 5001 0 900 1600\n") && has(io.file, " 101:2160:100:230"));
@@ -8257,7 +8257,7 @@ int main() {
     auto e = engine(false, false);
     Worker w(*e, *mail);
     Desk io;
-    const auto ask = [&](const std::string &text) { return w.ask(coop::parse_request(text), gate, io); };
+    const auto ask = [&](const std::string &text) { return w.ask(sbo::parse_request(text), gate, io); };
     G.spawn(901, 5001, 0);
     G.spawn(902, 5002, 0, 15005100, 1600, 4);
     uint64_t t = 0;
@@ -8297,7 +8297,7 @@ int main() {
     Message m;
     uint64_t t = 0;
     w.pass(t, false, false, true, none, gate, io);
-    assert(w.ask(coop::parse_request("fight record 900"), gate, io).rfind("shared fight record: as host", 0) == 0);
+    assert(w.ask(sbo::parse_request("fight record 900"), gate, io).rfind("shared fight record: as host", 0) == 0);
     assert(mail->exchange(s) && mail->receive(m) && m.type == Type::on && !mail->receive(m));
     mail->send(msg("SBF36 hp 1 1 0 101:1600:100:200"));
     mail->send(msg("SBF36 on"));

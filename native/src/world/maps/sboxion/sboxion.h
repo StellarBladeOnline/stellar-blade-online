@@ -35,7 +35,7 @@
 #include "game/slot.h"   // kSlots, Saves
 #include "game/travel.h" // kInGame, kPlaying
 
-namespace coop::sboxion {
+namespace sbo::sboxion {
 
 // The warp block's arrival location (three floats: X, Y, Z) and rotation (three floats: pitch, yaw, roll) as client
 // offsets. 0x141cdfa50 zeroes both, SB's zone warp 0x141cdfe70 fills both from its record, 0x141cde9b0 reads both.
@@ -256,4 +256,4 @@ inline std::string describe(const Answer &a, const Ask &ask, const Target &t, co
   return head + text;
 }
 
-} // namespace coop::sboxion
+} // namespace sbo::sboxion

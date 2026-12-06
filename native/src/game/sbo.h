@@ -21,7 +21,7 @@
 #include "game/travel.h" // kInGame, kPlaying
 #include "game/slot.h"   // kSlots
 
-namespace coop::sbo {
+namespace sbo::lobby {
 
 constexpr uint64_t kJoinSlot = 0x145bfece8, kJoinOriginal = 0x141b7a3c0, kAliasIndex = 0xd0, kAliasNumber = 0xd4,
                    kOwnerNode = 0xc0;
@@ -323,4 +323,4 @@ inline std::string status_line(const Status &s) {
          " last=" + std::to_string(s.last) + " " + word(s.verb) + " " + word(s.result);
 }
 
-} // namespace coop::sbo
+} // namespace sbo::lobby

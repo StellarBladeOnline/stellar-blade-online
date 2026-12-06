@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 namespace {
 const char *kSeat = R"({"session":"0a1b2c3d","key":"000102030405060708090a0b0c0d0e0f","channel":1,)"

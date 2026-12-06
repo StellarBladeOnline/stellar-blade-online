@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <string>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 // GetTicketForWebApiResponse_t, callback k_iSteamUserCallbacks + 68 (steam_api.json's callback_id 168), packed on 8
 // like every callback on Windows (VALVE_CALLBACK_PACK_LARGE). HAuthTicket is a uint32 (steamclientpublic.h), EResult an
@@ -49,4 +49,4 @@ inline size_t web_size(const WebTicket &web) {
   return web.size < 0 ? 0 : std::min(size_t(web.size), kWebTicketMax);
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

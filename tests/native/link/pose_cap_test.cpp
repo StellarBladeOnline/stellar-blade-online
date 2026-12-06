@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop;
+using namespace sbo;
 
 namespace {
 using Step = PoseCap::Step;

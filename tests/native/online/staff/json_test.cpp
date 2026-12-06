@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::staff;
+using namespace sbo::staff;
 
 int main() {
   std::map<std::string, Value> f;

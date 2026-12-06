@@ -12,7 +12,7 @@
 #include <iterator>
 #include <string_view>
 
-using namespace coop::boss_rows;
+using namespace sbo::boss_rows;
 
 namespace {
 

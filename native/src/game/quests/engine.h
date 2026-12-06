@@ -46,7 +46,7 @@
 #include "game/memory.h" // kImageBase, plausible, get
 #include "game/quests/sync.h"
 
-namespace coop::quest {
+namespace sbo::quest {
 
 using game::kImageBase;
 using game::plausible;
@@ -1434,4 +1434,4 @@ private:
   std::vector<std::string> notes_, answer_;
 };
 
-} // namespace coop::quest
+} // namespace sbo::quest

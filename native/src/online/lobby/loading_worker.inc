@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The SBO lobby arrival's black, the worker's side (loading_game.inc): the ask and the game thread's answer.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool loading_fault_logged = false;
@@ -36,4 +36,4 @@ void loading_pass() {
   say(text);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

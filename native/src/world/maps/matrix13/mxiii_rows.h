@@ -64,7 +64,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 constexpr Patch kMxiiiPatches[] = {
     // DLC02_10_Camp_01 (ZoneCampTable, zone 0 lift head, full camp)
@@ -5482,4 +5482,4 @@ constexpr Batch kMxiii{"mxiii", kMxiiiRecipe, kMxiiiRows, kMxiiiPatches},
     kMxnames{"mxnames", kMxnamesRecipe, kMxnamesRows, kMxnamesPatches},
     kMxrecords{"mxrecords", kMxrecordsRecipe, kMxrecordsRows, kMxrecordsPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

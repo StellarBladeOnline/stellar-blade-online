@@ -13,7 +13,7 @@
 // tox= counts the ticks the job started. One log line when the damage starts ("toxic: hurting"), one when it stops with its
 // reason, the toxic part's fault once.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 weather::State weather_state = weather::State::none; // Lua's last want.
@@ -135,4 +135,4 @@ std::string weather_status() {
   return weather_lines;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

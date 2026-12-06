@@ -7,7 +7,7 @@
 // The ghost bench, the game thread's half (online/partner/bench.h): the worker's newest bench list taken, her pose
 // recorded then looped, one pose a frame into every bench ghost due, and the per-second counters for the worker.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // Hand-over (bench.h's BenchLive), guarded by bench_m: the worker's newest list (null: the bench is off); the game
 // thread swaps it in and the worker frees what comes back at its next hand-over.
@@ -75,4 +75,4 @@ __declspec(noinline) void bench_stream(const Live &live) {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

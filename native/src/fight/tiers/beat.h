@@ -15,7 +15,7 @@
 
 #include "game/types.h" // fight::Job, kRing, kHeartbeatMs, kFallbackMs, kNever
 
-namespace coop::fight::tiers {
+namespace sbo::fight::tiers {
 
 class Beat {
 public:
@@ -102,4 +102,4 @@ private:
   uint64_t waiting_ms_ = 0;
 };
 
-} // namespace coop::fight::tiers
+} // namespace sbo::fight::tiers

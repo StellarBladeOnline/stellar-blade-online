@@ -21,7 +21,7 @@
 #include "game/events.h" // Kind, kNoPart, Param, asset_line, kMaxParams
 #include "game/pilot.h"  // fname, kObjectName, kOuter, kShowInterface
 
-namespace coop::sound {
+namespace sbo::sound {
 
 // A vtable slot in .rdata and the game function it holds on the pinned build, both as Ghidra gives them (image base
 // 0x140000000); the worker relocates the original once before its first swap.
@@ -275,4 +275,4 @@ inline void compose(const float *parent, const float *place, float *out) {
   out[6] = float(parent[6] + v[2] + w * t[2] + x * t[1] - y * t[0]);
 }
 
-} // namespace coop::sound
+} // namespace sbo::sound

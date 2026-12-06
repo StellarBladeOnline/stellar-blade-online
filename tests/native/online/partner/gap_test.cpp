@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string>
 
-using coop::pose::gap_line;
+using sbo::pose::gap_line;
 
 int main() {
   // 2026-11-14T20:00:44.512Z, 100 ns ticks since 1601-01-01.

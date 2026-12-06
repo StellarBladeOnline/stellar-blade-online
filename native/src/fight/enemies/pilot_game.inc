@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using FindCharacter = void *(*)(void *map, const int32_t *guid);
 constexpr uint64_t kSbeUs = 1'000'000 / pilot::kSbeHz;
@@ -285,4 +285,4 @@ void guarded_pilot() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

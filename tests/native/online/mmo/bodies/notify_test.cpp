@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 constexpr uint64_t kVib = 0x10, kFoot = 0x20, kSound = 0x30, kNiagara = 0x40, kOther = 0x50;

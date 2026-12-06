@@ -9,8 +9,8 @@
 #include <cstdio>
 #include <string>
 
-using coop::fight::Job;
-using coop::fight::tiers::Beat;
+using sbo::fight::Job;
+using sbo::fight::tiers::Beat;
 
 int main() {
   { // One arm; none again while it beats; a run of that job does the turn once.

@@ -12,7 +12,7 @@
 // source.json and the <culture>.json files: do not edit by hand.
 #pragma once
 
-namespace coop::camp_text {
+namespace sbo::camp_text {
 constexpr Entry kRecordEntries[] = {
     {u"Records_MX13_Z1_04_Title", {
         // ko
@@ -5658,4 +5658,4 @@ constexpr Entry kRecordEntries[] = {
         u"\u8afe\u5a6d\u79fb\u5230\u9a45\u52d5\u5668\u5ba4\uff0c07:30\u3002\u4f0a\u5167\u7d7209:50\u3002\u7435\u4e9e11:20\u3002\u4fe1\u5f9212:05\u3002\u6211\u4e0a\u53bb\u627e\u8afe\u5a6d\u3002\u82e5\u7ff0",
     }},
 };
-} // namespace coop::camp_text
+} // namespace sbo::camp_text

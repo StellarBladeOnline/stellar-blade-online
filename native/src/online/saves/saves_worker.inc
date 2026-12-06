@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The co-op save slot: the slot read, the save names, the switch and the probe, for the worker.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 // The name's compare-and-swap. clang-cl catches a fault only in a function the __try calls, so the write stays out of
@@ -46,7 +46,7 @@ std::string saves_probe() {
   return slot::probe(base, rpm);
 }
 bool loopback() { return engine_on && loopback_on; }
-bool local_vitals(coop::Vitals &out, uint64_t &took_us) {
+bool local_vitals(sbo::Vitals &out, uint64_t &took_us) {
   took_us = 0;
   if (!pinned || blocked)
     return false;
@@ -58,4 +58,4 @@ bool local_vitals(coop::Vitals &out, uint64_t &took_us) {
   return ok;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -65,7 +65,7 @@
 
 #include "game/types.h" // Job, Actor, Snapshot, PilotTable, Ring and the stage headers
 
-namespace coop::fight {
+namespace sbo::fight {
 
 class Engine {
 public:
@@ -917,7 +917,7 @@ private:
   uint8_t spec_zone_type_ = 0;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight
 
 // The member functions, by domain.
 #include "fight/enemies/engine_run.h"

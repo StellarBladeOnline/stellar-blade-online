@@ -15,7 +15,7 @@ bool near(float a, float b) { return std::fabs(a - b) < 1e-4f; }
 } // namespace
 
 int main() {
-  using namespace coop::fight;
+  using namespace sbo::fight;
   const Body ghost{{0, 0, 95}, 50, 95};
   const PushRules ai{100, 0}; // SB's 100 cm/s for a mover no player controls, no lead.
   float out[2];

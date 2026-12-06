@@ -12,7 +12,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // The Night Operation shop's own batch (online/modes/nightop/shop.lua asks for it before it opens SB's shop
 // screen), added on its own ask after its own checks: 6 near copies of shipped rows (item 1, shop 2, shopitem 3),
@@ -78,4 +78,4 @@ constexpr size_t kShopRows = sizeof kShopRecipe / sizeof kShopRecipe[0];
 static_assert(kShopRows < 256, "a row index fits a byte");
 constexpr Batch kShop{"shop", kShopRecipe, kShopRows, kShopPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

@@ -72,7 +72,7 @@
 #include "link/protocol.h" // alias_word, number, split, kMaxMessage, world_tag
 #include "game/objects/rows.h"
 
-namespace coop::world {
+namespace sbo::world {
 
 // ---- Lines ----
 
@@ -826,4 +826,4 @@ private:
   uint64_t partner_ = 0;
 };
 
-} // namespace coop::world
+} // namespace sbo::world

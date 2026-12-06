@@ -29,7 +29,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::pause_tab {
+namespace sbo::pause_tab {
 
 constexpr uint64_t kSlot = 0x145c26768;          // .rdata: the GameMenu logic's vtable 0x145c266f8 + 14 * 8.
 constexpr uint64_t kInput = 0x141d91500;         // What the slot holds in SB: the logic's UI action input.
@@ -143,4 +143,4 @@ inline uintptr_t page_of(uintptr_t logic, int32_t tab) {
   return 0;
 }
 
-} // namespace coop::pause_tab
+} // namespace sbo::pause_tab

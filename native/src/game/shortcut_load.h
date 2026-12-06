@@ -47,7 +47,7 @@
 #include "game/shortcut.h" // name()
 #include "game/twins.h"    // crc32(), game_save()
 
-namespace coop::shortcut {
+namespace sbo::shortcut {
 
 constexpr int kSlot = 4; // Co-op slot 5, StellarBladeCoop04.sav: the one a shortcut save goes to.
 // The 12 distinct files' CRC-32 in the pinned build's paks (G03 2 to 4 are F02 1 to 3).
@@ -412,4 +412,4 @@ inline std::string cleaned_line(int file, const Cleaned &done, size_t bytes) {
          (gone.empty() ? "" : " (" + gone + ")") + ", " + std::to_string(bytes) + " bytes";
 }
 
-} // namespace coop::shortcut
+} // namespace sbo::shortcut

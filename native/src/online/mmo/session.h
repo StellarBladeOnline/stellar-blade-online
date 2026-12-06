@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr uint64_t kHelloMs = 500, kPresenceMs = 100, kPingMs = 2000, kSilenceMs = 15000;
 constexpr int kHellos = 10, kByes = 3, kClockSamples = 8;
@@ -491,4 +491,4 @@ private:
   uint32_t superseded_ = 0;
 };
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

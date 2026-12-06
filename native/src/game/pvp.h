@@ -11,7 +11,7 @@
 
 #include "game/fight/sync.h" // kMaxStat
 
-namespace coop::fight::pvp {
+namespace sbo::fight::pvp {
 
 constexpr uint32_t kProxyChar = 40010; // CharacterTable M_DummyA.
 // EffectTable rows put on the proxy: BlockAI_Infinite, Off_Hud, DisableMonsterWarp, Passive_Immortal (HP floor 1).
@@ -139,4 +139,4 @@ struct Counts {
   bool floor = false;
 };
 
-} // namespace coop::fight::pvp
+} // namespace sbo::fight::pvp

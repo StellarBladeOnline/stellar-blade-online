@@ -24,7 +24,7 @@
 #include <iterator>
 #include <string_view>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr size_t kBenchFirst = 192, kBenchMax = 64; // Slots 192 to 255; the mirror is 191.
 constexpr uint64_t kBenchId = 2;                    // Body j's stand-in SteamID kBenchId + j (feed.h's mirror is 1).
@@ -122,4 +122,4 @@ private:
   bool cold_ = false;
 };
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

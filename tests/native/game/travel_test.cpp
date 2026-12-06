@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::travel;
+using namespace sbo::travel;
 
 namespace {
 template <class T> T get(const Request &r, size_t at) {

@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <limits>
 
-using namespace coop::scaling;
+using namespace sbo::scaling;
 
 namespace {
 

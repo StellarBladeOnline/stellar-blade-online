@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop {
+namespace sbo {
 
 // The adaptive pose rate: Steam's view of a friend's session, read once a second, caps the poses we send a second, so a
 // link that cannot carry them does not queue them (Steam never expires a queued unreliable message: each one waits its
@@ -71,4 +71,4 @@ struct PoseCap {
   }
 };
 
-} // namespace coop
+} // namespace sbo

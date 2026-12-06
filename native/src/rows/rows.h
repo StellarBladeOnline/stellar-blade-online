@@ -55,7 +55,7 @@
 #include <cstring>
 #include <string>
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // SB's UDataTable vtable and its AddRow slot (the exe's EmptyTable, RemoveRow and AddRow at +0x2a0, +0x2a8, +0x2b0;
 // UE4SS 3.0.1 computes them one slot off), the row struct (+0x28) and its PropertiesSize (UScriptStruct +0x58).
@@ -66,7 +66,7 @@ constexpr size_t kInitFlag = 8, kIdAt = 0x10;
 // The glue's block: the row at +0, the patches' strings and lists in the pool after it.
 constexpr size_t kRowBytes = 0x1000, kPoolBytes = 0x1000, kBlock = kRowBytes + kPoolBytes;
 
-// The 40 tables, in coop::kLionTables' order (link/protocol.h): Lua's rows requests (lion, gardener, tendril, bolt,
+// The 40 tables, in sbo::kLionTables' order (link/protocol.h): Lua's rows requests (lion, gardener, tendril, bolt,
 // mxiii, shop, signal, mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxnames, mxlily, mxrecords, halls, teamshop, nikke,
 // sboxion) name those their batch writes, each with its address. kTables describes them all: the generated part's, the
 // two zone tables camp (ZoneCampTable) and env (ZoneEnvSpawnTable) and trigger (ZoneTriggerTable), which Matrix XIII's
@@ -640,4 +640,4 @@ inline std::string describe_read(const Batch &batch, const Builder::ReadBack &b)
          count(b.skills, Table::skill) + ", stance " + ids(Table::stance) + " " + count(b.stance, Table::stance);
 }
 
-} // namespace coop::lion
+} // namespace sbo::lion

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::renamed;
+using namespace sbo::renamed;
 
 int main() {
   // The player's files, fixed and in families; the native part's files of one run are not.

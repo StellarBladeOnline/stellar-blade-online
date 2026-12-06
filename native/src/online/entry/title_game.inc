@@ -6,7 +6,7 @@
 // sbo_title_loading_lift, sbo_title_studio_enter, sbo_title_studio_leave, sbo_title_studio_state, sbo_title_memory
 // and sbo_tick's title pass, on the game thread, behind the title's own fault latch.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using TitleTag = uint64_t *(*)(uint64_t *out); // title::kStudioTagName, FUN_141fcfc70.
 using TitleScanWorld = int32_t (*)(uintptr_t world, void *array); // title::kScanWorld, FUN_14231d150.
@@ -16,8 +16,8 @@ using TitleHlod = void (*)(uint8_t value, int32_t priority);     // title::kHlod
 using TitleScan = void (*)(uintptr_t object, int32_t mode, bool on, bool flag, float time); // title::kScan.
 using TitleRegistry = uintptr_t (*)();                           // title::kRegistry.
 using TitleWeakGet = uintptr_t (*)(const void *weak);            // title::kWeakGet.
-coop::title::Stage title_stage; // The game thread's only.
-coop::title::Quiet title_quiet; // Likewise.
+sbo::title::Stage title_stage; // The game thread's only.
+sbo::title::Quiet title_quiet; // Likewise.
 std::atomic<bool> title_faulted{false};
 std::atomic<uint32_t> title_repairs{0};
 std::atomic<uint64_t> title_fault_code{0}, title_fault_address{0}, title_fault_rva{0};
@@ -29,10 +29,10 @@ struct TitleArray {
   int32_t num = 0, max = 0;
 };
 struct TitleGame {
-  uintptr_t world() { return at<uintptr_t>(base + (coop::title::kWorld - game::kImageBase)); }
+  uintptr_t world() { return at<uintptr_t>(base + (sbo::title::kWorld - game::kImageBase)); }
   // The studio of the tag in the world, through SB's own scan, the array freed as the registry's scan frees it.
   uintptr_t studio() {
-    using namespace coop::title;
+    using namespace sbo::title;
     const uintptr_t w = world();
     if (!game::plausible(w))
       return 0;
@@ -50,25 +50,25 @@ struct TitleGame {
       game_function<TitleFree>(kFree)(list.data);
     return found;
   }
-  coop::title::Studio look() {
+  sbo::title::Studio look() {
     const uintptr_t s = studio();
     if (!s)
       return {};
-    return {true, at<int32_t>(s + coop::title::kState), at<int32_t>(s + coop::title::kRemain)};
+    return {true, at<int32_t>(s + sbo::title::kState), at<int32_t>(s + sbo::title::kRemain)};
   }
   void enter() {
     if (const uintptr_t s = studio())
-      game_function<TitleStudioCall>(coop::title::kEnter)(s);
+      game_function<TitleStudioCall>(sbo::title::kEnter)(s);
   }
   void exit() {
     if (const uintptr_t s = studio())
-      game_function<TitleStudioCall>(coop::title::kExit)(s);
+      game_function<TitleStudioCall>(sbo::title::kExit)(s);
   }
-  void hlod() { game_function<TitleHlod>(coop::title::kHlod)(1, 0); }
+  void hlod() { game_function<TitleHlod>(sbo::title::kHlod)(1, 0); }
   // The finalizer's count-out (characters/stage_game.inc's scan): the registry owner and its object, each skipped
   // when null as SB does.
   void scan() {
-    using namespace coop::title;
+    using namespace sbo::title;
     const uintptr_t one = game_function<TitleRegistry>(kRegistry)();
     const uintptr_t owner = game::plausible(one) ? at<uintptr_t>(one + kOwner) : 0;
     const uintptr_t object = game::plausible(owner) ? at<uintptr_t>(owner + kScanOwner) : 0;
@@ -76,10 +76,10 @@ struct TitleGame {
       game_function<TitleScan>(kScan)(object, kScanMode, false, false, 0.0f);
   }
   // The UI manager from its global, or 0.
-  uintptr_t ui() { return at<uintptr_t>(base + (coop::title::kUiManager - game::kImageBase)); }
+  uintptr_t ui() { return at<uintptr_t>(base + (sbo::title::kUiManager - game::kImageBase)); }
   // The widget of black guid through the loading controller, or 0.
-  uintptr_t widget(const coop::title::Guid &guid) {
-    using namespace coop::title;
+  uintptr_t widget(const sbo::title::Guid &guid) {
+    using namespace sbo::title;
     const uintptr_t m = ui();
     if (!game::plausible(m))
       return 0;
@@ -96,8 +96,8 @@ struct TitleGame {
     return game::plausible(w) ? w : 0;
   }
   // The auto list's tag-kLoad blacks: their count, -1 when the list does not read, -2 without a UI manager.
-  int loads(coop::title::Guid *out, int max) {
-    using namespace coop::title;
+  int loads(sbo::title::Guid *out, int max) {
+    using namespace sbo::title;
     const uintptr_t m = ui();
     if (!game::plausible(m))
       return -2;
@@ -105,14 +105,14 @@ struct TitleGame {
     const uintptr_t list = at<uintptr_t>(m + kAutoList);
     if (n > 0 && !game::plausible(list))
       return -1;
-    return coop::title::loads(reinterpret_cast<const uint8_t *>(list), n, out, max);
+    return sbo::title::loads(reinterpret_cast<const uint8_t *>(list), n, out, max);
   }
 };
 enum class TitleOp : uint8_t { quiet, lift, enter, leave, state, memory, tick };
 // Each black's widget with game tips: its count kept, then 0 (TextBlock_Tip keeps Lua's line). on when one widget or
 // more is quiet, missing when none is.
-coop::title::Answer title_quiet_run(TitleGame &g) {
-  using namespace coop::title;
+sbo::title::Answer title_quiet_run(TitleGame &g) {
+  using namespace sbo::title;
   Guid blacks[Quiet::kMax];
   const int n = g.loads(blacks, Quiet::kMax);
   bool any = false;
@@ -134,8 +134,8 @@ coop::title::Answer title_quiet_run(TitleGame &g) {
   return any ? Answer::on : Answer::missing;
 }
 // The kept tip counts back on the widgets still there, then every tag-kLoad black ends at SB's next tick.
-coop::title::Answer title_lift_run(TitleGame &g) {
-  using namespace coop::title;
+sbo::title::Answer title_lift_run(TitleGame &g) {
+  using namespace sbo::title;
   for (int i = 0; i < title_quiet.n; ++i)
     if (const uintptr_t w = g.widget(title_quiet.guid[i]))
       std::memcpy(reinterpret_cast<void *>(w + kTipCount), &title_quiet.count[i], sizeof(int32_t));
@@ -150,9 +150,9 @@ coop::title::Answer title_lift_run(TitleGame &g) {
   return lift(reinterpret_cast<uint8_t *>(list), n) > 0 ? Answer::on : Answer::idle;
 }
 // Out of line: the guard's __try catches a fault only in a function it calls.
-__declspec(noinline) coop::title::Answer title_run(TitleOp op) {
+__declspec(noinline) sbo::title::Answer title_run(TitleOp op) {
   TitleGame g;
-  coop::title::Answer answer = coop::title::Answer::idle;
+  sbo::title::Answer answer = sbo::title::Answer::idle;
   switch (op) {
   case TitleOp::quiet: answer = title_quiet_run(g); break;
   case TitleOp::lift: answer = title_lift_run(g); break;
@@ -165,7 +165,7 @@ __declspec(noinline) coop::title::Answer title_run(TitleOp op) {
     if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&use), sizeof use)) {
       title_memory_ws = uint32_t(use.WorkingSetSize >> 20), title_memory_private = uint32_t(use.PrivateUsage >> 20);
       ++title_memory_seq;
-      answer = coop::title::Answer::on;
+      answer = sbo::title::Answer::on;
     }
     break;
   }
@@ -174,10 +174,10 @@ __declspec(noinline) coop::title::Answer title_run(TitleOp op) {
   return answer;
 }
 // Each call under the title's latch: the first fault turns it off for the run.
-coop::title::Answer title_call(TitleOp op) {
+sbo::title::Answer title_call(TitleOp op) {
   if (title_faulted)
-    return coop::title::Answer::off;
-  coop::title::Answer answer = coop::title::Answer::off;
+    return sbo::title::Answer::off;
+  sbo::title::Answer answer = sbo::title::Answer::off;
   __try {
     answer = title_run(op);
   } __except (fault_filter(GetExceptionInformation(), title_fault_code, title_fault_rva, title_fault_address)) {
@@ -185,7 +185,7 @@ coop::title::Answer title_call(TitleOp op) {
   }
   if (title_faulted)
     title_stage.fault();
-  return title_faulted ? coop::title::Answer::off : answer;
+  return title_faulted ? sbo::title::Answer::off : answer;
 }
 bool title_holding() { return title_stage.holding(); }
 // sbo_tick's pass, each kTickMs while the title stage is entered: the repair after a map change; after sbo off the
@@ -196,8 +196,8 @@ void title_tick() {
   const uint64_t now = GetTickCount64();
   if (now < title_next_ms)
     return;
-  title_next_ms = now + coop::title::kTickMs;
+  title_next_ms = now + sbo::title::kTickMs;
   title_call(TitleOp::tick);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

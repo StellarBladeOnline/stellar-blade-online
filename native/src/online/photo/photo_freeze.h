@@ -17,7 +17,7 @@
 
 #include <cstdint>
 
-namespace coop::photo {
+namespace sbo::photo {
 
 constexpr uint64_t kCheckMs = 250; // A held tag's world is checked this often.
 
@@ -68,4 +68,4 @@ private:
   uint64_t next_ms_ = 0;
 };
 
-} // namespace coop::photo
+} // namespace sbo::photo

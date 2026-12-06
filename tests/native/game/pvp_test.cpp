@@ -10,8 +10,8 @@
 #include <limits>
 #include <string>
 
-using namespace coop::fight;
-using namespace coop::fight::pvp;
+using namespace sbo::fight;
+using namespace sbo::fight::pvp;
 
 int main() {
   // attack x rate x 1.2 x max(1, crit) x 2, up, then at most kMaxStat; 0 for no rate or attack.

@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-using namespace coop::entry;
+using namespace sbo::entry;
 
 namespace {
-constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kClient - coop::game::kImageBase);
+constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kClient - sbo::game::kImageBase);
 constexpr uint64_t kObject = 0x1f2a4c30000, kData = 0x1f2a5000000;
 
 struct Image {
@@ -39,7 +39,7 @@ struct Image {
   }
   std::string line() {
     reads = 0;
-    return coop::entry::line(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::entry::line(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };
 

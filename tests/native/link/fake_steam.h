@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop;
+using namespace sbo;
 
 inline constexpr uint64_t kMe = 1001, kFriend = 2002, kOther = 3003, kStranger = 9009;
 // Clients 0 to 7's ids: us, Kaanta, then six players who are no one's Steam friends.

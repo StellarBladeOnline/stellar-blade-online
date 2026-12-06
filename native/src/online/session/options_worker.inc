@@ -5,7 +5,7 @@
 // The game's Tutorial and RecordPopup options during online play (online/session/options.h, options_game.inc): the
 // worker's swap of the two save slots, both or neither, the want the game thread reads, Lua's ask and the log.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // Two aligned 8-byte stores into the options' vtables, as region_tabs_worker.inc makes: no instruction byte of the
 // game changes. Made once a run by a compare-and-swap from SB's save functions only, undone once nothing is forced
@@ -16,12 +16,12 @@ uint8_t options_faults_logged = 0;
 uint32_t options_forces_logged[2] = {}, options_restores_logged[2] = {}, options_drops_logged[2] = {};
 uint64_t options_skip_logged[2] = {};
 
-uint64_t options_original(size_t k) { return base + (coop::options::kKinds[k].save - game::kImageBase); }
+uint64_t options_original(size_t k) { return base + (sbo::options::kKinds[k].save - game::kImageBase); }
 uint64_t options_hook(size_t k) {
   return k == 0 ? reinterpret_cast<uintptr_t>(&options_save<0>) : reinterpret_cast<uintptr_t>(&options_save<1>);
 }
 uint64_t options_slot_now(size_t k) {
-  return *reinterpret_cast<const volatile uint64_t *>(base + (coop::options::kKinds[k].save_slot - game::kImageBase));
+  return *reinterpret_cast<const volatile uint64_t *>(base + (sbo::options::kKinds[k].save_slot - game::kImageBase));
 }
 // The first n slots back to SB's save functions by a compare-and-swap from our wrapper only: nothing when all went
 // back, else each slot that did not, with what it holds.
@@ -29,11 +29,11 @@ std::string options_give_back(size_t n) {
   std::string kept;
   for (size_t k = 0; k < n; ++k) {
     uint64_t held = 0;
-    if (swap_slot(coop::options::kKinds[k].save_slot, options_hook(k), options_original(k), held) &&
+    if (swap_slot(sbo::options::kKinds[k].save_slot, options_hook(k), options_original(k), held) &&
         held == options_hook(k))
       continue;
     const uint64_t now = options_slot_now(k);
-    kept += " " + world_hex(coop::options::kKinds[k].save_slot) +
+    kept += " " + world_hex(sbo::options::kKinds[k].save_slot) +
             (now == options_hook(k) ? std::string(" keeps our wrapper (it passes every save on)")
                                     : " holds " + slot_value(now) + ", left as it is");
   }
@@ -47,7 +47,7 @@ void options_install() {
   uint64_t held = 0;
   bool page = true;
   for (; done < 2; ++done)
-    if (!(page = swap_slot(coop::options::kKinds[done].save_slot, options_original(done), options_hook(done), held)) ||
+    if (!(page = swap_slot(sbo::options::kKinds[done].save_slot, options_original(done), options_hook(done), held)) ||
         held != options_original(done))
       break;
   if (done == 2) {
@@ -56,9 +56,9 @@ void options_install() {
     return;
   }
   const DWORD error = GetLastError();
-  const std::string slot = world_hex(coop::options::kKinds[done].save_slot), kept = options_give_back(done);
+  const std::string slot = world_hex(sbo::options::kKinds[done].save_slot), kept = options_give_back(done);
   say((page ? "popups refused: " + slot + " holds " + slot_value(held) + ", not " +
-                  coop::options::kKinds[done].name + "'s save (another mod's hook?)"
+                  sbo::options::kKinds[done].name + "'s save (another mod's hook?)"
             : "popups refused: the page of " + slot + " would not become writable (error " + std::to_string(error) +
                   ")") +
       (kept.empty() ? std::string() : ";" + kept) + "; the game's popups stay as the player set them");
@@ -77,7 +77,7 @@ void options_block() { options_want = false; }
 // thread made, a skipped option once, each of the two faults once, the slots back once nothing is forced after sbo
 // off or a fault.
 void options_pass(bool linked) {
-  using coop::options::kKinds;
+  using sbo::options::kKinds;
   const uint8_t faults = options_faults;
   if (options_hook_state == Filter::untried && pinned && !blocked && !faults)
     options_install();
@@ -127,4 +127,4 @@ void ask_popups(bool on) {
     say(on ? std::string("popups: asked on, the game's tutorial and record popups go off during online play")
            : std::string("popups: asked off, the game's tutorial and record popups stay as the player set them"));
 }
-} // namespace coop::pose
+} // namespace sbo::pose

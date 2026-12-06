@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::lion;
+using namespace sbo::lion;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;

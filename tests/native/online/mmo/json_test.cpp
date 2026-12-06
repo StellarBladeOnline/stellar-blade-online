@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 int main() {
   std::map<std::string, Value> f;

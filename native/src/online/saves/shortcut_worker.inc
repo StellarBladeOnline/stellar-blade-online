@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // sbo shortcut's worker side (game/shortcut.h): the ask, then each file's line and the summary.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t shortcut_asks = 0;        // The asks made: the last one's number.
@@ -109,4 +109,4 @@ std::vector<std::string> shortcut_pass() {
   return lines;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

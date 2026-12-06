@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The online entry's probe, for the worker: the newestsave= status line (online/entry/newest.h), read only.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 std::string entry_status() {
   if (!pinned || blocked)
@@ -12,4 +12,4 @@ std::string entry_status() {
   return entry::line(base, rpm);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

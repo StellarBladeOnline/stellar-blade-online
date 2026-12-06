@@ -25,7 +25,7 @@
 #include <sstream>
 #include <string>
 
-namespace coop::raids {
+namespace sbo::raids {
 
 constexpr uint8_t kZonePublic = 1;   // ESBZoneType Zone_Public (0x145e29730)
 constexpr int32_t kLifeDead = 3;     // ESBActorLifeState_Dead at FSBActor +0x2600, written at death by 0x141a6f32c
@@ -240,4 +240,4 @@ private:
   bool killer_ = false;
 };
 
-} // namespace coop::raids
+} // namespace sbo::raids

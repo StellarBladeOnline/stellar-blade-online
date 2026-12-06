@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::sboxion;
+using namespace sbo::sboxion;
 
 namespace {
 constexpr uint64_t kZone = 0x1234; // Zone_SBO_Xion's FName: its index, number 0.
@@ -17,7 +17,7 @@ constexpr uint64_t kZone = 0x1234; // Zone_SBO_Xion's FName: its index, number 0
 Reads outside() {
   Reads r;
   r.ready = r.coop = r.logic = true;
-  r.slot = 4, r.flow = coop::travel::kInGame, r.phase = coop::travel::kPlaying;
+  r.slot = 4, r.flow = sbo::travel::kInGame, r.phase = sbo::travel::kPlaying;
   r.zone = 0x777, r.zone_type = 1;
   return r;
 }
@@ -47,15 +47,15 @@ template <class Change> Why leave_with(Change change, uint64_t asked = kZone) {
 
 int main() {
   // The save files SBO Xion takes: the co-op ones and the Online save, never the player's own or unread ones.
-  assert(save_files(coop::slot::Saves::coop) && save_files(coop::slot::Saves::online));
-  assert(!save_files(coop::slot::Saves::main) && !save_files(coop::slot::Saves::off) &&
-         !save_files(coop::slot::Saves::unread));
+  assert(save_files(sbo::slot::Saves::coop) && save_files(sbo::slot::Saves::online));
+  assert(!save_files(sbo::slot::Saves::main) && !save_files(sbo::slot::Saves::off) &&
+         !save_files(sbo::slot::Saves::unread));
   // sbo xion: every guard passes, then each guard alone.
   assert(enter_guard(outside(), found()) == Why::none);
   assert(enter_with([](Reads &r, Target &) { r.ready = false; }) == Why::client);
   assert(enter_with([](Reads &r, Target &) { r.coop = false; }) == Why::coop);
   assert(enter_with([](Reads &r, Target &) { r.slot = -1; }) == Why::slot);
-  assert(enter_with([](Reads &r, Target &) { r.slot = coop::slot::kSlots; }) == Why::slot);
+  assert(enter_with([](Reads &r, Target &) { r.slot = sbo::slot::kSlots; }) == Why::slot);
   assert(enter_with([](Reads &r, Target &) { r.flow = 1; }) == Why::flow);
   assert(enter_with([](Reads &r, Target &) { r.phase = 0xd; }) == Why::phase);
   assert(enter_with([](Reads &r, Target &) { r.warp = 1; }) == Why::warp);

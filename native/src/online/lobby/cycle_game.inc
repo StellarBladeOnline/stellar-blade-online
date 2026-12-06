@@ -6,7 +6,7 @@
 // game thread in game under their own SEH latch, for the worker's local_cycle(). worker.inc logs the latch's fault and
 // a read out of range.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // 0 before the first good read, else 1 << 16 | count << 8 | difficulty as last read in game; a read out of range
 // leaves it as it was.
@@ -29,13 +29,13 @@ __declspec(noinline) void cycle_body() {
   if (!game::plausible(client) || at<int32_t>(client + travel::kFlow) != travel::kInGame ||
       at<int32_t>(client + travel::kPhase) != travel::kPlaying)
     return;
-  const uintptr_t progress = sbo_global(sbo::kCycleAt);
+  const uintptr_t progress = sbo_global(lobby::kCycleAt);
   if (!game::plausible(progress))
     return;
-  const int32_t count = at<int32_t>(progress + sbo::kCycleCount);
-  if (const uint64_t alias = at<uint64_t>(client + sbo::kDifficultyAlias); alias != cycle_alias)
-    cycle_alias = alias, cycle_difficulty = game_function<DifficultyOf>(sbo::kDifficultyOf)(alias);
-  if (sbo::cycle_ok(count, cycle_difficulty))
+  const int32_t count = at<int32_t>(progress + lobby::kCycleCount);
+  if (const uint64_t alias = at<uint64_t>(client + lobby::kDifficultyAlias); alias != cycle_alias)
+    cycle_alias = alias, cycle_difficulty = game_function<DifficultyOf>(lobby::kDifficultyOf)(alias);
+  if (lobby::cycle_ok(count, cycle_difficulty))
     cycle_word = 1u << 16 | uint32_t(count) << 8 | cycle_difficulty;
   else if (!cycle_odd)
     cycle_odd_count = count, cycle_odd_difficulty = cycle_difficulty, cycle_odd = true;
@@ -61,4 +61,4 @@ bool local_cycle(uint32_t &count, uint32_t &difficulty) {
   return true;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

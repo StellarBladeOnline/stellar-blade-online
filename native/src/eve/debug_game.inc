@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- sbo fly and sbo slowmo, SB's two developer gates (eve/debug_keys.h), the game thread's pass ----
 // The worker's: the gates wanted (bit 0 flight, bit 1 slow motion; eve/debug_keys.h's Gate), the number of the last
@@ -190,4 +190,4 @@ void devinfo_tick() {
   devinfo_done = uint64_t(asked) << 32 | uint64_t(want) << 24 | uint64_t(why) << 16 | uint64_t(opened) << 8 | closed;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

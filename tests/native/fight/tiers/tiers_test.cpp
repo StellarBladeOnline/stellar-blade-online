@@ -12,7 +12,7 @@
 #include <limits>
 #include <map>
 
-using namespace coop::fight::tiers;
+using namespace sbo::fight::tiers;
 
 namespace {
 

@@ -41,9 +41,9 @@
 //   vtable +0x8 call, an SBCharacter IsA). The show is the key's outer (UObject +0x20, as GetOuterObject 0x14482f0a0
 //   reads it), its name the outer's FName at +0x18.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-namespace acts = coop::mmo::acts;
+namespace acts = sbo::mmo::acts;
 constexpr size_t kActsSlots = 0x21b8, kActsSlotCount = 0x21c0, kActsSlotBytes = 0x70;
 constexpr size_t kSlotMarker = 0x04, kSlotWeightAt = 0x14, kSlotPlayingByte = 0x18, kSlotGuidAt = 0x20,
                  kSlotHold = 0x34, kSlotClip = 0x3c, kSlotRate = 0x54, kSlotStart = 0x58;
@@ -103,7 +103,7 @@ __declspec(noinline) bool acts_name(int32_t index, int32_t number, char *out, si
   return pilot::fname(read, base + (pilot::kNamePool - game::kImageBase), uint32_t(index), uint32_t(number), out, cap,
                       len);
 }
-acts::Watch realm_watch(acts_name, coop::mmo::bodies::clip_id, coop::mmo::bodies::show_row);
+acts::Watch realm_watch(acts_name, sbo::mmo::bodies::clip_id, sbo::mmo::bodies::show_row);
 acts::GunShowFilter realm_gun_show(acts_name);
 acts::OutfitWatch realm_outfit;
 acts::Motion realm_motion;
@@ -233,7 +233,7 @@ __declspec(noinline) void realm_frame() {
       size_t len = 0;
       const uint16_t id =
           acts_name(int32_t(e.index), int32_t(e.number), text, sizeof text, len)
-              ? coop::mmo::bodies::show_id(std::string_view(text, len))
+              ? sbo::mmo::bodies::show_id(std::string_view(text, len))
               : 0;
       const uint64_t us = e.us;
       e.state.store(0, std::memory_order_release);
@@ -426,39 +426,39 @@ void realm_tick() {
 
 // online/mmo/bodies/bodies_game.inc's worker side, defined there: realm display, realm view and the bench's words,
 // the realm_bodies line, its log lines (the bench line among them).
-std::string realm_bodies_ask(const coop::Request &r);
+std::string realm_bodies_ask(const sbo::Request &r);
 std::string realm_bodies_status();
 void realm_bodies_lines(std::vector<std::string> &out);
 } // namespace
 
 // ---- The worker's side (glue/tick.h) ----
-bool realm_latest(coop::mmo::acts::LatestValue &out) { return coop::mmo::acts::read(realm_latest_block, out); }
+bool realm_latest(sbo::mmo::acts::LatestValue &out) { return sbo::mmo::acts::read(realm_latest_block, out); }
 
-std::string ask_realm_game(const coop::Request &r) {
+std::string ask_realm_game(const sbo::Request &r) {
   switch (r.realm) {
-  case coop::RealmAsk::on:
-  case coop::RealmAsk::off:
-    realm_on = r.realm == coop::RealmAsk::on;
+  case sbo::RealmAsk::on:
+  case sbo::RealmAsk::off:
+    realm_on = r.realm == sbo::RealmAsk::on;
     realm_want = realm_on || realm_mirror || realm_bench;
     return std::string();
-  case coop::RealmAsk::mirror: // online/mmo/bodies/feed.h's mirror slot reads realm_latest: the sender runs for it.
-    realm_mirror = r.map_hash != coop::kRealmMirrorOff;
+  case sbo::RealmAsk::mirror: // online/mmo/bodies/feed.h's mirror slot reads realm_latest: the sender runs for it.
+    realm_mirror = r.map_hash != sbo::kRealmMirrorOff;
     realm_want = realm_on || realm_mirror || realm_bench;
     return blocked && realm_mirror ? "realm mirror refused: sbo off" : std::string();
-  case coop::RealmAsk::bench: // The bench's slots read realm_latest too: the sender runs for them.
-    if (blocked && r.map_hash != coop::kRealmBenchOff)
+  case sbo::RealmAsk::bench: // The bench's slots read realm_latest too: the sender runs for them.
+    if (blocked && r.map_hash != sbo::kRealmBenchOff)
       return "realm bench refused: sbo off";
-    realm_bench = r.map_hash != coop::kRealmBenchOff;
+    realm_bench = r.map_hash != sbo::kRealmBenchOff;
     realm_want = realm_on || realm_mirror || realm_bench;
     return realm_bodies_ask(r);
-  case coop::RealmAsk::benchset:
-  case coop::RealmAsk::display:
-  case coop::RealmAsk::view:
+  case sbo::RealmAsk::benchset:
+  case sbo::RealmAsk::display:
+  case sbo::RealmAsk::view:
     return realm_bodies_ask(r);
-  case coop::RealmAsk::at: // glue/realm.h passes realm at on when its gun stance changed.
+  case sbo::RealmAsk::at: // glue/realm.h passes realm at on when its gun stance changed.
     realm_gun_stance.store(r.realm_stance, std::memory_order_relaxed);
     return std::string();
-  case coop::RealmAsk::probe:
+  case sbo::RealmAsk::probe:
     if (blocked)
       return "realm probe refused: sbo off";
     if (realm_faulted)
@@ -508,4 +508,4 @@ std::vector<std::string> realm_game_lines() {
   realm_bodies_lines(out);
   return out;
 }
-} // namespace coop::pose
+} // namespace sbo::pose

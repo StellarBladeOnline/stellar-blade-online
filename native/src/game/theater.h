@@ -14,7 +14,7 @@
 
 #include "game/story/engine.h"
 
-namespace coop::theater {
+namespace sbo::theater {
 constexpr uint64_t kPollMs = 100; // How often the game thread reads it.
 
 struct Now {
@@ -61,4 +61,4 @@ inline std::string field(const Now &n, const std::string &name) {
       c = '_';
   return "theater=" + s;
 }
-} // namespace coop::theater
+} // namespace sbo::theater

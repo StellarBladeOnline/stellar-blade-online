@@ -8,7 +8,7 @@
 // the worker's sbo-drone.txt. Under its own SEH latch: a fault sets drone none for the run, the ghost goes on and
 // worker.inc logs it once.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> drone_faulted{false};
 std::atomic<uint64_t> drone_fault_code{0}, drone_fault_rva{0}, drone_fault_address{0};
@@ -109,4 +109,4 @@ void drone_tick() {
     drone_actor = actor, drone_next = now + kDroneLookMs;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

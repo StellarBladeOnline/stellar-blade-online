@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::camps;
+using namespace sbo::camps;
 
 namespace {
 // Reads that pass every guard.

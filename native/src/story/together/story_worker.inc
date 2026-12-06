@@ -5,7 +5,7 @@
 // Story together's worker side: the swaps of hooks 1 to 3 and the shared ZoneEvent slot for hook 4, channel 2's SBS
 // lines both ways, the gates handed to the game thread, a fault said once, sbo-status.txt's story line.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // shared_story: on, its default, while no Lua setting or sbo scenes command reaches this side.
 bool story_setting = true;
@@ -102,12 +102,12 @@ std::string story_status() {
 
 bool story_together() { return pinned && !blocked && !story_faulted && story_together_on; }
 
-std::string ask_scenes(const coop::Request &request) {
+std::string ask_scenes(const sbo::Request &request) {
   if (!pinned || blocked)
     return "scenes refused: " + (blocked ? std::string("sbo off") : engine_reason);
-  if (request.world == coop::WorldAsk::status)
+  if (request.world == sbo::WorldAsk::status)
     return "scenes status: " + story_status();
-  story_setting = request.world == coop::WorldAsk::on;
+  story_setting = request.world == sbo::WorldAsk::on;
   return story_setting ? "scenes on: the host's story scenes play in the guest's game while a friend is linked and "
                          "both play a co-op save"
                        : "scenes off: no scene is sent or followed until scenes on; the host's cutscenes pause the "
@@ -181,7 +181,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
   g.setting = story_setting;
   g.partner = partner;
   g.host = host;
-  g.match = match || sbo_run.record.state != sbo::Record::closed; // A match lobby, or the SBO lobby's session.
+  g.match = match || sbo_run.record.state != lobby::Record::closed; // A match lobby, or the SBO lobby's session.
   g.coop_save = world::slot_coop(quest_slot_line, story_slot_coop);
   g.me = host ? story::kHostMember : 1; // 7b1: the host is member 0, the pair 1.
   g.spectating = spectating;
@@ -210,4 +210,4 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
   flush(out);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

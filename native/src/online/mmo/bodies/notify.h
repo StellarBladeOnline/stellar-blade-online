@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 enum class Gate { pass_to_sb /*false*/, swallow /*true*/ };
 
@@ -99,4 +99,4 @@ inline Gate gate(uint64_t owner, uint64_t notify, uint64_t notify_vtable, const 
 template <class Cas> bool swap(Cas &&cas, uint64_t expect, uint64_t ours) { return cas(expect, ours) == expect; }
 template <class Cas> bool restore(Cas &&cas, uint64_t ours, uint64_t stub) { return cas(ours, stub) == ours; }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

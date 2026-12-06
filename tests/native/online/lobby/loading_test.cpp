@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstring>
 
-using namespace coop::loading;
+using namespace sbo::loading;
 
 namespace {
 float life(const uint8_t *list, int i) {

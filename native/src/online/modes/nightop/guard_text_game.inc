@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The Xion guard's 12 texts (online/modes/nightop/guard_text.h), the game thread's write into SB's text manager
 // ---- Each frame, after sbo off too: lines Lua asked for (ask_guard) are taken under guard_m with try_lock, then
@@ -91,4 +91,4 @@ void guard_text_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

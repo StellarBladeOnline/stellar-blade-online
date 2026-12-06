@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr char kCharacterPath[] = "/v1/me/character";
 constexpr size_t kMaxCharacterBytes = 32; // The server's id CHECK: 1 to 32 bytes of a-z, 0-9 and _.
@@ -123,4 +123,4 @@ private:
   uint64_t note_ = 0;
 };
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

@@ -17,7 +17,7 @@
 #include <cstring>
 #include <type_traits>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr size_t kSlots = 256;
 
@@ -69,4 +69,4 @@ inline bool copy_if_new(const Table &t, uint32_t &last, Slots &out) {
   return true;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

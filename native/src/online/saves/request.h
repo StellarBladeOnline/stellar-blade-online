@@ -19,7 +19,7 @@
 #include "game/slot.h" // Saves
 #include "online/saves/shell.h"
 
-namespace coop::online_shell {
+namespace sbo::online_shell {
 
 class Request {
 public:
@@ -84,4 +84,4 @@ private:
   Data data_;
 };
 
-} // namespace coop::online_shell
+} // namespace sbo::online_shell

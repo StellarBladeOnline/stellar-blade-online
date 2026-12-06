@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::story;
+using namespace sbo::story;
 
 namespace {
 

@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace coop::boss_rows {
+namespace sbo::boss_rows {
 
 struct Trigger {
   uint32_t spawn;    // the EventSpawnTable ID of the boss's spawn row
@@ -157,4 +157,4 @@ inline bool lv_dead(int32_t effect) {
   return false;
 }
 
-} // namespace coop::boss_rows
+} // namespace sbo::boss_rows

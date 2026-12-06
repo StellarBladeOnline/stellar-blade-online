@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The Lion's rows, the Gardener's, the Tendril's, the Shock Bolt's, Matrix XIII's and the Night Operation shop's
 // (rows/rows.h's batches), the game thread's calls ----
@@ -331,4 +331,4 @@ void lion_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

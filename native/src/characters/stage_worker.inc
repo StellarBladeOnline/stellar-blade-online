@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // SB's menu stage, the worker's side (stage_game.inc): its repairs and its fault in the log.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool stage_fault_logged = false;
@@ -28,4 +28,4 @@ void stage_pass() {
   say(text);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

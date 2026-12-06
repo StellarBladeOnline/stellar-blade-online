@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- Doro races' hold on EVE (online/modes/race/hold.h), the game thread's pass ----
 // Our EVE is the pawn of the player controller SB's getter gives (freeze_game_shared.inc's kController, 0x142321ee0,
@@ -95,4 +95,4 @@ void race_tick() {
   race_publish();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

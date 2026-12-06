@@ -36,7 +36,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coop::title {
+namespace sbo::title {
 
 // online.entry's copy of online/lobby/loading.h's auto list facts: the UI manager's global (never its getter
 // 0x1421343b0, which makes one when it is null), its auto list and count, kEntry bytes each with the FGuid at +0,
@@ -241,4 +241,4 @@ private:
   uint32_t repairs_ = 0;
 };
 
-} // namespace coop::title
+} // namespace sbo::title

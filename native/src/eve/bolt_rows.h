@@ -13,7 +13,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // The Shock Bolt's own batch (the Night Operation shop's Shock Bolt), added on its own ask after its own checks: 4
 // near copies of shipped rows (skill 1, result 1, item 1, projectile 1), 87 fields, 22 of them changed from the
@@ -133,4 +133,4 @@ constexpr size_t kBoltRows = sizeof kBoltRecipe / sizeof kBoltRecipe[0];
 static_assert(kBoltRows < 256, "a row index fits a byte");
 constexpr Batch kBolt{"bolt", kBoltRecipe, kBoltRows, kBoltPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

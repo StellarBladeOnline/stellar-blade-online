@@ -7,7 +7,7 @@
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline bool Engine::shares(uint32_t chr) const {
   return chars_ ? std::find(allowed_, allowed_ + chars_, chr) != allowed_ + chars_
@@ -266,4 +266,4 @@ template <class Game> const char *Engine::despawn(Game &g, uint64_t logic, uint3
   return nullptr;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

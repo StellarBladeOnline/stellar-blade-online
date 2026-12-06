@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The worker thread's side of the pose path: the files shared with Lua, the logs, the wire in and out, the tables, worker_poll and the loopback, record, replay and Night Operation asks.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // Frame time (game/frametime.h): sbo_tick adds the spacing of its calls under frame_m with a try_lock, never waiting;
 // the worker reads under the lock. frame_minute feeds the native tick line and is cleared with it; frame_bench feeds
@@ -281,7 +281,7 @@ void trace(Trace &log, const std::string &line) {
   char stamp[32];
   wsprintfA(stamp, "%04u-%02u-%02uT%02u:%02u:%02u.%03uZ ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
             t.wMilliseconds);
-  std::string text = stamp + coop::masked(line) + "\r\n"; // Masked as sbo-link.log is: bug reports bring these too.
+  std::string text = stamp + sbo::masked(line) + "\r\n"; // Masked as sbo-link.log is: bug reports bring these too.
   if (log.bytes + text.size() > kTraceCap) {
     text = std::string(stamp) + "capped at 4 MB: " + log.tail + "\r\n";
     log.bytes = kTraceCap;
@@ -1323,4 +1323,4 @@ std::string ask_nightop(bool rule, uint64_t now_ms) {
   return text;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

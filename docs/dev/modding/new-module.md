@@ -40,7 +40,7 @@ For `world/lanterns`:
 | `tests/lua/world/lanterns/lanterns_test.lua` | A first test of `sbo lanterns` |
 | `docs/world/lanterns.md` | The docs page: the title, one line saying the module is new, the sections to fill in |
 
-With `--native` it also creates `native/src/world/lanterns/lanterns.h` with an empty `coop::lanterns` namespace. Its
+With `--native` it also creates `native/src/world/lanterns/lanterns.h` with an empty `sbo::lanterns` namespace. Its
 test `tests/native/world/lanterns/lanterns_test.cpp` includes that header. `tools/install.py` builds and runs the test
 with the other native tests.
 

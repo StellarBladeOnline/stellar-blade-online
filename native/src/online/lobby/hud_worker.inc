@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // SB's HUD under the SBO lobby's screens, the worker's side (hud_game.inc): the ask and hud_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool hud_logged = false, hud_refusal_logged = false, hud_fault_logged = false;
@@ -44,4 +44,4 @@ void hud_pass() {
   say("hud: SB's HUD not hidden for the lobby: " + why);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

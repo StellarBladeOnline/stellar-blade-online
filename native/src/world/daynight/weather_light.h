@@ -10,7 +10,7 @@
 
 #include "game/worldclock.h"
 
-namespace coop::sky {
+namespace sbo::sky {
 
 // A written value stays finite and non-negative.
 inline float wx_clean(double x) { return std::isfinite(x) && x > 0 ? static_cast<float>(x) : 0.0f; }
@@ -98,4 +98,4 @@ inline void weather_light(Values &v, const worldclock::Weather &w) {
   }
 }
 
-} // namespace coop::sky
+} // namespace sbo::sky

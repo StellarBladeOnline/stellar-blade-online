@@ -22,7 +22,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr char kJoinPath[] = "/v1/realm/join";
 constexpr uint64_t kHostAbsentMs = 7000, kGraceMs = 60000, kJoinWindowMs = 60000;
@@ -447,4 +447,4 @@ inline std::string status_line(Phase p, bool joined, uint32_t map, uint32_t regi
          " mid=" + std::to_string(mids) + " far=" + std::to_string(fars) + " err=" + (e.empty() ? "-" : e);
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

@@ -23,7 +23,7 @@
 
 #include "game/memory.h"
 
-namespace coop::debug {
+namespace sbo::debug {
 
 enum Gate : uint8_t { kFly, kSlowmo, kGates };
 constexpr const char *kNames[kGates] = {"UseFlyingActionKey", "UseTimeControlKey"};
@@ -282,4 +282,4 @@ struct Hold {
   }
 };
 
-} // namespace coop::debug
+} // namespace sbo::debug

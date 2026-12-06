@@ -6,7 +6,7 @@
 // the game thread's answers and the sprun status line. The SP clerk's choice list (online/modes/sp/xion/clerk.h): its
 // on and off, their log lines and the spclerk status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t spclerk_logged = 0; // The clerk's last answer said.
@@ -70,7 +70,7 @@ std::string ask_spclerk(bool on) {
          std::to_string(lion::kGateTicks) + " frames)";
 }
 
-std::string ask_sprun(const coop::Request &request) {
+std::string ask_sprun(const sbo::Request &request) {
   if (request.sprun == 5 || request.sprun == 6) // link/protocol.h's spclerk on and off.
     return ask_spclerk(request.sprun == 5);
   sprun::Ask ask;
@@ -78,7 +78,7 @@ std::string ask_sprun(const coop::Request &request) {
   ask.verb = sprun::verb_of(request.sprun);
   ask.tier = request.number;
   // A longer word would be cut here and could name another stage.
-  static_assert(coop::kMaxStage <= sprun::kStageChars, "the parse's cap must fit the stage word's room");
+  static_assert(sbo::kMaxStage <= sprun::kStageChars, "the parse's cap must fit the stage word's room");
   std::snprintf(ask.stage, sizeof ask.stage, "%s", request.stage.c_str()); // At most kStageChars, cut by the parse.
   const std::string head = std::string("sprun ") + sprun::verb_word(ask.verb);
   if (!game_pinned || sprun_faulted || blocked || ask.verb == sprun::Verb::none) {
@@ -146,4 +146,4 @@ std::string sprun_status() {
          "\n" + spclerk::status_line(spclerk::kClerk, spclerk_read());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

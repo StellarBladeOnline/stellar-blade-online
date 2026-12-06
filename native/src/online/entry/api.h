@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::entry {
+namespace sbo::entry {
 
 constexpr char kApiFile[] = "sbo-entry-api.txt"; // Beside sbo-request.txt.
 constexpr size_t kMaxApiBody = 960; // Its hex and the words before it fit in link/protocol.h's kMaxRequestFile.
@@ -140,4 +140,4 @@ private:
   bool busy_ = false, posting_ = false, retried_ = false;
 };
 
-} // namespace coop::entry
+} // namespace sbo::entry

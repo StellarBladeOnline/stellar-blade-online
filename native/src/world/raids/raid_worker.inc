@@ -7,14 +7,14 @@
 // with why nospot, with no game read and no SB call. The game half (NewActor, the watch on SB's logic thread) comes
 // with the first spot read in game. Everything here runs on the worker only.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 raids::Raid raid_core; // The worker's.
 } // namespace
 
 // "raid spawn <ten fields>" (Request::raid 1, the fields in Request::text) and "raid drop" (2). Returns the log line.
-std::string ask_raid(const coop::Request &request) {
+std::string ask_raid(const sbo::Request &request) {
   raid_core.set_off(blocked || !game_pinned);
   if (request.raid == 2) {
     raid_core.drop();
@@ -35,4 +35,4 @@ std::string raid_status() {
   return raid_core.status_line();
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

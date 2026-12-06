@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The day/night cycle, the worker's side (sky_game.inc): the ask, sky_pass's log and sbo-status.txt's sky line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 int sky_logged_state = int(sky::State::off); // The DLL starts with SB's light: nothing to say until a change.
@@ -129,4 +129,4 @@ std::string sky_status() {
          "\n";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

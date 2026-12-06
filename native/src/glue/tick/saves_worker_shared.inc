@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of online/saves/saves_worker.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 int loaded_slot() { return pinned && !blocked ? slot::index(base, rpm) : slot::kUnread; }
 namespace {
 slot::Names names; // The save name as the worker last read it back.
@@ -14,4 +14,4 @@ int reloading(bool after_off) {
   const int value = pinned && (after_off || !blocked) ? slot::field(base, rpm, slot::kReloading) : slot::kUnread;
   return value == slot::kUnread ? value : value & 0xff; // One byte; +0x2f9d to +0x2f9f are other flags.
 }
-} // namespace coop::pose
+} // namespace sbo::pose

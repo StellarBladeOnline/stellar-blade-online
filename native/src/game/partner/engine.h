@@ -19,7 +19,7 @@
 
 #include "game/table.h" // Table (its effect read), and game/core.h
 
-namespace coop::pose {
+namespace sbo::pose {
 
 template <class T> T at(uintptr_t where) {
   T value;
@@ -551,4 +551,4 @@ inline Io write_morphs(uintptr_t objects, const Part &puppet, const uint8_t *wei
   return Io::ok;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

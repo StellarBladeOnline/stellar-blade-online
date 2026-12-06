@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <thread>
 
-using namespace coop::mmo::acts;
+using namespace sbo::mmo::acts;
 
 int main() {
   { // reader_never_sees_half_write

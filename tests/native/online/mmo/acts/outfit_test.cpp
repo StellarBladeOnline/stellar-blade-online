@@ -12,7 +12,7 @@
 #include <map>
 #include <string>
 
-using namespace coop::mmo::acts;
+using namespace sbo::mmo::acts;
 
 namespace {
 // A fake logic actor at 0x1000 with its equip map: elements at 0x10000, hash at 0x20000 (inline at actor +0x420 when

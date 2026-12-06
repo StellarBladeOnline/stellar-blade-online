@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <map>
 
-using namespace coop::photohunt;
+using namespace sbo::photohunt;
 
 namespace {
 constexpr uintptr_t kNode = 0x10000, kUi = 0x20000, kOtherUi = 0x30000;

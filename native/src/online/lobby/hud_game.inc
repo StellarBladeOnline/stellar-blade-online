@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- SB's HUD under the SBO lobby's screens (main.lua's hud request), the game thread's call ----
 // SB's keyed HUD request on the pinned build, FUN_141fca0f0(const FName *key, bool visible): it takes the pooled UI
@@ -61,4 +61,4 @@ void hud_tick() {
   hud_hidden = false;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

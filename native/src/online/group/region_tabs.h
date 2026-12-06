@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::region_tabs {
+namespace sbo::region_tabs {
 
 constexpr uint64_t kSlot = 0x145c44978;       // .rdata: the Region logic's vtable +0x30.
 constexpr uint64_t kInit = 0x141f6a560;       // What the slot holds: the Region logic's init (resets its fields).
@@ -65,4 +65,4 @@ template <class Grow> void append(Records &r, const Record &record, Grow &&grow)
   r.data[at] = record;
 }
 
-} // namespace coop::region_tabs
+} // namespace sbo::region_tabs

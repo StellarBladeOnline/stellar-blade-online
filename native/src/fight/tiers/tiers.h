@@ -42,7 +42,7 @@
 
 #include "game/memory.h" // get
 
-namespace coop::fight::tiers {
+namespace sbo::fight::tiers {
 
 // The spawn row's fields read, in one block of kRowRead bytes from the row's start.
 constexpr size_t kRowZone = 0x34, kRowRead = 0x144;
@@ -473,4 +473,4 @@ private:
   uint8_t force_ = kForceNone;
 };
 
-} // namespace coop::fight::tiers
+} // namespace sbo::fight::tiers

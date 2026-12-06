@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 // Where the sign-in connects. glue/auth.h reads kEndpoint and nothing else: no setting, file, environment variable or
 // command changes it at run time. A release talks TLS to auth.stellarbladeonline.com on port 443. The owner's test
@@ -252,4 +252,4 @@ inline std::string status_line(State s, uint32_t asks, uint32_t hosts, uint32_t 
   return line;
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

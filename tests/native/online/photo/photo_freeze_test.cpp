@@ -14,7 +14,7 @@
 #include <set>
 #include <string>
 
-using namespace coop::photo;
+using namespace sbo::photo;
 
 namespace {
 const std::string kOurs = "StellarCoopFreeze";

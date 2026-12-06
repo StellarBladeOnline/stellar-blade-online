@@ -14,7 +14,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 namespace {
 void le(std::string &s, uint64_t v, int n) {

@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-namespace coop::worldclock {
+namespace sbo::worldclock {
 
 constexpr uint32_t kCalendar = 1;
 constexpr int kRegions = 10;
@@ -384,4 +384,4 @@ struct Offset {
   }
 };
 
-} // namespace coop::worldclock
+} // namespace sbo::worldclock

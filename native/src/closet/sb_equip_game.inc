@@ -8,11 +8,11 @@
 // mode changes nothing (a plain read of SB's map, no engine call). After sbo off or the part's fault the export
 // answers off before any read. Nothing is written to the game.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> sb_equip_faulted{false}; // The latch: off for the run after a fault of the reads.
 std::atomic<uint64_t> sb_equip_fault_code{0}, sb_equip_fault_rva{0}, sb_equip_fault_address{0};
-coop::sb_equip::Stream sb_equip_stream; // Game thread only.
+sbo::sb_equip::Stream sb_equip_stream; // Game thread only.
 
 // Out of line with plain values in and out: the __try below catches a fault only in a function it calls.
 __declspec(noinline) size_t sb_equip_body(char *out, size_t cap) {
@@ -21,8 +21,8 @@ __declspec(noinline) size_t sb_equip_body(char *out, size_t cap) {
     return true;
   };
   const auto image = [](uint64_t a) { return base + (a - game::kImageBase); };
-  return coop::sb_equip::text(read, image(pilot::kWorldAt), image(pilot::kNamePool),
-                              image(coop::sb_equip::kNoneName), out, cap);
+  return sbo::sb_equip::text(read, image(pilot::kWorldAt), image(pilot::kNamePool),
+                              image(sbo::sb_equip::kNoneName), out, cap);
 }
 size_t sb_equip_fill(char *out, size_t cap) {
   size_t n = 0;
@@ -43,4 +43,4 @@ int sb_equip_next() {
   return sb_equip_faulted ? 0 : r;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

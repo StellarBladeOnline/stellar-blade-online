@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of world/maps/matrix13/camp_text_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- Matrix XIII's camp names and records, the game thread's add to StringTable_UI and StringTable_Records
 // (game/camp_text.h) ----
@@ -46,4 +46,4 @@ void camp_text_release(uintptr_t controller) {
     reinterpret_cast<DestroyController>(vtable[1])(controller, 1);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

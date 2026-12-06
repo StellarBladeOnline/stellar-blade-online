@@ -34,7 +34,7 @@
 #include "link/pose_cap.h"
 #include "link/steam.h"
 
-namespace coop {
+namespace sbo {
 
 // The session list (Find a session): ELobbyDistanceFilter Worldwide; EFriendRelationship Blocked, Ignored and
 // IgnoredFriend (a host the player blocked on Steam); k_cchMaxSteamNetworkingPingLocationString. At most kMaxRows rows,
@@ -401,4 +401,4 @@ private:
   std::function<std::string(const std::string &)> proof_name_;
   std::map<uint64_t, std::string> sbo_names_;
 };
-} // namespace coop
+} // namespace sbo

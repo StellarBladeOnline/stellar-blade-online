@@ -23,7 +23,7 @@
 
 #include "game/partner/engine.h" // alive, write_leader, write_leader_mapped, write_mailbox; game/table.h's Display
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // 64 ghosts (the program's bench); 240 frames of her pose, 4 s at 60 fps; the file's cap (64 displays of a remote
 // table's kMaxTable); far's ring of 300 m, in cm.
@@ -247,4 +247,4 @@ inline std::string bench_out(const BenchWindow &w, uint64_t seq, size_t ghosts, 
   return std::string(line, size_t(n)) + "\n";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

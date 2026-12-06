@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::rotation;
+using namespace sbo::rotation;
 
 int main() {
   for (const char *ok : {"20261111T201455Z.sav", "20261111T201455Z-2.sav", "20261111T201455Z-pre.sav",
@@ -62,7 +62,7 @@ int main() {
   fs.garbles = false, fs.writes = false;
   assert(keep_replaced(fs, 1, "20261111T201457Z", "save").empty());
   // A rewrite: the .sav there now, and new or changed since the last look.
-  using coop::twins::Stat;
+  using sbo::twins::Stat;
   assert(rewritten({true, 10, 5}, {true, 10, 6}) && rewritten({true, 10, 5}, {true, 11, 5}) &&
          rewritten({}, {true, 10, 5}));
   assert(!rewritten({true, 10, 5}, {true, 10, 5}) && !rewritten({true, 10, 5}, {}) && !rewritten({}, {}));

@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-namespace op = coop::online_pick;
+namespace op = sbo::online_pick;
 
 namespace {
 bool has(const std::vector<std::string> &lines, const char *words) {

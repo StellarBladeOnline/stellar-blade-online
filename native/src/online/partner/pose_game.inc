@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, sbo_tick's body.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<int> current_part{-1}; // The part being read or written, for the fault line.
 // Effects' own latch (ROADMAP 4.8): the game thread turns them off at their first fault, the worker logs it once.
@@ -566,4 +566,4 @@ void guarded_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

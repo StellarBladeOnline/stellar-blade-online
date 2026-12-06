@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::auth;
+using namespace sbo::auth;
 
 int main() {
 #ifdef SBO_AUTH_LOCAL

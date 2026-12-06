@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 constexpr uint64_t kLogicThreadId = 0x1470683b0; // DAT_1470683b0: the logic worker's thread ID during its tick, else 0.
 // FUN_141acb6f0, SB's effect context init (DESIGN.md fact 6, BUILD-CHECKS item g): one argument, zeroes and fills
@@ -177,4 +177,4 @@ void guarded_arm() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -13,7 +13,7 @@
 #include <set>
 #include <string>
 
-using namespace coop::guard_text;
+using namespace sbo::guard_text;
 
 int main() {
   // Keys: 12, unique, 32 upper-case hex digits, a non-empty source, a line index below 7, every index used.

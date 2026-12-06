@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of online/group/camps_game.inc, cut from it whole and in order.
 // tick.cpp includes it before online/group/warp_game.inc, which reads camps_name too.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // One FName as text, read from SB's name pool (game/pilot.h's fname), or empty.
 std::string camps_name(uint64_t name) {
@@ -19,4 +19,4 @@ std::string camps_name(uint64_t name) {
              : std::string();
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

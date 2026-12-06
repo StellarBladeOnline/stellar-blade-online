@@ -7,7 +7,7 @@
 #include <cassert>
 #include <cstdio>
 
-using coop::SaveWatch;
+using sbo::SaveWatch;
 
 int main() {
   SaveWatch watch;

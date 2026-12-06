@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of story/together/story_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> story_faulted{false};
 std::atomic<uint64_t> story_fault_code{0}, story_fault_rva{0}, story_fault_address{0};
@@ -28,7 +28,7 @@ uint64_t story_trip_lost = 0, story_trip_since = 0;
 // Two reads the game's run makes too (the action's row) or the pass makes each frame (our zone), out of line for the
 // latch as hook 1. No SB call, no allocation, no lock.
 __declspec(noinline) void story_trip_read(const int64_t *action) {
-  const uint64_t row = *reinterpret_cast<const uint64_t *>(reinterpret_cast<const uint8_t *>(action) + sbo::kAliasIndex);
+  const uint64_t row = *reinterpret_cast<const uint64_t *>(reinterpret_cast<const uint8_t *>(action) + lobby::kAliasIndex);
   const uintptr_t client = world_global(story::kClientAt);
   const uint64_t zone = game::plausible(client) ? at<uint64_t>(client + story::kClientZone) : 0;
   if (story_trip_count < kStoryTrips)
@@ -55,4 +55,4 @@ void story_trip_root(const int64_t *action) {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

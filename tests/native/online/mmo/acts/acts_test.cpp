@@ -12,7 +12,7 @@
 #include <cstring>
 #include <string_view>
 
-using namespace coop::mmo::acts;
+using namespace sbo::mmo::acts;
 
 namespace {
 // FName index n names kNames[n].
@@ -28,8 +28,8 @@ uint16_t fake_clip(std::string_view name) {
   return name == "A" ? 100 : name == "B" ? 200 : name == "Loop" ? 300 : 0;
 }
 // Show 600 starts with clip 100; show 601 with clip 200.
-const coop::mmo::bodies::ShowRow kRows[] = {{"ShowA", 600, 0, 0, 100}, {"ShowB", 601, 0, 0, 200}};
-const coop::mmo::bodies::ShowRow *fake_row(uint16_t id) {
+const sbo::mmo::bodies::ShowRow kRows[] = {{"ShowA", 600, 0, 0, 100}, {"ShowB", 601, 0, 0, 200}};
+const sbo::mmo::bodies::ShowRow *fake_row(uint16_t id) {
   return id == 600 ? &kRows[0] : id == 601 ? &kRows[1] : nullptr;
 }
 Watch make() { return Watch(fake_name, fake_clip, fake_row); }

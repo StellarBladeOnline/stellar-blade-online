@@ -18,7 +18,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop {
+namespace sbo {
 
 // One file under Content/Paks: its path from there ('/' or '\\' between folders) and its size in bytes.
 struct PakFile {
@@ -367,4 +367,4 @@ inline std::string shared_assets(const std::map<std::string, std::vector<std::st
   return text;
 }
 
-} // namespace coop
+} // namespace sbo

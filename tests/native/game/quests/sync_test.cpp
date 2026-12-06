@@ -20,10 +20,10 @@
 #include <string>
 #include <vector>
 
-using namespace coop::quest;
-using coop::fight_tag;
-using coop::kMaxMessage;
-using coop::quest_tag;
+using namespace sbo::quest;
+using sbo::fight_tag;
+using sbo::kMaxMessage;
+using sbo::quest_tag;
 
 namespace {
 

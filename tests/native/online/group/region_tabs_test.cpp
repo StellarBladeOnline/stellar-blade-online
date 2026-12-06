@@ -8,7 +8,7 @@
 #include <cassert>
 #include <vector>
 
-using namespace coop::region_tabs;
+using namespace sbo::region_tabs;
 
 int main() {
   std::vector<Record> store(7);

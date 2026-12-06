@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::staff;
+using namespace sbo::staff;
 
 namespace {
 std::string b64(const std::string &in) {

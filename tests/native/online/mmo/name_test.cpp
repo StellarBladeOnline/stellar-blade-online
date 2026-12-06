@@ -8,7 +8,7 @@
 #include <cassert>
 #include <string>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 int main() {
   assert(name_body("Lyra", false) == R"({"name":"Lyra"})" && name_body("Lyra", true) == R"({"name":"Lyra","check":true})");

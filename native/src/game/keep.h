@@ -15,7 +15,7 @@
 
 #include "game/bike.h" // object_path: the form SB's streamable manager takes.
 
-namespace coop::keep {
+namespace sbo::keep {
 // About 190 paths are asked today (the UI kit's 74, SBO Xion's people 27, the weather 24, gun mode 20 and the rest):
 // 128 filled up on 2026-12-04 (keep=128 128 125, the rest refused), so twice that leaves room. Every array sized from
 // it grows with it (glue/tick/keep_game.inc's batches, 256 x 193 bytes of path text; kFileBytes); core/keep.lua's
@@ -99,4 +99,4 @@ private:
 inline std::string line(const List &l) {
   return "keep=" + std::to_string(l.asked()) + " " + std::to_string(l.settled()) + " " + std::to_string(l.in());
 }
-} // namespace coop::keep
+} // namespace sbo::keep

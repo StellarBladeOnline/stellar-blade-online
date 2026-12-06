@@ -17,7 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::race {
+namespace sbo::race {
 // Read in Ghidra, build 26123051.
 // ACharacter::Mesh +0x328 and ACharacter::CharacterMovement +0x330: object property params 0x14651b540 and
 // 0x14651b660 in the property list of /Script/Engine.Character (class params 0x14651b720, its getter 0x140e4df70).
@@ -118,4 +118,4 @@ private:
 
 // A why's word for the worker's log.
 inline const char *why_text(Why w) { return w == Why::eve ? "eve" : w == Why::scene ? "scene" : "none"; }
-} // namespace coop::race
+} // namespace sbo::race

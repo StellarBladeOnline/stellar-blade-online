@@ -77,9 +77,9 @@
 // gate looked at in that second. Its sounds off mutes every body (rules.h's View.muted). No held sound is counted: the realm
 // hooks no state notify, so nothing sees them. While realm probe runs each play that starts logs its slot, the slot's
 // aseq and this clock (the echo delay measure, DESIGN 9).
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-namespace mb = coop::mmo::bodies;
+namespace mb = sbo::mmo::bodies;
 constexpr uint64_t kRealmPlaceRoot = 0x1441088f0;   // SetWorldLocationAndRotation's body.
 constexpr uint64_t kRealmPlayAnim = 0x14411b6b0;    // PlayAnimation's body.
 constexpr uint64_t kRealmSetPosition = 0x14411b860; // SetPosition's body.
@@ -493,7 +493,7 @@ void realm_play(RealmBody &b, const mb::Play &p, uint64_t now) {
     realm_replay.ask(id);
     return;
   }
-  const bool loop = p.arg & coop::mmo::acts::kArgLoop, hold = p.arg & coop::mmo::acts::kArgHold;
+  const bool loop = p.arg & sbo::mmo::acts::kArgLoop, hold = p.arg & sbo::mmo::acts::kArgHold;
   game_function<RealmPlayAnim>(kRealmPlayAnim)(b.mesh, clip, loop);
   if (p.start_ms)
     game_function<RealmSetPosition>(kRealmSetPosition)(b.mesh, float(p.start_ms) / 1000.f, false);
@@ -717,7 +717,7 @@ __declspec(noinline) void realm_bodies_frame() {
       realm_samples[i].push(sample);
       if (realm_replay.on_record(uint8_t(i), s.act, s.act_arrival_us, s.act_age, s.half_rtt_ms, now, d_us)) {
         realm_keys.cut(uint8_t(i)); // A newer move: the last show's waiting keys go.
-        const mb::ShowRow *row = s.act.arg & coop::mmo::acts::kArgShow ? mb::show_row(s.act.action) : nullptr;
+        const mb::ShowRow *row = s.act.arg & sbo::mmo::acts::kArgShow ? mb::show_row(s.act.action) : nullptr;
         if (row && !row->first_clip) { // A show with no clip: its keys from when its record says it started.
           const int64_t lead =
               mb::Replay::lead_us(s.act, s.act_arrival_us, s.act_age, s.half_rtt_ms, now, d_us);
@@ -733,7 +733,7 @@ __declspec(noinline) void realm_bodies_frame() {
   realm_view.photo = bits & 1, realm_view.solo = bits & 2, realm_view.inside = bits & 4;
   realm_view.muted = !realm_bench_sounds.load(std::memory_order_relaxed);
   realm_view.cutscene = theater_was.plays;
-  if (coop::mmo::acts::LatestValue her; coop::mmo::acts::read(realm_latest_block, her)) // Her place as the listener.
+  if (sbo::mmo::acts::LatestValue her; sbo::mmo::acts::read(realm_latest_block, her)) // Her place as the listener.
     realm_view.cam[0] = float(her.x), realm_view.cam[1] = float(her.y), realm_view.cam[2] = float(her.z);
 
   std::array<mb::Body, mb::kGateBodies> listed{};
@@ -902,23 +902,23 @@ void bodies_tick() {
 }
 
 // ---- The worker's side ----
-std::string realm_bodies_ask(const coop::Request &r) {
-  if (r.realm == coop::RealmAsk::view) {
+std::string realm_bodies_ask(const sbo::Request &r) {
+  if (r.realm == sbo::RealmAsk::view) {
     realm_view_bits = r.map_hash;
     return std::string();
   }
-  if (r.realm == coop::RealmAsk::bench) { // Off: the sounds back on with every other setting.
-    if (r.map_hash == coop::kRealmBenchOff)
+  if (r.realm == sbo::RealmAsk::bench) { // Off: the sounds back on with every other setting.
+    if (r.map_hash == sbo::kRealmBenchOff)
       realm_bench_sounds = true;
-    realm_bench_on = r.map_hash != coop::kRealmBenchOff;
+    realm_bench_on = r.map_hash != sbo::kRealmBenchOff;
     return std::string();
   }
-  if (r.realm == coop::RealmAsk::benchset) {
+  if (r.realm == sbo::RealmAsk::benchset) {
     if (r.text == "sounds")
       realm_bench_sounds = r.map_hash == 1;
     return std::string();
   }
-  if (r.realm != coop::RealmAsk::display)
+  if (r.realm != sbo::RealmAsk::display)
     return std::string();
   if (blocked)
     return "realm display refused: sbo off";
@@ -993,6 +993,6 @@ void realm_bodies_lines(std::vector<std::string> &out) {
 } // namespace
 
 // ---- The worker's side (glue/tick.h) ----
-void realm_table_write(const coop::mmo::bodies::Slots &slots) { coop::mmo::bodies::write(realm_bodies_table, slots); }
+void realm_table_write(const sbo::mmo::bodies::Slots &slots) { sbo::mmo::bodies::write(realm_bodies_table, slots); }
 uint64_t realm_clock_us() { return clock_us(); }
-} // namespace coop::pose
+} // namespace sbo::pose

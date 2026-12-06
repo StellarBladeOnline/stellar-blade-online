@@ -5,7 +5,7 @@
 // Doro races' hold on EVE, the worker's side (online/modes/race/hold.h): the asks, the status field, race_pass and the
 // put-back asked at sbo off and at a new Lua load.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t race_logged_word = 0, race_logged_again[race::kFields] = {}, race_logged_dropped = 0;
@@ -14,7 +14,7 @@ bool race_fault_logged = false;
 
 // Lua's race hold on|off (online/modes/race/drive.lua) and race tick on|off (online/modes/race/doro.lua), for the
 // game thread's next frame. An on is refused off the pinned build, after sbo off and after the latch.
-std::string ask_race(const coop::Request &request) {
+std::string ask_race(const sbo::Request &request) {
   const bool tick = request.text == "tick";
   const std::string word = std::string("race ") + (tick ? "tick" : "hold");
   if (request.on && (!game_pinned || blocked || race_faulted))
@@ -75,4 +75,4 @@ std::string race_pass() {
   return "Doro races' hold on EVE stopped until the game restarts (a fault); races do not drive.";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

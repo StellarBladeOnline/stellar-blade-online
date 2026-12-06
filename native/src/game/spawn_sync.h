@@ -40,7 +40,7 @@
 
 #include "game/fight/sync.h" // Message, Event, SpawnKey, kHaveKeys, kHaveParts, kMaxSeen, kMaxPairs, is_summon
 
-namespace coop::fight {
+namespace sbo::fight {
 
 // What the engine reads of an EventSpawnTable row (FSBZoneEventSpawnTableProperty): SpawnType (+0x30, 0 EnterZone),
 // SaveType (+0x44: 0 None, 1 Save, 2 ResetZone, 3 SaveWithTransform, 4 ResetZoneWithTransform), bResetZoneKeepObject
@@ -668,4 +668,4 @@ private:
   uint32_t n_ = 0;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight

@@ -24,7 +24,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 constexpr Patch kSboxionPatches[] = {
     {0x18, Kind::string, 0, "/Game/SBO_World/Xion_P.Xion_P"}, // UMapPath (SBO_Xion)
@@ -40,4 +40,4 @@ constexpr size_t kSboxionRows = sizeof kSboxionRecipe / sizeof kSboxionRecipe[0]
 static_assert(kSboxionRows < 256, "a row index fits a byte");
 constexpr Batch kSboxion{"sboxion", kSboxionRecipe, kSboxionRows, kSboxionPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::options {
+namespace sbo::options {
 
 constexpr uint64_t kRegistry = 0x147037630; // FUN_1421fdca0's function-local static TMap (guard 0x14703762c).
 constexpr uint64_t kLookup = 0x1421fdb60;   // SB's lookup, read for the layout below; never called.
@@ -135,4 +135,4 @@ template <class Read> uint64_t find(Read &&read, uint64_t map, uint8_t key) {
   return 0;
 }
 
-} // namespace coop::options
+} // namespace sbo::options

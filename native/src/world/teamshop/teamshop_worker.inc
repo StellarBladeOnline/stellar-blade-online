@@ -6,7 +6,7 @@
 // The team shop screen's worker side (world/teamshop/shop_ui.h): the ask, the log lines of the game thread's answers
 // and the teamshopui status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // sbo teamshop (world/teamshop/shop.lua): SB's shop screen opened on SBOTeam_Shop at the game thread's next frame; an
 // ask it has not taken yet is replaced. Refused off the pinned build, after sbo off and after the latch's fault.
@@ -51,4 +51,4 @@ std::string teamshop_status() {
                                teamshop_faulted ? fault_where(teamshop_fault_rva) : std::string());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

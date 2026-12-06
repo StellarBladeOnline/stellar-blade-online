@@ -456,7 +456,7 @@ A zone of one player is a zone whose ZoneTable type is 2 to 6. The game's ESBZon
 `link/protocol.h` hold that rule. This has not been tested in game yet.
 
 - The game thread reads our zone's type every 250 ms (`online/group/warp_game.inc`). It calls `FUN_141d01910`
-  (`sbo::kCurrentZoneRow`) on a local copy of client `+0x68`, the zone's FName, as the game's `FUN_141cf7630` reads it
+  (`lobby::kCurrentZoneRow`) on a local copy of client `+0x68`, the zone's FName, as the game's `FUN_141cf7630` reads it
   before its Boss Challenge test. The call runs only in game (client `+0xa00` 2, `+0xb9c` 0xe), with the tables'
   global set, when those 8 bytes changed since its last call. It returns the zone's row after the row's first use
   (row `+8`, vfunc `+0x20`). Row `+0x25` is the type. The call has its own SEH latch: a fault gives `zonetype=0` for

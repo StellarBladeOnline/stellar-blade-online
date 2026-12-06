@@ -29,7 +29,7 @@
 #include "game/memory.h"
 #include "game/quests/engine.h"
 
-namespace coop::quest::own {
+namespace sbo::quest::own {
 
 constexpr uint32_t kId = 163, kPrologue = 164, kEpic11 = 24, kEpic12 = 25, kSub005 = 44, kSub030 = 69;
 // On Time's groups as they count from 0: M01 (its task enters Zone_DLC02_10), M05 (the drive room, signal zone4), M06
@@ -266,4 +266,4 @@ inline std::string status_line(const Answer &a, bool faulted = false, const std:
          " want=" + ask_word(a.want) + " why=" + why_word(a.why);
 }
 
-} // namespace coop::quest::own
+} // namespace sbo::quest::own

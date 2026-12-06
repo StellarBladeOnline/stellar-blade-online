@@ -7,7 +7,7 @@
 // hands over (sbo_game.inc), the ring they fill, and each frame's pass: her lines in, our roots out, her waiting lines
 // applied while in game.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // The hand-over, under world_m, which the game thread only try_locks: her lines and the gates from the worker; our
 // lines, log lines and sync's status line from the game thread.
@@ -85,4 +85,4 @@ void world_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

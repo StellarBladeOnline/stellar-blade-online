@@ -27,10 +27,10 @@
 #include <string>
 #include <vector>
 
-using namespace coop::twins;
+using namespace sbo::twins;
 namespace fs = std::filesystem;
-using coop::SavesAsk;
-using coop::slot::Saves;
+using sbo::SavesAsk;
+using sbo::slot::Saves;
 
 namespace {
 // A save as the game writes it: EVAS, version 1, a GVAS body, the zlib CRC-32 of bytes [8, -4).
@@ -509,7 +509,7 @@ int main() {
   assert(mod_only(fstring("CampAlias")).empty() && mod_only(fstring("CampAlias") + "ab").empty() &&
          mod_only(fstring("CampEnvSpawnAlias") + fstring("NameProperty") + std::string(5, '\0')).empty());
   // The ammo count matches the list rows/shock.h checks before it appends the Shock Bolt.
-  static_assert(sizeof(coop::lion::kShippedBullets) / sizeof(coop::lion::kShippedBullets[0]) == kShippedBullets);
+  static_assert(sizeof(sbo::lion::kShippedBullets) / sizeof(sbo::lion::kShippedBullets[0]) == kShippedBullets);
 
   // A developer save sbo shortcut load wrote: a stored CRC-32 of one of the cleaned files (shortcut_load_test checks
   // the list against them), or one of their cut items anywhere, ItemOtaineSet included. BS_Attacker, which the released
@@ -833,7 +833,7 @@ int main() {
   game.mode = 2;
   assert(sw.ask(SavesAsk::convert, &f, game) ==
          "co-op saves refused: Continue or Load Game was chosen at the title (load mode 2)");
-  game.mode = coop::slot::kUnread;
+  game.mode = sbo::slot::kUnread;
   assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves refused: the game's load state is unreadable");
   game.mode = 0;
   game.reload = 1; // SB's own reload under way (client +0x2f9c): no copy.

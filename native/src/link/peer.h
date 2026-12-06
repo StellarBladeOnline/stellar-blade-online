@@ -11,7 +11,7 @@
 #include "link/pose_cap.h"
 #include "link/protocol.h"
 
-namespace coop {
+namespace sbo {
 
 // One second of a member's messages on a channel that passed the rate limit; whether that second went over it, and
 // since when each second has (0: the last one did not).
@@ -126,4 +126,4 @@ struct Counters {
   int join_requested = 0, data_update = 0, chat_update = 0, session_request = 0;
 };
 
-} // namespace coop
+} // namespace sbo

@@ -26,7 +26,7 @@
 #include "online/mmo/acts/latest.h"     // Act
 #include "online/mmo/bodies/shows_table.h" // ShowRow, kShowKeys
 
-namespace coop::mmo::acts {
+namespace sbo::mmo::acts {
 
 constexpr uint16_t kLocomotion = 0, kJump = 1, kDoubleJump = 2;
 constexpr uint64_t kPairUs = 100'000;      // A show and its clip, a presence interval, the weight-0 stop.
@@ -278,4 +278,4 @@ private:
   int32_t index_ = 0, number_ = 0;
 };
 
-} // namespace coop::mmo::acts
+} // namespace sbo::mmo::acts

@@ -17,10 +17,10 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::items;
+using namespace sbo::items;
 
 namespace {
-constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kManager - coop::game::kImageBase);
+constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kManager - sbo::game::kImageBase);
 constexpr uint64_t kMgr = 0x100000, kTypes = 0x110000, kOwners = 0x120000, kOwnerHash = 0x121000,
                    kBucket = 0x130000, kAliasData = 0x140000, kAliasHash = 0x141000, kGuids = 0x150000,
                    kInstData = 0x160000, kInstHash = 0x161000, kItems = 0x170000;
@@ -49,7 +49,7 @@ struct Image {
     return true;
   }
   Count count(uint32_t owner, uint64_t name) {
-    return coop::items::count(kBase, owner, name,
+    return sbo::items::count(kBase, owner, name,
                               [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };

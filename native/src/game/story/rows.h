@@ -18,7 +18,7 @@
 #include <iterator>
 #include <string_view>
 
-namespace coop::story {
+namespace sbo::story {
 
 struct Scene {
   const char *path;      // what the play gives the theater manager (P+0xf8): the EventTheaterTable TheaterAssetPath,
@@ -2483,4 +2483,4 @@ inline const Trip *trip(std::string_view name) {
 // A trip the host sends: no table starts it, so the guest's game would not run it.
 inline bool trip_sent(const Trip &t) { return std::string_view(t.starters) == "g"; }
 
-} // namespace coop::story
+} // namespace sbo::story
