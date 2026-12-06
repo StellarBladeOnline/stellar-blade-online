@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The character creator's screen (characters/ui/creator_view.lua) over a fake kit and the real model
 -- (characters/ui/creator.lua) with fakes: its two kit groups; the open (the guards, then the stage entered; a refused
 -- entry, or one that raises, closes the model again); the input held as the screen's group, or the name box's on the
 -- Identity tab with the sign-in (typing); Select ignored for ARM s after the open; the list, the count, Lily's outfit
 -- row and the right pane drawn in ui/text's words (the height in metres, '?' when the row has none); the Identity tab's
 -- text read at Select; clicks on a list row and an arrow; Retour on the first tab closing it, the input back BACK s
--- later; a failed guard closing it at the next check; coop off's stop.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- later; a failed guard closing it at the next check; sbo off's stop.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local View=require('characters.ui.creator_view')
 local Creator=require('characters.ui.creator')
 local T=require('ui.text')
@@ -114,7 +114,7 @@ assert(joined()=='show eve, enter, restore, leave',joined())
 enter_ok=true
 clear()
 
--- Open on the Character tab with coop-creator.txt's kaya: the screen's group holds the input with the mouse.
+-- Open on the Character tab with sbo-creator.txt's kaya: the screen's group holds the input with the mouse.
 stored='kaya'
 assert(view.open(2))
 assert(view.is_open() and model.id()=='kaya' and joined()=='show kaya, enter',joined())
@@ -124,7 +124,8 @@ assert(not view.typing() and kit.sounds[1]=='open')
 assert(v.tabs[2].s=='Character' and v.bars[2].on and not v.bars[1].on)
 assert(v.user.s=='Username: Nine',v.user.s)
 assert(v.head.s=='Characters' and v.rows[1].l=='EVE' and v.rows[4].l=='Kaya' and v.rows[4].st=='focus')
-assert(v.rows[10].l=='Lily' and v.rows[10].v=='7 outfits' and v.rows[12].l=='Kara')
+assert(v.rows[10].l=='Lily' and v.rows[12].l=='Kara')
+for i=1,#v.rows do assert(v.rows[i].v=='',i..': '..tostring(v.rows[i].v)) end -- The mock's list: names only.
 assert(v.more.on and v.more.angle==180,'13 entries in 12 rows: the more arrow')
 assert(v.name.s=='Kaya' and v.count.s=='4 / 13' and v.outfit.s=='' and not v.outfit_left.on)
 assert(v.title.s=='Kaya' and v.pane[1][1].s=='Size' and v.pane[1][2].s=='1.53 m' and v.pane[2][1].s=='Outfits'
@@ -132,7 +133,7 @@ assert(v.title.s=='Kaya' and v.pane[1][1].s=='Size' and v.pane[1][2].s=='1.53 m'
     v.pane[1][2].s)
 assert(v.hints[1].s=='Change' and v.hints[2].s=='Select' and v.hints[3].s=='Back')
 
--- Select within ARM s of the open does nothing: the console's Enter that typed coop character pick.
+-- Select within ARM s of the open does nothing: the console's Enter that typed sbo character pick.
 view.nav('select')
 assert(model.state().tab==2,'Select right after the open: nothing')
 clock=1
@@ -213,7 +214,7 @@ clock=11; view.nav('select'); assert(model.state().tab==3 and v.pane[2][2].s=='K
 view.nav('select')
 assert(not view.is_open() and joined()=='show kaya, enter, file kaya, unsent kaya, put kaya, restore, leave',joined())
 
--- coop off's stop: closed, the input back at once.
+-- sbo off's stop: closed, the input back at once.
 clear(); assert(view.open(2))
 view.stop()
 assert(not view.is_open() and joined()=='show kaya, enter, restore, leave')

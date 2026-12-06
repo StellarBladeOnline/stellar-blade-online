@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Builds the UE4SS.dll of SBO's UE4SS package on Linux: UE4SS-RE/RE-UE4SS tag v4.0.0 with PATCHES, for Windows x64
 in the Game__Shipping__Win64 configuration of the official release.
 

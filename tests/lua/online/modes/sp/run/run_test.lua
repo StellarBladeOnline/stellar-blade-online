@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- online/modes/sp/run/run.lua: coop sp start <tier> and coop sp back over a fake native part, a fake economy and a
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/modes/sp/run/run.lua: sbo sp start <tier> and sbo sp back over a fake native part, a fake economy and a
 -- fake clock. Refusals ask and write nothing. SP's request is written right before sprun start, after the way out of
 -- SBO Xion. It goes after a refusal, a result or the game leaving the run. The economy ticks only with no trip on. A
 -- Lua load mid-run takes the trip up from the sprun line and the request on disk.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- core/enemy.lua's parse needs no game; its file requires UE4SS's helpers.
 local Run=require('online.modes.sp.run.run')
 
 local SLOT='mod=x steamid=7656\nslot=coop index=2\n'
 local XION={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
--- coop-status.txt with an sprun line: the fields of t over a line asked nothing yet.
+-- sbo-status.txt with an sprun line: the fields of t over a line asked nothing yet.
 local function st(t)
     local kv={verb='start',asks=0,why='none',tier='-',saved='0',start='-',arrived='0',back='-',returned='0',left='0'}
     for k,v in pairs(t) do kv[k]=v end
@@ -49,7 +49,7 @@ local function fake()
         unrequest=function()
             if f.stuck and f.stuck>0 then
                 f.stuck=f.stuck-1
-                return false,'coop-sp-request.txt not removed: denied'
+                return false,'sbo-sp-request.txt not removed: denied'
             end
             if f.request then event('unrequest') end
             f.request=nil
@@ -77,7 +77,7 @@ local function fake()
         end,
         slot=function(what)
             if f.slot then return true end
-            return false,what..' runs only on a co-op save'
+            return false,what..' runs only on a coop save'
         end,
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
         tables=function() return f.notables end,
@@ -104,18 +104,18 @@ local function refused(pattern,...)
 end
 for _,bad in ipairs({0,7,1.5,'x'}) do refused('whole number from 1 to 6',bad) end
 refused('whole number from 1 to 6',nil)
-f.off=true refused('coop is off',1) f.off=false
--- SP's game tables pak missing (left out until its rework into runtime rows): the start names the missing files.
-f.notables={'RoguelikeMode_P.pak','RoguelikeMode_P.utoc'}
-refused('RoguelikeMode_P is not installed (RoguelikeMode_P.pak, RoguelikeMode_P.utoc missing)',1)
-refused('no run or raid starts without it',1,nil,'raid')
-assert(f.logs[#f.logs]:find('RoguelikeMode_P is not installed',1,true),'the refusal is logged')
+f.off=true refused('SBO is off',1) f.off=false
+-- SP's data not ready (its rows not all in, its condition pak's files missing): the start names what is missing.
+f.notables={'the rows (sp3=off)','RoguelikeMode_P.utoc'}
+refused('data is not ready (the rows (sp3=off), RoguelikeMode_P.utoc missing)',1)
+refused('no run or raid starts without both',1,nil,'raid')
+assert(f.logs[#f.logs]:find('data is not ready',1,true),'the refusal is logged')
 f.notables=nil
-f.slot=false refused('runs only on a co-op save',1) f.slot=true
+f.slot=false refused('runs only on a coop save',1) f.slot=true
 f.mode=nil refused('Steam link is not ready',1)
 f.mode='host' refused('solo only',1)
-f.mode='none' refused('host of an online session',1,'host')
-refused('guest of an online session',1,'guest')
+f.mode='none' refused('host of a Coop session',1,'host')
+refused('guest of a Coop session',1,'guest')
 refused('the role is solo, host or guest',1,'boss')
 f.notiers='this Survival Protocol has no SBO mode: update it' refused('no SBO mode',1) f.notiers=nil
 refused('no tier 4',4)
@@ -123,7 +123,7 @@ refused('tier 3 (Three) is locked',3)
 f.status=SLOT refused('no sprun line',1)
 f.status=SLOT..'sprun=fault asks=3 where=run_game x\n' refused('stopped by a fault',1)
 f.status=SLOT..'sprun=off\n'
-f.refuse='an SBO lobby session is still open: quit to the title to restore the co-op save'
+f.refuse='an SBO lobby session is still open: quit to the title to restore the coop save'
 refused('SBO lobby session',1)
 f.me=XION refused('SBO lobby session',1) f.me=nil -- before EVE leaves SBO Xion
 f.refuse=nil
@@ -136,7 +136,7 @@ ok,why=f.run.start(3,'guest')
 assert(ok,why)
 events(f,'request 3 guest','ask sprun start 3 Stage_c')
 
--- a start from the co-op world: the request, then sprun start; the economy waits while the trip is on
+-- a start from the coop world: the request, then sprun start; the economy waits while the trip is on
 f=fake()
 f.run.tick()
 assert(f.ticks==1)
@@ -177,7 +177,7 @@ f.run.tick()
 f.now=100 f.run.tick()
 assert(phase(f)=='back' and f.ticks==1)
 f.status=st({asks=3,verb='back',why='none',start='1',arrived='1',back='1',returned='1'})
-f.run.tick() -- EVE is back on the co-op save: the economy pays now
+f.run.tick() -- EVE is back on the coop save: the economy pays now
 assert(phase(f)=='idle' and f.run.state().why==nil and f.ticks==2,f.ticks)
 assert(#f.events==5)
 
@@ -227,7 +227,7 @@ f.status=SLOT..'sprun=fault asks=1 where=run_game x\n'
 f.run.tick()
 assert(phase(f)=='idle' and f.run.state().why:find('fault',1,true))
 
--- coop sp back during the run, before SP's result: asked at once, the request goes
+-- sbo sp back during the run, before SP's result: asked at once, the request goes
 f=fake()
 f.run.tick()
 ok,why=f.run.back()
@@ -263,14 +263,14 @@ f.now=Run.RETURN f.run.tick()
 assert(phase(f)=='idle' and f.run.state().why:find('did not end',1,true))
 f.run.tick()
 assert(phase(f)=='idle')
-assert(f.run.back()) -- coop sp back takes it up again
+assert(f.run.back()) -- sbo sp back takes it up again
 assert(phase(f)=='back')
 -- the reload ends on the title
 f.status=st({asks=2,verb='back',start='1',back='1',left='1'})
 f.run.tick()
-assert(phase(f)=='idle' and f.run.state().why:find('load the co-op save',1,true))
+assert(phase(f)=='idle' and f.run.state().why:find('load the coop save',1,true))
 
--- from SBO Xion: the way out first, then the request and sprun start once EVE is back on the co-op save
+-- from SBO Xion: the way out first, then the request and sprun start once EVE is back on the coop save
 f=fake()
 f.me=XION
 f.run.tick()
@@ -285,7 +285,7 @@ events(f,'ask sprun back')
 f.status=st({asks=1,verb='back',back='1',returned='1'})
 f.me=nil
 f.run.tick()
--- Back on the co-op save: the start waits Run.SETTLE s for SB's arrival (a start on the arrival's frame crashed SB).
+-- Back on the coop save: the start waits Run.SETTLE s for SB's arrival (a start on the arrival's frame crashed SB).
 events(f,'ask sprun back')
 f.now=20+Run.SETTLE-0.25 f.run.tick()
 events(f,'ask sprun back')
@@ -378,7 +378,7 @@ assert(ok and id=='run1' and f.request==nil and f.run.state().run=='run1',tostri
 f.status=st({asks=1,verb='back',back='1',returned='1'})
 f.me=nil
 f.run.tick() -- the answer to sprun back
-f.run.tick() -- back on the co-op save: the start waits Run.SETTLE s
+f.run.tick() -- back on the coop save: the start waits Run.SETTLE s
 assert(f.request==nil)
 f.now=Run.SETTLE f.run.tick()
 events(f,'ask sprun back','request 1 solo raid','ask sprun start 1 Stage_a')
@@ -391,8 +391,8 @@ assert(ok and id=='run1' and f.request.kind==nil)
 f=fake()
 f.run.tick()
 refused('the kind is raid or none',1,'solo','boss')
-f.noid='Beta Seeds are paid and spent on a co-op save only'
-refused('co-op save only',1,'solo','raid')
+f.noid='Beta Seeds are paid and spent on a coop save only'
+refused('coop save only',1,'solo','raid')
 -- leave (world.raids' way out of SBO Xion): sprun back, no request, no start; left() true only Run.SETTLE s after
 -- returned=1. Outside SBO Xion nothing is asked and left() is true at once.
 f=fake()
@@ -419,10 +419,10 @@ f=fake()
 f.me=XION
 f.off=true
 ok,why=f.run.leave()
-assert(not ok and why:find('coop is off',1,true) and not f.run.left(),why)
+assert(not ok and why:find('SBO is off',1,true) and not f.run.left(),why)
 f.off=false f.slot=false
 ok,why=f.run.leave()
-assert(not ok and why:find('co-op save',1,true),why)
+assert(not ok and why:find('coop save',1,true),why)
 f.slot=true f.status=SLOT
 ok,why=f.run.leave()
 assert(not ok and why:find('no sprun line',1,true),why)
@@ -468,7 +468,7 @@ f.status=st({asks=1,why='newest'})
 f.run.tick()
 assert(phase(f)=='idle' and not f.run.left())
 -- run_sends_party_on_and_off: sprun party <FNV-1a 32 of the run id> once the phase is run (the native part's solo
--- area exemption between players of one run), sprun party off once it is idle again or after coop off. A guest's party
+-- area exemption between players of one run), sprun party off once it is idle again or after sbo off. A guest's party
 -- is the host's run id from his start line. An ask that failed goes again at the next tick.
 assert(Run.party_id('')==0x811c9dc5 and Run.party_id('a')==0xe40c292c and Run.party_id('foobar')==0xbf9cf968)
 f=fake()
@@ -515,7 +515,7 @@ f.run.tick()
 assert(#f.party==1 and f.party[1]=='sprun party '..Run.party_id('run1'))
 
 -- a won run: the way back waits for the win screen's confirm or Run.HOLD s (never before Run.WAIT); the shelf taken
--- after the request goes to won; a game that leaves the run or coop sp back during the wait end it as before
+-- after the request goes to won; a game that leaves the run or sbo sp back during the wait end it as before
 local function won_trip()
     local w=fake()
     w.shelf={t1a={name='Open Acc',price=25}}
@@ -568,7 +568,7 @@ f.now=15
 f.status=st({asks=1,tier='2',saved='1',start='1',left='1'})
 f.run.tick()
 assert(phase(f)=='idle' and f.run.state().won==nil)
--- coop sp back during the wait: the way back now
+-- sbo sp back during the wait: the way back now
 f=won_trip()
 f.now=15
 assert(f.run.back())

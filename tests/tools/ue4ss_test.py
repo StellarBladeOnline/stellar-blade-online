@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """ue4ss/builds/: one folder of UE4SS files per Stellar Blade build, named <TimeDateStamp>-<SizeOfImage> of the game's
 executable in lower-case hex. The set of the pinned build (26123051): its README names every file; its two signature
 scripts run under lua5.4 on made-up matches and on Ghidra's copy of the executable when this PC has it. No
@@ -327,8 +327,8 @@ STATS_READ = ['6ad8eff1-15fa3000']
 assert builds == STATS_READ, f'Stats and DebugBuild not read in Ghidra for {sorted(set(builds) - set(STATS_READ))}'
 # SBO's own check at each load (core/ue4ss_settings.lua) finds no key that makes Stellar Blade unstable.
 CHECK = "local S=dofile(arg[1]); local f=assert(io.open(arg[2],'rb')); print(#S.check(f:read('a')))"
-out = subprocess.run(['lua5.4', '-', str(ROOT / 'mod/StellarCoop/Scripts/core/ue4ss_settings.lua'), str(SETTINGS)],
-                     input=CHECK, capture_output=True, text=True, timeout=60)
+out = subprocess.run(['lua5.4', '-', str(ROOT / 'mod/StellarBladeOnline/Scripts/core/ue4ss_settings.lua'),
+                      str(SETTINGS)], input=CHECK, capture_output=True, text=True, timeout=60)
 assert out.returncode == 0 and out.stdout.strip() == '0', (out.stdout, out.stderr)
 # SBO's UEHelpers.lua keeps the controller and the world it found: two calls make one search, a controller gone is
 # searched for again. UE4SS v4.0.0's own file searches on every call.
@@ -436,7 +436,7 @@ expected['ue4ss/Mods/mods.txt'] = (b'ConsoleEnablerMod : 1\r\nLineTraceMod : 0\r
                                    b'Keybinds : 1\r\n')
 expected['ue4ss/UE4SS-settings.ini'] = SETTINGS.read_bytes()
 # The mods mods.txt turns on start from an enabled.txt too: the zip has no mods.txt. ConsoleEnablerMod opens the game
-# console with F10 or Tilde, where players type SBO's coop commands.
+# console with F10 or Tilde, where players type SBO's sbo commands.
 STARTED = ('BPML_GenericFunctions', 'BPModLoaderMod', 'ConsoleEnablerMod', 'Keybinds')
 expected.update({f'ue4ss/Mods/{mod}/enabled.txt': b'' for mod in STARTED})
 expected[tool.HELPERS] = HELPERS.read_bytes()

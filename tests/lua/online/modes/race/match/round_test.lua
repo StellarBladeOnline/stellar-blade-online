@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A Doro race round on a fake link and clock (online/modes/race/match/round.lua): the host's draw, its track lines one
 -- a pass, its checks, rank and match end; a guest's track read before its start line, its rank and a void; a track
 -- that does not come whole; who may send which line; a round that ends early, one replaced by the next, one found
 -- playing at a Lua reload; a room that offers nothing; a player who leaves and both deadlines; the pick and its
 -- cycle; and the link's mode word as the native part names it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Round=require('online.modes.race.match.round')
 local Mm=require('online.modes.race.match.model')
 local R=require('online.modes.race.model')
@@ -217,7 +217,7 @@ assert(not last(L.sent):find('^rank'))
 t=R.COUNT+R.LIMIT+Mm.LAST
 r.tick()
 assert(last(L.sent)=='rank 9 -','The deadline: nobody ended')
--- The link ends the round while the host waits (coop match end): no rank goes and no end is asked after it.
+-- The link ends the round while the host waits (sbo match end): no rank goes and no end is asked after it.
 L=fake(HOST)
 L.mode,t='host',0
 r,o=make(L,OFFERED)
@@ -402,7 +402,7 @@ L.start(1,5,{HOST,P2})
 r.tick()
 assert(L.sent[1]=='void 5' and #o.started==0)
 
--- The game side's pass comes after the link's, at every tick, round or not. coop off (stop) ends a round in play for
+-- The game side's pass comes after the link's, at every tick, round or not. sbo off (stop) ends a round in play for
 -- the game side once, with no line; with no round in play the game side still hears it.
 L=fake(P2)
 L.mode,t='guest',0
@@ -417,10 +417,10 @@ L.start(7,40,{HOST,P2})
 for _,text in ipairs(Mm.lines(LINE,40,'straight')) do L.from(HOST,text) end
 r.tick()
 assert(#passes==2 and o.started[1]=='straight 40 1')
-r.stop('coop off')
-assert(o.stopped[1]=='coop off' and r.round().phase=='over' and r.round().why=='coop off' and #L.sent==0)
-r.stop('coop off')
-assert(o.stopped[2]=='coop off' and #o.stopped==2,'Over already: the game side hears it directly')
-Round.new({link=fake(P2).api,clock=function() return 0 end}).stop('coop off') -- No round, no hooks: nothing raises.
+r.stop('sbo off')
+assert(o.stopped[1]=='sbo off' and r.round().phase=='over' and r.round().why=='sbo off' and #L.sent==0)
+r.stop('sbo off')
+assert(o.stopped[2]=='sbo off' and #o.stopped==2,'Over already: the game side hears it directly')
+Round.new({link=fake(P2).api,clock=function() return 0 end}).stop('sbo off') -- No round, no hooks: nothing raises.
 
 print('race_match_round_test: ok')

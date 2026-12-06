@@ -1,21 +1,21 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After glue/tick/worker.inc (dir, read_file, say,
 // capture, sent_table), whose worker_poll calls bench_pass every 250 ms, right after it took her capture.
-// The ghost bench, the worker's half (online/partner/bench.h). While coop-bench.txt is not "bench off": her capture's
-// wire text goes to coop-bench-table.txt whenever it changes (the bench ghosts' remote table), each new bench file is
-// read against her capture and handed to the game thread, and once a second the window goes to coop-bench-out.txt,
+// The ghost bench, the worker's half (online/partner/bench.h). While sbo-bench.txt is not "bench off": her capture's
+// wire text goes to sbo-bench-table.txt whenever it changes (the bench ghosts' remote table), each new bench file is
+// read against her capture and handed to the game thread, and once a second the window goes to sbo-bench-out.txt,
 // with the process memory every 10 s. The files go at bench off. Lua drives it by its file alone, so it also ends
-// after coop off.
+// after sbo off.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // As last taken; "\x01" is never a real one, so the next one is taken whatever it is.
 std::string bench_text = "\x01", bench_table_text = "\x01";
 bool bench_running = false;
 size_t bench_blocks = 0, bench_taken = 0; // The last bench file's ghost blocks, and those handed over.
-uint64_t bench_table_generation = 0, bench_table_count = 0; // The table in coop-bench-table.txt, and its writes.
+uint64_t bench_table_generation = 0, bench_table_count = 0; // The table in sbo-bench-table.txt, and its writes.
 uint64_t bench_seq = 0, bench_next_window = 0, bench_next_memory = 0; // seq never restarts in a run.
 constexpr uint64_t kBenchWindowMs = 1000, kBenchMemoryMs = 10000;
 
@@ -29,15 +29,15 @@ std::wstring bench_path(const wchar_t *name) { return dir + name; }
 // Every 250 ms (worker_poll, which declares it), after take_capture.
 void bench_pass(uint64_t now_ms) {
   bool exists = false;
-  const std::string text = read_file(bench_path(L"coop-bench.txt"), exists, kMaxBenchFile + 1);
+  const std::string text = read_file(bench_path(L"sbo-bench.txt"), exists, kMaxBenchFile + 1);
   const BenchRead got = bench_read(exists, text, bench_running);
   if (got == BenchRead::off) {
     if (bench_running) {
       bench_running = false;
       bench_text = bench_table_text = "\x01";
       bench_hand(nullptr);
-      DeleteFileW(bench_path(L"coop-bench-out.txt").c_str());
-      DeleteFileW(bench_path(L"coop-bench-table.txt").c_str());
+      DeleteFileW(bench_path(L"sbo-bench-out.txt").c_str());
+      DeleteFileW(bench_path(L"sbo-bench-table.txt").c_str());
     }
     return;
   }
@@ -50,7 +50,7 @@ void bench_pass(uint64_t now_ms) {
       *each = 0;
   }
   if (sent_table != bench_table_text) { // Her table: the bench ghosts build on it (online/partner/bench.lua).
-    const std::wstring table = bench_path(L"coop-bench-table.txt");
+    const std::wstring table = bench_path(L"sbo-bench-table.txt");
     if (sent_table.empty() ? (DeleteFileW(table.c_str()), true) : write_text(table, sent_table)) {
       bench_table_text = sent_table;
       bench_table_generation = sent_table.empty() ? 0 : capture.generation;
@@ -91,9 +91,9 @@ void bench_pass(uint64_t now_ms) {
     if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&use), sizeof use))
       working_set_mb = use.WorkingSetSize >> 20, private_mb = use.PrivateUsage >> 20;
   }
-  write_text(bench_path(L"coop-bench-out.txt"), bench_out(w, ++bench_seq, bench_blocks, bench_taken,
+  write_text(bench_path(L"sbo-bench-out.txt"), bench_out(w, ++bench_seq, bench_blocks, bench_taken,
                                                           bench_table_generation, bench_table_count, memory,
                                                           working_set_mb, private_mb));
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

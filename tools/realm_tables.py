@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """realm_tables.py - writes the clip and show tables of the realm bodies from an eve-extract listing of this PC's paks:
-mod/StellarCoop/Scripts/online/mmo/bodies/clips.lua and shows.lua, native/src/online/mmo/bodies/clips_table.h and
+mod/StellarBladeOnline/Scripts/online/mmo/bodies/clips.lua and shows.lua, native/src/online/mmo/bodies/clips_table.h and
 shows_table.h.
 
   python3 -I tools/realm_tables.py tables --listing <dir> [--extra <folder>...] [--skip <folder>...] [--root <dir>]
@@ -24,7 +24,7 @@ under --root (the repository by default) are kept. A name met for the first time
 package path order. A row whose name is gone from the listing stays as it was. A name found at two paths is refused:
 exit 1, both paths on stderr. Only names, paths, times and numbers are written.
 
-looks writes mod/StellarCoop/Scripts/online/mmo/bodies/looks.lua: online.mmo's copy of the drawing fields of
+looks writes mod/StellarBladeOnline/Scripts/online/mmo/bodies/looks.lua: online.mmo's copy of the drawing fields of
 characters/roster.lua's rows (read with lua5.4 from this repository), keyed by each row's look. A row's hair gives
 hair (its mesh), hair_anim, rotation and location."""
 import argparse
@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LUA_DIR = 'mod/StellarCoop/Scripts/online/mmo/bodies'
+LUA_DIR = 'mod/StellarBladeOnline/Scripts/online/mmo/bodies'
 NATIVE_DIR = 'native/src/online/mmo/bodies'
 EVE_ANIMATION = '/Game/Art/Character/PC/CH_P_EVE_01/Animation/'
 CLIP_DIRS = (EVE_ANIMATION,)
@@ -49,7 +49,8 @@ EQUIP = {'EquipmentType_SecondaryWeapon': 8, 'EquipmentType_Accessory3': 16}
 PLAIN = re.compile(r"[\x20-\x7e]*")
 HEAD = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
         'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-        'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.',
+        'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+        'NOTICE adds a permission.',
         'Written by tools/realm_tables.py from an eve-extract listing of the paks of build 26123051. Do not edit by hand.')
 # lua5.4 loads a generated file and prints it as JSON: its strings are plain ASCII without quote or backslash.
 DUMP = r"""
@@ -262,7 +263,7 @@ def write_headers(clips, shows, assets, sockets):
     head = ''.join(f'// {line}\n' for line in HEAD)
     c = [head, '// The clip table of the realm bodies, the rows of online/mmo/bodies/clips.lua. kClips is sorted by name\n',
          '// for clip_id; kClipLen holds each length in ms by id - kFirstClip. Ids are append-only, from 16 with no gap.\n',
-         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace coop::mmo::bodies {\n\n',
+         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace sbo::mmo::bodies {\n\n',
          'struct ClipRow { const char *name; uint16_t id; uint32_t len_ms; };\n\n',
          f'inline constexpr uint16_t kFirstClip = {FIRST_ID};\n',
          'inline constexpr ClipRow kClips[] = {\n']
@@ -285,7 +286,7 @@ def write_headers(clips, shows, assets, sockets):
              'inline uint32_t clip_len(uint16_t id) {\n'
              '    if (id < kFirstClip || size_t(id - kFirstClip) >= sizeof(kClipLen) / sizeof(kClipLen[0])) return 0;\n'
              '    return kClipLen[id - kFirstClip];\n'
-             '}\n\n}  // namespace coop::mmo::bodies\n')
+             '}\n\n}  // namespace sbo::mmo::bodies\n')
     ai, si = index_of(assets), index_of(sockets)
     s = [head, '// The show table of the realm bodies, the rows of online/mmo/bodies/shows.lua. kShows is sorted by name\n',
          '// for show_id; kShowById holds each row\'s place in kShows by id - kFirstShow. kShowKeys holds the keys of\n',
@@ -293,7 +294,7 @@ def write_headers(clips, shows, assets, sockets):
          '// sock and sock2 index kShowSockets; 0 is none. flags: bit 0 follow, 1 attach, 2 target equipment, 3 the\n',
          '// secondary weapon, 4 Accessory3. width_mode: 0 centre, 1 first, 2 second (the engine\'s ETrailWidthMode).\n',
          '// first_clip: the clip of the show\'s first anim key, 0 when it has none.\n',
-         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace coop::mmo::bodies {\n\n',
+         '#pragma once\n#include <cstdint>\n#include <string_view>\n\nnamespace sbo::mmo::bodies {\n\n',
          'struct ShowKey {\n    uint8_t kind;\n    uint32_t at_ms, dur_ms;\n    uint16_t asset, clip;\n'
          '    uint8_t sock, sock2, flags, width_mode;\n    float volume, pitch, scale, loc[3], rot[3];\n};\n',
          'struct ShowRow { const char *name; uint16_t id, first_key, key_count, first_clip; };\n\n',
@@ -346,7 +347,7 @@ def write_headers(clips, shows, assets, sockets):
              'inline const ShowRow *show_row(uint16_t id) {\n'
              '    if (id < kFirstShow || size_t(id - kFirstShow) >= sizeof(kShowById) / sizeof(kShowById[0])) return nullptr;\n'
              '    return &kShows[kShowById[id - kFirstShow]];\n'
-             '}\n\n}  // namespace coop::mmo::bodies\n')
+             '}\n\n}  // namespace sbo::mmo::bodies\n')
     return ''.join(c), ''.join(s)
 
 
@@ -383,7 +384,7 @@ def tables(args):
 
 # lua5.4 loads the roster and prints each row's drawing fields as JSON (paths are plain ASCII).
 LOOKS_DUMP = r"""
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 """ + DUMP.replace("io.write(j(dofile(arg[1])))", "") + r"""
 local R=require('characters.roster')
 local out={}

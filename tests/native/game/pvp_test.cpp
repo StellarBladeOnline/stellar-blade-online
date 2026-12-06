@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The PvP test's bounds (design 7.5, gap-3 4.3-4.4): the cap per named move, the members, and each attacker's windows.
 #include "game/pvp.h"
 
@@ -10,8 +10,8 @@
 #include <limits>
 #include <string>
 
-using namespace coop::fight;
-using namespace coop::fight::pvp;
+using namespace sbo::fight;
+using namespace sbo::fight::pvp;
 
 int main() {
   // attack x rate x 1.2 x max(1, crit) x 2, up, then at most kMaxStat; 0 for no rate or attack.

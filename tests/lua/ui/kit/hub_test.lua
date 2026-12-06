@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub.lua on a fake kit, a fake ui/kit/hub_view.lua and fake tabs: the refusals in their order, the open (shown,
 -- the input taken, the first tab entered and drawn), the tab switch with its wrap, a tab that refuses, a tab's own hints
 -- and body, the close and the input back 150 ms after, the last tab kept, a leave that waits and one cancelled, the
 -- forced closes (combat, a map change, a kit rebuild), a tab that leaves the list, the booth, toggle, a page and row
 -- handed to the tab asked for, the click on a strip tab, a key capture that takes every word, the forwarded actions,
--- the booth hint, a module's spot's hint, coop off and no tab at all.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- the booth hint, a module's spot's hint, sbo off and no tab at all.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local drawn,hovered,view_alive=nil,nil,true
@@ -153,7 +153,7 @@ assert(menu.tab()=='settings' and menu.is_open() and table.concat(settings.words
   'the capture takes them: no tab change, no close')
 assert(menu.capture('F11')==true and settings.got=='F11'); settings.capturing=nil
 menu.set('bike','off'); assert(actions.last=='set bike off')
-menu.stop(); assert(not menu.is_open() and settings.forced==true,'coop off: the tab reverts at once')
+menu.stop(); assert(not menu.is_open() and settings.forced==true,'sbo off: the tab reverts at once')
 -- The booth hint (U3), while closed near a booth: menu_key's key and the line's word, closet_key none or not, on a
 -- pad too (no pad route opens the booth line): never a glyph.
 booth={id='B'}; menu.slow(true,booth)

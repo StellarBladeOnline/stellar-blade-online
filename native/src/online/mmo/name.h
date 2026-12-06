@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her SBO name, the name other players see in the shared world (SBO-Server docs/api.md "SBO names"): GET and PUT
-// /v1/me/name with the API token of the SBO sign-in. coop name shows it (GET). coop name <pseudo> checks the name
+// /v1/me/name with the API token of the SBO sign-in. sbo name shows it (GET). sbo name <pseudo> checks the name
 // first (PUT with "check":true, nothing stored), then sets it (PUT). The creator's Identity tab checks a name alone
 // (check(), the word free when no one holds it). Every answer of api.md's table becomes one word
 // that Lua says in the player's language. A 401 asks one fresh sign-in, then the same call once more. The glue posts
@@ -19,7 +19,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr char kNamePath[] = "/v1/me/name";
 constexpr size_t kMaxNameBytes = 48; // api.md: at most 48 bytes of UTF-8, the relay's name limit.
@@ -61,9 +61,9 @@ public:
     std::string body;
   };
 
-  // coop name: her name and state from the server. False while another call runs.
+  // sbo name: her name and state from the server. False while another call runs.
   bool show() { return start(Step::show, std::string()); }
-  // coop name <pseudo>: a check, then the change. False while another call runs.
+  // sbo name <pseudo>: a check, then the change. False while another call runs.
   bool set(std::string name) { return start(Step::check, std::move(name)); }
   // A check alone: free when the change would go through, else the refusal's word. False while another call runs.
   bool check(std::string name) { return start(Step::check_only, std::move(name)); }
@@ -193,4 +193,4 @@ private:
   uint64_t note_ = 0;
 };
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

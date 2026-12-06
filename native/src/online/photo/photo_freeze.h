@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The synced photo mode's pause (FEATURE-PARITY.md 6.3): while the friend takes photos, or a coop freeze test runs,
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The synced photo mode's pause (FEATURE-PARITY.md 6.3): while the friend takes photos, or a sbo freeze test runs,
 // this game holds a pause tag of its own in SB's set, through the function SB's photo mode pauses with
 // (FUN_1422b07b0: the world pauses when the set's first tag comes and resumes when its last goes, so ours overlaps SB's
 // own pausers, its menu and photo mode, safely). Pure, so tests/native/online/photo/photo_freeze_test.cpp drives it
-// with a fake game; glue/tick.cpp runs it on the game thread, each coop_tick, under its own SEH latch, on the pinned
+// with a fake game; glue/tick.cpp runs it on the game thread, each sbo_tick, under its own SEH latch, on the pinned
 // build only.
 //
 // The Game it takes, on the game thread:
@@ -17,7 +17,7 @@
 
 #include <cstdint>
 
-namespace coop::photo {
+namespace sbo::photo {
 
 constexpr uint64_t kCheckMs = 250; // A held tag's world is checked this often.
 
@@ -30,7 +30,7 @@ public:
   void unsure() { held_ = true; }
   bool held() const { return held_; }
 
-  // Each tick. sync: the friend's photo mode asks for our pause (Link::photo_freeze()); test: the running coop freeze's
+  // Each tick. sync: the friend's photo mode asks for our pause (Link::photo_freeze()); test: the running sbo freeze's
   // number, 0 when none. A change waits for ready() (a load, the title screen); a held tag's world that runs is paused
   // again, at most every kCheckMs.
   template <class Game> void step(Game &g, bool sync, uint32_t test, uint64_t now_ms) {
@@ -50,7 +50,7 @@ public:
     if (!g.ready() || g.paused())
       return;
     // Held, yet the world runs: a load made a new one (our tag stayed in SB's set, so its add paused the old world
-    // only), or the engine refused the pause. Off, then on, pauses this one. A coop freeze holds one world: it ends.
+    // only), or the engine refused the pause. Off, then on, pauses this one. A sbo freeze holds one world: it ends.
     g.tag(false);
     if (!sync) {
       held_ = false;
@@ -64,8 +64,8 @@ public:
 
 private:
   bool held_ = true;
-  uint32_t dropped_test_ = 0; // The coop freeze a new world ended: never held again.
+  uint32_t dropped_test_ = 0; // The sbo freeze a new world ended: never held again.
   uint64_t next_ms_ = 0;
 };
 
-} // namespace coop::photo
+} // namespace sbo::photo

@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// Record and replay (Phase 3b): what wire_send sends, kept in memory and written to coop-record.bin at the stop; the
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// Record and replay (Phase 3b): what wire_send sends, kept in memory and written to sbo-record.bin at the stop; the
 // file read back whole and checked before anything plays; then played in a loop as if a peer were sending it now.
 // Worker thread only. No Windows types: tests/native/online/partner/record_test.cpp checks it on the build machine,
 // fuzzing the reader.
 //
-// coop-record.bin, little-endian:
+// sbo-record.bin, little-endian:
 //   "SBR" (3 bytes), protocol (u8, kProtocol)
 //   then entries: kind (u8, 'T' a table, 'P' a pose (a keyframe), 'D' a delta, 'E' an SBE or 'S' a show line), size
 //   (u32), the exact wire bytes (SBT text, an SBP pose or an SBD delta, game/codec.h; an SBE or a show line's text,
@@ -30,7 +30,7 @@
 #include "game/pilot.h" // decode_sbe, parse_show, format
 #include "game/codec.h"  // codec::get and put, kPoseHeader, kMaxPose, parse_table, kProtocol
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // 120 s at 60 poses and 30 SBE a second is 10800 entries, which leaves 46 show lines a second. At the sender's byte
 // budget (192 KiB/s, SBE's 16 KiB/s included) that is 22.5 MiB; with the largest table (64 KiB) resent every 5 s and
@@ -182,7 +182,7 @@ struct Recording {
   size_t poses = 0, tables = 0, sbe = 0, shows = 0;
 };
 
-// A whole coop-record.bin, checked before anything plays: null when it is good (then out holds it), else why not.
+// A whole sbo-record.bin, checked before anything plays: null when it is good (then out holds it), else why not.
 inline const char *parse_recording(std::string file, Recording &out) {
   if (file.size() > kMaxRecording)
     return "size";
@@ -271,4 +271,4 @@ private:
   uint64_t base_ = 0, last_ = 0;
 };
 
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // Match lobbies: quick match, the search and its regroup, the host's countdown and rounds.
 public:
-  // A match lobby: its kModeKey data named a known mode at the last pass. Its mode's name, empty in a co-op lobby.
+  // A match lobby: its kModeKey data named a known mode at the last pass. Its mode's name, empty in a coop lobby.
   bool match() const { return !mode_.empty(); }
   const std::string &mode() const { return mode_; }
   // Our last round in a match lobby (n 0: none yet this run).
@@ -120,7 +120,7 @@ private:
     notice("No " + seeking_ + " match found (SBO protocol " + std::to_string(kProtocol) + ", build " +
            std::to_string(build_) + "): hosting one.");
     public_ = true;
-    hosting_ = Who::everyone; // Not the last online session's: a closed one would refuse every member.
+    hosting_ = Who::everyone; // Not the last Coop session's: a closed one would refuse every member.
     create_call_ = api_.create_lobby(mm_, kPublic, kMatchMembers);
     if (create_call_)
       return;

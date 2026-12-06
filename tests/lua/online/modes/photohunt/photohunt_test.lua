@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop photohunt (online/modes/photohunt/commands.lua): alone and with status it answers the round's state line; start
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo photohunt (online/modes/photohunt/commands.lua): alone and with status it answers the round's state line; start
 -- starts one on the host or says why not in words (each refusal of the design's section 1); stop cancels it on the
 -- host only; try hands up to 3 rows to the game side or says why not; status adds the photo checks' state and our
 -- map's targets; another word is refused with the use line; without the link it says so.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local session,members,match={id='1001'},{{id='2002',linked=true,lost=false,name='P2'}},nil
 local sent={}
 local link={saves=function() return {steamid='1001'} end,host=function() return session end,
@@ -17,7 +17,7 @@ local round=require('online.modes.photohunt.round').new({link=link,clock=functio
     check=function() if refused then return nil,refused end return true end,
     targets=function() if not offered then return nil,'read' end return offered,'Xion' end})
 local Cmd=require('online.modes.photohunt.commands').new({round=round})
-local USE='Use: coop photohunt [status | start [<minutes>] | stop | try [<row> ...]]'
+local USE='Use: sbo photohunt [status | start [<minutes>] | stop | try [<row> ...]]'
 local ok,line=Cmd.photohunt()
 assert(ok and line=='photohunt: no photo hunt yet',line)
 ok,line=Cmd.photohunt('status')
@@ -30,7 +30,7 @@ end
 ok,line=Cmd.photohunt('stop')
 assert(not ok and line=='No photo hunt is on.',line)
 for why,words in pairs({off="Photo hunt is off in the SBO menu's Settings.",
-        slot='Load a co-op save to play the photo hunt.',
+        slot='Load a coop save to play the photo hunt.',
         checks='Photo checks are off in this game.'}) do
     refused=why
     ok,line=Cmd.photohunt('start')
@@ -45,17 +45,17 @@ assert(not ok and line=='This map has fewer than 3 photo targets. Try Xion, the 
 offered={'Cat1','Cat2','MemoryOfXion'}
 members[1].linked=false
 ok,line=Cmd.photohunt('start')
-assert(not ok and line=='Nobody else is in the online session yet.',line)
+assert(not ok and line=='Nobody else is in the Coop session yet.',line)
 members[1].linked=true
 session={id='2002'}
 ok,line=Cmd.photohunt('start')
 assert(not ok and line=='Only the host starts a photo hunt.',line)
 session=nil
 ok,line=Cmd.photohunt('start')
-assert(not ok and line=='A photo hunt runs in an online session.',line)
+assert(not ok and line=='A photo hunt runs in a Coop session.',line)
 session,match={id='1001'},{state='open'}
 ok,line=Cmd.photohunt('start')
-assert(not ok and line=='A photo hunt runs in an online session.',line)
+assert(not ok and line=='A photo hunt runs in a Coop session.',line)
 match=nil
 assert(#sent==0)
 ok,line=Cmd.photohunt('start','2')

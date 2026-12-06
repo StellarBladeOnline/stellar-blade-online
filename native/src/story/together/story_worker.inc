@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Story together's worker side: the swaps of hooks 1 to 3 and the shared ZoneEvent slot for hook 4, channel 2's SBS
-// lines both ways, the gates handed to the game thread, a fault said once, coop-status.txt's story line.
+// lines both ways, the gates handed to the game thread, a fault said once, sbo-status.txt's story line.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-// shared_story: on, its default, while no Lua setting or coop scenes command reaches this side.
+// shared_story: on, its default, while no Lua setting or sbo scenes command reaches this side.
 bool story_setting = true;
 bool story_tried = false; // The swaps were made or refused this run.
 // The three slots: hook 1, the ActionTheater node's run; hooks 2 and 3, the QTE's and the InputCounter's
@@ -35,7 +35,7 @@ std::vector<std::string> story_waiting; // Not handed over yet: the game thread 
 uint64_t story_dropped = 0;
 world::Outbox story_outbox; // Our lines the link refused wait there for the next pass.
 
-// Once a run, when the gates first open on the pinned build before coop off: each slot swapped from the game's
+// Once a run, when the gates first open on the pinned build before sbo off: each slot swapped from the game's
 // function to our hook by a compare-and-swap; a slot holding anything else is refused and left as it is.
 void story_install() {
   story_tried = true;
@@ -62,7 +62,7 @@ void story_install() {
   story_hooked = story_trips_on || std::any_of(std::begin(story_slots), std::end(story_slots),
                                                [](const StorySlot &k) { return k.state == Filter::on; });
 }
-// coop off (block()) and the first fault: each slot back to the game's function, by a compare-and-swap from our hook
+// sbo off (block()) and the first fault: each slot back to the game's function, by a compare-and-swap from our hook
 // only. A hook the swap leaves in place runs the game's function alone: story_hooked is false.
 void story_off(const char *why) {
   story_hooked = false, story_trips_on = false; // sbo_off swaps the ZoneEvent action's slot back.
@@ -85,7 +85,7 @@ std::string story_status() {
   if (!pinned)
     return "story=off why=build";
   if (blocked)
-    return "story=off why=coop_off";
+    return "story=off why=sbo_off";
   if (story_faulted)
     return "story=stopped";
   std::string line;
@@ -102,14 +102,14 @@ std::string story_status() {
 
 bool story_together() { return pinned && !blocked && !story_faulted && story_together_on; }
 
-std::string ask_scenes(const coop::Request &request) {
+std::string ask_scenes(const sbo::Request &request) {
   if (!pinned || blocked)
-    return "scenes refused: " + (blocked ? std::string("coop off") : engine_reason);
-  if (request.world == coop::WorldAsk::status)
+    return "scenes refused: " + (blocked ? std::string("sbo off") : engine_reason);
+  if (request.world == sbo::WorldAsk::status)
     return "scenes status: " + story_status();
-  story_setting = request.world == coop::WorldAsk::on;
+  story_setting = request.world == sbo::WorldAsk::on;
   return story_setting ? "scenes on: the host's story scenes play in the guest's game while a friend is linked and "
-                         "both play a co-op save"
+                         "both play a coop save"
                        : "scenes off: no scene is sent or followed until scenes on; the host's cutscenes pause the "
                          "guest as before";
 }
@@ -127,7 +127,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
     } else {
       ++it;
     }
-  // story_undo's fault and lines come after coop off or a fault too.
+  // story_undo's fault and lines come after sbo off or a fault too.
   if (story_undo_faulted && !std::exchange(story_undo_logged, true)) {
     const std::string where = story_undo_code ? fault_where(story_undo_rva) : std::string("out of memory");
     char text[300];
@@ -166,7 +166,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
                     static_cast<unsigned long long>(story_fault_address.load()),
                     story_whole() ? "a scene of hers still held is given back"
                                   : "a scene of hers still paused or with its skip hidden stays so (a fault outside "
-                                    "StellarCoop.dll gets no second call)");
+                                    "StellarBladeOnline.dll gets no second call)");
       say(text);
       story_off("a fault");
       story::Message off;
@@ -181,7 +181,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
   g.setting = story_setting;
   g.partner = partner;
   g.host = host;
-  g.match = match || sbo_run.record.state != sbo::Record::closed; // A match lobby, or the SBO lobby's session.
+  g.match = match || sbo_run.record.state != lobby::Record::closed; // A match lobby, or the SBO lobby's session.
   g.coop_save = world::slot_coop(quest_slot_line, story_slot_coop);
   g.me = host ? story::kHostMember : 1; // 7b1: the host is member 0, the pair 1.
   g.spectating = spectating;
@@ -210,4 +210,4 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
   flush(out);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

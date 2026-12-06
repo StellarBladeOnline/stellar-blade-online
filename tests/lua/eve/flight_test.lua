@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop fly's keys (eve/flight.lua) with fakes: R2 written over every slot of the flight key list (two, or three as
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo fly's keys (eve/flight.lua) with fakes: R2 written over every slot of the flight key list (two, or three as
 -- an earlier version left it), the four Shift evade mappings added once and taken out (and the first version's A and E
 -- ones), a climb or a descent each frame only while EVE flies with Z or S held (none with both), its line once a flight
 -- (held, or ended, none after a press of the space bar, said when it was held from before the flight), no hook of its
 -- own (the start and the level flight are the native part's), the keys and mappings back at off, the restore once a
 -- load of keys an earlier load left (this version's R2 alone, S, or A and E, or our Shift evades left in the input
 -- settings; never while on, nothing for the game's own keys), and no player input (the game's keys stay).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 local function object(t)
     t.type=t.type or function() return 'UObject' end

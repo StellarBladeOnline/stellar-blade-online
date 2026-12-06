@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/wiring.lua through main.lua (fixture.lua): the sp_world export fight.tiers reads has installed,
 -- lines, tiers, pay and busy as functions; the sp_raid export world.raids reads has its ten functions. Its arena
--- refuses a bad tier with nil and why. The sp_menu export is SP's own menu: open_screen and coop ui reset reach it, the
+-- refuses a bad tier with nil and why. The sp_menu export is SP's own menu: open_screen and sbo ui reset reach it, the
 -- page's first row opens it, a menu error never stops the frame export.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
@@ -23,6 +23,10 @@ for _,k in ipairs({'list','points','keys','pay','spend','busy','leave_xion','lef
 end
 local id,why=r.arena(9)
 assert(id==nil and why=='the tier is a whole number from 1 to 6',tostring(why))
+-- wiring_sp_data_check: a run waits for SP's rows batches (no sp1 line here) and its condition pak's three files.
+id,why=r.arena(1)
+assert(id==nil and why:find('data is not ready (the rows (no sp1 line), RoguelikeMode_P.pak, RoguelikeMode_P.ucas, '
+    ..'RoguelikeMode_P.utoc missing)',1,true),tostring(why))
 -- wiring_exports_sp_party
 local p=M.sp_party
 assert(p~=Loader.STUB,'sp_party is the stub: online.modes.sp is off')
@@ -31,7 +35,7 @@ for _,k in ipairs({'n','in_run','wave','party','all_down'}) do
 end
 assert(p.n()==1 and p.in_run()==false and p.wave()==nil and p.party()==0)
 -- wiring_exports_sp_menu: SP's own menu is the export, not the stub; main/base.lua's open_screen hands it the keys
--- while it is open (nothing else open), not while closed; coop ui reset closes it.
+-- while it is open (nothing else open), not while closed; sbo ui reset closes it.
 local m=M.sp_menu
 assert(m~=Loader.STUB,'sp_menu is the stub: online.modes.sp is off')
 for _,k in ipairs({'open','close','stop','is_open','nav','tick'}) do
@@ -43,7 +47,7 @@ m.is_open=function() return true end
 assert(M.open_screen()==m,'open_screen does not route to the open SP menu')
 m.close=function() closed=closed+1 end
 M.ui_reset()
-assert(closed==1,'coop ui reset did not close the SP menu')
+assert(closed==1,'sbo ui reset did not close the SP menu')
 m.is_open,m.close=is_open,close
 -- A closed menu opened out of the game world refuses with why and the player's words.
 local ok,why,shown=m.open('rewards')
@@ -82,10 +86,10 @@ M.kit=kit
 m.tick=function() error('menu tick boom') end
 assert(pcall(M.sp_frame),'a menu error stopped the frame export')
 m.open,m.tick=open,tick
--- wiring_off_stops_sp_menu: main/frame.lua skips M.sp_frame after coop off; M.sp.tick (each 250 ms, after coop off
--- too) stops SP's menu then. A later open refuses with coop off's why.
+-- wiring_off_stops_sp_menu: main/frame.lua skips M.sp_frame after sbo off; M.sp.tick (each 250 ms, after sbo off
+-- too) stops SP's menu then. A later open refuses with sbo off's why.
 M.off=true
 pcall(M.sp.tick)
 local ok,why=m.open('rewards')
-assert(m.is_open()==false and ok==false and why=='coop off is active until the game restarts',tostring(why))
+assert(m.is_open()==false and ok==false and why=='sbo off is active until the game restarts',tostring(why))
 io.stdout:write('online.modes.sp wiring_test ok\n')

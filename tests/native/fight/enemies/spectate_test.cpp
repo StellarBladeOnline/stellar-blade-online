@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Spectate's decisions on the build machine: when a downed player starts to watch a boss fight, when she gets up
 // (once per reason), when she gets the game's death screen back and with which value, which presses on the death
 // screen are swallowed. Then the filter's map of the pressed button's FName.
@@ -9,8 +9,8 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::fight::spectate;
-using coop::fight::kNoMember;
+using namespace sbo::fight::spectate;
+using sbo::fight::kNoMember;
 
 namespace {
 

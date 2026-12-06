@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared Naytibas, stages 1 and 2 (Phase 11): matched pairs with a host arbiter, as pure logic. Each world keeps
 // spawning its own enemies. The host announces the ones it arbitrates and decides their HP, Shield, Stamina (balance)
 // and death; the guest pairs each with its own copy by SB's spawn key, claims its own hits and corrects its copies
@@ -22,11 +22,11 @@
 //                                                                  its world (and scale) while on, and at each change
 //   SBF11 aggro <gen> <game|host>                                  host, reliable: its aggro (stage 3b), after its
 //                                                                  place while host, and at each change
-//   SBF35 bosses <gen> <boss %> <first|host>                     host, reliable: its bosses=on (stage 5), its
+//   SBF36 bosses <gen> <boss %> <first|host>                     host, reliable: its bosses=on (stage 5), its
 //                                                                  boss_hp_scale and its boss_finish (phase 3), after
 //                                                                  its aggro while on; read without the last word as
 //                                                                  host (a host from before phase 3)
-//   SBF35 stagger <gen> <0|1> <0|1>                                host, reliable: its hit_reactions and
+//   SBF36 stagger <gen> <0|1> <0|1>                                host, reliable: its hit_reactions and
 //                                                                  stagger_resist (phase 8), after its bosses while
 //                                                                  either is on; again at each change
 //   SBF11 up <gen> <hguid> <spawnId> <idx> <charId> <maxHp>        host, reliable: an enemy it arbitrates, with the
@@ -37,7 +37,7 @@
 //                                                                  hp 0 while a kill waits (Host::apply)
 //   SBF11 hit <gen> <seq> <hguid> <dHp> <dSh> <dSt> <preHp> <0|1>  guest, reliable: drops since its last claim, the HP
 //                                                                  before them, and whether its copy died
-//   SBF35 cc <gen> <hguid> <effect> <level> <ms>                   both, reliable: a crowd control (kCcEffects) or a
+//   SBF36 cc <gen> <hguid> <effect> <level> <ms>                   both, reliable: a crowd control (kCcEffects) or a
 //                                                                  flinch (kFlinch, phase 8) that started on our
 //                                                                  copy, with the hit's level (0-99) and the
 //                                                                  reaction's time (0 for a crowd control: its row's;
@@ -72,16 +72,16 @@
 //                                                                  first line for a copy, each one it lacks. So a
 //                                                                  repeat changes nothing and brings back a line
 //                                                                  refused before that side paired
-//   SBF35 poise <gen> <hguid> <oe> <k> <ms>                        the owner of a copy, reliable: a window of raised
+//   SBF36 poise <gen> <hguid> <oe> <k> <ms>                        the owner of a copy, reliable: a window of raised
 //                                                                  poise (phase 8) it started on its copy, k 1 or 2,
 //                                                                  1 to 16000 ms, at owner epoch oe
-//   SBF35 pvp <seq> <skill> <d>                                    both, reliable: the PvP test, a drop of the
+//   SBF36 pvp <seq> <skill> <d>                                    both, reliable: the PvP test, a drop of the
 //                                                                  sender's stand-in of us, to apply to our EVE
-//   SBF35 fin <gen> <hguid> <member>                               host, reliable: the member whose finisher on that
+//   SBF36 fin <gen> <hguid> <member>                               host, reliable: the member whose finisher on that
 //                                                                  boss counts (phase 3)
-//   SBF35 qte-own <gen> <hguid> <spawnId> <member> <try>           host, reliable: the member who owns that boss's
+//   SBF36 qte-own <gen> <hguid> <spawnId> <member> <try>           host, reliable: the member who owns that boss's
 //                                                                  QTE (phase 3) at its try, 0 first, 255 at most
-//   SBF35 spec <member> <watched|->                                both, reliable: a downed member watches another
+//   SBF36 spec <member> <watched|->                                both, reliable: a downed member watches another
 //                                                                  in a boss fight (phase 3); "-": she stops
 // A member is a number below kMatchMembers: kHostMember, kPairMember (7b1's first guest); 7b2 numbers the others.
 // The host answers the guest's on and world with its whole list (world, its scale, place, aggro, bosses and stagger,
@@ -110,7 +110,7 @@
 #include "game/poise.h"     // kHitStun, kMaxLevel, kMaxReactionMs, kMaxWindowMs, kGuessLevel
 #include "link/protocol.h" // split, number, clean, fight_tag, kMaxMessage, kMaxReason
 
-namespace coop::fight {
+namespace sbo::fight {
 
 enum Stat : int { kHp, kShield, kStamina, kStats };
 constexpr uint8_t kStatType[kStats] = {1, 7, 12}; // ESBActorStatType, ApplyStat's second argument.
@@ -860,13 +860,13 @@ template <class Io> void heal(uint32_t guid, const float *max, const int32_t *va
     io.apply(Write{guid, kHp, whole(max[kHp]) - value[kHp], false, false, false}, after);
 }
 
-// A host enemy the guest could not pair, for coop fight status: its key and why ("charId", "maxhp", "duplicate").
+// A host enemy the guest could not pair, for sbo fight status: its key and why ("charId", "maxhp", "duplicate").
 struct Unshared {
   uint32_t spawn = 0;
   uint8_t index = 0;
   const char *why = "";
 };
-constexpr size_t kMaxUnshared = 8; // coop fight status lists this many.
+constexpr size_t kMaxUnshared = 8; // sbo fight status lists this many.
 
 // A reaction's hit level (the guess when SB's own could not be read) and its life in ms (Io::reaction).
 struct Reaction {
@@ -1134,7 +1134,7 @@ public:
   // line).
   void set_scale(uint16_t hp, uint16_t balance) { scale_[kScaleHp] = hp, scale_[kScaleBalance] = balance; }
   uint16_t scale(int which) const { return scale_[which]; }
-  // Each turn, before step(): our same_place as it stands (on, not turned off by coop fight pilot off or the pilot's
+  // Each turn, before step(): our same_place as it stands (on, not turned off by sbo fight pilot off or the pilot's
   // latch). The guest hears it with our list and at each change.
   void set_place(bool on) { place_ = on; }
   // Each turn, before step(): our aggro (stage 3b), true for aggro=host. She hears it after our place while it says
@@ -2078,7 +2078,7 @@ public:
       local = p->local;
     return why;
   }
-  // coop fight pilot test finish: our copy of the host's enemy hguid is corrected toward hp in place of the host's HP
+  // sbo fight pilot test finish: our copy of the host's enemy hguid is corrected toward hp in place of the host's HP
   // (at least 1, as always) while hp is not 0; 0 gives the host's back. Our writes are never claims, so a copy held
   // low this way costs the host nothing. A target a write stopped short of before is tried again: the test's write
   // may have passed the floor that held it. False when no copy is paired with it.
@@ -2327,7 +2327,7 @@ private:
     uint8_t fin = kNoMember;     // The member the host's fin names (phase 3).
     bool phased = false;         // A phase line was applied to the copy (stage 5): phase, phases its set.
     bool retry = false;          // The game refused a row of its last one: the next plans from the copy's list.
-    int32_t test_hp = 0;         // coop fight pilot test finish's HP for the copy (test_hp()); 0: the host's.
+    int32_t test_hp = 0;         // sbo fight pilot test finish's HP for the copy (test_hp()); 0: the host's.
     int32_t phase[kMaxPhaseIds] = {};
     uint8_t phases = 0;
     bool logged = false;         // Its unpaired reason was logged.
@@ -2672,4 +2672,4 @@ private:
   uint64_t base_ = 0;
 };
 
-} // namespace coop::fight
+} // namespace sbo::fight

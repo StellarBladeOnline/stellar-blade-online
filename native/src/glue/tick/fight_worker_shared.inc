@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of fight/enemies/fight_worker.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-// Why the shared fight may not run now, or empty: the pinned build, before coop off, on a co-op save (a save loaded
-// from the co-op copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a co-op
-// save the reason starts with fight::kNoCoopSave, which coop fight on waits out.
+// Why the shared fight may not run now, or empty: the pinned build, before sbo off, on a coop save (a save loaded
+// from the coop copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a coop
+// save the reason starts with fight::kNoCoopSave, which sbo fight on waits out.
 std::string fight_gate(int marker) {
   if (!pinned)
     return engine_reason;
   if (blocked)
-    return "coop off";
+    return "sbo off";
   const std::string where = slot::line(loaded_slot(), marker, lua.world, saves_now());
   return where.rfind("slot=coop ", 0) == 0 ? std::string() : std::string(fight::kNoCoopSave) + " (" + where + ")";
 }
@@ -25,7 +25,7 @@ std::string fault_where(uint64_t rva) {
     std::snprintf(where, sizeof where, "the game at 0x%llx",
                   static_cast<unsigned long long>(at_address - base + game::kImageBase));
   else if (fault_in_dll(rva))
-    std::snprintf(where, sizeof where, "StellarCoop.dll+0x%llx", static_cast<unsigned long long>(rva));
+    std::snprintf(where, sizeof where, "StellarBladeOnline.dll+0x%llx", static_cast<unsigned long long>(rva));
   else
     std::snprintf(where, sizeof where, "0x%llx (another module)", static_cast<unsigned long long>(at_address));
   return where;
@@ -53,4 +53,4 @@ bool swap_slot(uint64_t at, uint64_t from, uint64_t to, uint64_t &held) {
   return true;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

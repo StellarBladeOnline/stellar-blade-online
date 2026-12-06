@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Our tiles in SB's Hair Salon grid (closet/equip/salon.lua) over a fake WB_HairSalonGridList_C and its TileView
 -- (tests/lua/closet/equip/fakes.lua): added once after SB's styles with an inert Index, back once after a rebuild,
 -- forgotten when the salon goes, a freed grid never read. Indices are the engine's (0-based).

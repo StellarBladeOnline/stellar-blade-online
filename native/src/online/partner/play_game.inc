@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After drone_game.inc (ghost_calls_ok), so after
 // rows_game.inc, fight_game_shared.inc and freeze_game_shared.inc too: lion_gate, game_function, MakeName and
 // story_scene.
 // Her sounds on the ghost, the viewer's side (the ghost's fidelity, phase 5 Task 10). pose_game.inc puts each sound
 // event the ghost's playback reached in the ghost's NameWait. Each frame play_tick() takes the ones whose key the
-// slot's coop-loaded lines name (asset_loaded, under m), lets the nearest through the Gate (50 m from your EVE, 8 a
+// slot's sbo-loaded lines name (asset_loaded, under m), lets the nearest through the Gate (50 m from your EVE, 8 a
 // second from one ghost, 32 from all, none in a scene) and plays each with SB's own calls, as SB's footstep notify
 // makes them, on the ghost's actor: placed where her game played it, attached to the ghost's part when hers was.
 // Nothing plays from a ghost that does not show, while the sounds look is off or before game_calls_ok(). Under the
@@ -16,7 +16,7 @@
 // Her face and shape keys (Task 12): the morph arrays of the ghost's parts Lua named reserved once a ghost, then the
 // dirty call for each part pose_game.inc wrote new weights into. Under the faces latch (pose_game.inc's).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // SB's calls as its footstep notify FUN_142019370 makes them, 0x14201a79e to 0x14201aac2 (Ghidra, build 26123051):
 // FUN_1441ff120 makes the audio component (world context RCX, sound RDX, volume and pitch in XMM2 and XMM3, a
@@ -345,7 +345,7 @@ __declspec(noinline) void faces_body(uint64_t &dirty) {
   }
 }
 
-// Each frame on the game thread, pinned, with the engine on and before coop off: her sounds on every ghost under the
+// Each frame on the game thread, pinned, with the engine on and before sbo off: her sounds on every ghost under the
 // sounds latch, then her world effects under theirs, then her face under its own.
 void play_tick() {
   if (!session)
@@ -378,4 +378,4 @@ void play_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

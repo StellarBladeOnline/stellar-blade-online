@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """The SBO login's Web API ticket, its API token and its peer proof never reach a file, a log line or Lua. A text
 scan of native/src/glue/steam.cpp, native/src/glue/auth.h, native/src/online/auth/ and native/src/link/ (the link
 holds our proof in proof_ and a peer's in message.proof): no argument of a call to event(, append(, write_text( or

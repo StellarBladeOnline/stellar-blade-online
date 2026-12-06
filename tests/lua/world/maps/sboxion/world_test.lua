@@ -1,25 +1,25 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's commands, arrival, day table and watch (world/maps/sboxion/sboxion.lua) over a fake world: 72 env volumes
 -- (65 in E04_ENV_VOL with the 41 of the day table, 21 of them stored other than the table), 95 streaming levels with
--- the two probe levels, EVE's map and place, the status text and the clock. Covered: coop xion's refusals (not a co-op
--- save, in a session, no pak, rows refused, a fault, already inside) and its request for each point, coop xion leave's
+-- the two probe levels, EVE's map and place, the status text and the clock. Covered: sbo xion's refusals (not a coop
+-- save, in a session, no pak, rows refused, a fault, already inside) and its request for each point, sbo xion leave's
 -- request from any map and the native answer relayed once; at an arrival the 41 writes matched by level and name, a
 -- volume of the same name in another level left alone, the counts 72, 65 and 41, the read-back, the levels line and the
 -- characters; nothing read in another map; a second arrival writes again; a probe level's change logged once; a
--- waypoint logged once a visit; the watch ended by a map change and by coop off. The recovery
--- (world/maps/sboxion/recover.lua): ticked only in SBO Xion, reset at each arrival with the point coop xion asked, fed
+-- waypoint logged once a visit; the watch ended by a map change and by sbo off. The recovery
+-- (world/maps/sboxion/recover.lua): ticked only in SBO Xion, reset at each arrival with the point sbo xion asked, fed
 -- by the engine's read of EVE and not by me(), SB's black asked through the module's own wiring at a fall with the move
--- two passes later, ended by a map change and by coop off, each showing again a death screen the recovery hid; coop
+-- two passes later, ended by a map change and by sbo off, each showing again a death screen the recovery hid; sbo
 -- xion recover refused out of SBO Xion, its three modes inside, the mode death back to on at the next arrival and the
 -- recovery's part of the status. The walls of 24 November 2026 are gone: no wall call, no walls word and no walls part
 -- of the status. The rooms (world/maps/sboxion/rooms/rooms.lua): with a pak that holds no room level, one line an
 -- arrival, the pak's files read once a room a Lua load, no piece asked and the status part saying none; with the five
 -- room levels in the pak one line says so and the arrival's pass opens the five rooms through the module's own wiring,
--- their part of the status, coop xion rooms refused out of SBO Xion, alone, off and on, every row put back at coop off,
+-- their part of the status, sbo xion rooms refused out of SBO Xion, alone, off and on, every row put back at sbo off,
 -- none called once a map change took the world, the hidden rows kept in the rooms' own store; with two of them in the
--- pak those two open, the pak asked once a room a Lua load. At a map change and at coop off the recovery ends before
+-- pak those two open, the pak asked once a room a Lua load. At a map change and at sbo off the recovery ends before
 -- the rooms close. No room is entered under a black screen: no line and no status part of any other way in. The
 -- fourth full test build (175 levels) holds D111, D109 and D029 with closed rooms in them and five more closed rooms:
 -- the eleven rooms of the third build open and no line names the eight closed ones. The fifth (171 levels, 137 always
@@ -32,7 +32,7 @@
 -- fourteenth, with the same levels and the shell's copy in Under_P2, also opens the gate E2 once Under_P2 and its
 -- rows' sublevels read loaded and visible. The sixteenth (180 levels, 142 always loaded) adds Xion's two night lamp
 -- levels, counted always-loaded and named as missing while they are hidden by day.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local next_address=0x70000
@@ -201,13 +201,13 @@ local rooms_store={save=function(line) rooms_kept=line end,load=function() retur
     clear=function() rooms_kept=nil end}
 local function hidden_rows() local n=0; for _ in pairs(rows_hidden) do n=n+1 end; return n end
 local SB_XION='/game/art/bg/worldmap/level_p/e04'
-local together=false -- An online session holds (o.together).
+local together=false -- A Coop session holds (o.together).
 local function new()
     logs,asked,calls={},{},{}
     return Xion.new({log=function(m) logs[#logs+1]=m end,
         status=function() return 'mod=v\n'..ENGINE..'\n'..rows_line..'\n'..warp_line..'\nlast=x\n' end,
         ask=function(l) asked[#asked+1]=l; return true,'asked the native part: '..l end,paks=PAKS,read=read,
-        slot=function(what) if slot_ok then return true end return false,what..' runs only on a co-op save' end,
+        slot=function(what) if slot_ok then return true end return false,what..' runs only on a coop save' end,
         mode=function() return mode end,me=function() return me end,world=world,rooms_store=rooms_store,
         together=function() return together end})
 end
@@ -220,21 +220,21 @@ local function at(p) return {at={X=p.X,Y=p.Y,Z=p.Z},map=D.MAP} end
 fresh()
 pak(true)
 
--- command_refusals: each guard of coop xion, with nothing asked.
+-- command_refusals: each guard of sbo xion, with nothing asked.
 me={at={X=0,Y=0,Z=0},map=SB_XION}
 local x=new()
 slot_ok=false
 local ok,why=x.enter('city')
-assert(not ok and why=='coop xion runs only on a co-op save',why)
+assert(not ok and why=='sbo xion runs only on a coop save',why)
 ok,why=x.leave()
-assert(not ok and why=='coop xion leave runs only on a co-op save',why)
+assert(not ok and why=='sbo xion leave runs only on a coop save',why)
 slot_ok=true
 ok,why=x.enter('roof')
-assert(not ok and why=='coop xion: no arrival point roof',why)
+assert(not ok and why=='sbo xion: no arrival point roof',why)
 pak(false)
 x=new()
 ok,why=x.enter('city')
-assert(not ok and why:find('coop xion needs the zSBO_Xion test pak',1,true) and why:find('nothing was asked',1,true),
+assert(not ok and why:find('sbo xion needs the zSBO_Xion test pak',1,true) and why:find('nothing was asked',1,true),
     why)
 pak(true)
 x=new()
@@ -244,14 +244,14 @@ rows_line='sboxion=refused added=1/2 asks=1 spawns=? why=id table=ZoneTable row=
 clock=clock+0.5
 x.tick()
 ok,why=x.enter('city')
-assert(not ok and why:find('rows were refused this game run',1,true) and times('coop xion stays off')==1,why)
+assert(not ok and why:find('rows were refused this game run',1,true) and times('sbo xion stays off')==1,why)
 ok,why=x.enter('gate')
-assert(not ok and times('coop xion stays off')==1,'The refusal is said once')
+assert(not ok and times('sbo xion stays off')==1,'The refusal is said once')
 rows_line='sboxion=rows added=2/2 asks=1 spawns=? char=0/0 skills=0/0 stance=0/0'
 x=new()
 warp_line='sboxionwarp=fault asks=1 where=SB.exe+0x10 (a read)'
 ok,why=x.enter('city')
-assert(not ok and why=='coop xion: stopped by a fault this game run (SB.exe+0x10 (a read))',why)
+assert(not ok and why=='sbo xion: stopped by a fault this game run (SB.exe+0x10 (a read))',why)
 warp_line=''
 ok,why=x.leave()
 assert(not ok and why:find('no sboxionwarp line',1,true),why)
@@ -278,17 +278,17 @@ ok=x.enter('gate') -- A second command reads the rows back again and says them i
 assert(ok and asked[2]=='sboxion enter 4660 -23393 17287 1285 -8' and times('sboxion rows: 2/2 in')==1,asked[2])
 pass(x,11) -- No answer: said once after 10 s.
 assert(times('sboxion: no answer of the native part in 10 s (sboxionwarp=entered asks=1)')==1,logs[#logs])
--- can_enter and enter_at (world/xionlift's lift): can_enter refuses as coop xion does, before the rows; enter_at asks
+-- can_enter and enter_at (world/xionlift's lift): can_enter refuses as sbo xion does, before the rows; enter_at asks
 -- the warp to the place given in whole centimetres and names its label.
 x=new()
 slot_ok=false
 ok,why=x.can_enter()
-assert(not ok and why=='coop xion runs only on a co-op save',why)
+assert(not ok and why=='sbo xion runs only on a coop save',why)
 slot_ok=true
-assert(x.can_enter()==true,'can_enter passes on a co-op save with the pak')
+assert(x.can_enter()==true,'can_enter passes on a coop save with the pak')
 pak(false)
 ok,why=new().can_enter()
-assert(not ok and why:find('coop xion needs the zSBO_Xion test pak',1,true),why)
+assert(not ok and why:find('sbo xion needs the zSBO_Xion test pak',1,true),why)
 pak(true)
 local before=#asked
 ok,why=x.enter_at({X=1000.4,Y=-2000.6,Z=300.5,Yaw=45.2},'lift')
@@ -341,11 +341,11 @@ assert(times('sboxion: light: 41 of 41 read back as written')==2 and times('sbox
     and times('sboxion: characters: 1')==2 and calls.levels==2,logs[#logs])
 assert(times('sboxion: rooms:')==1 and pieces_asked==0 and rooms_kept==nil,'No hide pass with the old pak')
 ok,why=x.rooms()
-assert(ok and why=='coop xion rooms: rooms none in the pak',why)
+assert(ok and why=='sbo xion rooms: rooms none in the pak',why)
 ok,why=x.rooms('off')
-assert(ok and why=='coop xion rooms: rooms off until coop xion rooms on or the next arrival' and pieces_asked==0,why)
+assert(ok and why=='sbo xion rooms: rooms off until sbo xion rooms on or the next arrival' and pieces_asked==0,why)
 ok,why=x.rooms('on')
-assert(ok and why=='coop xion rooms: rooms none in the pak' and times('sboxion: rooms: none in this pak')==2,why)
+assert(ok and why=='sbo xion rooms: rooms none in the pak' and times('sboxion: rooms: none in this pak')==2,why)
 assert(opens==opened,'The pak is asked for the rooms once a Lua load')
 
 -- probe_change: a change of a probe level is logged once, with EVE's place. The change back is logged once too.
@@ -411,20 +411,20 @@ assert(ok and why:find('rows in; sboxionwarp=refused asks=2 verb=leave why=zone;
     and why:find('; rooms none in the pak'..NPCS..'5 s ago: 1 character, '
     ..'levels 93 of 93 always%-loaded, 2 of 2 by volume loaded, 0 visible, zonetype 5 area Zone_SBO_Xion, life '
     ..'unread %(the sboxionwarp line has no life= word%)$'),why)
--- coop xion recover: the three modes, said in the log too; alone, the recovery's state; another word refused.
+-- sbo xion recover: the three modes, said in the log too; alone, the recovery's state; another word refused.
 ok,why=x.recover('death')
-assert(ok and why=='coop xion recover: recovery mode death: falls are not caught, deaths are'
+assert(ok and why=='sbo xion recover: recovery mode death: falls are not caught, deaths are'
     and logs[#logs]=='sboxion: recovery mode death: falls are not caught, deaths are',why)
 ok,why=x.recover()
-assert(ok and why=='coop xion recover: recovery death, ground (3000, -9000, 1222) 1.8 s old, failures 0',why)
+assert(ok and why=='sbo xion recover: recovery death, ground (3000, -9000, 1222) 1.8 s old, failures 0',why)
 ok,why=x.recover('off')
 assert(ok and x.status and select(2,x.status()):find('; recovery off, ',1,true),why)
 ok,why=x.recover('up')
-assert(not ok and why=='Use: coop xion recover [on|death|off]',why)
+assert(not ok and why=='Use: sbo xion recover [on|death|off]',why)
 assert(x.recover('on'))
--- Inside, coop xion is refused: the way in is for another map.
+-- Inside, sbo xion is refused: the way in is for another map.
 ok,why=x.enter('gate')
-assert(not ok and why=='coop xion: EVE is in SBO Xion already; way out: coop xion leave' and #asked==0,why)
+assert(not ok and why=='sbo xion: EVE is in SBO Xion already; way out: sbo xion leave' and #asked==0,why)
 
 -- map_change: the watch and the recovery end and nothing is read after. A put-back being checked is dropped. The
 -- next arrival writes the day table again.
@@ -441,16 +441,16 @@ pass(x,0.25)
 assert(logs[#logs]=='sboxion: left, map '..SB_XION,logs[#logs])
 world_gone=false
 ok,why=x.rooms('off')
-assert(not ok and why=='coop xion rooms: EVE is not in SBO Xion',why)
+assert(not ok and why=='sbo xion rooms: EVE is not in SBO Xion',why)
 ok,why=x.status()
 assert(ok and why:find('EVE is not in SBO Xion (map '..SB_XION..')',1,true) and not why:find('recovery',1,true)
     and not why:find('walls',1,true) and not why:find('rooms',1,true),why)
 ok,why=x.recover('on')
-assert(not ok and why=='coop xion recover: EVE is not in SBO Xion',why)
+assert(not ok and why=='sbo xion recover: EVE is not in SBO Xion',why)
 pass(x,20)
 assert(total()==reads and times('sboxion: left')==1,'Nothing is read after a map change')
 fresh()
-me=at(D.ARRIVALS.gate) -- No coop xion was asked for this arrival, as after a Lua reload.
+me=at(D.ARRIVALS.gate) -- No sbo xion was asked for this arrival, as after a Lua reload.
 pass(x,0.25)
 assert(times('sboxion: arrived')==2 and #sets==21 and times('41 named, 21 changed')==2,'A second arrival writes again')
 assert(times('sboxion: rooms: none in this pak')==3 and opens==opened and pieces_asked==0,'One line an arrival')
@@ -482,7 +482,7 @@ me=at(D.ARRIVALS.city)
 pass(x,0.25)
 assert(logged('sboxion: light: unread (no EVE in the world)') and times('sboxion: arrived')==4,logs[#logs])
 
--- The arrival point coop xion asked is the recovery's point of the stay it starts.
+-- The arrival point sbo xion asked is the recovery's point of the stay it starts.
 me={at={X=0,Y=0,Z=0},map=SB_XION}
 pass(x,0.25)
 world.volumes=function() count('volumes'); return volumes end
@@ -512,17 +512,17 @@ ok=x.enter('city')
 me=at(D.ARRIVALS.city)
 pass(x,0.25)
 
--- coop_off: the watch and the recovery end, nothing is read or said after.
+-- sbo_off: the watch and the recovery end, nothing is read or said after.
 her_at,her_mode={X=0,Y=0,Z=-5000},3
 reads=total()
 local lines=#logs
 x.stop()
-assert(#logs==lines,'With no room open and no death screen hidden coop off says nothing: '..tostring(logs[#logs]))
+assert(#logs==lines,'With no room open and no death screen hidden sbo off says nothing: '..tostring(logs[#logs]))
 levels[94].visible=not levels[94].visible
 pass(x,30)
-assert(total()==reads and #logs==lines,'Nothing after coop off')
+assert(total()==reads and #logs==lines,'Nothing after sbo off')
 
--- coop_off_screen: coop off shows again a death screen the recovery hid.
+-- sbo_off_screen: sbo off shows again a death screen the recovery hid.
 x=new()
 her_at,her_mode=nil,1
 me=at(D.ARRIVALS.city)
@@ -530,7 +530,7 @@ warp_line='sboxionwarp=entered asks=5 life=3'
 pass(x,2.5)
 assert(not screen_shown and logged('sboxion: respawn result: life 3/1, death screen up/hidden'),logs[#logs])
 x.stop()
-assert(screen_shown and logs[#logs]=='sboxion: respawn: death screen shown again (coop off)',logs[#logs])
+assert(screen_shown and logs[#logs]=='sboxion: respawn: death screen shown again (sbo off)',logs[#logs])
 
 -- rooms_open: with the five room levels in the pak, and their levels and their rows' sublevels on the list, the
 -- arrival's pass opens the five rooms. Nothing says none.
@@ -550,21 +550,21 @@ assert(times('sboxion: rooms: this pak holds 5 of 17 rooms: D011, D031, D081, D1
 assert(logged('sboxion: rooms: D011 open: 4 rows hidden, 0 ms') and logged('sboxion: rooms: D158 open: 8 rows hidden'))
 assert(select(2,rooms_kept:gsub('\t',''))==22,'The hidden rows go to the rooms\' own store')
 assert(select(2,x.status()):find('; recovery on, [^;]+; rooms 5 of 5 open'..NPCS..'[^;]+$'),select(2,x.status()))
--- coop xion rooms: alone, off and on.
+-- sbo xion rooms: alone, off and on.
 ok,why=x.rooms()
-assert(ok and why=='coop xion rooms: rooms 5 of 5 open',why)
+assert(ok and why=='sbo xion rooms: rooms 5 of 5 open',why)
 ok,why=x.rooms('off')
-assert(ok and why=='coop xion rooms: rooms off until coop xion rooms on or the next arrival' and hidden_rows()==0
-    and logs[#logs]=='sboxion: rooms: closed (coop xion rooms off): 23 rows put back' and rooms_kept==nil,why)
+assert(ok and why=='sbo xion rooms: rooms off until sbo xion rooms on or the next arrival' and hidden_rows()==0
+    and logs[#logs]=='sboxion: rooms: closed (sbo xion rooms off): 23 rows put back' and rooms_kept==nil,why)
 assert(select(2,x.status()):find('; rooms off'..NPCS..'[^;]+$'),select(2,x.status()))
 pass(x,2)
 assert(hidden_rows()==0 and pieces_asked==23,'Off stays off')
 ok,why=x.rooms('on')
-assert(ok and why=='coop xion rooms: rooms on: 5 to open ([SX] lines follow)' and hidden_rows()==0,why)
+assert(ok and why=='sbo xion rooms: rooms on: 5 to open ([SX] lines follow)' and hidden_rows()==0,why)
 pass(x,0.25)
 assert(hidden_rows()==23 and times('sboxion: rooms: D011 open')==2)
 ok,why=x.rooms('up')
-assert(not ok and why=='Use: coop xion rooms [on|off]',why)
+assert(not ok and why=='Use: sbo xion rooms [on|off]',why)
 -- rooms_map_change: a map change took the world with its levels. No row is called and the store is cleared.
 me={at={X=0,Y=0,Z=0},map=SB_XION}
 world_gone=true
@@ -578,19 +578,19 @@ me=at(D.ARRIVALS.city)
 pass(x,0.25)
 assert(hidden_rows()==23 and select(2,x.status()):find('; rooms 5 of 5 open'..NPCS..'[^;]+$'))
 x.stop()
-assert(hidden_rows()==0 and logs[#logs]=='sboxion: rooms: closed (coop off): 23 rows put back',logs[#logs])
+assert(hidden_rows()==0 and logs[#logs]=='sboxion: rooms: closed (sbo off): 23 rows put back',logs[#logs])
 pass(x,5)
-assert(hidden_rows()==0,'Nothing after coop off')
--- stop_order: at coop off and at a map change the recovery ends before the rooms close. Its death screen line comes
+assert(hidden_rows()==0,'Nothing after sbo off')
+-- stop_order: at sbo off and at a map change the recovery ends before the rooms close. Its death screen line comes
 -- first.
-for _,how in ipairs({'coop off','a map change'}) do
+for _,how in ipairs({'sbo off','a map change'}) do
     x=new()
     rows_hidden,her_at,her_mode={},nil,1
     me=at(D.ARRIVALS.city)
     warp_line='sboxionwarp=entered asks=8 life=3'
     pass(x,2.5)
     assert(not screen_shown and hidden_rows()==23,'The recovery hid the death screen and the rooms are open')
-    if how=='coop off' then x.stop() else me={at={X=0,Y=0,Z=0},map=SB_XION}; x.tick() end
+    if how=='sbo off' then x.stop() else me={at={X=0,Y=0,Z=0},map=SB_XION}; x.tick() end
     local shown,closed
     for i,l in ipairs(logs) do
         if l=='sboxion: respawn: death screen shown again ('..how..')' then shown=i end
@@ -708,18 +708,18 @@ x.stop()
 
 -- tetrapod_door: the module's own wiring ticks the door (world/maps/sboxion/tetrapod.lua) after the recovery, with
 -- the recovery's read of EVE, so a pass reads her once. Two passes in the doorway of the Tetrapod of the hangar ask
--- SB's black and two more put her inside. coop xion tetrapod says where she is and is refused out of SBO Xion. A map
--- change and the arrival after it drop a move that waits. The way in makes the ship solid and coop off puts it back.
+-- SB's black and two more put her inside. sbo xion tetrapod says where she is and is refused out of SBO Xion. A map
+-- change and the arrival after it drop a move that waits. The way in makes the ship solid and sbo off puts it back.
 x=new()
 puts,her_at,her_mode={},nil,1
 warp_line='sboxionwarp=entered asks=6 life=1'
 me=at(D.ARRIVALS.city)
 ok,why=x.tetrapod()
-assert(not ok and why=='coop xion tetrapod: EVE is not in SBO Xion',why)
+assert(not ok and why=='sbo xion tetrapod: EVE is not in SBO Xion',why)
 pass(x,0.25)
 assert(logged('sboxion: tetrapod: door on: in at (16638, -24558, -1852), out at (-13413, 18383, 82)'),logs[#logs])
 ok,why=x.tetrapod()
-assert(ok and why=='coop xion tetrapod: EVE is outside the Tetrapod, door on',why)
+assert(ok and why=='sbo xion tetrapod: EVE is outside the Tetrapod, door on',why)
 local moves,blacks=calls.move,calls.black or 0
 her_at={X=-13265,Y=19600,Z=347}
 pass(x,0.5)
@@ -743,9 +743,9 @@ pass(x,0.25)
 assert(logged('sboxion: tetrapod: in: E04_Area05_B_LD loaded and visible after 1 passes'),logs[#logs])
 assert(logged('sboxion: tetrapod: in: EVE stands in the ship after 1 passes, 124 parts solid'),logs[#logs])
 ok,why=x.tetrapod()
-assert(ok and why=='coop xion tetrapod: EVE is inside the Tetrapod, door on',why)
+assert(ok and why=='sbo xion tetrapod: EVE is inside the Tetrapod, door on',why)
 ok,why=x.tetrapod('out')
-assert(ok and why=='coop xion tetrapod: out: the move is asked' and calls.black==blacks+2,why)
+assert(ok and why=='sbo xion tetrapod: out: the move is asked' and calls.black==blacks+2,why)
 me={at={X=0,Y=0,Z=0},map=SB_XION}
 pass(x,1)
 assert(#puts==1 and logged('sboxion: left, map'),'The door is not ticked in another map')
@@ -753,7 +753,7 @@ her_at=nil
 me=at(D.ARRIVALS.city)
 pass(x,1)
 assert(#puts==1 and times('sboxion: tetrapod: door on')==2,'The next arrival dropped the move that waited')
--- coop off puts the ship back as SB ships it when the stay made it solid.
+-- sbo off puts the ship back as SB ships it when the stay made it solid.
 her_at={X=-13265,Y=19600,Z=347}
 pass(x,1)
 assert(#puts==2 and #ships==2 and ships[2]==true,'In again')
@@ -761,7 +761,7 @@ x.stop()
 assert(#ships==3 and ships[3]==false and logged('sboxion: tetrapod: ship as SB ships it again: 124 parts'),logs[#logs])
 her_at=nil
 
--- tetrapod_probe: coop xion tetrapod probe's words reach the door and the door reads EVE's life in the module's
+-- tetrapod_probe: sbo xion tetrapod probe's words reach the door and the door reads EVE's life in the module's
 -- status text.
 x=new()
 warp_line='sboxionwarp=entered asks=6 life=1'
@@ -770,7 +770,7 @@ world.part=function(i,on) return i==1 and on and 'BlockAll' or nil end
 me=at(D.ARRIVALS.city)
 pass(x,0.25)
 ok,why=x.tetrapod('probe','only','1')
-assert(ok and why=='coop xion tetrapod: probe: the move is asked',why)
+assert(ok and why=='sbo xion tetrapod: probe: the move is asked',why)
 pass(x,0.5)
 assert(#puts>0 and logged('sboxion: tetrapod: probe: EVE at (16638, -24558, -1852), yaw -132.2'),logs[#logs])
 her_at=puts[#puts].at -- This file's put leaves her where she was.
@@ -778,7 +778,7 @@ pass(x,0.25)
 assert(logged('sboxion: tetrapod: probe: part 1/1 C1 (M1): NoCollision, now BlockAll; EVE at (16638, -24558, -1842), '
     ..'mode 1, life 1'),logs[#logs])
 ok,why=x.tetrapod('probe','only','125')
-assert(not ok and why=='Use: coop xion tetrapod [in|out|probe [<n>|only <n>]]',why)
+assert(not ok and why=='Use: sbo xion tetrapod [in|out|probe [<n>|only <n>]]',why)
 x.stop()
 her_at,world.parts,world.part=nil,nil,nil
 
@@ -836,7 +836,7 @@ for _,w in ipairs(D.WAYPOINTS) do
     end
 end
 x.stop()
-assert(logs[#logs]=='sboxion: rooms: closed (coop off): 62 rows put back',logs[#logs])
+assert(logs[#logs]=='sboxion: rooms: closed (sbo off): 62 rows put back',logs[#logs])
 -- paks_7: the seventh build lists the fifth build's levels and the two of the district before the plate. G18 stays
 -- shut.
 build({'D087','D111','D109','D029','Under_D1_Arch','Under_D1_ArchHomes'},173)
@@ -857,7 +857,7 @@ assert(select(2,x.status()):find('; rooms 16 of 16 open',1,true),select(2,x.stat
 me=at({X=352.5,Y=4407.5,Z=-227.8})
 assert(select(2,x.status()):find('nearest waypoint G18 1.0 m; ',1,true),select(2,x.status()))
 x.stop()
-assert(logs[#logs]=='sboxion: rooms: closed (coop off): 68 rows put back',logs[#logs])
+assert(logs[#logs]=='sboxion: rooms: closed (sbo off): 68 rows put back',logs[#logs])
 -- paks_14: the eleventh to fourteenth builds list the eighth build's levels and the four districts' levels. E2 opens
 -- too: its two rows are hidden, the shell's copy is found and stays shown.
 build({'D087','D111','D109','D029','Under_P1_Streets','Under_P1_Shops','Under_P1_Blocks','Under_P2','Under_P3',
@@ -871,7 +871,7 @@ assert(select(2,x.status()):find('; rooms 17 of 17 open',1,true),select(2,x.stat
 me=at({X=-7095.9+100,Y=5866.5,Z=-307.3})
 assert(select(2,x.status()):find('nearest waypoint E2 1.0 m; ',1,true),select(2,x.status()))
 x.stop()
-assert(logs[#logs]=='sboxion: rooms: closed (coop off): 70 rows put back, 1 copies of ours hidden',logs[#logs])
+assert(logs[#logs]=='sboxion: rooms: closed (sbo off): 70 rows put back, 1 copies of ours hidden',logs[#logs])
 assert(hidden_rows()==1 and rows_hidden['Under_P2.P2S00001_A_SM_E2.StaticMeshComponent0'],'Only the copy is hidden')
 -- paks_19: the sixteenth build lists the fourteenth build's levels and Xion's two night lamp levels, always loaded. At
 -- night both show; by day world/daynight/lamps.lua hides them, so the level line names them as missing.
@@ -889,7 +889,7 @@ assert(logged('sboxion: levels: 180 listed, 140 of 142 always-loaded ones loaded
 x.stop()
 
 -- The NPCs are wired: a body when EVE is near its spot in a room whose level is there, its line when she is close,
--- coop xion npc, the body gone at a map change and at coop off.
+-- sbo xion npc, the body gone at a map change and at sbo off.
 local Npcs=require('world.maps.sboxion.npcs.npcs')
 local N1=Npcs.LIST[1]
 local made,went,spoke={},0,{}
@@ -915,7 +915,7 @@ local function with_npcs()
 end
 x=with_npcs()
 ok,why=x.npc()
-assert(not ok and why=='coop xion npc: EVE is not in SBO Xion',why)
+assert(not ok and why=='sbo xion npc: EVE is not in SBO Xion',why)
 me=at({X=N1.at.X+200,Y=N1.at.Y,Z=N1.at.Z})
 her_at=nil
 pass(x,0.5)
@@ -923,9 +923,9 @@ assert(#made==1 and made[1].mesh==N1.mesh and logged('sboxion: npcs: repairer st
 assert(#spoke==1 and spoke[1]=='repairer','His line when she is close')
 assert(select(2,x.status()):find('; npcs 1 of 11 shown; look ',1,true),select(2,x.status()))
 ok,why=x.npc('2')
-assert(ok and why=='coop xion npc: repairer shown, clip 2 N_Engineer_Work2, turned 0' and made[1].clip==N1.clips[2],why)
+assert(ok and why=='sbo xion npc: repairer shown, clip 2 N_Engineer_Work2, turned 0' and made[1].clip==N1.clips[2],why)
 ok,why=x.npc('9')
-assert(not ok and why:find('^Use: coop xion npc'),why)
+assert(not ok and why:find('^Use: sbo xion npc'),why)
 me={at=me.at,map='/game/art/bg/worldmap/level_p/e04'}
 pass(x,0.25)
 assert(went==1 and logged('sboxion: left, map '),'The body goes at a map change')
@@ -933,11 +933,11 @@ me=at({X=N1.at.X+200,Y=N1.at.Y,Z=N1.at.Z})
 pass(x,0.5)
 assert(#made==2 and made[2].clip==N1.clips[2],'Back with the pick at the next arrival')
 x.stop()
-assert(went==2,'The body goes at coop off')
+assert(went==2,'The body goes at sbo off')
 world.levels=levels_before
 -- The follow's way in (online/group/travel.lua): ready() gives enter's refusal or nil; enter('host', point) asks the
 -- warp to that point in whole centimetres; the arrival hands it to the recovery as the stay's arrival point and says
--- the pak's version. friend_wait() is the s left of the respawn's wait in an online session, none with the
+-- the pak's version. friend_wait() is the s left of the respawn's wait in a Coop session, none with the
 -- recovery off.
 fresh()
 pak(true)
@@ -945,11 +945,11 @@ rows_line,warp_line='sboxion=rows added=2/2 asks=1 spawns=? char=0/0 skills=0/0 
 me={at={X=0,Y=0,Z=0},map=SB_XION}
 x=new()
 slot_ok=false
-assert(x.ready()=='coop xion runs only on a co-op save',tostring(x.ready()))
+assert(x.ready()=='sbo xion runs only on a coop save',tostring(x.ready()))
 slot_ok=true
 assert(x.ready()==nil,tostring(x.ready()))
 pak(false)
-assert(new().ready():find('coop xion needs the zSBO_Xion test pak',1,true))
+assert(new().ready():find('sbo xion needs the zSBO_Xion test pak',1,true))
 pak(true)
 x=new()
 ok,why=x.enter('host',{X=100,Y=-200,Z=300,Yaw=45})
@@ -959,8 +959,8 @@ me=at({X=100,Y=-200,Z=300})
 pass(x,0.25)
 assert(logged('sboxion: recovery on: floor Z -3275, arrival point host (100, -200, 300)'),logs[2])
 assert(logged('sboxion: pak '),'The pak line at the arrival')
-assert(x.ready()=='coop xion: EVE is in SBO Xion already; way out: coop xion leave',tostring(x.ready()))
-assert(x.friend_wait()==nil,'Out of an online session no wait')
+assert(x.ready()=='sbo xion: EVE is in SBO Xion already; way out: sbo xion leave',tostring(x.ready()))
+assert(x.friend_wait()==nil,'Out of a Coop session no wait')
 together=true
 assert(x.friend_wait()==D.FRIEND and D.FRIEND==10)
 assert(x.recover('off'))

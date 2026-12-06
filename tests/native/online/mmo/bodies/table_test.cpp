@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/table.h: a reader never sees half a write while a writer thread writes, an unchanged table and an
 // odd counter give no copy.
 #include "online/mmo/bodies/table.h"
@@ -10,7 +10,7 @@
 #include <memory>
 #include <thread>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 // Every field of slot 0 and the last slot set from i.
 static void fill(Slots &s, uint32_t i) {

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's made head components (closet/head/made.lua) on a fake EVE: the component made, attached to her body at
 -- the head socket with SBAccSlot1's rotation, or master-posed to it for a piece on the body's skeleton; destroyed;
 -- an earlier Lua load's leftovers swept by the closet's component tag and mesh.

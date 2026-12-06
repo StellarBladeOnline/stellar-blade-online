@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/auth/login.h's kEndpoint and what glue/auth.h builds from it: host, port, TLS, the added headers, the proxy
 // choice, the redirect policy, the job's deadline, the load line and the status word. tools/install.py builds and runs
 // this test twice: as a release builds it, then with -DSBO_AUTH_LOCAL as the owner's test build does
@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::auth;
+using namespace sbo::auth;
 
 int main() {
 #ifdef SBO_AUTH_LOCAL

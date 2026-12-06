@@ -41,7 +41,7 @@ condition names a shipped effect. There is no SkillCommandTable or AcquisitionSk
 commands are taken in Tachy Mode. A fifth command would go into the `P_Eve_Tachy` stance row; it could be appended in
 place, as `rows/shock.h` does for the gun stances (see [The cut Shock Bolt](../online/modes/nightop-shop-internals.md#the-cut-shock-bolt)), and was not added.
 
-`coop chainspin` (`eve/chainspin.lua`) starts it. It gets the rows in through `Lion.rows`, as the shop does, then
+`sbo chainspin` (`eve/chainspin.lua`) starts it. It gets the rows in through `Lion.rows`, as the shop does, then
 calls `ServerRequest_Cheat(<EVE's GUID>, 0, "SBApplyEffectMe", "1004500")` on the player controller. The request's
 implementation queues an `FSBCheat` logic request (`0x141aff820`); its `Simulate` (`0x141b12a40`) finds the actor by
 GUID, reads the first argument as a number and calls the effect function `0x141ad1af0` (the one the shared fight's job
@@ -55,7 +55,7 @@ world's player map, which the revive uses too); nothing is asked while `warp=` s
 
 ## Developer flight and slow motion
 
-`coop fly` and `coop slowmo` switch on two developer gates that the game ships off (`eve/debug_keys.h`, run by
+`sbo fly` and `sbo slowmo` switch on two developer gates that the game ships off (`eve/debug_keys.h`, run by
 `eve/debug_game.inc`; not tested in game yet). EVE's character tick reads the flight key (R2 or Z) only through
 one function (`0x1423cf670`) and the time-control key (R1) only through another (`0x1423cf760`), and each passes its key
 on only while its gate reads true. A gate is one bool in a settings singleton of the game's, not a UObject: the pointer
@@ -69,8 +69,8 @@ writes 1 into the value byte of the element it finds. It first checks that the g
 static that function fills at its first call, at `0x14710d18c` and `0x14710d194`) holds the same key, that the map's
 counts and buckets are in range and that the byte reads 0 or 1. It never inserts an element. The reads go through
 `ReadProcessMemory`, and the one write runs under the gates' own SEH latch. The value read before the first write goes
-back once the gate is no longer wanted: `off`, `coop off`, the next Lua load (the worker clears the asks when Lua's
-session token changes) or a save that is not a co-op one. Slow motion is wanted only while no friend is linked, since
+back once the gate is no longer wanted: `off`, `sbo off`, the next Lua load (the worker clears the asks when Lua's
+session token changes) or a save that is not a coop one. Slow motion is wanted only while no friend is linked, since
 time dilation is local. If the game builds the map again (its values back to false), the next pass sets the gate again
 and the log says `gates set again`. A missing key, a static that holds another key or a map out of range refuses the
 gate on screen, with no write. The worker numbers each ask and hands the number over with the gates it wants; the game
@@ -90,7 +90,7 @@ false. A write from Lua came before the pass, which cleared it, and one from a h
 came after the character tick's check: both times the flight ended 0.02 s after the keys were let go.
 
 The pass is called only through two vtable slots, `0x145ccd738` and `0x145cd9a38` (its other references are unwind
-data). At the first `coop fly on` of a run, the worker swaps each slot by a compare-and-swap from the game's function to
+data). At the first `sbo fly on` of a run, the worker swaps each slot by a compare-and-swap from the game's function to
 a hook of ours, only after checking that both hold exactly that function. The hook calls the game's pass, then, on the
 game thread, while both slots hold it, the fly gate is ours and the game is not paused, reads the controller's pawn
 (`+0x2f8`) and input handler (`+0x668`).
@@ -101,7 +101,7 @@ press in a test of 2026-10-26 (six presses in the air, no flight). The hook asks
 instead, through `FUN_142324c40`, the check the pass runs on each key of its lists: it looks the key up in the player
 input's `KeyStateMap` (the controller's `PlayerInput`, `+0x3F0`).
 
-A space typed into the co-op chat, a Space select in the co-op menu or saves list (they take the game's input with
+A space typed into the coop chat, a Space select in the SBO menu or saves list (they take the game's input with
 `SetInputMode_UIOnlyEx` while the game runs) and a key pressed in the Steam overlay never reach that map, so none of
 them counts as a press or drops a flight. The build before read the keyboard with `GetAsyncKeyState`, which saw those
 keys too. A press is the key going down. A key already down when the hook first reads it counts only once let go and
@@ -116,20 +116,20 @@ adds one. The third press arms the start: from then on, on every frame her `bFly
 hook writes 1 into the flight flag, as a held R2 would, whether the space bar is still down or not. The character tick
 starts the flight when its own checks allow it: no root motion from an action (the movement component's `+0xEA8`), no
 actor move (`+0x2470`), at least 3 s in the pool and 0.5 s since the last flight. The arm ends when the flight starts or
-she lands (the count back to 0 or 1), and `coop fly off` drops it. With `bFlyingAction` at 1 and the flight flag at 0,
+she lands (the count back to 0 or 1), and `sbo fly off` drops it. With `bFlyingAction` at 1 and the flight flag at 0,
 the hook writes 1, so she flies level. The press that armed the start is no press in the flight, even if it is still
 down. The next press stops the writes until the flight ends, so the space bar drops her, and the count starts over at
-0. Once a second, when a count changed, `coop-link.log` gets a line such as `fly hold: 5400 steps, 7 presses, 1 armed,
+0. Once a second, when a count changed, `sbo-link.log` gets a line such as `fly hold: 5400 steps, 7 presses, 1 armed,
 12 armed writes, 1 takeoffs`: the hook's runs, the space bar presses it saw, the starts it armed, the frames it wrote
-the flag outside a flight and the flights it saw start. While `coop fly` is on, `eve/flight.lua` writes R2
+the flag outside a flight and the flights it saw start. While `sbo fly` is on, `eve/flight.lua` writes R2
 over Z (and over any third slot) in `DefinedFlyActionKeyLists` (`+0xC0`), so Z and S, which walk forward and back on an
-AZERTY keyboard, no longer start a flight; it puts Z back at `off`, `coop off` and the next Lua load. The reads go
+AZERTY keyboard, no longer start a flight; it puts Z back at `off`, `sbo off` and the next Lua load. The reads go
 through `ReadProcessMemory`; the write runs under the hook's own SEH latch, and a fault puts both slots back for the
-run. `coop off` puts them back too. The pass recomputes the flag each frame, so nothing else needs putting back.
+run. `sbo off` puts them back too. The pass recomputes the flag each frame, so nothing else needs putting back.
 
 ## Cut glide
 
-`coop glide` (`eve/glide.lua`, not tested in game yet) plays the part of a cut piece of EVE's movement code. In the
+`sbo glide` (`eve/glide.lua`, not tested in game yet) plays the part of a cut piece of EVE's movement code. In the
 pinned build, `ASBCharacter`'s `bGlide` (`+0x1100`) has four readers and no writer. The movement component's gravity
 (`0x142152100`, its `GetGravityZ` slot) checks it before the flight and the wall run and scales gravity by
 `GlideGravityScale` (`+0xC80`, 0.1). Its air control (`0x142159d00`) scales by `GlideAirControlScale` (`+0xC8C`, 1.0,
@@ -138,7 +138,7 @@ as `Glide %s`. No instruction writes it, and nothing reads `GlideHoldKeyDuration
 `RemainGlideKeyHoldDuration` (`+0x1364`): the hold-Jump code that set and cleared the flag was cut. Unlike the flight,
 no setting gates it, so no write to the settings map could turn it on.
 
-`bGlide` is a reflected property, so Lua sets it. Each frame while `coop glide` is on, the module reads the player's
+`bGlide` is a reflected property, so Lua sets it. Each frame while `sbo glide` is on, the module reads the player's
 EVE and her movement's `IsFalling`. In the air it also reads her velocity, `bFlyingAction` and the game's default Jump
 keys (`SpaceBar`, `Gamepad_FaceButton_Bottom`) through the player controller's `IsInputKeyDown`. A glide starts once
 Jump has been held for 0.2 s of her world time (`GetGameTimeSinceCreation`, which stops in the pause menu) while she
@@ -147,14 +147,14 @@ The velocity check keeps a held jump from rising ten times higher, as the low gr
 hitch counts as 0.1 s at most, and another EVE (a map change) starts the hold over.
 
 The module writes `bGlide` only when a glide starts or ends, on the player's own EVE. It puts false back at
-`coop glide off`, at `coop off`, when her EVE changes and when the save is not a co-op one (`coop_slot`, read once a
-second). A failing frame puts it back and turns `coop glide` off with a line on screen. Since no code of the game sets
+`sbo glide off`, at `sbo off`, when her EVE changes and when the save is not a coop one (`sbo_slot`, read once a
+second). A failing frame puts it back and turns `sbo glide` off with a line on screen. Since no code of the game sets
 `bGlide`, a true value at the next Lua load can only come from an earlier load, so that load's first tick sets false
 on the player's EVE when it reads true. The property is transient: nothing of it reaches a save.
 
 ## Emotes
 
-`coop emote` (`eve/emote.lua`, not tested in game yet) plays one of 39 clips under
+`sbo emote` (`eve/emote.lua`, not tested in game yet) plays one of 39 clips under
 `/Game/Art/Character/PC/CH_P_EVE_01/Animation/`: the 31 of `PhotoMode/` that are not in `Bear/` and not a `_Selfie`
 file, each a still (7 frames over 0.2 s, or 2 frames over 0.033 s) played in a loop; and, played once, the two selfie
 waves `PhotoMode/Hello_Selfie_L` and `_R` (3 s each, not additive) and six clips made for two enemies with no
@@ -201,8 +201,8 @@ a world that is not paused counts toward that second: the weight moves in her ti
 `UpdateCustomAnimWeight`), which a paused world does not run, so while the slot has no weight yet each watch asks the
 photo pause's read of the WorldSettings' `PauserPlayerState`.
 
-A new Lua load and `coop off` stop ours. A play taken while ours still plays stops ours first, and a play taken in the
-same frame as a new Lua load or after `coop off` is refused (`session` or `off`), so no clip of ours goes unwatched. All
+A new Lua load and `sbo off` stop ours. A play taken while ours still plays stops ours first, and a play taken in the
+same frame as a new Lua load or after `sbo off` is refused (`session` or `off`), so no clip of ours goes unwatched. All
 of it runs on the pinned build under its own SEH latch; the first fault tries once to stop ours and turns the native
 clips off for the run.
 

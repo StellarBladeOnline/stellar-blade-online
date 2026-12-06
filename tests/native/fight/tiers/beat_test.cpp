@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' job beat on the build machine: one arm, no second while it beats or the turn stands still, the re-arm
 // after 500 ms, the pause, the task's wait, the latch after a ring of pushes that never ran, stale and doubled runs.
 #include "fight/tiers/beat.h"
@@ -9,8 +9,8 @@
 #include <cstdio>
 #include <string>
 
-using coop::fight::Job;
-using coop::fight::tiers::Beat;
+using sbo::fight::Job;
+using sbo::fight::tiers::Beat;
 
 int main() {
   { // One arm; none again while it beats; a run of that job does the turn once.

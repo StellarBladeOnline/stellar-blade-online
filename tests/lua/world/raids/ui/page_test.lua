@@ -1,17 +1,17 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/ui/page.lua over a fake sp_raid, a fake raid flow and fake clocks. Raid names, rates and ledger lines
 -- are made up. One row per raid in tier order under its map's heading, its state from the ledger. Select asks, a
 -- second Select of the same row within 3 s starts the raid. A locked or down boss refuses at once and starts nothing.
 -- During a raid the page leads with Leave the raid (twice) and Online. Never an empty page.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Page=require('world.raids.ui.page')
 local W={raids={title='Raid bosses',seeds='Beta Seeds: %d',wasteland='Wasteland',desert='Great Desert',
     tier='Tier %d  %s',price='%d seeds',back='Back in %d:%02d',locked='Locked',arena='Arena',
     unavailable='Not available now',missing='Survival Protocol is not installed',
     no_raid='No raid boss in Survival Protocol',under_way='Raid under way',leave='Leave the raid',
-    menu='Co-op menu',confirm='Select again within 3 s to warp for %d Beta Seeds.',
+    menu='SBO menu',confirm='Select again within 3 s to warp for %d Beta Seeds.',
     confirm_leave='Select again within 3 s to leave the raid.',locked_why='Clear this tier in Survival Protocol first.',
     down_why='This boss is back in %d:%02d.'}}
 
@@ -30,12 +30,12 @@ local function fake()
         end,
         points=function()
             if f.points then return f.points end
-            return nil,'not a co-op save'
+            return nil,'not a coop save'
         end,
         keys=function(prefix)
             assert(prefix=='raid')
             f.keyreads=f.keyreads+1
-            if f.nokeys then return nil,'not a co-op save' end
+            if f.nokeys then return nil,'not a coop save' end
             return f.lines
         end,
         state=function() return {phase=f.phase} end,
@@ -99,13 +99,13 @@ assert(#f.goes==1)
 f.lines={}
 f.now=f.now+5
 assert(row(f,'raid2').value=='Arena')
--- No ledger lines (not a co-op save): every open row is not available now, the heading is the page's name.
+-- No ledger lines (not a coop save): every open row is not available now, the heading is the page's name.
 f.nokeys=true; f.points=nil; f.now=f.now+5
 got=ids(f.page.rows(W))
 assert(got:find('head:Raid bosses',1,true)==1 and got:find('raid1|Tier 1  Made-up one|Not available now',1,true),got)
 f.nokeys=nil; f.points=40; f.now=f.now+5
 
--- During a raid: the raid heading first, Leave the raid twice within 3 s, Co-op menu at once.
+-- During a raid: the raid heading first, Leave the raid twice within 3 s, SBO menu at once.
 f.phase='up'
 local rows=f.page.rows(W)
 assert(rows[1].head and rows[1].label=='Raid under way' and rows[2].id=='leave' and rows[3].id=='menu',ids(rows))

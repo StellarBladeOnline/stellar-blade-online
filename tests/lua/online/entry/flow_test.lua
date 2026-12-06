@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The title's Online flow (online/entry/flow.lua) over a fake server, a fake title stage and fake game calls: a build
 -- without the sign-in; SB's loading screen at the accept with the stage package asked, lifted at a message (server
 -- down, closed world, ban, then Try again) or once the list is read; no account ID: three empty slots, no list call;
 -- the creator opened on an empty slot (waiting for the stage package, refused), its result: the account ID put the
 -- first time (taken, then set), the character posted, then Play; delete (the name typed again) and restore (and a purged
 -- one); Play's steps in order with its loading screen (select with no slot-1 character call, the Online state,
--- coop-online.txt, saves online, Continue once saves=online, the loading screen lifted once the world shows, the warp,
+-- sbo-online.txt, saves online, Continue once saves=online, the loading screen lifted once the world shows, the warp,
 -- realm on in SBO Xion); Back during the shell's write calls the load off; an answer that comes after a close is
--- dropped; coop off lifts the loading screen.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- dropped; sbo off lifts the loading screen.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Flow=require('online.entry.flow')
 local Shell=require('online.entry.shell')
 local Json=require('online.entry.json')
@@ -49,7 +49,7 @@ local f=Flow.new({now=function() return env.now end,api=api,log=function(l) logs
     continue=function() env.continued=env.continued+1; return true end,
     world=function() return env.world end,title=function() return env.title end,map=function() return env.map end,
     xion='/game/sbo_world/xion_p',stage=function() return stage end,words=function() return T.en.entry end,
-    enter_xion=function() env.xion=env.xion+1; return true,'coop xion: asked' end,
+    enter_xion=function() env.xion=env.xion+1; return true,'sbo xion: asked' end,
     realm_on=function() env.realm=env.realm+1; return true end})
 local function has(p) for _,l in ipairs(logs) do if l:find(p,1,true) then return true end end return false end
 local function kind() return f.view().kind end
@@ -219,7 +219,7 @@ assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
 answer(200,STATE)
-assert(wrote['coop-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
+assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
 -- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
 assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))
 assert(has('written (0 entries left out); arrival at camp E04 Xion_10_EnvS_060 (the server names no camp)'))
@@ -308,7 +308,7 @@ f.close()
 assert(ev[2]=='close creator' and not f.is_open())
 env.done({slot=3,id='eve',name='X'}) -- Late: dropped.
 assert(last().path=='/v1/me/characters' and last().verb=='GET')
--- coop off: the loading screen lifted.
+-- sbo off: the loading screen lifted.
 assert(f.open() and env.black)
 f.stop()
 assert(not f.is_open() and not env.black)

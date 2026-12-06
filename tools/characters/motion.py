@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # motion.py - Blender 5.x, background. Checks how a rebuilt part sits under the KawaiiPhysics nodes of the AnimBP that
 # moves it: the hair rig's AnimBP for the hair, the suit's post-process AnimBP for a body with skirt chains.
 #

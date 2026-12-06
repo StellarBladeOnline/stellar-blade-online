@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO peer proofs in the link against the shared fake Steam (fake_steam.h), several Links through its Mesh: the
-// host of a Public online session or a Public match lobby writes her proof in sbo_proof, a joiner checks it before her
+// host of a Public Coop session or a Public match lobby writes her proof in sbo_proof, a joiner checks it before her
 // first hello and sends her own in that hello, the host refuses a joiner whose proof fails and leaves a hello whose
 // check waits unanswered, the Public tab hides rows whose proof fails, Friends and Invitation sessions carry no proof,
 // a running session is never checked again and a guest who left checks the next host again.
@@ -47,7 +47,7 @@ void advance(Mesh &m, uint64_t ms) {
   for (uint64_t t = 0; t < ms; t += 50)
     m.round();
 }
-// Link i hosts an online session with these words after host; its lobby id.
+// Link i hosts a Coop session with these words after host; its lobby id.
 uint64_t host(Mesh &m, int i, const std::string &how) {
   m.tick(i, "host " + how);
   m.round();
@@ -68,7 +68,7 @@ void lobby_of(uint64_t lobby, uint64_t owner, int type, int limit, const std::ma
   F.limit[lobby] = limit;
   F.data[lobby] = data;
 }
-// The rows of an online session hosted by owner, as her game writes them, without a proof.
+// The rows of a Coop session hosted by owner, as her game writes them, without a proof.
 std::map<std::string, std::string> rows(uint64_t owner) {
   return {{kLobbyKey, kTag}, {kListKey, "1"}, {kOwnerKey, id(owner)}, {kHostKey, "Host"}, {kPlayersKey, "1/2"}};
 }
@@ -79,7 +79,7 @@ const std::string kNeedsSignIn = "SBC reject this public session needs a valid S
 
 int main() {
   // no_sign_in: a build without the sign-in (link/protocol.h's kSignIn) keeps public play as before it. The host of a
-  // Public online session writes no sbo_proof and asks none: a joiner with no proof links with 5-field hellos.
+  // Public Coop session writes no sbo_proof and asks none: a joiner with no proof links with 5-field hellos.
   // tools/install.py builds this test a second time with SBO_AUTH_LOCAL for the checks below.
   if (!kSignIn) {
     reset();
@@ -106,7 +106,7 @@ int main() {
     return 0;
   }
 
-  // public_host_writes_proof: the host of a Public online session writes her proof in sbo_proof at create, and again
+  // public_host_writes_proof: the host of a Public Coop session writes her proof in sbo_proof at create, and again
   // when it changes.
   reset();
   {
@@ -132,7 +132,7 @@ int main() {
       assert(fields(h) == 5);
   }
 
-  // joiner_sends_proof: the joiner's first hello to the host of a Public online session ends with her proof. The
+  // joiner_sends_proof: the joiner's first hello to the host of a Public Coop session ends with her proof. The
   // host's hellos carry none.
   reset();
   {
@@ -250,7 +250,7 @@ int main() {
     assert(s.find("\nlist=friends done 1\n") != std::string::npos && s.find("\nsession=7100 ") != std::string::npos);
   }
 
-  // sbo_names: with the glue's reader of a proof's SBO name, the host of a Public online session writes her SBO name
+  // sbo_names: with the glue's reader of a proof's SBO name, the host of a Public Coop session writes her SBO name
   // in sbo_host. Each side shows the other's SBO name from the proof that passed. The Public tab shows a row's SBO
   // name from its proof. A Friends only session keeps Steam names and writes the host's Steam name.
   {

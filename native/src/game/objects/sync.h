@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world: the doors, levers, lifts and other envs one player changes through the game's own interaction,
 // changed the same way in the other player's world, as pure logic. A root is a change made by an interaction graph:
 // a ChangeEnvState action (s), a SetEnvActive action (a), a ZoneEvent action that runs an env control row (e) or a
@@ -72,7 +72,7 @@
 #include "link/protocol.h" // alias_word, number, split, kMaxMessage, world_tag
 #include "game/objects/rows.h"
 
-namespace coop::world {
+namespace sbo::world {
 
 // ---- Lines ----
 
@@ -277,12 +277,12 @@ private:
 
 // What the glue knows each pass.
 struct Gates {
-  bool setting = true;    // shared_world on (coop-settings.txt, or coop world on|off until reload)
-  uint64_t partner = 0;   // her SteamID while she is linked in a co-op session, else 0
-  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
-  bool coop_save = false; // we play a co-op save (slot_coop())
+  bool setting = true;    // shared_world on (sbo-settings.txt, or sbo world on|off until reload)
+  uint64_t partner = 0;   // her SteamID while she is linked in a Coop session, else 0
+  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a coop save
+  bool coop_save = false; // we play a coop save (slot_coop())
   bool in_game = false;   // in game, not loading: her lines wait otherwise
-  bool host = false;      // we host the online session: our value wins a catch-up conflict
+  bool host = false;      // we host the Coop session: our value wins a catch-up conflict
 };
 
 // Gates::coop_save from the save-slot line (game/slot.h line()): slot=coop. A load (the title, a map, leaving Xion)
@@ -444,9 +444,9 @@ public:
     queue_.push_back(m);
   }
 
-  // coop-status.txt's line:
+  // sbo-status.txt's line:
   //   world=<on|off|waiting why=<friend|match|save|partner>> sent=<n> ... gaps=<n>
-  // off: shared_world off here; waiting: no friend linked, a match lobby, not a co-op save, or her feature not on.
+  // off: shared_world off here; waiting: no friend linked, a match lobby, not a coop save, or her feature not on.
   std::string status() const {
     std::string s = "world=" + state();
     auto n = [&](const char *k, uint64_t v) { s += std::string(" ") + k + "=" + std::to_string(v); };
@@ -465,7 +465,7 @@ public:
 
   Counters counters;
   std::vector<std::string> out; // Lines to send her on channel 2, reliable, taken by the glue.
-  std::vector<std::string> log; // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log; // Lines for sbo-*.log, taken by the glue.
 
 private:
   static bool ready(const Gates &g) { return g.setting && g.partner && !g.match && g.coop_save; }
@@ -826,4 +826,4 @@ private:
   uint64_t partner_ = 0;
 };
 
-} // namespace coop::world
+} // namespace sbo::world

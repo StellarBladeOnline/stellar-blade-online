@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/story_rows.py on small made-up tables, without the game's: the quest events read from a quest table block
 (wrapped literals included), the zone a row's name gives, each scene rule (a theater path, a level sequence alone, Stop
 rows, rows with no theater row or no path, the priority as the manager keeps it, the condition kept only beside

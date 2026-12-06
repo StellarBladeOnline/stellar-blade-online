@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The ghost bench's native feed (coop bench, online/partner/bench.lua; design A10 5.8). Lua lists up to 64 bench
-// ghosts in coop-bench.txt, each with its ring offset, its stride and the display it built on her capture table. The
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The ghost bench's native feed (sbo bench, online/partner/bench.lua; design A10 5.8). Lua lists up to 64 bench
+// ghosts in sbo-bench.txt, each with its ring offset, its stride and the display it built on her capture table. The
 // game thread records her pose for kBenchLoopFrames frames, then plays the recording in a loop, and writes one pose a
 // frame into every ghost due, its offset added to the mailbox: the cost measured is the writes and the engine's, never
 // a decode. Once a second the worker writes the window (frame gaps, the native tick's own time, the writes) to
-// coop-bench-out.txt. online/partner/bench_game.inc holds the game thread's half, online/partner/bench_worker.inc the
+// sbo-bench-out.txt. online/partner/bench_game.inc holds the game thread's half, online/partner/bench_worker.inc the
 // worker's. No Windows types: tests/native/online/partner/bench_test.cpp checks it on the build machine.
 #pragma once
 
@@ -23,7 +23,7 @@
 
 #include "game/partner/engine.h" // alive, write_leader, write_leader_mapped, write_mailbox; game/table.h's Display
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // 64 ghosts (the program's bench); 240 frames of her pose, 4 s at 60 fps; the file's cap (64 displays of a remote
 // table's kMaxTable); far's ring of 300 m, in cm.
@@ -45,9 +45,9 @@ struct BenchAsk {
   size_t refused = 0; // Blocks whose display does not parse on the table (a ghost built on an older one).
 };
 
-// What a pass does with coop-bench.txt (bench_worker.inc): off at "bench off" or with no file before a run, read when
+// What a pass does with sbo-bench.txt (bench_worker.inc): off at "bench off" or with no file before a run, read when
 // there is another text. Lua's put() (core/link.lua) removes the old file before it renames the new one in, so no file
-// during a run is no change: kept, as glue/tick/worker.inc keeps coop-state.txt.
+// during a run is no change: kept, as glue/tick/worker.inc keeps sbo-state.txt.
 enum class BenchRead { off, kept, read };
 inline BenchRead bench_read(bool exists, const std::string &text, bool running) {
   if (!exists)
@@ -55,7 +55,7 @@ inline BenchRead bench_read(bool exists, const std::string &text, bool running) 
   return text == "bench off\n" ? BenchRead::off : BenchRead::read;
 }
 
-// coop-bench.txt (online/partner/bench.lua's Bench.file), every line ending in '\n':
+// sbo-bench.txt (online/partner/bench.lua's Bench.file), every line ending in '\n':
 //   bench off                                     the bench stopped
 //   bench <table generation>                      then 0 to kMaxBenchGhosts blocks:
 //   ghost <dx cm> <dy cm> <stride 1|2|4>          |dx| and |dy| at most kMaxBenchOffset, then the ghost's display lines
@@ -224,8 +224,8 @@ struct BenchWindow {
   uint64_t frames = 0, gap_sum_us = 0, gap_max_us = 0, tick_sum_us = 0, tick_max_us = 0, written = 0, refused = 0;
 };
 
-// coop-bench-out.txt (online/partner/bench.lua's Bench.parse_out): the window, the blocks in the bench file and those
-// taken, the table last written to coop-bench-table.txt (its generation, 0 for none, and how many times one was
+// sbo-bench-out.txt (online/partner/bench.lua's Bench.parse_out): the window, the blocks in the bench file and those
+// taken, the table last written to sbo-bench-table.txt (its generation, 0 for none, and how many times one was
 // written), then the process memory in MB on the line of a new measure.
 inline std::string bench_out(const BenchWindow &w, uint64_t seq, size_t ghosts, size_t taken,
                              uint64_t table_generation, uint64_t table_count, bool memory, uint64_t working_set_mb,
@@ -247,4 +247,4 @@ inline std::string bench_out(const BenchWindow &w, uint64_t seq, size_t ghosts, 
   return std::string(line, size_t(n)) + "\n";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

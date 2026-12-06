@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_shop.lua over fakes: the rows, the lock, close then open once the input is back, a refusal said, wrap,
 -- click, sounds, leave, back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local HubShop=require('ui.kit.hub_shop')
 local W=T.en
@@ -17,7 +17,7 @@ local team,night=shop('team'),shop('night')
 local list,slot_ok={team,night},true
 local sounds,held,said={},false,{}
 local tab=HubShop.new{rows=rows,words=function() return W end,shops=function() return list end,
-  coop_slot=function() return slot_ok,'x' end,sound=function(n) sounds[#sounds+1]=n end,
+  sbo_slot=function() return slot_ok,'x' end,sound=function(n) sounds[#sounds+1]=n end,
   held=function() return held end,say=function(t) said[#said+1]=t end}
 -- Select closes the menu; the open waits until the menu gave the game's input back (held false), then runs once.
 local function picked() held=true; local r=tab.nav('select'); tab.tick(0); local before=team.calls+night.calls
@@ -32,8 +32,8 @@ assert(R.rows[1].kind=='option' and R.rows[1].label=='Team shop' and R.rows[2].l
 assert(R.rows[1].value=='' and R.rows[1].id=='team' and R.focus==1)
 
 slot_ok=false; tab.draw()
-assert(R.rows[1].value=='Co-op save only' and R.rows[2].value=='Co-op save only')
-assert(tab.nav('select')==nil and team.calls==0); tab.draw(); assert(R.detail=='Co-op save only')
+assert(R.rows[1].value=='Coop save only' and R.rows[2].value=='Coop save only')
+assert(tab.nav('select')==nil and team.calls==0); tab.draw(); assert(R.detail=='Coop save only')
 
 slot_ok=true; tab.enter()
 team.answer={false,'the game is paused or shows one of its screens: open the shop once it plays'}

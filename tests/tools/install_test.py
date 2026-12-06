@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/install.py backup, install, uninstall and the release zip on a fake game folder in a temporary directory.
 Run: python3 tests/tools/install_test.py"""
 import contextlib
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import install  # noqa: E402
 
 install.running_game = lambda: False  # The real check would fail this test while Stellar Blade runs.
-SAVES_LINE = 'Saves, the co-op copies and StellarCoopSlot.txt are never touched (INSTALL.md: Co-op saves).\n'
+SAVES_LINE = 'Saves, the coop copies and StellarCoopSlot.txt are never touched (INSTALL.md: Coop saves).\n'
 CLOSE = 'Close Stellar Blade first: its mods must not change under it.'
 
 
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not tmp.resolve().is_relative_to('/mnt')  # Never the real game folder.
     install.GAME, install.BACKUPS = tmp / 'game', tmp / 'backups'
     mods = install.GAME / 'SB/Binaries/Win64/ue4ss/Mods'
-    target = mods / 'StellarCoop'
+    target = mods / 'StellarBladeOnline'
     mods.mkdir(parents=True)
 
     def tree():
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 1. A fresh install writes the files and a manifest equal to them, and backs up nothing.
     dropped = 'Scripts/old\u00e9.lua'  # Part 2 drops it. Out of the f-string: Python 3.11 refuses a backslash there.
-    v1 = {'enabled.txt': b'', 'Scripts/main.lua': b'main', dropped: b'old', 'StellarCoop.dll': b'dll 1'}
+    v1 = {'enabled.txt': b'', 'Scripts/main.lua': b'main', dropped: b'old', 'StellarBladeOnline.dll': b'dll 1'}
     code, out = run(install.install_files, target, v1)
     assert code is None and out == f'Installed 4 files into {target}\n', out
     manifest = (target / install.MANIFEST).read_bytes()
@@ -86,27 +86,27 @@ with tempfile.TemporaryDirectory() as tmp:
     # 2. A reinstall that drops a file removes it, keeps what the mod wrote in game, and backs up first exactly the
     # files it replaces or removes, the manifest included. The dropped file's name is not ASCII: the manifest is UTF-8
     # on every system.
-    (target / 'coop-host.log').write_bytes(b'log')
-    (target / 'coop-settings.txt').write_bytes(b'send_rate=20\n')
-    v2 = {'enabled.txt': b'', 'Scripts/main.lua': b'main 2', 'StellarCoop.dll': b'dll 2'}
+    (target / 'sbo-host.log').write_bytes(b'log')
+    (target / 'sbo-settings.txt').write_bytes(b'send_rate=20\n')
+    v2 = {'enabled.txt': b'', 'Scripts/main.lua': b'main 2', 'StellarBladeOnline.dll': b'dll 2'}
     code, out = run(install.install_files, target, v2)
     first, = backups()
-    dest = first / 'StellarCoop'
+    dest = first / 'StellarBladeOnline'
     assert code is None and re.fullmatch(r'\d{8}T\d{6}Z', first.name), out
     assert out == (f'Backed up 5 files into {dest}\nRemoving {target / dropped}\n'
                    f'Installed 3 files into {target}\n'), out
     assert files_of(dest) == {**v1, install.MANIFEST: manifest}  # Not the log or the settings.
     assert files_of(target) == {**v2, install.MANIFEST: b''.join(f'{r}\n'.encode() for r in sorted(v2)),
-                                'coop-host.log': b'log', 'coop-settings.txt': b'send_rate=20\n'}
+                                'sbo-host.log': b'log', 'sbo-settings.txt': b'send_rate=20\n'}
 
     # 3. Two backups within one second get two folders: a later one never overwrites an earlier one.
     clock = install.time
     install.time = types.SimpleNamespace(strftime=time.strftime, gmtime=lambda: time.gmtime(0))
     try:
-        a, b = (run(install.backup, target, ['StellarCoop.dll'])[0] for _ in range(2))
+        a, b = (run(install.backup, target, ['StellarBladeOnline.dll'])[0] for _ in range(2))
     finally: install.time = clock
     assert (a.parent.name, b.parent.name) == ('19700101T000000Z', '19700101T000000Z-1'), (a, b)
-    assert (a / 'StellarCoop.dll').read_bytes() == (b / 'StellarCoop.dll').read_bytes() == b'dll 2'
+    assert (a / 'StellarBladeOnline.dll').read_bytes() == (b / 'StellarBladeOnline.dll').read_bytes() == b'dll 2'
     for made in (a, b): shutil.rmtree(made.parent)
 
     # 3b. A backup folder that is a link to an unmounted disk fails at once, before install or uninstall changes
@@ -142,15 +142,16 @@ with tempfile.TemporaryDirectory() as tmp:
     # name it) and always names the saves.
     (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\n')
     code, out = uninstall()
-    dest, = set(p / 'StellarCoop' for p in backups()) - {first / 'StellarCoop'}
+    dest, = set(p / 'StellarBladeOnline' for p in backups()) - {first / 'StellarBladeOnline'}
     assert code is None and out == f'Backed up 6 files into {dest}\nRemoved {target}\n{SAVES_LINE}', out
     assert not target.exists() and (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\n'
-    assert files_of(dest)['coop-host.log'] == b'log' and files_of(dest)['coop-settings.txt'] == b'send_rate=20\n'
+    assert files_of(dest)['sbo-host.log'] == b'log' and files_of(dest)['sbo-settings.txt'] == b'send_rate=20\n'
     assert len(files_of(dest)) == 6
 
     # 7. Nothing left to uninstall: said, and nothing changes.
     before = tree()
-    assert uninstall() == (None, f'Nothing to uninstall: no StellarCoop folder at {target}\n') and tree() == before
+    assert uninstall() == (None, f'Nothing to uninstall: no StellarBladeOnline folder at {target}\n')
+    assert tree() == before
 
     # 8. An install after an uninstall works, and has nothing to back up.
     count = len(backups())
@@ -158,12 +159,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert files_of(target) == {**v2, install.MANIFEST: b''.join(f'{r}\n'.encode() for r in sorted(v2))}
     assert len(backups()) == count
 
-    # 9. A StellarCoop line in mods.txt is reported, never edited.
-    (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\nStellarCoop : 1\n')
+    # 9. A StellarBladeOnline line in mods.txt is reported, never edited.
+    (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\nStellarBladeOnline : 1\n')
     code, out = uninstall()
-    assert code is None and out.endswith(f'Removed {target}\nmods.txt still names StellarCoop: remove that line by '
-                                         f'hand ({mods / "mods.txt"})\n{SAVES_LINE}'), out
-    assert (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\nStellarCoop : 1\n'
+    assert code is None and out.endswith(f'Removed {target}\nmods.txt still names StellarBladeOnline: remove that line '
+                                         f'by hand ({mods / "mods.txt"})\n{SAVES_LINE}'), out
+    assert (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\nStellarBladeOnline : 1\n'
 
     # 10. A folder this tool did not install (no manifest, or a link to one) is left alone, even by the dry run.
     left_alone = f'{target} was not installed by this tool (no install-manifest.txt, or a link): left alone'
@@ -178,26 +179,26 @@ with tempfile.TemporaryDirectory() as tmp:
         assert uninstall() == (left_alone, '') and tree() == before
 
     # 11. The package content check: the shipped files plus the six docs, nothing the mod writes in game, no save
-    # and no game file. A stray file in mod/StellarCoop fails here, so it fails the dry run.
-    dll = tmp / 'StellarCoop.dll'
+    # and no game file. A stray file in mod/StellarBladeOnline fails here, so it fails the dry run.
+    dll = tmp / 'StellarBladeOnline.dll'
     dll.write_bytes(b'dll')
     files = install.package('v', dll)
     # A DLL whose bytes hold the local sign-in test build's load line or host stops a package made without local: a CL,
     # _CL_ or CXXFLAGS variable can define SBO_AUTH_LOCAL behind the CMake option. With local (--auth-local) it goes in.
-    local_dll = tmp / 'local/StellarCoop.dll'
+    local_dll = tmp / 'local/StellarBladeOnline.dll'
     local_dll.parent.mkdir()
     for mark in (b'LOCAL TEST BUILD', b'127.0.0.1'):
         local_dll.write_bytes(b'dll ' + mark + b' dll')
         assert run(install.package, 'v', local_dll) == (
             f'{local_dll} is the local sign-in test build. A CL, _CL_ or CXXFLAGS variable may have defined '
             f'SBO_AUTH_LOCAL: unset it, remove {local_dll.parent}, then run this again.', '')
-        assert install.package('v', local_dll, True)['StellarCoop.dll'] == b'dll ' + mark + b' dll'
+        assert install.package('v', local_dll, True)['StellarBladeOnline.dll'] == b'dll ' + mark + b' dll'
     docs = {'INSTALL.md', 'LICENSE', 'NOTICE', 'EXCLUDED-PARTIES.md', 'CHANGELOG.md', 'SHA256SUMS.txt'}
-    shipped = {'enabled.txt', 'StellarCoop.dll', *docs,
+    shipped = {'enabled.txt', 'StellarBladeOnline.dll', *docs,
                'Assets/MotherSphere.png', 'Scripts/online/modes/race/match/tracks/xion_eight.txt',
                # Stellar Closet's compatibility sidecars for packs it did not make (closet/packs.lua's env.compat).
                *(f'Scripts/closet/compat/{p.name}'
-                 for p in (install.ROOT / 'mod/StellarCoop/Scripts/closet/compat').glob('*.closet.json')),
+                 for p in (install.ROOT / 'mod/StellarBladeOnline/Scripts/closet/compat').glob('*.closet.json')),
                # Stellar Closet's glyphs (tools/closet_icons/render.py's PNGs).
                *(f'Scripts/closet/ui/icons/{name}.png'
                  for name in ('band', 'belt', 'body', 'bottoms', 'bra', 'bracelet', 'camera_free', 'camera_region',
@@ -320,7 +321,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                          'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'pt-BR', 'ru', 'sv',
                                                          'th', 'tr', 'zh-Hans', 'zh-Hant')),
                               *(f'main/{name}' for name in ('boot', 'base', 'loader', 'commands', 'ui', 'input',
-                                                             'frame', 'pass', 'keys', 'functions', 'rules')),
+                                                             'frame', 'pass', 'keys', 'functions', 'rules', 'lock',
+                                                             'renamed')),
                               'online/modes/scoreattack/commands', 'online/modes/scoreattack/challenges',
                               'online/modes/scoreattack/model', 'online/modes/scoreattack/waves',
                               'online/modes/scoreattack/round', 'online/modes/scoreattack/run',
@@ -361,7 +363,8 @@ with tempfile.TemporaryDirectory() as tmp:
                               'online/modes/sp/economy/contract', 'online/modes/sp/economy/economy',
                               'online/modes/sp/economy/ledger', 'online/modes/sp/economy/rules',
                               'online/modes/sp/economy/shop', 'online/modes/sp/outfits/variants',
-                              'online/modes/sp/run/run', 'online/modes/sp/ui/notice',
+                              'online/modes/sp/run/run', 'online/modes/sp/rows/list', 'online/modes/sp/rows/rows',
+                              'online/modes/sp/ui/notice',
                               'online/modes/sp/ui/icons', 'online/modes/sp/ui/menu', 'online/modes/sp/ui/menu_view',
                               'online/modes/sp/ui/page',
                               'online/modes/sp/xion/clerk', 'online/modes/sp/xion/spots',
@@ -400,15 +403,16 @@ with tempfile.TemporaryDirectory() as tmp:
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files
-                if any(fnmatch(Path(rel).name, bad) for bad in ('coop-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
+                if any(fnmatch(Path(rel).name, bad) for bad in ('sbo-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
     # closet/thumbs.lua's pictures of creators' outfits, in a checkout that a game's mod folder links to, never ship.
     repo = tmp / 'thumbs-checkout'
-    for rel in ('mod/StellarCoop/Scripts/main.lua', 'mod/StellarCoop/closet-thumbs/fit/full.png'):
+    for rel in ('mod/StellarBladeOnline/Scripts/main.lua', 'mod/StellarBladeOnline/closet-thumbs/fit/full.png'):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_bytes(b'x')
     saved, install.ROOT = install.ROOT, repo
     try:
-        assert sorted(install.package('v', dll)) == ['Scripts/main.lua', 'Scripts/version.lua', 'StellarCoop.dll']
+        assert sorted(install.package('v', dll)) == ['Scripts/main.lua', 'Scripts/version.lua',
+                                                     'StellarBladeOnline.dll']
     finally: install.ROOT = saved
 
     # 12. The release zip: the same inputs give the same bytes, with the commit's time and one mode on every entry,
@@ -418,7 +422,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for path in zips: install.write_zip(path, files, '# changes\n', when)
     assert zips[0].read_bytes() == zips[1].read_bytes()
     top = install.ZIP_DIR + '/'  # The game's own path, as UE4SS's zip has it.
-    assert top == 'SB/Binaries/Win64/ue4ss/Mods/StellarCoop/'
+    assert top == 'SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline/'
     with zipfile.ZipFile(zips[0]) as archive:
         entries = archive.infolist()
         assert [e.filename for e in entries] == sorted(f'{top}{rel}' for rel in shipped - {install.ART})
@@ -434,13 +438,14 @@ with tempfile.TemporaryDirectory() as tmp:
             assert archive.read(f'{top}{name}') == (install.ROOT / name).read_bytes(), name
         assert b'SBO License' in archive.read(top + 'LICENSE')
 
-    # 12b. test_zip_with_realm_pak_holds_three_files: write_zip with the realm pak adds its three files at the game's
-    # own path SB/Content/Paks/~mods/SBORealm/, with the same time and mode; the mod's entries do not change.
+    # 12b. test_zip_with_paks_at_game_paths: write_zip with paks (assets/sbo's) adds each one at its path under the
+    # game folder, such as SB/Content/Paks/~mods/SBORealm/, with the same time and mode. The mod's entries stay.
     paks_src = tmp / 'zip-realm'
     paks_src.mkdir()
     for name in install.REALM_PAK: (paks_src / name).write_bytes(f'{name} data'.encode())
     with_pak = tmp / 'c/realm.zip'
-    install.write_zip(with_pak, files, '# changes\n', when, [paks_src / name for name in install.REALM_PAK])
+    install.write_zip(with_pak, files, '# changes\n', when,
+                      {f'SB/Content/Paks/~mods/SBORealm/{name}': paks_src / name for name in install.REALM_PAK})
     with zipfile.ZipFile(with_pak) as archive, zipfile.ZipFile(zips[0]) as plain:
         realm = [e for e in archive.infolist() if not e.filename.startswith(top)]
         assert [e.filename for e in realm] == [f'SB/Content/Paks/~mods/SBORealm/zSBO_Realm_P.{ext}'
@@ -469,9 +474,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert files_of(paks) == {'LogicMods/x.pak': b'logic', **{f'~mods/{n}': d for n, d in pak1.items()}}
     assert len(backups()) == count
 
-    # 15. A reinstall backs up the three files it replaces and only them: the Matrix XIII pak, another mod's folder in
+    # 15. A reinstall backs up the three files it replaces and only them: another mod's paks, another mod's folder in
     # ~mods and LogicMods are never read, backed up or changed.
-    others = {**{f'~mods/zMXIII_P.{ext}': f'mxiii {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')},
+    others = {**{f'~mods/zOtherMod_P.{ext}': f'other {ext}'.encode() for ext in ('pak', 'ucas', 'utoc')},
               '~mods/CustomNanosuitSystem/x.pak': b'cns', 'LogicMods/x.pak': b'logic'}
     put(paks, others)
     put(src, pak2)
@@ -510,7 +515,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 18. An uninstall backs up and removes the three pak files and nothing else in ~mods or LogicMods, first without
     # the mod folder, then with an installed one; its dry run says so. With no pak left it says nothing about one.
     if linked: target.unlink()  # The link of 10: no mod folder now.
-    nothing = f'Nothing to uninstall: no StellarCoop folder at {target}\n'
+    nothing = f'Nothing to uninstall: no StellarBladeOnline folder at {target}\n'
     before = tree()
     assert uninstall('--dry-run') == (None, f'Dry run: would back up 3 pak files into {install.BACKUPS} and remove '
                                             f'them from {lobby}\n{nothing}') and tree() == before
@@ -524,7 +529,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert uninstall() == (None, nothing) and tree() == before
     # A tester's uninstall: the pak and an installed mod folder. The pak goes first, each into its own backup folder
     # (one frozen second, so the mod's gets -1).
-    (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\n')  # 9's StellarCoop line would add its report.
+    (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\n')  # 9's StellarBladeOnline line would add its report.
     assert run(install.install_files, target, v2)[0] is None
     assert run(install.install_pak, install.pak_sources(src), lobby, False)[0] is None
     clock = install.time
@@ -532,7 +537,8 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         code, out = uninstall()
     finally: install.time = clock
-    pak_dest, mod_dest = install.BACKUPS / '19700101T000000Z/Paks', install.BACKUPS / '19700101T000000Z-1/StellarCoop'
+    pak_dest = install.BACKUPS / '19700101T000000Z/Paks'
+    mod_dest = install.BACKUPS / '19700101T000000Z-1/StellarBladeOnline'
     assert code is None and out == (f'Backed up 3 files into {pak_dest}\n'
                                     + ''.join(f'Removed {lobby / name}\n' for name in install.PAK)
                                     + f'Backed up 4 files into {mod_dest}\nRemoved {target}\n{SAVES_LINE}'), out
@@ -543,7 +549,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # the tests (a run of them would run this test again). Then its dry run and its install each say the mod's line,
     # then the pak's, and the install copies the pak.
     game2 = tmp / 'game2'
-    target2, lobby2 = game2 / 'SB/Binaries/Win64/ue4ss/Mods/StellarCoop', game2 / 'SB/Content/Paks/~mods'
+    target2, lobby2 = game2 / 'SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline', game2 / 'SB/Content/Paks/~mods'
     target2.parent.mkdir(parents=True)
     (tmp / 'empty').mkdir()
     saved = install.subprocess, install.sanitizers, install.version, install.package
@@ -573,7 +579,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 19b. --realm-pak: the realm pak's three files go into ~mods/SBORealm, alone (no lobby pak in its folder) or
     # beside --pak, backed up when replaced. A folder without one of them stops it before the tests and names the
     # file. --pak copies the lobby set only, even from a folder that holds the realm set too. --uninstall backs up and
-    # removes the realm set as well. Never with --uninstall; with --zip it goes into the zip (12b).
+    # removes the realm set as well. Never with --uninstall or --zip: the zip takes assets/sbo's paks (12b).
     realm1, realm2 = ({name: f'{name} {n}'.encode() for name in install.REALM_PAK} for n in (1, 2))
     rsrc, realm_dir = tmp / 'realm', lobby2 / install.REALM_DIR
     put(rsrc, realm1)
@@ -588,6 +594,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert main2('--realm-pak', str(rsrc)) == (f'No zSBO_Realm_P.utoc in {rsrc}', '')
         (tmp / 'aside.utoc').rename(rsrc / 'zSBO_Realm_P.utoc')
         assert main2('--realm-pak', str(rsrc), '--uninstall')[0] == 2
+        assert main2('--realm-pak', str(rsrc), '--zip')[0] == 2
         assert not realm_dir.exists()
         install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
         install.sanitizers, install.version = (lambda: []), (lambda: 'v')
@@ -687,6 +694,43 @@ with tempfile.TemporaryDirectory() as tmp:
     code, out = main2('--uninstall')
     assert code is None and (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
 
+    # 19e. --sp-pak: SP's condition pak (its 39 condition assets, named RoguelikeMode_P) from a folder outside git into
+    # ~mods, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it before the tests. Never with
+    # --zip, --uninstall or --sp-tables (the old 14-table pak of the same name). The pak it replaces is backed up.
+    cond = {name: f'condition {name}'.encode() for name in install.SP_PAK}
+    cond_src = tmp / 'sp-pak'
+    put(cond_src, cond)
+    pinned = install.SP_PAK_SHA256
+    install.SP_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in cond.items()}
+    saved = install.subprocess, install.sanitizers, install.version, install.package
+    try:
+        install.subprocess = types.SimpleNamespace(run=tests_ran)
+        assert main2('--sp-pak', str(cond_src), '--zip')[0] == 2
+        assert main2('--sp-pak', str(cond_src), '--uninstall')[0] == 2
+        assert main2('--sp-pak', str(cond_src), '--sp-assets', str(spsrc), '--sp-tables')[0] == 2
+        assert main2('--sp-pak', str(tmp / 'empty')) == (f'No {", ".join(install.SP_PAK)} in {tmp / "empty"}', '')
+        (cond_src / 'RoguelikeMode_P.ucas').write_bytes(b'14 full tables')
+        assert main2('--sp-pak', str(cond_src)) == (f'{cond_src / "RoguelikeMode_P.ucas"} is not the SP condition pak '
+                                                    'this SBO knows (its sha256 differs from SP_PAK_SHA256)', '')
+        put(cond_src, cond)
+        install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
+        install.sanitizers, install.version = (lambda: []), (lambda: 'v')
+        install.package = lambda ver, dll, local: {'enabled.txt': b''}
+        before = {name: (lobby2 / name).read_bytes() for name in install.SP_PAK}  # 19c's old 14-table pak.
+        code, out = main2('--sp-pak', str(cond_src), '--dry-run')
+        assert code is None and out.endswith(f'Dry run: would back up 3 pak files first\n'
+                                             f'Dry run: would install 3 pak files into {lobby2}\n'), out
+        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == before
+        old = set(backups())
+        code, out = main2('--sp-pak', str(cond_src))
+        assert code is None and out.endswith(f'Installed 3 pak files into {lobby2}\n'), out
+        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == cond
+        assert any(files_of(b / 'Paks') == before for b in set(backups()) - old), 'the old pak is backed up'
+    finally:
+        install.subprocess, install.sanitizers, install.version, install.package = saved
+        install.SP_PAK_SHA256 = pinned
+    assert set(pinned) == set(install.SP_PAK) and all(len(h) == 64 for h in pinned.values())
+
     # 19d. sp_source unpacks pack.py's archive into build/sp-assets (a real 7-Zip, where one is installed).
     if not shutil.which(install.SEVENZIP):
         print(f'install_test: --sp-assets with an archive not tested: no 7-Zip at {install.SEVENZIP}')
@@ -708,7 +752,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 20. --ue4ss writes SBO's UE4SS package (tools/ue4ss.py) into SB/Binaries/Win64 over a 1.3 install. It first
     # backs up each file it replaces or removes. The signature scripts the package lacks (FText_Constructor.lua,
     # another build's) and the 1.3 package's Changelog.md go. The player's ConsoleEnablerMod gives way to the
-    # package's: its old main.lua is in the backup. The player's mods.txt, other mods, StellarCoop, the .example
+    # package's: its old main.lua is in the backup. The player's mods.txt, other mods, StellarBladeOnline, the .example
     # files, the log, the usmap and the game stay.
     win64 = tmp / 'game3/SB/Binaries/Win64'
     old13 = {'dwmapi.dll': b'proxy 1.3', 'ue4ss/UE4SS.dll': b'ue4ss 3.0.1', 'ue4ss/UE4SS-settings.ini': b'settings 1.3',
@@ -718,7 +762,7 @@ with tempfile.TemporaryDirectory() as tmp:
              'ue4ss/Mods/Keybinds/Scripts/main.lua': b'keys 1.3',
              'ue4ss/Mods/ConsoleEnablerMod/Scripts/main.lua': b'console 1.3'}
     kept = {'ue4ss/Mods/mods.txt': b'ConsoleEnablerMod : 1\r\nKeybinds : 1\r\n',
-            'ue4ss/Mods/OtherMod/Scripts/main.lua': b'other', 'ue4ss/Mods/StellarCoop/enabled.txt': b'',
+            'ue4ss/Mods/OtherMod/Scripts/main.lua': b'other', 'ue4ss/Mods/StellarBladeOnline/enabled.txt': b'',
             'ue4ss/UE4SS_Signatures/GUObjectArray.lua.example': b'example', 'ue4ss/UE4SS.log': b'log',
             'ue4ss/SB-4.26.2-0+++UE4+Release-4.26-08a0733.usmap': b'usmap', 'SB-Win64-Shipping.exe': b'game'}
     put(win64, {**old13, **kept})
@@ -774,7 +818,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return run(install.main, ['--ue4ss', *extra, '--game', str(tmp / 'game5')])
 
     win64c = tmp / 'game5/SB/Binaries/Win64'
-    target5, exe = win64c / 'ue4ss/Mods/StellarCoop', win64c / 'SB-Win64-Shipping.exe'
+    target5, exe = win64c / 'ue4ss/Mods/StellarBladeOnline', win64c / 'SB-Win64-Shipping.exe'
     for other in ('--zip', '--uninstall'):
         code, out = with_ue4ss(other)
         assert code == 2 and 'argument --ue4ss: not allowed with --zip or --uninstall' in out, (code, out)
@@ -824,8 +868,8 @@ with tempfile.TemporaryDirectory() as tmp:
         (install.subprocess, install.sanitizers, install.version, install.package, install.ue4ss.CACHE,
          install.ue4ss.DLL, install.ue4ss.DLL_SHA256) = saved
     assert files_of(win64c) == {**ue4ss_files, 'SB-Win64-Shipping.exe': header(0x6ad8eff1, 0x15fa3000),
-                                'ue4ss/Mods/StellarCoop/enabled.txt': b'',
-                                f'ue4ss/Mods/StellarCoop/{install.MANIFEST}': b'enabled.txt\n'}
+                                'ue4ss/Mods/StellarBladeOnline/enabled.txt': b'',
+                                f'ue4ss/Mods/StellarBladeOnline/{install.MANIFEST}': b'enabled.txt\n'}
 
     # 22. --auth-local: never with --zip, refused before the tests. It configures build/windows-auth-local with
     # -DSBO_AUTH_LOCAL=ON and says so; every other run configures build/windows with OFF. Each run builds the native
@@ -863,7 +907,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # 13. CHANGELOG.md: features and fixes from the commit subjects, newest first; other types and empty sections left out.
 # The subjects are those after the last GPL-3.0 commit: none of 0.9.0's history.
-head = '# StellarCoop v1\n\nBuilt from the commit of 2025-10-09; generated from the commits after 0.9.0.\n'
+head = '# Stellar Blade Online v1\n\nBuilt from the commit of 2025-10-09; generated from the commits after 0.9.0.\n'
 assert install.changelog('v1', 1760000000, ['feat: a', 'feat(native)!: b', 'fix: c', 'docs: d', 'test: e']) == (
     f'{head}\n## Features\n- a\n- native: b (breaking)\n\n## Fixes\n- c\n')
 assert install.changelog('v1', 1760000000, ['docs: d', 'fix(tools): c']) == f'{head}\n## Fixes\n- tools: c\n'
@@ -924,5 +968,51 @@ with tempfile.TemporaryDirectory() as tmp:
         assert install.native_test(test, ['-g'], 'c++ 2') == b'ran\n' and len(built) == 6, 'No list: built again'
         assert install.native_test(test, ['-g'], 'c++ 2') == b'ran\n' and len(built) == 7
     finally: install.subprocess, install.ROOT = saved
+
+# The rename to SBO: mods.txt's old line renamed (its value, a BOM and CRLF kept) or dropped beside a new one.
+assert install.renamed_line('A : 1\r\nStellarCoop : 0\r\n') == 'A : 1\r\nStellarBladeOnline : 0\r\n'
+assert install.renamed_line('\ufeffStellarCoop : 1\n') == '\ufeffStellarBladeOnline : 1\n'
+assert install.renamed_line('StellarCoop : 1\nStellarBladeOnline : 1\n') == 'StellarBladeOnline : 1\n'
+assert install.renamed_line('StellarCoopX : 1\nB : 1\n') is None and install.renamed_line('') is None
+
+# An install beside an SBO older than the rename: the old folder's player files copied where missing (its shipped
+# files, its manifest and its logs not), the whole folder backed up then removed, mods.txt backed up and renamed. The
+# dry run changes nothing. A link in its place is left alone.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    install.BACKUPS = tmp / 'backups'
+    mods = tmp / 'Mods'
+    target, old = mods / 'StellarBladeOnline', mods / 'StellarCoop'
+    shipped = {'enabled.txt': b'', 'Scripts/main.lua': b'old main', 'StellarCoop.dll': b'old dll'}
+    player = {'coop-settings.txt': b'send_rate=20\n', 'coop-blocked.txt': b'7656\n', 'closet-thumbs/fit/a.png': b'png',
+              'closet-index.txt': b'index'}
+    for rel, data in {**shipped, **player, 'coop-link.log': b'log', install.MANIFEST: ''.join(
+            f'{rel}\n' for rel in shipped).encode()}.items():
+        (old / rel).parent.mkdir(parents=True, exist_ok=True)
+        (old / rel).write_bytes(data)
+    target.mkdir()
+    (target / 'coop-blocked.txt').write_bytes(b'newer\n')  # Already here: never overwritten.
+    (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\r\nStellarCoop : 1\r\n')
+    assert install.old_files(old) == sorted(player)
+    before = {p.relative_to(tmp).as_posix(): p.read_bytes() for p in tmp.rglob('*') if p.is_file()}
+    code, out = run(install.move_old, target, True)
+    assert code is None and out == (f'Dry run: would copy 3 player files of {old} into {target}, back up 9 files into '
+                                    f'{install.BACKUPS} and remove {old}\nDry run: would rename the StellarCoop line '
+                                    f'of {mods / "mods.txt"} to StellarBladeOnline\n'), out
+    assert {p.relative_to(tmp).as_posix(): p.read_bytes() for p in tmp.rglob('*') if p.is_file()} == before
+    code, out = run(install.move_old, target, False)
+    assert code is None and not old.exists(), out
+    assert (target / 'coop-settings.txt').read_bytes() == b'send_rate=20\n'
+    assert (target / 'coop-blocked.txt').read_bytes() == b'newer\n'
+    assert (target / 'closet-thumbs/fit/a.png').read_bytes() == b'png' and not (target / 'coop-link.log').exists()
+    assert not (target / 'StellarCoop.dll').exists() and not (target / install.MANIFEST).exists()
+    assert (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\r\nStellarBladeOnline : 1\r\n'
+    saved = sorted(install.BACKUPS.iterdir())
+    assert len(saved) == 2 and (saved[0] / 'StellarCoop/coop-link.log').read_bytes() == b'log', saved
+    assert (saved[1] / 'Mods/mods.txt').read_bytes() == b'BPModLoaderMod : 1\r\nStellarCoop : 1\r\n'
+    assert run(install.move_old, target, False) == (None, ''), 'Nothing old left: nothing done'
+    if link(old, target, 'the old folder as a link'):
+        code, out = run(install.move_old, target, False)
+        assert out == f'{old} is a link, left alone: remove it by hand, UE4SS would load both\n' and old.is_symlink()
 
 print('install_test: ok')

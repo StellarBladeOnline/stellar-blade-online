@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The component table (Phase 3b): what a ghost is made of and the layout its poses travel in, in one plain ASCII
-// grammar for Lua's capture file (coop-components.txt), the wire and the remote table the worker hands Lua; and the
+// grammar for Lua's capture file (sbo-components.txt), the wire and the remote table the worker hands Lua; and the
 // display file Lua answers with, naming the ghost it built; and when our table goes to a linked friend again. No
 // Windows types: tests/native/game/table_test.cpp checks it on the build machine, fuzzing the table parser, and
 // tests/native/online/partner/resend_test.cpp the resends.
@@ -80,7 +80,7 @@
 #include "game/core.h"   // Part, hex(), kMaxParts, kMaxBones; number() and kProtocol from link/protocol.h
 #include "game/events.h" // kEventSlots, kEventBytes
 
-namespace coop::pose {
+namespace sbo::pose {
 
 constexpr size_t kMaxTable = 65536, kMaxWord = 64, kMaxPath = 255, kMaxMap = 128, kMaxMaterials = 16, kMaxSlots = 64;
 constexpr size_t kMaxValues = 512, kMaxSlotValues = 32;
@@ -150,7 +150,7 @@ struct Display {
 // kTableAgainMaxMs: 5, 10, 20, 40, 60, 60 s. A changed table (sent at once on its own path) brings the next resend
 // kTableAgainMs after it. A pose of hers after kPoseGapMs without one brings it within kTableAgainMs, never later than
 // planned: such a gap comes with every way her side loses our table (a broken session, which stops her poses too;
-// her loopback or replay, which removed it and sent us nothing meanwhile; her rejoin), whatever StellarCoop version
+// her loopback or replay, which removed it and sent us nothing meanwhile; her rejoin), whatever SBO version
 // she runs, and at most one a second. Worker thread.
 constexpr uint64_t kTableAgainMs = 5000, kTableAgainMaxMs = 60000, kPoseGapMs = 1000;
 class TableResend {
@@ -354,7 +354,7 @@ inline bool hide_line(const Words &w, size_t i, uint64_t &hidden) {
 }
 
 static_assert(kMaxMap == kMaxMapWord);
-inline bool map_allowed(std::string_view map) { return coop::map_word(map); }
+inline bool map_allowed(std::string_view map) { return sbo::map_word(map); }
 } // namespace grammar
 
 // The wire form: no read, light or effect lines (fx lines go), floats as %.9g, so a table always reads back to the same
@@ -639,7 +639,7 @@ inline bool fx_handover(const Table &was, const Table &now) {
          (now.fx.cls != was.fx.cls || now.fx.asset != was.fx.asset || now.fx.assets != was.fx.assets);
 }
 
-// Lua's display file for a remote table (coop-display.txt), every line ending in '\n':
+// Lua's display file for a remote table (sbo-display.txt), every line ending in '\n':
 //   display <the remote generation>
 //   mailbox 0x<object> 0x<class>
 //   effects 0x<box1> ... 0x<box6>                             optional: the effect slots' boxes, of the mailbox's class
@@ -734,4 +734,4 @@ inline std::optional<Display> parse_display(const std::string &text, const Table
   return d;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

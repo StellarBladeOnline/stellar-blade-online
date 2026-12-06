@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // SBO Xion's warp and its way out, the worker's side (world/maps/sboxion/sboxion.h): Lua's two requests, the log
 // lines of the game thread's answers and the sboxionwarp status line with EVE's life state while she is inside.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint32_t sboxion_count = 0;  // The requests answered or handed over, the worker's.
@@ -14,11 +14,11 @@ sboxion::Ask sboxion_said;   // The request of the answer awaited, for its log l
 bool sboxion_fault_logged = false;
 } // namespace
 
-// coop xion and coop xion leave (world/maps/sboxion/sboxion.lua): "sboxion enter <zone FName index> <x> <y> <z> <yaw>"
+// sbo xion and sbo xion leave (world/maps/sboxion/sboxion.lua): "sboxion enter <zone FName index> <x> <y> <z> <yaw>"
 // and "sboxion leave <zone FName index>", for the game thread's next frame. A request it has not taken yet is
-// replaced. Refused off the pinned build, after coop off and after the latch's fault: the answer then reads off,
+// replaced. Refused off the pinned build, after sbo off and after the latch's fault: the answer then reads off,
 // build or fault with no call made.
-std::string ask_sboxion(const coop::Request &request) {
+std::string ask_sboxion(const sbo::Request &request) {
   sboxion::Ask ask;
   ask.asks = ++sboxion_count;
   ask.verb = request.on ? sboxion::Verb::enter : sboxion::Verb::leave;
@@ -70,21 +70,21 @@ namespace {
 // SBO Xion's copy of the bike worker's life read (vehicles/bike/bike_worker.inc), for world/maps/sboxion/recover.lua's
 // death rule, which runs solo where link.life() gives nothing: fight::vitals' read of our FSBActor (ReadProcessMemory,
 // which fails instead of faulting) at most each sboxion::kLifeMs, only while EVE is inside SBO Xion by the answers
-// (sboxion::inside). -1 when it did not read. A player who never asks coop xion gets no read.
+// (sboxion::inside). -1 when it did not read. A player who never asks sbo xion gets no read.
 std::atomic<bool> sboxion_in{false};
 std::atomic<int32_t> sboxion_life{-1};
 std::atomic<uint64_t> sboxion_life_next{0};
 } // namespace
 
-// coop-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.h's status_line), with EVE's life state while she is
+// sbo-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.h's status_line), with EVE's life state while she is
 // inside SBO Xion.
 std::string sboxion_status() {
   sboxion_in = sboxion::inside(sboxion_in, sboxion::unpack(sboxion_done));
   int32_t life = -1;
   if (sboxion_in && game_pinned && !blocked) {
     if (const uint64_t now = GetTickCount64(); now >= sboxion_life_next) {
-      coop::Vitals v{};
-      sboxion_life = fight::vitals(base, rpm, v) ? int32_t(v[coop::vital::life]) : -1;
+      sbo::Vitals v{};
+      sboxion_life = fight::vitals(base, rpm, v) ? int32_t(v[sbo::vital::life]) : -1;
       sboxion_life_next = now + sboxion::kLifeMs;
     }
     life = sboxion_life;
@@ -93,4 +93,4 @@ std::string sboxion_status() {
                               sboxion_faulted ? fault_where(sboxion_fault_rva) : std::string(), life);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

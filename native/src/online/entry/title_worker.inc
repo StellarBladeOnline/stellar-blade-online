@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The Online flow's title stage, the worker's side (online/entry/title_game.inc): its memory reads, its repairs and its
 // fault in the log.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool title_fault_logged = false;
 uint32_t title_repairs_said = 0, title_memory_said = 0;
 } // namespace
 
-// Every pass: a line for each memory read Lua asked (coop_title_memory) and each repair after a map change. The fault
+// Every pass: a line for each memory read Lua asked (sbo_title_memory) and each repair after a map change. The fault
 // is said once.
 void title_pass() {
   if (const uint32_t n = title_memory_seq; n != title_memory_said) {
@@ -34,4 +34,4 @@ void title_pass() {
   say(text);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

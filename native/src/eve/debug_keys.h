@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop fly and coop slowmo: two developer gates that SB ships switched off. ASBCharacter's tick (FUN_1420634f0) reads
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo fly and sbo slowmo: two developer gates that SB ships switched off. ASBCharacter's tick (FUN_1420634f0) reads
 // the flight key (USBPlayerInput's bPushedFlyingActionKey: R2, or Z) only through FUN_1423cf670 and the time-control
 // key (bPushedTimeControlKey: R1) only through FUN_1423cf760, and each passes its key on only while its gate reads
 // true. Flight then runs while the key is held in the air (its time pool, 90 s, refills on the ground); slow motion
@@ -23,7 +23,7 @@
 
 #include "game/memory.h"
 
-namespace coop::debug {
+namespace sbo::debug {
 
 enum Gate : uint8_t { kFly, kSlowmo, kGates };
 constexpr const char *kNames[kGates] = {"UseFlyingActionKey", "UseTimeControlKey"};
@@ -166,7 +166,7 @@ struct Asks {
     asked |= bit;
     pending[g] = ++count;
   }
-  // The gates the game thread sets: the asks while on a co-op save, slow motion only with no friend linked (its time
+  // The gates the game thread sets: the asks while on a coop save, slow motion only with no friend linked (its time
   // dilation is this game's alone).
   uint8_t want(bool coop_save, bool linked) const {
     return coop_save ? uint8_t((asked & 1) | (linked ? 0 : asked & 2)) : 0;
@@ -207,7 +207,7 @@ struct Asks {
   }
 };
 
-// coop fly's start and level flight. The player controller's input pass (FUN_1423c9f70, its ProcessPlayerInput(dt,
+// sbo fly's start and level flight. The player controller's input pass (FUN_1423c9f70, its ProcessPlayerInput(dt,
 // paused), in the slots kInputSlots of two player controller vtables, called through them only: its other references,
 // at 0x1469068bc, 0x146906950, 0x146906960 and 0x155d087d4, are unwind data holding its RVA) sets USBPlayerInput's
 // bPushedFlyingActionKey each frame from the keys held (FUN_1423cdec0), and EVE's tick, which runs after it, starts a
@@ -282,4 +282,4 @@ struct Hold {
   }
 };
 
-} // namespace coop::debug
+} // namespace sbo::debug

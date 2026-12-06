@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-// ---- coop fly and coop slowmo, SB's two developer gates (eve/debug_keys.h), the game thread's pass ----
+// ---- sbo fly and sbo slowmo, SB's two developer gates (eve/debug_keys.h), the game thread's pass ----
 // The worker's: the gates wanted (bit 0 flight, bit 1 slow motion; eve/debug_keys.h's Gate), the number of the last
 // ask behind them (stored after them), and Lua's asks behind them, which each Lua load clears (worker.inc). The game
 // thread's, for the worker's log: what its last pass left (debug::pack), its writes, the ask number that pass read
@@ -40,7 +40,7 @@ __declspec(noinline) void debug_step(uint8_t want, uint32_t sent) {
   debug_read = sent;
   debug_holding = debug_gates.holding();
 }
-// Every 250 ms while a gate is wanted or still ours; coop off wants none, so ours go back. The first fault latches the
+// Every 250 ms while a gate is wanted or still ours; sbo off wants none, so ours go back. The first fault latches the
 // gates off for the run, after one try to put back what we set.
 void debug_tick() {
   const uint64_t now = GetTickCount64();
@@ -65,14 +65,14 @@ void debug_tick() {
   debug_holding = false;
 }
 
-// ---- coop fly's start and level flight (eve/debug_keys.h's Hold), in the player controller's input pass ----
-// The worker swaps the pass's two vtable slots to hold_input once a run (debug_worker.inc) and back at coop off and
+// ---- sbo fly's start and level flight (eve/debug_keys.h's Hold), in the player controller's input pass ----
+// The worker swaps the pass's two vtable slots to hold_input once a run (debug_worker.inc) and back at sbo off and
 // after a fault, and says whether both slots hold it (hold_live). Inert while the fly gate is not ours, so it stays in
 // between.
 using InputPass = void (*)(void *pc, float dt, bool paused); // FUN_1423c9f70 reads them from rcx, xmm1 and r8b.
 // The space bar as the game sees it (SB fills no jump key list, so its jump flag stays 0): FUN_142324c40, the check the
 // pass runs on each key of its lists, finds the key in the first player controller's PlayerInput (+0x3f0) KeyStateMap
-// (FUN_142320f70) and reads its bDown. Keys typed into a UI-only widget (the co-op chat, menu and saves) or the Steam
+// (FUN_142320f70) and reads its bDown. Keys typed into a UI-only widget (the coop chat, menu and saves) or the Steam
 // overlay never reach that map, though GetAsyncKeyState sees them. It takes an FKey by value: 0x18 bytes, the FName,
 // then a TSharedPtr<FKeyDetails> it releases (null here, so nothing to release).
 constexpr uint64_t kKeyDown = 0x142324c40;
@@ -100,14 +100,14 @@ __declspec(noinline) void hold_step(void *pc, float dt) {
     hold_counts[i].store(debug_hold.counts[i], std::memory_order_relaxed);
 }
 // The game's pass as it would run, then Hold's step under its own latch, on the game thread, while both slots hold the
-// hook (not after coop off), the fly gate is ours and the pass set the keys (a paused game's pass leaves them as they
+// hook (not after sbo off), the fly gate is ours and the pass set the keys (a paused game's pass leaves them as they
 // were), before the first fault. A fault in the game's own pass stays the game's: the pass runs outside the latch.
 void hold_input(void *pc, float dt, bool paused) {
   game_function<InputPass>(debug::kInputPass)(pc, dt, paused);
   if (paused || !hold_live || hold_faulted)
     return;
   if (!debug_gates.ours[debug::kFly])
-    return debug_hold.forget(); // coop fly off: its next on starts from no press.
+    return debug_hold.forget(); // sbo fly off: its next on starts from no press.
   __try {
     hold_step(pc, dt);
   } __except (fault_filter(GetExceptionInformation(), hold_fault_code, hold_fault_rva, hold_fault_address)) {
@@ -190,4 +190,4 @@ void devinfo_tick() {
   devinfo_done = uint64_t(asked) << 32 | uint64_t(want) << 24 | uint64_t(why) << 16 | uint64_t(opened) << 8 | closed;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

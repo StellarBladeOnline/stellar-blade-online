@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/sound.lua with lua5.4 alone: the revs through the gears, the layers' cross-fade, the wind and skid,
 -- the one-shots of a landing and a hit, and the player's calls (start, pause under 2%, volume, stop) on fake sounds.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sound=require('vehicles.bike.sound')
 local function close(a,b,eps) return math.abs(a-b)<=(eps or 1e-6) end
 local function by(mix)

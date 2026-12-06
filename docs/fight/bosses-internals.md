@@ -9,7 +9,7 @@ ChainSpin. The Shock Bolt, Matrix XIII, the Night Operation shop and Lily's sign
 
 ## The cut Lion
 
-`coop lion` spawns the cut Naytiba 02, the Lion, as an enemy to fight (plan A of the Lion study). In its first test
+`sbo lion` spawns the cut Naytiba 02, the Lion, as an enemy to fight (plan A of the Lion study). In its first test
 (0.6.0-beta.1) it spawned, moved and hit EVE, but stayed in its idle pose. Its assets ship in
 `/Game/Art/Character/Monster/CH_M_NA_02/`: the blueprint `CH_M_NA_02_BluePrint_Large`, the mesh with its fur cloth, 138
 animations on the Behemoth's skeleton (`CH_M_NA_46_Skeleton`), hit and attack collision data and 41 Shows. No table row
@@ -165,7 +165,7 @@ TargetFilterTable=0x<address> SkillResultTable=0x<address> EffectTable=0x<addres
 ItemConsumableTable=0x<address>
 ```
 
-It is one line in `coop-request.txt`. The native part knows 40 tables (`kLionTables`, the 14 above, then
+It is one line in `sbo-request.txt`. The native part knows 40 tables (`kLionTables`, the 14 above, then
 ProjectileTable, ZoneCampTable, ZoneEnvSpawnTable, ShopTable, ShopItemTable, ZoneTriggerTable, QuestTable,
 QuestTaskGroupTable, QuestTaskTable, LevelTargetFilter, TheaterSelectDataTable, then Matrix XIII's EventSpawnTable,
 EventItemTable, ZoneEventTable, EventEnvControlTable, WorldTransitionTable, EventZoneWarpTable and EffectVolumeTable,
@@ -183,7 +183,7 @@ size.
 
 ### Adding the rows
 
-The game thread adds the rows in `coop_tick` only while the cached net mode is 0 and no logic task is in flight (logic
+The game thread adds the rows in `sbo_tick` only while the cached net mode is 0 and no logic task is in flight (logic
 `+0x5c0` is 0, the same check as same-place enemies' force target): no lock guards the tables, and the logic thread
 reads them. A shut gate tries again at the next frame and refuses after 300 frames. For each row not added yet, the
 native part initializes a block of its own from the row struct, copies the template row into it (CopyScriptStruct),
@@ -196,7 +196,7 @@ already in. These calls run under their own SEH latch.
 ### The read-back
 
 Then the native part reads the rows back through the game's own lookups by ID and writes the `lion=` line of
-`coop-status.txt`:
+`sbo-status.txt`:
 
 ```
 lion=off
@@ -215,15 +215,15 @@ so `core/link.lua` leaves the line (and the Gardener's `gardener=`, the Tendril'
 `fight/bosses/lion_rows.lua`, which the generator writes with `fight/bosses/lion_rows.h` (the Lua test checks the two
 agree). 2156 of those values differ from the template row's, so reading them back shows the patches landed; the other
 1022 restate a value the template holds, which a read-back cannot tell from the copy. It spawns only when every value
-matches and the line says `char=2/2 skills=23/23 stance=2/2`. The read-back runs in one frame, once per `coop lion`; how
+matches and the line says `char=2/2 skills=23/23 stance=2/2`. The read-back runs in one frame, once per `sbo lion`; how
 long that takes in game was not measured.
 
 ### The spawn
 
 The spawn is one call, `online/modes/nightop/run.lua`'s, with key 0:
 `ServerRequest_CreateActor(<charId>, <location>, (0, <yaw>, 0), false, true, 0, 0, 0, None, false)`. Cheat on lets it
-take any CharacterTable ID at any place. The charId is fixed in code: 50020, or 50021 after `coop lion brain lurker`;
-`coop lion control` spawns 50110 (M_Antlion). The place is 10 m ahead of EVE and 1 m up, facing her. Key 0 is
+take any CharacterTable ID at any place. The charId is fixed in code: 50020, or 50021 after `sbo lion brain lurker`;
+`sbo lion control` spawns 50110 (M_Antlion). The place is 10 m ahead of EVE and 1 m up, facing her. Key 0 is
 EventSpawnId 0, as the game's own summons spawn. The body is the new character of the Large blueprint's class nearest
 the spot, looked for at 0.3, 1, 2, 3.5 and 5 s among the SBCharacters of EVE's world from the engine's class hash
 (`GetAllActorsOfClass`), or with `FindAllOf` of the class, which walks every object, where this UE4SS cannot use the
@@ -252,7 +252,7 @@ second. The boss name (`fight/bosses/enemy.lua`'s, for any spec that names one) 
 reads `<M_LionC>`. The game writes that block once per boss bind (`FText::FromStringTable` on the row's `Name`), so the
 check puts the name back after each bind.
 
-`coop lion intro` first plays `Mon_LionC_Scene01_Appearance` (13 s, the clip of the cut boss intro
+`sbo lion intro` first plays `Mon_LionC_Scene01_Appearance` (13 s, the clip of the cut boss intro
 `DesertedCity_LionBossIntro`) on a display copy: `core/actors.lua`'s plain actor with the `CH_M_NA_02_Large` mesh at the
 blueprint's scale (1.5), on EVE's feet at the spot, facing her. At the clip's end the Lion spawns where the copy's bone
 0 stands, at the spot's height. When that is more than 20 m from the spot, it spawns at the spot. The copy goes as soon
@@ -267,12 +267,12 @@ runs. The copy is in no file, so a Lua reload during its 13 s leaves it until th
   quest task in the game's data, `EQ_DownTown_Quest_05_T01`, goes through spawn point 71, not an alias. Quest or
   condition tasks that count kills by tribe or actor type were not checked.
 - Saves: an actor with no EventSpawn row is not in zone storage, so a save should not bring a Lion back (not checked in
-  game). The rows are never written anywhere. The command spawns only on a co-op save.
+  game). The rows are never written anywhere. The command spawns only on a coop save.
 - Achievements: a kill by EVE counts for the two Kill rows that take any enemy (`Kill_Character` and
   `Trophy_KillCharacter`), as any Naytiba kill does. It unlocks no album entry. On a boss bind and a boss kill, the game
   hands the row name to an achievement container through obfuscated code; whether that keeps anything was not
   established.
-- Co-op: shared enemies pair by spawn key, and a key-0 actor has none, so the Lion stays in the game of the player who
+- Coop: shared enemies pair by spawn key, and a key-0 actor has none, so the Lion stays in the game of the player who
   typed the command. Sharing one would need a key range of its own, a host spawn through `NewActor` in the shared
   fight's job, a guest rule in same spawns, a `kBosses` row and a protocol bump.
 
@@ -281,7 +281,7 @@ runs. The copy is in no file, so a Lua reload during its 13 s leaves it until th
 The tests of 2026-10-23 and 2026-10-24, on game build 24463856, settled the rows, the Lion's skills, its walk and its
 idle pose. The rows read back as written and the Lion spawned from them. It ran its skills, ran at EVE and hit her. It
 stayed in its idle pose because its mesh had no animation instance (see
-[Cut boss: `coop lion`](bosses.md#cut-boss-coop-lion)). None of this has been checked on build 26123051.
+[Cut boss: `sbo lion`](bosses.md#cut-boss-sbo-lion)). None of this has been checked on build 26123051.
 
 Only the game can settle these:
 
@@ -304,7 +304,7 @@ Only the game can settle these:
 
 ## The cut Gardener
 
-`coop gardener fight` spawns the cut Naytiba 1, the Gardener (`CH_M_NA_01`), as an enemy. The game ships its blueprint
+`sbo gardener fight` spawns the cut Naytiba 1, the Gardener (`CH_M_NA_01`), as an enemy. The game ships its blueprint
 (`CH_M_NA_01_BluePrint`), mesh, 25 animations, three skill Shows, its projectile class and much of its cut level's data:
 9 skills with their commands and 43 steps (SingleShot and MultipleShot, each in four versions, and one aimed at a marked
 ally), 37 projectile rows that all fire its own shell from the socket `SC_Shot`, a stance, two anim sets and its
@@ -353,7 +353,7 @@ of the Lion prototype's).
 
 The Gardener's rows go in on their own request, `gardener rows <Table>=0x<address> ...`, with the same 20 table words as
 the Lion's (`Request::batch` says which batch). Each batch has its own ask, answer word and builder (a `RowsJob` in
-`rows/rows_game.inc`) and its own line in `coop-status.txt`, `gardener=` in the `lion=` line's format with its own
+`rows/rows_game.inc`) and its own line in `sbo-status.txt`, `gardener=` in the `lion=` line's format with its own
 counts (`added=<n>/13`, `char=<k>/3 skills=<k>/3 stance=<k>/1`). The gate, the block each row is built in, the spawn
 counter and the SEH latch are shared: one fault ends every batch's calls for the game run, and every batch whose rows
 are not all in then reads `fault`, also one that was never asked or whose ask the game thread had not taken (its `asks`
@@ -381,7 +381,7 @@ capsule never starts underground. The body is the new `CH_M_NA_01_BluePrint_C` n
 (its head at (0, 242, 1278) cm in the reference pose) where the game's monsters face +X, and the blueprint adds no turn,
 so once found the body's mesh gets a relative yaw of -90 degrees (`K2_SetRelativeRotation`), which brings its front and
 `SC_Shot` toward EVE. The follow line reads that yaw once a second and sets it again if the game turned it back.
-`coop gardener fight intro` plays `Mon_Gardener_C_Appear` on a display copy of `CH_M_NA_01` turned the same way. No Hide
+`sbo gardener fight intro` plays `Mon_Gardener_C_Appear` on a display copy of `CH_M_NA_01` turned the same way. No Hide
 or UnHide plays: no Show plays those clips, and a clip on the real mesh would replace the anim instance the game plays
 its skills on.
 
@@ -402,7 +402,7 @@ Beyond the Lion's:
 
 ## The cut Tendril
 
-`coop tendril fight` spawns the cut Naytiba 6, the Tendril (`CH_M_NA_06`), as an enemy. The game ships a test mesh
+`sbo tendril fight` spawns the cut Naytiba 6, the Tendril (`CH_M_NA_06`), as an enemy. The game ships a test mesh
 (`CH_M_NA_06_test`, 166 bones, its one material slot empty), its skeleton, its physics asset, its blueprint
 (`CH_M_NA_06_Blueprint`, which borrows the Gigas's collision data `CH_M_NA_05_Gorilla_Collision`), an animation
 blueprint built on the game's custom anim nodes (`SBAnimInstance` with three `SBAnimGraphNode_SequenceBlendedPlayer`)
@@ -495,7 +495,7 @@ protocol did not change.
 above her middle, facing her. The body is the new `CH_M_NA_06_Blueprint_C` nearest the spot. Its skeleton faces +X (its
 head is in front of its pelvis, and a planted foot slides toward -X in its walk clip), while its blueprint turns the
 mesh -90 degrees as for a skeleton facing +Y, so once found the body's mesh gets a relative yaw of 0, and again if the
-game turns it back. Its one material slot is empty, so the mesh takes the Hydra's tentacle material, as `coop tendril
+game turns it back. Its one material slot is empty, so the mesh takes the Hydra's tentacle material, as `sbo tendril
 skin hydra` does in the viewer. The boss bar reads `<M_TendrilC>` (no Tendril text in CharacterStringTable), and
 `fight/bosses/enemy.lua` writes `Tendril` there as it writes `Lion` for the Lion. There is no entrance: none of its
 clips is one.

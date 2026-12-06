@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO login's state and the gate on Lua's public requests: the server's answer read, when a login is due (first
 // sign-in, renewal 30 min before the proof's exp, retry after a failure), the state the status line shows and which
 // requests wait for the login. Time on the proof is server time: our clock plus the offset from our proof's iat. The
@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::auth {
+namespace sbo::auth {
 
 // Where the sign-in connects. glue/auth.h reads kEndpoint and nothing else: no setting, file, environment variable or
 // command changes it at run time. A release talks TLS to auth.stellarbladeonline.com on port 443. The owner's test
@@ -104,7 +104,7 @@ inline std::string request_headers(const Endpoint &e, bool json_body) {
          (e.forwarded_proto ? "X-Forwarded-Proto: https\r\n" : "");
 }
 
-// The line coop-link.log gets when the DLL loads, so nobody mistakes the test build for a release. "" in a release.
+// The line sbo-link.log gets when the DLL loads, so nobody mistakes the test build for a release. "" in a release.
 inline std::string test_build_line() {
   return kLocalTest ? "auth: LOCAL TEST BUILD: the SBO sign-in goes to " + origin(kEndpoint) +
                           ", never to the SBO server"
@@ -252,4 +252,4 @@ inline std::string status_line(State s, uint32_t asks, uint32_t hosts, uint32_t 
   return line;
 }
 
-} // namespace coop::auth
+} // namespace sbo::auth

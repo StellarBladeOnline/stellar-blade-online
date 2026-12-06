@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's native input reads (closet/reads.lua): reads shaped as closet/native.lua's (1024 and 390 arguments
 -- through select), each frame on a fresh Lua thread as UE4SS's frame callback runs. The mod holds no coroutine
 -- (tests/lua/online/partner/puppet_test.lua), so the reads run on that thread: an idle frame inside REST s of a read at

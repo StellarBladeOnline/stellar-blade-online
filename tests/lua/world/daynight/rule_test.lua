@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The day/night cycle's map table and rules (world/daynight/rule.lua): the rows, the order of the rules, the native
 -- status line, the command's hour, the sky dressing for an elevation, SkyCreator's time and the third-party plugin's
 -- path; Xion's night twins from E04_ENV_VOL's volumes (e04_volumes.lua).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.daynight.rule')
 
 -- 1. The table: every row of the design, the fixed ones, an unknown map.
@@ -51,7 +51,7 @@ local s={setting=true,map=W}
 assert(Rule.decide(s)=='sky cycle 8 0' and select(2,Rule.decide(s))=='clock')
 assert(select(2,Rule.decide({setting=false,map=W}))=='daynight=off' and Rule.decide({setting=false,map=W})=='sky off')
 assert(Rule.decide({setting=true,test='off',map=W})=='sky off' and Rule.decide({setting=true})=='sky off')
-assert(select(2,Rule.decide({setting=true,test='off',map=W}))=='coop daynight off')
+assert(select(2,Rule.decide({setting=true,test='off',map=W}))=='sbo daynight off')
 assert(select(2,Rule.decide({setting=true}))=='no map')
 assert(Rule.decide({setting=true,map='/game/art/bg/worldmap/level_p/c05'})=='sky off')
 assert(select(2,Rule.decide({setting=true,map='/game/somewhere/else'}))=='fixed map')
@@ -86,7 +86,7 @@ assert(Rule.decide({setting=false,solo=false,map=W,match_hour=0})=='sky hour 0 8
 -- SBO's halls (engine rows on type-5 zones) keep the cycle; no zone read changes nothing.
 assert(Rule.decide({setting=true,map=W,zt=5})=='sky off' and select(2,Rule.decide({setting=true,map=W,zt=5}))==
     'Boss Challenge')
-assert(Rule.decide({setting=true,solo=false,map=W,zt=5})=='sky off','In an online session too')
+assert(Rule.decide({setting=true,solo=false,map=W,zt=5})=='sky off','In a Coop session too')
 assert(Rule.decide({setting=true,map='/game/sbo_lobby/lobby_hotel',zt=5})=='sky cycle 8 308','A hall stays on')
 -- SBO Xion's Zone_SBO_Xion is a type-5 zone too (world/maps/sboxion/data.lua's ZoneTable row): it keeps the cycle.
 assert(Rule.decide({setting=true,map='/game/sbo_world/xion_p',zt=5})=='sky cycle 8 205','SBO Xion stays on')
@@ -94,7 +94,7 @@ assert(Rule.decide({setting=true,map=W,zt=2})=='sky off' and select(2,Rule.decid
     'training room')
 assert(Rule.decide({setting=true,map=W,zt=nil})=='sky cycle 8 0' and Rule.decide({setting=true,map=W,zt=1})==
     'sky cycle 8 0')
--- daynight=off and coop daynight off count in solo only (nil: no link, solo): online sessions, matches and the realm
+-- daynight=off and sbo daynight off count in solo only (nil: no link, solo): Coop sessions, matches and the realm
 -- keep the cycle.
 assert(Rule.decide({setting=false,solo=false,map=W})=='sky cycle 8 0')
 assert(select(2,Rule.decide({setting=false,solo=false,map=W}))=='clock')
@@ -153,10 +153,10 @@ v=Rule.terrace_sun(-8,0.075,1.4); assert(math.abs(v-0.7)<1e-9)
 v=Rule.terrace_sun(-30,0.15,1.4); assert(v==1.4)
 assert(Rule.TERRACE.cube=='/Game/Art/BG/Common/HDRI/01_HDR_12288x6144.01_HDR_12288x6144')
 -- 6. The third-party plugin's file, three folders up from the mod's.
-assert(Rule.cps('C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop\\')==
-    'C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
-assert(Rule.cps('C:\\Mods\\StellarCoop')==
-    'C:\\Mods\\StellarCoop\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
+assert(Rule.cps('C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline\\')==
+    'C:\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
+assert(Rule.cps('C:\\Mods\\StellarBladeOnline')==
+    'C:\\Mods\\StellarBladeOnline\\..\\..\\..\\CPS\\Plugins\\activate_day_night_cycle.cps')
 -- Xion's night twins (DESIGN-A 6.6): each night volume pointing at a night preset with its same-named day volume, in
 -- the dump's order. Left out: the three night volumes with no same-named day volume (Area_02_Sub_ENV_01's day is
 -- named with ****, Area_02_Sub_ENV_03's with _3, Area_05_Global_ENV_01's with **) and Area_05_Global_ENV_04_NIGHT,

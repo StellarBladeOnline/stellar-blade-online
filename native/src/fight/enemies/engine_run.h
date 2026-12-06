@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Engine's control and its turn: the settings the worker sets, arming the job on the game thread, the turn the logic
 // thread runs (Simulate) and the census it hands Host or Guest.
 #pragma once
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline void Engine::init(uint64_t base, const void *vtable) {
   base_ = base;
@@ -424,4 +424,4 @@ inline Snapshot Engine::snapshot() const {
   return s;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

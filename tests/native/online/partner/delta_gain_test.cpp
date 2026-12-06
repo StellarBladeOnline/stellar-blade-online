@@ -1,15 +1,15 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What the sender's delta tolerance (game/codec.h kTolerance) saves, measured on a recording. Each table, keyframe and
-// delta of a coop-record.bin is read back to the full poses that were sent (a delta rebuilt on its keyframe), and the
+// delta of a sbo-record.bin is read back to the full poses that were sent (a delta rebuilt on its keyframe), and the
 // poses go again through KeyedEncoder with no tolerance and with kTolerance: keyframes, deltas, their mean sizes and
-// the stream's KiB/s over the recording's span, for each. coop-record.bin holds the stream we sent, and only a
+// the stream's KiB/s over the recording's span, for each. sbo-record.bin holds the stream we sent, and only a
 // recording of kProtocol (19) passes parse_recording: a v0.6.0-beta.3 one, sent with no tolerance, is protocol 13 and
 // refused. Every build since protocol 14 has the tolerance, so its recording already holds the keyframe's values within it,
 // and both lines come out the same.
 //
-//   build/host/online_partner_delta_gain_test path/to/coop-record.bin
+//   build/host/online_partner_delta_gain_test path/to/sbo-record.bin
 //
 // tools/install.py builds and runs it with no argument, like every test: then it measures two synthetic recordings
 // (idle and running, below) made by the real sender, checks that the tolerance saves bytes on both, and prints both.
@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
 struct Gain {
@@ -100,7 +100,7 @@ std::pair<uint64_t, uint64_t> report(const char *name, const Recording &r) {
 // slowly (0.05 to 0.3 degrees at 0.25 Hz, with float noise of 1e-7 on each component, as an animation blend leaves it)
 // and 30 % turn up to amplitude degrees at hz; the body's root bone bobs 1 cm at hz; the world moves 3 m a second.
 std::string synthetic(double hz, double amplitude) {
-  const std::string text = "SBT " + std::to_string(coop::kProtocol) +
+  const std::string text = "SBT " + std::to_string(sbo::kProtocol) +
                            "\ngeneration 9\nmap /game/art/bg/worldmap/level_p/e04\npart 0 - - - 1 260 Body -\nnames 0" +
                            [] {
                              std::string names;

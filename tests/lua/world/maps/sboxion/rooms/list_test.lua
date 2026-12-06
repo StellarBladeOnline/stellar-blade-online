@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's room list (world/maps/sboxion/rooms/list.lua): the five rooms of build2, five of build3 and D039, then
 -- the four levels of the fifth full test build (D087, D111, D109, D029), each with the level Xion_Rooms_<room>. 4, 4,
 -- 4, 3, 8, 4, 5, 2, 3, 4, 1, 2, 6, 9 and 3 rows, 62 in all: 27 whole components and 35 instances of 28 instanced
@@ -24,7 +24,7 @@
 -- StaticMeshComponent0, its place in the world) and the shell's copy in Under_P2. Its waypoint is the yard point in
 -- front of the door. With it the list holds 70 rows: 30 whole components and 40 instances of 31 instanced components,
 -- in 15 sublevels (D029 has a row in E04_Area02_Object_A_01 too). Only E2 holds a copy.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local List=require('world.maps.sboxion.rooms.list')
 local BESIDE={D111=true,D109=true,D029=true}
 for _,room in ipairs(List) do
@@ -183,7 +183,7 @@ assert(#List[17].rows==2 and same(List[17].rows[1],{'E04_Area02_Object_A_01','Ac
 assert(#List[17].copies==1 and same(List[17].copies[1],{'Under_P2','P2S00001_A_SM_E2','StaticMeshComponent0',-1,
     '/Game/SBO_World/E2Bake/001_A_SM_E2',-5270.922,4159.724,94.003}),'The shell\'s copy of E2')
 for i=1,16 do assert(List[i].copies==nil,List[i].name..' holds no copy') end
--- The doors: coop xion status names the nearest one and the watch logs a stay of 5 s within 3 m of it.
+-- The doors: sbo xion status names the nearest one and the watch logs a stay of 5 s within 3 m of it.
 local D=require('world.maps.sboxion.data')
 local DOORS={D011={-10901.1,3360.9,411.6},D031={-5853.9,4.2,465.7},D081={-6971.5,1706.1,475.4},
     D107={8279.4,-5081.4,1374.1},D158={-4798.1,6916.7,595.5},D009={-12132.6,3785.0,541.9},

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // The constructor, Steam's start, whether a save is loaded, the worker's pass and the event line.
 public:
@@ -42,7 +42,7 @@ public:
     return Ready::now;
   }
 
-  // Whether Lua sees a save loaded (coop-state.txt), set before each ready() and tick(). Held invites wait for it; its
+  // Whether Lua sees a save loaded (sbo-state.txt), set before each ready() and tick(). Held invites wait for it; its
   // going away never leaves a lobby.
   void world(bool loaded) { world_ = loaded; }
 

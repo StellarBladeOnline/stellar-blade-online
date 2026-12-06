@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/unreal.lua's class_at: the engine's soft class path (KismetSystemLibrary) once the pawn's class came back by its
 -- own path through it, else StaticFindObject as before. Covered: no context, no check and the walk; no pawn yet, no
 -- decision and the walk, the check made again at the next call; the check passed, then the soft path alone (no
 -- StaticFindObject of a class path, the check never made again, with or without a context); a class not in memory, nil
 -- with no StaticFindObject; a check that raises, or that gives another object or none, the walk for good with the
 -- reason in the route.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local KSL='/Script/Engine.Default__KismetSystemLibrary'
 local EVE,BOOTH,GONE='/Game/Test/EVE.EVE_C','/Game/Test/Booth.Booth_C','/Game/Test/Gone.Gone_C'
 local function object(address,fields)

@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A photo hunt without the game (online/modes/photohunt/model.lua): the start's length, a round's clock, the host's
 -- draw, the photohunt texts and their refusals, who a game takes each from, the host's checks of each claim (sender,
 -- seed, row, taken, again, time), the first claim winning, the board, the ranking with shared places, leavers and a
 -- link that comes back, the end at the third point and at the time over a fake clock for 2, 4 and 8 players, the
 -- native part's answer, what a new answer brings and the words of a shot.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Ph=require('online.modes.photohunt.model')
 
 -- The start's length: 15 minutes by default, 1 to 60 whole minutes, nothing else.

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together: the scenes and trips story sync may share, as lists read from the pinned build's tables.
 // tools/story_rows.py writes the generated block and its docstring gives each rule.
 //
@@ -18,7 +18,7 @@
 #include <iterator>
 #include <string_view>
 
-namespace coop::story {
+namespace sbo::story {
 
 struct Scene {
   const char *path;      // what the play gives the theater manager (P+0xf8): the EventTheaterTable TheaterAssetPath,
@@ -2483,4 +2483,4 @@ inline const Trip *trip(std::string_view name) {
 // A trip the host sends: no table starts it, so the guest's game would not run it.
 inline bool trip_sent(const Trip &t) { return std::string_view(t.starters) == "g"; }
 
-} // namespace coop::story
+} // namespace sbo::story

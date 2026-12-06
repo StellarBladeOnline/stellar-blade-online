@@ -1,20 +1,20 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.nightop's copy of online/modes/nightop/nightop_worker.inc's shop part, cut to the open ask.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The team shop screen's worker side (world/teamshop/shop_ui.h): the ask, the log lines of the game thread's answers
 // and the teamshopui status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
-// coop teamshop (world/teamshop/shop.lua): SB's shop screen opened on SBOTeam_Shop at the game thread's next frame; an
-// ask it has not taken yet is replaced. Refused off the pinned build, after coop off and after the latch's fault.
+// sbo teamshop (world/teamshop/shop.lua): SB's shop screen opened on SBOTeam_Shop at the game thread's next frame; an
+// ask it has not taken yet is replaced. Refused off the pinned build, after sbo off and after the latch's fault.
 std::string ask_teamshop() {
   if (!game_pinned || teamshop_faulted || blocked)
     return std::string("teamshop open refused: ") +
            (teamshop_faulted ? std::string("the team shop screen stopped for this run (a fault)")
-            : blocked        ? std::string("coop off")
+            : blocked        ? std::string("sbo off")
                              : engine_reason);
   {
     std::lock_guard<std::mutex> lock(teamshop_m);
@@ -45,10 +45,10 @@ void teamshop_pass() {
   }
 }
 
-// coop-status.txt's teamshopui line (world/teamshop/shop_ui.h's status_line).
+// sbo-status.txt's teamshopui line (world/teamshop/shop_ui.h's status_line).
 std::string teamshop_status() {
   return teamshop::status_line(teamshop_done, teamshop_faulted,
                                teamshop_faulted ? fault_where(teamshop_fault_rva) : std::string());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

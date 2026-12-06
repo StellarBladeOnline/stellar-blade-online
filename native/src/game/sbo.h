@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO lobby (design-lobby 3), the native half, free of Windows: the recruiter's Join seen through its action's
-// vtable slot, the session record's states, the why words and coop-status.txt's sbo line. online/lobby/sbo_game.inc and
+// vtable slot, the session record's states, the why words and sbo-status.txt's sbo line. online/lobby/sbo_game.inc and
 // sbo_worker.inc make the swap and the asks; tests/native/game/sbo_test.cpp checks this file on the build machine.
 //
 // SB builds a ZoneEvent action (FUN_141b31280 case 1) with vtable 0x145bfec60, in .link. Its slot +0x20,
@@ -21,7 +21,7 @@
 #include "game/travel.h" // kInGame, kPlaying
 #include "game/slot.h"   // kSlots
 
-namespace coop::sbo {
+namespace sbo::lobby {
 
 constexpr uint64_t kJoinSlot = 0x145bfece8, kJoinOriginal = 0x141b7a3c0, kAliasIndex = 0xd0, kAliasNumber = 0xd4,
                    kOwnerNode = 0xc0;
@@ -58,7 +58,7 @@ constexpr size_t kCycleCount = 0xe4;
 inline bool cycle_ok(int64_t count, int64_t difficulty) {
   return count >= 0 && count <= 99 && difficulty >= 0 && difficulty <= 2;
 }
-// coop sbo seq (design-lobby 2.6): SB's RunZoneEvent (world, actor id, &FName alias, depth 0), as the ZoneEvent
+// sbo lobby seq (design-lobby 2.6): SB's RunZoneEvent (world, actor id, &FName alias, depth 0), as the ZoneEvent
 // action's run 0x141b7a3c0 calls it. It runs any row by alias, so the native part hands it only one of the four names
 // below, made by itself. In the 26123051 table they are IDs 2703, 2705, 2704 and 2711, each of type
 // ZoneEvent_PlayLevelSeq (RunEvent case 1) with empty AddEvents and FinishEvents, so nothing else runs; RunEvent
@@ -301,7 +301,7 @@ constexpr Title title_action(Record r, bool created_equal, bool same_stat) {
 // the .sav is the session save, keep (C1 restores at the title) when it moved.
 enum class Loaded : uint8_t { nothing, repair, keep };
 
-// coop-status.txt's sbo line. last numbers each sbo request the native part answered; verb is its word and result its
+// sbo-status.txt's sbo line. last numbers each sbo request the native part answered; verb is its word and result its
 // outcome (running, done or a why word), each - while empty.
 struct Status {
   bool on = false, armed = false;
@@ -323,4 +323,4 @@ inline std::string status_line(const Status &s) {
          " last=" + std::to_string(s.last) + " " + word(s.verb) + " " + word(s.result);
 }
 
-} // namespace coop::sbo
+} // namespace sbo::lobby

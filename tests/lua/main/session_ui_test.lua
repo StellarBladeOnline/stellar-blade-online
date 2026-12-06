@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The session UI on fixture.lua's fake kit, through main.lua: the session chat (online/session/chat.lua's view) opens
 -- on Enter, sends, cancels on Esc, hands its lines to the native part and takes the notices into its feed while the UI
 -- is up; join codes (online/session/join.lua: who_can_join=invitation, the menu's Copy my code, Join with a code and
 -- Remove rows, the code box and the host's question taking the keys); the partner HUD (online/partner/hud.lua); and the
--- co-op saves' question (online/saves/saves.lua), which shows on the title screen and takes the menu's keys while open.
--- While the chat box, the code box, the host's question or the saves' question is open, coop leviathan's free camera
+-- coop saves' question (online/saves/saves.lua), which shows on the title screen and takes the menu's keys while open.
+-- While the chat box, the code box, the host's question or the saves' question is open, sbo leviathan's free camera
 -- reads no key.
 dofile('tests/lua/main/fixture.lua')
 local n
@@ -15,7 +15,7 @@ local n
 -- the box with the game's input on it; Enter sends what was typed, Esc cancels and the game's input comes back 150 ms
 -- later; our F-keys do nothing while it is open. Each 250 ms a line waiting goes to the native part (a refused write
 -- marks it not sent, nothing logged). Notices go into the feed while the root is up, else to the line above EVE. The
--- menu hides the feed while open, and its Chat row opens the box, the input passing from the menu to the box. coop off
+-- menu hides the feed while open, and its Chat row opens the box, the input passing from the menu to the box. sbo off
 -- closes it.
 settings_text,status_text,link_mode,chat_active='chat=off\n',plain,'host',false
 load_main(true)
@@ -31,17 +31,17 @@ chat_feed={}
 in_world,kit_ready=true,true; quarter()
 local feed=kit_views.feed
 assert(kit_views.chat and feed and #feed.rows==12)
--- Enter with the box closed: it opens 0.1 s later, unless a coop command came from the console around that Enter
+-- Enter with the box closed: it opens 0.1 s later, unless a sbo command came from the console around that Enter
 -- (UE4SS calls our bind whatever has the keyboard: that Enter was the console's), in either order.
 local function enter() key('RETURN'); clock=clock+0.1; loops[1].f() end
-link_mode='none' -- No online session: the chat holds none.
+link_mode='none' -- No Coop session: the chat holds none.
 local printed_before=#printed
 enter()
 assert(chat_calls[#chat_calls]:find('^system Chat needs a session or the PvP lobby%. ')
     and not kit_said('show chat true') and #printed==printed_before,'On screen only')
 chat_active,link_mode,chatting=true,'host',true -- A friend is linked: the lines go to the native part.
 local calls_at=#chat_calls
-key('RETURN'); coop('status'); clock=clock+0.2; loops[1].f()
+key('RETURN'); sbo('status'); clock=clock+0.2; loops[1].f()
 handler(nil,{'status'}); clock=clock+0.2; key('RETURN'); clock=clock+0.2; loops[1].f() -- A slow frame between.
 assert(not kit_said('show chat true') and #chat_calls==calls_at,"The console's Enter: no box, nothing said")
 -- Alt+Enter (the fullscreen toggle), if UE4SS also calls the plain bind for it: no box.
@@ -73,7 +73,7 @@ assert(lv.o.blocked()==false)
 clock=clock+0.1; loops[1].f(); assert(not kit_said('input false chat'))
 clock=clock+0.1; loops[1].f(); assert(kit_calls[#kit_calls]=='input false chat','The game gets its keys 150 ms after')
 chat_out={'bonjour'}; quarter()
-assert(said_lines[#said_lines]=='bonjour' and not logged('bonjour'),'To the native part through coop-say.txt')
+assert(said_lines[#said_lines]=='bonjour' and not logged('bonjour'),'To the native part through sbo-say.txt')
 local calls_before=#chat_calls
 say_refusal,chat_out='busy',{'encore'}; quarter()
 assert(table.concat(chat_calls,'|',calls_before+1):find('|fail|',1,true) and not logged('encore'),
@@ -99,19 +99,19 @@ assert(kit_said('input true chat')>(kit_said('input false sbo_menu') or 0),"The 
 chat_active=false; quarter()
 assert(kit_said('show chat false'))
 clock=clock+0.2; loops[1].f(); assert(kit_calls[#kit_calls]=='input false chat')
--- coop off with the box open: closed, the kit stopped (it gives the input back); Enter does nothing after.
+-- sbo off with the box open: closed, the kit stopped (it gives the input back); Enter does nothing after.
 chat_active=true; enter(); assert(kit_calls[#kit_calls]=='input true chat')
-coop('off')
+sbo('off')
 assert(kit_calls[#kit_calls]=='stop nil')
 n=#kit_calls
 enter(); key('ESCAPE')
-assert(#kit_calls==n,'Nothing after coop off')
+assert(#kit_calls==n,'Nothing after sbo off')
 chat_active,in_world,kit_ready,link_mode=false,false,false,'none'
 
 -- Alone in an SBO lobby (a hall or Xion's room: sb.here) the chat holds a session with nobody linked, and Enter opens
--- the box. A line typed there stays on our screen: no coop-say.txt, not marked not sent, and one chat.alone notice an
+-- the box. A line typed there stays on our screen: no sbo-say.txt, not marked not sent, and one chat.alone notice an
 -- alone stretch. A member past the handshake, in any ghost slot (no friend= line), hears it; one before the handshake
--- does not. Out of the lobby, or after coop off, no session.
+-- does not. Out of the lobby, or after sbo off, no session.
 settings_text,status_text,link_mode='',plain,'none'
 load_main(true)
 in_world,kit_ready=true,true
@@ -159,8 +159,8 @@ calls_at,said_at=#chat_calls,#said_lines
 chat_out={'attente'}; quarter()
 assert(#said_lines==said_at and not fails(calls_at) and alones(calls_at)==1,'Before the handshake: on our screen')
 fake_link.members=function() return {} end
-coop('off'); quarter()
-assert(last_session()=='false','coop off: no session')
+sbo('off'); quarter()
+assert(last_session()=='false','sbo off: no session')
 chat_active,in_world,kit_ready,sb.here=false,false,false,false
 
 -- Hosting or joined with nobody heard yet (outside the lobby): the same alone session, the line stays on our screen
@@ -184,11 +184,11 @@ chat_active,in_world,kit_ready=false,false,false
 -- with a code closes the menu and opens the code box, the input passing from the menu to the box; while it is open the
 -- navigation keys and our F-keys do nothing; Enter joins, Esc cancels. While we host, Copy my code shows our code and
 -- asks the native part to copy it (the menu stays), Remove <name> asks a second Select. The host's question closes the
--- menu as it opens and takes the navigation keys, Enter and Esc (no chat box, no F-key); coop ui reset denies an open
--- question; coop off ends it.
+-- menu as it opens and takes the navigation keys, Enter and Esc (no chat box, no F-key); sbo ui reset denies an open
+-- question; sbo off ends it.
 settings_text,status_text,link_mode='who_can_join=code\n',plain,'none'
 load_main(true)
-coop('host'); assert(asked[#asked]=='host invitation 4' and logged('OK: asked the native part: host invitation 4'))
+sbo('host'); assert(asked[#asked]=='host invitation 4' and logged('OK: asked the native part: host invitation 4'))
 in_world,kit_ready=true,true; quarter()
 key('F5'); to('Join with a code'); key('RETURN')
 assert(not kit_shown.sbo_menu and kit_shown.code and kit_holder=='code' and kit_views.code.title.s=='JOIN WITH A CODE')
@@ -228,12 +228,12 @@ quarter(); assert(kit_shown.ask)
 clock=clock+1; key('ESCAPE'); assert(asked[#asked]=='deny 76561198000000007' and not kit_shown.ask)
 link_pending={id='76561198000000006',name='Four'}
 quarter(); assert(kit_shown.ask)
-coop('ui','reset'); assert(asked[#asked]=='deny 76561198000000006' and not kit_shown.ask,'Reset: denied')
+sbo('ui','reset'); assert(asked[#asked]=='deny 76561198000000006' and not kit_shown.ask,'Reset: denied')
 link_pending={id='76561198000000005',name='Five'}
-coop('off')
+sbo('off')
 n=#asked
 for _=1,130 do quarter() end
-assert(#asked==n and not kit_shown.ask,'Nothing after coop off')
+assert(#asked==n and not kit_shown.ask,'Nothing after sbo off')
 link_mode,link_code,link_refused,link_pending,link_stranger,link_lobby='none',nil,nil,nil,nil,'0'
 settings_text,in_world,kit_ready='',false,false
 
@@ -241,13 +241,13 @@ settings_text,in_world,kit_ready='',false,false
 -- and before the menu, which draws over it, the status strip after the card and before her marker and arrow, which draw
 -- over it; each 250 ms in a world its card follows the session and her vitals, and the ghost hides its name tag while
 -- the marker carries her name (partner_bar on, the root up); each frame only its marker and arrow, projected through
--- the kit each frame and never without her anchor; nothing after coop off. The guide (ui/kit/guide.lua) under the menu,
+-- the kit each frame and never without her anchor; nothing after sbo off. The guide (ui/kit/guide.lua) under the menu,
 -- which never shows with it. The members' rows (a session of more than 2 players) after the arrow. Score attack's card,
 -- board and result panel (online/modes/scoreattack/ui/board.lua), then the fishing tournament's corner board and result
 -- panel (online/modes/fishing/ui/board.lua), then the photo hunt's card and result panel
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. The wheel, then the character creator's
 -- screen, its name box and the title's two boxes (characters/ui/creator_view.lua), before the host's question, which
--- draws over them. The title's Online flow (online/entry/ui/screen.lua) after them, under the co-op saves' question.
+-- draws over them. The title's Online flow (online/entry/ui/screen.lua) after them, under the coop saves' question.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
@@ -273,16 +273,16 @@ settings_text='partner_bar=off\n'
 load_main(true)
 in_world,kit_ready=true,true; quarter()
 assert(markers[#markers]==false,'partner_bar=off: the name tag stays')
-coop('off')
+sbo('off')
 n=#markers; kit_projects=0; her_anchor={X=1000,Y=0,Z=220}
 quarter(); clock=clock+0.1; loops[1].f()
-assert(#markers==n and kit_projects==0,'Nothing after coop off')
+assert(#markers==n and kit_projects==0,'Nothing after sbo off')
 chatting,in_world,kit_ready,link_mode,settings_text=false,false,false,'none',''
 
--- The co-op saves' question (online/saves/saves.lua for real on the fake kit; saves_test tests it). On the title screen
+-- The coop saves' question (online/saves/saves.lua for real on the fake kit; saves_test tests it). On the title screen
 -- the kit's root comes up too (the kit told it is the title); once the question shows, the navigation keys, Enter, Esc
--- and a left click on a choice are its own (not the chat's, not the menu's); coop ui reset closes it as Decide later,
--- coop off stops it; coop ui off leaves auto_coop_save=always asking.
+-- and a left click on a choice are its own (not the chat's, not the menu's); sbo ui reset closes it as Decide later,
+-- sbo off stops it; sbo ui off leaves auto_coop_save=always asking.
 settings_text,status_text,link_mode,in_world,at_title,chatting,chat_active='',plain,'none',false,true,true,true
 saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
 load_main(true)
@@ -305,7 +305,7 @@ assert(not kit_shown.chat and not kit_input,'On the title screen Enter is the ga
 in_world,at_title=true,false; quarter(); in_world,at_title=false,true; quarter()
 assert(kit_shown.saves,'A new visit of the title: asked again')
 local n_asked=#asked
-coop('ui','reset'); assert(not kit_shown.saves and #asked==n_asked,'Closed as Decide later, nothing asked')
+sbo('ui','reset'); assert(not kit_shown.saves and #asked==n_asked,'Closed as Decide later, nothing asked')
 in_world,at_title=true,false; quarter(); in_world,at_title=false,true; quarter()
 assert(kit_shown.saves)
 key('LEFT_MOUSE_BUTTON'); assert(kit_shown.saves,'A click on no choice: nothing')
@@ -315,7 +315,7 @@ key('LEFT_MOUSE_BUTTON'); assert(not kit_shown.saves and #asked==n_asked,'A clic
 saves_view.rows[2].hover=nil
 in_world,at_title=true,false; quarter(); in_world,at_title=false,true; quarter()
 assert(kit_shown.saves)
--- The focus watchdog while a pass runs: the question hidden, the pass not withdrawn (coop ui reset withdraws it).
+-- The focus watchdog while a pass runs: the question hidden, the pass not withdrawn (sbo ui reset withdraws it).
 clock=clock+1; key('RETURN'); quarter()
 n_asked=#asked
 assert(asked[n_asked]=='saves coop')
@@ -325,15 +325,15 @@ saves_info.saves='coop'; quarter(); saves_info.saves='main'
 in_world,at_title=true,false; quarter(); in_world,at_title=false,true; quarter()
 assert(kit_shown.saves)
 clock=clock+1; key('RETURN'); quarter(); assert(asked[#asked]=='saves coop')
-coop('ui','reset'); assert(asked[#asked]=='saves main','coop ui reset withdraws the pass')
+sbo('ui','reset'); assert(asked[#asked]=='saves main','sbo ui reset withdraws the pass')
 in_world,at_title=true,false; quarter(); in_world,at_title=false,true; quarter()
 assert(kit_shown.saves)
-coop('off')
+sbo('off')
 key('RETURN'); assert(asked[#asked]=='off','Stopped: its keys do nothing')
 settings_text='auto_coop_save=always\n'
 load_main(true)
-coop('ui','off'); kit_off=true
-quarter(); assert(asked[#asked]=='saves coop','coop ui off: always still asks')
+sbo('ui','off'); kit_off=true
+quarter(); assert(asked[#asked]=='saves coop','sbo ui off: always still asks')
 kit_off,settings_text=false,''
 saves_info,at_title,chatting,chat_active={},false,false,false
 io.stdout:write('session_ui_test ok\n')

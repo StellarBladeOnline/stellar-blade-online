@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Xion guard's lines (online/modes/nightop/guard_text.lua), the native half, free of Windows: his 12 keys with
 // their Korean sources, the 23 cultures, the guardtext request's check, what the game thread writes and the guardtext=
 // line.
@@ -24,7 +24,7 @@
 
 #include "link/protocol.h" // chat_clean
 
-namespace coop::guard_text {
+namespace sbo::guard_text {
 
 // The lines, by index: T (the title), Q, J (Join), C (Cancel), A1, A2, A3.
 constexpr size_t kLineCount = 7, kKeyCount = 12, kCultureCount = 23;
@@ -103,13 +103,13 @@ inline bool parse(std::string_view text, Lines &out) {
   return true;
 }
 
-// wait: no lines written yet; ready: a culture's lines are in his 12 display strings; off: coop off ran, nothing is
+// wait: no lines written yet; ready: a culture's lines are in his 12 display strings; off: sbo off ran, nothing is
 // written again; fault: a write faulted.
 enum class State : uint8_t { wait, ready, off, fault };
 // What the game thread writes: nothing, the lines it holds, or the 12 Korean sources back.
 enum class Write : uint8_t { none, lines, sources };
 
-// undo: coop off asked for the sources; due: new lines wait. The sources go back only over written lines.
+// undo: sbo off asked for the sources; due: new lines wait. The sources go back only over written lines.
 constexpr Write next(bool undo, bool due, State state) {
   return undo ? (state == State::ready ? Write::sources : Write::none)
               : (due && state != State::off ? Write::lines : Write::none);
@@ -134,4 +134,4 @@ inline std::string line(uint16_t word, const std::string &where) {
   return "guardtext=wait";
 }
 
-} // namespace coop::guard_text
+} // namespace sbo::guard_text

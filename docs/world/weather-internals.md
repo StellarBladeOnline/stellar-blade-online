@@ -16,15 +16,16 @@ The code:
 - `native/src/world/weather/weather_game.inc`: the toxic storm's damage clock on the game thread and its job on SB's
   logic thread;
 - `native/src/world/weather/effect_job.h`: the weather's copy of the shared fight's effect start and job push;
-- `mod/StellarCoop/Scripts/world/weather/toxic/toxic.lua`: when a toxic storm can hurt EVE, her exposure, the notice;
-- `mod/StellarCoop/Scripts/world/weather/ui/notice.lua`: the notices' texts and the Xion notices;
-- `mod/StellarCoop/Scripts/world/weather/ui/forecast.lua`: the forecast's rows and the Online page's block;
-- `mod/StellarCoop/Scripts/core/regions.lua` (shared): the map of each weather region;
-- `mod/StellarCoop/Scripts/world/weather/rule.lua`: the lines' parse, solo, the state, the sky bits;
-- `mod/StellarCoop/Scripts/world/weather/weather.lua`: the 250 ms pass and the test commands;
-- `mod/StellarCoop/Scripts/world/weather/commands.lua`: `coop weather`;
-- `mod/StellarCoop/Scripts/world/weather/rain/rain.lua`: the falling rain and the screen drops;
-- `mod/StellarCoop/Scripts/world/weather/air/engine_fog.lua`: the fog of the engine maps;
+- `mod/StellarBladeOnline/Scripts/world/weather/toxic/toxic.lua`: when a toxic storm can hurt EVE, her exposure, the
+  notice;
+- `mod/StellarBladeOnline/Scripts/world/weather/ui/notice.lua`: the notices' texts and the Xion notices;
+- `mod/StellarBladeOnline/Scripts/world/weather/ui/forecast.lua`: the forecast's rows and the Online page's block;
+- `mod/StellarBladeOnline/Scripts/core/regions.lua` (shared): the map of each weather region;
+- `mod/StellarBladeOnline/Scripts/world/weather/rule.lua`: the lines' parse, solo, the state, the sky bits;
+- `mod/StellarBladeOnline/Scripts/world/weather/weather.lua`: the 250 ms pass and the test commands;
+- `mod/StellarBladeOnline/Scripts/world/weather/commands.lua`: `sbo weather`;
+- `mod/StellarBladeOnline/Scripts/world/weather/rain/rain.lua`: the falling rain and the screen drops;
+- `mod/StellarBladeOnline/Scripts/world/weather/air/engine_fog.lua`: the fog of the engine maps;
 - `native/src/world/daynight/weather_light.h`: the weather's factors on one env element, used by the day/night writer;
 - `native/src/game/frametime.h` (shared): the percentiles of the last 4096 frame spacings.
 
@@ -35,7 +36,7 @@ The clock is day and night's: `t` is UTC ms plus the clock offset, the game day 
 (`SteamAPI_ISteamUtils_GetServerRealTime`, an optional export of `steam_api64.dll` resolved in `link/steam.h`). The link
 worker reads it every 60 s in whole seconds. `worldclock::next_offset` uses a measure above 3 s, keeps one of 1.5 s or
 more while an offset is in use and drops one under 1.5 s. `worldclock::Offset::step` moves the offset in use toward it
-by at most 250 ms a real second, on the game thread. `coop-link.log` gets `clock: steam, offset <ms> ms` or
+by at most 250 ms a real second, on the game thread. `sbo-link.log` gets `clock: steam, offset <ms> ms` or
 `clock: pc, offset 0 ms` when the source changes. A PC 3 s off sits 0.05 game hours away from the others: a ramp moves
 2 % in that time.
 
@@ -82,12 +83,12 @@ A change of `kCalendar` or of a weight is a wire change: it bumps `kProtocol`. P
 `worldclock::Overrides` holds up to 32 entries `{region, from_ms, to_ms, kind, peak, ramp_ms, src}`. The newest entry
 that covers `t` (its ramp out included) wins. It glides over `ramp_ms` from the calendar's value and back to it: the
 same kind blends its amount, another kind passes through 0 at half way. A 33rd entry drops the oldest. This build fills
-it from `coop weather set` only (`src=test`, 60 s ramps, solo only, never saved). The server's lines fill it later
+it from `sbo weather set` only (`src=test`, 60 s ramps, solo only, never saved). The server's lines fill it later
 (`src=server`).
 
 ## The requests
 
-Lua asks through `coop-request.txt`:
+Lua asks through `sbo-request.txt`:
 
 ```
 weather want <on|off|held|still|none|down> <region 0 to 127> <exposed 0|1>
@@ -97,12 +98,12 @@ weather bench
 ```
 
 `set` puts a test override on the region of the last `want`; it is refused with a log line while that region is 127.
-`coop-link.log` gets `weather: <state> in <region>` at each new state or region, one line per `set` and one per `clear`
+`sbo-link.log` gets `weather: <state> in <region>` at each new state or region, one line per `set` and one per `clear`
 that took a test spell away. `bench` starts a new frame time window (below).
 
 ## The status lines
 
-The worker writes two lines into `coop-status.txt`, again after each request and at most every 250 ms:
+The worker writes two lines into `sbo-status.txt`, again after each request and at most every 250 ms:
 
 ```
 wx=on r=xion k=storm a=0.750 w=0.525 m=0.000 au=0 bolt=170000123,2500,1029 src=steam cal=1 tox=0
@@ -140,9 +141,9 @@ With the weather module off, day and night sends 0 and 127.
 ## The solo rule
 
 Solo is `Rule.solo`: no member linked (hosting with nobody linked counts), no match, no realm join (false until a realm
-module exists). `weather=off` and `daynight=off` count in solo only. When an online session, a match or the realm
+module exists). `weather=off` and `daynight=off` count in solo only. When a Coop session, a match or the realm
 starts with one of them off, `UE4SS.log` gets one line and the screen one notice ("Weather and day/night stay on in an
-online session"). When solo ends, Lua asks `weather clear` once, so a test spell never outlives solo.
+Coop session"). When solo ends, Lua asks `weather clear` once, so a test spell never outlives solo.
 
 ## Rain light and fog
 
@@ -163,7 +164,7 @@ SB's blend sums them with no `bUse` test, so a scaled field scales the view's su
 (`FUN_142FC1CD0`) copy the view's sum into the map's height fog (`FUN_14331D2B0`, density and falloff times 0.001)
 when the map holds a height fog actor and the view's blend gave a result. The two haze fields are not read by that copy;
 the writer keeps them at their originals. A covered element (no sun) gets no fog write. Under SB's gated blend the writer
-writes nothing, as before. `coop off` puts every field back.
+writes nothing, as before. `sbo off` puts every field back.
 
 Rain at amount `a` (`weather_light.h`, values to tune in game): sun and directional inscattering times `1 - 0.6a`, sky
 light times `1 - 0.25a`, fog colour toward (0.50, 0.55, 0.60) by `0.5a`, density times `1 + 1.5a`, max opacity toward 1
@@ -183,7 +184,7 @@ toward Altess Levoire's (0.73, 1.05, 0.76) by `a`. Two more element fields carry
 PostProcessData `ColorGain` at +0x4A0 (+0x430 + 0x70, four floats, W last). SB's post process blend (`FUN_1445031D0`)
 counts `ColorGain` only with `bOverride_ColorGain`, bit 0x20 of the byte at +0x430. Where the element has the bit, the
 gain moves from its own value; where it does not, from 1 with W at 1. The writer sets the bit while it draws the toxic
-gain and leaves the byte's other bits as SB has them. `coop off` and clear weather put the gain and the bit back.
+gain and leaves the byte's other bits as SB has them. `sbo off` and clear weather put the gain and the bit back.
 
 A storm draws rain's light at its amount (a storm's peak is 1.0) plus the flash of its last bolt: sun and sky light
 times `1 + 3f`, where `f` is 1 during two 40 ms pulses, at the bolt's moment and 80 ms after it (`flash_at` in
@@ -212,7 +213,7 @@ old kind's rates fall by a quarter of their last value each pass (1 s) while the
 drops show in rain only. The wind `w` sets `Wind Speed` to `4 + 8w` on a change of 0.05 or more.
 
 The rate fades over 1 s (4 passes) when the state stops drawing or starts again. A new world or a Lua load starts at the
-current amount. Photo mode hides the screen drops. `coop off` destroys both systems.
+current amount. Photo mode hides the screen drops. `sbo off` destroys both systems.
 
 The asset keep (`core/keep.lua`, `game/keep.h`) takes paths under `/Game/`, `/Engine/` and `/SkyCreatorPlugin/`
 (`Keep.ROOTS`, `kRoots`), so it asks for the SkyCreator system like any other kept path. SB loads that system itself by
@@ -244,7 +245,7 @@ place, with one log line. SB has no wet-skin value on EVE.
 
 Rain rings: `GlobalMaterialParameterCollection.WaterSurfaceRainOffset` (default 0) follows the amount and falls back by
 1/1200 a pass (5 real minutes from 1 to 0). It is written on a change of 0.01 or more. The collection's own value is
-read before the first write of a world and put back at `coop off`. The exe holds no literal of that name, so no
+read before the first write of a world and put back at `sbo off`. The exe holds no literal of that name, so no
 native code writes it by name; a Blueprint or a name from config data cannot be ruled out in Ghidra.
 
 ## The roof rule
@@ -257,27 +258,27 @@ Xion's indoor places) comes with SBO Xion's next door build. Until then `covered
 On a map whose `core/regions.lua` row says `engine` (the halls, Matrix XIII) there is no SB env array to write.
 `air/engine_fog.lua` finds the map's `ExponentialHeightFog` once a world, keeps its `FogDensity` and sets it through
 `SetFogDensity` to the original times `1 + 1.5a`, on a change of 0.02 or more. It puts the original back at amount 0
-and at `coop off`. A new world drops the old component with its world.
+and at `sbo off`. A new world drops the old component with its world.
 
 ## Wind
 
 `air/wind.lua` writes `MPC_WindParam.WindStrength` = `w` and `MPC_MW_Wind.WindIntensity` = `1 + w` (both under
 `/Game/Art/BG/MasterMaterial/Master_MPC/`) through `UKismetMaterialLibrary.SetScalarParameterValue`, on a change of 0.05
 or more, one write each a pass (4 a second at most). A new world's collections start at the asset defaults, so the
-wind is written again there. Stopped or at `coop off` it writes the defaults back: `WindStrength` 0, `WindIntensity` 1.
+wind is written again there. Stopped or at `sbo off` it writes the defaults back: `WindStrength` 0, `WindIntensity` 1.
 The exe holds no name of these collections or parameters, so no native code writes them; a Blueprint writer cannot be
 ruled out in Ghidra. Above 0.6 `AMB_Howling_Wind_Cue` (`/Game/Sound/World/Ambient/`) plays as a 2D sound, spawned
 again when its component is gone; at 0.6 or under it stops.
 
 ## SkyCreator clouds
 
-`air/clouds.lua` lists the world's `SkyCreator` actors through the class hash once a world (again after `coop off`).
+`air/clouds.lua` lists the world's `SkyCreator` actors through the class hash once a world (again after `sbo off`).
 For each it saves the cloud block: `WeatherSettings` (+0x838) holds what SB applied, its `VolumetricCloudSettings` at
 +0x70 (26 fields, 0x8C bytes, `LowCloudCoverage` first, `HighCloudCoverage` at +0x20). A creator listed before and
 still valid keeps its saved block when EVE respawns in the same world. In rain, a storm, snow or a sandstorm at amount
 `a` it calls `SetVolumetricCloudSettings` (thunk 0x1414FBCF0, setter 0x1414EDFC0, which returns early when the cloud
 component +0x2E8 or its material +0xB68 is null) with the saved block and `LowCloudCoverage = orig + (1 - orig) *
-0.7a`. It calls on a change of 0.05 or more, once a second at most. Clear weather, a stopped state and `coop off` call
+0.7a`. It calls on a change of 0.05 or more, once a second at most. Clear weather, a stopped state and `sbo off` call
 it with the saved block.
 
 It never calls `UpdateSettings`: with the placed preset flag set that puts SB's preset weather back. `UpdateSettings`
@@ -288,8 +289,8 @@ clouds. A Lua reload in bad weather saves the thickened block as SB's.
 
 ## Aurora
 
-`aurora/aurora.lua` reads the `au` field of the `wx=` line (or `coop weather aurora`'s test, Lua only, solo only, never
-saved, cleared by `coop weather clear` and the end of solo). It adds SB's aurora curtain
+`aurora/aurora.lua` reads the `au` field of the `wx=` line (or `sbo weather aurora`'s test, Lua only, solo only, never
+saved, cleared by `sbo weather clear` and the end of solo). It adds SB's aurora curtain
 `/Game/Art/BG/Actor/Nature/Aurora/001_A_SM` (610 m x 4917 m x 300 m, pivot at its base, no collision, no shadow, default
 material `001_A_MI2`, Translucent and Unlit) as one `StaticMeshComponent` of ours. The keep holds the mesh and its
 material. It goes on day/night's sky host (its export's `sky_host()`): the first dome's actor on a real sky, Xion's
@@ -319,7 +320,7 @@ curtain shows while r, the state draws (not `stopped`) and day/night's star fade
 degrees, 1 at -8) give a value above 0. Its own dynamic material instance gets `Intensity = 100 * fade * r` and
 `Opacity = fade * r` on a change: 100 and 1 are `001_A_MI2`'s own values. EVE's place is read only after those checks
 pass. The parent `001_A_MM` lists only `EmissiveColor` and `WorldPositionOffset` as connected pins, so which of the
-two reaches the screen is not proven from the pak. Never on an engine map. `coop off` removes the component.
+two reaches the screen is not proven from the pak. Never on an engine map. `sbo off` removes the component.
 
 ## Sandstorm
 
@@ -341,7 +342,7 @@ dust. A missing volume or a read that raises gives one log line and no stand-dow
 a toxic storm, spawned again when its component is gone. `EVE_SE_Stepin_PoisonZone` (`/Game/Sound/Character/FootSteps/`)
 plays once when EVE goes from covered to exposed in it. While she is exposed it writes `MPC_ScreenNoiseParam`
 (`/Game/Art/FX/MPC/`) `NoiseMult` = `a` and `VignetteBlend` = `0.5a` on a change of 0.05 or more. Covered, stopped and
-`coop off` write the asset defaults back: `NoiseMult` 1, `VignetteBlend` 0. The exe holds no name of this collection or
+`sbo off` write the asset defaults back: `NoiseMult` 1, `VignetteBlend` 0. The exe holds no name of this collection or
 its parameters, so no native code writes them; a Blueprint writer cannot be ruled out in Ghidra. The grain shows only
 where a post process material reads the collection.
 
@@ -370,10 +371,10 @@ starts SB's `LV_FireZone_Damage` (EffectTable 7000013) on her with `FUN_141ad1af
 The same call starts `HitImpactTiny_Poison` (6100025), the tiny poison hit show, while `kToxicShow` is on. SB's own
 death code runs when HP reaches 0. NoDamage and NoDamageNoHit refuse the drop. FinalHPDamageReduceRate cuts it.
 
-The `wx=` line ends with `tox=<n>`, the ticks started since the DLL loaded. `coop-link.log` says `toxic: hurting` when
+The `wx=` line ends with `tox=<n>`, the ticks started since the DLL loaded. `sbo-link.log` says `toxic: hurting` when
 ticks may run and `toxic: stopped (<reason>)` when they stop: `calm`, `covered`, `stale exposure`, `no EVE`,
-`pending death`, `scene`, `talk`, `photo mode`, `paused`, `fault` or `coop off`. A fault on either thread turns the
-toxic damage off for the run with one line `toxic fault ...`. After `coop off` no job is pushed. A job still queued then
+`pending death`, `scene`, `talk`, `photo mode`, `paused`, `fault` or `sbo off`. A fault on either thread turns the
+toxic damage off for the run with one line `toxic fault ...`. After `sbo off` no job is pushed. A job still queued then
 does nothing.
 
 ## Forecast and the Xion notices
@@ -385,7 +386,7 @@ off no member has a map. The `forecast` export turns the rows into a block in th
 it to the Online page, which puts it in Display after Sky. A spell that already runs shows its end only. The times
 are `os.date('%H:%M')` of the UTC seconds: the PC's local time. Whether a spell runs or comes is measured against
 the line's `now=`, never against `os.time`. The 10 minutes of the notices below use the same `now=`. On a PC whose clock
-is wrong the shared clock carries the Steam correction. `coop weather forecast` prints the same rows with the
+is wrong the shared clock carries the Steam correction. `sbo weather forecast` prints the same rows with the
 native kind words.
 
 The Xion notices are a part of the pass (`ui/notice.lua`). A new map of the `xion` region (`e04` or SBO Xion's
@@ -394,7 +395,7 @@ next spell of the region (running or coming) or calm. It waits while the state d
 or the `wxf=` line is missing, as long as she stays on that map. While she stays, a spell that starts within 10 real
 minutes gets one notice, once per start time. This holds for a spell that starts while another one runs. A spell named by the arrival inside its 10 minutes gets no second one.
 Each notice writes one line, `weather: xion notice at arrival: rain at 14:05` or `weather: xion notice: rain at
-14:05`. `coop off` forgets the map: the next pass in Xion is an arrival.
+14:05`. `sbo off` forgets the map: the next pass in Xion is an arrival.
 
 ## Ground snow and wet ground
 
@@ -404,8 +405,8 @@ Left out. A scan of the master materials and the BG material instances found `MP
 
 ## Frame time and the bench
 
-`coop_tick` adds the spacing of its calls (under 1 ms counts as a second Lua loop's call in the same frame and is left
-out) to two windows of `game/frametime.h`, behind a lock it never waits on. The native tick line of `coop-link.log`
-gains `frame p50 .. us p95 .. us p99 .. us` for its 60 s. `coop weather bench` sets each kind for 2 game hours, waits 60
+`sbo_tick` adds the spacing of its calls (under 1 ms counts as a second Lua loop's call in the same frame and is left
+out) to two windows of `game/frametime.h`, behind a lock it never waits on. The native tick line of `sbo-link.log`
+gains `frame p50 .. us p95 .. us p99 .. us` for its 60 s. `sbo weather bench` sets each kind for 2 game hours, waits 60
 s for the override's ramp, asks `weather bench` (the second window starts again), then after 60 s more logs the `wxt=`
 numbers for that kind. The budget for a full storm against clear at the same spot is p50 +0.5 ms and p95 +1.0 ms.

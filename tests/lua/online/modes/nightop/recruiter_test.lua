@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop recruiter (online/modes/nightop/recruiter.lua) with strict recording fakes, as nightop_test: every fake object
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo recruiter (online/modes/nightop/recruiter.lua) with strict recording fakes, as nightop_test: every fake object
 -- raises on a member it does not declare, and every call and row write is recorded. FindRow gives a reference to the
 -- stored row (its reads and writes reach the table, a write to a field the struct lacks or of the wrong type raises),
 -- or in copy mode (for every row or one) a copy whose writes are lost; one field can be made to lose its write or to
@@ -10,10 +10,10 @@
 -- path's exact writes, zone event and lines, on_ready right after the spawn line and at "already here" (never on a
 -- STOP before the spawn), its +3 s check and the looks every 3 s until +30 s (a guard who comes late, one who never
 -- comes, one off the point); a rerun with someone at the point; the condition, spawn-row and filter faults; off and stop (also after Ctrl+R); one follow-up at
--- a time; idle ticks; the auto spawn at each Xion load (no save or session is asked: any save, solo or co-op); the
+-- a time; idle ticks; the auto spawn at each Xion load (no save or session is asked: any save, solo or coop); the
 -- guard; no text step on either path: no line about his text, and no call to a text, string or language library or to
 -- FText at any time (the text library's PolyglotDataToText raises as UE4SS does on a plain Lua-table map).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=100
 os.clock=function() return clock end
 local calls,every={},{} -- Every call and row write since the last reset, and all of them; in order.
@@ -195,7 +195,7 @@ local eve=uobject('EVE','BP_PC_EVE_C /Game/Art/BG/WorldMap/Level_P/E04.E04:Persi
 local player=eve
 package.loaded.UEHelpers={GetPlayer=function() record('GetPlayer'); return player end}
 local bpl=uobject('BPL','SBBlueprintLibrary /Script/SB.Default__SBBlueprintLibrary',{CreateSBZoneEvent=function() end})
--- The text libraries, which coop recruiter must not call. UE4SS 3.0.1 converts a Lua table given for a map inside a
+-- The text libraries, which sbo recruiter must not call. UE4SS 3.0.1 converts a Lua table given for a map inside a
 -- struct parameter from the wrong stack slot (the outer struct's), so its FString pusher meets a number or a table:
 -- PolyglotDataToText raises with any plain Lua table as LocalizedStrings.
 FText=function(text)
@@ -268,7 +268,7 @@ local function stopped(text)
 end
 
 -- 1. Gates: arguments, EVE, the map. Nothing reads a table, nothing is changed.
-local USE='Use: coop recruiter [off] (the Night Operation recruiter preview, in Xion only)'
+local USE='Use: sbo recruiter [off] (the Night Operation recruiter preview, in Xion only)'
 for _,args in ipairs({{'on'},{'off','x'},{'x'},{nil,'x'}}) do
     run(table.unpack(args,1,2)); stopped(USE); assert(#calls==0,'Arguments first: no call at all')
 end
@@ -283,7 +283,7 @@ for _,case in ipairs({{'World /Game/Art/BG/WorldMap/Level_P/Lobby.Lobby','/game/
         {'World /Game/Art/BG/WorldMap/Level_P/E04_Sub.E04_Sub','/game/art/bg/worldmap/level_p/e04_sub'}}) do
     map=case[1]
     run()
-    stopped('coop recruiter runs only in Xion (/game/art/bg/worldmap/level_p/e04); this map is '..case[2]
+    stopped('sbo recruiter runs only in Xion (/game/art/bg/worldmap/level_p/e04); this map is '..case[2]
         ..': nothing was changed')
 end
 map='World /Game/Art/BG/WorldMap/Level_P/E04.E04'
@@ -475,7 +475,7 @@ assert(#lines==2 and lines[1]==string.format('+9 s: CH_NPC_XionGuard_Blueprint_C
     P.Y+30,P.Z) and lines[2]=='RECRUITER=yes: talk to him',lines[1])
 assert(#readies==readied,'on_ready ran at the spawn, not again when he is seen')
 for s=12,60,3 do clock=t0+s; reset(); rc.tick(); assert(#calls==0,'Seen: no more looks') end
--- coop recruiter off ends a look; coop off (stop) too.
+-- sbo recruiter off ends a look; sbo off (stop) too.
 for _,ending in ipairs({'off','stop'}) do
     loaded.SBCharacter={eve,roxanne}
     vanilla()
@@ -639,10 +639,10 @@ for _,there in ipairs({false,true}) do
     assert(effects()=='')
 end
 
--- 12. stop() for coop off: one Despawn and one line when prepared, else nothing; no follow-up either way.
+-- 12. stop() for sbo off: one Despawn and one line when prepared, else nothing; no follow-up either way.
 reset(); rc.stop()
 assert(effects()==DESPAWN and #lines==1,effects())
-assert(lines[1]=='coop off: CreateSBZoneEvent(5, LV_TempTestMap_LevelTargetFilter_002) called',lines[1])
+assert(lines[1]=='sbo off: CreateSBZoneEvent(5, LV_TempTestMap_LevelTargetFilter_002) called',lines[1])
 clock=clock+10; reset(); rc.tick(); assert(#calls==0,'No follow-up')
 for _,case in ipairs({{'vanilla'},{'no EVE'},{'map'}}) do
     store.filter[FILTER].EventSpawnAlias=FName(SPAWN) -- Prepared, so only the case's own gate keeps stop() silent.
@@ -658,19 +658,19 @@ vanilla()
 t0=clock
 run(); assert(ok and message==ASKED)
 for _,args in ipairs({{},{'off'}}) do
-    run(table.unpack(args)); assert(not ok and message=='coop recruiter is still running' and #calls==0,message)
+    run(table.unpack(args)); assert(not ok and message=='sbo recruiter is still running' and #calls==0,message)
 end
 run('x'); assert(message==USE)
 fail='SBCharacter'
 clock=t0+3; reset(); rc.tick()
-assert(#lines==1 and lines[1]=='STOP: coop recruiter: FindAllOf failed',lines[1])
+assert(#lines==1 and lines[1]=='STOP: sbo recruiter: FindAllOf failed',lines[1])
 fail=nil
 t0=clock
 run('off'); assert(ok and message==GONE)
-run(); assert(not ok and message=='coop recruiter off is still running' and #calls==0,message)
+run(); assert(not ok and message=='sbo recruiter off is still running' and #calls==0,message)
 loaded.SBSpawnPoint={POINTS[1]}
 clock=t0+2; reset(); rc.tick()
-assert(#lines==1 and lines[1]=='STOP: coop recruiter off: TeleportPoint_Xion_MultiPlay is not loaded',lines[1])
+assert(#lines==1 and lines[1]=='STOP: sbo recruiter off: TeleportPoint_Xion_MultiPlay is not loaded',lines[1])
 loaded.SBSpawnPoint=POINTS
 run('off'); assert(ok and message==GONE,'The slot is free again')
 clock=clock+2; rc.tick()
@@ -682,7 +682,7 @@ assert(#calls==0 and #lines==0,#calls)
 
 -- 16. The auto spawn (auto(), every 250 ms on any save): nothing outside Xion; at a Xion load the spawn sequence once;
 -- waits while the point is not loaded or EVE is too far, tried again every 5 s with one line per wait; an existing
--- guard reused after a Lua reload; coop recruiter off ends it for that load; another load spawns again.
+-- guard reused after a Lua reload; sbo recruiter off ends it for that load; another load spawns again.
 world_as_shipped()
 vanilla()
 loaded.SBCharacter={eve,roxanne}
@@ -722,7 +722,7 @@ step()
 assert(effects()=='MultiplayTest_ZoneE_059.Type=0' and lines[#lines]=='auto: already here: '
     ..'CH_NPC_XionGuard_Blueprint_C stands 0.3 m from TeleportPoint_Xion_MultiPlay; nothing was spawned',lines[#lines])
 step(10); assert(count('FindAllOf')==0 and effects()=='' and #lines==0,'Reused: no second try')
--- coop recruiter off: him away, and no auto spawn for the rest of this load; the next load spawns again.
+-- sbo recruiter off: him away, and no auto spawn for the rest of this load; the next load spawns again.
 auto=Recruiter.new(log)
 reset(); local ran,said_off=auto.run('off')
 assert(ran and said_off=='despawn asked: the +2 s line says whether he is gone' and effects()==

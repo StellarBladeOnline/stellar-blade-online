@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's rooms (world/maps/sboxion/rooms/rooms.lua) over a fake store and a fake world that lists levels and finds,
 -- hides and puts back pieces. The list: fifteen rooms with their rows named by sublevel, actor, component and instance,
 -- the levels each needs and the game path the pak gate is asked for, one room at a time. A pak without the rooms: one
@@ -12,7 +12,7 @@
 -- shows and closed after 30 looks. A row that is not found closes its room before anything of it is hidden. A row that
 -- cannot be hidden closes its room with the rows hidden before it put back, the failed one included. The other rooms
 -- open. Close: every hidden row asked back once in reverse order, counted as put back, gone already or raised, the
--- store cleared. coop xion rooms: off puts everything back and stays off, on opens again, on while on changes nothing,
+-- store cleared. sbo xion rooms: off puts everything back and stays off, on opens again, on while on changes nothing,
 -- another word gets the use line. An arrival closes what is open and sets off back to on. The store: the kept values of
 -- every hidden row in one line; the first pass of a Lua load puts back what an earlier load kept, until the first row
 -- that is not found; a load or a save that raises is logged and stops nothing. A level read that raises is logged once
@@ -24,7 +24,7 @@
 -- E2 is the seventeenth: its level is district 2's Under_P2, so the eighth build keeps it shut. The fourteenth, which
 -- holds that level with the shell's copy, opens its two rows (SB's door unit and the wall shell) once Under_P2 and the
 -- rows' sublevels read loaded and visible. Then it shows the copy. A build without the copy keeps E2 shut.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=50
 os.clock=function() return clock end
 package.loaded.UEHelpers={}
@@ -140,7 +140,7 @@ assert(#logs==1 and logs[1]=='rooms: none in this pak (C:\\SB\\Content\\Paks\\~m
     ..'Rooms): no door is opened',logs[1])
 assert(reads==0 and #order==0 and saves==0,'No level read, no piece asked')
 assert(r.status()=='rooms none in the pak')
-r.close('coop off')
+r.close('sbo off')
 assert(#logs==1 and #order==0,'Nothing to put back')
 local ok,line=r.switch('on')
 assert(ok and line=='rooms none in the pak' and #logs==1,'on while on asks the gate no second time')
@@ -175,11 +175,11 @@ assert(stored:find('\t'..panel.name..'=0,0,0.6,0.8,539.729,45.778,-515.988,1.583
 assert(string.format('%.9g',string.unpack('f',string.pack('f',0.6)))=='0.600000024','Nine digits give a float back')
 
 -- close: every row asked back once, the last hidden first, and the store cleared.
-r.close('coop off')
+r.close('sbo off')
 assert(count('back ')==23 and size(hidden)==0 and clears==1 and stored==nil)
 assert(order[47]=='back '..D158.rows[8].name and order[69]=='back '..D011.rows[1].name,'In reverse order')
-assert(logs[7]=='rooms: closed (coop off): 23 rows put back',logs[7])
-r.close('coop off')
+assert(logs[7]=='rooms: closed (sbo off): 23 rows put back',logs[7])
+r.close('sbo off')
 assert(#logs==7 and count('back ')==23,'Nothing is asked twice')
 -- close_gone: a world that is gone took its rows. Nothing is called on them and nothing is said to be put back.
 r=fresh()
@@ -193,8 +193,8 @@ r=fresh()
 r.arrive()
 r.tick()
 back_error='SetVisibility: no such function'
-r.close('coop off')
-assert(count('back ')==23 and logs[7]=='rooms: closed (coop off): 0 rows put back, 23 raised (SetVisibility: no such '
+r.close('sbo off')
+assert(count('back ')==23 and logs[7]=='rooms: closed (sbo off): 0 rows put back, 23 raised (SetVisibility: no such '
     ..'function)',logs[7])
 
 -- wait_room_level: a room whose own level is not shown waits, looked at every fourth pass. The others open.
@@ -261,8 +261,8 @@ local n=#order
 assert(order[n-2]=='back '..D158.rows[3].name and order[n-1]=='back '..D158.rows[2].name
     and order[n]=='back '..D158.rows[1].name and count('out E04_Area02_Object_F_01')==3,'Three hidden, three back')
 assert(size(hidden)==15 and r.status()=='rooms 4 of 5 open, closed: D158')
-r.close('coop off')
-assert(said('rooms: closed (coop off): 15 rows put back'))
+r.close('sbo off')
+assert(said('rooms: closed (sbo off): 15 rows put back'))
 
 -- switch: off puts everything back and stays off; on opens again; on while on changes nothing.
 r=fresh()
@@ -271,8 +271,8 @@ r.tick()
 ok,line=r.switch()
 assert(ok and line=='rooms 5 of 5 open')
 ok,line=r.switch('off')
-assert(ok and line=='rooms off until coop xion rooms on or the next arrival' and size(hidden)==0)
-assert(said('rooms: closed (coop xion rooms off): 23 rows put back') and r.status()=='rooms off')
+assert(ok and line=='rooms off until sbo xion rooms on or the next arrival' and size(hidden)==0)
+assert(said('rooms: closed (sbo xion rooms off): 23 rows put back') and r.status()=='rooms off')
 ticks(r,8)
 assert(reads==1 and size(hidden)==0,'Off stays off')
 ok,line=r.switch('off')
@@ -284,7 +284,7 @@ assert(reads==2 and size(hidden)==23 and r.status()=='rooms 5 of 5 open')
 ok,line=r.switch('on')
 assert(ok and line=='rooms 5 of 5 open' and count('out ')==46,'On while on hides nothing again')
 ok,line=r.switch('up')
-assert(not ok and line=='Use: coop xion rooms [on|off]')
+assert(not ok and line=='Use: sbo xion rooms [on|off]')
 -- arrive: an arrival puts back what is still hidden and sets off back to on.
 r.switch('off')
 r.arrive()
@@ -346,8 +346,8 @@ store.save=function(text) stored=text; saves=saves+1 end
 r=fresh(false)
 r.arrive()
 r.tick()
-r.close('coop off')
-assert(size(hidden)==0 and said('rooms: closed (coop off): 23 rows put back') and saves==0)
+r.close('sbo off')
+assert(size(hidden)==0 and said('rooms: closed (sbo off): 23 rows put back') and saves==0)
 
 -- levels_raise: a level read that raises (no EVE for a pass) is logged once and the rooms wait for the next look.
 r=fresh()
@@ -371,8 +371,8 @@ assert(count('piece ')==12 and size(hidden)==12 and #logs==3 and logs[3]=='rooms
 assert(not said('waits') and r.status()=='rooms 2 of 2 open',r.status())
 ticks(r,4*31)
 assert(reads==1 and not said('closed'),'No look while every room the pak holds is decided')
-r.close('coop off')
-assert(said('rooms: closed (coop off): 12 rows put back'))
+r.close('sbo off')
+assert(said('rooms: closed (sbo off): 12 rows put back'))
 ok,line=r.switch('off')
 ok,line=r.switch('on')
 assert(ok and line=='rooms on: 2 to open ([SX] lines follow)',line)
@@ -431,8 +431,8 @@ local D04='E04_Area02_Object_D_04.Actor_'
 assert(hidden[D04..'0.StaticMeshComponent_3'] and hidden[D04..'3.StaticMeshComponent_3']
     and hidden[D04..'0.HierarchicalInstancedStaticMeshComponent_3[0]'],'A component and an instance numbered 3, twice')
 assert(r.status()=='rooms 15 of 15 open' and select(2,stored:gsub('\t',''))==61,r.status())
-r.close('coop off')
-assert(logs[17]=='rooms: closed (coop off): 62 rows put back' and size(hidden)==0,logs[17])
+r.close('sbo off')
+assert(logs[17]=='rooms: closed (sbo off): 62 rows put back' and size(hidden)==0,logs[17])
 
 -- g18_shut: the seventh full test build holds the fifteen rooms and the two levels of the district before the plate.
 -- G18 is not among the rooms it holds: its six rows stay.
@@ -444,7 +444,7 @@ assert(logs[1]=='rooms: this pak holds 15 of 17 rooms: D011, D031, D081, D107, D
     ..'D039, D087, D111, D109, D029' and asked[#asked-1]==G18.umap and asked[#asked]==E2.umap,logs[1])
 ticks(r,4)
 assert(size(hidden)==62 and r.status()=='rooms 15 of 15 open' and not said('G18'),r.status())
-r.close('coop off')
+r.close('sbo off')
 
 -- g18: the eighth full test build holds the fifteen rooms and the district's level. G18 waits for that level, then
 -- opens with its six rows once it reads loaded and visible. E2 stays shut: that build has no Under_P2.
@@ -465,8 +465,8 @@ assert(size(hidden)==68 and said('rooms: G18 open: 6 rows hidden, 0 ms') and r.s
 for _,row in ipairs(G18.rows) do assert(hidden[row.name],row.name) end
 assert(hidden['E04_Area02_Object_F_04.Actor_1.StaticMeshComponent_37']
     and hidden['E04_Area02_Object_F_04.Actor_1.HierarchicalInstancedStaticMeshComponent_8[1]'],'The tarp and the fence')
-r.close('coop off')
-assert(said('rooms: closed (coop off): 68 rows put back') and size(hidden)==0 and not said('E2'))
+r.close('sbo off')
+assert(said('rooms: closed (sbo off): 68 rows put back') and size(hidden)==0 and not said('E2'))
 
 -- e2: the fourteenth full test build holds the fifteen rooms, the plate's level and district 2's with the shell's
 -- copy. E2 waits for the shell's sublevel with the copy hidden, then opens: SB's door unit and wall shell are hidden,
@@ -489,8 +489,8 @@ assert(size(hidden)==70 and not hidden[COPY] and said('rooms: E2 open: 2 rows hi
 assert(hidden['E04_Area02_Object_A_01.Actor_0.StaticMeshComponent_96']
     and hidden['E04_Area02_Floor_A_01.001_A_SM184_8.StaticMeshComponent0']
     and not hidden['E04_Area02_Object_A_01.Actor_0.StaticMeshComponent_139'],'The door unit and the shell of E2')
-r.close('coop off')
-assert(said('rooms: closed (coop off): 70 rows put back, 1 copies of ours hidden') and size(hidden)==1
+r.close('sbo off')
+assert(said('rooms: closed (sbo off): 70 rows put back, 1 copies of ours hidden') and size(hidden)==1
     and hidden[COPY] and stored==COPY..'=1,3')
 -- e2_old_pak: the eleventh to thirteenth builds hold Under_P2 with no copy. E2 stays shut: SB's door and shell stay.
 r=fresh()
@@ -567,7 +567,7 @@ do
     -- copy_off: rooms off puts the rows back and hides the copy. on shows it again.
     r.switch('off')
     assert(hidden[COPY] and not hidden[UNIT] and not hidden[SHELL] and stored==COPY..'=1,3')
-    assert(said('rooms: closed (coop xion rooms off): 2 rows put back, 1 copies of ours hidden'))
+    assert(said('rooms: closed (sbo xion rooms off): 2 rows put back, 1 copies of ours hidden'))
     ticks(r,8)
     assert(hidden[COPY],'Off stays off')
     r.switch('on')
@@ -601,7 +601,7 @@ do
     r.arrive()
     r.tick()
     assert(said('rooms: X2 closed: '..SHELL..': not found') and hidden[COPY] and size(hidden)==1)
-    r.close('coop off')
+    r.close('sbo off')
     assert(hidden[COPY] and #logs==2,'A close with no row hidden says nothing and the copy stays hidden')
     assert(stored==COPY..'=1,3','A close keeps the copy hidden before it, so a Lua load can show it again: '
         ..tostring(stored))

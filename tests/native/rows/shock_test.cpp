@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Shock Bolt's two lists on the build machine against fake memory laid out like the pinned build: both gun stances
 // get the two fire commands at the end of their CommandArray (one through SB's grow, one inside its Max), the const
 // list Bullet_Shock as a sixth FString (its array reallocated) and the slot manager's list its FName (SB's grow), the
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop::lion;
+using namespace sbo::lion;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;
@@ -382,7 +382,8 @@ int main() {
     assert(describe_shock(pack(a)) ==
            "shock bolt refused at P_Eve_GunBlockSword: the row's ID is not the stance's; nothing written");
     a = ShockAnswer(), a.state = ShockState::fault;
-    assert(shock_line(pack(a), "StellarCoop.dll+0x1234 (shock)") == "shock=fault where=StellarCoop.dll+0x1234 (shock)");
+    assert(shock_line(pack(a), "StellarBladeOnline.dll+0x1234 (shock)") ==
+           "shock=fault where=StellarBladeOnline.dll+0x1234 (shock)");
     a.state = ShockState::in, a.added = 4, a.commands[0] = 255, a.commands[1] = 24, a.list = 6, a.slots = 6;
     a.list_added = true;
     const ShockAnswer b = unpack_shock(pack(a));

@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/rain/wet.lua over fake UE calls: SB's rain volume on EVE and her rain loop from rain 0.2, gone under
 -- cover or under 0.1; the body splash in its place when EVE's flag stays false for 2 s, logged once; the rain rings
 -- value following the rain and falling back over 5 real minutes; a new world; off().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Wet=require('world.weather.rain.wet')
 local made,stopped,rings,logs={},{},{},{}
 local eve,world={at=1},1 -- A component lives as long as its world.

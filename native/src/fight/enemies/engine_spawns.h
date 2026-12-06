@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Engine's same spawns (stage 4) and extra enemies (stage 4b): the host's keys, the guest's spawns and despawns, and
 // the extras both sides make.
 #pragma once
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline bool Engine::shares(uint32_t chr) const {
   return chars_ ? std::find(allowed_, allowed_ + chars_, chr) != allowed_ + chars_
@@ -266,4 +266,4 @@ template <class Game> const char *Engine::despawn(Game &g, uint64_t logic, uint3
   return nullptr;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- eve/wiring.lua over stub parts: coop wear reads Stellar Closet's look through its export (M.closet.worn, read at
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- eve/wiring.lua over stub parts: sbo wear reads Stellar Closet's look through its export (M.closet.worn, read at
 -- each wear), so it refuses while the closet has a look on EVE; an off closet module's stub holds nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Loader=require('main.loader')
 local given={}
 local function part() return {} end
@@ -18,9 +18,9 @@ require('eve.wiring').new(M)
 for name in pairs(stubs) do package.loaded[name]=nil end
 local worn=false
 M.closet={worn=function() return worn end}
-assert(given.wear.closet()==false,'no closet look: coop wear goes on')
+assert(given.wear.closet()==false,'no closet look: sbo wear goes on')
 worn=true
-assert(given.wear.closet()==true,'a closet look: coop wear refuses')
+assert(given.wear.closet()==true,'a closet look: sbo wear refuses')
 M.closet=Loader.STUB
 assert(not given.wear.closet(),'an off closet module holds nothing')
 print('eve_wiring_test ok')

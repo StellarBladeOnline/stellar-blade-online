@@ -1,18 +1,18 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
-// ---- coop shortcut: the cut Load Shortcut menu's saves, read through SB's file manager (game/shortcut.h) ----
+// ---- sbo shortcut: the cut Load Shortcut menu's saves, read through SB's file manager (game/shortcut.h) ----
 // The calls FUN_142295f40 makes for the menu's own list: IFileManager::Get()'s object (FUN_1428269c0 returns its
 // function-local static at 0x14710f6b8, made at startup, vtable 0x145f62d70), its CreateFileReader at vtable +0x18
 // (FUN_142817a00: flags 0, so a file that is not there gives null and no fatal error), then the reader's
 // (FArchiveFileReaderGeneric, vtable 0x145f61de8) TotalSize +0x30 (its Size at +0xa8), Serialize +0x150, Close +0x1b8
 // (false after a read error) and its deleting destructor +0 with 1. Both vtables are checked before their slots are
 // called. One file a frame on the game thread, where the menu reads them too, into our own buffer, under the list's
-// own SEH latch: its first fault ends coop shortcut for the run.
+// own SEH latch: its first fault ends sbo shortcut for the run.
 constexpr uint64_t kFileManager = 0x14710f6b8, kFileManagerVtable = 0x145f62d70, kReaderVtable = 0x145f61de8;
 constexpr size_t kCreateReader = 0x18, kTotalSize = 0x30, kSerialize = 0x150, kClose = 0x1b8;
 using CreateReader = void *(*)(void *manager, const wchar_t *path, uint32_t flags);
@@ -29,7 +29,7 @@ std::atomic<bool> shortcut_faulted{false};
 std::atomic<uint64_t> shortcut_fault_code{0}, shortcut_fault_rva{0}, shortcut_fault_address{0};
 uint32_t shortcut_taken = 0; // The game thread's: the ask it serves.
 int shortcut_next = shortcut::kFiles;
-// coop shortcut load: the worker's ask (its number << 8 | the file), and the game thread's word back, the ask it
+// sbo shortcut load: the worker's ask (its number << 8 | the file), and the game thread's word back, the ask it
 // served, published after the file's entry and bytes, which the worker then takes; under the same latch.
 std::atomic<uint32_t> shortcut_load_asked{0}, shortcut_load_done{0};
 shortcut::Entry shortcut_load_entry;
@@ -106,4 +106,4 @@ void shortcut_tick() {
   shortcut_word = shortcut_taken << 8 | uint32_t(file + 1);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

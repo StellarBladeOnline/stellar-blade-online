@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/bike.h on the build machine: the preload path rule, the gated names, the gate over a fake action map (each state
 // kept and put back, an absent name back as on, a name SB changed during the ride left as SB set it, a name the game
 // never made skipped, a controller gone, a fault in the middle of on, a fault), the words packed for the worker and the
@@ -14,7 +14,7 @@
 #include <set>
 #include <string>
 
-using namespace coop::bike;
+using namespace sbo::bike;
 
 namespace {
 const std::string kClip = "/Game/Art/Character/PC/CH_P_EVE_01/Animation/event/G03/MV_SD20_AfterBruteBattle_Main/eve/"
@@ -49,8 +49,8 @@ bool has(const std::string &text, const std::string &part) { return text.find(pa
 
 int main() {
   // The preload path rule: the mesh in object path form; the clip one of EVE's clips, in object path form.
-  assert(object_path(kMesh) && !coop::anim::path_ok(kMesh));
-  assert(clip_ok(kClip) && coop::anim::path_ok(kClip));
+  assert(object_path(kMesh) && !sbo::anim::path_ok(kMesh));
+  assert(clip_ok(kClip) && sbo::anim::path_ok(kClip));
   for (const std::string &bad :
        {kClip.substr(0, kClip.find('.')), kClip + "x", kClip.substr(0, kClip.size() - 1),
         std::string(kMesh), std::string("/Game/Art/Character/PC/CH_P_EVE_01/Animation/A.B"),
@@ -129,7 +129,7 @@ int main() {
     assert(describe_gate(false, Why::gone, g) ==
            "bike gate off: the player controller it was made on is gone, its actions with it");
     assert(describe_gate(false, Why::controller, g) == "bike gate refused: no SB player controller");
-    assert(describe_gate(false, Why::off, g) == "bike gate off (coop off)");
+    assert(describe_gate(false, Why::off, g) == "bike gate off (sbo off)");
   }
 
   { // A fault in the middle of on (the fake throws at its 10th write): the gate is on already, so the put-back after the
@@ -193,7 +193,7 @@ int main() {
          why_name(Why::fault) == std::string("fault"));
   assert(describe_load(Load::failed, Why::game, 0) == "bike preload failed: SB gave no handle");
   assert(describe_load(Load::failed, Why::manager, 0) == "bike preload failed: the game has no asset manager yet");
-  assert(describe_load(Load::off, Why::off, 0) == "bike preload released (coop off)");
+  assert(describe_load(Load::off, Why::off, 0) == "bike preload released (sbo off)");
   assert(describe_load(Load::off, Why::none, 0) == "bike preload released");
   assert(why_name(Why(200)) == std::string("?"));
 

@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop shortcut: the cut "Load Shortcut" menu's saves, listed. The paks still hold developer saves at
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo shortcut: the cut "Load Shortcut" menu's saves, listed. The paks still hold developer saves at
 // SB/Content/System/Waypoint/<map>/ShortCut0N.sav (B07 4, F02 3, G03 4, Matrix_XI 4); the game thread reads them
 // through SB's own file manager (online/saves/shortcut_game.inc), one a frame, and this file names what each one holds.
-// Nothing is written: no save slot, no file, and the bytes are never kept (coop shortcut load keeps one file's bytes:
+// Nothing is written: no save slot, no file, and the bytes are never kept (sbo shortcut load keeps one file's bytes:
 // game/shortcut_load.h).
 //
 // The shipped game: the ShortcutGame menu (UI logic 130, FUN_141f62fd0) lists slots 1 to 4 of one map through
@@ -12,7 +12,7 @@
 // the map, "ShortCut", the slot) and reads each file as FFileHelper::LoadFileToArray does. Its Accept branch
 // (FUN_141f62840) keeps only GetBestSaveSlotNum (0x1422962d0), whose result it drops: the load was compiled out, and
 // the lobby gives no button to the menu. These are saves of 2021 and 2022 development builds, and two of them carry
-// boss achievements already done (trophies 3 to 5, 8 to 10): coop shortcut load (game/shortcut_load.h) takes their
+// boss achievements already done (trophies 3 to 5, 8 to 10): sbo shortcut load (game/shortcut_load.h) takes their
 // achievement data out first, and only with shortcut_load=on (docs/README.md).
 //
 // Each file is GVAS (UE 4.25 or 4.26 tagged properties, no EVAS header and no CRC); the game strips an EVAS header
@@ -30,7 +30,7 @@
 
 #include "game/twins.h" // crc32()
 
-namespace coop::shortcut {
+namespace sbo::shortcut {
 
 constexpr int kMaps = 4, kPerMap = 4, kFiles = kMaps * kPerMap; // FUN_142295f40 reads slots 1 to 4.
 constexpr const char *kMapNames[kMaps] = {"B07", "F02", "G03", "Matrix_XI"};
@@ -192,7 +192,7 @@ inline std::string summary(const Entry *entries, int count) {
   }
   return "shortcut saves: " + std::to_string(found) + " of " + std::to_string(count) + " found" +
          (items.empty() ? "" : ": " + items) +
-         "; each one's line is in coop-link.log; loading one needs shortcut_load=on (docs/usage.md)";
+         "; each one's line is in sbo-link.log; loading one needs shortcut_load=on (docs/usage.md)";
 }
 
-} // namespace coop::shortcut
+} // namespace sbo::shortcut

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight.tiers' copy of fight.enemies' job beat (fight/enemies/engine_run.h: Engine::arm and the start of
 // Engine::simulate), without the fight's counts, sessions and lifts. Pure: the glue reads the globals and calls SB.
 // The game thread arms one job of a ring of 8 when the last arm has not run for 500 ms and the logic turn moved. The
@@ -15,7 +15,7 @@
 
 #include "game/types.h" // fight::Job, kRing, kHeartbeatMs, kFallbackMs, kNever
 
-namespace coop::fight::tiers {
+namespace sbo::fight::tiers {
 
 class Beat {
 public:
@@ -102,4 +102,4 @@ private:
   uint64_t waiting_ms_ = 0;
 };
 
-} // namespace coop::fight::tiers
+} // namespace sbo::fight::tiers

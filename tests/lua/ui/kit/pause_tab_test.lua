@@ -1,32 +1,32 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The pause menu's Online tab (ui/kit/pause_tab.lua) over fakes. Covered: nothing before the game is ready; the class
 -- loaded, the keeper made and the Construct hook registered once; a Construct adds one button after SB's 8 with the
 -- word, SB's last button's style, RefreshDesign, the visibilities of SB's last button and of its Button_Action; a
 -- button without Button_Action stops the tab and leaves no half-made button; a second Construct adds none; a row
 -- rebuilt to SB's 8 gets it again at the next slow while paused. With no page: a click over the Button (its IsHovered,
 -- not the button's; the cached geometry is never read) closes the pause menu once through the native part's close (SB's
--- own, never the widget's CloseSelf), one elsewhere or with no pause menu does nothing; RB closes it, the co-op menu
+-- own, never the widget's CloseSelf), one elsewhere or with no pause menu does nothing; RB closes it, the SBO menu
 -- opens at the first tick after the unpause, or after 2 s still paused a give-up line and notice; a close refused for
 -- now logs one line and waits for nothing, one that can never work stops the tab with one STOP line and asks pausetab
 -- off; pause_tab off makes nothing and asks pausetab off; the asks: once a change, a refused one again at the next slow
--- and logged once; a pause menu of another shape stops the tab with one STOP line and asks pausetab off; coop off stops
+-- and logged once; a pause menu of another shape stops the tab with one STOP line and asks pausetab off; sbo off stops
 -- it. With a page: RB and a hovered click read the tab, build the page, enter, show it, focus our button and defocus
 -- SB's button of the tab left, with the shown line and SB's pages now and 0.5 s later; each click logs both hovers in
 -- one line and SB's tab one frame later; on tab 9 the page's mouse look runs each frame (a page off there takes the
 -- fault path); the page hides when SB shows another tab or the menu closed; it forgets the master when that is gone;
--- Open the co-op menu closes then opens the co-op menu, back in the list closes only; the entry's locked and none
+-- Open the SBO menu closes then opens the SBO menu, back in the list closes only; the entry's locked and none
 -- change nothing with one line each, off or a page that does not build take the path before the page; a page that turns
--- off while shown closes and opens the co-op menu; coop off hides it with SB's close. The page's nav and click get the
--- clock; their 'close' (the Online tab written off on the page) closes the pause menu with no co-op menu. An F-key goes
+-- off while shown closes and opens the SBO menu; sbo off hides it with SB's close. The page's nav and click get the
+-- clock; their 'close' (the Online tab written off on the page) closes the pause menu with no SBO menu. An F-key goes
 -- to the page's capture only while the page shows. Their 'away' and a row's id close the pause menu, then run that row
 -- once unpaused (o.away), or give up after 2 s; a run that raises is one line.
 -- A freed pause menu or button (the crash of 25 November 2026): no read of it from the frame's hover look, a click or
 -- LB and RB; a rebuilt row gets ours again; another widget at the kept button's address is not asked.
 -- Another mod's button after ours: ours is found by its name, never made again or moved. A new pause menu whose row
 -- ends with another mod's button gets ours once, after it, with SB's 8th button's style.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local MASTER='/Game/Art/UI/Widget/GameMenu/WB_GameMenu_Master.WB_GameMenu_Master'
 local MASTER_KEEPER=MASTER..'.StellarCoop_PauseTabKeeper'
 local addresses=0
@@ -209,9 +209,9 @@ assert(s.closes==1 and m.closes==0 and not s.tab.armed(),
 s.tab.tick(1.5); assert(s.opens==0,'Still paused: not yet')
 s.paused=false
 s.tab.tick(1.6); s.tab.tick(1.7)
-assert(s.opens==1,'The first tick after the unpause opens the co-op menu once')
+assert(s.opens==1,'The first tick after the unpause opens the SBO menu once')
 
--- RB on Settings: closed once; the co-op menu waits for the unpause; still paused 2 s on: the give-up.
+-- RB on Settings: closed once; the SBO menu waits for the unpause; still paused 2 s on: the give-up.
 s.paused=true
 local m2=menu(); construct(m2)
 s.tab.event(10); s.tab.event(10.1)
@@ -232,13 +232,13 @@ assert(s.closes==3 and #logs==before+1 and logs[#logs]=='pause tab: nothing clos
 s.paused=true; s.answer={true}
 local m8=menu(); construct(m8)
 s.tab.event(40); s.paused=false; s.tab.tick(40.1)
-assert(s.closes==4 and s.opens==2,'The next pause menu closes and opens the co-op menu')
+assert(s.closes==4 and s.opens==2,'The next pause menu closes and opens the SBO menu')
 -- A close that can never work (no export in the native part, or it is off): one STOP line, pausetab off at the next
 -- slow, no more buttons.
-s.paused=true; s.answer={false,'the native part has no coop_pause_close (not exported)',true}
+s.paused=true; s.answer={false,'the native part has no sbo_pause_close (not exported)',true}
 local m9,b9=menu(); construct(m9)
 s.tab.event(50)
-assert(logs[#logs]=='STOP: the native part has no coop_pause_close (not exported); the pause menu keeps its 8 tabs '
+assert(logs[#logs]=='STOP: the native part has no sbo_pause_close (not exported); the pause menu keeps its 8 tabs '
     ..'until the mod reloads' and not s.tab.armed(),logs[#logs])
 s.tab.slow(); assert(s.asks[#s.asks]=='pausetab off','Stopped: off asked')
 local m10,b10=menu(); construct(m10)
@@ -253,10 +253,10 @@ s.tab.event(1); hovered=true; s.tab.click(1)
 assert(#b3==8 and s.closes==0 and m3.closes==0 and not s.tab.armed() and #logs==1,'Off: nothing')
 s.tab.slow(); assert(s.asks[1]=='pausetab off','Off asked')
 -- A refused ask: asked again at the next slow, logged once.
-s.enabled=true; ask_refusal='coop-request.txt cannot be written'
+s.enabled=true; ask_refusal='sbo-request.txt cannot be written'
 s.tab.slow(); s.tab.slow()
 assert(#s.asks==3 and s.asks[3]=='pausetab on' and #logs==2
-    and logs[2]=='pause tab: pausetab on not asked: coop-request.txt cannot be written','Refused: again, one line')
+    and logs[2]=='pause tab: pausetab on not asked: sbo-request.txt cannot be written','Refused: again, one line')
 ask_refusal=nil
 s.tab.slow(); s.tab.slow(); assert(#s.asks==4,'Asked once more, then nothing')
 
@@ -269,7 +269,7 @@ assert(#logs==2 and logs[2]:find('^STOP: ') and logs[2]:find('the pause menu has
 s.tab.slow(); assert(s.asks[#s.asks]=='pausetab off','Failed: off asked')
 s.tab.event(1); assert(s.closes==0 and m4.closes==0 and #logs==2,'Failed: RB does nothing')
 
--- coop off: no more buttons, not armed.
+-- sbo off: no more buttons, not armed.
 reset()
 s=new(); s.tab.tick(0)
 local m5,b5=menu(); construct(m5)
@@ -348,19 +348,19 @@ p.vis='WB_GameMenu_Setting=Collapsed'
 s.tab.tick(10.6); s.tab.tick(10.7)
 assert(count(logs,"online page: SB's pages 0.5 s after the deactivate: WB_GameMenu_Setting=Collapsed")==1)
 assert(table.concat(p.ticks,' ')=='10.2 10.6 10.7','The page\'s mouse look each frame on tab 9')
--- The keys: a move stays on the page; back in the list closes the pause menu only (no co-op menu).
+-- The keys: a move stays on the page; back in the list closes the pause menu only (no SBO menu).
 s.tab.nav('down',10.8); assert(s.closes==0 and p.calls[#p.calls]=='nav down')
 p.answer='close'; s.tab.nav('back',10.9)
 assert(s.closes==1 and not s.tab.page_shown() and b12[9].defocus==1,'Back in the list: SB\'s close, the page hidden')
-s.paused=false; s.tab.tick(11); assert(s.opens==0,'No co-op menu after Back')
--- Open the co-op menu: SB's close, then the co-op menu once unpaused.
+s.paused=false; s.tab.tick(11); assert(s.opens==0,'No SBO menu after Back')
+-- Open the SBO menu: SB's close, then the SBO menu once unpaused.
 s.paused=true; p.answer=nil
 local m13=menu(); construct(m13)
 s.now=8; s.tab.event(20); s.now=9
 p.answer='open_menu'; s.tab.nav('select',20.05)
-assert(s.closes==2 and not s.tab.page_shown(),'Open the co-op menu: SB\'s close')
+assert(s.closes==2 and not s.tab.page_shown(),'Open the SBO menu: SB\'s close')
 s.tab.tick(20.1); assert(s.opens==0,'Still paused: not yet')
-s.paused=false; s.tab.tick(20.2); assert(s.opens==1,'Then the co-op menu')
+s.paused=false; s.tab.tick(20.2); assert(s.opens==1,'Then the SBO menu')
 -- A hovered click: the same entry by a click; SB's tab one frame later. Each click: both answers in one line.
 s.paused,p.answer,hovered=true,nil,false
 local m14,b14=menu(); construct(m14)
@@ -386,11 +386,11 @@ assert(logged('click: Online tab hovered: Button_Action yes, tab button no')
 s.now=9
 s.tab.tick(30.3)
 assert(logged("click: one frame later SB's pause menu shows tab 9"),logs[#logs])
--- A click while the page shows is the page's: on Open the co-op menu SB's close, then the co-op menu.
+-- A click while the page shows is the page's: on Open the SBO menu SB's close, then the SBO menu.
 p.clicked='open_menu'; s.tab.click(30.4)
 assert(p.calls[#p.calls-1]=='click' and s.closes==3 and not s.tab.page_shown())
 p.clicked,s.paused=nil,false
-s.tab.tick(30.5); assert(s.opens==2,'Then the co-op menu')
+s.tab.tick(30.5); assert(s.opens==2,'Then the SBO menu')
 s.paused=true
 -- SB leaves tab 9 by itself: another tab, a close, the menu gone.
 local m15,b15=menu(); construct(m15)
@@ -414,33 +414,33 @@ assert(logs[#logs]=='online page: the game has no pause menu open' and not s.tab
 assert(table.concat(p.calls,',',calls+1)=='build,build','Built, never shown')
 s.entry='off'; s.tab.event(52)
 assert(logged('online page: not entered (off)') and s.closes==4)
-s.paused=false; s.tab.tick(52.1); assert(s.opens==3,'The path before the page: the co-op menu')
+s.paused=false; s.tab.tick(52.1); assert(s.opens==3,'The path before the page: the SBO menu')
 -- A page that does not build: the path before the page.
 s.paused,s.entry,p.built=true,'entered',false
 local m17=menu(); construct(m17)
 s.tab.event(60); assert(s.closes==5 and not s.tab.page_shown())
 p.built=true
--- A page that turns off while shown: SB's close, the co-op menu, one line; in its mouse look too.
+-- A page that turns off while shown: SB's close, the SBO menu, one line; in its mouse look too.
 local m18,b18=menu(); construct(m18)
 s.tab.event(70); s.now=9
 p.off=true; p.on=false
 s.tab.nav('down',70.1)
-assert(logged('online page: off while shown; the pause menu closes and the co-op menu opens as before')
+assert(logged('online page: off while shown; the pause menu closes and the SBO menu opens as before')
     and s.closes==6 and b18[9].defocus==1)
 p.off=false
 local m20,b20=menu(); construct(m20)
 s.now=8; s.tab.event(75); s.now=9
 p.tick_off=true; s.tab.tick(75.1); p.tick_off=false
-assert(count(logs,'online page: off while shown; the pause menu closes and the co-op menu opens as before')==2
+assert(count(logs,'online page: off while shown; the pause menu closes and the SBO menu opens as before')==2
     and s.closes==7 and b20[9].defocus==1 and not s.tab.page_shown(),'Off in its mouse look: the same path')
 p.off=false
--- coop off with the page shown: hidden, SB's close once, one line; no more buttons.
+-- sbo off with the page shown: hidden, SB's close once, one line; no more buttons.
 local m19=menu(); construct(m19)
 s.tab.event(80)
 s.tab.stop()
-assert(not s.tab.page_shown() and s.closes==8 and logged('online page hidden: coop off') and not s.tab.armed())
+assert(not s.tab.page_shown() and s.closes==8 and logged('online page hidden: sbo off') and not s.tab.armed())
 -- The page's nav and click get the clock (a confirm row's 3 s window). The Online tab written off on the page (nav or
--- a click answering close): SB's close, no co-op menu after it.
+-- a click answering close): SB's close, no SBO menu after it.
 reset()
 p=fake_page()
 s=new(p.page); s.tab.tick(0)
@@ -452,7 +452,7 @@ local m22=menu(); construct(m22)
 s.now=8; s.tab.event(91); s.now=9
 p.clicked='close'; s.tab.click(91.5)
 assert(p.click_at==91.5 and s.closes==2 and not s.tab.page_shown(),'Off by a click: closed')
-s.paused=false; s.tab.tick(92); assert(s.opens==0,'No co-op menu')
+s.paused=false; s.tab.tick(92); assert(s.opens==0,'No SBO menu')
 -- An F-key (main/keys.lua): false while the page is hidden, the page's capture while it shows; a page that turns off
 -- in it takes the fault path.
 s.paused=true
@@ -465,10 +465,10 @@ p.capturing=false
 assert(s.tab.capture('F7',94.6)==false,'No key row waits: not taken')
 p.capture_off=true
 assert(s.tab.capture('F7',94.7)==true and s.closes==3 and not s.tab.page_shown()
-    and logged('online page: off while shown; the pause menu closes and the co-op menu opens as before'))
+    and logged('online page: off while shown; the pause menu closes and the SBO menu opens as before'))
 p.capture_off,p.off=false,false
 -- A row of the page that needs the game world ('away' and its id): SB's close once, nothing while paused, the row run
--- once at the first unpaused tick (never the co-op menu); still paused after 2 s: the give-up line and notice, nothing
+-- once at the first unpaused tick (never the SBO menu); still paused after 2 s: the give-up line and notice, nothing
 -- run; a run that raises: one line, the tab goes on.
 local function shown(at) construct(menu()); s.now=8; s.tab.event(at); s.now=9 end
 shown(95)
@@ -489,7 +489,7 @@ p.answer,p.arg='away','guide'; s.tab.nav('select',99.1)
 s.paused=false; s.tab.tick(99.2); s.away_raise=nil
 assert(logs[#logs]=='pause tab: guide failed: no guide today' and #s.aways==2,logs[#logs])
 s.paused=true; shown(100); assert(s.tab.page_shown(),'The tab goes on')
--- 'open_menu' and a Test tools page: the co-op menu opened on that page once unpaused.
+-- 'open_menu' and a Test tools page: the SBO menu opened on that page once unpaused.
 p.answer,p.arg='open_menu','P'; s.tab.nav('select',100.1); s.paused=false; s.tab.tick(100.2)
 assert(s.opened=='P' and s.opens==1,tostring(s.opened))
 p.answer,p.clicked,p.arg=nil,nil,nil
@@ -578,7 +578,7 @@ s.tab.event(5); assert(p.on and b26[9].focus==1,'The Online page shows')
 -- Tab 10: the Shop page. LB or RB asking for 10 hides the Online page, shows the Shop page, moves our focus look to
 -- the Shop button; SB's tab read keeps it while it is 10. Its 'away' closes the pause menu, then runs the shop once
 -- unpaused, or gives up after 2 s with the step's notice. A click on the Shop button enters it, also from the Online
--- page. SB's other tab hides it. With no Shop page, the co-op menu opens on its Shop tab.
+-- page. SB's other tab hides it. With no Shop page, the SBO menu opens on its Shop tab.
 reset()
 p,q=fake_page(),fake_page()
 s=new(p.page,q.page); s.tab.tick(0)
@@ -647,7 +647,7 @@ s.tab.click(115.9); s.now=9
 assert(not q.on and p.on and b35[9].focus==2 and b35[10].defocus==defocus+1 and logged('click: Online tab hovered')
     and s.entered[#s.entered]==9,'A click on the Online button: Online')
 hovered=false
--- A tab-10 entry the native part refuses (off): the path before the page, the co-op menu on its Shop tab.
+-- A tab-10 entry the native part refuses (off): the path before the page, the SBO menu on its Shop tab.
 s.paused=true; s.opened=nil
 local m36=menu(); construct(m36)
 s.entry,s.now,s.asked='off',8,10; s.tab.event(115.95)
@@ -659,7 +659,7 @@ local m33,b33=menu(); construct(m33)
 s.now=8; s.tab.event(116); s.now=10; s.tab.tick(116.1); assert(q.on)
 s.now=1; s.tab.tick(116.2)
 assert(not q.on and logs[#logs]=='online page hidden: SB shows tab 1' and b33[10].defocus==1,logs[#logs])
--- No Shop page: asked 10 takes the path before the page, the co-op menu on its Shop tab.
+-- No Shop page: asked 10 takes the path before the page, the SBO menu on its Shop tab.
 reset()
 p=fake_page()
 s=new(p.page); s.tab.tick(0)

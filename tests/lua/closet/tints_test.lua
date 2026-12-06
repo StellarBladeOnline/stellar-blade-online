@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- closet/tints.lua's world paint over a fake world EVE (her Mesh), a fake dress (parts, plan) and a fake colour painter:
 -- SB's suit is painted with its own tint names while no closet body is worn, only again on a new suit or body, and
 -- SB's values come back (an empty paint) before a closet body, in a game look, while the dress is paused and at stop.
@@ -34,7 +34,7 @@ local OTHER = '/Game/Art/Character/PC/CH_P_EVE_09/CH_P_EVE_09.CH_P_EVE_09'
 local TACHY = '/Game/Art/Character/PC/CH_P_EVE_10/CH_P_EVE_10.CH_P_EVE_10'
 
 local function world(quiet, room)
-    package.path = 'mod/StellarCoop/Scripts/?.lua;' .. package.path
+    package.path = 'mod/StellarBladeOnline/Scripts/?.lua;' .. package.path
     FName = function(s) return s end
     package.loaded['closet.tints'] = nil
     local w = {log = {}, paints = {}, parts = {}, plan = nil}

@@ -5,7 +5,7 @@ and the dismount, the lean, the pose, the parked bike's place), `vehicles/bike/r
 `vehicles/bike/model.lua` (the riding model), `vehicles/bike/park.lua` (the parked bike's rules, its record and its
 line), `vehicles/bike/stand.lua` (the parked bike's actor), `vehicles/bike/paint.lua` (the paint for EVE's outfit),
 `vehicles/bike/others.lua` (the other players' parked bikes), `vehicles/bike/fetch.lua` (the paid fetch at Xion),
-`vehicles/bike/commands.lua` (`coop bike`) and the native part's `game/bike.h` with `vehicles/bike/bike_game.inc` and
+`vehicles/bike/commands.lua` (`sbo bike`) and the native part's `game/bike.h` with `vehicles/bike/bike_game.inc` and
 `bike_worker.inc` (the preload and the gate). It is not tested in game yet. The addresses are build 26123051's.
 
 ## The preload
@@ -63,32 +63,32 @@ A mount first runs the checks that [vehicles/bike.md](bike.md#getting-on-and-off
 movement component's `MovementMode` (swimming, a custom mode for the ladders, ropes, beams, wires and event moves, the
 air, or anything but walking), `IsRunningSkill`, `IsBattle`, `GetFishingModeType`, `IsTPSMode`, `bFreeCamMode`,
 `VehicleActor` (a lift or the monorail), the native warp word, the pause, the photo modes, the friend's photo freeze and
-her life state. Then come SBO's own: a race drive or the probe, an armed race, the Doro look, `coop emote`, a hall seat,
-`coop fly`'s keys, `coop glide`, Night Operation, gun mode's rifle out, an open screen of the mod. Every refusal is
+her life state. Then come SBO's own: a race drive or the probe, an armed race, the Doro look, `sbo emote`, a hall seat,
+`sbo fly`'s keys, `sbo glide`, Night Operation, gun mode's rifle out, an open screen of the mod. Every refusal is
 logged with its reason.
 With a place, the parked bike's rules come next ([Getting on at the parked bike](#getting-on-at-the-parked-bike)).
 
 Then, in this order:
 
-1. `coop-bike.txt` (through `link.store`): EVE's object path, her main mesh's relative rotation and location (seven
+1. `sbo-bike.txt` (through `link.store`): EVE's object path, her main mesh's relative rotation and location (seven
    tab-separated fields). A file this Lua load kept for her (a dismount that could not write her mesh back) gives the
    base instead, since her mesh may still lean. A file that cannot be written refuses the mount.
 2. `vehicles/bike/drive.lua`'s drive (the bike's copy of the races' `online/modes/race/drive.lua`) with
    `vehicles/bike/model.lua` (why `bike`). It keeps her movement component's `MaxAcceleration`, `GroundFriction`,
-   `BrakingDecelerationWalking` and `BrakingFrictionFactor` in `coop-drive.txt`, then sets them to 0
+   `BrakingDecelerationWalking` and `BrakingFrictionFactor` in `sbo-drive.txt`, then sets them to 0
    ([Driving](../online/modes/race-internals.md#driving)).
 3. `bike gate on` (below).
 4. Her riding pose, the way `bike_pose` says ([The riding pose](#the-riding-pose)): the rig made, written to
-   `coop-bike.txt` as fields 8 and 9 and hooked, or `anim play <id> <clip> ride`.
+   `sbo-bike.txt` as fields 8 and 9 and hooked, or `anim play <id> <clip> ride`.
 5. The part shown.
 
 A step that fails runs the dismount for what was done. The dismount runs backward: the part hidden, the rig unhooked
 then removed or `anim stop`, `bike gate off`, the drive off, her main mesh's relative rotation and location written back
-(on the EVE she rode only), `coop-bike.txt` cleared unless that write failed. Each step runs in its own `pcall`; the log
-line names the ones that failed. The next Lua load replays `coop-bike.txt` at its first tick (`self.restore`): the rig
+(on the EVE she rode only), `sbo-bike.txt` cleared unless that write failed. Each step runs in its own `pcall`; the log
+line names the ones that failed. The next Lua load replays `sbo-bike.txt` at its first tick (`self.restore`): the rig
 of fields 8 and 9 released ([After Ctrl+R](#after-ctrlr)), her mesh back on that EVE if she still is one, the part
-hidden. Her movement values come back through `coop-drive.txt` the same way. The native part turns the gate off and
-stops the clip itself at a new Lua load and at `coop off`.
+hidden. Her movement values come back through `sbo-drive.txt` the same way. The native part turns the gate off and
+stops the clip itself at a new Lua load and at `sbo off`.
 
 Every 250 ms while she rides, the ride checks again and takes her off with the reason: a load or warp, a cutscene, an
 interaction, the move block, water, a custom mode, a lift or train, fishing, her life state 3 to 5, selfie mode, her EVE
@@ -130,13 +130,13 @@ passenger: 301 frames at 30 fps, no root motion, on `CH_P_EVE_01_Skeleton`. Two 
 and [the hold](#the-hold). They are both in the mod so they can be compared in game. The one that loses that test
 will be removed.
 
-`bike_pose` in `coop-settings.txt` picks the way at each mount: `rig` (the default) or `hold`. A change during a ride
+`bike_pose` in `sbo-settings.txt` picks the way at each mount: `rig` (the default) or `hold`. A change during a ride
 counts from the next mount. `core/link.lua` refuses any other word with its usual note and keeps `rig`. If another word
-still reaches the ride, it rides the rig and logs `bike_pose=<word> is neither rig nor hold: the rig` once. The co-op
+still reaches the ride, it rides the rig and logs `bike_pose=<word> is neither rig nor hold: the rig` once. The coop
 menu shows the setting under Options, Controls, after the bike's key: Riding pose (test), with Hidden copy (`rig`) and
-On EVE (`hold`). `coop bike status` names the way of the ride: `riding for <n> s (rig)`. The ride's log lines quoted
-in this section are in `UE4SS.log` after `[StellarCoop][BK] `. The native part's (`anim: ...`, `bike ride clip ...
-before ride play <n>`) are in `coop-link.log`.
+On EVE (`hold`). `sbo bike status` names the way of the ride: `riding for <n> s (rig)`. The ride's log lines quoted
+in this section are in `UE4SS.log` after `[SBO][BK] `. The native part's (`anim: ...`, `bike ride clip ...
+before ride play <n>`) are in `sbo-link.log`.
 
 ### The slot 0 bug
 
@@ -172,7 +172,7 @@ clip looped in single-node mode. The rig follows her main mesh, so her lean and 
 The rig wears her body mesh while that mesh is on the clip's skeleton (`USkeletalMesh.Skeleton`, `+0x88`, params
 `0x146650d80`; `UAnimationAsset.Skeleton`, `+0x38`, params `0x1464d5380`). Otherwise it wears SB's inner suit
 `CH_P_EVE_InnerSuit`, which is on the clip's skeleton. With neither, the mount fails with why. The rig's actor path and
-the path of the mesh it wears go to `coop-bike.txt` as fields 8 and 9, in a second write. That write failing fails the
+the path of the mesh it wears go to `sbo-bike.txt` as fields 8 and 9, in a second write. That write failing fails the
 mount. The log says `bike rig made in <ms> ms wearing <mesh>: her body and <n> of <m> part(s) follow it`.
 
 The hook calls `SetMasterPoseComponent(rig, true)` on her main mesh, then on each follower. A follower is a skeletal
@@ -209,7 +209,7 @@ With `photo_pause=full`, photo mode pauses the world, so the rig holds its frame
 poses do not show on her while she rides the rig: her body copies the rig, not her animation blueprint. A dismount
 while a photo mode holds the world (ours, the selfie mode or the friend's photo mode that holds our game) unhooks at
 once. The rig stays until the first 250 ms pass with that mode closed (`bike rig kept until photo mode closes`, then
-`bike rig removed: photo mode closed`), at `bike=off` too. `coop off` stops the passes until the game restarts: a rig
+`bike rig removed: photo mode closed`), at `bike=off` too. `sbo off` stops the passes until the game restarts: a rig
 kept then stays hidden and unhooked until the map changes.
 A part that still follows a destroyed leader in a paused world stays broken until the world runs again (kwisatz's
 note). kwisatz's notes also say photo mode crashed his build once, on 2026-11-13, when it opened with her body on his
@@ -246,9 +246,9 @@ nil. It makes no engine call. The capture in `online/partner` asks it at each lo
 ### After Ctrl+R
 
 A rig stays in the world across a Lua load, with her body still on it. The next load's first tick reads fields 8 and 9
-of `coop-bike.txt`. `Rig.release` acts only while the actor at field 8's path has a `SkeletalMeshComponent` root that
+of `sbo-bike.txt`. `Rig.release` acts only while the actor at field 8's path has a `SkeletalMeshComponent` root that
 shows field 9's mesh (the test of `core/actors.lua`'s `sweep`). It unhooks her as a dismount does, with that root as
-the rig, then sweeps the rig: `bike rig from coop-bike.txt: <n> part(s) back to her body, swept`. Her mesh restore
+the rig, then sweeps the rig: `bike rig from sbo-bike.txt: <n> part(s) back to her body, swept`. Her mesh restore
 follows as for any ride. A file of seven fields, from a hold ride or an older build, releases nothing. One case is
 left: a dismount in photo mode, then Ctrl+R before photo mode closes, leaves that rig hidden and unhooked until the map
 changes.
@@ -256,7 +256,7 @@ changes.
 ### The hold
 
 The hold keeps the clip on EVE's own mesh. The ride asks `anim play <id> <clip> ride`: SB's by-path call `0x1420b7800`
-on slot 0 as [coop emote](../eve/eve-internals.md#emotes) plays, looped with count -1, with the call's int 30 at 2
+on slot 0 as [sbo emote](../eve/eve-internals.md#emotes) plays, looped with count -1, with the call's int 30 at 2
 (below). Two more arguments differ from the emote's (`game/anim.h`'s `play(loop, ride)`):
 
 - The 17th argument, `hold`, is 1. The by-path call hands it on as `PlayCustomAnim`'s 17th (`0x1420b7dea`,
@@ -264,7 +264,7 @@ on slot 0 as [coop emote](../eve/eve-internals.md#emotes) plays, looped with cou
   compares priorities. The by-path entry's ran-out test `0x1420b39b0` is false.
 - The priority is `kRidePriority`, 100.5. It refuses every play of SB's into slot 0 below it: the 99.0 turn above, or
   the play at `0x14206947a` when `0x1420692f5` sets its priority to 100.0 (`0x146750350`). Three plays at 101.0
-  (`0x146750358`) still replace the ride: `0x142094ff3` (the call coop emote copies), the end of a slide slip
+  (`0x146750358`) still replace the ride: `0x142094ff3` (the call sbo emote copies), the end of a slide slip
   (`0x14208303b`, in the function that reads `SlideSlipEndShowPath`) and `0x14206947a` with the 101.0 of
   `0x1420690a2`.
 
@@ -286,7 +286,7 @@ ride's play is over without SB doing it (another clip took the slot, a replay wa
 clip there), the game thread does what SB's stop does. It does nothing when her foot IK is already on, or when the clip
 now in slot 0 is of type 1 or 2 (its own stop turns it on). Otherwise, when `0x142111440(character, 0)` allows it, it
 calls `0x1421119c0(character, "ASBCharacter::StopCustomAnim_29443", 1, 0.25, -1, 0, 0, 100)`. When it does not, it sets
-`+0x2b23` to 1, as SB's stop does; `0x1420fe2b0` later turns her foot IK on from it, at priority 100. `coop-link.log`
+`+0x2b23` to 1, as SB's stop does; `0x1420fe2b0` later turns her foot IK on from it, at priority 100. `sbo-link.log`
 says which (`anim: EVE's foot IK ...`). Before the play, the game thread looks the clip up with `ResolveObject`; the log
 says whether it was in memory (`bike ride clip in memory before ride play <n>`) or whether SB's call loaded it.
 
@@ -393,7 +393,7 @@ committed yet.
 On the rig way, after the rig is made and hooked, the mount plays `Eve_BikeGetOn` once on the rig
 (`Rig.play`, `USkeletalMeshComponent.PlayAnimation` as the riding clip), its length read by
 `UAnimSequenceBase.GetPlayLength` (natives entry `0x1464e8918`, exec `0x1446df6d0`: its virtual at `+0x288`). When that
-time has passed, the rig plays the riding clip looped again. A dismount by the key, the pad or `coop bike` at 150 cm/s
+time has passed, the rig plays the riding clip looped again. A dismount by the key, the pad or `sbo bike` at 150 cm/s
 or less on the ground plays `Eve_BikeGetOff` the same way, then runs the dismount with the pose read at the press. While
 either plays, the drive's frame reads the stick and the drift key as released, so the model coasts to a stop. A press
 during either dismounts at once. The flip versions are not played: Eve On Wheels plays them only after a clear road of
@@ -423,7 +423,7 @@ Every 250 ms while she rides, the checks keep her ground pose when her movement 
 her floor counts: `CharacterMovement.CurrentFloor` reads `bWalkableFloor` and `GetMovementBase()` is not `Movable` (a
 lift, a train, a pawn). The pose is her map (`U.map_of`), her main mesh's world location (her feet) and
 `KismetMathLibrary`'s `MakeRotFromZX` of the floor's `ImpactNormal` and the part's forward vector: the part's heading
-laid on the floor. A dismount by the key, the pad or `coop bike` reads the same pose live and parks there (`here`). When
+laid on the floor. A dismount by the key, the pad or `sbo bike` reads the same pose live and parks there (`here`). When
 that pose does not read, as for every forced dismount, the bike parks at the last kept pose (`last ground`), else it
 stays where it was (`before the mount`). The log says `bike parked on <map> at <x>,<y>,<z> (here|last ground|before the
 mount)`. The stand moves with `K2_SetActorLocationAndRotation`, teleport on, no sweep. When `CurrentFloor` does not read
@@ -460,7 +460,7 @@ stand shows and she does not ride, coming within reach shows `<bike_key>: get on
 
 ## The place per save
 
-`vehicles/bike/park.lua`'s `key` names the record from the status text: `coop-bike-<steamid>-<saves><index>.txt`, with
+`vehicles/bike/park.lua`'s `key` names the record from the status text: `sbo-bike-<steamid>-<saves><index>.txt`, with
 the SteamID of the `mod=` line, then the `saves=` word and the slot index of the `slot=` line while its verdict is
 `coop` or `main`. The file is in the mod folder, read with `link.read_file` and written with `link.write_file` (a
 `.tmp`, then a rename). Its one line is `1<TAB><map><TAB><x><TAB><y><TAB><z><TAB><pitch><TAB><yaw><TAB><roll>`: version
@@ -481,15 +481,15 @@ While an SBO lobby is open (`online/lobby/sbo.lua`'s `active()`) the place and t
 or written. The lobby plays a session copy of the save, which a record written there would outlive. Leaving the lobby
 drops them again, so the next pass reads the save's record.
 
-The stand and the other players' copies outlive the Lua state. The stand's actor path goes to `coop-bike-stand.txt`
-(through `link.store`) when it is made. The copies' paths go to `coop-bike-copies.txt`, tab-separated, each time the set
+The stand and the other players' copies outlive the Lua state. The stand's actor path goes to `sbo-bike-stand.txt`
+(through `link.store`) when it is made. The copies' paths go to `sbo-bike-copies.txt`, tab-separated, each time the set
 changes. After Ctrl+R, the next Lua load's first tick sweeps each path with `Doro.sweep`, which removes an actor only
 while its root shows the bike's mesh, then clears the file. The stand is made again 2 s later and shows at the record's
-place. When the earlier load left her riding, `coop-bike.txt`'s restore puts her mesh back, then parks the bike at her
+place. When the earlier load left her riding, `sbo-bike.txt`'s restore puts her mesh back, then parks the bike at her
 feet when her floor counts.
 
-`coop off` and `bike=off` take her off the bike, then remove the stand with `Doro.remove` and clear
-`coop-bike-stand.txt`; the place stays. After `bike=off` the next pass with the bike on makes the stand again. `coop
+`sbo off` and `bike=off` take her off the bike, then remove the stand with `Doro.remove` and clear
+`sbo-bike-stand.txt`; the place stays. After `bike=off` the next pass with the bike on makes the stand again. `sbo
 off` holds until the game restarts and no pass runs meanwhile, so the stand comes back at the next game start.
 
 ## The bike line
@@ -499,13 +499,13 @@ is in [The bike line](../online/steam-link-internals.md#the-bike-line)). `vehicl
 from the place in whole centimetres and hundredths of a degree within (-180, 180], or `none` for a place the line cannot
 carry. It is `none` while she rides (her ghost carries the part then), with `bike=off` and without a place. The ride
 hands it to `link.bike` at a mount, a dismount and each 250 ms pass when it changed. `link.bike` writes
-`coop-parked.txt` (a `.tmp`, then a rename), which the native worker takes at its next pass; the newest line wins. The
+`sbo-parked.txt` (a `.tmp`, then a rename), which the native worker takes at its next pass; the newest line wins. The
 ride keeps a line as sent only once that write succeeded, so a failed write goes again at the next pass. The line does
 not follow her map changes: her bike on map A stays `park` on A while she walks map B.
 
 The native part keeps the newest payload `bike_ok()` accepts and sends it, reliable on channel 0, to each member past
 the handshake who has not had it, again after her hello and her return from lost. Each member's last payload comes back
-in `coop-status.txt` as `bike_of=<SteamID> <payload>`, after the `member=` lines. `core/link.lua`'s `bikes()` reads
+in `sbo-status.txt` as `bike_of=<SteamID> <payload>`, after the `member=` lines. `core/link.lua`'s `bikes()` reads
 them by SteamID and keeps them out of `UE4SS.log`.
 
 `vehicles/bike/others.lua` draws them, every 250 ms after the ride's pass. For each member but us whose line parks on
@@ -516,7 +516,7 @@ EVE of ours drops them all (the level took them). No copy shows while our `bike=
 `ready`: a copy needs the mesh in memory and `bike=off` frees it. A copy that cannot be made is not tried again until
 her line changes. Copies hide while a level sequence holds our EVE and follow the open-then-solid rule against our EVE.
 The log has `bike of <name>: parked on <map's last part> at <x>,<y>,<z>` or `bike of <name>: none` once each time her
-line changes, `bike of <name>: copy removed (<why>)` and `bike of <name>: copy not made: <why>`. `coop off` removes
+line changes, `bike of <name>: copy removed (<why>)` and `bike of <name>: copy not made: <why>`. `sbo off` removes
 every copy.
 
 The receiver does not tie the copy to her ghost. At a dismount the copy appears at once while her ghost still shows the
@@ -552,7 +552,7 @@ a 32-byte name.
 - The shop's buy, `FSBActorLogicObject::BuyItem` (`0x141bbe480`), takes bucket type 1 (the inventory) of the buyer's
   actor GUID (`0x141ad8490`), checks the count of each money alias first (`0x141be1580`; under the price it refuses the
   whole buy and removes nothing), then removes the price by alias (`0x141bdfb10`).
-- The player controller's `ServerRequest_ItemBucketItemRemove` (`0x1423bfa00`), which `coop gift` already calls, queues
+- The player controller's `ServerRequest_ItemBucketItemRemove` (`0x1423bfa00`), which `sbo gift` already calls, queues
   SB's remove request (type 0x16), whose `Simulate` (`0x141b0cc60`) runs the same `0x141ad8490` and `0x141bdfb10` with
   no category or SaveType filter. Asked for more than she has, it takes what there is, so the count comes first.
 - Nothing answers that request. `0x1423bfa00` hands `0x141afa620` two empty callbacks. `0x141afa620` builds an
@@ -567,15 +567,15 @@ a 32-byte name.
 - SB's code builds the FName `BetaCrystal`; ShopItemTable writes `betacrystal`. FNames compare without case, so
   `BetaCrystal` finds the same alias.
 
-The steps are `coop gift`'s ([The inventory read](../cutmenus/menus-internals.md#the-inventory-read), [The remove, the
+The steps are `sbo gift`'s ([The inventory read](../cutmenus/menus-internals.md#the-inventory-read), [The remove, the
 gift and its answer](../cutmenus/menus-internals.md#the-remove-the-gift-and-its-answer)) for one alias and one price.
 The native part reads her count (`items <ask> BetaCrystal <FName index> <FName number>`, the FName found with
 `FNAME_Find` and read back as the alias). Under 500 nothing is removed (`bike fetch refused: you carry <n> betacrystal,
 500 needed`). Else, unless the game is paused or shows one of its screens, Lua calls
 `ServerRequest_ItemBucketItemRemove(1, <EVE's GUID>, BetaCrystal, 500, -1)` (`remove asked: BetaCrystal x500 of <n>
 (guid <g>)`), then reads every 0.5 s until the count fell by 500. The engine line holds only the last `items=` answer,
-which `coop gift`'s reads share, so a read with no answer after 1 s goes again with its number; the fetch numbers its
-reads from 32768, `coop gift` from 1. Before the remove, no answer to a read within 5 s or a read that fails ends the
+which `sbo gift`'s reads share, so a read with no answer after 1 s goes again with its number; the fetch numbers its
+reads from 32768, `sbo gift` from 1. Before the remove, no answer to a read within 5 s or a read that fails ends the
 payment. After it, the payment waits for the fall. A failed read (`unread`, `noeve` or any other) is read again. A read
 with no answer within 5 s goes again with a new number. A fall within 10 s of play pays. A later one is a late remove:
 `remove taken late: after <s> s of play`. It pays the same way. Time paused, in photo mode or in the friend's photo
@@ -597,9 +597,9 @@ that mesh is left alone. Any other is cleared first: its four slots get the bike
 the mesh, each listed slot gets `CreateDynamicMaterialInstance` from that own material with `SetVectorParameterValue`
 per parameter. A component is known by its address and object path, so after a new Lua load (Ctrl+R) or for a new EVE it
 is cleared before it is painted: an earlier load's instance never stays. The ride also clears each parked bike it makes,
-which drops what the paint kept for that address and path. A parked bike made after `coop off` at the freed address and
+which drops what the paint kept for that address and path. A parked bike made after `sbo off` at the freed address and
 path of the removed one is painted again. A failed call leaves the component cleared, with one `bike paint not set on
-...` line per component and mesh. `coop off` clears the part before the parked bike leaves the world. `bike=off` removes
+...` line per component and mesh. `sbo off` clears the part before the parked bike leaves the world. `bike=off` removes
 both. A table that fails `Paint.check` logs `bike paint table refused: <reason>` once at load and paints nothing. The
 ridden part's instances reach ghosts through the capture's dyes. The clear before the first paint runs for every
 outfit, so the part's `OverrideMaterials` then lists the bike's four own material instances. With dyes on, the capture
@@ -612,7 +612,7 @@ bike line](#the-bike-line) carries a map and a pose only.
 While EVE rides, the part is one more skeletal mesh component of hers in `online/partner/capture.lua`'s table (37 bones,
 667 bytes more in a keyframe pose), so the ride needs no line of its own. Her lean reaches every ghost through her main
 mesh's transform. This works for the friend in ghost slot 0 and for each member in slots 1 to 6 (a match lobby, or an
-online session of more than 2 players). While she does not ride, her parked bike travels as its own line ([The bike
+Coop session of more than 2 players). While she does not ride, her parked bike travels as its own line ([The bike
 line](#the-bike-line)).
 
 The part stays on her, hidden, while `bike=on`. While she does not ride, the capture leaves it out.
@@ -621,7 +621,7 @@ second) with her actor's address. `idle_part` answers the address of the part th
 on that EVE. It answers nothing while she rides, before the part exists and after `bike=off`. It makes no engine call.
 The capture compares that address with each component's. Only SBO's own part is left out: another mod's component on the
 same mesh has no `SBO_Bike` tag and stays a part. The part list changes at each mount and dismount, so each one starts a
-new capture generation and every ghost is built again with or without the bike. A ride that ends on a fault, `coop off`,
+new capture generation and every ghost is built again with or without the bike. A ride that ends on a fault, `sbo off`,
 `bike=off` and a new Lua load each leave `riding()` false, which the next look follows. After a Lua load the first tick
 names the earlier load's part, before the capture's first look and whatever the `bike=` word reads. With `bike=off` the
 first 250 ms pass removes it. While the bike module is off (it failed to load), no ride can show the part. One an
@@ -660,7 +660,7 @@ and `bike_life=<n>`, EVE's life state. The worker reads that state from her `FSB
 card's numbers, `ReadProcessMemory`, which fails instead of faulting) at most every 250 ms, on any save; the word is
 left out when the read failed. The ride's down check reads it. Without it, the check falls back on `link.life()`, which
 only a session gives. The native lines (`bike preload ready after <ms> ms`, `bike gate on: ...`, `bike gate off: ...`,
-the clip lookups) go to `coop-link.log`. The rest runs in `coop_tick` on the pinned build under its own SEH latch: the
+the clip lookups) go to `sbo-link.log`. The rest runs in `sbo_tick` on the pinned build under its own SEH latch: the
 first fault tries once to turn the gate off, leaves the handle as it is (a leaked reference only keeps the bike in
 memory) and turns the bike's native side off for the run, with `The bike stopped until the game restarts (a fault).` on
 screen. `bike load`, `bike free` and `bike gate on|off` are local asks between Lua and the native part. The one bike
@@ -679,5 +679,6 @@ for the engine, start and hit sounds, CC BY-SA 3.0 for the Stunt Rally sounds.
 `vehicles/bike/rig.lua` and the rig way in `vehicles/bike/ride.lua` adapt the puppet ride of Eve Hoverbike by kwisatz
 (GitHub sarojratul): a hidden copy that plays the pose while EVE's body and outfit parts copy its bones. He gave his
 written permission on 2026-11-20 to adapt that code into Stellar Blade Online under the SBO License 1.0 or any later
-version ([his comment on pull request 11](https://github.com/MotherSphere/stellar-blade-coop/pull/11#issuecomment-7047471384)).
-No file of Eve Hoverbike ships with Stellar Blade Online.
+version ([his comment on pull request
+11](https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384)). No file of Eve
+Hoverbike ships with Stellar Blade Online.

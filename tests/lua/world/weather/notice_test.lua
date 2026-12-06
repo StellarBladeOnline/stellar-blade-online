@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/ui/notice.lua's Xion part: one notice at each arrival on a Xion map (vanilla or SBO Xion) with the
 -- next spell of the xion region in local time, or calm; one notice 10 real minutes before a spell starts while she is
 -- there, once per spell; none while the weather draws nothing, before the wxf= line, after off(); every language
 -- within the feed's 200 bytes.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notice=require('world.weather.ui.notice')
 local Rule=require('world.weather.rule')
 local T=require('ui.text')

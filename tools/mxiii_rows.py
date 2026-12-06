@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Writes Matrix XIII's rows from data/mxiii-world.json: native/src/world/maps/matrix13/mxiii_rows.h (the batches'
-recipes and patches for rows/rows.h) and mod/StellarCoop/Scripts/world/maps/matrix13/level/rows.lua (the same rows for
-world/maps/matrix13/level/travel.lua's read-back, the ladders and ledges world/maps/matrix13/level/move.lua spawns, the
-boxes and barrels world/maps/matrix13/level/breakables.lua spawns, the boss points world/maps/matrix13/level/boss.lua
-watches).
+recipes and patches for rows/rows.h) and mod/StellarBladeOnline/Scripts/world/maps/matrix13/level/rows.lua (the same
+rows for world/maps/matrix13/level/travel.lua's read-back, the ladders and ledges world/maps/matrix13/level/move.lua
+spawns, the boxes and barrels world/maps/matrix13/level/breakables.lua spawns, the boss points
+world/maps/matrix13/level/boss.lua watches).
 
   python3 tools/mxiii_rows.py          write both files
   python3 tools/mxiii_rows.py --check  exit 1 when either file differs from what the data gives
@@ -22,13 +22,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data/mxiii-world.json'
 HEADER = ROOT / 'native/src/world/maps/matrix13/mxiii_rows.h'
-LUA = ROOT / 'mod/StellarCoop/Scripts/world/maps/matrix13/level/rows.lua'
+LUA = ROOT / 'mod/StellarBladeOnline/Scripts/world/maps/matrix13/level/rows.lua'
 
 # The license header both written files start with, after the comment mark.
 LICENSE_HEADER = ('Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
                   'SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-                  'SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a '
-                  'permission.')
+                  'SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); '
+                  'NOTICE adds a permission.')
 
 # Table asset name: (rows/rows.h Table, {field: (offset, patch kind, read-back kind)}).
 FIELDS = {
@@ -158,17 +158,17 @@ def check(data):
 # The header's head after the generated line, a paragraph a string ('' a blank comment line): what the batches
 # hold.
 HEAD = [
-    ("Matrix XIII's batches (coop mxiii, world/maps/matrix13/level/travel.lua): each row a copy of its "
+    ("Matrix XIII's batches (sbo mxiii, world/maps/matrix13/level/travel.lua): each row a copy of its "
      'donor (a shipped row; donor equal to name: that row patched in place) with the fields below. '
      'docs/README.md, "Matrix XIII\'s world rows", says what each batch holds.'),
     '',
     ("The mxiii batch (kMxiiiRecipe, with its own patches) holds the 8 rows the cut area's first zone "
-     'lacks for a camp of its own (coop mxiii, world/maps/matrix13/level/travel.lua): ZoneCampTable '
+     'lacks for a camp of its own (sbo mxiii, world/maps/matrix13/level/travel.lua): ZoneCampTable '
      'DLC02_10_Camp_01 (280001, a copy of ME01_Camp_03 that the camp list shows once activated) and 7 '
      'ZoneEnvSpawnTable rows in Zone_DLC02_10 whose TargetCamp names that camp (2800032900 to 2800032906, '
      "copies of the DLC02_10 camp kit's rows 420 to 426): DLC02_10_EnvS_900 leads SB's camp travel there, "
      "and the camp's 7 rows bind by name the kit the test pak places in its MXIII_Camps_A level, in the "
-     'two zone tables only it writes. Then 2 rows give zone 30 a camp with no kit (coop mxiii 30): '
+     'two zone tables only it writes. Then 2 rows give zone 30 a camp with no kit (sbo mxiii 30): '
      'ZoneCampTable DLC02_30_Camp_01 (281001, a copy of ME03_Camp_03) and DLC02_30_EnvS_900 (2810032900, '
      "DLC02_10_EnvS_900's recipe in Zone_DLC02_30). After them it patches 5 shipped ZoneTriggerTable rows "
      'in place, the table only it reads, so the zone 20 waves and the zone 40 chains of spawns fire '
@@ -178,8 +178,8 @@ HEAD = [
      "mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxlily (Lily's menu in this world: three IsInWorld "
      'conditions and three groups of her Tetrapod graph, shipped rows patched in place) and mxnames (the '
      "camps' display keys, patched last in place on the mxiii batch's own rows, and only once "
-     "game/camp_text.h's entries exist). They go in at the title on the co-op save files with the zMXIII_P"
-     ' pak there (world/maps/matrix13/level/travel.lua), so a co-op save that names one of their rows '
+     "game/camp_text.h's entries exist). They go in at the title on the coop save files with the zMXIII_P"
+     ' pak there (world/maps/matrix13/level/travel.lua), so a coop save that names one of their rows '
      'loads with it. Each row copies a shipped row of its table; a row whose donor is itself is that '
      'shipped row patched in place.'),
     ('mxiii: the camps and what they need. Zone_DLC02_10 (ZoneTable 2800, world DLCMatrix13) has no camp, '
@@ -236,7 +236,7 @@ def header(data):
            '// Generated by tools/mxiii_rows.py from data/mxiii-world.json: do not edit by hand.',
            *('// ' + line if line else '//'
              for p in HEAD for line in textwrap.wrap(p, 117, break_on_hyphens=False) or ['']),
-           '#pragma once', '', '#include "rows/rows.h"', '', 'namespace coop::lion {', '']
+           '#pragma once', '', '#include "rows/rows.h"', '', 'namespace sbo::lion {', '']
     for b in data['batches']:
         word = cname(b['word'])
         out.append(f'constexpr Patch {word}Patches[] = {{')
@@ -274,7 +274,7 @@ def header(data):
     out += [line.rstrip(), '              "a row index fits a byte");']
     batches = [f'{w}{{"{b["word"]}", {w}Recipe, {w}Rows, {w}Patches}}' for w, b in zip(words, data['batches'])]
     out.append('constexpr Batch ' + ',\n    '.join(batches) + ';')
-    out += ['', '} // namespace coop::lion']
+    out += ['', '} // namespace sbo::lion']
     return '\n'.join(out)
 
 
@@ -300,7 +300,7 @@ def lua(data):
            '-- CollisionBottomZAdd and the TotalHeight they give; a ledge\'s mesh; a rope\'s drop, its RopeDistanceB;',
            '-- env: the EnvActorName binding it to its row). BOSS: the boss spawn points '
            'world/maps/matrix13/level/boss.lua',
-           '-- watches. WARP: coop mxiii warp\'s arrival points (at, yaw). BREAK: the boxes and barrels',
+           '-- watches. WARP: sbo mxiii warp\'s arrival points (at, yaw). BREAK: the boxes and barrels',
            '-- world/maps/matrix13/level/breakables.lua spawns in this order (key: the cooked proxy it replaces; '
            'alias: its',
            '-- ZoneEventActorTable row; delay: a barrel\'s fuse, min and max s; proxy_in_cook=false: no proxy to hide).',

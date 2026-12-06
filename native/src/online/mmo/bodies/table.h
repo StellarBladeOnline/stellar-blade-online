@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm's 256 body slots (DESIGN 8.3), from glue/steam.cpp's worker to the game thread: per slot the tier, who
 // (counted up when the slot's SteamID changes; no SteamID leaves the worker), the look, the outfit record, the newest
 // place sample and the newest action record with its arrival. One writer (the worker's realm_pass, through
@@ -17,7 +17,7 @@
 #include <cstring>
 #include <type_traits>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr size_t kSlots = 256;
 
@@ -69,4 +69,4 @@ inline bool copy_if_new(const Table &t, uint32_t &last, Slots &out) {
   return true;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

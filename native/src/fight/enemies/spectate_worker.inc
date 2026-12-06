@@ -1,16 +1,16 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Spectate's worker side (phase 3, spectate_game.inc's game part): the press handler's slot swapped in and out, the
 // facts only the worker knows (the pair, the shared fight running), Lua's ask, the status words and the log. The
 // fight= line's words and the spec lines are fight::Worker's (fight/enemies/worker.h).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // One aligned 8-byte store into HUDDead's vtable (0x145c34250, its +0x70 in .rdata), as the pause tab's slot: no
 // instruction byte of the game changes. Made once a run by a compare-and-swap from SB's press handler only, undone at
-// coop off and after a fault by a compare-and-swap from our filter only, so another mod's value is never overwritten.
+// sbo off and after a fault by a compare-and-swap from our filter only, so another mod's value is never overwritten.
 // The DLL is pinned, so a thread still inside the filter after the undo is safe.
 Filter spectate_slot = Filter::untried; // The worker's.
 bool spectate_fault_logged = false;
@@ -38,7 +38,7 @@ int spectate_swap(uint64_t from, uint64_t to, uint64_t &held) {
     return 3;
   }
 }
-// Once a run, on the pinned build before coop off with spectate on. A slot that holds anything else is refused and
+// Once a run, on the pinned build before sbo off with spectate on. A slot that holds anything else is refused and
 // never written: spectate then runs without the filter, its hold alone keeping the screen's buttons idle.
 void spectate_install() {
   const uint64_t press = spectate_press_address();
@@ -114,8 +114,8 @@ bool fight_spectating() { return pinned && !blocked && (fight_mail.spectate.load
 // Lua's spectate on, off, status or test (link/protocol.h). on and off: the setting, read by the game thread's next
 // step (off ends spectate with the death screen back). test: alone at life 3, the death screen hidden from the next
 // frame until our EVE is up or 14 s passed, so Lua's camera and respawn can be tried with nobody linked.
-std::string ask_spectate(const coop::Request &request) {
-  using coop::Spectate;
+std::string ask_spectate(const sbo::Request &request) {
+  using sbo::Spectate;
   switch (request.spectate) {
   case Spectate::on:
   case Spectate::off: {
@@ -128,9 +128,9 @@ std::string ask_spectate(const coop::Request &request) {
   case Spectate::test:
     if (!game_pinned || blocked || spectate_faulted)
       return std::string("spectate test refused: ") +
-             (blocked ? "coop off" : spectate_faulted ? "spectate stopped for this run (a fault)" : engine_reason);
+             (blocked ? "sbo off" : spectate_faulted ? "spectate stopped for this run (a fault)" : engine_reason);
     if (spectate_paired)
-      return "spectate test refused: the online session's pair is there (the test runs alone)";
+      return "spectate test refused: the Coop session's pair is there (the test runs alone)";
     spectate_test_asked = true;
     return "spectate test: at life 3 the death screen stays hidden from the next frame until our EVE is up, 14 s at "
            "most";
@@ -138,4 +138,4 @@ std::string ask_spectate(const coop::Request &request) {
   }
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

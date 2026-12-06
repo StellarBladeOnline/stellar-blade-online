@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The bike's native side (vehicles/bike/ride.lua), free of Windows: the preload of the bike's mesh and the riding clip;
 // SB's own per-action switch turned off while EVE rides. vehicles/bike/bike_game.inc makes the calls on the game
 // thread; tests/native/game/bike_test.cpp checks this file on the build machine.
@@ -42,7 +42,7 @@
 
 #include "game/anim.h" // path_ok: the riding clip is one of EVE's clips
 
-namespace coop::bike {
+namespace sbo::bike {
 constexpr uint64_t kEngineAt = 0x1470e7eb8; // GEngine.
 constexpr size_t kAssetManager = 0x2a0, kStreamable = 0x178;
 constexpr uint64_t kRequestAsyncLoad = 0x1445c5440;
@@ -136,7 +136,7 @@ private:
 enum class Load : uint8_t { off, loading, ready, failed, fault };
 // Why. manager: no asset manager on GEngine. memory: GMalloc gave nothing. name: no FName for a path. game: SB gave no
 // handle. canceled: SB canceled the request. controller: no SB player controller for the gate. gone: the controller the
-// gate was made on is gone. off: coop off. fault: the put-back after a fault faulted too. missing_mesh, missing_clip:
+// gate was made on is gone. off: sbo off. fault: the put-back after a fault faulted too. missing_mesh, missing_clip:
 // SB's load ended without that asset in memory.
 enum class Why : uint8_t { none, manager, memory, name, game, canceled, controller, gone, off, fault, missing_mesh,
                            missing_clip };
@@ -185,7 +185,7 @@ inline std::string describe_load(Load s, Why w, uint64_t ms) {
   case Load::ready:
     return "bike preload ready after " + std::to_string(ms) + " ms (read every " + std::to_string(kPollMs) + " ms)";
   case Load::off:
-    return w == Why::off ? "bike preload released (coop off)" : "bike preload released";
+    return w == Why::off ? "bike preload released (sbo off)" : "bike preload released";
   case Load::fault:
     return "bike preload: stopped by a fault";
   case Load::failed:
@@ -218,7 +218,7 @@ inline std::string describe_gate(bool on, Why w, const Gate &g) {
   if (!on && w == Why::gone)
     return "bike gate off: the player controller it was made on is gone, its actions with it";
   if (!on && w == Why::off)
-    return "bike gate off (coop off)";
+    return "bike gate off (sbo off)";
   if (!on && w == Why::fault)
     return "bike gate off: a fault stopped the put-back, so some of SB's actions may stay off";
   std::string names, left, unnamed;
@@ -259,4 +259,4 @@ inline std::string describe_ride(uint64_t w) {
          (w & 1 ? "" : ", so SB's play loads it") + " (not in memory before " + std::to_string(w >> 1 & 0x7fffffff) +
          " of " + plays + ")";
 }
-} // namespace coop::bike
+} // namespace sbo::bike

@@ -23,8 +23,8 @@ because core's test gained a scan of its own source.
 
 ## Modules (paths of e4d10663)
 
-Lua folders are under `mod/StellarCoop/Scripts/`, native folders under `native/src/`. The console words are typed as
-`coop <word>`. `ui` and `off` stay in the runtime (`main/commands.lua`); `guide` and `keys` are in
+Lua folders are under `mod/StellarBladeOnline/Scripts/`, native folders under `native/src/`. The console words are typed
+as `sbo <word>`. `ui` and `off` stay in the runtime (`main/commands.lua`); `guide` and `keys` are in
 `ui/kit/commands.lua`.
 
 | Module | Lua | Native | Console words |
@@ -117,7 +117,7 @@ alias lines; a caller in another module now requires the new file.
 
 ## Split files (paths of e4d10663)
 
-Git does not follow an edit to these files: they were cut by hand. Paths are under `mod/StellarCoop/Scripts/`, or
+Git does not follow an edit to these files: they were cut by hand. Paths are under `mod/StellarBladeOnline/Scripts/`, or
 `native/src/` for `link/`.
 
 ### main.lua (paths of e4d10663)
@@ -131,14 +131,14 @@ in a module's `wiring.lua`, which holds what the module builds, what it reads la
 | The command comment at the top | removed: `docs/usage.md` lists the keys and words | |
 | Masked print and log, `VERSION` | `main.lua` | |
 | Boot | `main.lua` keeps the mod folder; `main/boot.lua`: the DLL, the native tick and pad, the pause close, the link, the settings, `look` and `looks`, the session token | |
-| Base | `main/base.lua`: `notice`, the UI's names, `open_screen`, `ui_reset`, `say`, `T`, `words`, `tell`, the UE4SS-settings.ini check, `native_off`, `off`, `blocked`, `USAGE`, `ask`, `slot_line`, `coop_slot` | partner: `capture`, `sentinel` and its note, `puppet`, `ghosts`, `ghost_of` |
+| Base | `main/base.lua`: `notice`, the UI's names, `open_screen`, `ui_reset`, `say`, `T`, `words`, `tell`, the UE4SS-settings.ini check, `native_off`, `off`, `blocked`, `USAGE`, `ask`, `slot_line`, `sbo_slot` | partner: `capture`, `sentinel` and its note, `puppet`, `ghosts`, `ghost_of` |
 | Modes | | nightop: `probe`, `night`, `Recruiter`, `recruiter`; cut.enemies: `lion`, `gardener`, `tendril`; matrix13: `mxiii`; group: `region_tabs` |
 | Features | `main/base.lua`: `ui_log`, `riding()`, `game_words`, `chat_clock`; `main/pass.lua`: `alone_told`, `heard_by_member` | race: `doro`, `drive`, `race`; cut.enemies: `leviathan`; cut.eve: `wear`, `glide`, `emote`; cut.scenes: `scene`, `lines`; session: `chat`, `Join` |
-| Photo | `main/base.lua`: `photo_failed`, `photo_state` | photo: `PAUSE_METHOD`, `pause`, `photo_pause`, the pause's lines of coop off as `photo_off()` |
+| Photo | `main/base.lua`: `photo_failed`, `photo_state` | photo: `PAUSE_METHOD`, `pause`, `photo_pause`, the pause's lines of sbo off as `photo_off()` |
 | Sync | | fight, quest, world, story: their auto and wanted values, their kill switches |
 | Lobby | | lobby: `arrival` and its hook, `halls`, `sbo` |
 | Context | `main/base.lua`: `fname`, `logic_paused` | cut.eve: `flight`, `chainspin`; bike: `ride`, `fetch`, `others`; partner: `capture.leave_out`; sky: `daynight`; cut.menus: `devmenu`, `mailbox`; story: the dump |
-| Commands | `main/commands.lua`: coop ui, coop off, `report`, `report_each`, `run`; `main/base.lua`: `OFF` | nightop: `roxanne`, `guard_text`; matrix13: `talks`, `mila`, `lily`; partner: the ghost's blocks of coop off as `ghosts_off()` |
+| Commands | `main/commands.lua`: sbo ui, sbo off, `report`, `report_each`, `run`; `main/base.lua`: `OFF` | nightop: `roxanne`, `guard_text`; matrix13: `talks`, `mila`, `lily`; partner: the ghost's blocks of sbo off as `ghosts_off()` |
 | UI | `main/ui.lua`: the kit, the guide, the menu, the pause tab, with each module's build step at its old place | session: `booth`, `box`, `code_box`, `sessions`, `create`, `approval`; save: `saves_ui`; lobby: `lobby_room`, `lobby_menu`, `lobby_key`, `seat_hint`, its screens; partner, nightop, race, matrix13: their HUDs |
 | Input | `main/input.lua` | |
 | Frame loop | `main/frame.lua`: `guarded`, `peaked`, the loop | |
@@ -185,7 +185,7 @@ word drives. The words did not change.
 | `commands/world.lua` | `world` | `world/commands.lua` |
 
 In the tests, `tests/lua/commands/session_test.lua` is now `tests/lua/session/commands_test.lua`. Section 15 of
-`tests/lua/bike/ride_test.lua` (`coop race look` refused while EVE rides) is now in `tests/lua/race/commands_test.lua`.
+`tests/lua/bike/ride_test.lua` (`sbo race look` refused while EVE rides) is now in `tests/lua/race/commands_test.lua`.
 
 ### ui/text.lua (paths of e4d10663)
 
@@ -208,7 +208,7 @@ which the class includes in this order:
 | `link/core/match.inc` | Match lobbies: quick match, the search and its regroup, the host's countdown and rounds | `match` | `describe_tag` |
 | `link/core/channels.inc` | Sends and receives on channels 0 to 2, their rate windows and the flood rule, channel 2's queues, the pings | `pose_rate` | `ping_peers` |
 | `link/core/lines.inc` | The players' lines on channel 0: chat, race, gift, vitals, night, bike, photo mode, mods, DLCs, the New Game+ cycle | `paks` | `photo_pass` |
-| `link/core/status.inc` | Notices, coop report, the copy request, the status file, the 60 s line | `notice` | `poll_relay` |
+| `link/core/status.inc` | Notices, sbo report, the copy request, the status file, the 60 s line | `notice` | `poll_relay` |
 | `link/core/approvals.inc` | Who gets in: the block list, a private session, the host's no, her questions one at a time, session requests | `blocks` | `on_session_request` |
 | `link/core/messages.inc` | Channel 0's dispatch: each line a member sends, by kind | `on_message` | `on_message` |
 | `link/core/lobby.inc` | The lobby: its data, join, leave and rejoin, invites, relay only, its owner, Steam's call results | `data_word` | `poll_calls` |
@@ -220,14 +220,14 @@ The blocks before the class went into four headers:
 | File | Holds |
 | --- | --- |
 | `link/steam.h` | Steamworks 1.59's layouts and values the link reads, the SessionRequest's SteamID, the flat API table and its loader |
-| `link/journal.h` | The link's numbered events, for the log and coop report |
+| `link/journal.h` | The link's numbered events, for the log and sbo report |
 | `link/pose_cap.h` | The adaptive pose rate: each member's cap |
 | `link/peer.h` | A member as the link holds her, her rate windows, the callback counters |
 
 ## Copies (paths of e4d10663)
 
 Feature code two modules used was copied into each of them with its tests. Each copy's first line after the license
-says whose copy it is. Paths are under `mod/StellarCoop/Scripts/`.
+says whose copy it is. Paths are under `mod/StellarBladeOnline/Scripts/`.
 
 | From | To | Its tests |
 | --- | --- | --- |
@@ -237,13 +237,13 @@ says whose copy it is. Paths are under `mod/StellarCoop/Scripts/`.
 | `core/enemy.lua` (before: `cut/enemy.lua`), whole | `cut/enemies/enemy.lua` | `tests/lua/core/enemy_test.lua` copied to `tests/lua/cut/enemies/enemy_test.lua` |
 | `bike/ride.lua`'s `find_part` with `Ride.MESH`, `Ride.TAG`, `SKINNED`, `path_of`, `her` | `partner/bike_part.lua` | new: `tests/lua/partner/bike_part_test.lua` |
 | The Lion's and the Gardener's row batch expressions of `cut/enemies/lion.lua` and `cut/enemies/gardener.lua` | `matrix13/world/travel.lua`'s `BATCHES` | `tests/lua/matrix13/world/travel_test.lua` |
-| `commands/session.lua`'s `join` | `lobby/commands.lua`'s local `join`, for `coop match join` | new: `tests/lua/lobby/commands_test.lua` |
+| `commands/session.lua`'s `join` | `lobby/commands.lua`'s local `join`, for `sbo match join` | new: `tests/lua/lobby/commands_test.lua` |
 
 Section 9 of `tests/lua/race/drive_test.lua`, which drove `bike/model.lua` through the race's drive, is now only in
-the bike's copy, `tests/lua/bike/drive_test.lua`. The race's section 9 now checks that `coop race drive probe` and
-`coop race drive off` are refused while EVE rides.
+the bike's copy, `tests/lua/bike/drive_test.lua`. The race's section 9 now checks that `sbo race drive probe` and
+`sbo race drive off` are refused while EVE rides.
 
-The two drives no longer share their state. `coop race drive feed struct` sets the races' drive only: the bike's feed
+The two drives no longer share their state. `sbo race drive feed struct` sets the races' drive only: the bike's feed
 stays `impulse`, so a fork that tested the bike's feed through that command sees no change. A failed drift-key read
 latches in the copy that read it.
 
@@ -347,55 +347,55 @@ Each file once, from its path at `38bd9dfe` to its path at `e4d10663`. The copie
 | `docs/story.md` | `docs/dev/story.md` |
 | `docs/tests.md` | `docs/dev/tests.md` |
 | `docs/troubleshooting.md` | `docs/players/troubleshooting.md` |
-| `mod/StellarCoop/Scripts/commands/bike.lua` | `mod/StellarCoop/Scripts/bike/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/daynight.lua` | `mod/StellarCoop/Scripts/sky/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/fight.lua` | `mod/StellarCoop/Scripts/fight/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/keys.lua` | `mod/StellarCoop/Scripts/ui/kit/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/nightop.lua` | `mod/StellarCoop/Scripts/nightop/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/partner.lua` | `mod/StellarCoop/Scripts/partner/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/race.lua` | `mod/StellarCoop/Scripts/race/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/scenes.lua` | `mod/StellarCoop/Scripts/story/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/session.lua` | `mod/StellarCoop/Scripts/session/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/story.lua` | `mod/StellarCoop/Scripts/matrix13/commands.lua` |
-| `mod/StellarCoop/Scripts/commands/world.lua` | `mod/StellarCoop/Scripts/world/commands.lua` |
-| `mod/StellarCoop/Scripts/cut/chainspin.lua` | `mod/StellarCoop/Scripts/cut/eve/chainspin.lua` |
-| `mod/StellarCoop/Scripts/cut/devmenu.lua` | `mod/StellarCoop/Scripts/cut/menus/devmenu.lua` |
-| `mod/StellarCoop/Scripts/cut/emote.lua` | `mod/StellarCoop/Scripts/cut/eve/emote.lua` |
-| `mod/StellarCoop/Scripts/cut/enemy.lua` | `mod/StellarCoop/Scripts/core/enemy.lua` |
-| `mod/StellarCoop/Scripts/cut/flight.lua` | `mod/StellarCoop/Scripts/cut/eve/flight.lua` |
-| `mod/StellarCoop/Scripts/cut/gardener.lua` | `mod/StellarCoop/Scripts/cut/enemies/gardener.lua` |
-| `mod/StellarCoop/Scripts/cut/glide.lua` | `mod/StellarCoop/Scripts/cut/eve/glide.lua` |
-| `mod/StellarCoop/Scripts/cut/leviathan.lua` | `mod/StellarCoop/Scripts/cut/enemies/leviathan.lua` |
-| `mod/StellarCoop/Scripts/cut/lines.lua` | `mod/StellarCoop/Scripts/cut/scenes/lines.lua` |
-| `mod/StellarCoop/Scripts/cut/lion.lua` | `mod/StellarCoop/Scripts/cut/enemies/lion.lua` |
-| `mod/StellarCoop/Scripts/cut/lion_rows.lua` | `mod/StellarCoop/Scripts/core/lion_rows.lua` |
-| `mod/StellarCoop/Scripts/cut/mailbox.lua` | `mod/StellarCoop/Scripts/cut/menus/mailbox.lua` |
-| `mod/StellarCoop/Scripts/cut/scene.lua` | `mod/StellarCoop/Scripts/cut/scenes/scene.lua` |
-| `mod/StellarCoop/Scripts/cut/tendril.lua` | `mod/StellarCoop/Scripts/cut/enemies/tendril.lua` |
-| `mod/StellarCoop/Scripts/cut/wear.lua` | `mod/StellarCoop/Scripts/cut/eve/wear.lua` |
-| `mod/StellarCoop/Scripts/session/arrival.lua` | `mod/StellarCoop/Scripts/lobby/arrival.lua` |
-| `mod/StellarCoop/Scripts/session/group.lua` | `mod/StellarCoop/Scripts/group/group.lua` |
-| `mod/StellarCoop/Scripts/session/halls_rows.lua` | `mod/StellarCoop/Scripts/lobby/halls_rows.lua` |
-| `mod/StellarCoop/Scripts/session/saves.lua` | `mod/StellarCoop/Scripts/save/saves.lua` |
-| `mod/StellarCoop/Scripts/session/sbo.lua` | `mod/StellarCoop/Scripts/lobby/sbo.lua` |
-| `mod/StellarCoop/Scripts/session/sbo_maps.lua` | `mod/StellarCoop/Scripts/lobby/sbo_maps.lua` |
-| `mod/StellarCoop/Scripts/session/travel.lua` | `mod/StellarCoop/Scripts/group/travel.lua` |
-| `mod/StellarCoop/Scripts/story/subtitles.lua` | `mod/StellarCoop/Scripts/matrix13/quest/subtitles.lua` |
-| `mod/StellarCoop/Scripts/ui/create.lua` | `mod/StellarCoop/Scripts/session/ui/create.lua` |
-| `mod/StellarCoop/Scripts/ui/create_model.lua` | `mod/StellarCoop/Scripts/session/ui/create_model.lua` |
-| `mod/StellarCoop/Scripts/ui/guide.lua` | `mod/StellarCoop/Scripts/ui/kit/guide.lua` |
-| `mod/StellarCoop/Scripts/ui/guide_text.lua` | `mod/StellarCoop/Scripts/ui/text/guide.lua` |
-| `mod/StellarCoop/Scripts/ui/kit.lua` | `mod/StellarCoop/Scripts/ui/kit/kit.lua` |
-| `mod/StellarCoop/Scripts/ui/lobby.lua` | `mod/StellarCoop/Scripts/lobby/ui/lobby.lua` |
-| `mod/StellarCoop/Scripts/ui/lobby_model.lua` | `mod/StellarCoop/Scripts/lobby/ui/lobby_model.lua` |
-| `mod/StellarCoop/Scripts/ui/menu.lua` | `mod/StellarCoop/Scripts/ui/kit/menu.lua` |
-| `mod/StellarCoop/Scripts/ui/model.lua` | `mod/StellarCoop/Scripts/ui/kit/model.lua` |
-| `mod/StellarCoop/Scripts/ui/notice.lua` | `mod/StellarCoop/Scripts/ui/kit/notice.lua` |
-| `mod/StellarCoop/Scripts/ui/parts.lua` | `mod/StellarCoop/Scripts/ui/kit/parts.lua` |
-| `mod/StellarCoop/Scripts/ui/pause_tab.lua` | `mod/StellarCoop/Scripts/ui/kit/pause_tab.lua` |
-| `mod/StellarCoop/Scripts/ui/region_tabs.lua` | `mod/StellarCoop/Scripts/group/region_tabs.lua` |
-| `mod/StellarCoop/Scripts/ui/sessions.lua` | `mod/StellarCoop/Scripts/session/ui/sessions.lua` |
-| `mod/StellarCoop/Scripts/ui/sessions_model.lua` | `mod/StellarCoop/Scripts/session/ui/sessions_model.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/bike.lua` | `mod/StellarBladeOnline/Scripts/bike/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/daynight.lua` | `mod/StellarBladeOnline/Scripts/sky/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/fight.lua` | `mod/StellarBladeOnline/Scripts/fight/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/keys.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/nightop.lua` | `mod/StellarBladeOnline/Scripts/nightop/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/partner.lua` | `mod/StellarBladeOnline/Scripts/partner/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/race.lua` | `mod/StellarBladeOnline/Scripts/race/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/scenes.lua` | `mod/StellarBladeOnline/Scripts/story/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/session.lua` | `mod/StellarBladeOnline/Scripts/session/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/story.lua` | `mod/StellarBladeOnline/Scripts/matrix13/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/commands/world.lua` | `mod/StellarBladeOnline/Scripts/world/commands.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/chainspin.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/chainspin.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/devmenu.lua` | `mod/StellarBladeOnline/Scripts/cut/menus/devmenu.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/emote.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/emote.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/enemy.lua` | `mod/StellarBladeOnline/Scripts/core/enemy.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/flight.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/flight.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/gardener.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/gardener.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/glide.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/glide.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/leviathan.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/leviathan.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/lines.lua` | `mod/StellarBladeOnline/Scripts/cut/scenes/lines.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/lion.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/lion.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/lion_rows.lua` | `mod/StellarBladeOnline/Scripts/core/lion_rows.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/mailbox.lua` | `mod/StellarBladeOnline/Scripts/cut/menus/mailbox.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/scene.lua` | `mod/StellarBladeOnline/Scripts/cut/scenes/scene.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/tendril.lua` | `mod/StellarBladeOnline/Scripts/cut/enemies/tendril.lua` |
+| `mod/StellarBladeOnline/Scripts/cut/wear.lua` | `mod/StellarBladeOnline/Scripts/cut/eve/wear.lua` |
+| `mod/StellarBladeOnline/Scripts/session/arrival.lua` | `mod/StellarBladeOnline/Scripts/lobby/arrival.lua` |
+| `mod/StellarBladeOnline/Scripts/session/group.lua` | `mod/StellarBladeOnline/Scripts/group/group.lua` |
+| `mod/StellarBladeOnline/Scripts/session/halls_rows.lua` | `mod/StellarBladeOnline/Scripts/lobby/halls_rows.lua` |
+| `mod/StellarBladeOnline/Scripts/session/saves.lua` | `mod/StellarBladeOnline/Scripts/save/saves.lua` |
+| `mod/StellarBladeOnline/Scripts/session/sbo.lua` | `mod/StellarBladeOnline/Scripts/lobby/sbo.lua` |
+| `mod/StellarBladeOnline/Scripts/session/sbo_maps.lua` | `mod/StellarBladeOnline/Scripts/lobby/sbo_maps.lua` |
+| `mod/StellarBladeOnline/Scripts/session/travel.lua` | `mod/StellarBladeOnline/Scripts/group/travel.lua` |
+| `mod/StellarBladeOnline/Scripts/story/subtitles.lua` | `mod/StellarBladeOnline/Scripts/matrix13/quest/subtitles.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/create.lua` | `mod/StellarBladeOnline/Scripts/session/ui/create.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/create_model.lua` | `mod/StellarBladeOnline/Scripts/session/ui/create_model.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/guide.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/guide.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/guide_text.lua` | `mod/StellarBladeOnline/Scripts/ui/text/guide.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/kit.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/kit.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/lobby.lua` | `mod/StellarBladeOnline/Scripts/lobby/ui/lobby.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/lobby_model.lua` | `mod/StellarBladeOnline/Scripts/lobby/ui/lobby_model.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/menu.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/menu.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/model.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/model.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/notice.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/notice.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/parts.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/parts.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/pause_tab.lua` | `mod/StellarBladeOnline/Scripts/ui/kit/pause_tab.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/region_tabs.lua` | `mod/StellarBladeOnline/Scripts/group/region_tabs.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/sessions.lua` | `mod/StellarBladeOnline/Scripts/session/ui/sessions.lua` |
+| `mod/StellarBladeOnline/Scripts/ui/sessions_model.lua` | `mod/StellarBladeOnline/Scripts/session/ui/sessions_model.lua` |
 | `native/src/fight/pilot.h` | `native/src/game/pilot.h` |
 | `native/src/fight/pvp.h` | `native/src/game/pvp.h` |
 | `native/src/fight/spawn_sync.h` | `native/src/game/spawn_sync.h` |
@@ -567,16 +567,16 @@ did not change: the same tests pass, the call trace of `main.lua` is the same up
 dumps the same rows and patches.
 
 A later commit renamed the `tools` module to `cutmenus`, so its folders no longer read like the repository's own
-`tools/` folder. Its four folders and its docs moved: `mod/StellarCoop/Scripts/tools/` to
-`mod/StellarCoop/Scripts/cutmenus/`, `native/src/tools/` to `native/src/cutmenus/`, `tests/lua/tools/` to
+`tools/` folder. Its four folders and its docs moved: `mod/StellarBladeOnline/Scripts/tools/` to
+`mod/StellarBladeOnline/Scripts/cutmenus/`, `native/src/tools/` to `native/src/cutmenus/`, `tests/lua/tools/` to
 `tests/lua/cutmenus/`, `tests/native/tools/` to `tests/native/cutmenus/`, `docs/tools/` to `docs/cutmenus/`. The
 rest of this section gives the paths and the module name before that rename. Where it names the `tools` module, its
 folders or its docs, read `cutmenus`.
 
 ### Lua folders
 
-Under `mod/StellarCoop/Scripts/`; the same under `tests/lua/`, where `tests/lua/main/` stays. A file keeps its name in
-its new folder. `main.lua`, `main/`, `core/` and `ui/` stay.
+Under `mod/StellarBladeOnline/Scripts/`; the same under `tests/lua/`, where `tests/lua/main/` stays. A file keeps its
+name in its new folder. `main.lua`, `main/`, `core/` and `ui/` stay.
 
 | Before | After |
 | --- | --- |
@@ -729,10 +729,10 @@ wrongly or not at all; re-apply an edit to one of them at the path in the right 
 
 | Before | After | What git does |
 | --- | --- | --- |
-| `mod/StellarCoop/Scripts/cut/eve/wiring.lua` | `mod/StellarCoop/Scripts/eve/wiring.lua` | a delete and an add |
-| `mod/StellarCoop/Scripts/cut/scenes/wiring.lua` | `mod/StellarCoop/Scripts/story/scenes/wiring.lua` | a delete and an add |
-| `mod/StellarCoop/Scripts/matrix13/wiring.lua` | `mod/StellarCoop/Scripts/world/maps/matrix13/wiring.lua` | a delete and an add |
-| `mod/StellarCoop/Scripts/race/wiring.lua` | `mod/StellarCoop/Scripts/online/modes/race/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/cut/eve/wiring.lua` | `mod/StellarBladeOnline/Scripts/eve/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/cut/scenes/wiring.lua` | `mod/StellarBladeOnline/Scripts/story/scenes/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/matrix13/wiring.lua` | `mod/StellarBladeOnline/Scripts/world/maps/matrix13/wiring.lua` | a delete and an add |
+| `mod/StellarBladeOnline/Scripts/race/wiring.lua` | `mod/StellarBladeOnline/Scripts/online/modes/race/wiring.lua` | a delete and an add |
 | `tests/lua/<module>/off_test.lua`, all 19 | `off_test.lua` in the module's new folder under `tests/lua/` (see [Lua folders](#lua-folders)) | a delete and an add, or paired with another module's off test: the 19 files differ only in the module name, so an edit can land in the wrong module's test |
 | `native/src/lion/rows.h` | `native/src/rows/rows.h` (the engine) | paired with `native/src/fight/bosses/lion_rows.h`, which took most of its lines |
 | `docs/cut-content/cut-scenes-and-menus.md` | `docs/story/scenes.md` and `docs/tools/menus.md` | paired with `docs/tools/menus.md`, the larger half |

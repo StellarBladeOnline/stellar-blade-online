@@ -1,20 +1,20 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode and SB's NIKKE behaviour, over a fake UE4SS (fake.lua) on the rifle layer's path: the NIKKE shot's cover
 -- animation emptied while the rifle is out; SB's refill, its cover stance at 0 rounds and its own reload held off
 -- while the rifle is out, back 3 s of play after it; the input mask lifted while the game is paused; an off during
 -- the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
 -- comeback after an interaction. The cases are state_test's of 5492c007 fitted to luke's gun mode. The cases of
--- features that did not come back with it are left out, as are the coop-gun.txt checks: no journal is kept.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- features that did not come back with it are left out, as are the sbo-gun.txt checks: no journal is kept.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end
 local GunMode=require('fight.gunmode.mode')
 local clock=100
 os.clock=function() return clock end
--- settings: coop-settings.txt's text, read through env.read_all as fight/gunmode/mode.lua reads it.
+-- settings: sbo-settings.txt's text, read through env.read_all as fight/gunmode/mode.lua reads it.
 local function new(settings)
     local logs={}
     local gun=GunMode.new({log=function(m) logs[#logs+1]=m end,folder=settings and 'Test',
@@ -94,7 +94,7 @@ end
 
 -- 3. SB's refill field goes back 3 s of play after the off, not with the other rows: a ReloadCompleted already on its
 --    way (about 1.07 s after SB's last NIKKE shot) reads it when it starts. A pause does not count. A rifle out during
---    the hold keeps the 0 and the shipped value. coop off puts it back at once (no tick runs after it), also part way
+--    the hold keeps the 0 and the shipped value. sbo off puts it back at once (no tick runs after it), also part way
 --    through the hold (4389defd, 6f1ef41e).
 do
     local w=Fake.new(); w.install()
@@ -121,26 +121,26 @@ do
     assert(rc.Action1==22,'the shipped value after the second hold: '..tostring(rc.Action1))
     toggle(gun,true); toggle(gun,false)
     assert(rc.Action1==0,'held after the off')
-    gun.stop('coop off')
-    assert(rc.Action1==22,'coop off: back at once: '..tostring(rc.Action1))
-    -- coop off half a second into the hold, after its frames ran: back at once too.
+    gun.stop('sbo off')
+    assert(rc.Action1==22,'sbo off: back at once: '..tostring(rc.Action1))
+    -- sbo off half a second into the hold, after its frames ran: back at once too.
     gun=new()
     toggle(gun,true); frames(gun,10); toggle(gun,false); frames(gun,30)
     assert(rc.Action1==0,'held half a second after the off')
-    gun.stop('coop off')
-    assert(rc.Action1==22,'coop off during the hold: back at once: '..tostring(rc.Action1))
-    -- coop off with the rifle out: everything back at once
+    gun.stop('sbo off')
+    assert(rc.Action1==22,'sbo off during the hold: back at once: '..tostring(rc.Action1))
+    -- sbo off with the rifle out: everything back at once
     gun=new()
     toggle(gun,true)
-    gun.stop('coop off')
-    assert(rc.Action1==22 and #w.changed()==0,'coop off with the rifle out: '..table.concat(w.changed(),'; '))
+    gun.stop('sbo off')
+    assert(rc.Action1==22 and #w.changed()==0,'sbo off with the rifle out: '..table.concat(w.changed(),'; '))
 end
 
 -- 4. No NIKKE cover stance and no NIKKE reload of SB's own while the rifle is out, in both fire modes. Each NIKKE shot
 --    chains EffectTable P_Eve_GunNikke_BulletZero (Bullet_Nikke Equal 0, the cover stance) and
 --    P_Eve_GunNikke_Reload (Bullet_Nikke Less 60). Their ConditionActive_ItemCount reads -1 and 0, counts no item
 --    reaches. They go back with SB's refill field: 3 s of play after the off (native fire) or after a new world (a
---    pause does not count). coop off puts them back at once. A missing row, or a field that cannot be written, is
+--    pause does not count). sbo off puts them back at once. A missing row, or a field that cannot be written, is
 --    logged and the rifle still comes out (31b941bd).
 do
     local function setup(settings)
@@ -188,16 +188,16 @@ do
     assert(t.held(),'held while the rifle stays out past the old hold: '..t.now())
     toggle(gun,false); frames(gun,200)
     assert(t.shipped(),'the shipped values after the second hold: '..t.now())
-    -- coop off: back at once, also half a second into the hold
+    -- sbo off: back at once, also half a second into the hold
     toggle(gun,true); toggle(gun,false)
     assert(t.held(),'held after the off: '..t.now())
-    gun.stop('coop off')
-    assert(t.shipped(),'coop off: back at once: '..t.now())
+    gun.stop('sbo off')
+    assert(t.shipped(),'sbo off: back at once: '..t.now())
     gun=new()
     toggle(gun,true); frames(gun,10); toggle(gun,false); frames(gun,30)
     assert(t.held(),'held half a second after the off: '..t.now())
-    gun.stop('coop off')
-    assert(t.shipped(),'coop off during the hold: back at once: '..t.now())
+    gun.stop('sbo off')
+    assert(t.shipped(),'sbo off during the hold: back at once: '..t.now())
     -- no rows: logged, the rifle still comes out
     local w=Fake.new(); w.install()
     local gun2,logs=new()
@@ -300,10 +300,10 @@ do
     w.pawn.bTPSMode=false; w.down.RightMouseButton=nil
     clock=clock+5; frames(gun,2)
     assert(#w.changed()==0,table.concat(w.changed(),'; '))
-    -- coop off while held: everything back at once
+    -- sbo off while held: everything back at once
     clock=clock+1
     aim_off()
-    gun.stop('coop off')
+    gun.stop('sbo off')
     assert(#w.changed()==0 and w.keys()==keys,table.concat(w.changed(),'; ')..' / '..w.keys())
     w.pawn.bTPSMode=false; w.down.RightMouseButton=nil
 end

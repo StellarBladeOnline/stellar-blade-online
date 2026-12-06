@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO realm wire, revision 4, the game's side: the datagram header and the AES-GCM nonce, the messages the game
 // sends, the strict reader of what the relay sends (mid and far entries included) and the 64-datagram replay window.
 // Written from SBO-Server's docs/relay.md ("Realm wire, revision 4"), never from the server's code. No Windows types
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 // relay.md's kRealmWire: the join's wire, the hello's and the welcome's. 2: world. 3: SBO names (the hello's name is
 // ignored, the game sends none), the staff lines and the close reason kicked. 4: the action record in presence and mid
@@ -359,4 +359,4 @@ inline bool newer(uint16_t a, uint16_t b) {
   return d >= 1 && d <= 32767;
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

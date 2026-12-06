@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world in the game: game/objects/sync.h's roots read from SB's graph nodes and her lines replayed through SB's
 // own functions. Addresses and offsets are for Stellar Blade's Steam build 26123051; the glue runs this only on the
 // pinned build. Every access goes through a Game (world/objects/world_game.inc on Windows, under the world's SEH latch;
@@ -78,7 +78,7 @@
 #include "game/memory.h" // kImageBase, plausible
 #include "game/objects/sync.h"
 
-namespace coop::world {
+namespace sbo::world {
 
 using game::kImageBase;
 
@@ -348,4 +348,4 @@ template <class Game> bool read_root(Game &g, uint64_t base, Kind kind, uint64_t
   return true;
 }
 
-} // namespace coop::world
+} // namespace sbo::world

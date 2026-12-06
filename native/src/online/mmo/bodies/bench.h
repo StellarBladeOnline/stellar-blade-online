@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The realm body bench (DESIGN 13, coop realm bench): up to 64 fake bodies in slots 192 to 255 of the 256-slot table,
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The realm body bench (DESIGN 13, sbo realm bench): up to 64 fake bodies in slots 192 to 255 of the 256-slot table,
 // filled on glue/steam.cpp's worker in realm_pass with the session's slots, so the game thread draws them on the real
 // viewer path with no server. A port of online/partner/bench.lua's ring placement (Bench.ring): body j at the angle
 // 2 pi j / n on one circle of the ring setting's radius around her, at her height and yaw, standing. Each body gets a
@@ -24,7 +24,7 @@
 #include <iterator>
 #include <string_view>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 constexpr size_t kBenchFirst = 192, kBenchMax = 64; // Slots 192 to 255; the mirror is 191.
 constexpr uint64_t kBenchId = 2;                    // Body j's stand-in SteamID kBenchId + j (feed.h's mirror is 1).
@@ -33,7 +33,7 @@ constexpr uint16_t kBenchRingMax = 300;
 constexpr uint8_t kBenchActsMax = 8;
 enum class BenchKind : uint8_t { full, simple, mix };
 
-// coop realm bench and benchset's settings, each kept until bench off (back to these defaults).
+// sbo realm bench and benchset's settings, each kept until bench off (back to these defaults).
 struct BenchSettings {
   bool on = false; // bench 0 is on: the baseline run, its line and no body.
   uint8_t n = 0;   // 0 to 64 bodies.
@@ -122,4 +122,4 @@ private:
   bool cold_ = false;
 };
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

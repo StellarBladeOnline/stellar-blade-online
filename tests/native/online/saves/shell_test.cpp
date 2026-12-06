@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The Online save's shell (online/saves/shell.h): coop-online.txt's parser and its refusals; the writer on a built
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The Online save's shell (online/saves/shell.h): sbo-online.txt's parser and its refusals; the writer on a built
 // SBSaveGame (the server's items with BetaCrystal added and an item removed, equips, quick and suit slots, the place,
 // the template kept for empty sections, refusals of a slot naming an item not held); its whitelist and put; the pick of
 // FUN_141cf3750 rebuilt. Then, when this machine has a backup of a save of the player's own (read only; skipped
@@ -15,8 +15,8 @@
 #include <iterator>
 #include <map>
 
-namespace sh = coop::online_shell;
-namespace sc = coop::shortcut;
+namespace sh = sbo::online_shell;
+namespace sc = sbo::shortcut;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -297,7 +297,7 @@ int main() {
   std::string why = sh::write(tmpl, d, save, done);
   if (!why.empty())
     std::fprintf(stderr, "%s\n", why.c_str());
-  assert(why.empty() && coop::twins::game_save(save));
+  assert(why.empty() && sbo::twins::game_save(save));
   Read r = read_back(save);
   // The potion is gone (not the server's), BetaCrystal and BS_Attacker added, the rest kept with the server's count.
   assert(r.counts.size() == 4 && !r.counts.count("Recovery_HP_Potion") && r.counts["BetaCrystal"] == 1000 &&
@@ -350,7 +350,7 @@ int main() {
                    d)
              .empty());
   why = sh::write(tmpl, d, save, done);
-  assert(why.empty() && coop::twins::game_save(save));
+  assert(why.empty() && sbo::twins::game_save(save));
   r = read_back(save);
   assert(r.counts.size() == 1 && r.counts["Hair_000"] == 1 && r.equips.size() == 1 && r.equips[8] == "Hair_000");
   assert((done.skipped == std::vector<std::string>{"item gear_highhpdamageadditiverate_common",
@@ -360,7 +360,7 @@ int main() {
   // A dropped gear given a charge: one skipped entry for its item line, none for its charge.
   assert(sh::parse("sbo-online 1\nitem Gear_HighHpDamageAdditiveRate_Common 3 2\nitem Hair_000 1\nend\n", d).empty());
   why = sh::write(tmpl, d, save, done);
-  assert(why.empty() && coop::twins::game_save(save));
+  assert(why.empty() && sbo::twins::game_save(save));
   assert((done.skipped == std::vector<std::string>{"item Gear_HighHpDamageAdditiveRate_Common"}));
   // Only dropped gears sent: the server's sections still stand, so an empty inventory with no equips, quick or
   // suit slots, never the template's.
@@ -370,7 +370,7 @@ int main() {
                    d)
              .empty());
   why = sh::write(tmpl, d, save, done);
-  assert(why.empty() && coop::twins::game_save(save));
+  assert(why.empty() && sbo::twins::game_save(save));
   r = read_back(save);
   assert(r.counts.empty() && r.equips.empty() && done.items == 0 && done.equips == 0);
   assert((r.quick == std::vector<std::string>{"None", "None", "None"}) && r.suit[0] == "None");
@@ -404,7 +404,7 @@ int main() {
   for (const char *other : {"StellarBladeSave00.sav", "StellarBladeCoop00.sav", "StellarBladeOnln01.sav",
                             "StellarCoopSaves.txt", "stellarbladeonln00.sav"})
     assert(!sh::writable(other));
-  assert(!coop::twins::writable("StellarBladeOnln00.sav")); // Never on the co-op copies' list.
+  assert(!sbo::twins::writable("StellarBladeOnln00.sav")); // Never on the coop copies' list.
   struct Fs {
     std::map<std::string, std::string> files;
     bool fail_rename = false, corrupt = false;

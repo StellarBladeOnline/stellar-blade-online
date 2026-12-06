@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Wine test of the realm wire's Windows side, built and run by tools/wine_realm.py. glue/realm_crypt.h's CNG
 // AES-128-GCM against SBO-Server docs/relay.md's two test vectors (seal the game's ping, open the relay's pong), a
 // flipped tag bit, another session and a datagram out of size refused; then glue/realm.h's UDP socket: two sockets on
@@ -48,29 +48,29 @@ std::array<uint8_t, 16> key_of(const char *h) {
 }
 
 int live(int port, uint32_t session, const char *key) {
-  coop::net::RealmCipher cipher;
-  coop::net::RealmSocket sock;
+  sbo::net::RealmCipher cipher;
+  sbo::net::RealmSocket sock;
   sockaddr_in to{};
   to.sin_family = AF_INET, to.sin_port = htons(uint16_t(port));
   inet_pton(AF_INET, "127.0.0.1", &to.sin_addr);
   check(cipher.key(key_of(key)) && sock.open(to), "live: key and socket");
-  coop::mmo::Session s;
-  coop::mmo::Replay replay;
+  sbo::mmo::Session s;
+  sbo::mmo::Replay replay;
   s.open(0, 0, "wine");
-  coop::mmo::Presence here;
+  sbo::mmo::Presence here;
   uint64_t seq = 0, start = GetTickCount64(), dropped = 0, rtt_min = 999999;
   bool welcomed = false;
-  coop::worldclock::Overrides table;
+  sbo::worldclock::Overrides table;
   int worlds = 0;
-  while (GetTickCount64() < start + 8000 && s.end() == coop::mmo::End::none) {
+  while (GetTickCount64() < start + 8000 && s.end() == sbo::mmo::End::none) {
     const uint64_t now = GetTickCount64();
     std::string d, plain;
     while (sock.receive(d)) {
       uint64_t got = 0;
-      std::vector<coop::mmo::In> in;
-      if (!cipher.open(reinterpret_cast<const uint8_t *>(d.data()), d.size(), session, coop::mmo::kRelayDir, got,
+      std::vector<sbo::mmo::In> in;
+      if (!cipher.open(reinterpret_cast<const uint8_t *>(d.data()), d.size(), session, sbo::mmo::kRelayDir, got,
                        plain) ||
-          !replay.accept(got) || !coop::mmo::read(reinterpret_cast<const uint8_t *>(plain.data()), plain.size(), in)) {
+          !replay.accept(got) || !sbo::mmo::read(reinterpret_cast<const uint8_t *>(plain.data()), plain.size(), in)) {
         ++dropped;
         continue;
       }
@@ -86,23 +86,23 @@ int live(int port, uint32_t session, const char *key) {
       std::printf("live: %s\n", l.c_str());
     for (auto &l : s.take_world()) { // Wire 2: each world line through online/mmo/world.h, as the glue does.
       ++worlds;
-      std::printf("live: world %s -> %s\n", l.c_str(), coop::mmo::apply_world(table, l, utc_now()).c_str());
+      std::printf("live: world %s -> %s\n", l.c_str(), sbo::mmo::apply_world(table, l, utc_now()).c_str());
     }
     here.map = s.region();
     for (const std::string &p : s.due(now, welcomed ? &here : nullptr))
-      sock.send(cipher.seal(session, ++seq, coop::mmo::kGameDir, p));
+      sock.send(cipher.seal(session, ++seq, sbo::mmo::kGameDir, p));
     if (welcomed && now >= start + 6000)
       s.leave();
     Sleep(20);
   }
   for (const std::string &p : s.due(GetTickCount64(), nullptr))
-    sock.send(cipher.seal(session, ++seq, coop::mmo::kGameDir, p));
+    sock.send(cipher.seal(session, ++seq, sbo::mmo::kGameDir, p));
   std::printf("live: world lines %d, server overrides %d\n", worlds, table.n);
   std::printf("live: roster %zu, mid %u, far %u, batches %llu, rtt min %llu ms, dropped %llu, end %d\n", s.roster(),
               s.mids(), s.fars(), (unsigned long long)s.batches(), (unsigned long long)rtt_min,
               (unsigned long long)dropped, int(s.end()));
   check(welcomed, "live: welcome came");
-  check(s.end() == coop::mmo::End::left, "live: left with bye three times");
+  check(s.end() == sbo::mmo::End::left, "live: left with bye three times");
   check(dropped == 0, "live: no datagram dropped");
   check(rtt_min < 1000, "live: a pong came");
   return failures ? 1 : 0;
@@ -111,31 +111,31 @@ int live(int port, uint32_t session, const char *key) {
 
 int main(int argc, char **argv) {
   const auto k = key_of("000102030405060708090a0b0c0d0e0f");
-  coop::net::RealmCipher c;
+  sbo::net::RealmCipher c;
   check(c.key(k), "CNG takes the key");
   const std::string ping = unhex("03e8030000");
-  const std::string sealed = c.seal(0x0a1b2c3du, 1, coop::mmo::kGameDir, ping);
+  const std::string sealed = c.seal(0x0a1b2c3du, 1, sbo::mmo::kGameDir, ping);
   check(sealed == unhex("3d2c1b0a0100000000000000" "77f80d5c42" "e11732052a7303323a318796502fb159"),
         "seal: relay.md's game to relay vector");
   const std::string pong = unhex("3d2c1b0a0200000001000000" "cd7c198fc89d69bfb06da9dac5" "ecca903fe8c9402323ef0fc9748d8ff6");
   uint64_t seq = 0;
   std::string plain;
-  check(c.open(reinterpret_cast<const uint8_t *>(pong.data()), pong.size(), 0x0a1b2c3du, coop::mmo::kRelayDir, seq,
+  check(c.open(reinterpret_cast<const uint8_t *>(pong.data()), pong.size(), 0x0a1b2c3du, sbo::mmo::kRelayDir, seq,
                plain) &&
             seq == 4294967298ull && plain == unhex("12e803000000880010a2010000"),
         "open: relay.md's relay to game vector");
   std::string bad = pong;
   bad.back() ^= 1;
-  check(!c.open(reinterpret_cast<const uint8_t *>(bad.data()), bad.size(), 0x0a1b2c3du, coop::mmo::kRelayDir, seq,
+  check(!c.open(reinterpret_cast<const uint8_t *>(bad.data()), bad.size(), 0x0a1b2c3du, sbo::mmo::kRelayDir, seq,
                 plain),
         "open: a flipped tag bit is refused");
-  check(!c.open(reinterpret_cast<const uint8_t *>(pong.data()), pong.size(), 0x0a1b2c3eu, coop::mmo::kRelayDir, seq,
+  check(!c.open(reinterpret_cast<const uint8_t *>(pong.data()), pong.size(), 0x0a1b2c3eu, sbo::mmo::kRelayDir, seq,
                 plain),
         "open: another session is refused");
-  check(!c.open(reinterpret_cast<const uint8_t *>(pong.data()), pong.size(), 0x0a1b2c3du, coop::mmo::kGameDir, seq,
+  check(!c.open(reinterpret_cast<const uint8_t *>(pong.data()), pong.size(), 0x0a1b2c3du, sbo::mmo::kGameDir, seq,
                 plain),
         "open: the other direction's nonce is refused");
-  check(!c.open(reinterpret_cast<const uint8_t *>(pong.data()), 28, 0x0a1b2c3du, coop::mmo::kRelayDir, seq, plain),
+  check(!c.open(reinterpret_cast<const uint8_t *>(pong.data()), 28, 0x0a1b2c3du, sbo::mmo::kRelayDir, seq, plain),
         "open: 28 bytes is refused");
   check(c.seal(1, 1, 0, std::string()).empty() && c.seal(1, 1, 0, std::string(1201, 'x')).empty(),
         "seal: empty and 1201 bytes are refused");
@@ -151,7 +151,7 @@ int main(int argc, char **argv) {
     int len = sizeof at;
     bind(b, reinterpret_cast<sockaddr *>(&at), sizeof at);
     getsockname(b, reinterpret_cast<sockaddr *>(&at), &len);
-    coop::net::RealmSocket a;
+    sbo::net::RealmSocket a;
     std::string got;
     check(a.open(at) && !a.receive(got), "udp: open, nothing waiting, no block");
     check(a.send("hello relay"), "udp: send");

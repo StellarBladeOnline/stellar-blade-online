@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Story together (game/story/engine.h, game/story/sync.h) on the game thread: hook 1 in the ActionTheater node's slot,
 // hooks 2 and 3 in the QTE's and the InputCounter's OnStartBlock slots, hook 4 called by the SBO lobby's hook in the
@@ -8,7 +8,7 @@
 // sends our theater while we lead a scene (phase 3: the host, or a guest a boss QTE Leader names) and our story trips
 // while we host. Also the shared quests' holds on a step of hers the host would make (quest_host_hold).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // story_undo's own latch, said once by the worker.
 std::atomic<bool> story_undo_faulted{false};
@@ -216,7 +216,7 @@ __declspec(noinline) bool story_in_game() {
   return story_engine.actor != 0;
 }
 __declspec(noinline) void story_body(std::vector<std::string> &in, story::Gates gates, std::string &line) {
-  try { // coop_tick never throws: out of memory turns story together off for the run, as a fault does.
+  try { // sbo_tick never throws: out of memory turns story together off for the run, as a fault does.
     story_engine.base = base;
     const bool in_game = story_in_game();
     // Her start waits while our pause tag holds (freeze_game.inc): story_scene below lifts it first.
@@ -313,7 +313,7 @@ __declspec(noinline) void story_undo_body() {
     story_undo_faulted = true;
   }
 }
-// After coop off or the first fault, each frame. While her copy is still held or trips are kept, a try to give it back
+// After sbo off or the first fault, each frame. While her copy is still held or trips are kept, a try to give it back
 // and say them, unless the fault was in the game's code or another module's (an SB call broken half way, which a
 // second call could hang). Then the lines said are handed over, as story_tick no longer runs.
 void story_undo() {
@@ -332,4 +332,4 @@ void story_undo() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

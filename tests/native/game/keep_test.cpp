@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/keep.h on the build machine: the path rule (object and class paths under /Game/, /Engine/ and SB's weather
 // plugin mount /SkyCreatorPlugin/, nothing else),
 // the list (each path asked once, a bad one refused, kMaxPaths at most, the batch of what came since the last look,
-// the counts once a batch settles), coop-keep.txt's lines (70 at once, the same text again adding nothing, a bad line
+// the counts once a batch settles), sbo-keep.txt's lines (70 at once, the same text again adding nothing, a bad line
 // counted) and the status field.
 #include "game/keep.h"
 
@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop::keep;
+using namespace sbo::keep;
 
 int main() {
   // 1. The path rule.
@@ -47,7 +47,7 @@ int main() {
     assert(l.add("/Game/N/P" + std::to_string(i) + ".P" + std::to_string(i)) == Add::added);
   assert(l.add("/Game/N/Q.Q") == Add::full && l.asked() == kMaxPaths && l.add("/Game/A/B.B") == Add::again);
   assert(l.add_lines("/Game/N/Q.Q\n/Game/A/B.B\n") == 1 && l.asked() == kMaxPaths);
-  // 4. coop-keep.txt (Lua writes the whole list each time it grows): 70 lines added in one take, the same text again
+  // 4. sbo-keep.txt (Lua writes the whole list each time it grows): 70 lines added in one take, the same text again
   //    adds nothing, '\r' and empty lines are skipped, a bad line is counted as refused; one batch takes them all.
   List f;
   std::string text;

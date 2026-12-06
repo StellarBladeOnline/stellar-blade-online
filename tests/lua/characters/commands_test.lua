@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop character (characters/commands.lua): a roster id and off go to the wear, the word alone and status to its
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo character (characters/commands.lua): a roster id and off go to the wear, the word alone and status to its
 -- status line; list names the roster (characters/roster.lua) with or without the wear; another word or one too many
 -- is refused with the use line; without the wear (no Steam link) every word but list says so. The roster's rows carry
 -- a body and a face path. The wiring (characters/wiring.lua) hands the commands M.characters.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('characters.commands')
 local Roster=require('characters.roster')
-local USE='Use: coop character [<name> [mix]|off|list]'
+local USE='Use: sbo character [<name> [mix]|off|list]'
 assert(Roster.list[1]=='tachy' and Roster.list[2]=='raven' and Roster.list[3]=='kaya' and Roster.list[4]=='scarlet'
     and Roster.list[5]=='hazel' and Roster.list[6]=='kara' and Roster.list[7]=='enya' and Roster.list[8]=='mothersphere'
     and Roster.list[9]=='rael' and Roster.list[10]=='roxanne' and Roster.list[11]=='lily'
@@ -144,7 +144,7 @@ for _,words in ipairs({{'nobody'},{'tachy','now'},{'off','now'},{'list','now'}})
     assert(not ok and line==USE and #calls==5,tostring(line))
 end
 local ok,line=Cmd.character('list')
-assert(ok and line=='coop character: tachy (Tachy), raven (Raven), kaya (Kaya), scarlet (Scarlet), hazel (Hazel), kara (Kara), enya (Enya), mothersphere (Mother Sphere), rael (Rael), roxanne (Roxanne), lily (Lily), lily_stargazer (Lily (Stargazer Coat)), lily_rainy (Lily (Rainy Day)), lily_shower (Lily (Shower Day)), lily_offduty (Lily (Off-duty)), lily_dayoff (Lily (Day Off)), lily_yorha (Lily (YoRHa No.9 Type S)), iberis (Iberis)' and #calls==5,line)
+assert(ok and line=='sbo character: tachy (Tachy), raven (Raven), kaya (Kaya), scarlet (Scarlet), hazel (Hazel), kara (Kara), enya (Enya), mothersphere (Mother Sphere), rael (Rael), roxanne (Roxanne), lily (Lily), lily_stargazer (Lily (Stargazer Coat)), lily_rainy (Lily (Rainy Day)), lily_shower (Lily (Shower Day)), lily_offduty (Lily (Off-duty)), lily_dayoff (Lily (Day Off)), lily_yorha (Lily (YoRHa No.9 Type S)), iberis (Iberis)' and #calls==5,line)
 ok,line=Cmd.character('tachy','mix')
 assert(ok and calls[6]=='put tachy mix','mix reaches the wear')
 ok,line=Cmd.character('probe')
@@ -153,14 +153,14 @@ ok,line=Cmd.character('off','mix')
 assert(not ok and line==USE and #calls==7,'mix only follows a name')
 local bare=Commands.new({})
 ok,line=bare.character('list')
-assert(ok and line=='coop character: tachy (Tachy), raven (Raven), kaya (Kaya), scarlet (Scarlet), hazel (Hazel), kara (Kara), enya (Enya), mothersphere (Mother Sphere), rael (Rael), roxanne (Roxanne), lily (Lily), lily_stargazer (Lily (Stargazer Coat)), lily_rainy (Lily (Rainy Day)), lily_shower (Lily (Shower Day)), lily_offduty (Lily (Off-duty)), lily_dayoff (Lily (Day Off)), lily_yorha (Lily (YoRHa No.9 Type S)), iberis (Iberis)',line)
+assert(ok and line=='sbo character: tachy (Tachy), raven (Raven), kaya (Kaya), scarlet (Scarlet), hazel (Hazel), kara (Kara), enya (Enya), mothersphere (Mother Sphere), rael (Rael), roxanne (Roxanne), lily (Lily), lily_stargazer (Lily (Stargazer Coat)), lily_rainy (Lily (Rainy Day)), lily_shower (Lily (Shower Day)), lily_offduty (Lily (Off-duty)), lily_dayoff (Lily (Day Off)), lily_yorha (Lily (YoRHa No.9 Type S)), iberis (Iberis)',line)
 for _,word in ipairs({'tachy','off','status'}) do
     ok,line=bare.character(word)
-    assert(not ok and line=='coop character needs the Steam link and the native part',line)
+    assert(not ok and line=='sbo character needs the Steam link and the native part',line)
 end
 ok,line=bare.character('nobody')
 assert(not ok and line==USE,line)
--- coop character pick: the character creator (o.creator()) on its Character tab, its answer given back; a word after
+-- sbo character pick: the character creator (o.creator()) on its Character tab, its answer given back; a word after
 -- pick is refused; no creator (no Steam link) or an off module's stub says what it needs.
 local tabs={}
 local picker=Commands.new({creator=function()
@@ -169,10 +169,10 @@ end})
 ok,line=picker.character('pick')
 assert(ok==false and line=='EVE is in a fight' and tabs[1]==2,tostring(line))
 ok,line=picker.character('pick','now')
-assert(not ok and line=='Use: coop character pick' and #tabs==1,line)
+assert(not ok and line=='Use: sbo character pick' and #tabs==1,line)
 for _,creator in ipairs({function() end,function() return require('main.loader').STUB end}) do
     ok,line=Commands.new({creator=creator}).character('pick')
-    assert(not ok and line=='coop character pick needs the Steam link and the co-op UI',tostring(line))
+    assert(not ok and line=='sbo character pick needs the Steam link and the SBO UI',tostring(line))
 end
 -- wiring (it builds characters/stage.lua, which reads characters/wear.lua's helpers)
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
@@ -182,5 +182,5 @@ local M={characters={put=function(id) return true,'wired '..id end,worn=function
 local wired=require('characters.wiring').new(M)
 ok,line=wired.character('raven')
 assert(ok and line=='wired raven',line)
-assert(shown[1]=='Raven is on. coop character off brings EVE back.',tostring(shown[1]))
+assert(shown[1]=='Raven is on. sbo character off brings EVE back.',tostring(shown[1]))
 print('characters_commands_test ok')

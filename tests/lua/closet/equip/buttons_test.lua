@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Our Exterior buttons (closet/equip/buttons.lua) over fakes of the Equipment page (tests/lua/closet/equip/fakes.lua):
 -- Presets always first, Mix and Match while a region has pieces (Body while there are shape rows), each button is made
 -- once, two to a row at SB's size (no box of ours around it), between SB's Exterior rows and its Comrades title with SB's slot values, its glyph on

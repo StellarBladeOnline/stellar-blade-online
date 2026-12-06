@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- An XInput pad (the native part's coop_pad) and the mouse in the co-op UI, through main.lua on fixture.lua's fake kit;
--- the focus watchdog; coop ui reset and coop ui off; the Lua frame time, logged once a minute with the UI up; and the
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- An XInput pad (the native part's sbo_pad) and the mouse in the SBO UI, through main.lua on fixture.lua's fake kit;
+-- the focus watchdog; sbo ui reset and sbo ui off; the Lua frame time, logged once a minute with the UI up; and the
 -- gap lines.
 dofile('tests/lua/main/fixture.lua')
 local CAT=require('ui.text').en.online_page.cat
@@ -10,12 +10,12 @@ local CAT=require('ui.text').en.online_page.cat
 -- route theirs. With nothing open in a world, View held does nothing (quietly nothing while the game is paused) and the
 -- D-pad Left tap (14) opens nothing and says nothing; F5 opens the SBO menu; the menu takes the
 -- six navigation words, LB and RB change its tab, B closes it, View held on its Online tab closes it and asks for
--- nothing else; the co-op saves' question takes up, down, select and back; Y is taken and does nothing, as nothing here
+-- nothing else; the coop saves' question takes up, down, select and back; Y is taken and does nothing, as nothing here
 -- has a Refresh; the Online tab's event (12) goes to the pause tab only. The host's question takes the D-pad, A and B
 -- from 1 s after it shows (a left or right click too), never View held. Nothing while the menu waits for a key (B still
--- stops the wait, A puts back its default), at the title with nothing open, or after coop off; the code box takes only
+-- stops the wait, A puts back its default), at the title with nothing open, or after sbo off; the code box takes only
 -- B, which closes it; the chat box takes the pad words for its pad layer, never View held. An older DLL: one log line,
--- no pad. The Online tab's close goes to the native part's coop_pause_close; an older DLL without it: no close can
+-- no pad. The Online tab's close goes to the native part's sbo_pause_close; an older DLL without it: no close can
 -- work.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -51,14 +51,14 @@ local CAT=require('ui.text').en.online_page.cat
     pad(12)
     assert(kit_shown.sbo_menu and focus()=='Host a session' and #pt.events==1
         and not table.concat(printed,'|'):find('pad: error',1,true),
-        'The Online tab event changes nothing in the open co-op menu')
+        'The Online tab event changes nothing in the open SBO menu')
     -- 13 (wheel, D-pad Left held 0.3 s) never reaches a screen's nav either.
     local moved=#kit_sounds
     pad(13)
     assert(kit_shown.sbo_menu and focus()=='Host a session' and #kit_sounds==moved and not logged('pad: error'),
-        'The wheel event changes nothing in the open co-op menu')
+        'The wheel event changes nothing in the open SBO menu')
     pad(6)
-    -- The tab's close: the native part's coop_pause_close, its answer read from how many of three arguments come back.
+    -- The tab's close: the native part's sbo_pause_close, its answer read from how many of three arguments come back.
     pc.answer=1; assert(pt.o.close()==true and pc.calls==1,'1: SB closed it')
     pc.answer=2
     local ok,why,lasting=pt.o.close()
@@ -148,13 +148,13 @@ local CAT=require('ui.text').en.online_page.cat
     key('RIGHT_MOUSE_BUTTON'); assert(not kit_shown.ask and asked[#asked]=='deny 76561198000000012','Right click: denied')
     link_pending={id='76561198000000013',name='Seven'}
     quarter(); assert(kit_shown.ask)
-    coop('ui','reset'); assert(not kit_shown.ask and asked[#asked]=='deny 76561198000000013')
+    sbo('ui','reset'); assert(not kit_shown.ask and asked[#asked]=='deny 76561198000000013')
     link_mode,chat_active,link_pending='none',false,nil
-    -- coop off: no event taken.
-    coop('off'); calls=pd.calls
+    -- sbo off: no event taken.
+    sbo('off'); calls=pd.calls
     pad(7); assert(pd.calls==calls and not kit_shown.sbo_menu,'Off: the pad is not read')
     pd.q={}
-    -- The co-op saves' question at the title: up, down, select and back; View held, left and right do nothing.
+    -- The coop saves' question at the title: up, down, select and back; View held, left and right do nothing.
     in_world,at_title=false,true
     saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
     load_main(true)
@@ -173,18 +173,18 @@ local CAT=require('ui.text').en.online_page.cat
     pad(7); assert(not kit_shown.sbo_menu and not logged('pad: menu') and not kit_shown.chat,
         'The title, nothing open: View held does nothing')
     saves_info,at_title,kit_ready={},false,false
-    -- An older DLL without coop_pad: one log line, the rest as before.
+    -- An older DLL without sbo_pad: one log line, the rest as before.
     pd.missing=true
     load_main(true)
     local lines=0
     for _,line in ipairs(printed) do if line:find('Native pad unavailable',1,true) then lines=lines+1 end end
-    assert(lines==1 and logged('Native pad unavailable (no controller in the co-op menu): not exported'),
+    assert(lines==1 and logged('Native pad unavailable (no controller in the SBO menu): not exported'),
         table.concat(printed,'|'))
-    -- One without coop_pause_close: the Online tab's close can never work.
+    -- One without sbo_pause_close: the Online tab's close can never work.
     pc.missing=true
     load_main(true)
     local ok,why,lasting=pt.o.close()
-    assert(not ok and why=='the native part has no coop_pause_close (not exported)' and lasting and pc.calls==0)
+    assert(not ok and why=='the native part has no sbo_pause_close (not exported)' and lasting and pc.calls==0)
     pc.missing=false
     in_world,kit_ready=true,true; quarter()
     loops[1].f(); key('F5'); assert(kit_shown.sbo_menu and pd.calls==0,'The keys still work')
@@ -271,7 +271,7 @@ end)()
 end)()
 
 -- Spectate (fight/enemies/spectate.lua) while our EVE is down in a shared boss fight: the pad's left and right that
--- nothing else took switch the member it watches; the co-op menu open takes them first. The left and right arrows the
+-- nothing else took switch the member it watches; the SBO menu open takes them first. The left and right arrows the
 -- same way, never A, Q or D, nor while the code box or the chat box is open; nothing while it does not watch.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -314,7 +314,7 @@ end)()
     in_world,kit_ready=false,false
 end)()
 
--- The focus watchdog (the kit's lost(); ui_kit_test tests when it fires): the 250 ms loop then runs what coop ui reset
+-- The focus watchdog (the kit's lost(); ui_kit_test tests when it fires): the 250 ms loop then runs what sbo ui reset
 -- runs, before the menu's slow (the menu closed, an open host's question denied, the game's input given back now), and
 -- logs who lost the focus; no notice on screen.
 ;(function()
@@ -327,7 +327,7 @@ end)()
     kit_lost='menu'; quarter()
     assert(not kit_shown.sbo_menu and kit_said('reset nil')>kit_said('slow true') and kit_said('slow true')>calls,
         'Closed after the kit\'s slow, the input given back now')
-    assert(logged('focus watchdog: menu lost the focus for 1 s: co-op UI closed, the game has its input back'),
+    assert(logged('focus watchdog: menu lost the focus for 1 s: SBO UI closed, the game has its input back'),
         'Logged')
     for i=feed+1,#chat_calls do assert(not chat_calls[i]:find('focus',1,true),'Nothing in the feed') end
     for i=lines+1,#said do assert(not said[i]:find('focus',1,true),'Nothing on the line above EVE') end
@@ -342,12 +342,12 @@ end)()
     assert(clicks==2 and kit_shown.ask and #asked==asks,'Our focus back, nothing answered')
     kit_lost='ask'; quarter()
     assert(asked[#asked]=='deny 76561198000000004' and not kit_shown.ask
-        and logged('focus watchdog: ask lost the focus for 1 s: co-op UI closed, the game has its input back'))
+        and logged('focus watchdog: ask lost the focus for 1 s: SBO UI closed, the game has its input back'))
     link_mode,link_pending,in_world,kit_ready='none',nil,false,false
 end)()
 
--- coop ui reset (UI-DESIGN 7.5): the menu (or the chat's box) closed and the game's input given back at once, whoever
--- holds it; coop ui off (7.6): the kit stopped, the menu and the box with it.
+-- sbo ui reset (UI-DESIGN 7.5): the menu (or the chat's box) closed and the game's input given back at once, whoever
+-- holds it; sbo ui off (7.6): the kit stopped, the menu and the box with it.
 settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
 load_main(true)
 kit_ready=true; quarter()
@@ -360,12 +360,12 @@ loops[1].f(); clock=clock+30; li.cost=0.02; loops[1].f(); li.cost=nil
 kit_slow_cost=0.0625; quarter(); kit_slow_cost=nil
 assert(not logged('Lua frame time'),'Not before a minute')
 clock=start+60; loops[1].f()
-assert(last()=='[StellarCoop] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
+assert(last()=='[SBO] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
     ..'frame (3 frames); longest frame 20.0 ms (1 over 16 ms, 0 over 50 ms): mxiii 0.0 ms, lion 20.0 ms, scene 0.0 ms; '
     ..'longest 250 ms pass 62.5 ms (1 over 16 ms, 1 over 50 ms): booth 0.0 ms, kit.slow 62.5 ms; slowest calls: kit '
     ..'62.5 ms, lion 20.0 ms\n',last()) -- The guarded calls of 16 ms or more, by their names: what a slow pass spent.
 clock=start+120; loops[1].f()
-assert(last()=='[StellarCoop] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
+assert(last()=='[SBO] Lua frame time, last 60 s: ghost 0.000 ms, doro 0.000 ms, race 0.000 ms, UI 0.000 ms a '
     ..'frame (1 frames); longest frame 0.0 ms (0 over 16 ms, 0 over 50 ms): mxiii 0.0 ms, lion 0.0 ms, scene 0.0 ms; '
     ..'longest 250 ms pass 0.0 ms (0 over 16 ms, 0 over 50 ms): booth 0.0 ms, kit.slow 0.0 ms\n',last())
 start=clock
@@ -374,49 +374,49 @@ kit_ready=false; clock=start+120; loops[1].f(); kit_ready=true
 assert(not table.concat(printed,'|',lines+1):find('Lua frame time',1,true),'Not while the UI is down (a map loads, '
     ..'warming)')
 -- A frame that starts over 100 ms after the last one logs a gap line, the Lua twin of the native part's
--- (coop-link.log): the 250 ms pass that ran in between, with its kit.slow and booth calls, or none. A pass before the
+-- (sbo-link.log): the 250 ms pass that ran in between, with its kit.slow and booth calls, or none. A pass before the
 -- last frame is not in the gap. At most 200 lines a minute from the first, then one line says so; the next minute logs
 -- again.
 lines=#printed
 clock=clock+60; loops[1].f() -- A minute after the lines above: this one starts a minute of its own.
-assert(printed[lines+1]=='[StellarCoop] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
+assert(printed[lines+1]=='[SBO] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
 clock=clock+0.1; loops[1].f()
 assert(not last():find('gap',1,true),'100 ms is no gap')
 kit_slow_cost=0.125; quarter(); kit_slow_cost=nil
 loops[1].f()
-assert(last()=='[StellarCoop] gap 375 ms before this frame; 250 ms pass in it: 125 ms (kit.slow 125, booth 0)\n',last())
+assert(last()=='[SBO] gap 375 ms before this frame; 250 ms pass in it: 125 ms (kit.slow 125, booth 0)\n',last())
 clock=clock+0.25; loops[1].f()
-assert(last()=='[StellarCoop] gap 250 ms before this frame; no pass in it\n',last())
+assert(last()=='[SBO] gap 250 ms before this frame; no pass in it\n',last())
 quarter(); loops[1].f(); clock=clock+0.5; loops[1].f()
-assert(last()=='[StellarCoop] gap 500 ms before this frame; no pass in it\n',last())
+assert(last()=='[SBO] gap 500 ms before this frame; no pass in it\n',last())
 lines=#printed
 for _=1,200 do clock=clock+0.2; loops[1].f() end -- 40 s of a load at 5 frames a second.
 local gaps={}
 for i=lines+1,#printed do if printed[i]:find('gap',1,true) then gaps[#gaps+1]=printed[i] end end
-assert(#gaps==196 and gaps[196]=='[StellarCoop] gap lines: 200 this minute, no more until it ends\n',#gaps..' '..
+assert(#gaps==196 and gaps[196]=='[SBO] gap lines: 200 this minute, no more until it ends\n',#gaps..' '..
     tostring(gaps[196]))
 lines=#printed
 clock=clock+60; loops[1].f()
-assert(printed[lines+1]=='[StellarCoop] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
+assert(printed[lines+1]=='[SBO] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
 key('F5'); assert(kit_shown.sbo_menu and kit_input)
-coop('ui','reset')
-assert(not kit_shown.sbo_menu and kit_calls[#kit_calls]=='reset nil' and last()=='[StellarCoop] OK: co-op UI reset: menu '
+sbo('ui','reset')
+assert(not kit_shown.sbo_menu and kit_calls[#kit_calls]=='reset nil' and last()=='[SBO] OK: SBO UI reset: menu '
     ..'and chat closed, the game has its input back\n',last())
 key('F5'); assert(kit_shown.sbo_menu)
-coop('ui','off')
-assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: co-op UI off until the mod reloads',1,true),last())
+sbo('ui','off')
+assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: SBO UI off until the mod reloads',1,true),last())
 in_world=false
 
 -- The emote wheel (eve/ui/wheel.lua on ui/kit/wheel.lua): emote_key (F2) opens it in a world with nothing open; while
 -- it is open the F-keys, Enter and the navigation keys do nothing but Q, A and E (its pages), Esc (cancel) and the
 -- mouse buttons (a left click plays, a right click is the next page); the release of F2 plays the slot pointed at
--- through coop emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB, A and B are
+-- through sbo emote. D-pad Left held (the native part's 13) opens it with emote_pad=dpad_left; LB, RB, A and B are
 -- its own then; the rest is dropped. EVE busy: not opened, said. emote_key=none and emote_pad=off turn each off;
--- after coop off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
+-- after sbo off, F2 is refused as a command is. An older DLL without the reads: refused, said once a press.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
     local function frame() loops[1].f() end
-    local function em_logged(text) return table.concat(printed,'|'):find('[StellarCoop][EM] '..text..'\n',1,true)~=nil end
+    local function em_logged(text) return table.concat(printed,'|'):find('[SBO][EM] '..text..'\n',1,true)~=nil end
     settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
     load_main(true)
     kit_ready=true; quarter()
@@ -488,31 +488,31 @@ in_world=false
     wh.missing=true
     load_main(true)
     kit_ready=true; quarter()
-    assert(logged('Native emote wheel reads unavailable (no emote wheel): coop_stick: not exported'))
+    assert(logged('Native emote wheel reads unavailable (no emote wheel): sbo_stick: not exported'))
     key('F2')
-    assert(not kit_shown.wheel and em_logged('wheel: not opened: the native part has no coop_stick, coop_held or '
-        ..'coop_fkey') and fed()=='The emote wheel needs the native part of this version.')
+    assert(not kit_shown.wheel and em_logged('wheel: not opened: the native part has no sbo_stick, sbo_held or '
+        ..'sbo_fkey') and fed()=='The emote wheel needs the native part of this version.')
     wh.missing=false
     -- A wheel that does not build (ui/kit/wheel.lua raises): off until the mod reloads, one log line. The load goes
-    -- on, F2 gets the wheel's refusal and the co-op menu opens on its key.
+    -- on, F2 gets the wheel's refusal and the SBO menu opens on its key.
     local real=package.loaded['ui.kit.wheel']
     package.loaded['ui.kit.wheel']={new=function() error('no wheel today') end}
     local loaded,why=pcall(load_main,true)
     package.loaded['ui.kit.wheel']=real
     assert(loaded,'The load goes on without the wheel: '..tostring(why))
     kit_ready=true; quarter()
-    assert(table.concat(printed,'|'):find('[StellarCoop] wheel: off until the mod reloads: ',1,true)
+    assert(table.concat(printed,'|'):find('[SBO] wheel: off until the mod reloads: ',1,true)
         and table.concat(printed,'|'):find('no wheel today',1,true) and logged('Loaded version v9-test. '..USAGE))
     key('F2')
     assert(not kit_shown.wheel and em_logged('wheel: not opened: the wheel did not build')
-        and fed()=='The emote wheel is off (the UI stopped): use coop emote.')
-    key('F5'); assert(kit_shown.sbo_menu,'The co-op menu opens without the wheel')
-    -- coop off: F2 refused as a command is.
+        and fed()=='The emote wheel is off (the UI stopped): use sbo emote.')
+    key('F5'); assert(kit_shown.sbo_menu,'The SBO menu opens without the wheel')
+    -- sbo off: F2 refused as a command is.
     load_main(true)
     kit_ready=true; quarter()
-    coop('off')
+    sbo('off')
     key('F2')
-    assert(last()=='[StellarCoop] STOP: '..'coop off is active until the game restarts\n' and not kit_shown.wheel)
+    assert(last()=='[SBO] STOP: '..'sbo off is active until the game restarts\n' and not kit_shown.wheel)
 end)()
 
 -- The pause menu's Online page: while it shows (ui/kit/pause_tab.lua's page_shown), the pad's words, the navigation
@@ -550,7 +550,7 @@ end)()
     M.shops=real_shops
     -- The give-up notice: the shop's own words after a shop step, the SBO menu's after the others.
     pt.o.notice('shop_team'); assert(fed()==require('ui.text').en.pause_tab.shop_stuck,fed())
-    pt.o.notice('the co-op menu'); assert(fed()==require('ui.text').en.pause_tab.stuck,fed())
+    pt.o.notice('the SBO menu'); assert(fed()==require('ui.text').en.pause_tab.stuck,fed())
     -- The path before the page: the SBO menu on its Shop tab for tab 10, on its Online tab otherwise.
     local real_open,menus=M.menu.open,{}
     M.menu.open=function(id) menus[#menus+1]=id; return true end
@@ -598,18 +598,18 @@ end)()
     assert(ctx.mode=='host' and ctx.code=='0CS-CBMH' and ctx.stranger.name=='S' and ctx.values.who_can_join=='friends'
         and ctx.pages==nil and type(ctx.members)=='table' and ctx.words==captured.words(),'The page\'s ctx')
     assert(captured.theme==require('ui.kit.kit').THEME and captured.guide_words().row=='Guide')
-    -- The mouse wheel: main/boot.lua's mouse_wheel, read at each call (nil without the native part's coop_wheel).
+    -- The mouse wheel: main/boot.lua's mouse_wheel, read at each call (nil without the native part's sbo_wheel).
     local real_wheel=M.mouse_wheel
     M.mouse_wheel=function() return -2 end
     assert(captured.mouse_wheel()==-2,"The page's wheel: boot's")
     M.mouse_wheel=nil
-    assert(captured.mouse_wheel()==nil,'No coop_wheel: nil')
+    assert(captured.mouse_wheel()==nil,'No sbo_wheel: nil')
     -- The Shop page and the F5 Online tab get the same wheel.
     M.mouse_wheel=function() return 3 end
     assert(captured_shop.mouse_wheel()==3,"The Shop page's wheel: boot's")
     assert(captured_hub.mouse_wheel()==3,"The F5 Online tab's wheel: boot's")
     M.mouse_wheel=nil
-    assert(captured_shop.mouse_wheel()==nil and captured_hub.mouse_wheel()==nil,'No coop_wheel: nil')
+    assert(captured_shop.mouse_wheel()==nil and captured_hub.mouse_wheel()==nil,'No sbo_wheel: nil')
     M.mouse_wheel=real_wheel
     -- Find a session: the Sessions screen itself (online/session/wiring.lua's), read at each call.
     local n=#ss.calls
@@ -629,15 +629,15 @@ end)()
     load_main(true)
     package.loaded['ui.kit.online_page']=real
     package.loaded['ui.kit.hub_online']=real_hub
-    assert(table.concat(printed,'|'):find('[StellarCoop][PT] online page: off until the mod reloads: ',1,true)
+    assert(table.concat(printed,'|'):find('[SBO][PT] online page: off until the mod reloads: ',1,true)
         and table.concat(printed,'|'):find('no page today',1,true) and pt.o.page==nil and pt.o.enter)
     kit_ready=true; quarter()
-    key('F5'); assert(kit_shown.sbo_menu,'The co-op menu opens without the page')
+    key('F5'); assert(kit_shown.sbo_menu,'The SBO menu opens without the page')
     key('ESCAPE'); in_world,kit_ready=false,false
 end)()
 
--- The Online page's rows run through the co-op menu's own act and bind (ui/kit/menu.lua), which read the words and
--- the file again at each call: a value written as the menu writes it; a confirm in the player's words while the co-op
+-- The Online page's rows run through the SBO menu's own act and bind (ui/kit/menu.lua), which read the words and
+-- the file again at each call: a value written as the menu writes it; a confirm in the player's words while the coop
 -- menu never opened; a key refused with the clash note as the file holds it now, the file unchanged; a free key taken
 -- (the first menu_key written turns host_key off); pause_tab=off in effect at once; Host a session and Invite run.
 ;(function()
@@ -649,7 +649,7 @@ end)()
     package.loaded['ui.kit.online_page']=real
     local ok,note=page_o.act('set','who_can_join','friends',page_o.ctx())
     assert(ok==true and note==nil and settings_text:find('\nwho_can_join=friends\n',1,true),settings_text)
-    assert(logged('menu: who_can_join=friends saved in coop-settings.txt'),'Logged as the menu logs it')
+    assert(logged('menu: who_can_join=friends saved in sbo-settings.txt'),'Logged as the menu logs it')
     kit_language='fr-FR'
     local fr=require('ui.text').pick('fr-FR','game').confirm_leave
     assert(fr~=require('ui.text').en.confirm_leave and select(2,page_o.act('confirm_leave'))==fr,
@@ -685,26 +685,26 @@ end)()
     in_world,kit_ready=false,false
 end)()
 
--- A row of the Online page that needs the game world, once the pause tab closed the pause menu (its away): the co-op
--- menu's own run. Find a session opens the Sessions screen, Host a session runs coop host as the menu's row does (the
--- Create a session screen), Write a bug report asks report and puts the co-op menu's words for it on the notice line.
+-- A row of the Online page that needs the game world, once the pause tab closed the pause menu (its away): the coop
+-- menu's own run. Find a session opens the Sessions screen, Host a session runs sbo host as the menu's row does (the
+-- Create a session screen), Write a bug report asks report and puts the SBO menu's words for it on the notice line.
 ;(function()
     settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
     load_main(true)
     kit_ready=true; quarter()
     pt.o.away('find'); assert(ss.calls[#ss.calls]=='open' and ss.open,'The Sessions screen')
     ss.o.kit.input(false); ss.open=false
-    pt.o.away('host'); assert(cr.calls[#cr.calls]=='open' and cr.open,'coop host: the Create a session screen')
+    pt.o.away('host'); assert(cr.calls[#cr.calls]=='open' and cr.open,'sbo host: the Create a session screen')
     cr.o.kit.input(false); cr.open=false
     pt.o.away('report')
-    assert(asked[#asked]=='report' and fed()=='The bug report goes to coop-report.txt in the mod folder.',fed())
-    -- A block row's function (its press's third value): called, nothing asked of the co-op menu; one that raises
+    assert(asked[#asked]=='report' and fed()=='The bug report goes to sbo-report.txt in the mod folder.',fed())
+    -- A block row's function (its press's third value): called, nothing asked of the SBO menu; one that raises
     -- gives one log line.
     local n,ran=#asked,0
     pt.o.away(function() ran=ran+1 end)
     assert(ran==1 and #asked==n,'The function runs')
     pt.o.away(function() error('no stage') end)
-    local line=table.concat(printed,'|'):match('%[StellarCoop%]%[PT%] online page: a block row failed after the close: '
+    local line=table.concat(printed,'|'):match('%[SBO%]%[PT%] online page: a block row failed after the close: '
         ..'[^|]*')
     assert(line and line:find('no stage',1,true),table.concat(printed,'|'))
     in_world,kit_ready=false,false
@@ -775,7 +775,7 @@ end)()
 -- In the Xion lift's cabin (world/xionlift/lift.lua's near): menu_key presses the lift; a refused press opens the
 -- SBO menu as elsewhere; the pause tab's way to the SBO menu never presses it.
 ;(function()
-    local presses,answer=0,{false,'coop lift: the lift has no bottom end yet'}
+    local presses,answer=0,{false,'sbo lift: the lift has no bottom end yet'}
     local real=package.loaded['world.xionlift.lift']
     local function none() end
     package.loaded['world.xionlift.lift']={new=function() return {near=function() return true end,
@@ -789,7 +789,7 @@ end)()
     key('ESCAPE')
     key('F5'); assert(presses==1 and kit_shown.sbo_menu,'A refused press: the SBO menu opens')
     key('ESCAPE')
-    answer={true,'coop lift: the ride down to SBO Xion starts'}
+    answer={true,'sbo lift: the ride down to SBO Xion starts'}
     key('F5'); assert(presses==2 and not kit_shown.sbo_menu,'menu_key rides')
     in_world,kit_ready=false,false
 end)()
@@ -810,7 +810,7 @@ end)()
 end)()
 
 -- The Equipment page's camera keys reach it only while it shows (closet/equip/page.lua's key), never the SBO menu.
--- coop ui reset and coop ui off forget its closet pages (M.closet_equip.forget). Off, its loader stub answers nothing:
+-- sbo ui reset and sbo ui off forget its closet pages (M.closet_equip.forget). Off, its loader stub answers nothing:
 -- no key, no error.
 ;(function()
     local Loader=require('main.loader')
@@ -872,13 +872,13 @@ end)()
     M.menu=real_menu
     -- ui_reset_forgets_the_closet_pages
     ce.forgets=0; M.ui_reset()
-    assert(ce.forgets==1,'coop ui reset forgets the closet pages')
-    -- coop_ui_off_forgets_the_closet_pages: as coop ui reset does, before the kit stops.
-    coop('ui','off')
-    assert(ce.forgets==2,'coop ui off forgets the closet pages')
+    assert(ce.forgets==1,'sbo ui reset forgets the closet pages')
+    -- sbo_ui_off_forgets_the_closet_pages: as sbo ui reset does, before the kit stops.
+    sbo('ui','off')
+    assert(ce.forgets==2,'sbo ui off forgets the closet pages')
 end)()
 
--- an_off_closet_gets_no_keys: the loader stub as M.closet_equip takes no key, and coop ui reset raises nothing.
+-- an_off_closet_gets_no_keys: the loader stub as M.closet_equip takes no key, and sbo ui reset raises nothing.
 ;(function()
     local Loader=require('main.loader')
     local M
@@ -896,8 +896,8 @@ end)()
 
 -- The character creator (characters/ui/creator_view.lua) is one of the screens open_screen hands the keys to, as the
 -- SBO menu: E, Q and F reach its nav as tab_right, tab_left and refresh, Enter and Space select, Esc goes back. On
--- its Identity tab with the sign-in its text box takes the letters: only the arrows, Enter and Esc reach it. coop ui
--- reset and coop ui off close it. Off, its loader stub answers nothing.
+-- its Identity tab with the sign-in its text box takes the letters: only the arrows, Enter and Esc reach it. sbo ui
+-- reset and sbo ui off close it. Off, its loader stub answers nothing.
 ;(function()
     local Loader=require('main.loader')
     local M
@@ -924,16 +924,16 @@ end)()
     for _,k in ipairs({'J','P','V'}) do key(k) end
     assert(table.concat(c.words,' ')=='left down select back','no closet camera key')
     M.ui_reset()
-    assert(c.closes==1 and not c.up and M.open_screen()==nil,'coop ui reset closes it')
+    assert(c.closes==1 and not c.up and M.open_screen()==nil,'sbo ui reset closes it')
     c.up=true
     -- The title's Online flow closes with it.
     local flow={closes=0}
     flow.is_open=function() return false end
     flow.close=function() flow.closes=flow.closes+1 end
     M.entry_flow=flow
-    coop('ui','off')
-    assert(c.closes==2 and not c.up,'coop ui off closes it')
-    assert(flow.closes==1,'coop ui off closes the Online flow')
+    sbo('ui','off')
+    assert(c.closes==2 and not c.up,'sbo ui off closes it')
+    assert(flow.closes==1,'sbo ui off closes the Online flow')
     M.character_creator=Loader.STUB
     assert(M.open_screen()==nil,'the stub is no screen')
     M.ui_reset()
@@ -996,7 +996,7 @@ end)()
 -- pad_chat_opens_the_box: LB held, then D-pad Left (the native part's event 15) opens the chat box on its pad keyboard
 -- through the chat module's export (the function wheel's Chat), with our HUD shown, none of our screens open, the game
 -- neither paused nor on one of its screens and no fight or cutscene (M.chat_guard: an engaged enemy near). Otherwise
--- one log line and nothing opens. A refusal of the box (outside a session) is said. coop off: reported, nothing opens.
+-- one log line and nothing opens. A refusal of the box (outside a session) is said. sbo off: reported, nothing opens.
 ;(function()
     local Loader=require('main.loader')
     local M
@@ -1073,12 +1073,12 @@ end)()
     local cw=M.chat_wheel
     M.chat_wheel={run=function() end}
     pad(15)
-    assert(logged('pad: chat: the online sessions are off'))
+    assert(logged('pad: chat: the Coop sessions are off'))
     M.chat_wheel=cw
-    -- coop off (the frame then takes no pad event: pad_event called as a late frame would).
+    -- sbo off (the frame then takes no pad event: pad_event called as a late frame would).
     M.off=true
     M.pad_event('chat')
-    assert(#opened==5 and last()=='[StellarCoop] STOP: '..M.OFF..'\n','coop off: '..tostring(last()))
+    assert(#opened==5 and last()=='[SBO] STOP: '..M.OFF..'\n','sbo off: '..tostring(last()))
     M.off=false
     M.box.open_pad,M.say=real.open_pad,real.say
 end)()
@@ -1173,6 +1173,6 @@ for _,doc in ipairs({'INSTALL.md','docs/players/interface.md'}) do
     assert(text(doc):find('any controller the game reads',1,true),doc..' still says only XInput controllers work')
 end
 for _,lua in ipairs({'online/saves/saves.lua','ui/kit/guide.lua'}) do
-    assert(not text('mod/StellarCoop/Scripts/'..lua):find('not XInput',1,true),lua..': a stale XInput note')
+    assert(not text('mod/StellarBladeOnline/Scripts/'..lua):find('not XInput',1,true),lua..': a stale XInput note')
 end
 io.stdout:write('input_test ok\n')

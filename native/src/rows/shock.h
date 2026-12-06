@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Shock Bolt's ammo list grower (its gun stances' fire commands too), shared in rows/ because fight.enemies (its
 // worker's log) and a shared test (tests/native/game/twins_test.cpp) read it. The Shock Bolt's rows live in
 // eve/bolt_rows.h.
@@ -38,7 +38,7 @@
 // allocation that fails stops there and keeps the writes before it (an array left longer than its Num, never an entry
 // half written). Runs once a game run, on the game thread in the rows' gate (rows/rows_game.inc: no logic task in
 // flight, and none can start before the call returns), right after the bolt rows batch's last row went in, under a
-// latch of its own. Only the shop asks for that batch (online/modes/nightop/shop.lua: a Shock Bolt buy, and coop
+// latch of its own. Only the shop asks for that batch (online/modes/nightop/shop.lua: a Shock Bolt buy, and sbo
 // nightop shop before it opens the screen, which Roxanne's supplies choice runs too), so a player who opens that screen
 // grows the lists even without buying a bolt, and no other command grows them.
 #pragma once
@@ -52,7 +52,7 @@
 #include "game/memory.h"
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // The stances, their IDs, and the two fire commands both get.
 constexpr const char *kGunStances[2] = {"P_Eve_Gun", "P_Eve_GunBlockSword"};
@@ -302,7 +302,7 @@ template <class Game> struct ShockRun {
 // One run over both lists (see the top of this file). base: SB's image base.
 template <class Game> ShockAnswer shock(Game &g, uint64_t base) { return ShockRun<Game>{g, {}}.run(base); }
 
-// coop-status.txt's shock line (online/modes/nightop/shop.lua reads it before a Shock Bolt buy):
+// sbo-status.txt's shock line (online/modes/nightop/shop.lua reads it before a Shock Bolt buy):
 //   shock=off
 //   shock=in commands=<gun>,<block> added=<n> list=<n> slots=<n|->
 //   shock=refused why=<word> at=<P_Eve_Gun|P_Eve_GunBlockSword|BulletItemSlotArray|slots>
@@ -326,7 +326,7 @@ inline std::string shock_line(uint64_t word, const std::string &fault) {
     return "shock=fault where=" + fault;
   return "shock=off";
 }
-// The log line (coop-link.log), once.
+// The log line (sbo-link.log), once.
 inline std::string describe_shock(uint64_t word) {
   const ShockAnswer a = unpack_shock(word);
   char text[400];
@@ -360,4 +360,4 @@ inline std::string describe_shock(uint64_t word) {
   return text;
 }
 
-} // namespace coop::lion
+} // namespace sbo::lion

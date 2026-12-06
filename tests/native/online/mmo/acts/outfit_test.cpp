@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/acts/outfit.h on a fake equip map (DESIGN 6.7): two agreeing reads give the names, two different reads
 // nothing; the walk stops at the map's count and at 18 entries on a cycle; the 2 s quiet rule; a read asked only on a
 // mesh or option change; the ponytail's player gate; a new outfit record replacing the old one.
@@ -12,7 +12,7 @@
 #include <map>
 #include <string>
 
-using namespace coop::mmo::acts;
+using namespace sbo::mmo::acts;
 
 namespace {
 // A fake logic actor at 0x1000 with its equip map: elements at 0x10000, hash at 0x20000 (inline at actor +0x420 when

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Matrix XIII's camp names and records, the native half, free of Windows: 12 entries added to SB's live StringTable_UI,
 // so the keys the mxnames rows name (world/maps/matrix13/mxiii_rows.h) read as our names on every camp surface. 50 more
 // go to StringTable_Records (game/record_text.h), the titles and texts the mxrecords rows name. This file names the
@@ -24,7 +24,7 @@
 #include <string>
 #include <string_view>
 
-namespace coop::camp_text {
+namespace sbo::camp_text {
 // The registry's getter, its find (TSharedPtr out, an FName by value), the table's FindEntry (TSharedPtr out; takes the
 // table's lock itself), FTextKey from an FString, the text manager's holder, GetDisplayString, FString's copy, the
 // entry factory ImportStrings calls, the two map emplaces, FString's assign and FInternationalization's getter.
@@ -707,11 +707,11 @@ enum class State : uint8_t { wait, ready, fault };
 inline std::string line(State s, const char *word = "camptext") {
   return std::string(word) + "=" + (s == State::ready ? "ready" : s == State::fault ? "fault" : "wait");
 }
-} // namespace coop::camp_text
+} // namespace sbo::camp_text
 
 #include "game/record_text.h"
 
-namespace coop::camp_text {
+namespace sbo::camp_text {
 // The tables a pass writes, each with its own pass, so a table loaded later holds the other back from nothing.
 struct TableEntries {
   const wchar_t *id;
@@ -721,4 +721,4 @@ struct TableEntries {
 constexpr TableEntries kWrites[] = {{kTableId, kEntries, sizeof kEntries / sizeof *kEntries},
                                     {kRecordsTableId, kRecordEntries, sizeof kRecordEntries / sizeof *kRecordEntries}};
 constexpr size_t kWriteCount = sizeof kWrites / sizeof *kWrites;
-} // namespace coop::camp_text
+} // namespace sbo::camp_text

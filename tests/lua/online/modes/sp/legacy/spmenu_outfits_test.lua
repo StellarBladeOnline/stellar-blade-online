@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/spmenu.lua's syncOutfits in a temporary game folder with outfits_all.txt: the DekCNS list
 -- names every version as OutfitDatas (one shared mesh per group of versions, the version's own materials) and has no
 -- OutfitPaths, which would name meshes the rebuilt SurvivalProtocolOutfits_P no longer holds.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local SEP=package.config:sub(1,1)
 local V=require('online.modes.sp.outfits.variants')
 
@@ -24,7 +24,7 @@ f:close()
 local env=setmetatable({},{__index=_G})
 env._G=env
 env.require=require
-local M=assert(loadfile('mod/StellarCoop/Scripts/online/modes/sp/legacy/spmenu.lua','t',env))()
+local M=assert(loadfile('mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/spmenu.lua','t',env))()
 M.init({dir=dir,log=function() end,try=pcall,valid=function(x) return x~=nil end,
     safe=function(fn,...) return pcall(fn,...) end})
 assert(M.outfitDir()==out,'the outfit folder is not inside the game folder')

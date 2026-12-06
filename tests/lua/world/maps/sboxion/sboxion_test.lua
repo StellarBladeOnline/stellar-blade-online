@@ -1,16 +1,16 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop xion (world/maps/sboxion/commands.lua): alone and with city it asks the warp to the city point, with gate to
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo xion (world/maps/sboxion/commands.lua): alone and with city it asks the warp to the city point, with gate to
 -- the gate point; leave and status go to their own calls; recover goes to its call alone or with on, death or off;
 -- rooms goes to its call alone or with on or off; tetrapod goes to its call alone, with in or out, or with probe
 -- and up to three words after it, which the module checks; walls, the word of the walls taken out on 24 November
 -- 2026, another word or one too many is refused with the use line; without the Steam link every word says so. The
--- wiring (world/maps/sboxion/wiring.lua) builds SBO Xion with two of the Steam link's stores. coop-xion-rooms.txt is
--- the file the rooms keep their hidden rows in. coop-xion-npcs.txt is the file of the NPC bodies' actor paths. It
+-- wiring (world/maps/sboxion/wiring.lua) builds SBO Xion with two of the Steam link's stores. sbo-xion-rooms.txt is
+-- the file the rooms keep their hidden rows in. sbo-xion-npcs.txt is the file of the NPC bodies' actor paths. It
 -- asks for no store without the link. An NPC's line is said in the menu's words. The NPCs' shelter reads the weather
 -- late through the wiring: none while the weather module is off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Commands=require('world.maps.sboxion.commands')
 local calls={}
 local Cmd=Commands.new({xion={enter=function(name) calls[#calls+1]='enter '..name; return true,'in' end,
@@ -25,7 +25,7 @@ local Cmd=Commands.new({xion={enter=function(name) calls[#calls+1]='enter '..nam
         return true,'ship'
     end,
     npc=function(what,value) calls[#calls+1]='npc '..tostring(what)..' '..tostring(value); return true,'body' end}})
-local USE='Use: coop xion [city|gate|leave|status|recover [on|death|off]|rooms [on|off]'
+local USE='Use: sbo xion [city|gate|leave|status|recover [on|death|off]|rooms [on|off]'
     ..'|tetrapod [in|out|probe [<n>|only <n>]]|npc [<n>|turn <degrees>]]'
 local ok,line=Cmd.xion()
 assert(ok and line=='in' and calls[1]=='enter city',line)
@@ -76,23 +76,23 @@ for _,words in ipairs({{'tetrapod','on'},{'tetrapod','in','now'},{'in'}}) do
     ok,line=Cmd.xion(table.unpack(words))
     assert(not ok and line==USE and #calls==15,line)
 end
--- coop xion npc hands its two words to the module, which checks them.
+-- sbo xion npc hands its two words to the module, which checks them.
 for i,words in ipairs({{},{'3'},{'turn','90'},{'turn'}}) do
     ok,line=Cmd.xion('npc',words[1],words[2])
     assert(ok and line=='body' and calls[15+i]=='npc '..tostring(words[1])..' '..tostring(words[2]),calls[15+i])
 end
--- coop xion tetrapod probe hands every word after it to the module, which checks them.
+-- sbo xion tetrapod probe hands every word after it to the module, which checks them.
 for i,words in ipairs({{'probe'},{'probe','3'},{'probe','only','3'},{'probe','only','3','now'}}) do
     ok,line=Cmd.xion('tetrapod',table.unpack(words))
     local want='tetrapod '..table.concat(words,' ')..string.rep(' nil',4-#words)
     assert(ok and line=='ship' and calls[19+i]==want,calls[19+i])
 end
 ok,line=Commands.new({}).xion('tetrapod','probe')
-assert(not ok and line=='coop xion needs the Steam link and the native part',line)
+assert(not ok and line=='sbo xion needs the Steam link and the native part',line)
 ok,line=Commands.new({}).xion('status')
-assert(not ok and line=='coop xion needs the Steam link and the native part',line)
+assert(not ok and line=='sbo xion needs the Steam link and the native part',line)
 ok,line=Commands.new({}).xion('npc')
-assert(not ok and line=='coop xion needs the Steam link and the native part',line)
+assert(not ok and line=='sbo xion needs the Steam link and the native part',line)
 -- wiring: SBO Xion is built with the rooms' store and the NPCs' store alone and the commands reach it.
 package.loaded.UEHelpers={}
 local built,names,stores=nil,{},{}
@@ -103,19 +103,19 @@ end}
 package.loaded['world.maps.sboxion.engine']={}
 local told={}
 local slot_asked={}
-local M={print=function() end,folder='C:/SB/Mods/StellarCoop',
-    coop_slot=function(what,online) slot_asked={what,online}; return true end,
+local M={print=function() end,folder='C:/SB/Mods/StellarBladeOnline',
+    sbo_slot=function(what,online) slot_asked={what,online}; return true end,
     photo_state=function() end,ask=function() return function() return true end end,
     tell=function(build) told[#told+1]=build(require('ui.text').fr) end,
     link={status=function() return '' end,mode=function() return 'none' end,
         store=function(name) names[#names+1]=name; stores[name]={}; return stores[name] end}}
 local Wiring=require('world.maps.sboxion.wiring')
 local wired=Wiring.new(M)
-assert(#names==2 and built.rooms_store==stores['coop-xion-rooms.txt'] and built.rooms_store
-    and built.npcs_store==stores['coop-xion-npcs.txt'] and built.npcs_store and built.doors_store==nil
+assert(#names==2 and built.rooms_store==stores['sbo-xion-rooms.txt'] and built.rooms_store
+    and built.npcs_store==stores['sbo-xion-npcs.txt'] and built.npcs_store and built.doors_store==nil
     and built.store==nil,'The rooms\' store and the NPCs\' store: '..table.concat(names,' '))
--- Its save check is coop_slot with the Online save let in (the title's Online flow warps there).
-assert(built.slot('coop xion')==true and slot_asked[1]=='coop xion' and slot_asked[2]==true)
+-- Its save check is sbo_slot with the Online save let in (the title's Online flow warps there).
+assert(built.slot('sbo xion')==true and slot_asked[1]=='sbo xion' and slot_asked[2]==true)
 -- An NPC's line is built from the menu's words: its name, then what it says.
 built.say('repairer')
 assert(#told==1 and told[1]:find('^Réparateur : Si ça bourdonne') ,told[1])
@@ -150,5 +150,5 @@ M.link=nil
 wired=Wiring.new(M)
 assert(not M.sboxion and #names==2,'No store is asked without the Steam link')
 ok,line=wired.xion('status')
-assert(not ok and line=='coop xion needs the Steam link and the native part',line)
+assert(not ok and line=='sbo xion needs the Steam link and the native part',line)
 print('sboxion_test ok')

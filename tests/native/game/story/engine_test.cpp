@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together's game side on the build machine, over fake memory and fake SB functions: the host's theater read (its
 // path, FinishEvents, place, take, sequence, frame and skip latches, a widget of another class), hook 1's read, her
 // copy read (no path before its first take), the gate's reads, a play started with and without its row's condition, a
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::story;
+using namespace sbo::story;
 
 namespace {
 

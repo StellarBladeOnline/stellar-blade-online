@@ -1,18 +1,18 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The load-failure test each module's tests/lua/<module>/off_test.lua runs with its name (not a test file itself):
 -- with the main tests' fixture, the module's require, the start of its new, the end of its new and each step of its
 -- build raise in turn. Each time main.lua loads; the console handler, both loops and the key binds are registered;
 -- the log has that module's off line and no other's; every other module is on (its exports are not the stub);
 -- three frames and four passes, then a linked session in a world with the UI up for a frame and two passes, run with
--- no raised error and no "error (logged once" line; each key bind and each hook, called once, raise nothing; coop ui
--- reset and coop off raise nothing; coop off still asks the native part off; no line reads "OK: nil" or
+-- no raised error and no "error (logged once" line; each key bind and each hook, called once, raise nothing; sbo ui
+-- reset and sbo off raise nothing; sbo off still asks the native part off; no line reads "OK: nil" or
 -- "STOP: nil"; a pass with the kit ready says the notice with the module's English name; unless session (the booths'
--- module) is off, a camp phone booth 2.5 m from EVE gives the menu its hint in the session and menu_key opens the co-op
+-- module) is off, a camp phone booth 2.5 m from EVE gives the menu its hint in the session and menu_key opens the coop
 -- line there (the runtime reads her place from core/where.lua, not from partner); each late read with a guard
 -- in its reader's wiring.lua (the menu's in main/ui.lua, the bike press's in main/input.lua) gives a refusal while the
--- module it reads is off; coop status runs. The same run with every module on comes first, with the same checks and no
+-- module it reads is off; sbo status runs. The same run with every module on comes first, with the same checks and no
 -- off line. For bike, one more case: with bike off and the tagged bike part of an earlier Lua load on EVE, the
 -- capture's leave_out gives that part's address (partner's copy), so the ghost never shows a bike while EVE does not
 -- ride. For closet, one more case: with closet off, no tab of the SBO menu is the Closet tab. It returns main.lua's
@@ -25,7 +25,7 @@ local M -- main.lua's state table, as main.lua hands it to the loader.
 local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
 local MODULES -- main.lua's list.
-local menu -- The co-op menu's options, as main/ui.lua builds it (ui/kit/menu.lua).
+local menu -- The SBO menu's options, as main/ui.lua builds it (ui/kit/menu.lua).
 local Menu=require('ui.kit.menu')
 local menu_new=Menu.new
 Menu.new=function(o) menu=o; return menu_new(o) end
@@ -101,8 +101,8 @@ local function case(name,how)
         assert(kit_shown.line_hint,at..': no booth hint 2.5 m from a booth')
         step('menu_key at a booth',function() key('F5') end)
         assert(logged('line: booth Xion_10_EnvS_016 (Env_Camp_TeleportMachine_C) at 2.5 m'),
-            at..': menu_key at a booth did not open the co-op line')
-        step('Esc on the co-op line',function() key('ESCAPE') end)
+            at..': menu_key at a booth did not open the coop line')
+        step('Esc on the coop line',function() key('ESCAPE') end)
     end
     for _,f in ipairs(name and GUARDED[name] or {}) do
         local refused,why=f()
@@ -110,8 +110,8 @@ local function case(name,how)
             ..tostring(why))
     end
     if M.commands.status then -- It reads the ghost's part late.
-        step('coop status',function() coop('status') end)
-        assert(printed[#printed]:find('[StellarCoop] OK: ',1,true)==1,at..': coop status: '..printed[#printed])
+        step('sbo status',function() sbo('status') end)
+        assert(printed[#printed]:find('[SBO] OK: ',1,true)==1,at..': sbo status: '..printed[#printed])
     end
     local binds_now={}
     for i,b in ipairs(binds) do binds_now[i]=b end
@@ -124,15 +124,15 @@ local function case(name,how)
     for class in pairs(news) do paths[#paths+1]=class end
     table.sort(paths)
     for _,class in ipairs(paths) do step('the new object hook '..class,function() news[class]({}) end) end
-    step('coop ui reset',function() coop('ui','reset') end)
+    step('sbo ui reset',function() sbo('ui','reset') end)
     local asks=#asked
-    step('coop off',function() coop('off') end)
-    assert(#asked>asks and asked[#asked]=='off','coop off asks the native part off: '..at)
+    step('sbo off',function() sbo('off') end)
+    assert(#asked>asks and asked[#asked]=='off','sbo off asks the native part off: '..at)
     for i,line in ipairs(printed) do
         assert(not line:find('error (logged once',1,true),at..': '..line)
         assert(not line:find('%] OK: nil\n') and not line:find('%] STOP: nil\n'),at..': '..line)
         if line:find(': off until the mod reloads: ',1,true) then
-            assert(name and line:find('[StellarCoop] '..name..': off until the mod reloads: ',1,true),at..': '..line)
+            assert(name and line:find('[SBO] '..name..': off until the mod reloads: ',1,true),at..': '..line)
             assert(printed[i+1] and printed[i+1]:find('stack traceback:',1,true),at..': no traceback after '..line)
         end
     end
@@ -158,7 +158,7 @@ local function case(name,how)
 end
 
 return function(name)
-    local main=assert(io.open('mod/StellarCoop/Scripts/main.lua','rb')):read('a')
+    local main=assert(io.open('mod/StellarBladeOnline/Scripts/main.lua','rb')):read('a')
     MODULES={}
     for m in main:match('MODULES=(%b{})'):gmatch("'([%w_.]+)'") do MODULES[#MODULES+1]=m end
     local wiring=name..'.wiring'

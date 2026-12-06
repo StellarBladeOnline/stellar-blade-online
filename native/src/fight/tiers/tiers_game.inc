@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- World tiers (fight/tiers/tiers.h): the game thread's hold and arm, the job on SB's logic thread ----
 // The worker hands Lua's lines over under tiers_m; the job takes them with try_lock only. The game thread reads the
@@ -11,7 +11,7 @@ namespace {
 // fight/tiers/beat.h's rule. The job runs once per logic turn, pushing itself again from inside SB's drain as the
 // fight's job does: a census every fight::kCensusTurns turns (new rolls only while nothing holds them), the kill
 // watch every turn. Both threads run under this part's latch: the first fault ends world tiers for the run. The
-// raises already made stay on their actors until these leave the map. After coop off the job ends at its next turn.
+// raises already made stay on their actors until these leave the map. After sbo off the job ends at its next turn.
 // SB's functions, called only from inside the job and as the fight's job calls them (glue/tick/fight_game_shared.inc):
 // FindActor, the EventSpawnTable row by EventSpawnId, ApplyStat (stat, 0, delta, 0, no cause, 0, 0, 0, no notify,
 // ignore NoDamage) and the effect call with the actor as its own caster. The game thread calls SB's zone row of the
@@ -67,7 +67,7 @@ bool tiers_read(uint64_t la, uint32_t guid, fight::tiers::Actor &a, uint64_t &fs
 // The census: the logic actor map walked as fight's Engine::walk walks it (at most fight::kMaxCensus slots), each
 // actor read, its spawn row read when census() needs it, then SB's calls for each raise census() makes.
 void tiers_census(uint64_t logic, bool rolling) {
-  using namespace fight; // kMaxSlots is named fight:: below: game/table.h's coop::pose::kMaxSlots (64) would hide it.
+  using namespace fight; // kMaxSlots is named fight:: below: game/table.h's sbo::pose::kMaxSlots (64) would hide it.
   const uint64_t data = at<uint64_t>(logic + kMapData), heap = at<uint64_t>(logic + kMapBitsHeap);
   const int32_t num = at<int32_t>(logic + kMapNum), bits = at<int32_t>(logic + kMapNumBits);
   const int32_t slots = std::min(num, bits);
@@ -176,7 +176,7 @@ __declspec(noinline) void tiers_simulate_body(fight::Job &job) {
   const uint32_t turn = at<uint32_t>(logic + fight::kTurn);
   if (!tiers_beat.fresh(job, turn))
     return;
-  // Off, coop off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
+  // Off, sbo off or latched: no push, so the job ends. A net mode other than 0: no call; the arm comes back at 0.
   if (!tiers_on || blocked || tiers_beat.latched() || !game::plausible(net) ||
       at<int32_t>(net + fight::kNetMode) != 0)
     return;
@@ -306,9 +306,9 @@ __declspec(noinline) void tiers_frame(bool on) {
   const int32_t mode = at<int32_t>(net + fight::kNetMode);
   Hold h = mode != 0 ? Hold::net : Hold::none;
   if (h == Hold::none) {
-    const uint64_t zone = at<uint64_t>(client + sbo::kZone); // A copy, as 0x141ce8050 passes its local.
-    const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(sbo::kCurrentZoneRow)(&zone);
-    h = !row || row[sbo::kZoneType] != fight::tiers::kZonePublic ? Hold::zone
+    const uint64_t zone = at<uint64_t>(client + lobby::kZone); // A copy, as 0x141ce8050 passes its local.
+    const uint8_t *row = game_function<const uint8_t *(*)(const uint64_t *)>(lobby::kCurrentZoneRow)(&zone);
+    h = !row || row[lobby::kZoneType] != fight::tiers::kZonePublic ? Hold::zone
         : theater_was.plays || theater_faulted                ? Hold::theater
         : fight::photo_mode(base, tiers_plain)                ? Hold::photo
                                                               : Hold::none;
@@ -323,7 +323,7 @@ __declspec(noinline) void tiers_frame(bool on) {
     game_function<SendJob>(kSendJob)(nullptr, j, 0);
   tiers_paint_look();
 }
-// Each frame on the pinned build before coop off until the latch.
+// Each frame on the pinned build before sbo off until the latch.
 void tiers_tick() {
   if (!std::exchange(tiers_inited, true))
     tiers_beat.init(&kTiersJobVtable);
@@ -335,4 +335,4 @@ void tiers_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

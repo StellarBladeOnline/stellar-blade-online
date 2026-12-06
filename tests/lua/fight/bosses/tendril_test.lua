@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/bosses/tendril.lua (and the parts of fight/bosses/enemy.lua the other specs never reach) with fake UE4SS
 -- objects.
 -- Its 107 rows are R.TENDRIL (tests/lua/fight/bosses/lion_test.lua checks them against lion_rows.h's kTendrilRecipe):
@@ -8,16 +8,16 @@
 -- last as long as that Show's clip and whose Hit steps hit through areas of its own; its stance lists the 11 commands;
 -- its dead row plays the run-time death Show; its CharacterTable row names its stance, dead, appearance and the
 -- Skulling test tree, with no link flag and no name. R.TENDRIL_SHOWS lists exactly the Shows the rows name. The tendril
--- line parses apart from the others. coop tendril fight asks "tendril rows" with its 11 addresses, reads the 107 rows
+-- line parses apart from the others. sbo tendril fight asks "tendril rows" with its 11 addresses, reads the 107 rows
 -- back, builds the 12 Shows (each a rooted copy of the template Show in the mod's own package, made once with no outer,
 -- with its own anim key set to its clip and length, found by its steps' path; a Lua reload finds them built; a copy
 -- whose key is the template's stops the spawn), then
 -- makes the one spawn call for 50060 8 m ahead of EVE and 1 m above her middle, facing her, cheat on, key 0. The body's
 -- mesh turns to yaw 0 and takes the Hydra's tentacle material once found; the boss bar's <M_TendrilC> reads Tendril; a
--- Show the game collected is built again; the body is followed until its death and despawn. Usage, busy and coop off
--- as coop lion's; the source names no spawn, destroy, save or row call of its own, and no engine call comes from a
+-- Show the game collected is built again; the body is followed until its death and despawn. Usage, busy and sbo off
+-- as sbo lion's; the source names no spawn, destroy, save or row call of its own, and no engine call comes from a
 -- coroutine.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local names={} -- Every FName made, with whether it was asked to be added.
@@ -316,14 +316,14 @@ local td=new()
 -- Usage, and nothing asked without a tendril line.
 for _,w in ipairs({{'x'},{'rows','x'},{'intro'},{'half'},{'skulling'}}) do
     local ok,why=td.command(w[1],w[2])
-    assert(ok==false and why=='Use: coop tendril fight [rows]',tostring(why))
+    assert(ok==false and why=='Use: sbo tendril fight [rows]',tostring(why))
 end
 status_text='mod=v\nlion=off\n'
 local ok,why=td.command()
-assert(ok==false and why=='coop-status.txt has no tendril line: the native part is off, or older than coop tendril '
-    ..'fight (coop-link.log): nothing was asked' and #asked==0,why)
+assert(ok==false and why=='sbo-status.txt has no tendril line: the native part is off, or older than sbo tendril '
+    ..'fight (sbo-link.log): nothing was asked' and #asked==0,why)
 
--- coop tendril fight rows: one tendril rows request with its 11 addresses, then the wait, the read-back and the Shows,
+-- sbo tendril fight rows: one tendril rows request with its 11 addresses, then the wait, the read-back and the Shows,
 -- each a rooted copy of the template with its own anim key on its clip and length, found by its steps' path.
 tendril_status('off')
 local from=#names+1 -- The FNames the command makes.
@@ -335,7 +335,7 @@ tendril_status(ROWS_IN:format(1,'6'))
 at(100.25)
 ok,why=td.tick()
 assert(ok and why=='Tendril rows in: 107/107 added, SB finds them by ID (char 1/1, skills 11/11, stance 1/1) and they '
-    ..'read back as written; coop tendril fight spawns one.',tostring(why))
+    ..'read back as written; sbo tendril fight spawns one.',tostring(why))
 assert(lines[#lines-1]:find('^rows read back through FindRow: 107/107 authored rows, 1281 fields as written'),
     lines[#lines-1])
 assert(last()=='shows: 12/12 ready (12 made, 0 found built), each with its own anim key on its clip and found by the '
@@ -365,7 +365,7 @@ assert(ok and why:find('^Tendril rows in: 107/107') and #constructed==12,tostrin
 assert(last()=='shows: 12/12 ready (0 made, 12 found built), each with its own anim key on its clip and found by the '
     ..'path its steps name',last())
 
--- coop tendril fight with the rows in: 50060, 8 m ahead, 1 m above her middle, facing her; the body after 0.3 s, its
+-- sbo tendril fight with the rows in: 50060, 8 m ahead, 1 m above her middle, facing her; the body after 0.3 s, its
 -- default controller at 1.5 s, its mesh turned to 0 and painted with the Hydra's tentacle material.
 on_create=function(_,p) body(p) end
 at(200)
@@ -422,18 +422,18 @@ assert(ok==false and why=='The Tendril rows are in, but M_TendrilC_SwingLeft: no
 assert(template_key.AnimResourcePath:find('Mon_Gardener',1,true))
 share_key=false
 
--- coop off: the job ended, the bodies no longer followed.
+-- sbo off: the job ended, the bodies no longer followed.
 for k in pairs(inners) do if k:find('/M_TendrilC_') then inners[k]=nil end end
 at(400); assert(td3.command())
 td3.stop()
-assert(last()=='coop off: the search for its body ended',last())
-at(406); assert(td3.tick()==nil and #calls==2,'Nothing after coop off')
+assert(last()=='sbo off: the search for its body ended',last())
+at(406); assert(td3.tick()==nil and #calls==2,'Nothing after sbo off')
 
 -- The source names no spawn, destroy, save, quest, item, reward, achievement, possession, console, object walk or row
 -- call of its own: its one spawn call and controller are fight/bosses/enemy.lua's (lion_test counts those), and its
 -- object calls are the Shows' and their package's (StaticConstructObject, StaticFindObject).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/fight/bosses/tendril.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/bosses/tendril.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

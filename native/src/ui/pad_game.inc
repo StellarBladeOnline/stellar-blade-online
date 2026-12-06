@@ -1,41 +1,41 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The controller's pads, read for coop_pad on the game thread: the game's own controller events through the hooks on
+// The controller's pads, read for sbo_pad on the game thread: the game's own controller events through the hooks on
 // Slate's handler (pad_worker.inc swaps them in), XInput while they are not ours. And SB's input device byte for
-// coop-status.txt's uidev line.
+// sbo-status.txt's uidev line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
-// The pads, the game thread's (coop_pad): ui/pad.h's PadSlots picks the slots to ask. XInput's wButtons is copied as
+// The pads, the game thread's (sbo_pad): ui/pad.h's PadSlots picks the slots to ask. XInput's wButtons is copied as
 // it is, so PadState's bits must be XInput's.
-static_assert(coop::PadState::X == XINPUT_GAMEPAD_X && coop::PadState::LEFT_THUMB == XINPUT_GAMEPAD_LEFT_THUMB &&
-              coop::PadState::RIGHT_THUMB == XINPUT_GAMEPAD_RIGHT_THUMB);
+static_assert(sbo::PadState::X == XINPUT_GAMEPAD_X && sbo::PadState::LEFT_THUMB == XINPUT_GAMEPAD_LEFT_THUMB &&
+              sbo::PadState::RIGHT_THUMB == XINPUT_GAMEPAD_RIGHT_THUMB);
 constexpr uint64_t kPadPollMs = 8;
-coop::Pad pad;
-coop::PadSlots pad_slots;
+sbo::Pad pad;
+sbo::PadSlots pad_slots;
 uint64_t pad_next_poll = 0;
-coop::PadKeys pad_keys; // The hooks' record; its names written by the worker before the first swap.
-coop::PadFocus pad_focus; // Whether SB's window was in front at the last poll.
+sbo::PadKeys pad_keys; // The hooks' record; its names written by the worker before the first swap.
+sbo::PadFocus pad_focus; // Whether SB's window was in front at the last poll.
 std::atomic<bool> pad_closet{false}; // Lua's closet on or off (ask_pad_closet): the tap's, off until Lua says on.
 
-// The three slots' targets once swapped (ui/pad.h's coop::slate): each records the key into pad_keys, then runs the
+// The three slots' targets once swapped (ui/pad.h's sbo::slate): each records the key into pad_keys, then runs the
 // game's function with the same arguments and returns its result. They never drop or change an event.
 using SlateAnalog = bool (*)(void *handler, uint64_t key, int32_t id, float value);
 using SlateButton = bool (*)(void *handler, uint64_t key, int32_t id, bool repeat);
 bool pad_analog_hook(void *handler, uint64_t key, int32_t id, float value) {
   pad_keys.analog(key, id, value);
-  return game_function<SlateAnalog>(coop::slate::kOriginals[0])(handler, key, id, value);
+  return game_function<SlateAnalog>(sbo::slate::kOriginals[0])(handler, key, id, value);
 }
 bool pad_pressed_hook(void *handler, uint64_t key, int32_t id, bool repeat) {
   pad_keys.press(key, id, repeat);
-  return game_function<SlateButton>(coop::slate::kOriginals[1])(handler, key, id, repeat);
+  return game_function<SlateButton>(sbo::slate::kOriginals[1])(handler, key, id, repeat);
 }
 bool pad_released_hook(void *handler, uint64_t key, int32_t id, bool repeat) {
   pad_keys.release(key, id);
-  return game_function<SlateButton>(coop::slate::kOriginals[2])(handler, key, id, repeat);
+  return game_function<SlateButton>(sbo::slate::kOriginals[2])(handler, key, id, repeat);
 }
 
 // Whether one of SB's windows is in front: XInput and GetAsyncKeyState answer whatever window is.
@@ -59,7 +59,7 @@ void poll_pad(uint64_t now) {
     pad.step(pad_keys.state(), now, closet);
     return;
   }
-  const coop::PadState s = pad_slots.poll(now, [get](unsigned slot, coop::PadState &one) {
+  const sbo::PadState s = pad_slots.poll(now, [get](unsigned slot, sbo::PadState &one) {
     XINPUT_STATE x{};
     if (get(slot, &x) != ERROR_SUCCESS) // ERROR_DEVICE_NOT_CONNECTED, or any other failure the same way.
       return false;
@@ -101,4 +101,4 @@ std::string uidev_status() {
   return value < 0 ? std::string() : "uidev=" + std::to_string(value);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

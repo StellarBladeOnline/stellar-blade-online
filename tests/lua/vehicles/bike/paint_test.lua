@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/paint.lua with fake UE4SS objects, built as vehicles/bike/stand_test.lua builds them: the shipped table
 -- passes its check and holds one entry; the check takes a name with spaces (Base Color Tint), punctuation (A_b-1) or a
 -- '}', the top byte the capture sends; it refuses a slot out of 0 to 3, an empty or long name, a control character, a
@@ -10,7 +10,7 @@
 -- another address, or at the same address with another path, is a new one; a failing call logs one line and leaves the
 -- slot as the mesh made it; each UFunction call passes exactly its parameters, as UE4SS refuses any other count (Lua's
 -- assert returns its message too: SetMaterial once got 3 values, a refused call on every part).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
 local next_address=0x1000
 local function object(fields)

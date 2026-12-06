@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there). After pose_game_shared.inc (base, objects,
 // fault_filter, Live) and before pose_game.inc, which drains the rings this part fills.
 // Her sounds, the sender's hooks (online/partner/sound.h): the context wrappers set a mark while SB runs one of its
@@ -12,11 +12,11 @@
 // Niagara and Cascade start slots record into the same rings under the same marks and rules; worldfx_take names them.
 // They have their own latch: a fault turns her world effects off for the run and leaves her sounds on.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 std::atomic<bool> sounds_faulted{false};
 std::atomic<uint64_t> sounds_fault_code{0}, sounds_fault_rva{0}, sounds_fault_address{0};
-// The sounds look (coop-state.txt's sounds, on until Lua says sounds=0) while the engine runs and before coop off: the
+// The sounds look (sbo-state.txt's sounds, on until Lua says sounds=0) while the engine runs and before sbo off: the
 // worker sets it, the hooks read it first.
 std::atomic<bool> sounds_wanted{false};
 // The originals relocated to the loaded image (base + original - kImageBase), written by the worker before its first
@@ -31,7 +31,7 @@ std::array<std::atomic<uint64_t>, kMaxParts> sound_parts{};
 std::atomic<uint32_t> sound_part_count{0};
 std::atomic<bool> sound_theater{false};
 // Her world effects (sound::kWorldSink): their latch, the effects look (her capture names effect lines or a ghost's
-// display names effect boxes, while the engine runs and before coop off: the worker sets it), the originals the sinks
+// display names effect boxes, while the engine runs and before sbo off: the worker sets it), the originals the sinks
 // call and the Niagara system's offset in a component (her capture's effects line, Table::Fx::asset; 0 while her
 // capture names no effect line, so the sinks record nothing).
 std::atomic<bool> worldfx_faulted{false}, worldfx_wanted{false};
@@ -418,4 +418,4 @@ void worldfx_take(const sound::Record &r, const Table &capture, AssetKeys &keys,
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

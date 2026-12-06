@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The day/night cycle (world/daynight/sky.h, world/daynight/daynight.lua's sky request), the game thread's writes
 // ---- Every sky::kPassMs: SB's player controller (kController, FUN_142321EE0: GEngine's first local player's, null
@@ -56,12 +56,12 @@ void sky_zone(uintptr_t world) {
   const uintptr_t tables = at<uintptr_t>(base + (travel::kTablesAt - game::kImageBase)); // DAT_1470373b0 (#4)
   if (!game::plausible(world) || !game::plausible(client) || !game::plausible(tables))
     return;
-  const uint64_t zone = at<uint64_t>(client + sbo::kZone); // client +0x68, the zone FName (#2)
+  const uint64_t zone = at<uint64_t>(client + lobby::kZone); // client +0x68, the zone FName (#2)
   if (sky_zone_called && zone == sky_zone_name)
     return;
   sky_zone_called = true, sky_zone_name = zone;
-  const uint8_t *row = game_function<SkyZoneRowOf>(sbo::kCurrentZoneRow)(&zone); // FUN_141d01910 (#3)
-  sky_zone_type = row ? row[sbo::kZoneType] : sky::kNoZone; // row +0x25, ESBZoneType (#5, #6)
+  const uint8_t *row = game_function<SkyZoneRowOf>(lobby::kCurrentZoneRow)(&zone); // FUN_141d01910 (#3)
+  sky_zone_type = row ? row[lobby::kZoneType] : sky::kNoZone; // row +0x25, ESBZoneType (#5, #6)
 }
 
 
@@ -113,9 +113,9 @@ __declspec(noinline) bool sky_moved() {
 }
 // Each frame one clock read; while the array holds our values, the watch too (two SB calls, six reads). A pass each
 // kPassMs, in the frame the array changed, or each frame while a glide or a lightning flash runs on our array. A map
-// with no element glides its printed light at the kPassMs passes. coop off asks for SB's light back: tick.cpp calls this after it only
-// while the array still holds our values. The first fault latches the cycle off for the run, after one try to put
-// SB's values back.
+// with no element glides its printed light at the kPassMs passes. sbo off asks for SB's light back: tick.cpp calls this
+// after it only while the array still holds our values. The first fault latches the cycle off for the run, after one
+// try to put SB's values back.
 void sky_tick() {
   const uint64_t now = clock_us() / 1000;
   const bool due = now >= sky_next_ms;
@@ -163,4 +163,4 @@ void sky_tick() {
   sky_state = uint8_t(sky::State::fault);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/acts/acts.h on fake slots (DESIGN 6.4 to 6.6, 16): a new play is one record, a torn read none, the stop
 // and the jumps their fixed ids, the loop and hold bits, an unknown name counted and logged once, the newest record
 // within a presence, same-frame pairs, a show replacing its clip's record, a second key of a recorded show, the age
@@ -12,7 +12,7 @@
 #include <cstring>
 #include <string_view>
 
-using namespace coop::mmo::acts;
+using namespace sbo::mmo::acts;
 
 namespace {
 // FName index n names kNames[n].
@@ -28,8 +28,8 @@ uint16_t fake_clip(std::string_view name) {
   return name == "A" ? 100 : name == "B" ? 200 : name == "Loop" ? 300 : 0;
 }
 // Show 600 starts with clip 100; show 601 with clip 200.
-const coop::mmo::bodies::ShowRow kRows[] = {{"ShowA", 600, 0, 0, 100}, {"ShowB", 601, 0, 0, 200}};
-const coop::mmo::bodies::ShowRow *fake_row(uint16_t id) {
+const sbo::mmo::bodies::ShowRow kRows[] = {{"ShowA", 600, 0, 0, 100}, {"ShowB", 601, 0, 0, 200}};
+const sbo::mmo::bodies::ShowRow *fake_row(uint16_t id) {
   return id == 600 ? &kRows[0] : id == 601 ? &kRows[1] : nullptr;
 }
 Watch make() { return Watch(fake_name, fake_clip, fake_row); }

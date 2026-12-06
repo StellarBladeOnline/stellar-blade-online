@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The between-regions teleport screen's extra tabs (online/group/region_tabs.h): the slot's hook, on the game thread,
 // and the worker's swap, undo and log.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // One aligned 8-byte store into the Region logic's vtable, as the spawn filter does (fight_worker.inc): no instruction
-// byte of the game changes. The worker makes it once a run by a compare-and-swap from kInit only, and undoes it at coop
+// byte of the game changes. The worker makes it once a run by a compare-and-swap from kInit only, and undoes it at sbo
 // off and after a fault by a compare-and-swap from our hook only, so another mod's value is never overwritten. The DLL
 // is pinned, so a thread still inside the hook after the undo is safe. A tab that got no record stays collapsed:
 // online/group/region_tabs.lua makes every tab collapsed and only SB's camp list, through the logic, shows one.
@@ -99,7 +99,7 @@ void *region_tabs_init(void *logic, void *arg) {
 }
 uint64_t region_init_address() { return base + (region_tabs::kInit - game::kImageBase); }
 uint64_t region_hook_address() { return reinterpret_cast<uintptr_t>(&region_tabs_init); }
-// Once a run, on the worker thread, on the pinned build before coop off. A slot that holds anything else is refused and
+// Once a run, on the worker thread, on the pinned build before sbo off. A slot that holds anything else is refused and
 // never written: the screen keeps its 7 tabs.
 void region_tabs_install() {
   const uint64_t init = region_init_address();
@@ -117,7 +117,7 @@ void region_tabs_install() {
     say("region tabs refused: 0x145c44978 holds " + slot_value(held) +
         ", not the Region logic's init (another mod's hook?); left as it is, the teleport screen keeps its 7 tabs");
 }
-// The slot back by a compare-and-swap from our hook only. If the swap cannot be made the hook stays: after coop off Lua
+// The slot back by a compare-and-swap from our hook only. If the swap cannot be made the hook stays: after sbo off Lua
 // makes no more tabs, so it finds none, and after a fault its latch sends every call straight on.
 void region_tabs_undo(const char *why) {
   if (region_state != Filter::on)
@@ -162,4 +162,4 @@ void region_tabs_pass() {
       std::to_string(region_records.load()) + " in the list, " + std::to_string(tabs) + " tabs in the Region logic");
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

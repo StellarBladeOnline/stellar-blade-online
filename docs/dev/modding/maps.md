@@ -21,7 +21,7 @@ field offsets are in the generators named below.
 4. The rows before the world starts. When a world starts, SB makes its zone manager, which lists the camps and the
    ZoneEnvSpawnTable rows once. Camp travel looks a camp up in that list. A row added after the world started is
    missing from it until the next world start. So every batch goes in at the title, before a save loads, on the
-   co-op save files only. See [The camp list](../../world/matrix13-internals.md#the-camp-list).
+   coop save files only. See [The camp list](../../world/matrix13-internals.md#the-camp-list).
 5. SB's own AddRow. SB reads some tables by ID through maps that only its own AddRow fills, so the native part adds
    every row through that call, on the game thread with no game logic task running (`native/src/rows/rows.h`). Lua
    never adds a row. After a batch, `core/enemy.lua` reads every patched field back. A row that reads back other
@@ -35,7 +35,7 @@ field offsets are in the generators named below.
    ZoneEnvSpawnTable row, then that row's zone and the zone's world. EVE arrives at the actor named after the camp.
 7. Saving. SB's save writes nothing while EVE is in a zone of type 3, 5 or 6. The hall zones keep type 5 for that
    reason. Entering a world the save has never been in may write that world, its zones and its enemies into the save.
-   Matrix XIII therefore runs on co-op saves only. `saves export` refuses a save that played it:
+   Matrix XIII therefore runs on coop saves only. `saves export` refuses a save that played it:
    `native/src/game/twins.h` looks for its `DLC02_` names.
 8. Objects. A ZoneEnvSpawnTable row with `EnvBPPath` empty binds the placed actor whose `EnvActorName` equals the
    row's. With `EnvBPPath` set, it spawns that class at the actor named in `SpawnPointName`. A camp is a ZoneCampTable
@@ -59,7 +59,7 @@ The table assumes a walkable map with one arrival point, reached by URL warp as 
 | 6 | The persistent level, the container written with retoc, its checks | No |
 | 7 | `data/<map>.json` and its generator, which writes `<map>_rows.h` and the Lua rows | No |
 | 8 | The world row and the zone row, with free IDs and names | No |
-| 9 | The module: title batch, read-back, pak gate, travel, its `coop` command, tests | No |
+| 9 | The module: title batch, read-back, pak gate, travel, its `sbo` command, tests | No |
 | 10 | Names on screen, as `native/src/game/camp_text.h` adds Matrix XIII's | No; it edits the shared `game/` folder |
 | 11 | The install: `tools/install.py --pak` copies the hall lobby pak only | No; it edits a shared tool |
 | 12 | One game test: arrival, floor, zone entry, save, leave | The game, not the editor |
@@ -67,27 +67,27 @@ The table assumes a walkable map with one arrival point, reached by URL warp as 
 Copies of shipped levels come out of the game's container with retoc, get their edits through UAssetAPI, then go back
 into a new container. A new layout is built in the UE 4.26 editor and cooked there. Both ways end in an IoStore
 container (`.utoc`, `.ucas`, `.pak`) written by retoc. `core/pak_gate.lua` reads the map's names from the `.utoc` as
-plain text, so the container must not be encrypted. `coop mxiii`'s pak check also reads names from the `.ucas`, which
+plain text, so the container must not be encrypted. `sbo mxiii`'s pak check also reads names from the `.ucas`, which
 Oodle compression hides.
 
 ## In the repository
 
 - The data and its generator. `data/sbo-lobby.json` with `tools/sbo_lobby_rows.py` writes
-  `native/src/online/lobby/halls_rows.h` and `mod/StellarCoop/Scripts/online/lobby/sbo_maps.lua`.
+  `native/src/online/lobby/halls_rows.h` and `mod/StellarBladeOnline/Scripts/online/lobby/sbo_maps.lua`.
   `data/mxiii-world.json` with `tools/mxiii_rows.py` writes `native/src/world/maps/matrix13/mxiii_rows.h` and
   `world/maps/matrix13/level/rows.lua`. With `--check`, each generator exits 1 when a written file is out of date.
   `tests/tools/sbo_lobby_rows_test.py` and `tests/tools/mxiii_rows_test.py` run that check.
   SBO Xion has two rows and no data file: `native/src/world/maps/sboxion/sboxion_rows.h` is written by hand, with the
   same rows in `world/maps/sboxion/data.lua`. `tests/lua/world/maps/sboxion/rows_test.lua` checks that the two agree.
-- The title batch. `core/enemy.lua`'s `title_batch` asks a batch at the title while the game uses the co-op save
+- The title batch. `core/enemy.lua`'s `title_batch` asks a batch at the title while the game uses the coop save
   files, then reads it back. A gate that stayed shut is asked again 10 s later, at most four times a visit of the
   title. `online/lobby/halls_rows.lua`, `world/maps/matrix13/level/travel.lua` and
   `world/maps/sboxion/sboxion.lua` call it.
 - The pak gate. `core/pak_gate.lua` looks for the container's `.utoc` in `SB/Content/Paks/~mods`, then in
   `LogicMods`, reads its first 1 MB and needs the `.pak` and the `.ucas` beside it. A new map needs no change to it.
-- The install of the hall lobby pak. `python3 tools/install.py --pak <folder>` copies `zSBO_Lobby.pak`,
-  `zSBO_Lobby.ucas` and `zSBO_Lobby.utoc` into `~mods`. The Matrix XIII pak `zMXIII_P` and the SBO Xion pak
-  `zSBO_Xion` are copied by hand.
+- The install of the map paks. `python3 tools/install.py --assets` copies the paks of `assets/`, `zSBO_Lobby` and
+  `zSBO_Xion` among them, into `~mods`. `--pak <folder>` copies a local `zSBO_Lobby` build. The Matrix XIII test pak
+  `zMXIII_P` is not in `assets/`: it is copied by hand.
 - The module. A new map is a module `world.maps.<map>` in `world/maps/<map>/`, added as
   [Adding a module](../structure.md#adding-a-module) says.
 

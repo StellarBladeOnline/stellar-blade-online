@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.modes.nightop's copy of tests/native/online/modes/nightop/shop_ui_test.cpp, cut to the open ask.
 // The team shop screen's guard, answer word, status line and log line (world/teamshop/shop_ui.h).
 #include "world/teamshop/shop_ui.h"
@@ -8,23 +8,23 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::teamshop;
+using namespace sbo::teamshop;
 
 int main() {
   // The guard of an open: a client, its UI manager, in game and playing. Called by its full name: devinfo::refuse
   // takes the same Reads.
   Reads r;
-  assert(coop::teamshop::refuse(r) == Why::client);
+  assert(sbo::teamshop::refuse(r) == Why::client);
   r.client = 0x20000;
-  assert(coop::teamshop::refuse(r) == Why::manager);
+  assert(sbo::teamshop::refuse(r) == Why::manager);
   r.manager = 0x30000;
-  assert(coop::teamshop::refuse(r) == Why::flow);
-  r.flow = coop::devinfo::kInGame;
-  assert(coop::teamshop::refuse(r) == Why::phase);
-  r.phase = coop::devinfo::kPlaying;
-  assert(coop::teamshop::refuse(r) == Why::none);
+  assert(sbo::teamshop::refuse(r) == Why::flow);
+  r.flow = sbo::devinfo::kInGame;
+  assert(sbo::teamshop::refuse(r) == Why::phase);
+  r.phase = sbo::devinfo::kPlaying;
+  assert(sbo::teamshop::refuse(r) == Why::none);
   r.client = 0x20001; // Not 8-aligned: no client.
-  assert(coop::teamshop::refuse(r) == Why::client);
+  assert(sbo::teamshop::refuse(r) == Why::client);
 
   // The answer word round-trips.
   Answer a;

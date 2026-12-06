@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- The challenge list without the game: the five definitions and the rules they keep (a co-op one's waves within the
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The challenge list without the game: the five definitions and the rules they keep (a coop one's waves within the
 -- night line's masks and bounds), the lookup by name or number, the console list line, and the best runs in
--- coop-records.txt (read, compared, rewritten).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- sbo-records.txt (read, compared, rewritten).
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.nightop.waves')
 local C=require('online.modes.nightop.challenges')
 
@@ -67,7 +67,7 @@ for i,a in ipairs(range.spots) do
 end
 
 -- The rules the runs rely on: each wave holds 1 to W.CAP rows of W.POOL, and a definition with spots has one for each
--- body of its biggest wave, each within 40 m of EVE (online/modes/nightop/run.lua's census radius). A co-op one has at
+-- body of its biggest wave, each within 40 m of EVE (online/modes/nightop/run.lua's census radius). A coop one has at
 -- most #W.SCHEDULE waves, each key of which the night line's masks carry (W.mask, then W.unmask, gives it back), and
 -- its best score and wave counts pass W.decode_host under its id.
 for _,def in ipairs(C.LIST) do
@@ -108,13 +108,13 @@ assert(C.line(C.LIST[1],314,46)=='1 swarm Antlion Swarm: 3 waves, 3:00, best 314
 assert(C.line(C.LIST[2])=='2 skulls Skull Squad: 3 waves, 6:00, no best yet')
 assert(C.line(C.LIST[3])=='3 gauntlet Gauntlet: 8 waves, 12:00, no best yet')
 assert(C.line(C.LIST[5],1590,31)=='5 range Shooting Range: 3 waves, 2:00, best 1590 in 0:31')
-assert(C.line(W.NIGHT)=='night: Night Operation (coop nightop start), no best yet')
-assert(C.line(W.NIGHT,659,401)=='night: Night Operation (coop nightop start), best 659 in 6:41')
+assert(C.line(W.NIGHT)=='night: Night Operation (sbo nightop start), no best yet')
+assert(C.line(W.NIGHT,659,401)=='night: Night Operation (sbo nightop start), best 659 in 6:41')
 -- Each other level of Night Operation under its own id, with its word in the name and the command.
-assert(C.line(W.LEVEL.hard,900,300)=='night_hard: Night Operation hard (coop nightop start hard), best 900 in 5:00')
-assert(C.line(W.LEVEL.easy)=='night_easy: Night Operation easy (coop nightop start easy), no best yet')
+assert(C.line(W.LEVEL.hard,900,300)=='night_hard: Night Operation hard (sbo nightop start hard), best 900 in 5:00')
+assert(C.line(W.LEVEL.easy)=='night_easy: Night Operation easy (sbo nightop start easy), no best yet')
 assert(C.line(W.LEVEL.nightmare)
-    =='night_nightmare: Night Operation nightmare (coop nightop start nightmare), no best yet')
+    =='night_nightmare: Night Operation nightmare (sbo nightop start nightmare), no best yet')
 for _,def in ipairs(W.LEVELS) do assert(not C.find(def.id),def.id..' is no challenge') end
 
 -- Records: best_<id>=<score> <whole seconds>, read the way the mod reads its settings (the last line naming the key).

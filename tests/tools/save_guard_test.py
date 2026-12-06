@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""tools/save_guard.py round trip and co-op slot on fake save folders in temporary directories.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""tools/save_guard.py round trip and coop slot on fake save folders in temporary directories.
 Run: python3 tests/tools/save_guard_test.py"""
 import contextlib
 import io
@@ -132,7 +132,7 @@ def save(body, head=b'EVAS\x01\0\0\0', magic=b'GVAS'):
 # 12. The marker grammar: the same table as the native slot::marker test, plus tabs and the 4096-byte edge (case 3
 # checks that the tool writes TOOL_TEXT).
 TOOL_TEXT = b'''StellarBladeSave04.sav
-# StellarCoop's manual co-op slot for this Steam account: coop no (and later shared features) run only on it.
+# SBO's manual coop slot for this Steam account: sbo no (and later shared features) run only on it.
 # Copied from StellarBladeSave00.sav at 2026-10-15T20:01:02Z by tools/save_guard.py. Never copied back to a main slot.
 # To make it a main slot again: close the game, then move this file out of this folder.
 '''
@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # 3. The copy: marker and Save04 added, nothing else changed, one backup taken before them, no temporary file left.
     code, out = run(*opt, 'slot', 0, 4)
     assert code == 0 and out.endswith('Copied StellarBladeSave00.sav onto StellarBladeSave04.sav in 76561198000000000 '
-                                      'and marked it the co-op slot (StellarCoopSlot.txt). Load it with Load Game; coop '
+                                      'and marked it the coop slot (StellarCoopSlot.txt). Load it with Load Game; sbo '
                                       'status then shows slot=coop index=4 marker=4.\n'), out
     assert file[4].read_bytes() == file[0].read_bytes()
     tool_text = marker.read_bytes()
@@ -200,12 +200,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (first / 'SHA256SUMS.txt').is_file() and not (first / 'SaveGames' / rel(file[4])).exists()
     assert not (first / 'SaveGames' / rel(marker)).exists()
 
-    # 4. Replacing the co-op slot needs --yes; with it, the backup keeps the co-op copy it replaces.
+    # 4. Replacing the coop slot needs --yes; with it, the backup keeps the coop copy it replaces.
     file[0].write_bytes(save(b'slot 0, played'))
     before = tree()
     for dry in ([], ['--dry-run']):
         code, out = run(*opt, 'slot', 0, 4, *dry)
-        assert code == 2 and ('StellarBladeSave04.sav is the co-op slot: add --yes to replace it with a new copy of '
+        assert code == 2 and ('StellarBladeSave04.sav is the coop slot: add --yes to replace it with a new copy of '
                               'StellarBladeSave00.sav') in out, (dry, out)
     assert tree() == before and len(backups()) == 1
     code, out = run(*opt, 'slot', 0, 4, '--yes')
@@ -217,7 +217,7 @@ with tempfile.TemporaryDirectory() as tmp:
     before, count = tree(), len(backups())
     for source, target in ((0, 3), (4, 1), (4, 2)):
         code, out = run(*opt, 'slot', source, target)
-        assert code == 2 and ('StellarBladeSave04.sav is the co-op slot: only it can be replaced (move '
+        assert code == 2 and ('StellarBladeSave04.sav is the coop slot: only it can be replaced (move '
                               'StellarCoopSlot.txt out first to start another)') in out, (source, target, out)
     assert tree() == before and len(backups()) == count and not file[2].exists()
 
@@ -258,7 +258,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 10. The game running: refused before anything, and again after the backup, before the marker and the copy.
     marker.rename(tmp / 'marker-aside')
-    file[4].rename(tmp / 'coop-aside.sav')
+    file[4].rename(tmp / 'sbo-aside.sav')
     before = tree()
     save_guard.running_game = lambda: True
     assert run(*opt, 'slot', 0, 4)[0] == 2 and tree() == before and len(backups()) == count

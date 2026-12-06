@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight/enemies/push.h on the build machine: SB's overlap step on an enemy that overlaps a shown ghost (its free place
 // at most 100 cm out, its speed SB's 100 or 750 cm/s or its lead, times SB's delta), the ghost's body from the drawn
 // root, the gates of a frame and SB's rule of who moves.
@@ -15,7 +15,7 @@ bool near(float a, float b) { return std::fabs(a - b) < 1e-4f; }
 } // namespace
 
 int main() {
-  using namespace coop::fight;
+  using namespace sbo::fight;
   const Body ghost{{0, 0, 95}, 50, 95};
   const PushRules ai{100, 0}; // SB's 100 cm/s for a mover no player controls, no lead.
   float out[2];
@@ -55,7 +55,7 @@ int main() {
   // The frame's gates.
   assert(push_now(true, false, false, false, true, 16'667));
   assert(!push_now(false, false, false, false, true, 0));       // not in game, loading or a logic task
-  assert(!push_now(true, true, false, false, true, 0));         // coop off
+  assert(!push_now(true, true, false, false, true, 0));         // sbo off
   assert(!push_now(true, false, true, false, true, 0));         // paused: a menu, photo mode, the freeze tag
   assert(!push_now(true, false, false, true, true, 0));         // a cutscene
   assert(!push_now(true, false, false, false, false, 0));       // hidden, gone, another map

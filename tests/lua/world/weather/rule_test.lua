@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The weather's rules (world/weather/rule.lua): the wx= and wxf= lines, solo, the state in its order, the sky bits.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rule=require('world.weather.rule')
 
 -- 1. The native lines; an older DLL has none.
@@ -45,8 +45,8 @@ end
 for _,why in ipairs({'pinned','Night Operation','match hour'}) do
     assert(st({region=X,setting_on=true,solo=true,why=why})=='still',why)
 end
-for _,why in ipairs({'clock','fixed map','daynight=off','coop daynight off','Xion story night','no map',
-    'coop off'}) do
+for _,why in ipairs({'clock','fixed map','daynight=off','sbo daynight off','Xion story night','no map',
+    'sbo off'}) do
     assert(st({region=X,setting_on=true,solo=true,why=why})=='on',why)
 end
 assert(st({region=X,setting_on=true,solo=true})=='on','Day/night off: nil')

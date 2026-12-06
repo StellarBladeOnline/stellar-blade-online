@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The HUD entry's glyph: the Right twin of the pad glyph the game shows, or the gun mode key's keyboard icon. The real
 -- entry over a fake UMG: on the keyboard the key's glyph sits on the D-pad marker's own key cell (its Image btn); with
 -- no such cell the entry shows none (an Image with no brush draws a white square). After a map change or a Lua reload
 -- the entry touches only its own live widgets and makes none over an earlier load's.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local D=require('fight.gunmode.ui.dpad')
 local P='/Game/Art/UI/Texture/Interaction/'
 assert(D.glyph_path(P..'XB/KeyIcon_XboxOne_Gamepad_DPad_Up.KeyIcon_XboxOne_Gamepad_DPad_Up','G')
@@ -277,7 +277,7 @@ do
     assert(glyph.tex==xb_right,'the pad\'s D-pad Right kept')
 end
 -- 5. The keep holds SB's HUD class: its Construct is hooked once (gun mode's g.hook_hud, d2de021b). A HUD seen by its
---    Construct gets the entry at the first tick it is on screen, with no walk. Once the entry is taken off (coop off),
+--    Construct gets the entry at the first tick it is on screen, with no walk. Once the entry is taken off (sbo off),
 --    a Construct makes no engine call. A hook that cannot be registered: one line, tried once, the looks go on.
 do
     now=0
@@ -362,7 +362,7 @@ do
     again.crosshair(false)
     assert(cross.vis==1,'the crosshair off')
 end
--- 8. hide (coop off): the entry and the crosshair off the HUD. A freed entry whose address another object took is not
+-- 8. hide (sbo off): the entry and the crosshair off the HUD. A freed entry whose address another object took is not
 --    touched (ed6385e6).
 do
     now=0

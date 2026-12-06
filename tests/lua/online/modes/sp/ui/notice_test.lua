@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/ui/notice.lua over a fake kit and fake state: the open line in a solo run while hosting unlinked, its
 -- count of the session's max_players (4 when the setting is missing). No line while idle. Nothing when linked, in a menu,
 -- in photo mode (no world HUD), in a cutscene (game paused), as a guest or with no link. Nothing after a HUD error.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Notice=require('online.modes.sp.ui.notice')
 
 local function fake(settings)
@@ -64,7 +64,7 @@ hidden(function(g) g.mode='none' end)
 hidden(function(g) g.phase='back' end)
 hidden(function(g) g.installed=false end) -- an SBO host without Survival Protocol
 hidden(function(g) g.off=true end)
--- coop off takes a shown line away.
+-- sbo off takes a shown line away.
 f=fake(); f.notice.tick(); assert(f.shown.sp_notice==true)
 f.off=true; f.notice.tick(); assert(f.shown.sp_notice==false)
 -- It goes when the state changes.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/release.py with git, gh and tools/install.py faked: nothing runs and nothing leaves this machine.
 Run: python3 tests/tools/release_test.py"""
 import contextlib
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import release  # noqa: E402
 
 TAG = 'v0.8.0'
-ZIP = f'StellarCoop-{TAG}.zip'
+ZIP = f'StellarBladeOnline-{TAG}.zip'
 DATA = b'PK built zip, 25 bytes...'
 
 
@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not built.exists()
 
     # 5. An install.py that writes another zip name (git describe is not the tag) is refused, and nothing is copied.
-    commands = fake(built='StellarCoop-v0.8.0-1-gabc1234.zip')
+    commands = fake(built='StellarBladeOnline-v0.8.0-1-gabc1234.zip')
     code, out = run(release.main, [TAG])
     assert code == f'install.py wrote no build/{ZIP}: git describe is not {TAG}', code
     assert commands.kinds()[-1] == 'git worktree remove' and not built.exists()
@@ -164,19 +164,15 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run(release.main, [TAG, '--only', 'upload', '--zip', str(missing)])[0] == (
         f'No {missing}: build it first (--only build) or pass --zip')
 
-    # 9. test_release_build_passes_realm_pak: --realm-pak DIR goes to install.py --zip as an absolute path, so the
-    # zip carries the realm pak; the dry run names it. A missing folder stops before any command.
-    pak_dir = tmp / 'realm-pak'
-    pak_dir.mkdir()
+    # 9. test_release_build_takes_assets: the build runs install.py --zip alone, whose zip takes SBO's paks from the
+    # tag's assets/sbo (Git LFS); the dry run says so. The old --realm-pak DIR is refused before any command.
     commands = fake()
-    code, out = run(release.main, [TAG, '--dry-run', '--only', 'build', '--realm-pak', str(pak_dir)])
-    assert code is None and f'tools/install.py --zip --realm-pak {pak_dir} there' in out, out
-    code, out = run(release.main, [TAG, '--only', 'build', '--realm-pak', str(pak_dir)])
-    assert code is None and commands.install_args == ['--realm-pak', str(pak_dir)], (code, commands.install_args)
+    code, out = run(release.main, [TAG, '--dry-run', '--only', 'build'])
+    assert code is None and 'tools/install.py --zip there (with the paks of assets/sbo)' in out, out
     code, out = run(release.main, [TAG, '--only', 'build'])
-    assert code is None and commands.install_args == []
+    assert code is None and commands.install_args == [], (code, commands.install_args)
     commands = fake()
-    assert run(release.main, [TAG, '--realm-pak', str(tmp / 'none')])[0] == f'No folder {tmp / "none"}'
+    assert run(release.main, [TAG, '--realm-pak', str(tmp)])[0] == 2
     assert commands.calls == []
 
 print('release_test: ok')

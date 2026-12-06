@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The link's text protocol and its Lua requests, checked on the build machine (no Windows, no Steam).
 #include "link/protocol.h"
 #include "story/quests/own.h" // kAskWords: the signal words in its order
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop;
+using namespace sbo;
 
 static Message parse_text(const std::string &text) { return parse(text.data(), text.size()); }
 
@@ -153,7 +153,7 @@ int main() {
   m = parse_text(p + " say  two spaces ");
   assert(m.kind == Kind::say && m.text == "two spaces");
 
-  // The race line, reliable: Lua's text after "SBC35 race ", printable ASCII only, the whole line within kMaxMessage.
+  // The race line, reliable: Lua's text after "SBC36 race ", printable ASCII only, the whole line within kMaxMessage.
   // Anything else is invalid, never cleaned into another line.
   assert(race_line("cp 7 1 2 34567") == p + " race cp 7 1 2 34567");
   m = parse_text(race_line("cp 7 1 2 34567"));
@@ -171,7 +171,8 @@ int main() {
   for (const char *other : {"SBC24 race cp 7 1 2 3", "SBC25 race cp 7 1 2 3", "SBC26 race cp 7 1 2 3",
                             "SBC27 race cp 7 1 2 3", "SBC28 race cp 7 1 2 3", "SBC29 race cp 7 1 2 3",
                             "SBC30 race cp 7 1 2 3", "SBC31 race cp 7 1 2 3", "SBC32 race cp 7 1 2 3",
-                            "SBC33 race cp 7 1 2 3", "SBC34 race cp 7 1 2 3", "SBC36 race cp 7 1 2 3",
+                            "SBC33 race cp 7 1 2 3", "SBC34 race cp 7 1 2 3", "SBC35 race cp 7 1 2 3",
+                            "SBC37 race cp 7 1 2 3",
                             "SBC race end 7"})
     assert(parse_text(other).kind == Kind::invalid);
   for (int c = 0x20; c < 0x7f; ++c) { // Every printable byte passes as it is.
@@ -179,7 +180,7 @@ int main() {
     assert(m.kind == Kind::race && m.text == std::string("x") + static_cast<char>(c) + "x");
   }
 
-  // The score attack line, reliable: Lua's text after "SBC35 score ", read as the race line is and never as one.
+  // The score attack line, reliable: Lua's text after "SBC36 score ", read as the race line is and never as one.
   assert(score_line("rank 7 1001:1620:10:win,2002:0:900:dead") == p + " score rank 7 1001:1620:10:win,2002:0:900:dead");
   m = parse_text(score_line("go 4294967295 targets"));
   assert(m.kind == Kind::score && m.text == "go 4294967295 targets");
@@ -194,7 +195,8 @@ int main() {
                                  std::string("SBC31 score go 7 targets"),
                                  std::string("SBC32 score go 7 targets"),
                                  std::string("SBC33 score go 7 targets"),
-                                 std::string("SBC34 score go 7 targets"), std::string("SBC36 score go 7 targets")})
+                                 std::string("SBC34 score go 7 targets"), std::string("SBC35 score go 7 targets"),
+                                 std::string("SBC37 score go 7 targets")})
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(race_line("go 7 targets")).kind == Kind::race);
 
@@ -213,7 +215,7 @@ int main() {
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(score_line("go 7 1 xion_eight")).kind == Kind::score &&
          parse_text(race_line("go 7 1 xion_eight")).kind == Kind::race);
-  // The line of a mode of online sessions, reliable: the mode's word (1 to 16 lowercase letters), then Lua's text,
+  // The line of a mode of Coop sessions, reliable: the mode's word (1 to 16 lowercase letters), then Lua's text,
   // printable ASCII. The text after "mode " comes back as it went, word included. Never read as a score or race line.
   assert(mode_line("fish rank 7 10 1001:138:1,2002:0:0") == p + " mode fish rank 7 10 1001:138:1,2002:0:0");
   m = parse_text(mode_line("fish go 2147483647 10 1001,2002"));
@@ -231,11 +233,12 @@ int main() {
         std::string("SBC28 mode fish go"), std::string("SBC29 mode fish go"), std::string("SBC30 mode fish go"),
         std::string("SBC31 mode fish go"),
         std::string("SBC32 mode fish go"),
-        std::string("SBC33 mode fish go"), std::string("SBC34 mode fish go"), std::string("SBC36 mode fish go")})
+        std::string("SBC33 mode fish go"), std::string("SBC34 mode fish go"), std::string("SBC35 mode fish go"),
+        std::string("SBC37 mode fish go")})
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(score_line("fish go 7")).kind == Kind::score);
 
-  // coop gift's line, reliable: s <id> <alias> <count>, a <id>, n <id> <why>, each field at its edge. Anything else is
+  // sbo gift's line, reliable: s <id> <alias> <count>, a <id>, n <id> <why>, each field at its edge. Anything else is
   // invalid, never cleaned into another line.
   assert(gift_line("s 1761480000123 HP_Potion 3") == p + " gift s 1761480000123 HP_Potion 3");
   m = parse_text(gift_line("s 1761480000123 HP_Potion 3"));
@@ -260,7 +263,8 @@ int main() {
   }
   for (const char *other :
        {"SBC24 gift a 1", "SBC25 gift a 1", "SBC26 gift a 1", "SBC27 gift a 1", "SBC28 gift a 1", "SBC29 gift a 1",
-        "SBC30 gift a 1", "SBC31 gift a 1", "SBC32 gift a 1", "SBC33 gift a 1", "SBC34 gift a 1", "SBC36 gift a 1",
+        "SBC30 gift a 1", "SBC31 gift a 1", "SBC32 gift a 1", "SBC33 gift a 1", "SBC34 gift a 1", "SBC35 gift a 1",
+        "SBC37 gift a 1",
         "SBC gift a 1"})
     assert(parse_text(other).kind == Kind::invalid);
 
@@ -413,7 +417,7 @@ int main() {
     assert(parse_text(p + " night " + bad).kind == Kind::invalid);
   }
   assert(parse_text(p + " night").kind == Kind::invalid && parse_text("SBC11 night " + host_line).kind == Kind::invalid);
-  // The mark line (coop mark), reliable: its number, from 1, then a text or none. A peer's text is cleaned like a chat
+  // The mark line (sbo mark), reliable: its number, from 1, then a text or none. A peer's text is cleaned like a chat
   // line and cut to kMaxMark bytes, never inside a character; a longer one is cut, not refused.
   assert(mark_line(3, "boss start") == p + " mark 3 boss start");
   assert(mark_line(4294967295u, "") == p + " mark 4294967295");
@@ -436,7 +440,8 @@ int main() {
                                  std::string("SBC29 mark 3"), std::string("SBC30 mark 3"),
                                  std::string("SBC31 mark 3"),
                                  std::string("SBC32 mark 3"),
-                                 std::string("SBC33 mark 3"), std::string("SBC34 mark 3"), std::string("SBC36 mark 3")})
+                                 std::string("SBC33 mark 3"), std::string("SBC34 mark 3"), std::string("SBC35 mark 3"),
+                                 std::string("SBC37 mark 3")})
     assert(parse_text(bad).kind == Kind::invalid);
 
   // A v0.1.1 peer runs protocol 6, and her lobby tag says so. Her hello still parses, so the link answers it with a
@@ -456,7 +461,7 @@ int main() {
   // reach that guest. Protocol 12 refuses the link.
   // A v0.5.0-beta.1 peer runs protocol 12: it would count the pak lines as invalid, so her list of mods would never
   // come. Protocol 13 refuses the link.
-  // A v0.6.0-beta.3 peer runs protocol 13: it would refuse the host's night line with its level, so a co-op Night
+  // A v0.6.0-beta.3 peer runs protocol 13: it would refuse the host's night line with its level, so a coop Night
   // Operation run would end as lost, and it would count the gift lines as invalid, so a gift would wait for an answer
   // that never comes. Protocol 14 refuses the link.
   // A v0.7.0-beta.1 peer runs protocol 14: it would refuse every table with a value line, so her ghost of you would
@@ -501,7 +506,10 @@ int main() {
   // Protocol 34 refuses the link.
   // Protocol 34 (the proof's 512 characters) was never released: it counts a vit line with the party id of an SP run
   // invalid, so its player would lose the card of a partner in a run. Protocol 35 refuses the link.
-  static_assert(kProtocol == 35, "35 adds the vit line's party id (a fourteenth number in an SP run); "
+  // Protocol 35 (the vit line's party id) was never released: its lobbies carry the tag under the old key
+  // "stellarcoop", which a protocol-36 game never lists. Protocol 36 refuses the link.
+  static_assert(kProtocol == 36, "36 renames the lobby tag's key to stellarbladeonline (the rename to SBO); "
+                                 "35 adds the vit line's party id (a fourteenth number in an SP run); "
                                  "34 raises the proof's cap to 512 for its SBO name (nam) and the hello to kMaxHello; "
                                  "33 adds the SBO peer proofs of Public lobbies: the hello's sixth field and the "
                                  "sbo_proof key; "
@@ -513,7 +521,7 @@ int main() {
                                  "28 her drone, six effect slots, event slots with the SBA lines and morph weights "
                                  "to the pose and the table; "
                                  "27 Doro races in matches: the race mode and the dr line; "
-                                 "26 the mode line of online sessions; "
+                                 "26 the mode line of Coop sessions; "
                                  "25 the spot?, spot and rest lines and the zone type in the vitals; "
                                  "24 the score attack's mode and score line; 23 sessions of up to 4 players with "
                                  "the let and wait lines, then the bike line; "
@@ -538,7 +546,7 @@ int main() {
          lobby_tag(24463856) != "29:24463856" && lobby_tag(24463856) != "30:24463856" &&
          lobby_tag(24463856) != "31:24463856" &&
          lobby_tag(24463856) != "32:24463856" && lobby_tag(24463856) != "33:24463856" &&
-         lobby_tag(24463856) != "34:24463856");
+         lobby_tag(24463856) != "34:24463856" && lobby_tag(24463856) != "35:24463856");
   assert(parse_text("SBC23 ping 1 2").kind == Kind::invalid &&
          parse_text("SBC24 score go 7 targets").kind == Kind::invalid);
   // A well-formed let line under another protocol's tag: refused by its tag alone (the same line with ours is read).
@@ -554,19 +562,20 @@ int main() {
          parse_text("SBC32 let 0 2002 4").kind == Kind::invalid &&
          parse_text("SBC33 let 0 2002 4").kind == Kind::invalid &&
          parse_text("SBC34 let 0 2002 4").kind == Kind::invalid &&
-         parse_text("SBC36 let 0 2002 4").kind == Kind::invalid &&
+         parse_text("SBC35 let 0 2002 4").kind == Kind::invalid &&
+         parse_text("SBC37 let 0 2002 4").kind == Kind::invalid &&
          parse_text(let_line(0, {2002}, 4)).kind == Kind::let);
   // The spot?, spot, rest and 13-number vit lines (protocol 25), the mode line (protocol 26) and the dr line
-  // (protocol 27) and the vit line with an SP run's party id (protocol 35) under protocol 24's to 34's tags: refused
+  // (protocol 27) and the vit line with an SP run's party id (protocol 35) under protocol 24's to 35's tags: refused
   // by the tag alone.
   {
     Vitals alive{};
     alive[vital::max_hp] = 1600, alive[vital::life] = 1;
     for (std::string line : {spot_ask_line(5), spot_line(5, Spot{100, -200, 300, 90}), rest_line("Zone_Xion_10", 1001),
                              vit_line(alive), vit_line(alive, 77), mode_line("fish go 7 10 1001,2002"),
-                             dr_line("go 7 4242 xion_eight"), std::string("SBC35 ping 1 2")}) {
-      assert(parse_text(line).kind != Kind::invalid && line.rfind("SBC35 ", 0) == 0);
-      for (const char *old : {"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34"}) {
+                             dr_line("go 7 4242 xion_eight"), std::string("SBC36 ping 1 2")}) {
+      assert(parse_text(line).kind != Kind::invalid && line.rfind("SBC36 ", 0) == 0);
+      for (const char *old : {"24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35"}) {
         std::string under = line;
         under.replace(3, 2, old);
         assert(parse_text(under).kind == Kind::invalid);
@@ -827,7 +836,7 @@ int main() {
                                   "count 0", "count 11", "count", "end now"})
       assert(parse_text("SBC" + std::to_string(kProtocol) + " " + bad).kind == Kind::invalid);
   }
-  // An online session's host lines: let (the pair, 0 or one of 1 to 7 distinct non-zero SteamIDs, the members let in,
+  // A Coop session's host lines: let (the pair, 0 or one of 1 to 7 distinct non-zero SteamIDs, the members let in,
   // max_players 2 to kMaxMembers) and wait (1 to kMaxWait s).
   {
     const std::string let = let_line(4003, {2002, 4003}, 3);
@@ -847,7 +856,7 @@ int main() {
          parse_request("match search " + std::string(kMaxToken + 1, 'a') + " xion xion").command == Command::none);
   assert(parse_request("match search ffa " + std::string(kMaxToken, 'a') + " " + std::string(kMaxToken, 'b')).command ==
          Command::match);
-  // coop mark: "mark" alone or with a text, cleaned like a chat line and cut to kMaxMark bytes; the text may clean
+  // sbo mark: "mark" alone or with a text, cleaned like a chat line and cut to kMaxMark bytes; the text may clean
   // away.
   Request mk = parse_request("mark\n");
   assert(mk.command == Command::mark && mk.text.empty());
@@ -896,7 +905,7 @@ int main() {
   for (const char *bad : {"nightop on", "nightop off", "nightop x", "nightop  rule", "nightop rule 1", "nightoprule",
                           "probe"})
     assert(parse_request(bad).command == Command::none);
-  // The co-op saves (AUTO-COOP-SAVE §4.5): the read-only probe, the copies, the switch and its release; anything else,
+  // The coop saves (AUTO-COOP-SAVE §4.5): the read-only probe, the copies, the switch and its release; anything else,
   // a typo included, is no request.
   Request saves = parse_request("saves probe\r\n");
   assert(saves.command == Command::saves && saves.saves == SavesAsk::probe);
@@ -915,7 +924,7 @@ int main() {
   for (const char *bad : {"saves online", "saves online B07", "saves online B07 5", "saves online E04 1",
                           "saves online B07 1 2", "saves online of"})
     assert(parse_request(bad).command == Command::none && parse_request(bad).saves == SavesAsk::none);
-  // saves export <co-op slot> <slot>: both 0 to 4.
+  // saves export <coop slot> <slot>: both 0 to 4.
   const Request out = parse_request("saves export 0 4\r\n");
   assert(out.command == Command::saves && out.saves == SavesAsk::export_ && out.slot == 0 && out.target == 4);
   assert(parse_request("saves export 3 3").slot == 3 && parse_request("saves export 3 3").target == 3);
@@ -1003,7 +1012,7 @@ int main() {
   assert(f.fight == Fight::test && f.stat == 2 && f.change == 10000000);
   f = parse_request("fight test kill");
   assert(f.command == Command::fight && f.fight == Fight::test && f.stat == -1);
-  // The PvP test (coop pvp on|off): fight pvp, and fight pvp off.
+  // The PvP test (sbo pvp on|off): fight pvp, and fight pvp off.
   Request pr = parse_request("fight pvp");
   assert(pr.command == Command::fight && pr.fight == Fight::pvp && !pr.off);
   pr = parse_request("fight pvp off");
@@ -1082,7 +1091,7 @@ int main() {
                           "fight on spawns extra 2 extra 2", "fight on 1 extra 2", "fight off extra 2"})
     assert(parse_request(bad).command == Command::none);
   // The spawn filter (spawn_filter=on, the guest's own) as "filter" after spawns and extra, before the ids, with on
-  // and probe only (the probe's: coop fight spawn probe); none: off.
+  // and probe only (the probe's: sbo fight spawn probe); none: off.
   f = parse_request("fight on scale 135 115 spawns extra 2 filter 15011001");
   assert(f.fight == Fight::on && f.spawns && f.extra == 2 && f.filter && (f.chars == std::vector<uint32_t>{15011001}));
   f = parse_request("fight on filter");
@@ -1141,7 +1150,7 @@ int main() {
                           "fight test hp +", "fight test hp 1.5", "fight test mp -1", "fight test kill 1",
                           "fight probes", "fightoff", "fight  off", "fight dance"})
     assert(parse_request(bad).command == Command::none && parse_request(bad).fight == Fight::none);
-  // coop freeze: whole seconds from 1 to 3600 (in ms), or off.
+  // sbo freeze: whole seconds from 1 to 3600 (in ms), or off.
   Request z = parse_request("freeze 10\n");
   assert(z.command == Command::freeze && z.ms == 10000 && !z.off);
   z = parse_request("freeze 3600");
@@ -1151,7 +1160,7 @@ int main() {
   for (const char *bad : {"freeze", "freeze 0", "freeze 3601", "freeze -1", "freeze 1.5", "freeze on", "freeze  10",
                           "freeze 10 x", "freeze off now", "freezeoff", "freeze 99999999999999999999"})
     assert(parse_request(bad).command == Command::none);
-  // coop fly and coop slowmo: a gate on or off, nothing else.
+  // sbo fly and sbo slowmo: a gate on or off, nothing else.
   Request g = parse_request("fly on\n");
   assert(g.command == Command::gate && g.gate == 0 && !g.off);
   g = parse_request("slowmo off\r\n");
@@ -1159,7 +1168,7 @@ int main() {
   assert(parse_request("fly off").off && parse_request("slowmo on").gate == 1 && !parse_request("slowmo on").off);
   for (const char *bad : {"fly", "fly On", "fly on now", "flyon", "slowmo", "slowmo 1", "fly  on", "slow on"})
     assert(parse_request(bad).command == Command::none);
-  // coop emote's native clips: anim play <id> <path> once|loop, the id from 1 to 2^32-1, one of EVE's clip paths; or
+  // sbo emote's native clips: anim play <id> <path> once|loop, the id from 1 to 2^32-1, one of EVE's clip paths; or
   // anim stop.
   const std::string clip = "/Game/Art/Character/PC/CH_P_EVE_01/Animation/PhotoMode/Clap.Clap";
   Request an = parse_request("anim play 7 " + clip + " loop\r\n");
@@ -1190,7 +1199,7 @@ int main() {
         std::string("anim play 1 /Game/Art/Character/PC/CH_P_EVE_01/Animation/../X.X once"), "anim  play 1 " + clip +
         " once", std::string("anim"), std::string("anim stop now"), std::string("anim play")})
     assert(parse_request(bad).command == Command::none);
-  // coop shortcut: the list (slot -1), or a load of one file: a map of the four, slot 1 to 4, as game/shortcut.h counts
+  // sbo shortcut: the list (slot -1), or a load of one file: a map of the four, slot 1 to 4, as game/shortcut.h counts
   // them (map * 4 + slot - 1).
   Request sc = parse_request("shortcut list\r\n");
   assert(sc.command == Command::shortcut && sc.slot == -1);
@@ -1202,7 +1211,7 @@ int main() {
         "shortcut load F02 0", "shortcut load F02 5", "shortcut load f02 1", "shortcut load F02 1 now",
         "shortcut load F02  1", "shortcut load X 1", "shortcut load F02 01"})
     assert(parse_request(bad).command == Command::none);
-  // coop devinfo: a panel or off, nothing else.
+  // sbo devinfo: a panel or off, nothing else.
   Request d = parse_request("devinfo quest\n");
   assert(d.command == Command::devinfo && d.panel == 1);
   d = parse_request("devinfo player\r\n");
@@ -1386,7 +1395,7 @@ int main() {
                             "realm benchset look 19", "realm benchset look all", "realm benchset post 1",
                             "realm benchset hair yes", "realm benchset speed 3", "realm benchset cold on now"})
       assert(parse_request(bad).command == Command::none);
-    // realm display <gen>: Lua wrote coop-realm-display.txt (online/mmo/bodies/display.h); realm view <bits>: bit 0
+    // realm display <gen>: Lua wrote sbo-realm-display.txt (online/mmo/bodies/display.h); realm view <bits>: bit 0
     // photo, 1 an SB solo area, 2 inside an interior.
     r = parse_request("realm display 0");
     assert(r.command == Command::realm && r.realm == RealmAsk::display && r.map_hash == 0);
@@ -1612,7 +1621,7 @@ int main() {
   for (const char *line : {"allow 76561198000000009", "hosting lobby 109775241346428561, join code CCS-CBMH"})
     assert(masked(masked(line)) == masked(line));
 
-  // coop-state.txt, from Lua: strict, so junk never passes for a loaded world or a photo mode; a refusal leaves the
+  // sbo-state.txt, from Lua: strict, so junk never passes for a loaded world or a photo mode; a refusal leaves the
   // values alone.
   const std::string tail = " photo=0 sync=both max=600";
   for (const std::string &good : {"world=1 rate=25" + tail, "world=1 rate=25" + tail + "\n",
@@ -1624,7 +1633,7 @@ int main() {
   State s;
   assert(parse_state("world=0 rate=10 photo=1 sync=notice max=0", s) && !s.world && !s.title && s.rate == 10 &&
          s.photo == '1' && s.sync == Sync::notice && s.max == 0);
-  // The title screen (the only time the co-op saves change): no world, and the title; a later line drops it.
+  // The title screen (the only time the coop saves change): no world, and the title; a later line drops it.
   assert(parse_state("world=title rate=30 photo=0 sync=notice max=3600\r\n", s) && !s.world && s.title);
   assert(std::string("world=title rate=30 photo=0 sync=notice max=3600\r\n").size() <= kMaxState);
   assert(parse_state("world=0 rate=30 photo=0 sync=notice max=3600", s) && !s.world && !s.title);
@@ -1834,7 +1843,7 @@ int main() {
     r = parse_request("sbo abort rows");
     assert(r.sbo == SboAsk::abort && r.why == "rows");
     assert(parse_request("sbo on").sbo == SboAsk::on && parse_request("sbo leave").sbo == SboAsk::leave);
-    r = parse_request("sbo seq 5123 0"); // coop sbo seq: a light sequence's FName.
+    r = parse_request("sbo seq 5123 0"); // sbo lobby seq: a light sequence's FName.
     assert(r.command == Command::sbo && r.sbo == SboAsk::seq && r.index == 5123 && r.number == 0);
     for (const char *bad : {"sbo", "sbo ON", "sbo arm", "sbo arm 0 0", "sbo arm x 0", "sbo arm 1 0 2", "sbo enter 123",
                             "sbo enter 0x0", "sbo enter 0x7", "sbo warp 1 0 0 0", "sbo warp 0 0 1 0", "sbo warp 1 0 1",
@@ -1843,7 +1852,7 @@ int main() {
       assert(parse_request(bad).command == Command::none);
   }
 
-  // coop gift's requests: gift <payload> goes to the friend as written, once gift_ok() took it; items <ask> <alias>
+  // sbo gift's requests: gift <payload> goes to the friend as written, once gift_ok() took it; items <ask> <alias>
   // <FName index> <FName number> is the worker's inventory read. Anything off is refused.
   Request gr = parse_request("gift s 1761480000123 PulseGrenade 2\n");
   assert(gr.command == Command::gift && gr.text == "s 1761480000123 PulseGrenade 2");
@@ -1904,13 +1913,13 @@ int main() {
         "photohunt off 1", "Photohunt 7 1 0", "photohunts 7 1 0"})
     assert(parse_request(bad).command == Command::none);
 
-  // coop lion's rows (batch 0), coop gardener fight's (batch 1), coop tendril fight's (batch 2), the Shock Bolt's
-  // (batch 3), coop mxiii's (batch 4), the Night Operation shop's (batch 5), Lily's signal's (batch 6), Matrix XIII's
+  // sbo lion's rows (batch 0), sbo gardener fight's (batch 1), sbo tendril fight's (batch 2), the Shock Bolt's
+  // (batch 3), sbo mxiii's (batch 4), the Night Operation shop's (batch 5), Lily's signal's (batch 6), Matrix XIII's
   // mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxnames, mxlily and mxrecords (batches 7 to 14) and the hall lobbies'
-  // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 40 of them, in any order, each
+  // halls (batch 15): one <Table>=0x<address> word for each table the batch writes, 1 to 45 of them, in any order, each
   // once (the others stay 0); the addresses in 1 to 16 hex digits of either case, plausible (user space, 8-aligned).
-  // The longest request Lua could write (all 40, %x, so 12 digits at most under plausible's bound) is 1287 bytes with
-  // its line end; the longest one parsed (16 digits each, 1447 bytes) fits the native part's read of its request file
+  // The longest request Lua could write (all 45, %x, so 12 digits at most under plausible's bound) is 1464 bytes with
+  // its line end; the longest one parsed (16 digits each, 1644 bytes) fits the native part's read of its request file
   // (kMaxRequestFile 2048, up from 1024 when the table list passed 27). Anything off is refused.
   const auto rows = [](const char *word, const std::vector<std::string> &words) {
     std::string text = std::string(word) + " rows";
@@ -1953,7 +1962,7 @@ int main() {
   Request mx = parse_request(mxiii(shuffled));
   assert(mx.command == Command::rows && mx.batch == 4 && mx.tables == li.tables);
   Request so = parse_request(shop(shuffled));
-  assert(so.command == Command::rows && so.batch == 5 && so.tables == li.tables && kLionTableCount == 40 &&
+  assert(so.command == Command::rows && so.batch == 5 && so.tables == li.tables && kLionTableCount == 45 &&
          li.tables[17] == 0x1f4a2b3c1100ull && li.tables[18] == 0x1f4a2b3c1200ull &&
          li.tables[19] == 0x1f4a2b3c1300ull && li.tables[24] == 0x1f4a2b3c1800ull &&
          li.tables[31] == 0x1f4a2b3c1f00ull);
@@ -1971,7 +1980,7 @@ int main() {
   assert(mi.command == Command::rows && mi.batch == 10 && mi.tables == li.tables);
   const Request lo = parse_request(mxlower({words[31], words[28], words[27], words[25], words[16]}));
   assert(lo.command == Command::rows && lo.batch == 11 && lo.tables[31] == 0x1f4a2b3c1f00ull &&
-         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 19);
+         lo.tables[16] == 0x1f4a2b3c1000ull && lo.tables[0] == 0 && kRowWordCount == 26);
   const Request na = parse_request(rows("mxnames", {words[15]}));
   assert(na.command == Command::rows && na.batch == 12 && na.tables[15] != 0 && na.tables[16] == 0);
   const Request ly = parse_request(rows("mxlily", {words[32], words[33]}));
@@ -1987,7 +1996,7 @@ int main() {
   // The team shop's batch (16) names its three tables only: ItemTable, ShopTable and ShopItemTable.
   const Request ts = parse_request(rows("teamshop", {words[12], words[17], words[18]}));
   assert(ts.command == Command::rows && ts.batch == 16 && ts.tables[12] != 0 && ts.tables[17] != 0 &&
-         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 19 && !std::strcmp(kRowWords[16], "teamshop"));
+         ts.tables[18] != 0 && ts.tables[16] == 0 && kRowWordCount == 26 && !std::strcmp(kRowWords[16], "teamshop"));
   // Gun mode's rounds batch (17) names its three tables only: ShopTable, ShopItemTable and RewardGroupTable (39).
   const Request nk = parse_request(rows("nikke", {words[17], words[18], words[39]}));
   assert(nk.command == Command::rows && nk.batch == 17 && nk.tables[17] != 0 && nk.tables[18] != 0 &&
@@ -1998,6 +2007,19 @@ int main() {
   assert(sx.command == Command::rows && sx.batch == 18 && sx.tables[37] != 0 && sx.tables[38] != 0 &&
          sx.tables[16] == 0 && !std::strcmp(kRowWords[18], "sboxion"));
   assert(!std::strcmp(kLionTables[37], "WorldTable") && !std::strcmp(kLionTables[38], "ZoneTable"));
+  // Survival Protocol's seven batches (19 to 25), sp1 to sp7, each naming the tables its rows go into.
+  const Request s1 = parse_request(rows("sp1", {words[11], words[41], words[12], words[40]}));
+  assert(s1.command == Command::rows && s1.batch == 19 && s1.tables[40] == 0x1f4a2b3c2800ull &&
+         s1.tables[41] == 0x1f4a2b3c2900ull && s1.tables[0] == 0 && !std::strcmp(kRowWords[19], "sp1"));
+  const Request s7 = parse_request(rows("sp7", {words[44], words[0]}));
+  assert(s7.command == Command::rows && s7.batch == 25 && s7.tables[44] == 0x1f4a2b3c2c00ull &&
+         s7.tables[0] == 0x1f4a2b3c0000ull && !std::strcmp(kRowWords[25], "sp7"));
+  assert(parse_request(rows("sp8", {words[0]})).command == Command::none &&
+         parse_request(rows("sp", {words[0]})).command == Command::none);
+  // Survival Protocol's five tables (40 to 44), in rows/rows.h's Table order.
+  assert(!std::strcmp(kLionTables[40], "BossChallengeTable") && !std::strcmp(kLionTables[41], "EventActorEffectTable") &&
+         !std::strcmp(kLionTables[42], "EventItemActionTable") && !std::strcmp(kLionTables[43], "TurntableSoundTable") &&
+         !std::strcmp(kLionTables[44], "ZonePhaseEventTable"));
   assert(!std::strcmp(kLionTables[15], "ZoneCampTable") && !std::strcmp(kLionTables[16], "ZoneEnvSpawnTable") &&
          !std::strcmp(kLionTables[17], "ShopTable") && !std::strcmp(kLionTables[18], "ShopItemTable") &&
          !std::strcmp(kLionTables[19], "ZoneTriggerTable") && !std::strcmp(kLionTables[20], "QuestTable") &&
@@ -2011,14 +2033,14 @@ int main() {
   std::vector<std::string> tables_longest;
   for (size_t i = 0; i < kLionTableCount; ++i)
     tables_longest.push_back(std::string(kLionTables[i]) + "=0x7ffffffefff8");
-  assert(gardener(tables_longest).size() + 1 == 1287 &&
+  assert(gardener(tables_longest).size() + 1 == 1464 &&
          parse_request(gardener(tables_longest)).command == Command::rows);
   assert(parse_request(lion(tables_longest)).command == Command::rows);
   tables_longest[0] = "CharacterTable=0x00007ffffffefff8"; // Leading zeros Lua never writes: still parsed.
   assert(parse_request(lion(tables_longest)).command == Command::rows);
   for (std::string &w : tables_longest)
     w = w.substr(0, w.find('=')) + "=0x00007ffffffefff8";
-  assert(gardener(tables_longest).size() + 1 == 1447 && gardener(tables_longest).size() + 1 <= kMaxRequestFile &&
+  assert(gardener(tables_longest).size() + 1 == 1644 && gardener(tables_longest).size() + 1 <= kMaxRequestFile &&
          parse_request(gardener(tables_longest)).command == Command::rows);
   const auto with = [&words](size_t i, const std::string &w) {
     std::vector<std::string> v = words;
@@ -2037,8 +2059,8 @@ int main() {
          lone.tables[21] == 0);
   const Request short_one = parse_request(lion(one_short));
   assert(short_one.command == Command::rows && short_one.tables[31] == 0x1f4a2b3c1f00ull &&
-         short_one.tables[37] == 0x1f4a2b3c2500ull && short_one.tables[38] == 0x1f4a2b3c2600ull &&
-         short_one.tables[39] == 0);
+         short_one.tables[37] == 0x1f4a2b3c2500ull && short_one.tables[39] == 0x1f4a2b3c2700ull &&
+         short_one.tables[43] == 0x1f4a2b3c2b00ull && short_one.tables[44] == 0);
   std::vector<std::string> doubled = {words[3], words[7], words[3]};
   for (const std::string &bad :
        {lion(one_more), lion(with(1, words[0])), lion(doubled), signal({}) + " ",
@@ -2185,16 +2207,16 @@ int main() {
   for (const char *bad : {"guardtext", "guardtext ", "guardtextfr", "Guardtext fr\ta", "guard fr\ta"})
     assert(parse_request(bad).command == Command::none);
   // Every signal word, in story/quests/own.h's Ask order (the glue casts the index to an Ask), and only those.
-  static_assert(kSignalWordCount == coop::quest::own::kAsks, "one word for each ask");
+  static_assert(kSignalWordCount == sbo::quest::own::kAsks, "one word for each ask");
   for (size_t w = 0; w < kSignalWordCount; ++w) {
-    assert(!std::strcmp(kSignalWords[w], coop::quest::own::kAskWords[w]));
+    assert(!std::strcmp(kSignalWords[w], sbo::quest::own::kAskWords[w]));
     const std::string line = std::string("signal ") + kSignalWords[w];
     assert(parse_request(line).command == Command::signal && parse_request(line).signal == w &&
            parse_request(line + "\r\n").signal == w);
   }
-  assert(parse_request("signal acquire\n").signal == uint8_t(coop::quest::own::Ask::acquire) &&
-         parse_request("signal watch").signal == uint8_t(coop::quest::own::Ask::watch) &&
-         parse_request("signal next").signal == uint8_t(coop::quest::own::Ask::next));
+  assert(parse_request("signal acquire\n").signal == uint8_t(sbo::quest::own::Ask::acquire) &&
+         parse_request("signal watch").signal == uint8_t(sbo::quest::own::Ask::watch) &&
+         parse_request("signal next").signal == uint8_t(sbo::quest::own::Ask::next));
   for (const char *bad : {"nightshop", "nightshop open shock", "nightshop opens", "nightshop close bolt", "nightshop w",
                           "nightshop  open", "Nightshop open", "roxanne", "roxanne On", "roxanne on now", "roxane on",
                           "lily", "lily On", "lily on now", "Lily on", "signal", "signal acquire 163", "signal Acquire",

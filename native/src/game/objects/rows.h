@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared world: the env changes world sync may send and apply, as lists read from the pinned build's tables. A
 // ChangeEnvState root names an (EnvSpawnAlias, state tag) pair, a SetEnvActive root an EnvSpawnAlias, a ZoneEvent root
 // a ZoneEventTable row; each goes out, and is applied on arrival, only when its list holds it. A linked env node's
@@ -19,7 +19,7 @@
 #include <string_view>
 #include <utility>
 
-namespace coop::world {
+namespace sbo::world {
 
 struct Pair {
   const char *alias; // ZoneEnvSpawnTable row name
@@ -12958,4 +12958,4 @@ inline const ZoneEnv *zone_env(std::string_view zone, std::string_view alias) {
   return at != last && alias == at->alias ? at : nullptr;
 }
 
-} // namespace coop::world
+} // namespace sbo::world

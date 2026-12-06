@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/boss.lua with fake UE4SS objects: outside world 2800 nothing; in it, a Lion body of the
--- Large blueprint near its spawn point is fixed once through coop lion's adopt, a Gardener body's mesh turned -90
+-- Large blueprint near its spawn point is fixed once through sbo lion's adopt, a Gardener body's mesh turned -90
 -- degrees once, each with one [MXBOSS] line; a body far from the point is not the row's; bodies are looked for only
 -- near a boss point; the boss bar's <M_LionC> reads the Lion's name in the game's language while the fixed Lion
 -- lives (the Gardener's in French is La guivre; a language read that raises gives the English name); EVE in an arena
--- with no body for 20 s gets one line naming coop mxiii boss. Nothing is spawned by itself; coop mxiii boss spawns
+-- with no body for 20 s gets one line naming sbo mxiii boss. Nothing is spawned by itself; sbo mxiii boss spawns
 -- the nearest arena's boss by its own command. It refuses outside Matrix XIII or away from any arena.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000
@@ -59,12 +59,12 @@ local b=Boss.new({log=function(m) lines[#lines+1]=m end,lion=function() return l
 -- Away from both points: no body search at all.
 clock=1; b.tick()
 assert(walks==0 and #lines==0,'No search far from a boss')
--- Outside Matrix XIII: nothing, and coop mxiii boss refuses.
+-- Outside Matrix XIII: nothing, and sbo mxiii boss refuses.
 map='Matrix_XI'
 here={X=10000,Y=0,Z=0}
 clock=2; b.tick()
 assert(walks==0)
-local ok,why=b.command(); assert(ok==false and why=='coop mxiii boss works in Matrix XIII only',why)
+local ok,why=b.command(); assert(ok==false and why=='sbo mxiii boss works in Matrix XIII only',why)
 map='MXIII_P'
 -- Near the Lion's point: a Large body 50 m away is not its row's; one 10 m away is fixed once.
 body('CH_M_NA_02_BluePrint_Large_C',{X=15000,Y=0,Z=0})
@@ -95,14 +95,14 @@ clock=15; b.tick()
 assert(g1.Mesh.turned==1 and g1.Mesh.yaw==-90 and lines[#lines]=='Gardener DLC02_20_E_CharS_904 found near its point: '
     ..'mesh turned -90 degrees',lines[#lines])
 clock=16; b.tick(); assert(g1.Mesh.turned==1)
--- No body in an arena for 20 s: one line, nothing spawned by itself; coop mxiii boss spawns that arena's boss.
+-- No body in an arena for 20 s: one line, nothing spawned by itself; sbo mxiii boss spawns that arena's boss.
 bodies={}
 lines={}
 here={X=10500,Y=0,Z=0}
 for t=17,36 do clock=t; b.tick() end
 assert(#lines==0,'Not before 20 s')
 clock=37; b.tick()
-assert(lines[1]=='no Lion body within 30 m of DLC02_40_E_CharS_051 after 20 s: coop mxiii boss spawns one (key 0, no '
+assert(lines[1]=='no Lion body within 30 m of DLC02_40_E_CharS_051 after 20 s: sbo mxiii boss spawns one (key 0, no '
     ..'saved death)',lines[1])
 for t=38,60 do clock=t; b.tick() end
 assert(#lines==1 and #spawns==0,'Said once, never spawned by itself')
@@ -112,7 +112,7 @@ assert(ok and why=='Lion asked' and spawns[1]=='lion' and lines[2]=='fallback: L
 here={X=-10200,Y=0,Z=0}
 ok,why=b.command(); assert(ok and spawns[2]=='gardener',tostring(why))
 here={X=0,Y=0,Z=0}
-ok,why=b.command(); assert(ok==false and why=='coop mxiii boss: no Lion or Gardener spawn point within 25 m',why)
+ok,why=b.command(); assert(ok==false and why=='sbo mxiii boss: no Lion or Gardener spawn point within 25 m',why)
 -- Leaving Matrix XIII forgets the fixed bodies and the boss bar's blocks: a new visit fixes again and looks again.
 local function freed(x) x.IsValid=function() error('read of a freed object') end end
 map='Matrix_XI'
@@ -178,7 +178,7 @@ do
 end
 assert(Boss.allowed(10,'DLC02_40_E_EnvC_633') and not Boss.allowed(15,'DLC02_40_E_EnvC_631')
     and not Boss.allowed(10,'DLC02_40_E_EnvC_630'))
--- The Stalker: no fix, no note about coop mxiii boss, which never spawns it; its death counts.
+-- The Stalker: no fix, no note about sbo mxiii boss, which never spawns it; its death counts.
 do
     local p={DLC02_30_E_CharS_029={at={0,50000,0},yaw=0}}
     local l={}
@@ -187,7 +187,7 @@ do
     bodies={}
     clock=80; s.tick(); clock=120; s.tick()
     assert(#l==0,'No note for the Stalker')
-    assert(s.command()==false,'coop mxiii boss has no Stalker')
+    assert(s.command()==false,'sbo mxiii boss has no Stalker')
     local st=body('CH_M_NA_13_Blueprint_C',{X=0,Y=50000,Z=0})
     st.InteractionState,st.Controller=0,object()
     clock=125; s.tick()

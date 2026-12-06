@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight.scaling's copy of fight/tiers' census and raise (fight/tiers/tiers.h: Tiers::census and raise_of) and of its job
 // beat (fight/tiers/beat.h), without the rolls, the spawn rows, the kept actors and the kills. Pure: no Windows type, no
 // game call. Enemy scaling raises every Monster and BossMonster by the player count: the job on SB's logic thread reads
@@ -37,7 +37,7 @@
 
 #include "game/types.h" // fight::Job, kRing, kHeartbeatMs, kFallbackMs, kNever
 
-namespace coop::scaling {
+namespace sbo::scaling {
 
 constexpr int kStatHp = 1, kStatMaxHpValue = 3, kStatMaxHpRate = 4, kStatStamina = 12, kStatMaxStamina = 13,
               kStatAttackRate = 28; // ESBActorStatType, from its enumerators at 0x145e28920
@@ -123,7 +123,7 @@ inline const char *hold_word(Hold h) {
   return w[size_t(h)];
 }
 
-// coop-status.txt's scaling line (fight/scaling/scaling.lua reads it): scaling=<on|off> n=<players> seen=<n>
+// sbo-status.txt's scaling line (fight/scaling/scaling.lua reads it): scaling=<on|off> n=<players> seen=<n>
 // raised=<n> why=<word>.
 inline std::string status_line(bool on, const char *why, uint32_t n, size_t seen, uint32_t raised) {
   return std::string("scaling=") + (on ? "on" : "off") + " n=" + std::to_string(n) + " seen=" + std::to_string(seen) +
@@ -289,4 +289,4 @@ private:
   uint64_t waiting_ms_ = 0;
 };
 
-} // namespace coop::scaling
+} // namespace sbo::scaling

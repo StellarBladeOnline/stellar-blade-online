@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The Online save's Continue: a detour on SB's newest-slot pick that answers the shell's index while the save name
 // reads StellarBladeOnln (online/saves/shell.h). With it, the title guard that sends the title's Load Game and New Game
@@ -20,7 +20,7 @@
 // The detour: the function's first 12 bytes (whole instructions; its jumps land at 0x141cf3768, 0x141cf3792 and
 // 0x141cf37f2, none inside them) become "mov rax, imm64; jmp rax" to pick_detour, which answers the shell's index while
 // pick_want holds and else does what FUN_141cf3750 does (online_shell::newest, the same reads), so no trampoline runs
-// SB's bytes. It is written on the game thread between frames while the worker wants it (the name on Onln, before coop
+// SB's bytes. It is written on the game thread between frames while the worker wants it (the name on Onln, before sbo
 // off), through map changes, cutscenes and photo mode, where it only answers SB's calls; the original bytes go back
 // as soon as the worker stops wanting it. Its first fault answers -1 for that call and latches it off.
 //
@@ -35,7 +35,7 @@
 // game a load of slot 0. shortcut: a frame's delay; a menu whose step queue empties in the frame of its accept would
 // load before the guard sees it (none seen in the code read). Its fault latches the pick off with the detour.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 constexpr uint64_t kPickNewest = 0x141cf3750; // FUN_141cf3750: the newest entry of the client's slot list.
 // Its first 12 bytes: push rbx (40 53); mov r11d,[rcx+0xa10] (44 8b 99 10 0a 00 00); mov rbx,rcx (48 8b d9).
@@ -102,7 +102,7 @@ __declspec(noinline) void pick_guard_body() {
   *reinterpret_cast<int32_t *>(client + slot::kLoadMode) = mode;
   ++pick_redirected;
 }
-// Each frame: the detour written while the worker wants it, the original bytes back once it does not, after coop off
+// Each frame: the detour written while the worker wants it, the original bytes back once it does not, after sbo off
 // too. Bytes that are not the pinned build's refuse it for the run. Then the title guard while it is wanted.
 void pick_tick() {
   if (pick_guard && !pick_faulted && !blocked) {
@@ -133,4 +133,4 @@ void pick_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

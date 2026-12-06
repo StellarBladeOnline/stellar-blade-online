@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's falls and deaths (world/maps/sboxion/recover.lua) over a fake world and a fake status text. The ground
 -- point: three walking passes give none and four give the first of the four; a falling pass keeps it; a step of 2000 cm
 -- starts the streak again; walking under the floor and passes with one world time add nothing; a guard that waits
@@ -40,7 +40,7 @@
 -- under -1275 is caught, with its own words in the fall line, then she goes back to her point on the walk. Walking
 -- under -1275 in the box records nothing. Outside the box -1276 is ground as before. Each of the box's four sides is
 -- tried 10 cm on each side: the plate's outline with 10 m more, u -3.25 to 57.4 and v 25.5 to 91.43.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Recover=require('world.maps.sboxion.recover')
 local D=require('world.maps.sboxion.data')
 assert(D.FLOOR==-3275 and D.LIFT==10 and D.STREAK==4 and D.JUMP==1500 and D.CHECK==3)
@@ -78,7 +78,7 @@ local PC={}
 local pc,standalone,respawns,revive=PC,true,{},nil
 local there,playing,visible,looks=true,false,true,0
 local warp_line
-local together=false -- An online session holds (o.together).
+local together=false -- A Coop session holds (o.together).
 world.controller=function() return pc end
 world.standalone=function(p) assert(p==PC,'The test is asked on the controller'); return standalone end
 world.respawn=function(p,me)
@@ -344,7 +344,7 @@ for _,word in ipairs({'death','off'}) do
 end
 r=fresh()
 local ok,line=r.mode('up')
-assert(not ok and line=='Use: coop xion recover [on|death|off]',line)
+assert(not ok and line=='Use: sbo xion recover [on|death|off]',line)
 ok,line=r.mode()
 assert(ok and line=='recovery on, no ground point, failures 0',line)
 
@@ -431,7 +431,7 @@ pass(r)
 assert(#puts==2 and puts[2].at.X==-8303.969,'The second try goes to the arrival point')
 assert(#blacks==1 and table.concat(order,',')=='black,put,put','black_refused: no black after a refused teleport')
 assert(logs[#logs-1]=='put back refused by K2_TeleportTo: failure 2 of 2' and last()=='recovery stopped after 2 '
-    ..'failures in a row; coop xion recover on starts it again; way out: coop xion leave',last())
+    ..'failures in a row; sbo xion recover on starts it again; way out: sbo xion leave',last())
 pass(r,40)
 assert(#puts==2 and times('recovery stopped')==1,'No third call')
 assert(#blacks==1,'lead_at_stop: no black and no move once the recovery stopped')
@@ -479,7 +479,7 @@ broken=nil
 eve.mode=1
 pass(r)
 assert(#puts==1 and not logged('put back') and r.status():find('failures 1',1,true),r.status())
--- mode_off_check: coop xion recover off drops a put-back being checked. Nothing is said of it after, whether she
+-- mode_off_check: sbo xion recover off drops a put-back being checked. Nothing is said of it after, whether she
 -- walks or goes on falling.
 for _,after in ipairs({1,3}) do
     r=fresh()
@@ -552,7 +552,7 @@ pass(r,2)
 assert(last()=='respawn waits: a respawn or a warp is under way' and #respawns==0,last())
 engine=IDLE..' nightop=rule'
 pass(r)
-assert(last()=='respawn waits: a coop no probe rule is set in this game run',last())
+assert(last()=='respawn waits: a sbo no probe rule is set in this game run',last())
 engine,pc=IDLE,nil
 pass(r)
 assert(last()=='respawn waits: no SB player controller',last())
@@ -592,14 +592,14 @@ pass(r)
 assert(last()=='respawn not asked in 10 s: no life read: failure 1 of 2' and #respawns==0,last())
 pass(r,40)
 assert(count('death: life')==1 and count('failure')==1,'An unread life starts no death')
--- A screen the part hid comes back at a stop (a map change, coop off).
+-- A screen the part hid comes back at a stop (a map change, sbo off).
 r=fresh()
 playing,revive=true,1
 die()
 pass(r,9)
 assert(visible==false,last())
-r.stop('coop off')
-assert(visible==true and last()=='respawn: death screen shown again (coop off)',last())
+r.stop('sbo off')
+assert(visible==true and last()=='respawn: death screen shown again (sbo off)',last())
 -- stopped_screen: a screen the part hid comes back when two failures stop the recovery. A death after the stop is
 -- not handled: its death screen must not stay hidden.
 r=fresh()
@@ -771,7 +771,7 @@ assert(#respawns==0 and not logged('death:'),'Nothing in the mode off')
 assert(r.mode('on'))
 pass(r)
 assert(#respawns==1 and logged('death: life 3'),last())
--- off_during_death: coop xion recover off drops a death being handled: no call after it and no failure.
+-- off_during_death: sbo xion recover off drops a death being handled: no call after it and no failure.
 r=fresh()
 standalone=false
 die()
@@ -834,7 +834,7 @@ pass(r,2)
 warp_line='sboxionwarp=entered asks=1 life=1'
 pass(r)
 assert(last()=='death: over before the respawn was asked (life 1)',last())
-assert(tolds==0,'Out of an online session the death screen is not told')
+assert(tolds==0,'Out of a Coop session the death screen is not told')
 pass(r,60)
 assert(#respawns==0 and not logged('failure'))
 assert(count('death: over before')==1,'Said once: the death is over, not read again on each pass')
@@ -942,7 +942,7 @@ eve.at.Z,eve.mode=225,1 -- She walks above the floor in the new stay.
 pass(r,4)
 assert(#puts==0 and #blacks==1,'An arrival drops it')
 waiting_move()
-r.stop('coop off')
+r.stop('sbo off')
 pass(r)
 assert(#puts==0,'A stop drops it: no move at the pass it was due')
 waiting_move()
@@ -990,10 +990,10 @@ broken=nil
 pass(r)
 busy,read=r.busy()
 assert(read==nil,'A stopped recovery reads nothing')
--- An online session: the respawn waits D.FRIEND s so a friend can revive her first. The call comes at 10 s, not
+-- A Coop session: the respawn waits D.FRIEND s so a friend can revive her first. The call comes at 10 s, not
 -- before; a friend's revive within the wait ends the death with no failure; TRY counts from the end of the wait.
 assert(D.FRIEND==10)
-assert(r.friend_wait()==nil,'Out of an online session no wait')
+assert(r.friend_wait()==nil,'Out of a Coop session no wait')
 together=true
 -- friend_wait(): the s left before the call (the online notice's count); nil when no call comes or it is asked.
 assert(r.friend_wait()==nil,'A stopped recovery asks no respawn')

@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/tiers.lua: on, off and held by the rules of the design's 5.5, the tiers set group, the kill intake by
 -- run id and seq, the 30 s batches and the notices. Fake status lines, a fake sp_world and in-memory files; neutral
 -- numbers and names only.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Tiers=require('fight.tiers.tiers')
 
 local LINES={
@@ -73,7 +73,7 @@ local function world(status)
 end
 -- The lines go one a pass: a tick here is 8 passes, enough for a whole group.
 local function tick(s) for _=1,8 do s.tiers.tick() end end
-local FILE='F\\coop-tiers-42-2.txt'
+local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
 local GROUP=table.concat({'tiers off','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0','tiers set 3 2 1 7 8 9',
     'tiers set 4 0.5 0.5 0 0 0','tiers set 5 1 1 5 0 0','tiers on'},'\n')
@@ -142,27 +142,27 @@ local function off_by(set,unset,why)
 end
 off_by(function() s.installed=false end,function() s.installed=nil end,'Survival Protocol is not installed')
 off_by(function() s.lines=false end,function() s.lines=nil end,'no world lines')
-off_by(function() s.mode='host' end,function() s.mode='none' end,'an online session is on')
-off_by(function() s.mode=nil end,function() s.mode='none' end,'an online session is on')
+off_by(function() s.mode='host' end,function() s.mode='none' end,'a Coop session is on')
+off_by(function() s.mode=nil end,function() s.mode='none' end,'a Coop session is on')
 off_by(function() s.busy='trip' end,function() s.busy=nil end,'trip')
 off_by(function() s.run='a run' end,function() s.run=nil end,'a run')
 off_by(function() assert(s.tiers.set(false)) end,function() assert(s.tiers.set(true)) end,'off on this save')
 local status=s.status
 off_by(function() s.status='slot=main index=0\nmod=x steamid=42\n'..status:match('tiers=[^\n]*\n') end,
-    function() s.status=status end,'not a co-op save')
+    function() s.status=status end,'not a coop save')
 
--- coop off: nothing more is sent, the setting is refused
+-- sbo off: nothing more is sent, the setting is refused
 s.off=true
 tick(s)
 assert(asks(s)=='')
 local ok,why=s.tiers.set(false)
-assert(not ok and why:find('coop off'),why)
+assert(not ok and why:find('sbo off'),why)
 s.off=false
 
--- the setting is refused off a co-op save and without SP's world lines; the file stays as it was
+-- the setting is refused off a coop save and without SP's world lines; the file stays as it was
 s.status='slot=main index=0\nmod=x steamid=42\n'..status:match('tiers=[^\n]*\n')
 ok,why=s.tiers.set(false)
-assert(not ok and why:find('co%-op save'),why)
+assert(not ok and why:find('coop save'),why)
 s.status=status
 s.lines=false
 ok,why=s.tiers.set(false)
@@ -250,7 +250,7 @@ assert(n==3,again.files[FILE])
 again.status=line(7,'1.1.0.14.0')
 tick(again)
 assert(again.files[FILE]:find('kill=1|1|0|14.0|1|-',1,true))
--- events are taken while the setting is off and during coop off (raised actors' kills still pay)
+-- events are taken while the setting is off and during sbo off (raised actors' kills still pay)
 assert(again.tiers.set(false))
 again.status=line(7,'1.1.0.14.0;2.1.0.15.0')
 again.off=true
@@ -262,7 +262,7 @@ again.status=line(7,'2.1.0.15.0;x.1.0.16.0;3.9.0.17.0;4.2.0.18.0')
 tick(again)
 assert(again.files[FILE]:find('kill=4|2|0|18.0|2|-',1,true) and not again.files[FILE]:find('17.0',1,true))
 
--- the batch: every 30 s, not during coop off, one notice with the highest tier's SP name
+-- the batch: every 30 s, not during sbo off, one notice with the highest tier's SP name
 s=world()
 assert(s.tiers.set(true))
 tick(s)
@@ -332,14 +332,14 @@ s.status=line(6,'1.1.0.11.0')
 tick(s)
 assert(s.paid['wt-1']==1)
 
--- coop off: pay() is refused, nothing paid
+-- sbo off: pay() is refused, nothing paid
 s=world()
 tick(s)
 s.status=line(6,'1.1.0.11.0')
 tick(s)
 s.off=true
 local paid2,why2=s.tiers.pay()
-assert(paid2==nil and why2:find('coop off') and next(s.paid)==nil,why2)
+assert(paid2==nil and why2:find('sbo off') and next(s.paid)==nil,why2)
 
 -- with no file, its .tmp is read
 s=world()
@@ -378,7 +378,7 @@ s.t=s.t+31
 tick(s)
 assert(s.paid['wt-1']==12)
 local SLOT3='slot=coop index=3\nmod=x steamid=42\n'
-local FILE3='F\\coop-tiers-42-3.txt'
+local FILE3='F\\sbo-tiers-42-3.txt'
 local function on3(tk) return SLOT3..line(6,tk):match('tiers=[^\n]*\n') end
 s.status=on3('1.2.0.11.0;2.1.1.12.0')
 tick(s)
@@ -401,7 +401,7 @@ assert(s.tiers.force('2') and asks(s)=='tiers force 2')
 assert(s.tiers.force('boss') and asks(s)=='tiers force 4')
 assert(not s.tiers.force('4') and not s.tiers.force('x') and asks(s)=='')
 
--- tc=: the colour list goes to paint each tick with the native state; none without a line; coop off stops paint
+-- tc=: the colour list goes to paint each tick with the native state; none without a line; sbo off stops paint
 s=world(SLOT..'tiers=on why=none run=6 seen=3 raised=2 kept=2 full=0 tk=- tw=- tc=1.0.1a2b3c;3.1.7ff6aa00\n')
 s.tiers.tick()
 local got=s.painted[1]

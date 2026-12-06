@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/race/drive_model.lua with lua5.4 alone: a Doro driven on flat open ground by the model's own target (the
 -- read-back is the velocity it asked for, as EVE's movement gives it with its acceleration fields at 0): the time to
 -- 90% of top speed; the turn rate standing, at half and at full speed; the slide's decay with grip and with the drift
@@ -8,7 +8,7 @@
 -- none on 20%, none in the air); a crest launch only above 900 cm/s and only from a sustained climb; no steering grip
 -- in the air; root motion holds the state and the heading comes back from her yaw; the values' bounds and the drive
 -- line's round trip.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local D=require('online.modes.race.drive_model')
 local P=D.values(D.DEFAULTS)
 local DT=1/60

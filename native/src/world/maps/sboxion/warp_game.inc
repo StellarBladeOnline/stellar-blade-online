@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- SBO Xion's warp and its way out (world/maps/sboxion/sboxion.h), the game thread's calls ----
 // The worker hands over a request with its number; the next frame takes it with try_lock only, makes the reads of the
 // guard and, when every guard passes, SB's call, all in that frame, out of line under this part's own latch. Nothing
-// runs between requests. The first fault ends both requests for the run. After coop off the tick is not called, so a
+// runs between requests. The first fault ends both requests for the run. After sbo off the tick is not called, so a
 // request not taken yet is never run.
 // SB's functions, each called as SB's own code calls it (addresses in game/sbo.h): the type-5 test's zone row lookup
 // 0x141d01910 (&FName; it makes the row's first use itself), the world row lookup 0x141ae2f70 (tables, unused,
@@ -39,9 +39,9 @@ uintptr_t sboxion_global(uint64_t where) { return at<uintptr_t>(base + (where - 
 // SB's save manager as its save call 0x141ce8050 reaches it (game/sbo.h), or 0 when a pointer on the way is
 // implausible. Read only.
 uintptr_t sboxion_manager() {
-  const uintptr_t world = sboxion_global(sbo::kWorldContext);
-  const uintptr_t instance = game::plausible(world) ? at<uintptr_t>(world + sbo::kGameInstance) : 0;
-  const uintptr_t manager = game::plausible(instance) ? at<uintptr_t>(instance + sbo::kSaveManager) : 0;
+  const uintptr_t world = sboxion_global(lobby::kWorldContext);
+  const uintptr_t instance = game::plausible(world) ? at<uintptr_t>(world + lobby::kGameInstance) : 0;
+  const uintptr_t manager = game::plausible(instance) ? at<uintptr_t>(instance + lobby::kSaveManager) : 0;
   return game::plausible(manager) ? manager : 0;
 }
 // The guards' reads, in one frame. SB's functions are called only once the client, the world, the tables and the
@@ -60,15 +60,15 @@ sboxion::Reads sboxion_reads(uintptr_t client, bool coop_saves) {
   r.warp = at<uint8_t>(client + travel::kWarp);          // +0xa20: a warp is written.
   r.camp = at<uint8_t>(client + travel::kAsked);         // +0xb60: the death screen's camp request.
   r.reload = at<uint8_t>(client + slot::kReloading);     // +0x2f9c: SB's in-game reload under way.
-  r.no_save = at<int32_t>(client + sbo::kNoSave);        // +0x100: 0x141ce8050 saves only on 0.
-  r.bc = at<uint8_t>(client + sbo::kBc);                 // +0x3688: Boss Challenge.
-  r.bc_preset = at<uint8_t>(client + sbo::kBcPreset);    // +0x3695: its preset type.
-  r.source_a = at<uint8_t>(client + sbo::kNoReturnA);    // +0x3fc8 and +0x2f9f: the reload's other sources.
-  r.source_b = at<uint8_t>(client + sbo::kNoReturnB);
-  r.zone = at<uint64_t>(client + sbo::kZone);            // +0x68: the current zone's FName.
+  r.no_save = at<int32_t>(client + lobby::kNoSave);        // +0x100: 0x141ce8050 saves only on 0.
+  r.bc = at<uint8_t>(client + lobby::kBc);                 // +0x3688: Boss Challenge.
+  r.bc_preset = at<uint8_t>(client + lobby::kBcPreset);    // +0x3695: its preset type.
+  r.source_a = at<uint8_t>(client + lobby::kNoReturnA);    // +0x3fc8 and +0x2f9f: the reload's other sources.
+  r.source_b = at<uint8_t>(client + lobby::kNoReturnB);
+  r.zone = at<uint64_t>(client + lobby::kZone);            // +0x68: the current zone's FName.
   const uint64_t zone = r.zone; // A copy, as 0x141ce8050 passes its local.
-  if (const uint8_t *row = game_function<SboxionZoneRowOf>(sbo::kCurrentZoneRow)(&zone))
-    r.zone_type = row[sbo::kZoneType];
+  if (const uint8_t *row = game_function<SboxionZoneRowOf>(lobby::kCurrentZoneRow)(&zone))
+    r.zone_type = row[lobby::kZoneType];
   const uintptr_t actors = at<uintptr_t>(world + travel::kActors); // World +0xc8: the actor manager.
   r.logic = game::plausible(actors) && game_function<FindFsb>(kFindFsb)(reinterpret_cast<void *>(actors),
                                                                        at<int32_t>(client + slot::kPlayerGuid));
@@ -82,12 +82,12 @@ sboxion::Reads sboxion_reads(uintptr_t client, bool coop_saves) {
 }
 void sboxion_publish(uint8_t zone_type, uint8_t notes) {
   const uintptr_t manager = sboxion_manager();
-  sboxion_queue = manager ? at<uint32_t>(manager + sbo::kQueue) : 0;       // +0x50: saves queued.
-  sboxion_last = manager ? at<uint64_t>(manager + sbo::kLastSave) : 0;     // +0x60: the time of SB's last save.
+  sboxion_queue = manager ? at<uint32_t>(manager + lobby::kQueue) : 0;       // +0x50: saves queued.
+  sboxion_last = manager ? at<uint64_t>(manager + lobby::kLastSave) : 0;     // +0x60: the time of SB's last save.
   sboxion_type = zone_type;
   sboxion_notes = notes;
 }
-// coop xion: the guards, then the URL warp, the arrival place and the diary byte, in this frame. Out of line, since
+// sbo xion: the guards, then the URL warp, the arrival place and the diary byte, in this frame. Out of line, since
 // clang-cl catches a fault only in a function the __try calls.
 __declspec(noinline) sboxion::Why sboxion_enter(const sboxion::Ask &ask) {
   const uintptr_t client = sboxion_global(travel::kClientAt);
@@ -95,12 +95,12 @@ __declspec(noinline) sboxion::Why sboxion_enter(const sboxion::Ask &ask) {
   sboxion::Target t;
   const uint8_t *world_row = nullptr;
   if (r.ready) {
-    const uint8_t *zone_row = game_function<SboxionZoneRowOf>(sbo::kCurrentZoneRow)(&ask.zone);
+    const uint8_t *zone_row = game_function<SboxionZoneRowOf>(lobby::kCurrentZoneRow)(&ask.zone);
     t.zone_found = zone_row != nullptr;
-    t.zone_type = zone_row ? zone_row[sbo::kZoneType] : 0; // Row +0x25.
+    t.zone_type = zone_row ? zone_row[lobby::kZoneType] : 0; // Row +0x25.
     if (zone_row && t.zone_type == sboxion::kBossChallenge) // Its world's row, by the zone row's WorldAlias (+0x14).
-      world_row = game_function<SboxionWorldRow>(sbo::kWorldRow)(
-          reinterpret_cast<void *>(sboxion_global(travel::kTablesAt)), 0, zone_row + sbo::kZoneWorld);
+      world_row = game_function<SboxionWorldRow>(lobby::kWorldRow)(
+          reinterpret_cast<void *>(sboxion_global(travel::kTablesAt)), 0, zone_row + lobby::kZoneWorld);
     t.world_found = world_row != nullptr;
   }
   sboxion::Why why = sboxion::enter_guard(r, t);
@@ -110,7 +110,7 @@ __declspec(noinline) sboxion::Why sboxion_enter(const sboxion::Ask &ask) {
   // The point is None: its index as SB's own code reads it, number 0.
   const uint64_t point = at<uint32_t>(base + (sboxion::kNoneName - game::kImageBase));
   // The world row's UMapPath (+0x18), no net, the zone, no point, then 1, 1, 0 as the hall lobbies pass them.
-  if (game_function<SboxionUrlWarp>(sbo::kUrlWarp)(reinterpret_cast<void *>(client), world_row + sbo::kWorldUrl, 0,
+  if (game_function<SboxionUrlWarp>(lobby::kUrlWarp)(reinterpret_cast<void *>(client), world_row + lobby::kWorldUrl, 0,
                                                    &ask.zone, &point, 1, 1, 0) != 1)
     return sboxion::Why::game;
   // The call zeroed the block's location and rotation: ours go in now, so SB's arrival keeps them (sboxion.h).
@@ -119,12 +119,12 @@ __declspec(noinline) sboxion::Why sboxion_enter(const sboxion::Ask &ask) {
   std::memcpy(reinterpret_cast<void *>(client + sboxion::kWarpLocation), place, sizeof place);
   std::memcpy(reinterpret_cast<void *>(client + sboxion::kWarpRotation), turn, sizeof turn);
   // As the hall lobbies do right after their warp: the first type-5 tick writes no Boss Challenge diary (+0x3689).
-  *reinterpret_cast<uint8_t *>(client + sbo::kSkipDiary) = 1;
+  *reinterpret_cast<uint8_t *>(client + lobby::kSkipDiary) = 1;
   sboxion_kept_last = sboxion_last;
   sboxion_kept = true;
   return sboxion::Why::none;
 }
-// coop xion leave: the guards, then SB's reload of the entered slot on the difficulty read now, in this frame.
+// sbo xion leave: the guards, then SB's reload of the entered slot on the difficulty read now, in this frame.
 __declspec(noinline) sboxion::Why sboxion_leave(const sboxion::Ask &ask) {
   const uintptr_t client = sboxion_global(travel::kClientAt);
   const sboxion::Reads r = sboxion_reads(client, ask.coop);
@@ -135,12 +135,12 @@ __declspec(noinline) sboxion::Why sboxion_leave(const sboxion::Ask &ask) {
     return why;
   // Client +0x8c: the difficulty alias, so the reload changes no difficulty.
   const uint8_t difficulty =
-      game_function<SboxionDifficultyOf>(sbo::kDifficultyOf)(at<uint64_t>(client + sbo::kDifficultyAlias));
-  return game_function<SboxionReload>(sbo::kReloadSave)(reinterpret_cast<void *>(client), 0, 0, difficulty, 0, 0)
+      game_function<SboxionDifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
+  return game_function<SboxionReload>(lobby::kReloadSave)(reinterpret_cast<void *>(client), 0, 0, difficulty, 0, 0)
              ? sboxion::Why::none
              : sboxion::Why::game;
 }
-// Each frame on the pinned build before coop off until the latch: a request not taken yet runs once.
+// Each frame on the pinned build before sbo off until the latch: a request not taken yet runs once.
 void sboxion_tick() {
   sboxion::Ask ask;
   if (!sboxion_m.try_lock())
@@ -160,4 +160,4 @@ void sboxion_tick() {
   sboxion_done = sboxion::pack(a);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

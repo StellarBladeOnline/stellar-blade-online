@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm join over HTTPS (relay.md "Join over HTTPS") and the realm's state between joins: the join body, every
 // answer read, the retry rule of each (realm-join DESIGN 4.1 and 4.2), the 60 s grace of the joined flag and the
 // status line. A join happens only while realm is on and the map has a hash. The glue posts the body with the API
@@ -22,7 +22,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop::mmo {
+namespace sbo::mmo {
 
 constexpr char kJoinPath[] = "/v1/realm/join";
 constexpr uint64_t kHostAbsentMs = 7000, kGraceMs = 60000, kJoinWindowMs = 60000;
@@ -164,7 +164,7 @@ inline std::string semver(std::string_view v) {
   return "0.0.0";
 }
 
-// The group her joins name (DESIGN 1.8). leader: her host when she is a member of an online session, else 0. members:
+// The group her joins name (DESIGN 1.8). leader: her host when she is a member of a Coop session, else 0. members:
 // her members past the handshake when she hosts one. with: the SteamID of realm with (a member bot of SBO-Server's
 // sbo-world-bots --host on one PC), 0 for none. A member names her host and lists none. A host or a solo player names
 // herself with her members and with's SteamID, sorted: the same members in a new order are the same group.
@@ -290,7 +290,7 @@ public:
     case Answer::banned:
       banned_ = true, until_ = r.until;
       return close("banned");
-    case Answer::name_required: // Closed until named(): coop name or the Name block sets one.
+    case Answer::name_required: // Closed until named(): sbo name or the Name block sets one.
       return close("name_required");
     case Answer::update:
     case Answer::old_wire:
@@ -447,4 +447,4 @@ inline std::string status_line(Phase p, bool joined, uint32_t map, uint32_t regi
          " mid=" + std::to_string(mids) + " far=" + std::to_string(fars) + " err=" + (e.empty() ? "-" : e);
 }
 
-} // namespace coop::mmo
+} // namespace sbo::mmo

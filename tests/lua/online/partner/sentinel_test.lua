@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/sentinel.lua with fake files: the marker written before a call with a declared mod asset and emptied
 -- after it, whether it returns or raises, never for another path or inside another call's span; a marker left full by
 -- the last Lua load sets that asset aside (logged by main.lua), on the list under the mod's version; a list of another
 -- version dropped; reset; no files, nothing.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sentinel=require('online.partner.sentinel')
 local SUIT,MAT,GAME='/Game/OutfitMods/Foo/SK_Foo.SK_Foo','/Game/OutfitMods/Foo/MI_Foo.MI_Foo','/Game/Art/X/Y.Y'
 local disk,writes={},{} -- writes: each write_now, in order.

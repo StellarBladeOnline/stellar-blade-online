@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """tools/world_rows.py on small made-up tables, without the game's: each rule that keeps a ZoneEnvSpawnTable row out
 (EnvAlias family, EnvType Camp, Can and Nikke, EnvCrate, TargetCamp, camp object types and aliases, reward groups on
 the spawn row or the env row, a box trophy, a boss core, no env row, story envs reached from quest, task group and

@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- core/enemy.lua's parts that need no world (the cut enemies run their own copy, fight/bosses/enemy.lua): its 40
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- core/enemy.lua's parts that need no world (the cut enemies run their own copy, fight/bosses/enemy.lua): its 45
 -- tables are link/protocol.h's kLionTables in order, a batch's line parses by its word only (from the start of its own
 -- line, each of its forms), the generated rows take their named form, the counts a batch's line gives once its rows are
 -- in, and an error's text loses its file and line.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={} -- online/modes/nightop/probe.lua's, for EVE and her controller: never called here.
 local Enemy=require('core.enemy')
 
@@ -19,11 +19,11 @@ do
         n=n+1
         assert(Enemy.TABLES[n]==t,'kLionTables order: '..t)
     end
-    assert(n==40 and #Enemy.TABLES==40)
+    assert(n==45 and #Enemy.TABLES==45)
     local words={}
-    for w in assert(src:match('kRowWords%[kRowWordCount%] = {(.-)};')):gmatch('"(%a+)"') do words[#words+1]=w end
+    for w in assert(src:match('kRowWords%[kRowWordCount%] = {(.-)};')):gmatch('"(%w+)"') do words[#words+1]=w end
     assert(table.concat(words,' ')=='lion gardener tendril bolt mxiii shop signal mxspawn mxenv mxupper mxmiddle '
-        ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion',
+        ..'mxlower mxnames mxlily mxrecords halls teamshop nikke sboxion sp1 sp2 sp3 sp4 sp5 sp6 sp7',
         'The words, the batches\' order')
 end
 
@@ -53,7 +53,7 @@ assert(Enemy.why('Scripts/core/enemy.lua:12: no EVE in the world')=='no EVE in t
 -- own. Its only spawn words are its one CreateActor and its one SpawnDefaultController (lion_test checks the cut
 -- enemies' copy the same way).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/core/enemy.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/core/enemy.lua','rb'))
     local src=f:read('a')
     f:close()
     local allowed,seen={ServerRequest_CreateActor=true,SpawnDefaultController=true},{}

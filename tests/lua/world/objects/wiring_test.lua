@@ -1,37 +1,37 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop world (the shared world, experimental) through main.lua (fixture.lua): its arguments, on and off whatever
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo world (the shared world, experimental) through main.lua (fixture.lua): its arguments, on and off whatever
 -- shared_world says, status, its start once a load with shared_world=on, its end at a reload with shared_world=off, and
 -- its notices on screen in the menu's words.
 dofile('tests/lua/main/fixture.lua')
 in_world=true
 local Q=fake_link
-local USE='[StellarCoop] STOP: Use: coop world on | off | status\n'
+local USE='[SBO] STOP: Use: sbo world on | off | status\n'
 settings_text,status_text='shared_world=off\nshared_enemies=off\n',COOP
 load_main(true)
 assert(logged('shared world: off (experimental)'),table.concat(printed,'|'))
 loops[2].f(); assert(#asked==0,'Never with shared_world=off')
 -- Strict arguments: anything else is its usage line and asks nothing.
 for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','now'},{'status','1'},{'probe'}}) do
-    coop('world',table.unpack(bad))
+    sbo('world',table.unpack(bad))
     assert(last()==USE and #asked==0,table.concat(bad,' ')..': '..last())
 end
 -- on and off go to the native part whatever shared_world says (until the mod reloads); the loop does not undo them.
-coop('world','on')
-assert(asked[1]=='world on' and last()=='[StellarCoop] OK: asked the native part: world on\n',last())
-coop('world','off')
-assert(asked[2]=='world off' and last()=='[StellarCoop] OK: asked the native part: world off\n',last())
+sbo('world','on')
+assert(asked[1]=='world on' and last()=='[SBO] OK: asked the native part: world on\n',last())
+sbo('world','off')
+assert(asked[2]=='world off' and last()=='[SBO] OK: asked the native part: world off\n',last())
 loops[2].f(); assert(#asked==2,'The loop leaves them alone')
 -- status asks the native part, whose answer follows in the log, and answers with the world= line.
 Q.Q.world='world=waiting why=partner sent=0 skipped=0'
-coop('world','status')
-assert(asked[3]=='world status' and last()=='[StellarCoop] OK: world=waiting why=partner sent=0 skipped=0\n',last())
+sbo('world','status')
+assert(asked[3]=='world status' and last()=='[SBO] OK: world=waiting why=partner sent=0 skipped=0\n',last())
 Q.Q.world=nil
-coop('world','status')
-assert(last()=='[StellarCoop] OK: no shared world status yet\n',last())
+sbo('world','status')
+assert(last()=='[SBO] OK: no shared world status yet\n',last())
 -- shared_world=on asks on once a load as soon as the native part judged the slot (coop, main, or none at the title),
--- not before; coop world off before then cancels it.
+-- not before; sbo world off before then cancels it.
 settings_text,status_text='shared_world=on\nshared_enemies=off\n',plain
 load_main(true)
 assert(logged('shared world: on (experimental)'),table.concat(printed,'|'))
@@ -42,9 +42,9 @@ assert(#asked==1 and asked[1]=='world on' and logged('OK: shared_world=on: asked
     table.concat(asked,'|'))
 loops[2].f(); status_text=COOP; loops[2].f(); assert(#asked==1,'Once a load')
 load_main(true)
-status_text=plain; coop('world','off'); status_text=COOP; loops[2].f()
+status_text=plain; sbo('world','off'); status_text=COOP; loops[2].f()
 assert(#asked==1 and asked[1]=='world off','Only the off')
--- shared_world=off at a reload (Ctrl+R) ends a coop world on an earlier load asked, waiting or running, from the
+-- shared_world=off at a reload (Ctrl+R) ends a sbo world on an earlier load asked, waiting or running, from the
 -- world= line at a line start only.
 for _,case in ipairs({{'world=on sent=0\n',true},{'world=waiting why=friend sent=0\n',true},{'world=off sent=0\n',false},
         {'world=off why=build\n',false},{'world=stopped\n',false},{'peer=2 name=world=on x\n',false}}) do
@@ -69,7 +69,7 @@ end
 for _,case in ipairs({{nil,''},{'world=stopped',''},{'world=off sent=0',''},{'world=waiting why=friend sent=0',''},
         {'world=waiting why=partner sent=0',''},{'world=on sent=0','Shared world on with Kaanta.'},{'world=on sent=4',''},
         {'world=waiting why=partner sent=4',''},{'world=on sent=4','Shared world on with Kaanta.'},
-        {'world=stopped','Shared world stopped until the game restarts. coop-link.log says why.'},
+        {'world=stopped','Shared world stopped until the game restarts. sbo-link.log says why.'},
         {'world=stopped',''}}) do
     local got=step(case[1])
     assert(got==case[2],tostring(case[1])..': '..got)

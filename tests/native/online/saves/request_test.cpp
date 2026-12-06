@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online request's sequence (online/saves/request.h) on a fake worker view: the refusals of the ask, the template
 // asked, then the shell written, put, the name switched and the pick held in that order; a refusal at each later step
 // stops the ones after it; "saves online off" drops a write not done yet.
@@ -9,8 +9,8 @@
 #include <cassert>
 #include <cstdio>
 
-namespace sh = coop::online_shell;
-namespace sc = coop::shortcut;
+namespace sh = sbo::online_shell;
+namespace sc = sbo::shortcut;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -51,7 +51,7 @@ struct G {
   std::vector<std::string> titles; // not_title()'s answers in turn, then "".
   std::string file = "sbo-online 1\nitem BetaCrystal 7\nend\n", put_why, swap_why;
   bool has_account = true, is_busy = false, exists = true;
-  coop::slot::Saves name = coop::slot::Saves::main;
+  sbo::slot::Saves name = sbo::slot::Saves::main;
   std::vector<std::string> calls; // In order: read, ask_load, put, swap, hold on|off.
   std::string not_title() {
     if (titles.empty())
@@ -61,7 +61,7 @@ struct G {
     return why;
   }
   bool account() { return has_account; }
-  coop::slot::Saves saves() { return name; }
+  sbo::slot::Saves saves() { return name; }
   bool busy() { return is_busy; }
   bool read(std::string &text) {
     calls.push_back("read");
@@ -74,7 +74,7 @@ struct G {
   }
   std::string put(const std::string &shell) {
     calls.push_back("put");
-    assert(coop::twins::game_save(shell));
+    assert(sbo::twins::game_save(shell));
     return put_why;
   }
   std::string swap() {
@@ -106,23 +106,23 @@ int main() {
   g.has_account = false;
   refused(g, "Steam account");
   g = G();
-  g.name = coop::slot::Saves::online;
+  g.name = sbo::slot::Saves::online;
   refused(g, "save name reads online");
   g = G();
   g.is_busy = true;
-  refused(g, "co-op saves pass");
+  refused(g, "coop saves pass");
   g = G();
   g.exists = false;
-  refused(g, "coop-online.txt is missing");
+  refused(g, "sbo-online.txt is missing");
   g = G();
   g.file = "sbo-online 1\nitem A 1\n";
-  refused(g, "coop-online.txt: no end line");
+  refused(g, "sbo-online.txt: no end line");
 
   // The whole sequence.
   sh::Request r;
   g = G();
   std::string line = r.ask(g, 1);
-  assert(line == "online shell: 1 items read from coop-online.txt; shortcut load asked: the game thread reads F02 1");
+  assert(line == "online shell: 1 items read from sbo-online.txt; shortcut load asked: the game thread reads F02 1");
   assert(r.wanted() && (g.calls == std::vector<std::string>{"read", "ask_load 1"}));
   assert(r.ask(g, 1).find("a shell is being written") != std::string::npos); // One at a time.
   std::vector<std::string> lines = r.written(g, template_save());

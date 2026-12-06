@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The guest's follow (Phase 13), the native half, free of Windows: SB's own fast travel to a camp,
 // FUN_141cdfbd0(client, request), as SB's ReturnToCamp job (FUN_141b2c240) calls it. This file builds the request,
 // checks the guard over the reads glue/tick.cpp makes on the game thread right before the call, counts the calls and
@@ -24,7 +24,7 @@
 #include <iterator>
 #include <string>
 
-namespace coop::travel {
+namespace sbo::travel {
 // The globals the call reaches through SB's getters, which allocate when the pointer is null: 141a987d0 (client),
 // 141a98b50 (world), 141a98e30 (the tables; it reads +0x20) and 141a98bc0 (the registry). The mod never calls them:
 // it reads the globals and calls only when all of them are set.
@@ -115,7 +115,7 @@ inline Why refuse(const Reads &r, bool spot = false) {
 // EVE's GUID, +0x38 -1.0 (the fade), +0x54 the location and +0x60 the rotation (pitch, yaw, roll), each 12 bytes.
 // FUN_141cdfe70 copies +0x18 to client +0xa40, +0x34 plus +0x38 to +0xa38, +0x54 to +0xa4c, +0x60 to +0xa58 and +0x00
 // to +0xa6c; it sets +0xa26 (another world) only when the FName at +0x00 is not None and differs from client +0x60.
-// WarpSBActor leaves +0x00 zero; only `coop travel spot <world> ...` puts a world's FName there (index, then number).
+// WarpSBActor leaves +0x00 zero; only `sbo travel spot <world> ...` puts a world's FName there (index, then number).
 constexpr size_t kArgsBytes = 0x78;
 using Args = std::array<uint8_t, kArgsBytes>;
 inline Args args(uint32_t guid, float x, float y, float z, float yaw, uint64_t world = 0) {
@@ -194,4 +194,4 @@ inline std::string state_text(State s, Why w) {
   return s == State::refused ? std::string("refused:") + why_name(w) : kStates[size_t(s)];
 }
 inline std::string state_text(const Watch &w) { return state_text(w.state, w.why); }
-} // namespace coop::travel
+} // namespace sbo::travel

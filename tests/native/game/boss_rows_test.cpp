@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The bosses' HP triggers of build 26123051 on the build machine: the counts, Raven's two triggers in table order,
 // the QTE rows of the Raven Beast, the Elder's first phase (none), ExoSuit (two), Opener (its trial row is none) and a
 // brute whose trigger plays no scene. Then the lookups: by_scene, crosses on both sides of a threshold, lv_dead.
@@ -12,7 +12,7 @@
 #include <iterator>
 #include <string_view>
 
-using namespace coop::boss_rows;
+using namespace sbo::boss_rows;
 
 namespace {
 

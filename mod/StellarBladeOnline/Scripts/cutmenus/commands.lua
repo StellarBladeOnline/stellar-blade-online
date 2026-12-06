@@ -1,0 +1,40 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- The cut menus' console commands. sbo devmenu, the developer menu's rows that still work (left out of the usage
+-- line): its list on any save, a row on a coop save only. sbo devinfo, two read-only panels of the game's developer
+-- UI (left out too), on any save. sbo gift, the cut mailbox as a coop gift box (cutmenus/mailbox.lua, o.mailbox,
+-- built with the Steam link only), runs on a coop save only: every word of it. cutmenus/wiring.lua builds it with
+-- new(o) at each Lua load and main/loader.lua merges it into the command table. o: sbo_slot, ask (a native request;
+-- sbo devinfo), devmenu (cutmenus/devmenu.lua's), mailbox and panel(which) (told each devinfo the native part took:
+-- the TEST TOOLS page shows it, cutmenus/ui/devmenu.lua).
+local Menus={}
+function Menus.new(o)
+    local sbo_slot=o.sbo_slot
+    local self={}
+    function self.gift(sub,a,b,c)
+        if not o.mailbox then return false,'sbo gift needs the Steam link' end
+        local ok,why=sbo_slot('sbo gift')
+        if not ok then return false,why end
+        return o.mailbox.command(sub,a,b,c)
+    end
+    function self.devmenu(name,extra)
+        if extra==nil and o.devmenu.row(name) then
+            local ok,why=sbo_slot('sbo devmenu '..name)
+            if not ok then return false,why end
+        end
+        return o.devmenu.command(name,extra)
+    end
+    -- sbo devinfo quest|player|off: the native part opens SB's quest debugger or player info panel through the
+    -- game's UI manager, or closes them (game/dev_panels.h). Both only read, so any save.
+    function self.devinfo(which,extra)
+        if extra~=nil or which~='quest' and which~='player' and which~='off' then
+            return false,'Use: sbo devinfo quest|player|off'
+        end
+        local ok,why=o.ask('devinfo '..which)()
+        if ok and o.panel then o.panel(which) end
+        return ok,why
+    end
+    return self
+end
+return Menus

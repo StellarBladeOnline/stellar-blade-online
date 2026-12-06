@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // world/weather/weather.h on the build machine: the state words, the wx= and wxf= status lines.
 #include "world/weather/weather.h"
 
@@ -10,7 +10,7 @@
 #include <cstring>
 #include <string>
 
-using namespace coop;
+using namespace sbo;
 using weather::State;
 
 int main() {
@@ -111,7 +111,7 @@ int main() {
     i.exposed_at_ms = 8499;
     assert(stop(p, i) == Stop::stale);
     const char *words[] = {"none",          "calm",  "covered", "stale exposure", "no EVE", "pending death",
-                           "scene",         "talk",  "photo mode", "paused",       "fault",  "coop off"};
+                           "scene",         "talk",  "photo mode", "paused",       "fault",  "sbo off"};
     for (int k = 0; k < 12; ++k)
       assert(std::strcmp(weather::toxic::word(Stop(k)), words[k]) == 0);
   }

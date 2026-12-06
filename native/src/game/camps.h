@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The camps the current save has activated, the native half, free of Windows: SB's own list, as its camp list screen
 // (the TeleportCamp list, FUN_141f69530) builds it, read on the game thread for online/group/travel.lua and
 // world/maps/matrix13/level/travel.lua. This file names the calls and offsets, checks the guard over the game thread's
@@ -30,7 +30,7 @@
 
 #include "game/travel.h" // The globals and the client's and world's offsets the travel's guard reads too.
 
-namespace coop::camps {
+namespace sbo::camps {
 // SB's list (above), FMemory::Free (the list's TArray is SB's to free) and a ZoneEnvSpawnTable row by name on the
 // tables' +0x20 (the getter FUN_141d1f860 itself calls; its second argument is unused), on the pinned build. GMalloc,
 // which FMemory's calls make when null: the mod never lets them.
@@ -102,4 +102,4 @@ inline std::string line(Why why, const std::vector<std::string> &camps, const st
       list += (n++ ? "," : "") + c;
   return "activated=" + std::to_string(n) + ":" + list + (clean(rested) ? " rested=" + rested : std::string());
 }
-} // namespace coop::camps
+} // namespace sbo::camps

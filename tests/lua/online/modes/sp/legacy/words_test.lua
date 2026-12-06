@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy's on-screen words come from ui/text: spmenu.lua, announcer.lua and hazards.lua set no
 -- English literal through FText, each word they read (W().<table>.<key> and spmenu's lw.<key>) is one of T.en's, and
 -- spmenu's arena tag and hazards' banner read the player's table through legacy/host.lua's SBO_WORDS.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
-local DIR='mod/StellarCoop/Scripts/online/modes/sp/legacy/'
+local DIR='mod/StellarBladeOnline/Scripts/online/modes/sp/legacy/'
 
 local function read(name)
     local f=assert(io.open(DIR..name,'r'))

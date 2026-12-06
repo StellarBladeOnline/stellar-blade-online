@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop weather (world/weather/commands.lua over world/weather/weather.lua): status, forecast, set in solo only, clear,
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo weather (world/weather/commands.lua over world/weather/weather.lua): status, forecast, set in solo only, clear,
 -- the usage line for anything else.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Weather=require('world.weather.weather')
 local Commands=require('world.weather.commands')
 local asked,solo={},true
@@ -14,7 +14,7 @@ local w=Weather.new({log=function() end,ask=function(line) asked[#asked+1]=line;
     address=function() return 0 end,map_of=function() return nil end,solo=function() return solo end,
     why=function() return 'clock' end,tell=function() end,members=function() return {'xion'} end})
 local C=Commands.new({weather=w})
-local USE='Use: coop weather [status | forecast | set <kind> [game hours] | clear | aurora | bench]'
+local USE='Use: sbo weather [status | forecast | set <kind> [game hours] | clear | aurora | bench]'
 local ok,text=C.weather('set','rain','3')
 assert(ok and asked[#asked]=='weather set rain 3',tostring(text))
 ok=C.weather('set','storm'); assert(ok and asked[#asked]=='weather set storm 4','4 game hours by default')
@@ -24,10 +24,10 @@ ok,text=C.weather('set','hail','3'); assert(not ok and text==USE and #asked==bef
 ok,text=C.weather('set','rain','25'); assert(not ok and text==USE and #asked==before)
 ok,text=C.weather('set','rain','2.5'); assert(not ok and text==USE and #asked==before)
 solo=false
-ok,text=C.weather('set','rain','3'); assert(not ok and text:find('online session',1,true) and #asked==before,text)
-ok,text=C.weather('clear'); assert(not ok and text:find('online session',1,true) and #asked==before,text)
-ok,text=C.weather('bench'); assert(not ok and text:find('online session',1,true) and #asked==before,text)
-ok,text=C.weather('aurora'); assert(not ok and text:find('online session',1,true) and #asked==before,text)
+ok,text=C.weather('set','rain','3'); assert(not ok and text:find('Coop session',1,true) and #asked==before,text)
+ok,text=C.weather('clear'); assert(not ok and text:find('Coop session',1,true) and #asked==before,text)
+ok,text=C.weather('bench'); assert(not ok and text:find('Coop session',1,true) and #asked==before,text)
+ok,text=C.weather('aurora'); assert(not ok and text:find('Coop session',1,true) and #asked==before,text)
 ok,text=C.weather(); assert(ok and text:find('xion',1,true),text)
 ok,text=C.weather('status'); assert(ok and text:find('clear',1,true),text)
 ok,text=C.weather('forecast'); assert(ok and text:find('rain',1,true),text)

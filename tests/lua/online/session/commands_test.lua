@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- online/session/commands.lua over a fake link: coop host with a word hosts at once with it, ask added under public and
--- invitation while friends_ask=on; coop host alone opens the Create a session screen when it opens, else hosts as
--- who_can_join says; any other word is refused. coop list public|friends asks for a search; coop list alone numbers
--- the last list's rows, or searches the Public sessions when there is none; coop join <row> joins that row's lobby,
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- online/session/commands.lua over a fake link: sbo host with a word hosts at once with it, ask added under public and
+-- invitation while friends_ask=on; sbo host alone opens the Create a session screen when it opens, else hosts as
+-- who_can_join says; any other word is refused. sbo list public|friends asks for a search; sbo list alone numbers
+-- the last list's rows, or searches the Public sessions when there is none; sbo join <row> joins that row's lobby,
 -- a lobby id and a join code as before.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Session=require('online.session.commands')
 local Link=require('core.link')
 local asked={}
@@ -18,7 +18,7 @@ local screen=nil -- What o.create() gives: the Create a session screen once buil
 local s=Session.new({link=link,settings=settings,
     ask=function(line) return function() return link.request(line) end end,create=function() return screen end})
 
--- coop host <word>: at once, as the native part takes the word.
+-- sbo host <word>: at once, as the native part takes the word.
 for _,word in ipairs({'public','friends','invitation','closed'}) do
     assert(s.host(word) and asked[#asked]=='host '..word..' 4',word)
 end
@@ -32,9 +32,9 @@ end
 local n=#asked
 for _,bad in ipairs({{'code'},{'private'},{'Public'},{'public','ask'}}) do
     local ok,why=s.host(table.unpack(bad))
-    assert(not ok and why=='Use: coop host [public|friends|invitation|closed]' and #asked==n,bad[1])
+    assert(not ok and why=='Use: sbo host [public|friends|invitation|closed]' and #asked==n,bad[1])
 end
--- coop host alone: who_can_join's word with no screen, or a screen that does not open now; the screen once it opens.
+-- sbo host alone: who_can_join's word with no screen, or a screen that does not open now; the screen once it opens.
 -- max_players ends the line: the lobby's room.
 settings.friends_ask,settings.who_can_join,settings.max_players=false,'invitation',3
 assert(s.host() and asked[#asked]=='host invitation 3')
@@ -46,13 +46,13 @@ local ok,message=s.host()
 assert(ok and message=='Create a session opened' and #asked==n+2 and opens==2,'Opened: nothing hosted')
 assert(s.host('closed') and asked[#asked]=='host closed 3' and opens==2,'A word never opens the screen')
 
--- coop list: a search by its tab; alone, the Public one while there is no list.
+-- sbo list: a search by its tab; alone, the Public one while there is no list.
 assert(s.list('friends') and asked[#asked]=='list friends' and s.list('public') and asked[#asked]=='list public')
 asked={}
 assert(s.list() and asked[1]=='list public','No list yet: the Public sessions searched')
 for _,bad in ipairs({{'all'},{'public','x'}}) do
     local ok,why=s.list(table.unpack(bad))
-    assert(not ok and why=='Use: coop list [public|friends]' and #asked==1)
+    assert(not ok and why=='Use: sbo list [public|friends]' and #asked==1)
 end
 -- A list: its rows numbered, nothing asked.
 search={tab='public',state='searching',rows=0}
@@ -64,11 +64,11 @@ rows={{lobby='900',owner='76561198000000009',players='1/2',ping=45,pal=true,zone
 ok,message=s.list()
 assert(ok and message=='list friends done, 2 rows: 1. Kaanta 1/2 45 ms b07 WLB10_Camp_01 rules ebwqr200 (Steam friend)'
     ..' | 2. ? 1/2 - ms -' and #asked==1,message)
--- coop join <row>: that row's lobby; a row the list lacks is refused; a lobby id and a code as before.
+-- sbo join <row>: that row's lobby; a row the list lacks is refused; a lobby id and a code as before.
 assert(s.join('2') and asked[#asked]=='join 901' and s.join('01') and asked[#asked]=='join 900')
 for _,bad in ipairs({'3','0','99'}) do
     ok,message=s.join(bad)
-    assert(not ok and message=='the session list has no row '..bad..': coop list shows it' and #asked==3,bad)
+    assert(not ok and message=='the session list has no row '..bad..': sbo list shows it' and #asked==3,bad)
 end
 assert(s.join('109775241234567890') and asked[#asked]=='join 109775241234567890')
 assert(s.join('0cs-cbmh') and asked[#asked]=='join 0CS-CBMH' and s.join() and asked[#asked]=='join')

@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// Engine's solo boss trial (coop fight boss test): a probe that starts a boss's battle, phase or summon on this side
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// Engine's solo boss trial (sbo fight boss test): a probe that starts a boss's battle, phase or summon on this side
 // alone and reports what the game did.
 #pragma once
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline const char *Engine::trial_name(uint8_t what) {
   return PilotAsk(what) == PilotAsk::bstart  ? "pilot test bstart"
@@ -266,7 +266,7 @@ template <class Game> void Engine::follow_summon(Game &g, uint64_t logic, bool c
   const uint64_t ms = now - trial_.start;
   if (ms >= kTrialHoldMs) {
     Event e = told("done:");
-    std::snprintf(e.note, sizeof e.note, "%llu freezes again; unpaired, it goes in 3 s or at coop fight off",
+    std::snprintf(e.note, sizeof e.note, "%llu freezes again; unpaired, it goes in 3 s or at sbo fight off",
                   static_cast<unsigned long long>(trial_.count));
     g.event(e);
     return (void)(trial_ = Trial());
@@ -341,4 +341,4 @@ inline const char *Engine::ids_note(char *out, size_t size, const int32_t *ids, 
   return out;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's engine reads (world/maps/sboxion/engine.lua) over fake UE4SS objects: the zone's FName index only for a
 -- name the game has made; each env volume's path with its bActiveVolume read and written on the actor, a dead actor
 -- raising; the streaming levels by their package's last part with what IsLevelLoaded and IsLevelVisible say; the
@@ -26,7 +26,7 @@
 -- written one by one for the probe. Then an NPC's
 -- display body (world/maps/sboxion/npcs/npcs.lua): made, played, turned, checked, removed and swept through
 -- core/actors.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(t)
     t.type=t.type or function() return 'UObject' end
     t.IsValid=t.IsValid or function(self) return not self.dead end

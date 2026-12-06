@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- eve/glide.lua over a fake EVE, movement component and player controller: the rule (Jump held 0.2 s of her world
 -- time, a release starting it over, a hitch counted as 0.1 s, never while rising, on the ground or in the developer
 -- flight); nothing read while off; bGlide set once a glide starts and put back when Jump is released, she lands, flies
--- or rises, her EVE changes, the save is not a co-op one (checked once a second) or the controller is gone; the pause
--- menu (her time standing still) never completes a hold; coop glide off and coop off put it back; a failing frame puts
--- it back and turns coop glide off with a line for the screen; the next Lua load's restore clears a bGlide left on,
--- once; and coop glide's words. GetPlayer gives a new wrapper at each call, as UE4SS does, so EVE is told by address.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- or rises, her EVE changes, the save is not a coop one (checked once a second) or the controller is gone; the pause
+-- menu (her time standing still) never completes a hold; sbo glide off and sbo off put it back; a failing frame puts
+-- it back and turns sbo glide off with a line for the screen; the next Lua load's restore clears a bGlide left on,
+-- once; and sbo glide's words. GetPlayer gives a new wrapper at each call, as UE4SS does, so EVE is told by address.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 FName=function(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -66,7 +66,7 @@ local slots=0
 local g=Glide.new({log=log,slot=function()
     slots=slots+1
     if coop then return true end
-    return false,'coop glide runs only on a co-op save'
+    return false,'sbo glide runs only on a coop save'
 end})
 -- One frame dt s of her world time later.
 local function frame(dt)
@@ -87,10 +87,10 @@ assert(not Glide.want(s,0.1,false,true,true,false) and s.held==0,'A release star
 assert(not Glide.want(s,5,true,true,true,false) and s.held==0.1,'A hitch counts as 0.1 s')
 assert(not Glide.want(s,-3,true,true,true,false) and s.held==0.1,'Time that went back counts as nothing')
 
--- coop glide's words.
+-- sbo glide's words.
 for _,bad in ipairs({{},{'On'},{'on','x'},{'toggle'}}) do
     local ok,why=g.command(table.unpack(bad))
-    assert(ok==false and why=='Use: coop glide on|off',why)
+    assert(ok==false and why=='Use: sbo glide on|off',why)
 end
 assert(select(2,g.command('off'))=='glide off already')
 
@@ -159,15 +159,15 @@ assert(eve.writes[12]==false and last():find('Jump released'),last())
 pc.gone=false
 frame(0.125); frame(0.125)
 assert(eve.writes[13]==true)
--- Not a co-op save any more: put back at the next check, and nothing set until one again.
+-- Not a coop save any more: put back at the next check, and nothing set until one again.
 coop=false
 frame()
 assert(#eve.writes==13,'The slot is checked once a second')
 clock=clock+1
 frame()
-assert(eve.writes[14]==false and last()=='glide ended (not a co-op save) after 0.1 s',last())
+assert(eve.writes[14]==false and last()=='glide ended (not a coop save) after 0.1 s',last())
 frame(); frame(0.125); frame(0.125)
-assert(#eve.writes==14,'Nothing set off a co-op save')
+assert(#eve.writes==14,'Nothing set off a coop save')
 coop=true
 clock=clock+1
 frame(); frame(0.125); frame(0.125)
@@ -181,25 +181,25 @@ assert(old.writes[16]==false and old.bGlide==false and last()=='glide ended (her
 assert(#eve.writes==0,'No glide at her first frame: the hold starts over with her time')
 frame(0.125); frame(0.125)
 assert(eve.writes[1]==true)
--- coop glide off puts it back and reads nothing more.
+-- sbo glide off puts it back and reads nothing more.
 ok,said=g.command('off')
 assert(ok and said=='glide off' and eve.writes[2]==false and not g.active())
-assert(last():find('^glide ended %(coop glide off%)'),last())
+assert(last():find('^glide ended %(sbo glide off%)'),last())
 gets=0
 frame()
 assert(gets==0 and #eve.writes==2)
--- coop off likewise.
+-- sbo off likewise.
 g.command('on'); frame(); frame(0.125); frame(0.125)
 assert(eve.writes[3]==true)
 g.stop()
-assert(eve.writes[4]==false and not g.active() and last():find('^glide ended %(coop off%)'),last())
--- A failing frame: bGlide put back, coop glide off, a line for the screen.
+assert(eve.writes[4]==false and not g.active() and last():find('^glide ended %(sbo off%)'),last())
+-- A failing frame: bGlide put back, sbo glide off, a line for the screen.
 g.command('on'); frame(); frame(0.125); frame(0.125)
 assert(eve.writes[5]==true)
 eve.GetVelocity=function() error('no velocity',0) end
 local good,message=frame()
-assert(good==false and message=='coop glide stopped: no velocity' and eve.writes[6]==false and not g.active())
-assert(last()=='coop glide stopped: no velocity',last())
+assert(good==false and message=='sbo glide stopped: no velocity' and eve.writes[6]==false and not g.active())
+assert(last()=='sbo glide stopped: no velocity',last())
 -- A failing put back says so.
 eve.GetVelocity=function(self) return self.velocity end
 g.command('on'); frame(); frame(0.125); frame(0.125)

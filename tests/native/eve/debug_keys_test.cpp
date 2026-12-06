@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop fly's and coop slowmo's gates (eve/debug_keys.h) against fake memory laid out like the pinned build: the
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo fly's and sbo slowmo's gates (eve/debug_keys.h) against fake memory laid out like the pinned build: the
 // settings singleton's pointer at kGlobals + 0x18, its TMap<int32, bool> at +0xa8 with FUN_1426235a0's fields, and the
 // two gate functions' key statics. Checked: the keys are UE's Strihash_DEPRECATED of the names; the lookup through
 // inline and allocated buckets and along a chain of collisions; every refusal (the gate never ran, a key the game
@@ -9,11 +9,11 @@
 // element for the key, a value byte that is no bool) writes nothing; a pass sets a wanted gate, keeps its value from
 // before, writes nothing more while it holds, sets it again after the game built the map again, puts the old value
 // back once unwanted, and reads nothing for a gate neither wanted nor ours. The worker's side (Asks): the gates are
-// wanted only on a co-op save, slow motion only with no friend linked; an off, a Lua load and a refusal clear the ask;
+// wanted only on a coop save, slow motion only with no friend linked; an off, a Lua load and a refusal clear the ask;
 // a state from before the ask is never logged nor taken for a refusal (a pass that has not read the ask yet, its
 // writes already out included); the first pass that read it is logged even when its state is the same, so a re-ask
 // after a refusal is refused again from that pass only; a map built again with no other change says the gates were set
-// again. coop fly's Hold: the third press of the jump key in the air arms the fly key, set each frame, held or not,
+// again. sbo fly's Hold: the third press of the jump key in the air arms the fly key, set each frame, held or not,
 // until the flight starts or she lands; in the flight it sets the fly key while none is set, until the next press of
 // the jump key; its counts.
 #include "eve/debug_keys.h"
@@ -25,8 +25,8 @@
 #include <map>
 #include <vector>
 
-using namespace coop::debug;
-namespace game = coop::game;
+using namespace sbo::debug;
+namespace game = sbo::game;
 
 namespace {
 // UE 4.26's Strihash_DEPRECATED over an ASCII name, with CRCTable_DEPRECATED (polynomial 0x04C11DB7, MSB first).
@@ -248,7 +248,7 @@ int main() {
   gates.step(m, kBase, {false, false});
   assert(!gates.ours[kFly] && m.u8(map.value(kHashes[kFly])) == 0);
 
-  // The worker's side. The want: nothing off a co-op save, slow motion only with no friend linked.
+  // The worker's side. The want: nothing off a coop save, slow motion only with no friend linked.
   {
     Asks asks;
     asks.ask(kFly, true), asks.ask(kSlowmo, true);
@@ -289,10 +289,10 @@ int main() {
     t.pass();
     seen = t.see();
     assert(seen.log == 0 && seen.again && t.writes == 2 && !t.see().again);
-    // Off a co-op save: the gate goes back and its change is logged; nothing more is read.
+    // Off a coop save: the gate goes back and its change is logged; nothing more is read.
     t.hand(false, false), t.pass();
     assert(t.see().log == 1 && t.state == 0 && t.m.writes == 3 && !t.gates.holding());
-    // Back on a co-op save with slow motion asked while a friend is linked: fly set again; slow motion's state from the
+    // Back on a coop save with slow motion asked while a friend is linked: fly set again; slow motion's state from the
     // pass that read its ask, off, logged; then on once the link ends.
     t.asks.ask(kSlowmo, true);
     t.hand(true, true), t.pass();
@@ -335,7 +335,7 @@ int main() {
     assert(seen.log == 1 && seen.refused == 1 && t.asks.asked == 0 && t.m.writes == 0);
   }
 
-  // coop fly's start and level flight (Hold): the jump key's presses counted since EVE left the ground (0 on the
+  // sbo fly's start and level flight (Hold): the jump key's presses counted since EVE left the ground (0 on the
   // ground, 1 while the press she jumps with is down or under kGroundPress s old), the third in the air arms the fly
   // key, set each frame she does not fly, held or not, until the flight starts or she lands; in the flight the key is
   // set while none is, the press that armed it is no press, the next one drops her until the flight ends and the count

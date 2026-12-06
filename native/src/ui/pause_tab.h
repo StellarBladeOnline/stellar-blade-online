@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The pause menu's Online tab (ui/kit/pause_tab.lua draws it): SB's GameMenu logic takes its UI actions through its
 // vtable slot 14, FUN_141d91500, which hands UI_RightShoulder to FUN_141d92440 and UI_LeftShoulder to FUN_141d921c0.
 // The first walks the enabled tabs upward from the current one and wraps to the first, so RB on the last tab (Settings)
@@ -12,24 +12,24 @@
 // mod's hook. To open SBO's menu, the Online tab closes
 // the pause menu with SB's own close, FUN_141d90b80(logic, 0), as SB's Back (FUN_141d91500) and pause key
 // (FUN_141fcac70) do: it runs the menu-close save when a tab asked for one (+0x18a) and the shown tab's deactivate
-// before the UI manager hides the menu. glue/tick.cpp's coop_pause_close finds the logic as the pause key does: the UI
+// before the UI manager hides the menu. glue/tick.cpp's sbo_pause_close finds the logic as the pause key does: the UI
 // manager's open entry of type 0x51 (FUN_141fc93f0), its logic at +0x60, checked by its vtable.
 // The Online page is tab 9 and the Shop page is tab 10, two tabs SB maps to no page: its init FUN_141d90210 fills the
-// tab -> page TMap with tabs 1 to 8 only. coop_pause_enter (9) and coop_pause_enter_shop (10) do what SB's tab change
+// tab -> page TMap with tabs 1 to 8 only. sbo_pause_enter (9) and sbo_pause_enter_shop (10) do what SB's tab change
 // FUN_141d926d0 does for the tab it leaves: they find the shown tab's page in that map (page_of), run the page's
 // deactivate and write the tab as the current one. From tab 9 or 10 SB's previous walks down to the highest enabled tab
 // (Settings), its next from 10 asks 11 (FUN_141d926d0 turns it into the lowest enabled tab) and a tab click asks its
 // own tab. SB's close finds no page for 9 or 10. While tab 9 or 10 shows, the hook holds every action of SB's but the
-// shoulders and the pause key: in slot 14 that only keeps Back from SB, so Lua takes Back on its page. coop_pause_page answers
-// the open menu's tab for Lua's poll. The addresses and offsets are for Stellar Blade's Steam build 26123051. This
-// part has no Windows call; tests/native/ui/pause_tab_test.cpp checks it.
+// shoulders and the pause key: in slot 14 that only keeps Back from SB, so Lua takes Back on its page. sbo_pause_page
+// answers the open menu's tab for Lua's poll. The addresses and offsets are for Stellar Blade's Steam build 26123051.
+// This part has no Windows call; tests/native/ui/pause_tab_test.cpp checks it.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace coop::pause_tab {
+namespace sbo::pause_tab {
 
 constexpr uint64_t kSlot = 0x145c26768;          // .rdata: the GameMenu logic's vtable 0x145c266f8 + 14 * 8.
 constexpr uint64_t kInput = 0x141d91500;         // What the slot holds in SB: the logic's UI action input.
@@ -56,14 +56,14 @@ constexpr size_t kEntrySize = 0x18, kEntryPage = 0x8, kEntryNext = 0x10; // An e
 constexpr size_t kPageCalls = 0xb0;              // A page logic's activate/deactivate object: this of both calls.
 constexpr size_t kDeactivate = 0x20;             // Its vtable's deactivate, as called at 0x141d9284d.
 
-// What coop_pause_close hands Lua, as its result count: SB's close ran, SB has no pause menu open, or off (not the
+// What sbo_pause_close hands Lua, as its result count: SB's close ran, SB has no pause menu open, or off (not the
 // pinned build, or after the tab's fault).
 enum class Close : uint8_t { closed = 1, none = 2, off = 3 };
 
-// What coop_pause_enter hands Lua: the page entered, already shown, SB has no pause menu open, SB's tab lock is on, or
-// off (not the pinned build, coop off, or after the tab's fault).
+// What sbo_pause_enter hands Lua: the page entered, already shown, SB has no pause menu open, SB's tab lock is on, or
+// off (not the pinned build, sbo off, or after the tab's fault).
 enum class Enter : uint8_t { entered = 1, shown = 2, none = 3, locked = 4, off = 5 };
-// What coop_pause_page hands Lua past the tabs 1 to 10: another number, SB has no pause menu open, or off.
+// What sbo_pause_page hands Lua past the tabs 1 to 10: another number, SB has no pause menu open, or off.
 enum class Tab : uint8_t { other = 11, none = 12, off = 13 };
 inline int tab_answer(int32_t current) { return current >= 1 && current <= kShop ? current : int(Tab::other); }
 
@@ -143,4 +143,4 @@ inline uintptr_t page_of(uintptr_t logic, int32_t tab) {
   return 0;
 }
 
-} // namespace coop::pause_tab
+} // namespace sbo::pause_tab

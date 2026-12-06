@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The newest save of SB's list (online/entry/newest.h): 0x141cf3750's pick (the larger of each entry's two times, a
 // later entry only when strictly newer, the slot field and not the list index) and the newestsave= line over a fake
 // memory image at a relocated base, with each failed read and each implausible list.
@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-using namespace coop::entry;
+using namespace sbo::entry;
 
 namespace {
-constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kClient - coop::game::kImageBase);
+constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kClient - sbo::game::kImageBase);
 constexpr uint64_t kObject = 0x1f2a4c30000, kData = 0x1f2a5000000;
 
 struct Image {
@@ -39,7 +39,7 @@ struct Image {
   }
   std::string line() {
     reads = 0;
-    return coop::entry::line(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::entry::line(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
 };
 

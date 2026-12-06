@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online and Shop tabs' decision (ui/pause_tab.h), checked on the build machine: RB opens Online (9) only on the
 // GameMenu logic's highest enabled tab and LB opens Shop (10) only on its lowest, while SB's tab lock is off; RB on 9
 // opens 10 and LB on 10 opens 9; a list SB never builds passes on; one open a press and release of the same shoulder;
@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::pause_tab;
+using namespace sbo::pause_tab;
 
 namespace {
 // A fake GameMenu logic: the TMap's fields at their offsets, its entries and buckets apart.
@@ -53,7 +53,7 @@ int main() {
   static_assert(kEntrySize == 0x18 && kEntryPage == 8 && kEntryNext == 0x10);
   static_assert(kPageCalls == 0xb0 && kDeactivate == 0x20);
   static_assert(int(Enter::entered) == 1 && int(Enter::shown) == 2 && int(Enter::none) == 3 &&
-                int(Enter::locked) == 4 && int(Enter::off) == 5); // coop_pause_enter's result counts.
+                int(Enter::locked) == 4 && int(Enter::off) == 5); // sbo_pause_enter's result counts.
   static_assert(kShop == 10 && int(Tab::other) == 11 && int(Tab::none) == 12 && int(Tab::off) == 13); // Past 10.
   const Action rb = Action::right_shoulder, lb = Action::left_shoulder, passes = Action::passes, other = Action::other;
   const int32_t all[] = {1, 2, 3, 4, 5, 6, 7, 8};

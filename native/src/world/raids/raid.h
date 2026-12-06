@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Raid bosses' native half, free of Windows: the parse of `raid spawn`'s fields, the spawn guards, the states, the
-// death rule, the killer match and coop-status.txt's raid line (world/raids/raid.lua reads it). The logic job on SB's
+// death rule, the killer match and sbo-status.txt's raid line (world/raids/raid.lua reads it). The logic job on SB's
 // logic thread fills Env and Seen each turn, asks turn() what to do, makes the call and reports back with spawned()
 // or watch(). tests/native/world/raids/raid_test.cpp checks this file.
 //
@@ -25,7 +25,7 @@
 #include <sstream>
 #include <string>
 
-namespace coop::raids {
+namespace sbo::raids {
 
 constexpr uint8_t kZonePublic = 1;   // ESBZoneType Zone_Public (0x145e29730)
 constexpr int32_t kLifeDead = 3;     // ESBActorLifeState_Dead at FSBActor +0x2600, written at death by 0x141a6f32c
@@ -187,7 +187,7 @@ public:
       set(State::gone, Why::drop);
   }
 
-  // coop off and on. Off despawns a live boss once and refuses every spawn.
+  // sbo off and on. Off despawns a live boss once and refuses every spawn.
   void set_off(bool off) {
     if (state_ == State::fault || off == (state_ == State::off))
       return;
@@ -240,4 +240,4 @@ private:
   bool killer_ = false;
 };
 
-} // namespace coop::raids
+} // namespace sbo::raids

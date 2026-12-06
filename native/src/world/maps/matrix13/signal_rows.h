@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Written by hand: the generator holds no quest table.
 // Lily's signal batch (kSignalRecipe, world/maps/matrix13/quest/on_time.lua) holds the mod's own quests, the prologue
 // "A Second Signal" (Quest_Sub_MX13_00, 164) and "On Time" (Quest_Sub_MX13_01, 163): 8 LevelTargetFilter rows, 7 tasks,
@@ -39,7 +39,7 @@
 
 #include "rows/rows.h"
 
-namespace coop::lion {
+namespace sbo::lion {
 
 // Both "Talk to Lily" tasks' TrackingTargetFilter: the 8 filters below, one per Tetrapod Lily.
 constexpr const char kLilyFilters[] = "Quest_Sub_MX13_01_LevelTargetFilter_001|Quest_Sub_MX13_01_LevelTargetFilter_002|"
@@ -171,4 +171,4 @@ constexpr size_t kSignalRows = sizeof kSignalRecipe / sizeof kSignalRecipe[0];
 static_assert(kSignalRows < 256, "a row index fits a byte");
 constexpr Batch kSignal{"signal", kSignalRecipe, kSignalRows, kSignalPatches};
 
-} // namespace coop::lion
+} // namespace sbo::lion

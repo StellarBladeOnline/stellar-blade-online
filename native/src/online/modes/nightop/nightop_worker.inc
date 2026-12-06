@@ -1,22 +1,22 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The Night Operation shop screen's, Roxanne's choices', Lily's signal choice's and the Xion guard's text's worker side
 // (online/modes/nightop/shop_ui.h, online/modes/nightop/roxanne.h, online/modes/nightop/guard_text.h): the asks, the
 // log lines of the game thread's answers and the four status lines.
 
-namespace coop::pose {
+namespace sbo::pose {
 
-// coop nightop shop (online/modes/nightop/shop.lua): SB's shop screen opened on Shop_NightOperation_Coop or _CoopBolt,
+// sbo nightop shop (online/modes/nightop/shop.lua): SB's shop screen opened on Shop_NightOperation_Coop or _CoopBolt,
 // or closed, at the game thread's next frame, or watch (the reads only, which every ask starts); an ask it has not
-// taken yet is replaced. Refused off the pinned build and after the latch's fault; after coop off, only close is taken.
-std::string ask_nightshop(const coop::Request &request) {
+// taken yet is replaced. Refused off the pinned build and after the latch's fault; after sbo off, only close is taken.
+std::string ask_nightshop(const sbo::Request &request) {
   const uint8_t ask = uint8_t(request.shop) % shopui::kAsks;
   const std::string word = std::string("nightshop ") + shopui::kAskWords[ask];
   if (!game_pinned || nightshop_faulted || (blocked && ask != shopui::kClose))
     return word + " refused: " + (nightshop_faulted ? std::string("the shop screen stopped for this run (a fault)")
-                                  : blocked         ? std::string("coop off")
+                                  : blocked         ? std::string("sbo off")
                                                     : engine_reason);
   {
     std::lock_guard<std::mutex> lock(nightshop_m);
@@ -28,13 +28,13 @@ std::string ask_nightshop(const coop::Request &request) {
 
 // Roxanne's choices (online/modes/nightop/roxanne.lua) or Lily's signal choice (world/maps/matrix13/quest/on_time.lua,
 // request.lily): on or off at the first frame the rows' gate holds. Refused off the pinned build and after that list's
-// latch's fault; after coop off, only off is taken.
-std::string ask_roxanne(const coop::Request &request) {
+// latch's fault; after sbo off, only off is taken.
+std::string ask_roxanne(const sbo::Request &request) {
   SwapSide &side = request.lily ? lily_side : roxanne_side;
   const std::string word = std::string(side.list.word) + (request.on ? " on" : " off");
   if (!game_pinned || side.faulted || (blocked && request.on))
     return word + " refused: " + (side.faulted ? std::string(side.who) + " stopped for this run (a fault)"
-                                  : blocked    ? std::string("coop off")
+                                  : blocked    ? std::string("sbo off")
                                                : engine_reason);
   {
     std::lock_guard<std::mutex> lock(side.m);
@@ -46,13 +46,13 @@ std::string ask_roxanne(const coop::Request &request) {
 }
 
 // The Xion guard's lines (online/modes/nightop/guard_text.lua): written into his 12 texts at the game thread's next
-// frame; a request it has not taken yet is replaced. Refused off the pinned build, after its fault, after coop off and
+// frame; a request it has not taken yet is replaced. Refused off the pinned build, after its fault, after sbo off and
 // when the request fails guard_text::parse. The line never holds his lines.
-std::string ask_guard(const coop::Request &request) {
+std::string ask_guard(const sbo::Request &request) {
   if (!game_pinned || guard_faulted || blocked)
     return std::string("guardtext refused: ") +
            (guard_faulted ? std::string("the guard's text stopped for this run (a fault)")
-            : blocked     ? std::string("coop off")
+            : blocked     ? std::string("sbo off")
                           : engine_reason);
   guard_text::Lines lines;
   if (!guard_text::parse(request.text, lines))
@@ -108,7 +108,7 @@ void nightop_pass() {
   if (nightshop_faulted) {
     if (!std::exchange(nightshop_fault_logged, true))
       fault_line("nightshop", nightshop_fault_code, nightshop_fault_rva, nightshop_fault_address,
-                 "no Night Operation shop screen until the game restarts (coop nightop buy still works)");
+                 "no Night Operation shop screen until the game restarts (sbo nightop buy still works)");
   } else if (const shopui::Answer a = shopui::unpack(nightshop_done); a.asks != nightshop_logged) {
     nightshop_logged = a.asks;
     say(shopui::describe(a));
@@ -118,7 +118,7 @@ void nightop_pass() {
 }
 } // namespace
 
-// coop-status.txt's nightshop, roxanne and lily lines (online/modes/nightop/shop_ui.h's and
+// sbo-status.txt's nightshop, roxanne and lily lines (online/modes/nightop/shop_ui.h's and
 // online/modes/nightop/roxanne.h's status_line), then on the pinned build the guardtext line
 // (online/modes/nightop/guard_text.h's line).
 std::string nightop_status() {
@@ -132,4 +132,4 @@ std::string nightop_status() {
                       : std::string());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

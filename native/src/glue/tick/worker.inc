@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The worker thread's side of the pose path: the files shared with Lua, the logs, the wire in and out, the tables, worker_poll and the loopback, record, replay and Night Operation asks.
 
-namespace coop::pose {
+namespace sbo::pose {
 
-// Frame time (game/frametime.h): coop_tick adds the spacing of its calls under frame_m with a try_lock, never waiting;
+// Frame time (game/frametime.h): sbo_tick adds the spacing of its calls under frame_m with a try_lock, never waiting;
 // the worker reads under the lock. frame_minute feeds the native tick line and is cleared with it; frame_bench feeds
 // the weather bench's wxt= line (world/weather/weather_worker.inc) and is cleared at each weather bench ask.
 std::mutex frame_m;
@@ -46,7 +46,7 @@ bool camp_text_fault_logged = false; // Matrix XIII's camp names (camp_text_game
 bool uidev_fault_logged = false;     // SB's input device read (pad_game.inc): its fault.
 // The New Game+ read (cycle_game.inc): its fault and its first read out of range.
 bool cycle_fault_logged = false, cycle_odd_logged = false;
-// Her drone (online/partner/drone_game.inc): its fault and the actor coop-drone.txt names (~0 before the first write).
+// Her drone (online/partner/drone_game.inc): its fault and the actor sbo-drone.txt names (~0 before the first write).
 bool drone_fault_logged = false;
 uint64_t drone_written = ~uint64_t(0);
 std::string fault_where(uint64_t rva); // fight_worker_shared.inc's, after this part: the drone's fault line.
@@ -84,15 +84,15 @@ void log_gap(const Gap &g) {
   }
   say(gap_line(g.filetime, g.gap_us, g.frame, g.tick_us, grew));
 }
-State lua; // coop-state.txt as last read: a save loaded, the send rate, the synced photo mode's fields.
-uint64_t freeze_until = 0; // When the running coop freeze ends (GetTickCount64 ms); 0: none.
-uint32_t freeze_tests = 0; // coop freeze holds asked this run: each one's number.
+State lua; // sbo-state.txt as last read: a save loaded, the send rate, the synced photo mode's fields.
+uint64_t freeze_until = 0; // When the running sbo freeze ends (GetTickCount64 ms); 0: none.
+uint32_t freeze_tests = 0; // sbo freeze holds asked this run: each one's number.
 uint64_t freeze_reapplied_seen = 0, freeze_dropped_seen = 0;
 bool freeze_fault_logged = false;
 Message worker_out; // The encoded pose taken from the game thread.
 DelayLine delay_line;
 Replay replay;
-std::unique_ptr<Recorder> recorder; // While coop record runs: reserved at its start, freed at its stop.
+std::unique_ptr<Recorder> recorder; // While sbo record runs: reserved at its start, freed at its stop.
 uint64_t record_start_us = 0;
 constexpr uint64_t kRecordUs = 120'000'000;
 // EVE's capture (Lua's file) and the wire text sent for it. Each *_text is the file or message as last taken; "\x01" is
@@ -101,9 +101,9 @@ Table capture;
 std::string session_text, capture_text = "\x01", sent_table;
 const char kPeer[] = "peer";
 // One per ghost slot (link/peer.h's Peer::slot), with its own files (game/core.h's slot_file): the remote table from
-// the wire and its text, written to the slot's coop-remote file (count times so far, by its source; unwritten: the
+// the wire and its text, written to the slot's sbo-remote file (count times so far, by its source; unwritten: the
 // write failed, Lua had the file open, and is tried again at each pass); the ghost Lua built for it from the slot's
-// coop-display file, as last taken; renewal_us: when its last new ghost was taken. The loopback and the replay feed
+// sbo-display file, as last taken; renewal_us: when its last new ghost was taken. The loopback and the replay feed
 // slot 0 only.
 struct Remote {
   Table table;
@@ -148,8 +148,8 @@ struct FightIo {
   bool send(const std::string &line, bool reliable) { return fight_send && fight_send(line, reliable); }
   void say(const std::string &line) { pose::say(line); }
   void trace(const std::string &line) { trace_fight(line); }
-  bool save(const std::string &text) { return write_text(dir + L"coop-fight-record.txt", text); }
-  std::string load(bool &exists) { return read_file(dir + L"coop-fight-record.txt", exists, fight::kMaxRecording + 1); }
+  bool save(const std::string &text) { return write_text(dir + L"sbo-fight-record.txt", text); }
+  std::string load(bool &exists) { return read_file(dir + L"sbo-fight-record.txt", exists, fight::kMaxRecording + 1); }
 };
 
 // Bytes onto a file of the mod folder, shared for delete too (it may be read or moved while open); whether all went.
@@ -165,8 +165,8 @@ bool append_file(const wchar_t *name, const std::string &text) {
 }
 
 // Her asset names per ghost slot (game/events.h's SBA lines): the lines taken this link session by key; how far the
-// slot's coop-loaded file was read. Counted for the 60 s line: lines taken; lines refused (a bad line, no slot,
-// another line for a key already named, the coop-names file not written); loaded lines taken; loaded lines refused (a
+// slot's sbo-loaded file was read. Counted for the 60 s line: lines taken; lines refused (a bad line, no slot,
+// another line for a key already named, the sbo-names file not written); loaded lines taken; loaded lines refused (a
 // bad line, a key the slot never named).
 struct AssetNames {
   std::unordered_map<uint16_t, std::string> lines;
@@ -196,7 +196,7 @@ std::string read_from(const std::wstring &path, uint64_t offset, uint64_t &size)
   return text;
 }
 
-// Every 250 ms: the slot's coop-loaded file from where it was last read, whole lines only, into the game thread's
+// Every 250 ms: the slot's sbo-loaded file from where it was last read, whole lines only, into the game thread's
 // asset_loaded in place (no rebuild(), which would restart every playback); a later line for a key replaces the
 // earlier one. A file shorter than that, or gone, was started again by Lua: the slot's loaded objects go and the file
 // is read from 0.
@@ -204,7 +204,7 @@ void read_loaded(size_t slot) {
   AssetNames &names = asset_names[slot];
   if (names.lines.empty() && !names.loaded_at)
     return;
-  const std::wstring path = slot_path("coop-loaded", slot);
+  const std::wstring path = slot_path("sbo-loaded", slot);
   uint64_t size = 0;
   std::string text = read_from(path, names.loaded_at, size);
   const bool shorter = size < names.loaded_at;
@@ -261,8 +261,8 @@ void append_probe(const std::string &line) {
   append_file(L"nightop-probe.txt", text);
 }
 
-// A line onto one of the mod folder's own logs, stamped in UTC like coop-link.log, whose 1 MB it would fill:
-// coop-fight.log (the shared fight Worker's trace: its probe actors and stats lines) and coop-quests.log (the shared
+// A line onto one of the mod folder's own logs, stamped in UTC like sbo-link.log, whose 1 MB it would fill:
+// sbo-fight.log (the shared fight Worker's trace: its probe actors and stats lines) and sbo-quests.log (the shared
 // quests'). Past 4 MB a last line says what goes on (tail) and the run's later ones go nowhere.
 constexpr size_t kTraceCap = 4 << 20; // About 2 h of the fight's stats lines each second, or a probe's half hour.
 struct Trace {
@@ -270,9 +270,9 @@ struct Trace {
   const char *who, *name, *tail;
   size_t bytes = 0;
 };
-Trace fight_trace{L"coop-fight.log", "fight", "coop-fight.log", "the shared fight's events go on in coop-link.log"};
-Trace quest_trace{L"coop-quests.log", "quests", "coop-quests.log",
-                  "the shared quests' on and off lines go on in coop-link.log"};
+Trace fight_trace{L"sbo-fight.log", "fight", "sbo-fight.log", "the shared fight's events go on in sbo-link.log"};
+Trace quest_trace{L"sbo-quests.log", "quests", "sbo-quests.log",
+                  "the shared quests' on and off lines go on in sbo-link.log"};
 void trace(Trace &log, const std::string &line) {
   if (log.bytes >= kTraceCap)
     return;
@@ -281,7 +281,7 @@ void trace(Trace &log, const std::string &line) {
   char stamp[32];
   wsprintfA(stamp, "%04u-%02u-%02uT%02u:%02u:%02u.%03uZ ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
             t.wMilliseconds);
-  std::string text = stamp + coop::masked(line) + "\r\n"; // Masked as coop-link.log is: bug reports bring these too.
+  std::string text = stamp + sbo::masked(line) + "\r\n"; // Masked as sbo-link.log is: bug reports bring these too.
   if (log.bytes + text.size() > kTraceCap) {
     text = std::string(stamp) + "capped at 4 MB: " + log.tail + "\r\n";
     log.bytes = kTraceCap;
@@ -297,7 +297,7 @@ void trace_fight(const std::string &line) { trace(fight_trace, line); }
 void poll_nightop(uint64_t now_ms) {
   if (blocked) {
     nightop_on = false;
-    say("nightop poller off: coop off");
+    say("nightop poller off: sbo off");
     return;
   }
   if (now_ms < nightop_next)
@@ -353,15 +353,15 @@ void rebuild() {
   hand_over(any ? std::move(next) : nullptr);
 }
 
-// Ends the recording: written to coop-record.bin when it holds a pose (else an older good one stays), then freed.
+// Ends the recording: written to sbo-record.bin when it holds a pose (else an older good one stays), then freed.
 std::string stop_record(const char *why, uint64_t now_us) {
   record_on = false;
   const record::Rules &r = recorder->rules();
-  bool written = r.poses && write_text(dir + L"coop-record.bin", recorder->bytes());
+  bool written = r.poses && write_text(dir + L"sbo-record.bin", recorder->bytes());
   char line[200];
   std::snprintf(line, sizeof line, "record stopped: %zu poses, %zu tables, %.1f MB, %.0f s (%s); %s", r.poses,
                 r.tables, double(recorder->bytes().size()) / (1 << 20), double(now_us - record_start_us) / 1e6, why,
-                written ? "written to coop-record.bin" : r.poses ? "coop-record.bin not written" : "nothing written");
+                written ? "written to sbo-record.bin" : r.poses ? "sbo-record.bin not written" : "nothing written");
   recorder.reset();
   return line;
 }
@@ -382,7 +382,7 @@ void send_table() {
 
 void write_remote(size_t slot) {
   Remote &r = remotes[slot];
-  if (r.unwritten && write_text(slot_path("coop-remote", slot), r.text)) {
+  if (r.unwritten && write_text(slot_path("sbo-remote", slot), r.text)) {
     r.unwritten = false;
     ++r.count; // Lua reads the file again when the count in the status changes.
   }
@@ -466,7 +466,7 @@ void pilot_in(const uint8_t *data, size_t size) {
 }
 
 // The only way in, for one ghost slot: a table to take_table, a pose or a delta of this protocol to the game thread's
-// inbox, an SBE from slot 0 to the drawn side, anything else counted. Same-place enemies run with the co-op partner
+// inbox, an SBE from slot 0 to the drawn side, anything else counted. Same-place enemies run with the coop partner
 // only, who holds slot 0, so an SBE from another slot is dropped. Show lines are channel 2's text: hers come through
 // pilot_pass, a recording's through replay_receive.
 void wire_receive(size_t slot, const uint8_t *data, size_t size, uint64_t now_us) {
@@ -502,16 +502,16 @@ void drop_remote(size_t slot) {
   r.unwritten = false;
   r.display = Display();
   r.display_text = "\x01";
-  DeleteFileW(slot_path("coop-remote", slot).c_str());
+  DeleteFileW(slot_path("sbo-remote", slot).c_str());
   rebuild();
 }
 
-// coop-components.txt, when it changed: EVE's capture, sent on whenever its wire form changes (a part hung elsewhere
+// sbo-components.txt, when it changed: EVE's capture, sent on whenever its wire form changes (a part hung elsewhere
 // keeps the generation and the Live), with its next resend to the friend 5 s later (peer() starts over for a friend
 // not linked yet); a new generation, or none, is a new Live.
 void take_capture(uint64_t now_ms) {
   bool exists = false;
-  std::string text = read_file(dir + L"coop-components.txt", exists, kMaxTable);
+  std::string text = read_file(dir + L"sbo-components.txt", exists, kMaxTable);
   if (text == capture_text)
     return;
   capture_text = text;
@@ -545,12 +545,12 @@ void take_capture(uint64_t now_ms) {
   rebuild();
 }
 
-// A slot's coop-display file, when it changed: the ghost Lua built for the slot's remote table, or none. Read only
+// A slot's sbo-display file, when it changed: the ghost Lua built for the slot's remote table, or none. Read only
 // while the slot holds a table.
 void take_display(size_t slot) {
   Remote &r = remotes[slot];
   bool exists = false;
-  std::string text = read_file(slot_path("coop-display", slot), exists, kMaxTable);
+  std::string text = read_file(slot_path("sbo-display", slot), exists, kMaxTable);
   if (text == r.display_text)
     return;
   r.display_text = text;
@@ -614,7 +614,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
       fight_engine.init(base, &kJobVtable);
     game_pinned = pinned; // After base: the game thread's calls need it.
     event(std::string("engine ") + (engine_on ? "on: " : "off: ") + engine_reason);
-    // XInput for coop_pad, from System32 only: the game's folder holds another tool's xinput1_3.dll proxy.
+    // XInput for sbo_pad, from System32 only: the game's folder holds another tool's xinput1_3.dll proxy.
     HMODULE xinput = LoadLibraryExW(L"xinput1_4.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!xinput)
       xinput = LoadLibraryExW(L"xinput9_1_0.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -623,7 +623,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     else
       pad_seen = kPadMissing;
   }
-  // Each change of the pads coop_pad sees through XInput, so a test's log says whether the pad is read; none while
+  // Each change of the pads sbo_pad sees through XInput, so a test's log says whether the pad is read; none while
   // the game's own controller events are the source (pad_worker.inc).
   if (const int seen = pad_seen; !pad_slate && seen != pad_logged) {
     pad_logged = seen;
@@ -652,7 +652,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     char text_part[32] = "";
     if (current_part >= 0)
       std::snprintf(text_part, sizeof text_part, " at part %d", current_part.load());
-    std::snprintf(text, sizeof text, "engine off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx%s",
+    std::snprintf(text, sizeof text, "engine off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx%s",
                   static_cast<unsigned long long>(fault_code.load()), static_cast<unsigned long long>(fault_rva.load()),
                   static_cast<unsigned long long>(fault_address.load()), text_part);
     engine_reason = text;
@@ -662,8 +662,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     fx_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "effects off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx (part %d); the ghost goes on "
-                  "without effects until the game restarts",
+                  "effects off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx (part %d); the ghost "
+                  "goes on without effects until the game restarts",
                   static_cast<unsigned long long>(fx_fault_code.load()),
                   static_cast<unsigned long long>(fx_fault_rva.load()),
                   static_cast<unsigned long long>(fx_fault_address.load()), fx_fault_part.load());
@@ -673,8 +673,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     warp_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "warp read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; no revive by the friend "
-                  "until the game restarts",
+                  "warp read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no revive by the "
+                  "friend until the game restarts",
                   static_cast<unsigned long long>(warp_fault_code.load()),
                   static_cast<unsigned long long>(warp_fault_rva.load()),
                   static_cast<unsigned long long>(warp_fault_address.load()));
@@ -684,7 +684,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     zone_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "zone row read off for this run: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; the "
+                  "zone row read off for this run: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the "
                   "vitals carry zone type 0",
                   static_cast<unsigned long long>(zone_fault_code.load()),
                   static_cast<unsigned long long>(zone_fault_rva.load()),
@@ -704,8 +704,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     travel_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "travel off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; no travel to the host until "
-                  "the game restarts",
+                  "travel off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no travel to the host "
+                  "until the game restarts",
                   static_cast<unsigned long long>(travel_fault_code.load()),
                   static_cast<unsigned long long>(travel_fault_rva.load()),
                   static_cast<unsigned long long>(travel_fault_address.load()));
@@ -715,8 +715,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camps_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camps read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; coop travel probe and coop "
-                  "mxiii leave refused until the game restarts",
+                  "camps read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; sbo travel probe "
+                  "and sbo mxiii leave refused until the game restarts",
                   static_cast<unsigned long long>(camps_fault_code.load()),
                   static_cast<unsigned long long>(camps_fault_rva.load()),
                   static_cast<unsigned long long>(camps_fault_address.load()));
@@ -726,8 +726,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camp_text_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camp names off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; the Matrix XIII camps keep "
-                  "the names they show until the game restarts",
+                  "camp names off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the Matrix XIII "
+                  "camps keep the names they show until the game restarts",
                   static_cast<unsigned long long>(camp_text_fault_code.load()),
                   static_cast<unsigned long long>(camp_text_fault_rva.load()),
                   static_cast<unsigned long long>(camp_text_fault_address.load()));
@@ -737,8 +737,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     uidev_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "input device read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; no uidev line "
-                  "until the game restarts",
+                  "input device read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no uidev "
+                  "line until the game restarts",
                   static_cast<unsigned long long>(uidev_fault_code.load()),
                   static_cast<unsigned long long>(uidev_fault_rva.load()),
                   static_cast<unsigned long long>(uidev_fault_address.load()));
@@ -748,8 +748,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     cycle_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "New Game+ read off: fault 0x%08llx at StellarCoop.dll+0x%llx reading 0x%llx; the cycle line keeps "
-                  "its last read until the game restarts",
+                  "New Game+ read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the cycle line "
+                  "keeps its last read until the game restarts",
                   static_cast<unsigned long long>(cycle_fault_code.load()),
                   static_cast<unsigned long long>(cycle_fault_rva.load()),
                   static_cast<unsigned long long>(cycle_fault_address.load()));
@@ -803,13 +803,13 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
                   static_cast<unsigned long long>(faces_fault_address.load()));
     event(text);
   }
-  // coop-drone.txt for the capture, written only when the actor changes (none after coop off); a failed write is tried
+  // sbo-drone.txt for the capture, written only when the actor changes (none after sbo off); a failed write is tried
   // again at the next pass.
   if (const uint64_t actor = blocked ? 0 : drone_actor.load(); actor != drone_written) {
     char text[40] = "drone none\n";
     if (actor)
       std::snprintf(text, sizeof text, "drone 0x%llx\n", static_cast<unsigned long long>(actor));
-    if (write_text(dir + L"coop-drone.txt", text))
+    if (write_text(dir + L"sbo-drone.txt", text))
       drone_written = actor;
   }
   if (cycle_odd && !cycle_odd_logged) {
@@ -859,7 +859,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     return;
   next_poll = now_ms + 250;
   bool exists = false;
-  std::string token = read_file(folder + L"coop-session.txt", exists, kMaxTable);
+  std::string token = read_file(folder + L"sbo-session.txt", exists, kMaxTable);
   if (exists && token != session_text) { // A new Lua load: what an older one published is stale.
     session_text = token;
     capture = Table();
@@ -885,7 +885,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
   }
   // A missing or bad file keeps the previous values: Lua's put() removes the old file before it renames the new one in,
   // so the worker can find none in between.
-  if (State now; parse_state(read_file(folder + L"coop-state.txt", exists, kMaxState), now)) {
+  if (State now; parse_state(read_file(folder + L"sbo-state.txt", exists, kMaxState), now)) {
     if (now.rate != lua.rate) {
       send_us = 1'000'000 / std::min(now.rate, link_cap);
       event("send rate " + std::to_string(now.rate) + " poses a second");
@@ -1103,7 +1103,7 @@ bool worker_stream() {
     worker_out.size = 0;
   }
   if (recorder && (blocked || now_us - record_start_us >= kRecordUs))
-    say(stop_record(blocked ? "coop off" : "120 s", now_us));
+    say(stop_record(blocked ? "sbo off" : "120 s", now_us));
   if (blocked && replay.on())
     replay.stop();
   // The loopback and the replay are the single remote source they were with one friend: slot 0.
@@ -1163,7 +1163,7 @@ std::vector<std::string> asset_lines(bool linked) {
   return lines;
 }
 
-// Into the slot's table by key (take_name) and its coop-names file as "name <k> ...". asset_slot_reset() empties the
+// Into the slot's table by key (take_name) and its sbo-names file as "name <k> ...". asset_slot_reset() empties the
 // table when the slot's member changes.
 void asset_line_in(size_t slot, const std::string &line) {
   const Taken taken = slot < kMaxRemote ? take_name(asset_names[slot].lines, line) : Taken::refused;
@@ -1171,7 +1171,7 @@ void asset_line_in(size_t slot, const std::string &line) {
     ++names_refused;
   if (taken != Taken::fresh)
     return;
-  const std::string name = slot_file("coop-names", slot);
+  const std::string name = slot_file("sbo-names", slot);
   if (append_file(std::wstring(name.begin(), name.end()).c_str(), "name" + line.substr(asset_tag().size()) + "\n"))
     ++names_in;
   else
@@ -1184,7 +1184,7 @@ void asset_keys_clear() {
   asset_keys_reset = true;
 }
 
-// A reset slot's coop-names file starts again with a head line, "book <n>", n new at each reset of the run (the Steam
+// A reset slot's sbo-names file starts again with a head line, "book <n>", n new at each reset of the run (the Steam
 // worker removes a previous run's files when it starts, glue/steam.cpp). Lua reads the file from its last offset: the
 // head tells it the file was started again even when the new one is already longer than that offset (core/link.lua's
 // names()).
@@ -1193,10 +1193,10 @@ void asset_slot_reset(size_t slot) {
   if (slot >= kMaxRemote || dir.empty()) // dir: worker_poll's first pass ran (never the game's own folder).
     return;
   asset_names[slot] = AssetNames();
-  DeleteFileW(slot_path("coop-names", slot).c_str());
-  const std::string name = slot_file("coop-names", slot);
+  DeleteFileW(slot_path("sbo-names", slot).c_str());
+  const std::string name = slot_file("sbo-names", slot);
   append_file(std::wstring(name.begin(), name.end()).c_str(), "book " + std::to_string(++asset_books) + "\n");
-  DeleteFileW(slot_path("coop-loaded", slot).c_str());
+  DeleteFileW(slot_path("sbo-loaded", slot).c_str());
   std::lock_guard<std::mutex> lock(m);
   asset_loaded[slot].clear();
 }
@@ -1222,7 +1222,7 @@ std::string ask_loopback(bool on, uint32_t delay_ms, uint32_t jitter_ms, uint32_
   if (!engine_on)
     return "loopback not started: " + status();
   if (replay.on())
-    return "loopback not started while the replay runs: coop replay off first";
+    return "loopback not started while the replay runs: sbo replay off first";
   LARGE_INTEGER seed;
   QueryPerformanceCounter(&seed);
   delay_line.set({delay_ms, jitter_ms, loss_percent}, uint64_t(seed.QuadPart));
@@ -1236,13 +1236,13 @@ std::string ask_loopback(bool on, uint32_t delay_ms, uint32_t jitter_ms, uint32_
   char text[200];
   std::snprintf(text, sizeof text, "loopback %s: %u ms one way, %u ms jitter, %u %% segment loss%s",
                 was_on ? "settings changed" : "on", delay_ms, jitter_ms, loss_percent,
-                sent_table.empty() ? ", waiting for her capture (coop puppet)" : "");
+                sent_table.empty() ? ", waiting for her capture (sbo puppet)" : "");
   return text;
 }
 
 std::string ask_record(bool on) {
   if (!on)
-    return recorder ? stop_record("coop record off", clock_us()) : "record is not on";
+    return recorder ? stop_record("sbo record off", clock_us()) : "record is not on";
   if (!engine_on)
     return "record not started: " + status();
   if (recorder)
@@ -1253,7 +1253,7 @@ std::string ask_record(bool on) {
   recorder->start(sent_table);
   record_start_us = clock_us();
   record_on = true;
-  return "record on: her poses into coop-record.bin for up to 120 s (or 25 MiB), until coop record off";
+  return "record on: her poses into sbo-record.bin for up to 120 s (or 25 MiB), until sbo record off";
 }
 
 std::string ask_replay(bool on) {
@@ -1267,19 +1267,19 @@ std::string ask_replay(bool on) {
   if (!engine_on)
     return "replay not started: " + status();
   if (loopback_on)
-    return "replay not started while the loopback runs: coop loopback off first";
+    return "replay not started while the loopback runs: sbo loopback off first";
   if (replay.on())
     return "replay is already on";
   bool exists = false;
-  std::string file = read_file(dir + L"coop-record.bin", exists, kMaxRecording + 1);
+  std::string file = read_file(dir + L"sbo-record.bin", exists, kMaxRecording + 1);
   if (!exists)
-    return "replay refused: no coop-record.bin (coop record makes one)";
+    return "replay refused: no sbo-record.bin (sbo record makes one)";
   Recording r;
   if (const char *why = parse_recording(std::move(file), r))
-    return std::string("replay refused: coop-record.bin fails its check (") + why + ")";
+    return std::string("replay refused: sbo-record.bin fails its check (") + why + ")";
   char text[200];
   std::snprintf(text, sizeof text,
-                "replay on: %zu poses, %zu tables, %zu SBE and %zu show lines, %.1f s a loop, until coop replay off",
+                "replay on: %zu poses, %zu tables, %zu SBE and %zu show lines, %.1f s a loop, until sbo replay off",
                 r.poses, r.tables, r.sbe, r.shows, double(r.end - r.first) / 1e6);
   replay.start(std::move(r), clock_us());
   return text;
@@ -1302,8 +1302,8 @@ std::string ask_nightop(bool rule, uint64_t now_ms) {
     nightop_on = true;
     nightop_next = now_ms + nightop::kSampleMs;
     char head[160];
-    std::snprintf(head, sizeof head, "nightop probe, StellarCoop %s, base 0x%llx; t = seconds since this line",
-                  token(STELLARCOOP_VERSION).c_str(), static_cast<unsigned long long>(base));
+    std::snprintf(head, sizeof head, "nightop probe, SBO %s, base 0x%llx; t = seconds since this line",
+                  token(SBO_VERSION).c_str(), static_cast<unsigned long long>(base));
     append_probe(head);
     for (const std::string &line : poller.step(s, now_ms))
       append_probe(line);
@@ -1323,4 +1323,4 @@ std::string ask_nightop(bool rule, uint64_t now_ms) {
   return text;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

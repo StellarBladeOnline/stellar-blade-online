@@ -1,11 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of link/core.h, inside class Link (see there).
 // The session list: the host's rows, the Public search and the friends' walk.
 private:
 
-  // The session list (Find a session). list public asks Steam for the Public online sessions of our protocol and build
+  // The session list (Find a session). list public asks Steam for the Public Coop sessions of our protocol and build
   // with a free place, worldwide, kMaxRows at most; list friends walks our Steam friends who sit in a lobby of this
   // game and asks Steam for each lobby's data. Either keeps its rows for the status until list stop or the next list.
   // Neither joins one. One at a time, kListEveryMs apart at least, never in a lobby or while a match search runs: Steam
@@ -43,7 +43,7 @@ private:
     api_.result_count_filter(mm_, static_cast<int>(kMaxRows));
     list_call_ = api_.request_lobby_list(mm_);
     if (list_call_)
-      return event("searching for public online sessions");
+      return event("searching for public Coop sessions");
     list_state_ = "failed";
     event("Steam refused the lobby search");
     notice("Could not search: Steam refused.");
@@ -170,7 +170,7 @@ private:
     put(kRulesKey, rules_);
     rows_at_ = name_at_ = 0;
   }
-  // sbo_host and sbo_ping of the online session we host, both at create. Then our name each kNameEveryMs: our SBO
+  // sbo_host and sbo_ping of the Coop session we host, both at create. Then our name each kNameEveryMs: our SBO
   // name from our proof in a lobby that asks proofs, else our Steam name (a local read: a persona change reaches the
   // row within that time) and our ping location each kRowsEveryMs, or
   // kRowsRetryMs later while Steam does not know it yet. put() writes a change only.

@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop closet (closet/commands.lua): alone and with status it answers the dress's status line; another word is
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo closet (closet/commands.lua): alone and with status it answers the dress's status line; another word is
 -- refused with the use line. thumbs [redo] [<fit>] runs closet/thumbs.lua's run. The wear, off and fits words are
 -- checked in dress_test, the colour words in colour_test, the shape words in shape_test.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local runs={}
 local scans=0
@@ -14,7 +14,7 @@ local Cmd=require('closet.commands').new({dress={status=function() return 'close
         assert(fresh==true,'rescan reads fresh'); scans=scans+1
         return {},{packs=2,reused=1,items=3,failed={}}
     end}})
-local USE='Use: coop closet [status|wear <fit>[:<Slot>,...] ...|off|fits|menu|thumbs [redo] [<fit>]|'..
+local USE='Use: sbo closet [status|wear <fit>[:<Slot>,...] ...|off|fits|menu|thumbs [redo] [<fit>]|'..
     'probe <1-11|off>|body <auto|shoes|first|<fit>>|skin <fit> <slot> on|off|colour <role> <on|off|swatch|r g b>|'..
     'colour off|shape <morph> <0-100>|shape off|rescan|option <fit> variant <n>|option <fit> toggle <slot> on|off|'..
     'preset save [name]|preset wear|overwrite|delete <n>|preset rename <n> [name]|favourite <fit>|debug on|off]'

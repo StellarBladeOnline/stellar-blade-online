@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/session/options.h: the Tutorial and RecordPopup options' decisions during online play, the pass over both with
 // its fault latch (an option shown forced through a fault, put back after the first one, the pass stopped by a second)
 // and the registry lookup.
@@ -11,7 +11,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace coop::options;
+using namespace sbo::options;
 
 namespace {
 // A piece of fake memory at a base address: reads inside it succeed, reads outside fail.

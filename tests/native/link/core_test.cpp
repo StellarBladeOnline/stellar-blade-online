@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The link's logic against the shared fake Steam (fake_steam.h), on the build machine: host, join (by id, friend scan,
 // invite, launch), cancel, the handshake and its rejects, the host leaving (D1), the guest's rejoin of a lost lobby, a
 // lost peer, strangers, session requests, relay, the journal, the player's notices, a v0.1.1 friend (protocol 6); and
@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-using namespace coop;
+using namespace sbo;
 
 static_assert(kMaxBinary == pose::kMaxTable, "channel 1 carries a whole component table");
 
@@ -268,7 +268,7 @@ int main() {
     assert(w.status().find("pals=") == std::string::npos && saw("friend list stopped: no friends request for 15 s"));
   }
   reset();
-  { World w; w.tick("invite 9001"); assert(F.invited.empty() && saw("not in a lobby: use coop host first")); }
+  { World w; w.tick("invite 9001"); assert(F.invited.empty() && saw("not in a lobby: use sbo host first")); }
 
   // A peer on another protocol or game build gets a typed reject. The host refuses her for this lobby and goes on
   // hosting for the others; a guest leaves the host who runs another version.
@@ -359,7 +359,7 @@ int main() {
                                    ", build 24463856."));
   }
 
-  // More members than an online session holds (a lobby made elsewhere): we leave before greeting anyone.
+  // More members than a Coop session holds (a lobby made elsewhere): we leave before greeting anyone.
   static_assert(kMaxMembers == 4, "the notices below name 4");
   reset();
   {
@@ -1951,10 +1951,10 @@ int main() {
            saw("B: chat this session: 1 in, 4 out, 0 dropped; race lines: 0 in, 0 out, 0 dropped"));
   }
 
-  // coop mark, one Link: numbered from 1 by this game alone, logged and shown as the status's mark= line with or
+  // sbo mark, one Link: numbered from 1 by this game alone, logged and shown as the status's mark= line with or
   // without a text, with no lobby too; a held invite stays held, as a mark is no choice of lobby. Her mark line before
   // the handshake is ignored with no log line; past it, logged with her name and shown as the last mark. Her mode line
-  // (the modes of online sessions') before the handshake is ignored the same way: it never reaches Lua.
+  // (the modes of Coop sessions') before the handshake is ignored the same way: it never reaches Lua.
   reset();
   {
     World w;
@@ -2065,7 +2065,7 @@ int main() {
     assert(!t.a.night("h 41 42 end") && !t.b.night("g 41 42 run") && F.sent.size() == sent);
   }
 
-  // coop mark between two Links: A's line goes reliable on channel 0 to B, whose log and status name A; B's own count
+  // sbo mark between two Links: A's line goes reliable on channel 0 to B, whose log and status name A; B's own count
   // starts at 1. A refused send is logged, the mark kept. Her flood: ten lines a second pass, chat and marks together
   // (the chat's window), the rest dropped with one log line a minute.
   reset();
@@ -2706,7 +2706,7 @@ int main() {
     assert(w.link.mate_life() == Life::unknown && w.status().find("\nlife=") == std::string::npos);
   }
 
-  // coop loopback with no friend (UI-DESIGN 5.4, the solo tests): a chat session of its own, where our lines come
+  // sbo loopback with no friend (UI-DESIGN 5.4, the solo tests): a chat session of its own, where our lines come
   // back as hers and our vitals stand in for hers; turning it off ends that session.
   reset();
   {
@@ -2729,7 +2729,7 @@ int main() {
       assert(e.find("écho") == std::string::npos);
   }
 
-  // Race lines (online/modes/race/model.lua's, from coop-race.txt): reliable on channel 0 to the friend past the
+  // Race lines (online/modes/race/model.lua's, from sbo-race.txt): reliable on channel 0 to the friend past the
   // handshake only, or back as hers in the loopback with no friend; anything parse() would not read as a race line
   // never goes. 40 a second each way: our 41st is dropped and counted, hers past 40 too, with one log line a minute and
   // never a text.
@@ -2814,7 +2814,7 @@ int main() {
       assert(e.find("cp 7") == std::string::npos && e.find("go 7") == std::string::npos);
   }
 
-  // coop loopback with no friend: our race lines come back as hers, under our own 40 a second; its end empties them.
+  // sbo loopback with no friend: our race lines come back as hers, under our own 40 a second; its end empties them.
   reset();
   {
     World w;
@@ -2834,7 +2834,7 @@ int main() {
     assert(!w.link.chat_waiting() && saw("race lines: 41 in, 41 out, 2 dropped") && !w.link.race("end 7"));
   }
 
-  // coop gift's lines (cutmenus/mailbox.lua, through gift requests): reliable on channel 0 to the friend past the
+  // sbo gift's lines (cutmenus/mailbox.lua, through gift requests): reliable on channel 0 to the friend past the
   // handshake, or back as hers in the loopback with no friend, 8 a second each way; each one in the log, ours and hers.
   // A gift that cannot go (no session, past the rate, Steam refused it) comes back to Lua at once as her refusal, "gift
   // n <id> nolink"; an answer that cannot go is only logged. Hers wait for Lua in the chat's inbox as "gift <payload>".
@@ -2894,7 +2894,7 @@ int main() {
     assert(sent_to(kFriend, gift_line("s 208 HP_Potion 1")) == 1 && sent_to(kFriend, gift + "s 209") == 0);
     assert((w.link.take_chat() == Texts{"gift n 209 nolink"}));
   }
-  // coop loopback with no friend: our gift lines come back as hers.
+  // sbo loopback with no friend: our gift lines come back as hers.
   reset();
   {
     World w;
@@ -2953,7 +2953,7 @@ int main() {
   }
 
   // Joining with a code, one Link: a malformed one never calls Steam and says so; a code with no game behind it, a full
-  // game, a lobby that is not StellarCoop's and one of another version are each refused with their own notice.
+  // game, a lobby that is not SBO's and one of another version are each refused with their own notice.
   reset();
   {
     World w;
@@ -2981,9 +2981,9 @@ int main() {
     w.tick("join CCS-CBMH");
     finish_all();
     w.tick();
-    assert(saw("lobby 109775241346428561 is not a StellarCoop game (no stellarcoop tag)") && w.link.lobby() == 0);
-    assert(saw("left lobby 109775241346428561: not a StellarCoop lobby") && F.sent.empty() &&
-           noticed(w.status(), "Could not join: that is not a StellarCoop game."));
+    assert(saw("lobby 109775241346428561 is not an SBO game (no stellarbladeonline tag)") && w.link.lobby() == 0);
+    assert(saw("left lobby 109775241346428561: not an SBO lobby") && F.sent.empty() &&
+           noticed(w.status(), "Could not join: that is not an SBO game."));
     F.data[kCodeLobby][kLobbyKey] = "7:24463856";
     w.tick("join CCS-CBMH");
     finish_all();
@@ -3008,7 +3008,7 @@ int main() {
   // Answers and removals go by SteamID: a stale one, one from a guest, or a deny for someone already linked is ignored.
   // Removing a friend sends her a reject and keeps her out of this lobby: never greeted again, a reject at once each
   // time she comes back, her session requests ignored. A new lobby forgets every answer. The removal also put her on
-  // the block list, which keeps her out of that lobby before any hello, until coop unblock.
+  // the block list, which keeps her out of that lobby before any hello, until sbo unblock.
   reset();
   {
     World w;
@@ -3048,7 +3048,7 @@ int main() {
            w.status().find("\npending=") == std::string::npos);
     assert(count("Kaanta is in the lobby") == 1);
     // A guest's answers are ignored. A new lobby forgets every answer, yet the block list refuses her at once, her
-    // session request in the same pass too: one notice, never greeted. coop unblock lets her in at the same pass.
+    // session request in the same pass too: one notice, never greeted. sbo unblock lets her in at the same pass.
     w.tick("leave");
     w.tick("host");
     finish_all();
@@ -3082,8 +3082,8 @@ int main() {
     assert(w.status().find("\ncode=") == std::string::npos);
   }
 
-  // The block list, one Link: block_hash() never changes, so coop-blocked.txt from an earlier run still matches. The
-  // file never holds the SteamID. coop block works in any state, once a player; the status counts the list;
+  // The block list, one Link: block_hash() never changes, so sbo-blocked.txt from an earlier run still matches. The
+  // file never holds the SteamID. sbo block works in any state, once a player; the status counts the list;
   // take_blocks() gives the file's text once for each change; blocks() reads it back with CRLF ends, skipping any other
   // line. Blocking a member of the lobby we host removes her; unblock all empties the list with the refusals it made,
   // so she is greeted again. A guest's list never applies: she stays linked to the host she blocked.
@@ -3100,7 +3100,7 @@ int main() {
     assert(w.status().find("\nblocked=1\n") != std::string::npos && noticed(w.status(), "Player blocked."));
     w.tick("block 76561198000000009");
     assert(w.link.take_blocks().empty() && w.status().find("\nblocked=1\n") != std::string::npos);
-    // The status names each player blocked in this game run whole (coop unblock takes her last 4 digits from it).
+    // The status names each player blocked in this game run whole (sbo unblock takes her last 4 digits from it).
     assert(w.status().find("\nblocked=1\nblock=76561198000000009 \n") != std::string::npos);
     w.tick("unblock 76561198000000009");
     assert(w.status().find("\nblock=") == std::string::npos && !w.link.take_blocks().empty());
@@ -3117,7 +3117,7 @@ int main() {
     // is never written in this game run, so the players it held that were not read stay on it.
     World u;
     u.link.blocks(file.substr(0, file.size() / 2), false);
-    assert(u.link.ready(L"SB.exe") == Link::Ready::now && saw("coop-blocked.txt could not be read in full"));
+    assert(u.link.ready(L"SB.exe") == Link::Ready::now && saw("sbo-blocked.txt could not be read in full"));
     assert(noticed(u.status(), "Could not read the whole block list: changes to it are not saved until the game "
                                "restarts."));
     u.tick("block 2002");
@@ -3500,7 +3500,7 @@ int main() {
     assert(t.a.linked() && t.b.linked() && sent_to(kFriend, "SBC reject ") == 1 && sent_to(kMe, "SBC reject ") == 0);
   }
 
-  // coop report is passed to the caller once.
+  // sbo report is passed to the caller once.
   reset();
   {
     World w;

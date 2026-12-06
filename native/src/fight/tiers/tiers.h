@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' decisions: which new enemy of the logic actor map rolls a tier, which boss is swapped, the stat raise of
 // each, the kept actors and their kills. Pure: no Windows type, no game call. The job on SB's logic thread reads each
 // actor into Actor (its spawn row through row_of()), asks census() what to raise, makes the calls each Raise lists,
@@ -42,7 +42,7 @@
 
 #include "game/memory.h" // get
 
-namespace coop::fight::tiers {
+namespace sbo::fight::tiers {
 
 // The spawn row's fields read, in one block of kRowRead bytes from the row's start.
 constexpr size_t kRowZone = 0x34, kRowRead = 0x144;
@@ -165,7 +165,7 @@ inline const char *hold_word(Hold h) {
   return w[size_t(h)];
 }
 
-// A kept actor's place for the status line's tw= (coop tiers' way to it): its tier and its FSBActor +0x4cc location
+// A kept actor's place for the status line's tw= (sbo tiers' way to it): its tier and its FSBActor +0x4cc location
 // (cm) at the last kill watch that found it alive.
 struct Spot {
   uint8_t tier = 0;
@@ -180,7 +180,7 @@ struct Mark {
   bool boss = false;
 };
 
-// The counts and the ring, copied on the logic thread for coop-status.txt. spots: the kept actors with a place, at most
+// The counts and the ring, copied on the logic thread for sbo-status.txt. spots: the kept actors with a place, at most
 // kMaxKept. marks: every kept actor, placed or not. eve: our EVE's FSBActor +0x4cc location and +0x4e4 rotation (pitch, yaw, roll, degrees), when eve_ok.
 struct View {
   size_t seen = 0, kept = 0;
@@ -265,7 +265,7 @@ inline std::string paint_words(const std::vector<Paint> &p) {
   return any ? s : s + '-';
 }
 
-// coop-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
+// sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
 // DLL's run> seen=<n> raised=<n> kept=<n> full=<n> tk=<ring> tw=<ways> tc=<characters>.
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint) {
@@ -473,4 +473,4 @@ private:
   uint8_t force_ = kForceNone;
 };
 
-} // namespace coop::fight::tiers
+} // namespace sbo::fight::tiers

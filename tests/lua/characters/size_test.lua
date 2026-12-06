@@ -1,14 +1,14 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop character's real size (characters/size.lua) over a fake BoneTree: apply sets AnimationScaled (2) on Bip001 and
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo character's real size (characters/size.lua) over a fake BoneTree: apply sets AnimationScaled (2) on Bip001 and
 -- the bones under it whose byte is Animation, minus Hair, Skirt, Cape and Tail names (the slots of Size.BONES). The rest
 -- keep their byte. restore puts every byte back. The worn body's bone order plays no part. A skeleton other than EVE's
 -- is refused. So is one whose slot count or non-Animation bytes differ from the table, with no byte changed. A 2 left
 -- by an earlier Lua load is kept as Animation; the first restore of a Lua load with nothing kept takes such bytes off.
 -- A failed write puts back what was written. A new skeleton object gets the size after the old one has its bytes back.
 -- Wear's use is in wear_test.lua.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local fake=dofile('tests/lua/core/skeleton_fake.lua')
 StaticFindObject=function() return nil end
 local Size=require('characters.size')
@@ -80,7 +80,7 @@ assert(same(f.modes(),before))
 
 -- The shipped table (tools/characters/bonetree.py on CH_P_EVE_01_Skeleton of build 26123051): 3765 slots, the 8 breast
 -- bytes at 194-201 and Bip001-Prop1 at 313 (1-based), sorted runs that leave out Root and those 9 slots.
-local EVE=dofile('mod/StellarCoop/Scripts/core/eve_bones.lua')
+local EVE=dofile('mod/StellarBladeOnline/Scripts/core/eve_bones.lua')
 assert(EVE.count==3765)
 assert(same(EVE.modes[1],{194,195,196,197,198,199,200,201}) and same(EVE.modes[3],{313}) and EVE.modes[0]==nil)
 local last,n,set=1,0,{}

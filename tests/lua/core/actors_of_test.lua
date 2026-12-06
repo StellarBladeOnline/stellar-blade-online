@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/unreal.lua's actors_of: the class hash (UGameplayStatics::GetAllActorsOfClass) once it gave a PlayerController
 -- that FindAllOf gives too, else FindAllOf of the short name as before. Covered: no context, no proof and a walk; no
 -- player controller yet, no decision and a walk; the hash proven, then used alone (no FindAllOf at all); a hash that
 -- fills nothing, the walk for good; a hash call that raises, the walk for that call; FindAllOf absent; invalid actors
 -- left out of both routes.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local function object(name,valid)
     return {type=function() return 'UObject' end,IsValid=function() return valid~=false end,name=name}
 end

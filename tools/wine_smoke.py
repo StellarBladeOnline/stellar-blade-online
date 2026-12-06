@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""Wine smoke test: builds StellarCoop.dll and tests/wine/smoke.exe, then loads the DLL under Proton's wine in a scratch
-WINEPREFIX with no steam_api64.dll around. Checks that it attaches, waits for Steam, answers coop_tick when exported,
-says pilot=refused for same-place enemies and quests=off, refuses the Night Operation poller, the shared fight's probe, a
-pilot test, the force target test, coop freeze, the shared quests' probe and the save name's probe on an exe that is not the game but takes coop fight pilot off, logs the save name's state (off) once, and logs a clean process exit; that ReadProcessMemory behaves as
-the poller needs; and that the copy request's clipboard call is read back. Runs with no display, so the clipboard
-stays inside wine and the desktop's is never touched. Never touches the game folder or the game's prefix."""
-import argparse
-import os
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""Wine smoke test: builds StellarBladeOnline.dll and tests/wine/smoke.exe, then loads the DLL under Proton's wine in a
+scratch WINEPREFIX with no steam_api64.dll around. Checks that it attaches, waits for Steam, answers sbo_tick when
+exported, says pilot=refused for same-place enemies and quests=off, refuses the Night Operation poller, the shared
+fight's probe, a pilot test, the force target test, sbo freeze, the shared quests' probe and the save name's probe on an
+exe that is not the game but takes sbo fight pilot off, logs the save name's state (off) once, and logs a clean process
+exit; that ReadProcessMemory behaves as the poller needs; and that the copy request's clipboard call is read back. Runs
+with no display, so the clipboard stays inside wine and the desktop's is never touched. Never touches the game folder or
+the game's prefix.""" import argparse import os
 import shutil
 import subprocess
 import sys
@@ -29,10 +29,10 @@ def build_dll():
     """build/windows, configured and built exactly like install.py does it."""
     build = ROOT / 'build/windows'
     subprocess.run(['cmake', '-S', ROOT / 'native', '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-                    f'-DCMAKE_TOOLCHAIN_FILE={install.TOOLCHAIN}', f'-DSTELLARCOOP_VERSION={install.version()}'],
+                    f'-DCMAKE_TOOLCHAIN_FILE={install.TOOLCHAIN}', f'-DSBO_VERSION={install.version()}'],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['cmake', '--build', build], check=True)
-    return build / 'StellarCoop.dll'
+    return build / 'StellarBladeOnline.dll'
 
 
 def build_smoke():
@@ -57,7 +57,7 @@ def main():
     if 'compatdata' in prefix.parts: sys.exit(f'Refusing {prefix}: that looks like a Steam game prefix.')
 
     dll, exe = build_dll(), build_smoke()
-    run = OUT / 'run'  # Fresh each time; kept afterwards so its coop-link.log can be read.
+    run = OUT / 'run'  # Fresh each time; kept afterwards so its sbo-link.log can be read.
     shutil.rmtree(run, ignore_errors=True)
     run.mkdir(parents=True)
     for path in (dll, exe): shutil.copy2(path, run)
@@ -81,24 +81,24 @@ def main():
         sys.exit('FAIL: smoke.exe did not exit within 60 s')
     print(result.stdout.strip() or '(smoke.exe printed nothing)')
 
-    log = (run / 'coop-link.log').read_text(errors='replace').splitlines() if (run / 'coop-link.log').is_file() else []
+    log = (run / 'sbo-link.log').read_text(errors='replace').splitlines() if (run / 'sbo-link.log').is_file() else []
     checks = {
         'smoke.exe exit code 0 (load, steam=waiting, fight=off, pilot=refused and the engine refusing smoke.exe within '
-        '3 s, no steam_api64.dll, coop_tick exported and returning 0, nightop, fight probe, pilot test, pilot test '
+        '3 s, no steam_api64.dll, sbo_tick exported and returning 0, nightop, fight probe, pilot test, pilot test '
         'target, freeze, quests probe and '
         'saves probe refused and pilot off taken within 3 s each, ReadProcessMemory reading its stack and refusing 0x1000, a join code read back from the '
         'clipboard)':
             result.returncode == 0,
         'no nightop-probe.txt in the run folder (the poller never started)':
             not (run / 'nightop-probe.txt').exists(),
-        'coop-link.log says "save name: saves=off (build stamp ..." once (each change of the name logged once)':
+        'sbo-link.log says "save name: saves=off (build stamp ..." once (each change of the name logged once)':
             sum('save name: saves=off (build stamp' in line for line in log) == 1,
-        'coop-link.log ends with "worker stopped: process exit"':
+        'sbo-link.log ends with "worker stopped: process exit"':
             bool(log) and log[-1].endswith('worker stopped: process exit'),
     }
     for text, ok in checks.items(): print(f'{"ok  " if ok else "FAIL"} {text}')
     if not all(checks.values()):
-        print(f'smoke.exe exit code: {result.returncode}; stderr: {result.stderr.strip() or "none"}; coop-link.log:',
+        print(f'smoke.exe exit code: {result.returncode}; stderr: {result.stderr.strip() or "none"}; sbo-link.log:',
               *log, sep='\n  ')
         sys.exit(1)
     print(f'Wine smoke test passed ({args.wine.parent.parent.parent.name}, prefix {prefix})')

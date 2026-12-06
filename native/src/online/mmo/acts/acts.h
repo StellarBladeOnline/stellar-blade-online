@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The realm sender's moves (DESIGN 6.4 to 6.6), free of Windows: what one frame of her EVE's custom animation slots,
 // jump count and show starts makes into action records. online/mmo/acts/acts_game.inc reads the game and feeds Watch on
 // the game thread; tests/native/online/mmo/acts/acts_test.cpp checks it on fakes.
@@ -26,7 +26,7 @@
 #include "online/mmo/acts/latest.h"     // Act
 #include "online/mmo/bodies/shows_table.h" // ShowRow, kShowKeys
 
-namespace coop::mmo::acts {
+namespace sbo::mmo::acts {
 
 constexpr uint16_t kLocomotion = 0, kJump = 1, kDoubleJump = 2;
 constexpr uint64_t kPairUs = 100'000;      // A show and its clip, a presence interval, the weight-0 stop.
@@ -278,4 +278,4 @@ private:
   int32_t index_ = 0, number_ = 0;
 };
 
-} // namespace coop::mmo::acts
+} // namespace sbo::mmo::acts

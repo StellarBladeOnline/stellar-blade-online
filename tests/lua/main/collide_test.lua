@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The ghost's collision through main/pass.lua (fixture.lua): as collide says, never solid during an SBO session. The
 -- statement reads the ghost (online/partner/) and the SBO lobby (online/lobby/), so its test stays with the runtime's.
 dofile('tests/lua/main/fixture.lua')

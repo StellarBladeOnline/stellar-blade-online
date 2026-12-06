@@ -1,15 +1,15 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's screen (online/entry/ui/screen.lua) over a fake kit and the real flow with a fake server and title
 -- stage: nothing shown while SB's loading screen is up; the list in the mock's layout (the tab, "SBO ID: <id> · 3
 -- slots", the slots: name and level, character and play time; Empty slot; a deleted one in grey with its restore
 -- date; the focused one with its bar), the pane's rows for a filled and a deleted slot with its head and text moved
 -- under them, the key hints by slot; the delete screen's text box (typing()); a click on a slot picks it; the menu's
 -- input taken, released while the creator is open, given back BACK s after the close; the title menu collapsed while
--- the list shows, given back under SB's loading screen, while the creator is open and at coop off; the message
+-- the list shows, given back under SB's loading screen, while the creator is open and at sbo off; the message
 -- screen; in every language the slot lines and the pane's rows within their columns.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Screen=require('online.entry.ui.screen')
 local Flow=require('online.entry.flow')
 local Json=require('online.entry.json')
@@ -184,12 +184,12 @@ assert(shown.entry and v.title.s=='En ligne' and nv.text.s==w.down and v.who.s==
     and v.enter2[1].s=='Réessayer' and not nv.mark.on)
 assert(menu[#menu]=='true','Collapsed on the message screen')
 s.nav('back')
--- coop off on the list: the title menu given back.
+-- sbo off on the list: the title menu given back.
 assert(s.open()); answer(200,{account_id='MotherSphere'}); answer(200,{slots={}})
 s.tick()
 assert(menu[#menu]=='true')
 s.stop()
-assert(menu[#menu]=='false','Given back at coop off')
+assert(menu[#menu]=='false','Given back at sbo off')
 
 -- Every language: the slot lines and the pane's rows within their columns (1120 and 1000 units: 30 and 26 columns of
 -- the item and body styles), the notes within three lines of 60 columns.

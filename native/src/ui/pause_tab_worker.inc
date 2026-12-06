@@ -1,15 +1,15 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The pause menu's Online tab (ui/pause_tab.h, pause_tab_game.inc's hook): the worker's swap, undo, Lua's ask and
 // the log.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // One aligned 8-byte store into the GameMenu logic's vtable, as region_tabs_worker.inc makes: no instruction byte of
 // the game changes. Made once a run by a compare-and-swap from the value the slot holds then (SB's input or another
-// mod's hook, ui/pause_tab.h's may_swap), which our hook calls for every action it does not take. Undone at coop off
+// mod's hook, ui/pause_tab.h's may_swap), which our hook calls for every action it does not take. Undone at sbo off
 // and after a fault by a compare-and-swap from our hook only, so a mod that swapped in after us is never overwritten:
 // our hook then stays in the chain and passes every action on. The DLL is pinned, so a thread still inside the hook
 // after the undo is safe.
@@ -18,20 +18,20 @@ bool pause_tab_fault_logged = false;
 uint32_t pause_tab_opens_logged = 0, pause_tab_held_logged = 0;
 uint64_t pause_tab_passed_logged = 0;
 
-uint64_t pause_tab_original() { return base + (coop::pause_tab::kInput - game::kImageBase); }
+uint64_t pause_tab_original() { return base + (sbo::pause_tab::kInput - game::kImageBase); }
 uint64_t pause_tab_hook() { return reinterpret_cast<uintptr_t>(&pause_tab_input); }
-// Once a run, on the pinned build before coop off. Never again in that run, even when the slot changes later.
+// Once a run, on the pinned build before sbo off. Never again in that run, even when the slot changes later.
 void pause_tab_install() {
-  uint64_t held = *reinterpret_cast<const volatile uint64_t *>(base + (coop::pause_tab::kSlot - game::kImageBase));
+  uint64_t held = *reinterpret_cast<const volatile uint64_t *>(base + (sbo::pause_tab::kSlot - game::kImageBase));
   const uint64_t next = held;
-  if (!coop::pause_tab::may_swap(next, pause_tab_hook())) {
+  if (!sbo::pause_tab::may_swap(next, pause_tab_hook())) {
     pause_tab_state = Filter::refused;
     say("pause tab refused: 0x145c26768 holds " + slot_value(next) +
         "; left as it is, RB on Settings wraps to Equipment as in the game");
     return;
   }
   pause_tab_next = next; // Before the swap: the hook calls it from its first call.
-  const bool page_ok = swap_slot(coop::pause_tab::kSlot, next, pause_tab_hook(), held);
+  const bool page_ok = swap_slot(sbo::pause_tab::kSlot, next, pause_tab_hook(), held);
   const bool on = page_ok && held == next;
   pause_tab_state = on ? Filter::on : Filter::refused;
   pause_tab_live = on;
@@ -55,7 +55,7 @@ void pause_tab_undo(const char *why) {
   pause_tab_state = Filter::off;
   pause_tab_live = false;
   uint64_t held = 0;
-  if (!swap_slot(coop::pause_tab::kSlot, pause_tab_hook(), pause_tab_next, held))
+  if (!swap_slot(sbo::pause_tab::kSlot, pause_tab_hook(), pause_tab_next, held))
     say(std::string("pause tab off (") + why +
         "): the page of 0x145c26768 would not become writable; our hook stays in it and passes every action on");
   else if (held == pause_tab_hook())
@@ -110,4 +110,4 @@ void ask_pause_tab(bool on) {
     say(on ? std::string("pause tab: asked on, RB on Settings opens the Online tab")
            : std::string("pause tab: asked off, RB on Settings wraps to Equipment as in the game"));
 }
-} // namespace coop::pose
+} // namespace sbo::pose

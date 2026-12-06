@@ -1,8 +1,8 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// SBO Xion's warp and its way out (coop xion, world/maps/sboxion/sboxion.lua), the native half, free of Windows: the
-// guards over the reads the game thread makes in the frame of the call, the answer word, coop-status.txt's
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// SBO Xion's warp and its way out (sbo xion, world/maps/sboxion/sboxion.lua), the native half, free of Windows: the
+// guards over the reads the game thread makes in the frame of the call, the answer word, sbo-status.txt's
 // sboxionwarp line and the log lines. world/maps/sboxion/warp_game.inc makes the reads and the calls on the game
 // thread under its own SEH latch, warp_worker.inc takes Lua's two requests.
 // tests/native/world/maps/sboxion/sboxion_test.cpp checks this file on the build machine.
@@ -35,7 +35,7 @@
 #include "game/slot.h"   // kSlots, Saves
 #include "game/travel.h" // kInGame, kPlaying
 
-namespace coop::sboxion {
+namespace sbo::sboxion {
 
 // The warp block's arrival location (three floats: X, Y, Z) and rotation (three floats: pitch, yaw, roll) as client
 // offsets. 0x141cdfa50 zeroes both, SB's zone warp 0x141cdfe70 fills both from its record, 0x141cde9b0 reads both.
@@ -56,8 +56,8 @@ inline const char *verb_word(Verb v) {
   return size_t(v) < std::size(kWords) ? kWords[size_t(v)] : "?";
 }
 
-// Why a request did nothing. off: coop off. build: not the pinned build. fault: this part's latch. client: the
-// client, the world, the tables or the names are not made yet. coop: the game is on neither the co-op save files nor
+// Why a request did nothing. off: sbo off. build: not the pinned build. fault: this part's latch. client: the
+// client, the world, the tables or the names are not made yet. coop: the game is on neither the coop save files nor
 // the Online save (save_files). slot:
 // no entered slot. flow, phase: not in game, not playing. warp, camp, reload: a warp is written, the death screen's
 // camp request waits, SB's reload runs. nosave: client +0x100 is not 0. logic: our EVE is not in the world's actor
@@ -97,12 +97,12 @@ struct Target {
   uint8_t zone_type = 0;
 };
 
-// The save files SBO Xion takes: the co-op ones or the Online save (StellarBladeOnln, online/saves/shell.h). Never
+// The save files SBO Xion takes: the coop ones or the Online save (StellarBladeOnln, online/saves/shell.h). Never
 // the player's own saves: the way out reloads the entered slot's file. The Online save is written again from the SBO
-// server at each connection. A co-op save is SBO's own copy.
+// server at each connection. A coop save is SBO's own copy.
 inline bool save_files(slot::Saves s) { return s == slot::Saves::coop || s == slot::Saves::online; }
 
-// The first guard of coop xion that fails, or Why::none. sboxion_test.cpp holds one case for each guard.
+// The first guard of sbo xion that fails, or Why::none. sboxion_test.cpp holds one case for each guard.
 inline Why enter_guard(const Reads &r, const Target &t) {
   if (!r.ready)
     return Why::client;
@@ -140,7 +140,7 @@ inline Why enter_guard(const Reads &r, const Target &t) {
     return Why::world;
   return Why::none;
 }
-// The first guard of coop xion leave that fails, or Why::none. asked: the zone's FName from the request (index,
+// The first guard of sbo xion leave that fails, or Why::none. asked: the zone's FName from the request (index,
 // number 0).
 inline Why leave_guard(const Reads &r, uint64_t asked) {
   if (!r.ready)
@@ -198,7 +198,7 @@ inline Answer unpack(uint64_t w) {
 }
 
 // Whether EVE is inside SBO Xion by the answers so far. An accepted enter says yes and an accepted leave says no. Any
-// other answer (a refusal, the worker's own refusal, no request yet) keeps was: a refused coop xion leave replaces an
+// other answer (a refusal, the worker's own refusal, no request yet) keeps was: a refused sbo xion leave replaces an
 // accepted enter in the answer word while EVE is still inside. A stay left by SB's title menu has no accepted leave,
 // so the answer stays yes until the game closes or a later leave is accepted.
 inline bool inside(bool was, const Answer &a) {
@@ -207,7 +207,7 @@ inline bool inside(bool was, const Answer &a) {
   return a.verb == Verb::enter ? true : a.verb == Verb::leave ? false : was;
 }
 
-// coop-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.lua and recover.lua read it):
+// sbo-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.lua and recover.lua read it):
 //   sboxionwarp=off                                  (never asked this game run)
 //   sboxionwarp=entered asks=<a>[ life=<n>]          (the warp is written)
 //   sboxionwarp=left asks=<a>                        (SB's reload is started)
@@ -236,7 +236,7 @@ struct Saves {
   uint64_t last = 0;
   bool noted = false, moved = false;
 };
-// The log line for an answer (coop-link.log and, through Lua, UE4SS.log).
+// The log line for an answer (sbo-link.log and, through Lua, UE4SS.log).
 inline std::string describe(const Answer &a, const Ask &ask, const Target &t, const Saves &s) {
   const std::string head = std::string("sboxion ") + verb_word(a.verb) + ": ";
   if (a.verb == Verb::enter && a.why != Why::none && a.why != Why::game)
@@ -256,4 +256,4 @@ inline std::string describe(const Answer &a, const Ask &ask, const Target &t, co
   return head + text;
 }
 
-} // namespace coop::sboxion
+} // namespace sbo::sboxion

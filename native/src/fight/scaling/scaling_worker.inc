@@ -1,23 +1,23 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // fight.scaling's copy of fight/tiers/tiers_worker.inc's ask, pass and status.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Enemy scaling, the worker's side (fight/scaling/scaling.h): Lua's line handed to the job, its fault said once and the
 // scaling status line.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool scaling_fault_logged = false;
 } // namespace
 
 // "scaling set <n> <hp> <balance> <attack> <boss>" and "scaling off" (link/protocol.h's Request::scaling 1 and 2).
-// Refused off the pinned build, after coop off and after the latch. Returns the line for the log.
-std::string ask_scaling(const coop::Request &request) {
+// Refused off the pinned build, after sbo off and after the latch. Returns the line for the log.
+std::string ask_scaling(const sbo::Request &request) {
   if (!game_pinned || blocked || scaling_faulted || scaling_beat.latched())
     return std::string("scaling: refused ") +
-           (blocked ? "after coop off" : !game_pinned ? "off the pinned build" : "after its fault");
+           (blocked ? "after sbo off" : !game_pinned ? "off the pinned build" : "after its fault");
   std::lock_guard<std::mutex> lock(scaling_m);
   if (request.scaling == 2) {
     scaling_on = false;
@@ -25,8 +25,8 @@ std::string ask_scaling(const coop::Request &request) {
     ++scaling_want.seq;
     return "scaling: off";
   }
-  coop::scaling::Scaling check; // The core's own rule; link/protocol.h's bounds already hold it.
-  const coop::scaling::Line l = coop::scaling::line_of(request.number, request.scales);
+  sbo::scaling::Scaling check; // The core's own rule; link/protocol.h's bounds already hold it.
+  const sbo::scaling::Line l = sbo::scaling::line_of(request.number, request.scales);
   if (request.scaling != 1 || !check.set(l))
     return "scaling: refused";
   scaling_want.line = check.line();
@@ -49,11 +49,11 @@ void scaling_pass() {
   say(text);
 }
 
-// coop-status.txt's scaling line (fight/scaling/scaling.h's status_line): on while Lua's line is set and nothing
+// sbo-status.txt's scaling line (fight/scaling/scaling.h's status_line): on while Lua's line is set and nothing
 // latched; why the hold (or why off).
 std::string scaling_status() {
-  using coop::scaling::Hold;
-  coop::scaling::Line l;
+  using sbo::scaling::Hold;
+  sbo::scaling::Line l;
   {
     std::lock_guard<std::mutex> lock(scaling_m);
     l = scaling_want.line;
@@ -65,8 +65,8 @@ std::string scaling_status() {
                     : !game_pinned  ? "build"
                     : blocked       ? "off"
                     : !on           ? "none"
-                                    : coop::scaling::hold_word(Hold(scaling_hold.load()));
-  return coop::scaling::status_line(on, why, on ? l.n : 1, scaling_seen.load(), scaling_raised.load());
+                                    : sbo::scaling::hold_word(Hold(scaling_hold.load()));
+  return sbo::scaling::status_line(on, why, on ? l.n : 1, scaling_seen.load(), scaling_raised.load());
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

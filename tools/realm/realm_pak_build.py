@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # realm_pak_build.py - builds the realm bodies' pak zSBO_Realm_P (.utoc, .ucas and the small .pak): the AnimBP
 # /Game/Mods/SBORealm/SBO_Realm_AnimBP on EVE's skeleton, made, cooked and packed headless with Unreal 4.26 on Linux.
 #
@@ -157,7 +157,8 @@ def driver():
     engine, skeleton, retoc, kawaii = arg('--engine', '~/UE_4.26'), arg('--skeleton'), arg('--retoc'), arg('--kawaii')
     out = os.environ.get('SBO_REALM_OUT') or sys.exit('set SBO_REALM_OUT to a folder outside the repository')
     out = os.path.abspath(os.path.expanduser(out))
-    if (out + '/').startswith(REPO + '/'): sys.exit('SBO_REALM_OUT is inside the repository: the pak is never committed')
+    if (out + '/').startswith(REPO + '/'):
+        sys.exit('SBO_REALM_OUT is inside the repository: build outside it (assets/ takes validated paks)')
     missing = [f for f in STANDINS if not os.path.isfile(os.path.join(skeleton, f))]
     if missing:
         sys.exit('no %s in %s' % (', '.join(missing), skeleton))

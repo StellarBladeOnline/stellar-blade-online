@@ -1,8 +1,8 @@
 # Bike paint
 
 The bike can take a paint for each outfit EVE wears. The paints live in one Lua table, `Paint.BY_MESH` in
-`mod/StellarCoop/Scripts/vehicles/bike/paint.lua`. This page says how to add an entry to it. What players see is in
-[vehicles/bike.md](../../vehicles/bike.md#paint), how the paint is applied in
+`mod/StellarBladeOnline/Scripts/vehicles/bike/paint.lua`. This page says how to add an entry to it. What players see is
+in [vehicles/bike.md](../../vehicles/bike.md#paint), how the paint is applied in
 [vehicles/bike-internals.md](../../vehicles/bike-internals.md#paint).
 
 ## The table
@@ -43,8 +43,8 @@ slot at a time.
 
 ## Finding the key
 
-1. Put the outfit on EVE, from the game's wardrobe or with `coop wear` for a cut suit.
-2. Type `coop bike status` in the UE4SS console.
+1. Put the outfit on EVE, from the game's wardrobe or with `sbo wear` for a cut suit.
+2. Type `sbo bike status` in the UE4SS console.
 3. The line ends with `paint off for <path>`. Copy `<path>` whole: it is the key.
 
 Once the mod runs with the new entry, the same line ends with `paint on for <path>`.
@@ -65,4 +65,4 @@ lua5.4 tests/lua/vehicles/bike/paint_test.lua
 
 It prints `paint_test ok` when the table passes `Paint.check`. It also counts the table's entries (1 today), so change
 that count in the same commit. In game, a table that fails the check paints nothing. `UE4SS.log` then holds one line,
-`[StellarCoop][BK] bike paint table refused: <reason>`.
+`[SBO][BK] bike paint table refused: <reason>`.

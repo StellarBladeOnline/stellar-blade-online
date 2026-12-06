@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's sub-pages on the Equipment page (closet/equip/page_model.lua) over fake layers: the Colour and options
 -- page (Global colours first, the outfit's sections, Reset this outfit), the preset page, the name page and the Yes/No
 -- page. A change writes through its layer and shows the page's preview look on the studio.
@@ -567,7 +567,7 @@ return run('page_model', {
         eq(rows[2].text, 'Accessories') eq(rows[3].text, 'Part 2 (Material #26)') eq(rows[4].text, 'Part 3')
         local n = 0
         for lang in ('ar da de en es-MX es fi fr it ja ko nl no pl pt-BR pt ru sv th tr zh-Hans zh-Hant'):gmatch('%S+') do
-            local t = dofile('mod/StellarCoop/Scripts/ui/text/' .. lang .. '.lua')
+            local t = dofile('mod/StellarBladeOnline/Scripts/ui/text/' .. lang .. '.lua')
             n = n + 1
             ok(t.closet.options.part:find('%d', 1, true), lang .. ' part')
             ok(t.closet.options.part_named:find('%d', 1, true) and t.closet.options.part_named:find('%s', 1, true),

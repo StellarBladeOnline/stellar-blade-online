@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The pause menu's Online page (ui/kit/online_page.lua) over fakes. Pure: each row's part kind; its words and value as
--- the co-op menu draws them; the cursor over ui/kit/online_model.lua's categories in solo and while hosting (the list
+-- the SBO menu draws them; the cursor over ui/kit/online_model.lua's categories in solo and while hosting (the list
 -- wraps, right and select land on the first row, the rows skip headers and wrap, select and left in the rows
 -- move nothing, back goes to the list, back in the list closes, a long category scrolls by height inside SB's rows
 -- window with the cursor's line shown); no Test tools category, even with module pages in the ctx; no row that opens
--- the co-op menu; what a press asks of each kind of row (Page.press) and which press a
+-- the SBO menu; what a press asks of each kind of row (Page.press) and which press a
 -- click makes on a row's value part (Page.word_at); what is under the mouse in the boxes where SB draws the page's
 -- parts (a list item, a row, never a header, a band or a line past the window, edges exclusive). Engine: the build adds
 -- one collapsed canvas last to the master's root, nothing in it before the show; each of the six SB classes says once
@@ -22,7 +22,7 @@
 -- look (tick, every HOVER s) only notes what is under the mouse at its first look, then the item the mouse moved onto
 -- takes the cursor, while a resting mouse never does, even after the keys moved the cursor; a refused look is logged
 -- once; a canvas that cannot be made turns the page off with one line; visibility() names SB's eight pages with their
--- state. The rows act through the co-op menu's model and a fake act: right, left and select on a list row (the next
+-- state. The rows act through the SBO menu's model and a fake act: right, left and select on a list row (the next
 -- value, the wrap, a row shown or hidden by it with the cursor kept), a range held at its end with the refusal sound,
 -- a click on each half of a value part, a write refused with its note in the pane, nothing on left or right of an
 -- action row, the Online tab written off answering 'close', a row no longer shown refused and gone, Leave asked again
@@ -33,15 +33,15 @@
 -- all keys asking first then running, a key row waiting for a key (Press a key, the capture words, a key
 -- refused or taken through a fake bind, select for the default, back to stop, the mouse and the other words doing
 -- nothing meanwhile), an act that raises turning the page off. The state read again every Page.REFRESH s while the
--- page shows (an online session that begins or ends, the cursor kept or put on its category's first row). A sub-page's
+-- page shows (a Coop session that begins or ends, the cursor kept or put on its category's first row). A sub-page's
 -- rows (their kind, words, value and press); the Guide sub-page in Help's rows (a header, one row a guide page, its
 -- body in the pane, the list kept, back to Guide, a click opening it, a click on a list item leaving it). Find a
 -- session in Session's rows through a fake of the Sessions screen's enter, texts and ask (Search, Refresh, the
 -- sessions with their details, a join answering 'close', the refusals, the list read again, the sub-page gone when an
--- online session begins or the sessions go off, Select refused with one line while they are off). Join with a code
+-- Coop session begins or the sessions go off, Select refused with one line while they are off). Join with a code
 -- through a fake of the code box's chars and join (seven places, Join with the code they make, the box's refusal in the
 -- pane, a join answering 'close', the places empty at each open).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local T=require('ui.text')
 local G=require('ui.text.guide')
@@ -64,7 +64,7 @@ end
 for _,row in ipairs({opt('ui_scale'),opt('photo_freeze_max'),opt('max_players')}) do
     assert(Page.kind(row)=='slider',row.key)
 end
--- Words and values: the co-op menu's (ui/kit/menu.lua's draw).
+-- Words and values: the SBO menu's (ui/kit/menu.lua's draw).
 local VALUES=Model.read('')
 local CTX={mode='host',chat=true,code='0CS-CBMH',stranger={id='9',name='S'},values=VALUES,pages={PAGE},
     members={{id='7',name='A',linked=true,muted=false}}}
@@ -126,13 +126,13 @@ do
         assert(said(row,'select')=='select nil' and said(row,'left')=='nil nil' and said(row,'right')=='nil nil',what)
     end
     for _,word in ipairs({'select','left','right'}) do assert(said(mute,word)=='select nil','A mute row: '..word) end
-    -- No Test tools category, even with module pages in the ctx (they stay in F5's menu); no row opens the co-op menu.
+    -- No Test tools category, even with module pages in the ctx (they stay in F5's menu); no row opens the SBO menu.
     for _,cats in ipairs({solo,hosting}) do
         for _,cat in ipairs(cats) do assert(cat.id~='tools','A Test tools category') end
         for _,cat in ipairs(cats) do for _,sec in ipairs(cat.sections) do for _,row in ipairs(sec.rows) do
-            assert(said(row,'select')~='open_menu nil','A row that opens the co-op menu') end end end
+            assert(said(row,'select')~='open_menu nil','A row that opens the SBO menu') end end end
     end
-    assert(said({id='page',page=PAGE},'select')=='select nil','Page.press opens the co-op menu no more')
+    assert(said({id='page',page=PAGE},'select')=='select nil','Page.press opens the SBO menu no more')
     -- A sub-page's row: its own kind, words and value; select is its press, left and right on a rolling one only.
     local p1={sub='guide',id='p1',kind='option',text='T',shown='',desc='D'}
     assert(Page.kind(p1)=='option' and Page.label(w,gw,p1,CTX)=='T' and Page.value(w,p1,CTX)=='','A sub-page row')
@@ -300,12 +300,12 @@ local ctx={mode='none',values=Model.read(''),pages={PAGE}} -- Solo, its own valu
 local mouse=nil -- The kit's pointer: {x, y} or nil.
 local turns=0 -- The mouse wheel's notches not read yet (up positive): main/boot.lua's mouse_wheel.
 local sounds={} -- The kit's sounds asked, by name.
--- The co-op menu's act (ui/kit/menu.lua's): each call as 'action key text'; act_ok and act_note its answer, a set
+-- The SBO menu's act (ui/kit/menu.lua's): each call as 'action key text'; act_ok and act_note its answer, a set
 -- written into the ctx's values when ok; act_raise: it raises that. Its bind: each call as 'key name'; bound its
 -- answer (taken, written, note), the key written into the ctx's values when taken and written.
 local acts,act_ok,act_note,act_raise={},true,nil,nil
 local binds,bound={},{true,true,nil}
--- A confirm's first step: the co-op menu's act answers with its question (ui/kit/menu.lua's here).
+-- A confirm's first step: the SBO menu's act answers with its question (ui/kit/menu.lua's here).
 local ASKS={confirm_leave=w.confirm_leave,confirm_remove=w.confirm_remove:format('S'),
     confirm_reset_keys=w.confirm_reset_keys,confirm_host=w.confirm_host}
 -- The Sessions screen's three for the page (online/session/ui/sessions.lua's enter, texts and ask): each call in
@@ -318,7 +318,7 @@ local function sessions()
         ask=function(what,i) fs.calls[#fs.calls+1]='ask '..what..(i and ' '..i or ''); return fs.ok end}
 end
 -- The code box's two for the page (online/session/join.lua's chars and join): fc.joins the texts it got, fc.ok and
--- fc.why its answer; fc.gone: the online sessions off (the page's code() gives nil).
+-- fc.why its answer; fc.gone: the Coop sessions off (the page's code() gives nil).
 local fc={}
 -- The link for the friend picker (core/link.lua's request and pals), or nil.
 local flink=nil
@@ -565,7 +565,7 @@ local function tabs_shown()
     for _,x in ipairs(made) do if x.kind=='tab' and called(x.o,'RemoveFromParent')==0 then k=k+1 end end
     return k
 end
--- The rows act as SB's Settings rows: each press through the co-op menu's model for that row, then its act (the fake
+-- The rows act as SB's Settings rows: each press through the SBO menu's model for that row, then its act (the fake
 -- above). Solo, Session.
 do
     ctx={mode='none',values=Model.read(''),pages={PAGE}}
@@ -598,7 +598,7 @@ do
     assert(called(latest('rolling','Friends join without asking'),'RemoveFromParent')==1,'Friends join: hidden')
     page.nav('down',1); assert(pane()=='Players','Down from Who can join: Players, the hidden row skipped')
     page.nav('up',1)
-    -- Left goes down and wraps as the co-op menu's list rows do; select is the next value.
+    -- Left goes down and wraps as the SBO menu's list rows do; select is the next value.
     page.nav('left',2); page.nav('left',2)
     assert(table.concat(acts,'|',2)=='set who_can_join public|set who_can_join closed',table.concat(acts,'|'))
     page.nav('select',3); assert(acts[#acts]=='set who_can_join public' and rolling('Who can join')=='Public')
@@ -616,7 +616,7 @@ do
     mouse={2360,y}; page.click(5); assert(acts[#acts]=='set who_can_join public')
     mouse={820,y}; page.click(5); assert(acts[#acts]=='set who_can_join friends')
     mouse=nil
-    -- A write the co-op menu refuses: SB's refusal sound, its note in the pane; a move clears the note.
+    -- A write the SBO menu refuses: SB's refusal sound, its note in the pane; a move clears the note.
     act_ok,act_note=false,'Not saved: x'
     page.nav('right',6)
     assert(acts[#acts]=='set who_can_join invitation' and heard()=='refuse' and desc()=='Not saved: x'
@@ -693,7 +693,7 @@ do
     to('Online tab in the pause menu')
     assert(page.nav('right',8)=='close' and acts[#acts]=='set pause_tab off')
     ctx.values.pause_tab='on'
-    -- Hosting: a row the co-op menu does not show now (no code) is refused and goes at the redraw; the cursor on the
+    -- Hosting: a row the SBO menu does not show now (no code) is refused and goes at the redraw; the cursor on the
     -- category's first row.
     ctx={mode='host',chat=true,code='0CS-CBMH',stranger={id='9',name='S'},values=Model.read(''),pages={PAGE},
         members={{id='7',name='A',linked=true,muted=false},{id='8',name='B',linked=true,muted=false}}}
@@ -706,7 +706,7 @@ do
     assert(#acts==n and sounds[#sounds-1]=='refuse' and heard()=='tab' and pane()=='Invite a friend (Steam)',pane())
     for _=1,6 do page.nav('down',9); assert(pane()~='Copy my code','Copy my code went') end
     ctx.code='0CS-CBMH'
-    -- Leave asks twice within 3 s (the co-op menu's model); a move in between forgets the first Select.
+    -- Leave asks twice within 3 s (the SBO menu's model); a move in between forgets the first Select.
     to('Leave the session')
     page.nav('select',20); page.nav('down',20); page.nav('up',20); page.nav('select',21)
     assert(table.concat(acts,'|',n+1)=='confirm_leave nil nil|confirm_leave nil nil',table.concat(acts,'|',n+1))
@@ -725,7 +725,7 @@ do
     assert(table.concat(acts,'|',#acts-2)=='confirm_leave nil nil|set who_can_join friends|confirm_leave nil nil',
         table.concat(acts,'|',#acts-2))
     mouse=nil
-    -- Copy my code runs in place with SB's confirm cue; a run the co-op menu refuses: the beep, its why in the pane.
+    -- Copy my code runs in place with SB's confirm cue; a run the SBO menu refuses: the beep, its why in the pane.
     page.nav('up',50); page.nav('up',50)
     page.nav('select',50); assert(pane()=='Copy my code' and acts[#acts]=='copy nil nil' and heard()=='confirm')
     act_ok,act_note=false,'x'
@@ -765,7 +765,7 @@ do
     reopen(); ctx.mode='none'; page.tick(60)
     assert(sent[#sent]=='friends stop' and not rows_shown():find('INVITE',1,true),'The session ended: friends stop')
     ctx.mode='host'; page.tick(61)
-    -- No link: the sub-page still opens with the overlay row, which runs the co-op menu's invite (Steam's overlay).
+    -- No link: the sub-page still opens with the overlay row, which runs the SBO menu's invite (Steam's overlay).
     flink=nil
     to('Invite a friend (Steam)')
     assert(page.nav('select',54)==nil and rows_shown()=='H:INVITE A FRIEND|Invite with the Steam overlay=',
@@ -785,13 +785,13 @@ do
     assert(acts[#acts]=='mute 8 false' and heard()=='change' and pane()=='Mute B',pane())
     n=#acts
     page.nav('select',24); assert(#acts==n+1 and acts[#acts]=='mute 8 false' and heard()=='change','Select mutes too')
-    -- Remove S asks first in the co-op menu's words, then removes on a second Select within 3 s.
+    -- Remove S asks first in the SBO menu's words, then removes on a second Select within 3 s.
     page.nav('down',25); page.nav('select',25)
     assert(pane()=='Remove S' and acts[#acts]=='confirm_remove nil nil'
         and desc()=='Select again within 3 s to remove and block S.' and heard()=='confirm',desc())
     page.nav('select',26); assert(acts[#acts]=='remove nil nil' and heard()=='confirm')
     -- A key row: select waits for the next key (Press a key in the row, the capture words in the pane, SB's confirm
-    -- cue); the keys move nothing meanwhile. Each key goes through the co-op menu's bind: refused, the wait goes on
+    -- cue); the keys move nothing meanwhile. Each key goes through the SBO menu's bind: refused, the wait goes on
     -- with its note; taken, the row shows it. Enter (select) asks for the default; back stops the wait with no bind.
     page.nav('back',30)
     to('Controls')
@@ -832,7 +832,7 @@ do
     ctx=SOLO
 end
 
--- The page follows the online session's state: every Page.REFRESH s while it shows (tick) it reads the ctx again, the
+-- The page follows the Coop session's state: every Page.REFRESH s while it shows (tick) it reads the ctx again, the
 -- list and the rows drawn for it, the cursor kept on its row or put on its category's first row when the row went,
 -- with no sound and no act; a first Select stays while its row stays; a read that raises turns the page off.
 do
@@ -861,7 +861,7 @@ do
     end
     page.nav('right',0); to('Who can join')
     local s,a=#sounds,#acts
-    -- An online session begins: Players shows second, the cursor stays on Who can join.
+    -- A Coop session begins: Players shows second, the cursor stays on Who can join.
     ctx.mode,ctx.code,ctx.chat,ctx.members='host','0CS-CBMH',true,{{id='7',name='A',linked=true,muted=false}}
     page.tick(100)
     assert(#list()==11 and list()[2]=='Players' and pane()=='Who can join' and #sounds==s and #acts==a,
@@ -870,7 +870,7 @@ do
     ctx.members={}
     page.tick(100.1); assert(#list()==11 and Page.REFRESH==0.25,'Read again before REFRESH s')
     page.tick(100.25); assert(#list()==10 and pane()=='Who can join','Read again: no other player, no Players')
-    -- The cursor's row goes (Host a session once the online session began): the category's first row, no note.
+    -- The cursor's row goes (Host a session once the Coop session began): the category's first row, no note.
     ctx.mode,ctx.code,ctx.members='none',nil,nil
     page.tick(101); to('Host a session')
     page.nav('select',101); assert(desc()==w.confirm_host)
@@ -894,7 +894,7 @@ end
 -- naming the tab over the sessions with their values; the pane on Search the status and our version, on a session its
 -- name and details. Right on Search: the other tab. Refresh asked, then refused inside the gap with the status in the
 -- pane. Select on a session: its join, 'close'. Read again each REFRESH s: a status in the header, the cursor on
--- Search when its row went; an online session begun or the sessions off: no sub-page, the cursor on Session's first
+-- Search when its row went; a Coop session begun or the sessions off: no sub-page, the cursor on Session's first
 -- row. Back: on Find a session. The sessions off: Select refused with one line, no sub-page.
 do
     ctx={mode='none',values=Model.read(''),pages={PAGE}}
@@ -946,7 +946,7 @@ do
     page.tick(10)
     assert(rows_shown()=='H:Find a session|Search=Public|Refresh=nil|H:No open session.' and pane()=='Search'
         and #sounds==s and #fs.calls==c,rows_shown()..' / '..pane())
-    -- An online session begun: Find a session shows no more, the cursor on Session's first row.
+    -- A Coop session begun: Find a session shows no more, the cursor on Session's first row.
     ctx.mode='guest'
     page.tick(10.5)
     assert(pane()=='Leave the session' and not rows_shown():find('Search',1,true),rows_shown())
@@ -966,7 +966,7 @@ do
     fs.gone=true
     c=#fs.calls
     assert(page.nav('select',14)==nil and heard()=='refuse' and pane()=='Find a session' and #fs.calls==c
-        and lines_with('online page: find not shown: the online session module is off')==1,table.concat(logs,'|'))
+        and lines_with('online page: find not shown: the Coop session module is off')==1,table.concat(logs,'|'))
     assert(not page.off() and page.shown())
     ctx=SOLO
 end
@@ -1032,7 +1032,7 @@ do
     -- The code box off: Select refused with one line, no sub-page.
     fc.gone=true
     assert(page.nav('select',7)==nil and heard()=='refuse' and pane()=='Join with a code'
-        and lines_with('online page: join_code not shown: the online session module is off')==1,table.concat(logs,'|'))
+        and lines_with('online page: join_code not shown: the Coop session module is off')==1,table.concat(logs,'|'))
     ctx=SOLO
 end
 
@@ -1216,13 +1216,13 @@ local m5,root5=master()
 local ok,why=page.build(m5)
 assert(ok==false and why=='no CanvasPanel made' and page.off() and #root5.props.children==0)
 assert(#logs==1 and logs[1]=='online page: off until the mod reloads: no CanvasPanel made; the Online tab opens the '
-    ..'co-op menu as before',logs[1])
+    ..'SBO menu as before',logs[1])
 page.show(true)
 assert(not page.shown() and #made==0 and page.nav('down')==nil and page.click()==nil and page.build(master())==false)
 no_canvas=false
 
 -- The Shop page (tab 10): the same page over ui/kit/shop_model.lua. One list item, a header, a row a shop. The pad and
--- the keys (right, then select) and a click answer 'away' with the shop's step; off a co-op save select is refused
+-- the keys (right, then select) and a click answer 'away' with the shop's step; off a coop save select is refused
 -- with the lock word in the pane (o.act answers it); back twice closes; no shop shows an empty page that back closes.
 do
     local Shop=require('ui.kit.shop_model')
@@ -1234,7 +1234,7 @@ do
             pointer=function() if mouse then return mouse[1],mouse[2] end end,
             sound=function(name) sounds[#sounds+1]=name end,
             model=Shop.new{words=function() return w end,shops=function() return shops end,
-                coop_slot=function() return slot_ok,'why' end},
+                sbo_slot=function() return slot_ok,'why' end},
             away_rows=Shop.AWAY,act=function(a) shop_acts[#shop_acts+1]=a; return false,w.hub.shop.locked end})
         p.build(master())
         p.show(true)
@@ -1255,13 +1255,13 @@ do
     a,b=page.click(2)
     assert(a=='away' and b=='shop_team','A click: the team shop')
     mouse=nil
-    -- Off a co-op save: refused, the lock word in the pane.
+    -- Off a coop save: refused, the lock word in the pane.
     slot_ok=false
     page=shop_page()
     page.nav('right',3)
     assert(page.nav('select',3)==nil and sounds[#sounds]=='refuse' and shop_acts[#shop_acts]=='locked'
-        and first_made('detail').props.Text_Desc.props.text=='Co-op save only','Locked: refused, said in the pane')
-    assert(rows_shown()=='H:Shop|Team shop=Co-op save only|Night Operation shop=Co-op save only',rows_shown())
+        and first_made('detail').props.Text_Desc.props.text=='Coop save only','Locked: refused, said in the pane')
+    assert(rows_shown()=='H:Shop|Team shop=Coop save only|Night Operation shop=Coop save only',rows_shown())
     assert(page.nav('back',3)==nil and page.nav('back',3)=='close','Back twice closes')
     slot_ok=true
     -- Both shop modules off: an empty page that back closes.
@@ -1411,13 +1411,13 @@ do
             audit(page,O.new(),how)
         end
     end
-    -- The Shop page: each shop row on a co-op save (away) and off one (refused with the lock word).
+    -- The Shop page: each shop row on a coop save (away) and off one (refused with the lock word).
     for _,locked in ipairs({false,true}) do
         for _,how in ipairs({'pad','mouse'}) do
             ctx={}
             new()
             local model=Shop.new{words=function() return w end,shops=function() return {{id='team'},{id='night'}} end,
-                coop_slot=function() return not locked,'why' end}
+                sbo_slot=function() return not locked,'why' end}
             local p=Page.new({log=function(line) logs[#logs+1]=line end,words=function() return w end,
                 guide_words=function() return gw end,ctx=function() return ctx end,theme=THEME,
                 pointer=function() if mouse then return mouse[1],mouse[2] end end,

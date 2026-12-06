@@ -9,24 +9,24 @@ code is written from those pages.
 
 ## Commands
 
-- `coop realm on` joins the shared world on the current map. The game signs in to SBO first when it holds no valid
-  sign-in. A build without the sign-in refuses it on screen and with `realm on refused` in `coop-link.log`.
-- `coop realm off` leaves it. The game sends `bye` three times, so the relay frees the seat at once.
-- `coop realm` or `coop realm status` shows the native part's `realm=` line.
-- `coop realm with <steamid>` adds that SteamID to the members her join lists. `coop realm with off` drops it. It is
+- `sbo realm on` joins the shared world on the current map. The game signs in to SBO first when it holds no valid
+  sign-in. A build without the sign-in refuses it on screen and with `realm on refused` in `sbo-link.log`.
+- `sbo realm off` leaves it. The game sends `bye` three times, so the relay frees the seat at once.
+- `sbo realm` or `sbo realm status` shows the native part's `realm=` line.
+- `sbo realm with <steamid>` adds that SteamID to the members her join lists. `sbo realm with off` drops it. It is
   for the one-PC group test with a member bot (`sbo-world-bots --host <her steamid>`). A build without the sign-in
   refuses it.
-- `coop realm probe on` logs what the realm sender reads of her EVE into `coop-link.log`: each action record, each
+- `sbo realm probe on` logs what the realm sender reads of her EVE into `sbo-link.log`: each action record, each
   clip or show name missing from the tables and one counter line a second (`realm act:` and `realm probe:` lines).
-  The status gets a `realm_acts` counter line. `coop realm probe off` stops the log. It is refused after `coop off`.
-- `coop realm mirror <0-18>` feeds her own sender into the realm's body slot 191, 3 m to her right: look 0 is EVE in
+  The status gets a `realm_acts` counter line. `sbo realm probe off` stops the log. It is refused after `sbo off`.
+- `sbo realm mirror <0-18>` feeds her own sender into the realm's body slot 191, 3 m to her right: look 0 is EVE in
   her outfit, 1 to 18 a roster body. It needs no sign-in and no session. The native part writes the drawn slots to
-  `coop-realm-bodies.txt` (`gen <n>`, then one `b <slot> <f|s> <who> <look> <outfit hex> <name hex|-> <gear>` line a
-  slot), at most twice a second. `coop realm mirror off` empties the slot. The mirror takes `realm at`'s state bits,
+  `sbo-realm-bodies.txt` (`gen <n>`, then one `b <slot> <f|s> <who> <look> <outfit hex> <name hex|-> <gear>` line a
+  slot), at most twice a second. `sbo realm mirror off` empties the slot. The mirror takes `realm at`'s state bits,
   gun stance and gun shots as her presence does, so her bike, her rifle and her shots show on it.
-- `coop realm bench <0-64> [full|simple|mix]` puts that many test bodies in slots 192 to 255 on a ring around her,
-  with or without a session, with one `realm bench:` line a second of frame times in `coop-link.log`.
-  `coop realm benchset <word> <value>` changes one bench setting until `coop realm bench off`. The words are on
+- `sbo realm bench <0-64> [full|simple|mix]` puts that many test bodies in slots 192 to 255 on a ring around her,
+  with or without a session, with one `realm bench:` line a second of frame times in `sbo-link.log`.
+  `sbo realm benchset <word> <value>` changes one bench setting until `sbo realm bench off`. The words are on
   [Realm bodies for modders](realm-bodies.md#debug-words).
 
 ## Realm bodies
@@ -40,7 +40,7 @@ looks 1 to 18 are the roster rows copied in `online/mmo/bodies/looks.lua` (`pyth
 writes it). An unknown look or a body mesh that does not load gives EVE's base suit and one log line. Each body runs
 the realm AnimBP `SBO_Realm_AnimBP` of the realm pak `zSBO_Realm_P` (`tools/realm/README.md`) with shadows and URO on.
 Without that pak every body is single-node (SB's locomotion blend space, one log line). Lua writes
-`coop-realm-display.txt` (`gen <n>`, `body <slot> <who> <actor> <mesh> <anim> <f|s|n> [a]`, `clip <id> <object>`,
+`sbo-realm-display.txt` (`gen <n>`, `body <slot> <who> <actor> <mesh> <anim> <f|s|n> [a]`, `clip <id> <object>`,
 objects as addresses; with the AnimBP also `vars` with its variable offsets read through reflection, `fn play|stop`
 with the two montage UFunctions and `slot 0|1` with the FNames `DefaultSlot` and `UpperSlot`) and asks
 `realm display <gen>`. It sends `realm view <bits>` when her photo mode (1) or an SB solo area (2) changes. Bit 4,
@@ -64,7 +64,7 @@ single-node calls. Its status line `realm_bodies` gives `slots`, `drawn`, `full`
 (notifies swallowed), `refused` (objects that failed the check), `hooks`, `fx` (show keys started), `fx_capped`,
 `fx_missing` (keys whose asset or socket was not loaded yet), `steps` (footsteps played), `steps_capped`, `rb_late`,
 `rb_gap`, `rb_need` (clip ids Lua loads next) and `rb_fx` (show asset indexes Lua loads next). Lua sweeps the actors
-listed in `coop-realm-actors.txt` after a Lua reload.
+listed in `sbo-realm-actors.txt` after a Lua reload.
 
 Sounds and effects play for the audible set only: the nearest 8 full bodies within 30 m of her, none while the bodies
 hide. When a show's first clip starts on such a body, the native part starts the show's sound, Niagara and trail keys
@@ -73,7 +73,7 @@ the body mesh at the key's socket, a trail through `SpawnEmitterAttached` on the
 between its two sockets and `EndTrails` at the key's end. Keys aimed at the weapon also go on the sword; with no sword
 shown they are skipped. A key more than 100 ms late is dropped. Caps: 16 keys a second a body, 4 spawns a frame, 8
 trails at once. A body that leaves the set drops its waiting keys and ends its trails. For this Lua adds to
-`coop-realm-display.txt` the five UFunctions (`fn sound|system|emitter|begin|end`), the two default objects the static
+`sbo-realm-display.txt` the five UFunctions (`fn sound|system|emitter|begin|end`), the two default objects the static
 ones run on (`cdo gameplay|niagara`), each socket name of `shows.lua` as an FName (`sock <index> <FName index>
 <number>`), each body's sword while shown (`weapon <slot> <component>`) and each show asset the native part asked in
 `rb_fx` (`asset <index> <object>`, one loaded a pass). The first show that needs an asset plays without that key.
@@ -83,9 +83,9 @@ hers has no record), 32 a second for all bodies (`online/mmo/bodies/footstep.h`)
 not follow its socket still follows it; a Niagara key's scale stays 1; the 31 clips with SB's held sound notify state
 (ladder slide, wall run) play those sounds on any full body.
 
-- `coop name` asks her SBO name from the server. `coop name <pseudo>` checks the name first (`PUT /v1/me/name` with
+- `sbo name` asks her SBO name from the server. `sbo name <pseudo>` checks the name first (`PUT /v1/me/name` with
   `"check":true`, nothing stored), then sets it. The answer comes as a notice in the player's language. A name over 48
-  bytes is refused before any request. Spaces stay: `coop name Ana Lia` asks for `Ana Lia`. A build without the
+  bytes is refused before any request. Spaces stay: `sbo name Ana Lia` asks for `Ana Lia`. A build without the
   sign-in refuses it.
 
 While realm is on, a map change leaves the session and joins the new map's region.
@@ -94,7 +94,7 @@ While realm is on, a map change leaves the session and joins the new map's regio
 
 Other players in the shared world see her SBO name, never her Steam name. The game sends an empty name in `hello`.
 sbo-api gives the relay her name at each join (`n=`). After a change, a staff reset or a grant the relay sends a new
-`roster_add` for her slot: `coop-link.log` writes `realm roster rename: slot n, <name>`.
+`roster_add` for her slot: `sbo-link.log` writes `realm roster rename: slot n, <name>`.
 
 The rules of a name are the server's (api.md "SBO names"). Every refusal has its own words: the length, a character
 SBO names do not take, two alphabets mixed, the digits, the separators, reserved, not allowed, a name sanction, taken,
@@ -102,7 +102,7 @@ too soon (with the day of her next change), too many requests. The game shows th
 which list matched.
 
 A first join without a name answers 428 `name_required`. The realm closes with the notice "Choose an SBO name to join
-the shared world". Once `coop name <pseudo>` sets a name, the game joins once more on its own. While no character is
+the shared world". Once `sbo name <pseudo>` sets a name, the game joins once more on its own. While no character is
 stored, this answer also counts as an Online arrival: the character creator opens on its Identity tab.
 
 ## Her character
@@ -135,11 +135,11 @@ One character call runs at a time. A second one is refused while the first runs.
 | 429 | `rate_limited` |
 | 404, a 5xx, no answer, a 200 the game cannot read | `unreachable`. The stored state and id stay as they were |
 
-`coop-link.log` gets one line for each answer, for example `realm character: http 404, the server has no character
+`sbo-link.log` gets one line for each answer, for example `realm character: http 404, the server has no character
 route: unreachable` from a server older than the route.
 
 The Online page shows her name in the SBO category, section SBO name. Select reads it again from the server. The page
-has no text box: she types the name with `coop name` in the console. Until she selects the row or types `coop name`,
+has no text box: she types the name with `sbo name` in the console. Until she selects the row or types `sbo name`,
 the row shows "Not read yet". The character creator's Identity tab has a text box for the name
 ([Characters](../characters/characters.md#identity)). It checks the name alone first (`realm name check`), then sets
 it at Confirm.
@@ -148,7 +148,7 @@ it at Confirm.
 
 - The join over HTTPS, `POST /v1/realm/join` with the API token of the sign-in. Its body names the map's hash as
   `region`, the link protocol, the mod's x.y.z version and the game build. A solo player names herself as host with no
-  members. The host of an online session lists her members past the handshake, 7 at most. A member names her host and
+  members. The host of a Coop session lists her members past the handshake, 7 at most. A member names her host and
   lists none. A match lobby is no group. When the group changes while realm is on, the game leaves the session and
   joins again with the new group. A member whose host has no seat yet gets 409 and tries again every 7 s.
 - Over UDP, sealed with AES-128-GCM and the join's key: `hello` with an empty name, then `presence` 10 times a second,
@@ -197,13 +197,13 @@ reads that field yet.
 | Answer | Notice | What the game does |
 | --- | --- | --- |
 | 200 | Joined the shared world, channel n. | Opens the UDP session |
-| 400, 500 | The SBO server refused the join. | Nothing until `coop realm on` again |
+| 400, 500 | The SBO server refused the join. | Nothing until `sbo realm on` again |
 | 401 | none the first time | Signs in again and joins once more. A second 401 is refused |
 | 403 banned | SBO has banned this account from the shared world. End of the ban: date. | Realm off for this run |
 | 403 update, 426 | Update SBO to join the shared world. | Realm off for this run |
 | 404 | No shared world on this map. | Waits for a map change |
 | 409 | Your host is not in the shared world. (after 8 tries) | Tries again every 7 s |
-| 428 | Choose an SBO name to join the shared world: type coop name followed by the name you want. | Nothing until a name is set, then one more join |
+| 428 | Choose an SBO name to join the shared world: type sbo name followed by the name you want. | Nothing until a name is set, then one more join |
 | 429 | none | Waits `retry_after`, then tries once more |
 | 503 full | The shared world is full. | Tries again after 60 s, 120 s, 240 s, then every 300 s |
 | No answer, 503 | The SBO server cannot be reached. Friends only and Invitation sessions still work. | The same backoff |
@@ -217,9 +217,9 @@ A live session that ends:
 - `bye replaced`: another game of hers took the seat. Notice: You joined the shared world from another game.
 - `bye wire`, `bye caps`, `bye flood`: the realm closes. The log names the reason.
 - `bye kicked` (close reason 8): staff closed her session. Notice: Staff removed you from the shared world. The realm
-  closes until `coop realm on`. sbo-api checks her sanctions at that join.
+  closes until `sbo realm on`. sbo-api checks her sanctions at that join.
 
-A refusal, a ban, an update, the host's absence, a replaced seat or a closed session waits for `coop realm on`: a map
+A refusal, a ban, an update, the host's absence, a replaced seat or a closed session waits for `sbo realm on`: a map
 change does not join again. A join answer that comes after a map change is dropped. The game joins on the new map.
 - No `welcome` after 10 hellos: a new join after the backoff.
 
@@ -240,7 +240,7 @@ each `wx` line into the weather's override table with `src=server`, so the `wx=`
 it runs. `wx end` moves its end to now and the weather ramps out. A new session first drops every override of the
 server, then takes the relay's snapshot. A lost session keeps them until their own end. The game drops a line with an
 unknown region, kind or topic, a span over 6 hours, a start more than 1 hour ahead or a number out of its range, with
-one `realm world line dropped` line in `coop-link.log`. Staff force a storm with `sbo-admin weather force`.
+one `realm world line dropped` line in `sbo-link.log`. Staff force a storm with `sbo-admin weather force`.
 
 ## The clock and the shared features
 
@@ -250,15 +250,15 @@ clock's source is `realm`, which the `wx=` status line shows as `src=realm`. Ste
 10 minutes after the last realm sample.
 
 While the joined flag is on, the weather and the day/night cycle count as not solo. Their Options toggles lock on with
-the reason shown. `coop weather set` is refused. The flag holds 60 s past a lost session.
+the reason shown. `sbo weather set` is refused. The flag holds 60 s past a lost session.
 
 ## How it works
 
 | File | What it holds |
 | --- | --- |
-| `mod/StellarCoop/Scripts/online/mmo/hash.lua` | FNV-1a 32 of a map path |
-| `mod/StellarCoop/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
-| `mod/StellarCoop/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `coop name`; the Online page's name block |
+| `mod/StellarBladeOnline/Scripts/online/mmo/hash.lua` | FNV-1a 32 of a map path |
+| `mod/StellarBladeOnline/Scripts/online/mmo/rule.lua` | The `realm=`, `name=` and `chr=` lines read, a map's hash, its weather region, the words of a name answer |
+| `mod/StellarBladeOnline/Scripts/online/mmo/mmo.lua` | The 250 ms tick: `realm map`, `realm at`, the notices; `state()`, the name check, the character calls and the look for other modules; `sbo name`; the Online page's name block |
 | `native/src/online/mmo/wire.h` | Realm wire 4: header, nonce, the game's messages (`profile` and `rel` among them), the outfit record, the strict reader with the mid and far entries, the replay window |
 | `native/src/online/mmo/name.h` | `GET` and `PUT /v1/me/name`: the check then the change, or the check alone, every answer as one word, one fresh sign-in after a 401 |
 | `native/src/online/mmo/character.h` | `GET` and `PUT /v1/me/character`: every answer as one word, one fresh sign-in after a 401 |
@@ -282,7 +282,7 @@ chr=<none|set|-> id=<id or -> note=<count>:<word> busy=<0|1>
 The `chr=` line comes between `name=` and `gm=`. `-` as its state means not asked yet. The note's count goes up at
 each answer, so Lua takes two equal answers in a row once each, as on the `name=` line.
 
-`coop-link.log` gets a line for each join answer (`realm join: ok`, `realm join: region_closed`), each look Lua gives
+`sbo-link.log` gets a line for each join answer (`realm join: ok`, `realm join: region_closed`), each look Lua gives
 (`realm look <n>`), the session's start and end, each roster change, each world line, each chat line, each relay notice and each notice Lua shows. It never holds the
 key, the token or a full SteamID.
 

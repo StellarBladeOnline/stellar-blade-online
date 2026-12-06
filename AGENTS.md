@@ -9,13 +9,13 @@ holds the same rules for people.
 Stellar Blade Online (SBO) is an online mod for Stellar Blade on PC (Steam
 build 26123051, version 1.5.0). It has two halves:
 
-- `mod/StellarCoop/Scripts/`: Lua scripts that UE4SS runs inside the game.
-- `native/src/`: C++ compiled into `StellarCoop.dll` (the Steam link, the
+- `mod/StellarBladeOnline/Scripts/`: Lua scripts that UE4SS runs inside the game.
+- `native/src/`: C++ compiled into `StellarBladeOnline.dll` (the Steam link, the
   game memory reads and writes, the per-frame work). `glue/` is the Windows
   side; everything else builds and is tested on Linux.
 
-They talk through files: Lua writes `coop-request.txt`, the DLL writes
-`coop-status.txt`.
+They talk through files: Lua writes `sbo-request.txt`, the DLL writes
+`sbo-status.txt`.
 
 ## Where code goes
 
@@ -25,7 +25,7 @@ checked by `tests/tools/modules_test.py`.
 - Code is grouped in categories (`online/`, `fight/`, `world/`, `story/`,
   `vehicles/`, `eve/`, `cutmenus/`, `closet/`, `characters/`), one folder per
   module inside them. `eve/`, `cutmenus/`, `closet/` and `characters/` are
-  modules with a folder of their own at the top. The same folder exists under `mod/StellarCoop/Scripts/`,
+  modules with a folder of their own at the top. The same folder exists under `mod/StellarBladeOnline/Scripts/`,
   `native/src/` and `tests/`.
 - A module owns its logic, `ui/`, `commands.lua`, `wiring.lua`, its native
   parts and its tests with `off_test.lua`.
@@ -66,7 +66,7 @@ checked by `tests/tools/modules_test.py`.
 - Comment each address you use with what it is.
 - Native code that touches game memory runs on the game thread behind its
   feature's fault guard. It handles map changes, cutscenes, photo mode and
-  `coop off`.
+  `sbo off`.
 
 ## Workflows and subagents
 
@@ -120,14 +120,23 @@ When you split work between subagents or run a workflow:
 - Repository texts are in English. Write plainly: what the code does, with
   names, numbers and commands. No marketing words.
 - Never join two clauses with ", and" or ", but". Split the sentence.
-- Say "online session", not "co-op session" (literal command names keep
-  their words).
+- Use three names. SBO is the mod. Coop is the mode where players play the
+  story together on the coop save (`StellarBladeCoop*.sav`, on screen
+  "coop save", never "SBO save"); the host decides. Online is the MMO behind
+  the title menu's Online entry, on the Online save; the server decides. A
+  session a player hosts is a "Coop session". Never call SBO a co-op mod.
 - On-screen text goes into every language file under `ui/text/`.
 
 ## Never commit
 
 - Notes, plans, reports, research logs, chat transcripts or prompts.
-- Game files (paks, assets, extracted tables), saves, secrets, tokens.
+- Game files (the game's own paks, assets, extracted tables), saves, secrets,
+  tokens.
+- A pak that was not validated in game. SBO's paks and Survival Protocol's
+  paks go under `assets/` through Git LFS once a game test passed (tries stay
+  in `build/`), each with its line in `assets/manifest.json`. SP's
+  `RoguelikeMode_P` (14 full SB tables) stays out until its rows are added at
+  run time. See the Git LFS section of CONTRIBUTING.md.
 - Code from another mod without its author's written permission.
 
 ## Safety

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Renders Stellar Closet's glyphs: each SVG of tools/closet_icons/svg/ (or the names given) to
-mod/StellarCoop/Scripts/closet/ui/icons/<name>.png and the kit's glyphs of tools/closet_icons/kit/ to
-mod/StellarCoop/Scripts/ui/kit/icons/, transparent 8-bit RGBA, with a headless Chromium browser: Microsoft
+mod/StellarBladeOnline/Scripts/closet/ui/icons/<name>.png and the kit's glyphs of tools/closet_icons/kit/ to
+mod/StellarBladeOnline/Scripts/ui/kit/icons/, transparent 8-bit RGBA, with a headless Chromium browser: Microsoft
 Edge, else Google Chrome, else msedge, chrome, chromium or google-chrome on PATH. A small glyph (SMALL: the origin
 badges, the camera modes, the light presets) is 64 px, a tile glyph 256 px. The root <svg> of the page it loads gets a
 width and height of that size: with only a viewBox the window's own viewport is wider. The glyph then comes out at twice
@@ -20,8 +20,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SVG = HERE / 'svg'
 KIT_SVG = HERE / 'kit'
-OUT = ROOT / 'mod/StellarCoop/Scripts/closet/ui/icons'
-KIT_OUT = ROOT / 'mod/StellarCoop/Scripts/ui/kit/icons'
+OUT = ROOT / 'mod/StellarBladeOnline/Scripts/closet/ui/icons'
+KIT_OUT = ROOT / 'mod/StellarBladeOnline/Scripts/ui/kit/icons'
 SMALL = {'original', 'custom', 'camera_region', 'camera_free', 'light_game', 'light_studio', 'light_warm', 'light_cool',
          'light_rim'}
 BROWSERS = (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',

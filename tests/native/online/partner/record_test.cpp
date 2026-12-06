@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Record and replay on the build machine: the recorder's file reads back, every refusal of the reader one defect at a
 // time, fuzzed files that must never crash and replay sanely whenever they are accepted, re-stamping across 3 loops
 // (deltas too: their keyframe's age stays right; same-place enemies' SBE and show lines on the poses' clock), and a
@@ -17,11 +17,11 @@
 #include <string>
 #include <vector>
 
-using namespace coop::pose;
+using namespace sbo::pose;
 
 namespace {
-const std::string kHead = std::string("SBR") + char(coop::kProtocol);
-const coop::pose::Effect kNoEffects[coop::pose::kEffectSlots];
+const std::string kHead = std::string("SBR") + char(sbo::kProtocol);
+const sbo::pose::Effect kNoEffects[sbo::pose::kEffectSlots];
 constexpr uint32_t kMap = 0xA1B2C3D4; // Not 0, so a rewrite of the map field would show.
 
 // A wire table: the body (a leader of `bones` bones), the face following it, the hair (a leader of 2) on the head.
@@ -29,7 +29,7 @@ std::string table_text(uint64_t generation, uint32_t bones = 3) {
   std::string names;
   for (uint32_t b = 0; b < bones; ++b)
     names += " b" + std::to_string(b);
-  return "SBT " + std::to_string(coop::kProtocol) + "\ngeneration " + std::to_string(generation) +
+  return "SBT " + std::to_string(sbo::kProtocol) + "\ngeneration " + std::to_string(generation) +
          "\nmap /game/art/bg/worldmap/level_p/e04\npart 0 - - - 1 " + std::to_string(bones) + " Body -\nnames 0" +
          names + "\npart 1 0 0 - 1 0 Face -\nplace 1 0 0 0 1 0 0 0 1 1 1\npart 2 - 0 Bip001-Head 1 2 Hair -\n"
          "place 2 0 0 0 1 0 0 0 1 1 1\nnames 2 h0 h1\n";
@@ -100,27 +100,27 @@ struct Delivered {
 
 // Same-place enemies' messages (game/pilot.h): an SBE of two enemies (x cm), and a show line of enemy 4100.
 std::string sbe(uint32_t seq, uint64_t publication, float x = 100) {
-  coop::pilot::SbeHeader h;
+  sbo::pilot::SbeHeader h;
   h.gen = 7, h.seq = seq, h.publication = publication;
-  coop::pilot::Entry e[2];
+  sbo::pilot::Entry e[2];
   e[0].guid = 4100, e[0].loc[0] = x, e[0].speed = 300;
-  e[1].guid = 4101, e[1].loc[1] = -x, e[1].flags = coop::pilot::kBattle;
-  uint8_t out[coop::pilot::kMaxSbe];
-  const size_t n = coop::pilot::encode_sbe(h, e, 2, out);
-  assert(n == coop::pilot::kHeaderBytes + 2 * coop::pilot::kEntryBytes);
+  e[1].guid = 4101, e[1].loc[1] = -x, e[1].flags = sbo::pilot::kBattle;
+  uint8_t out[sbo::pilot::kMaxSbe];
+  const size_t n = sbo::pilot::encode_sbe(h, e, 2, out);
+  assert(n == sbo::pilot::kHeaderBytes + 2 * sbo::pilot::kEntryBytes);
   return std::string(reinterpret_cast<const char *>(out), n);
 }
-std::string show(coop::pilot::Kind kind, uint8_t id, uint64_t t_ms) {
-  coop::pilot::ShowLine l;
+std::string show(sbo::pilot::Kind kind, uint8_t id, uint64_t t_ms) {
+  sbo::pilot::ShowLine l;
   l.kind = kind, l.gen = 7, l.guid = 4100, l.id = id, l.t_ms = t_ms;
-  l.rate = kind == coop::pilot::Kind::stop ? 0 : 1000;
-  if (kind == coop::pilot::Kind::show) {
-    assert(coop::pilot::set_path(l, 0, "CH_M_NA_05_Gorilla/Skill/M_GorillaB_S03_ShortMoveLeft"));
-    l.ctx[coop::pilot::kHitPos] = 12345;
+  l.rate = kind == sbo::pilot::Kind::stop ? 0 : 1000;
+  if (kind == sbo::pilot::Kind::show) {
+    assert(sbo::pilot::set_path(l, 0, "CH_M_NA_05_Gorilla/Skill/M_GorillaB_S03_ShortMoveLeft"));
+    l.ctx[sbo::pilot::kHitPos] = 12345;
   }
-  return coop::pilot::format(l);
+  return sbo::pilot::format(l);
 }
-coop::pilot::ShowLine show_of(const std::string &text) { return coop::pilot::parse_show(text.data(), text.size()); }
+sbo::pilot::ShowLine show_of(const std::string &text) { return sbo::pilot::parse_show(text.data(), text.size()); }
 } // namespace
 
 int main() {
@@ -160,20 +160,20 @@ int main() {
   const std::string keyed = kHead + entry('T', t1) + entry('P', k1) + entry('D', d1) + entry('P', k2) +
                             entry('D', d2) + entry('T', t2) + entry('P', bk1) + entry('D', bd1);
   assert(rec.bytes() == keyed && rec.rules().poses == 6 && !parse(keyed));
-  // Read back, a delta counts as a pose, and the loop runs to the last delta (coop replay's line).
+  // Read back, a delta counts as a pose, and the loop runs to the last delta (sbo replay's line).
   const Recording kr = recording(keyed);
   assert(kr.poses == 6 && kr.entries.size() == 8 && kr.first == 2'000'000 && kr.last == 2'116'667);
   // Same-place enemies (protocol 11): SBE and the show lines are kept after the first pose, on the poses' clock: an SBE
   // published after the SBE before it, a show line stamped (t_ms) no earlier than the show line before it. What may not
   // follow is skipped: one before any pose (or stamped before the first), one that goes back, a malformed one, a
   // channel-2 line that is no show line.
-  using coop::pilot::Kind;
+  using sbo::pilot::Kind;
   const std::string e1 = sbe(1, 1'010'000), e2 = sbe(2, 1'043'333, 110), s1 = show(Kind::show, 1, 1'020),
                     s2 = show(Kind::set, 1, 1'020), s3 = show(Kind::stop, 1, 1'060);
   {
-    const std::string bad_e = "SBE" + std::string(1, char(coop::kProtocol - 1)) + e2.substr(4);
+    const std::string bad_e = "SBE" + std::string(1, char(sbo::kProtocol - 1)) + e2.substr(4);
     const std::string early_e = sbe(9, 999'000), early_s = show(Kind::show, 2, 998),
-                      hp = coop::fight_tag() + " hp 1 1 0 77:1:2:3";
+                      hp = sbo::fight_tag() + " hp 1 1 0 77:1:2:3";
     assert(rec.start(t1));
     for (const std::string *m :
          {&e1, &s1, &p1, &early_e, &early_s, &e1, &s1, &s2, &bad_e, &hp, &p2, &e2, &e2, &s3, &s1})
@@ -183,7 +183,7 @@ int main() {
     assert(rec.bytes() == mixed && rec.rules().poses == 2 && rec.rules().sbe == 2 && rec.rules().shows == 3);
     const Recording mr = recording(mixed);
     assert(mr.entries.size() == 8 && mr.poses == 2 && mr.first == 1'000'000 && mr.last == 1'050'000);
-    // Counted by kind for coop replay's line, whose loop runs to the show-stop after the last pose.
+    // Counted by kind for sbo replay's line, whose loop runs to the show-stop after the last pose.
     assert(mr.tables == 1 && mr.sbe == 2 && mr.shows == 3 && mr.end == 1'060'000);
     const uint64_t stamps[8] = {0, 1'000'000, 1'010'000, 1'020'000, 1'020'000, 1'050'000, 1'043'333, 1'060'000};
     for (size_t i = 0; i < 8; ++i)
@@ -193,25 +193,25 @@ int main() {
   // the same line with a 20-digit t_ms still fits kMaxMessage. One byte more and format() would drop the context, so
   // the recorder skips such a line and the reader refuses it.
   {
-    coop::pilot::ShowLine l;
+    sbo::pilot::ShowLine l;
     l.kind = Kind::show, l.gen = 7, l.guid = 4100, l.id = 1, l.t_ms = 5, l.rate = 1000;
-    std::fill(l.ctx, l.ctx + coop::pilot::kCtx, -1'000'000'000);
-    l.ctx[coop::pilot::kHitLevel] = l.ctx[coop::pilot::kHitLevel60] = 0;
+    std::fill(l.ctx, l.ctx + sbo::pilot::kCtx, -1'000'000'000);
+    l.ctx[sbo::pilot::kHitLevel] = l.ctx[sbo::pilot::kHitLevel60] = 0;
     auto sized = [&](size_t want) {
-      for (size_t p = 1; p <= coop::pilot::kMaxPath; ++p) {
-        assert(coop::pilot::set_path(l, 0, std::string(p, 'a')));
-        if (coop::pilot::format(l).size() == want)
-          return coop::pilot::format(l);
+      for (size_t p = 1; p <= sbo::pilot::kMaxPath; ++p) {
+        assert(sbo::pilot::set_path(l, 0, std::string(p, 'a')));
+        if (sbo::pilot::format(l).size() == want)
+          return sbo::pilot::format(l);
       }
       assert(!"no path length gives that size");
       return std::string();
     };
     const std::string edge = sized(kMaxShowLine), over = sized(kMaxShowLine + 1);
     for (const std::string *s : {&edge, &over}) {
-      coop::pilot::ShowLine longest = show_of(*s);
+      sbo::pilot::ShowLine longest = show_of(*s);
       longest.t_ms = UINT64_MAX;
-      const std::string again = coop::pilot::format(longest);
-      assert(show_of(again).ctx[coop::pilot::kHitPos] == (s == &edge ? -1'000'000'000 : 0));
+      const std::string again = sbo::pilot::format(longest);
+      assert(show_of(again).ctx[sbo::pilot::kHitPos] == (s == &edge ? -1'000'000'000 : 0));
     }
     const std::string p5 = pose(a, 1, 5'000), head = kHead + entry('T', t1) + entry('P', p5);
     const char *why = parse(head + entry('S', over));
@@ -255,8 +255,8 @@ int main() {
   std::string bad_protocol = good, bad_byte_3 = p1, protocol_5 = good, protocol_6 = good, protocol_7 = good,
               protocol_8 = good, protocol_9 = good, protocol_10 = good, protocol_12 = good,
               protocol_13 = good, protocol_14 = good, d_age_0 = d1;
-  bad_protocol[3] = char(coop::kProtocol + 1);
-  assert(kHead == "SBR\x23");
+  bad_protocol[3] = char(sbo::kProtocol + 1);
+  assert(kHead == "SBR\x24");
   protocol_5[3] = 5; // Before the effect slots: its poses are 60 bytes short.
   protocol_6[3] = 6; // v0.1.1's: the same bytes, made before channel 2.
   protocol_7[3] = 7; // v0.2.0's: the same bytes, made before chat.
@@ -268,7 +268,7 @@ int main() {
   protocol_14[3] = 14; // v0.7.0-beta.1's: the same bytes, made before the value lines.
   std::memset(&d_age_0[kPoseHeader], 0, 4);
   const std::string bd_k1 = delta(b, pose(b, 30, 2'000'000), pose(b, 31, 2'016'667)); // Its age leads to k1's time.
-  bad_byte_3[3] = char(coop::kProtocol + 1);
+  bad_byte_3[3] = char(sbo::kProtocol + 1);
   const std::string span_end = pose(a, 2, 1'000'000 + kMaxSpanUs + 1);
   std::string e1_protocol_10 = e1;
   e1_protocol_10[3] = 10;
@@ -290,7 +290,7 @@ int main() {
       {good + entry('X', p1), "kind"},
       {good + entry('p', p1), "kind"},
       {kHead + entry('X', t1) + entry('P', p1), "kind"},
-      {good + entry('T', "SBT " + std::to_string(coop::kProtocol) + "\ngeneration 1\n"), "table"},
+      {good + entry('T', "SBT " + std::to_string(sbo::kProtocol) + "\ngeneration 1\n"), "table"},
       {good + entry('T', t1.substr(0, t1.size() - 1)), "table"},
       {good + entry('T', t1 + "read 0 0x1 0x1 0x1\n"), "table"},
       {good + entry('T', ""), "table"},
@@ -326,7 +326,7 @@ int main() {
       {good + entry('E', sbe(1, 1'000'000 + kMaxSpanUs + 1)), "span"},
       {good + entry('E', e1) + entry('E', sbe(2, 1'010'000)), "publication"},
       {good + entry('S', s1 + " "), "show"},
-      {good + entry('S', coop::fight_tag() + " hp 1 1 0 77:1:2:3"), "show"},
+      {good + entry('S', sbo::fight_tag() + " hp 1 1 0 77:1:2:3"), "show"},
       {good + entry('S', p1), "show"},
       {kHead + entry('T', t1) + entry('S', s1) + entry('P', p1), "before a pose"},
       {good + entry('S', show(Kind::stop, 1, 999)), "before a pose"},
@@ -490,15 +490,15 @@ int main() {
       } else if (kind == 'E') {
         assert(field(m, 6, 4) == ++sbe_sequence && field(m, 10, 8) == due);
         assert(m.compare(0, 6, bytes, 0, 6) == 0 && m.compare(18, std::string::npos, bytes, 18) == 0);
-        coop::pilot::SbeHeader h;
-        coop::pilot::Entry e[coop::pilot::kMaxEnemies];
+        sbo::pilot::SbeHeader h;
+        sbo::pilot::Entry e[sbo::pilot::kMaxEnemies];
         size_t n = 0;
-        assert(coop::pilot::decode_sbe(u8(m), m.size(), h, e, n) && n == 2 && h.gen == 7);
+        assert(sbo::pilot::decode_sbe(u8(m), m.size(), h, e, n) && n == 2 && h.gen == 7);
       } else {
-        coop::pilot::ShowLine l = show_of(m), r = show_of(bytes);
+        sbo::pilot::ShowLine l = show_of(m), r = show_of(bytes);
         assert(l.kind == r.kind && l.t_ms == due / 1000);
         r.t_ms = l.t_ms;
-        assert(coop::pilot::format(r) == m);
+        assert(sbo::pilot::format(r) == m);
       }
       last = std::max(last, due);
     }
@@ -634,16 +634,16 @@ int main() {
     replay.deliver(1'000'000'000 + 2 * (span + Replay::kLoopGapUs), [&](const uint8_t *data, size_t size) {
       ++delivered;
       if (data[2] == 'E') { // An SBE that decodes, its sequence and publication counting up.
-        coop::pilot::SbeHeader h;
-        coop::pilot::Entry e[coop::pilot::kMaxEnemies];
+        sbo::pilot::SbeHeader h;
+        sbo::pilot::Entry e[sbo::pilot::kMaxEnemies];
         size_t n = 0;
-        assert(coop::pilot::decode_sbe(data, size, h, e, n) && h.seq == ++sbe_sequence && h.publication > last_sbe);
+        assert(sbo::pilot::decode_sbe(data, size, h, e, n) && h.seq == ++sbe_sequence && h.publication > last_sbe);
         last_sbe = h.publication;
         return;
       }
       if (data[2] == 'F') { // A show line that parses, stamped no earlier than the one before.
-        const coop::pilot::ShowLine l = coop::pilot::parse_show(reinterpret_cast<const char *>(data), size);
-        assert(l.kind != coop::pilot::Kind::invalid && l.t_ms >= last_show);
+        const sbo::pilot::ShowLine l = sbo::pilot::parse_show(reinterpret_cast<const char *>(data), size);
+        assert(l.kind != sbo::pilot::Kind::invalid && l.t_ms >= last_show);
         last_show = l.t_ms;
         return;
       }
@@ -656,7 +656,7 @@ int main() {
       }
       const std::string m(reinterpret_cast<const char *>(data), size);
       assert(size >= kPoseHeader && size <= kMaxPose && (m.compare(0, 3, "SBP") == 0 || m.compare(0, 3, "SBD") == 0) &&
-             data[3] == coop::kProtocol);
+             data[3] == sbo::kProtocol);
       assert(field(m, 4, 8) == generation && field(m, 12, 4) == ++sequence && field(m, 16, 8) > last);
       last = field(m, 16, 8);
       if (data[2] == 'P')

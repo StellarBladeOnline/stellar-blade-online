@@ -1,19 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/race/run.lua over fakes of the game, the link, the ghost, the look and the UI kit (as
--- online/modes/nightop/run_test.lua's): recording (refusals, race_key and coop race cp, the 15 m rule, save and the
+-- online/modes/nightop/run_test.lua's): recording (refusals, race_key and sbo race cp, the 15 m rule, save and the
 -- file's text, cancel); a solo race from arming to its results (the start's refusals, the look on, the checkpoint
 -- Doros, the countdown, the banners and their sounds, a wrong way and a missed checkpoint, the result line, the emote,
 -- everything off at the end); two laps of a circuit; the HUD groups shown and hidden (paused, the panel's line, the
 -- marker and the edge arrow, the results), and notices in their place with the UI off, with the fin flags; a host and a
 -- guest joined by a fake link (a whole race, a false start, a teleport DNF, the host's quit during the race, after his
--- finish and before GO, the session's end, a map change, the guest's map and co-op save refusals, her Night Operation
--- run); the loopback guest instance; F9 while recording and not, and on another map; coop off; a first error ends the
+-- finish and before GO, the session's end, a map change, the guest's map and coop save refusals, her Night Operation
+-- run); the loopback guest instance; F9 while recording and not, and on another map; sbo off; a first error ends the
 -- race until the mod reloads, its quit line out first; the driving (on at GO with the host's values, off at each way
 -- out, no fast flag meanwhile, its errors, the drive probe with no race); the Doros an earlier Lua load left; and the
 -- together-only scan.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local R=require('online.modes.race.model')
 local clock=0
@@ -189,13 +189,13 @@ local function side(o)
     s.where={me=function() return s.me end}
     sides[s.eve]=s
     s.settings={race_key={key='F9',name='F9'},ui_language='game'}
-    s.stored=o.stored -- coop-race-doros.txt's line.
+    s.stored=o.stored -- sbo-race-doros.txt's line.
     s.store={save=function(line) s.stored=line; return true end,load=function() return s.stored end,
         clear=function() s.stored=nil end}
     s.race=Race.new({log=function(m) s.logs[#s.logs+1]=m end,link=s.link,puppet=s.puppet,look=s.look_api,store=s.store,
         drive=s.drive_api,
         tell=function(build) s.told[#s.told+1]=build(T.en) end,night=function() return s.night end,
-        slot=function() if s.slot_ok then return true end return false,'not a co-op save' end,
+        slot=function() if s.slot_ok then return true end return false,'not a coop save' end,
         paused=function() return s.paused end,settings=s.settings,riding=function() return s.riding end,
         dismount=function(why) s.dismounted,s.riding=why,false end,
         match_lobby=function() return s.match_lobby end,resting=function() return s.resting end,
@@ -221,7 +221,7 @@ local function at_distance(points,d)
 end
 local function put(s,p) s.eve.at={X=p.x,Y=p.y,Z=p.z} end
 -- The frames: each side steers (main.lua's order: the driving before the native tick), gets the lines the other sent
--- the frame before (her inbox, as main.lua reads coop-chat.txt), moves (s.move), ticks; every 250 ms each side's slow.
+-- the frame before (her inbox, as main.lua reads sbo-chat.txt), moves (s.move), ticks; every 250 ms each side's slow.
 -- A side with echo gets its own lines back (the loopback).
 local FRAME=1/30
 local function step(list)
@@ -264,9 +264,9 @@ local function run(list,done,limit)
 end
 local function frames(list,n) for _=1,n do step(list) end end
 
--- A straight track recorded with race_key and coop race cp: the start at EVE's feet and facing, four checkpoints.
+-- A straight track recorded with race_key and sbo race cp: the start at EVE's feet and facing, four checkpoints.
 local CPS={{x=4000,y=0,z=0},{x=8000,y=2000,z=100},{x=12000,y=0,z=0},{x=16000,y=0,z=0}}
-local FILE='coop-track-quest.txt'
+local FILE='sbo-track-quest.txt'
 local TEXT='SBR 1\nmap '..MAP..'\nlaps 1\ngrid 0 0 0 0\ncp 4000 0 0 1200\ncp 8000 2000 100 1200\ncp 12000 0 0 1200\n'
     ..'cp 16000 0 0 1200\n'
 local TRACK=assert(R.parse_track(TEXT))
@@ -292,7 +292,7 @@ do
 end
 local A=side()
 player=A.eve
-local USE='Use: coop race record <name> | cp | save [laps] | cancel | start <name> | quit'
+local USE='Use: sbo race record <name> | cp | save [laps] | cancel | start <name> | quit'
     ..' | match [status | pick <name>|<number>|random]'
 for _,args in ipairs({{},{'go'},{'record'},{'cp','x'},{'cancel','x'},{'quit','x'},{'record','a','b'},{'start'}}) do
     ok,message=A.race.command(table.unpack(args,1,3))
@@ -303,7 +303,7 @@ for _,bad in ipairs({'Quest','a b','../x',('z'):rep(25)}) do
     assert(not ok and message=='a track name is 1 to 24 of a-z, 0-9, _ and -',bad)
 end
 ok,message=A.race.command('cp')
-assert(not ok and message=='no track is being recorded: coop race record <name> starts one',message)
+assert(not ok and message=='no track is being recorded: sbo race record <name> starts one',message)
 assert(A.race.key()==nil and #A.told==0,'F9 with no recording: nothing')
 player=nil
 ok,message=A.race.command('record','quest')
@@ -311,7 +311,7 @@ assert(not ok and message=='no EVE in the world')
 player=A.eve
 A.eve.at,A.eve.yaw={X=0.4,Y=-0.3,Z=0.2},0
 ok,message=A.race.command('record','quest')
-assert(ok and message:find('^Recording track quest from here: F9 or coop race cp'),message)
+assert(ok and message:find('^Recording track quest from here: F9 or sbo race cp'),message)
 assert(A.told[1]=='Recording quest: press F9 at each checkpoint.',A.told[1])
 A.eve.at={X=1400,Y=0,Z=0}
 ok,message=A.race.key()
@@ -335,14 +335,14 @@ ok,message=A.race.command('save','2')
 assert(not ok and message=='laps above 1 need the last checkpoint within 30 m of the start',message)
 for _,bad in ipairs({'0','10','x'}) do
     ok,message=A.race.command('save',bad)
-    assert(not ok and message=='Use: coop race save [laps 1-9]',message)
+    assert(not ok and message=='Use: sbo race save [laps 1-9]',message)
 end
 A.write_fails=true
 ok,message=A.race.command('save')
-assert(not ok and message=='cannot write coop-track-quest.txt' and not A.files[FILE],message)
+assert(not ok and message=='cannot write sbo-track-quest.txt' and not A.files[FILE],message)
 A.write_fails=nil
 ok,message=A.race.command('save')
-assert(ok and message=='Track saved as coop-track-quest.txt beside coop-settings.txt: coop race start quest races it.')
+assert(ok and message=='Track saved as sbo-track-quest.txt beside sbo-settings.txt: sbo race start quest races it.')
 assert(A.files[FILE]==TEXT,A.files[FILE])
 assert(A.told[#A.told]=='Track quest saved, 4 checkpoints.')
 assert(A.logs[#A.logs]=='track quest saved: 4 checkpoints, 1 laps, path 169 m in 0 s',A.logs[#A.logs])
@@ -351,7 +351,7 @@ ok,message=A.race.command('cancel')
 assert(not ok and message=='no track is being recorded')
 A.race.command('record','other')
 ok,message=A.race.command('cancel')
-assert(ok and message=='Recording dropped; nothing written.' and not A.files['coop-track-other.txt'])
+assert(ok and message=='Recording dropped; nothing written.' and not A.files['sbo-track-other.txt'])
 assert(#A.sent==0 and #doros==0 and A.look.ons==0,'Recording sends nothing and shows nothing')
 
 -- 2. The start's refusals: nothing armed, the look untouched.
@@ -360,13 +360,13 @@ local function refused(s,name,text)
     assert(not ok and message==text,tostring(message))
     assert(not s.race.armed() and s.look.ons==0 and #s.sent==0)
 end
-refused(A,'nope','no coop-track-nope.txt beside coop-settings.txt')
-A.files['coop-track-bad.txt']='SBR 1\nmap '..MAP..'\n'
-refused(A,'bad','coop-track-bad.txt is not a track (laps)')
-A.files['coop-track-far.txt']=TEXT:gsub('e03_wasteland_p/e03_wasteland_p','e04/e04')
-refused(A,'far','coop-track-far.txt is on /game/art/bg/worldmap/e04/e04; you are on '..MAP)
+refused(A,'nope','no sbo-track-nope.txt beside sbo-settings.txt')
+A.files['sbo-track-bad.txt']='SBR 1\nmap '..MAP..'\n'
+refused(A,'bad','sbo-track-bad.txt is not a track (laps)')
+A.files['sbo-track-far.txt']=TEXT:gsub('e03_wasteland_p/e03_wasteland_p','e04/e04')
+refused(A,'far','sbo-track-far.txt is on /game/art/bg/worldmap/e04/e04; you are on '..MAP)
 A.night=true
-refused(A,'quest','Night Operation is running: coop nightop stop ends it')
+refused(A,'quest','Night Operation is running: sbo nightop stop ends it')
 A.night=false
 A.mode='guest'
 refused(A,'quest','the host starts a race; yours comes when the host starts one')
@@ -374,7 +374,7 @@ A.mode,A.others='host',2 -- Two members past the handshake: Doro races are for t
 refused(A,'quest','Doro races are for 2 players at most; this session has 3')
 A.mode,A.others='none',nil
 A.race.command('record','x')
-refused(A,'quest','a track is being recorded: coop race save or coop race cancel first')
+refused(A,'quest','a track is being recorded: sbo race save or sbo race cancel first')
 A.race.command('cancel')
 A.friend,A.linked,A.her_map='Kaanta',true,'/game/e04'
 refused(A,'quest','your friend is on /game/e04; the track is on '..MAP)
@@ -403,11 +403,11 @@ put(A,{x=0,y=-3000,z=0}) -- Off the start: she walks there.
 ok,message=A.race.command('start','quest')
 assert(ok and message:find('^Race quest armed: walk to your start'),message)
 assert(A.race.armed() and A.look.on and A.told[1]=='Race ready: walk to your start.')
-assert(A.logs[#A.logs]=='race 1760000000 armed on coop-track-quest.txt: 4 checkpoints, 1 laps, alone',A.logs[#A.logs])
+assert(A.logs[#A.logs]=='race 1760000000 armed on sbo-track-quest.txt: 4 checkpoints, 1 laps, alone',A.logs[#A.logs])
 ok,message=A.race.command('start','quest')
-assert(not ok and message=='a race is on: coop race quit leaves it')
+assert(not ok and message=='a race is on: sbo race quit leaves it')
 ok,message=A.race.command('record','x')
-assert(not ok and message=='a race is on: coop race quit leaves it')
+assert(not ok and message=='a race is on: sbo race quit leaves it')
 step({A})
 -- Before GO: one Doro at the start line's centre, facing down the track; the marker over her slot with its distance.
 assert(#alive()==1 and alive()[1].at.X==0 and alive()[1].rot.Yaw==-90 and alive()[1].asset=='idle')
@@ -488,7 +488,7 @@ do
     local text='SBR 1\nmap '..MAP..'\nlaps 2\ngrid 0 0 0 0\ncp 4000 0 0 1200\ncp 4000 4000 0 1200\ncp 0 4000 0 1200\n'
         ..'cp 500 500 0 1200\n'
     local circuit=assert(R.parse_track(text))
-    C.files['coop-track-loop.txt']=text
+    C.files['sbo-track-loop.txt']=text
     local route={R.slot(circuit,0)}
     for _=1,2 do for _,c in ipairs(circuit.cps) do route[#route+1]={x=c.x,y=c.y,z=c.z} end end
     C.move=function(c)
@@ -730,7 +730,7 @@ G.me={map=MAP}
 H.race.command('quit')
 step({H,G})
 
--- 11. The guest's refusals: another map (her have line says it, and the host races alone), then off a co-op save.
+-- 11. The guest's refusals: another map (her have line says it, and the host races alone), then off a coop save.
 H,G=pair()
 G.me={map='/game/e04'}
 player=H.eve
@@ -746,8 +746,8 @@ G.slot_ok=false
 player=H.eve
 H.race.command('start','quest')
 frames({H,G},4)
-assert(G.wire[1]:find('^have %d+ no save$') and G.told[1]=='Host started a race. Races need a co-op save.')
-assert(has(H.told,'Kaanta is not on a co-op save. You race alone.') and not G.race.armed())
+assert(G.wire[1]:find('^have %d+ no save$') and G.told[1]=='Host started a race. Races need a coop save.')
+assert(has(H.told,'Kaanta is not on a coop save. You race alone.') and not G.race.armed())
 H.race.command('quit')
 step({H,G})
 -- During her Night Operation run she does not answer: no line, no look; the host races alone after 10 s.
@@ -807,7 +807,7 @@ assert(find(L.logs,'^result .* rank=1$') and L.ghost.emote=='lose' and L.look.em
 run({L},function() return not L.race.armed() end)
 assert(not L.ghost.doro and not find(L.wire,'^have %d+ no'))
 
--- 13. coop off mid-race: its DNF out, the race closed.
+-- 13. sbo off mid-race: its DNF out, the race closed.
 H,G=pair()
 player=H.eve
 H.race.command('start','quest')
@@ -815,8 +815,8 @@ run({H,G},function() return H.go_at end)
 frames({H,G},10)
 player=H.eve
 H.race.stop()
-assert(not H.race.armed() and not H.look.on and H.look.why=='race coop off' and H.sent[#H.sent]:find('^dnf %d+ quit$'))
-assert(not H.drive.on and H.drive.why=='race coop off')
+assert(not H.race.armed() and not H.look.on and H.look.why=='race sbo off' and H.sent[#H.sent]:find('^dnf %d+ quit$'))
+assert(not H.drive.on and H.drive.why=='race sbo off')
 frames({H,G},3)
 G.race.stop()
 assert(not G.race.armed() and #alive()==0)
@@ -876,9 +876,9 @@ do
     assert(S.errors[1]=='the race stopped on an error until the mod reloads: no velocity',S.errors[1])
     assert(not S.drive.on and S.drive.why=='race error' and S.ghost.top==nil)
 end
--- 14b. The drive probe, with no race: coop race drive reaches online/modes/race/drive.lua; no race starts while it
+-- 14b. The drive probe, with no race: sbo race drive reaches online/modes/race/drive.lua; no race starts while it
 -- runs; each frame's steer drives it and gives the look its values, every 250 ms its check; its error ends it, and so
--- do coop race drive off (the look out of its driving) and coop off.
+-- do sbo race drive off (the look out of its driving) and sbo off.
 do
     local S=side()
     S.files[FILE]=TEXT
@@ -888,13 +888,13 @@ do
     S.move=racer(0)
     assert(S.race.command('start','quest'))
     ok,message=S.race.command('drive','probe')
-    assert(not ok and message=='a race is armed: coop race quit leaves it' and S.drive.said[1]=='top')
+    assert(not ok and message=='a race is armed: sbo race quit leaves it' and S.drive.said[1]=='top')
     S.race.command('quit')
     step({S})
     assert(not S.race.armed())
-    S.drive_api.on({top=2200},'probe') -- What online/modes/race/drive.lua's coop race drive probe does.
+    S.drive_api.on({top=2200},'probe') -- What online/modes/race/drive.lua's sbo race drive probe does.
     ok,message=S.race.command('start','quest')
-    assert(not ok and message=='the drive probe runs: coop race drive off ends it')
+    assert(not ok and message=='the drive probe runs: sbo race drive off ends it')
     S.look.on=true
     S.race.tick()
     assert(S.drive.ticks==0,'Not in the race\'s tick')
@@ -914,7 +914,7 @@ do
     S.drive.error=nil
     S.drive_api.on({top=2200},'probe')
     S.race.stop()
-    assert(not S.drive.on and S.drive.why=='coop off')
+    assert(not S.drive.on and S.drive.why=='sbo off')
 end
 -- 14d. While EVE rides the bike (riding(); the bike drives with its own copy of online/modes/race/drive.lua): no race
 -- starts; a track line from the host takes her off the bike through dismount before her race arms.
@@ -924,7 +924,7 @@ do
     player=S.eve
     S.riding=true
     ok,message=S.race.command('start','quest')
-    assert(not ok and message=='EVE rides the bike: coop bike gets her off first' and not S.race.armed())
+    assert(not ok and message=='EVE rides the bike: sbo bike gets her off first' and not S.race.armed())
     S.race.steer()
     S.race.slow()
     S.race.stop()
@@ -972,7 +972,7 @@ end
 -- player's ghost; the countdown with no ready check; out of her slot at GO she is put back; the drive from GO with
 -- drive_model.lua's defaults, each ghost's Doro by its top speed; a split line at each checkpoint, the finish's done
 -- line; the late rule from the round's first finish; the results from the host's list with names; all off when the
--- round ends it. Then each way out: a map change (DNF map), coop off (DNF quit, then the round stopped), an error
+-- round ends it. Then each way out: a map change (DNF map), sbo off (DNF quit, then the round stopped), an error
 -- (DNF quit), the round's own end mid-race, a start line during it, the start's refusals.
 do
     local Dm=require('online.modes.race.drive_model')
@@ -1072,7 +1072,7 @@ do
     S.news.list={}
     run({S},function() return not S.race.armed() end,30*30)
     assert(find(S.logs,'^race 7 closed %(over%)$'))
-    -- With no kit (coop ui off) the ranking comes as notices: our place of the list's length, then a new best when our
+    -- With no kit (sbo ui off) the ranking comes as notices: our place of the list's length, then a new best when our
     -- finish wrote one; Not ranked. without us in it; nothing more for our DNF, which said its own.
     for _,c in ipairs({{list={{who='3003',ms=1,pos=1},{who='me',ms=2,pos=2},{who='2002'}},best=true,
             said='Doro race: you placed 2 of 3.|New personal best.'},
@@ -1105,7 +1105,7 @@ do
     S.me=nil
     run({S},function() return not S.race.armed() end,80)
     assert(words(S)=='done dnf map' and not S.go_at,words(S))
-    -- coop off mid-race: her DNF quit goes to the round, the race closes, then the round is stopped.
+    -- sbo off mid-race: her DNF quit goes to the round, the race closes, then the round is stopped.
     local stopped={}
     S=side({})
     S.race=Race.new({log=function(m) S.logs[#S.logs+1]=m end,link=S.link,puppet=S.puppet,look=S.look_api,
@@ -1119,11 +1119,11 @@ do
         function() return {} end))
     run({S},function() return S.go_at end)
     S.race.stop()
-    assert(not S.race.armed() and words(S)=='done dnf quit' and stopped[1]=='coop off',tostring(stopped[1]))
-    assert(not S.drive.on and S.drive.why=='race coop off' and not S.look.on)
+    assert(not S.race.armed() and words(S)=='done dnf quit' and stopped[1]=='sbo off',tostring(stopped[1]))
+    assert(not S.drive.on and S.drive.why=='race sbo off' and not S.look.on)
     -- With no race the round is stopped too.
     S.race.stop()
-    assert(stopped[2]=='coop off')
+    assert(stopped[2]=='sbo off')
     -- An error mid-race: her DNF quit goes to the round first.
     S=match()
     run({S},function() return S.go_at end)
@@ -1182,7 +1182,7 @@ do
     S.look_refuses='no mesh'
     assert(S.race.match(assert(R.parse_track(TEXT)),'quest',7,0,{},function() end,function() return {} end))
     assert(find(S.logs,'^race 7: no look: no mesh$') and S.race.armed())
-    -- coop race start is refused in a match lobby; a saved track goes to the saved hook (coop-tracks.txt).
+    -- sbo race start is refused in a match lobby; a saved track goes to the saved hook (sbo-tracks.txt).
     S=side()
     player=S.eve
     S.match_lobby=true
@@ -1215,7 +1215,7 @@ end
 for _,name in ipairs({'online/modes/race/run','online/modes/race/model','online/modes/race/doro',
     'online/modes/race/drive','online/modes/race/drive_model','online/modes/race/match/model',
     'online/modes/race/match/game','online/modes/race/match/round'}) do
-    local f=assert(io.open('mod/StellarCoop/Scripts/'..name..'.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/'..name..'.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

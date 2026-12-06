@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The match lobbies' link logic against the shared fake Steam (fake_steam.h), several Links in one test through its
-// Mesh: the matchmaking exports named when missing, two co-op links through the harness, callback 506's log line,
+// Mesh: the matchmaking exports named when missing, two coop links through the harness, callback 506's log line,
 // eight links in one match lobby with a ghost slot each, channels 1 and 2 and the chat handing each line on with its
-// sender, a co-op lobby that stays at two, a lobby of an unknown mode, quick match, a private match lobby by code,
+// sender, a coop lobby that stays at two, a lobby of an unknown mode, quick match, a private match lobby by code,
 // the relay-only setting, the host's countdown, start and end lines, the host leaving, the stranger rules, floods and
 // the owner's round lines on a guest, the chat mute, and the per-peer pose caps with the 60 s line of passes.
 #include "fake_steam.h"
@@ -176,7 +176,7 @@ int main() {
     Api api{};
     assert(load(api, [name](const char *n) -> void * { return std::strcmp(n, name) ? &dummy : nullptr; }) == name);
   }
-  // Two co-op links through the harness: host, join by id, linked both ways (a smoke test of Mesh).
+  // Two coop links through the harness: host, join by id, linked both ways (a smoke test of Mesh).
   reset();
   {
     Mesh m(2);
@@ -188,13 +188,13 @@ int main() {
     m[0].member_update(ChatUpdate{m[0].lobby(), kFriend, kFriend, 0x4});
     m[0].member_update(ChatUpdate{777, kFriend, kFriend, 0x2});
     assert(saw("P1: lobby update: P2 disconnected") && !saw("P1: lobby update: P2 left"));
-    // Our name on its own line after the first; a co-op lobby's link= line names no owner.
+    // Our name on its own line after the first; a coop lobby's link= line names no owner.
     assert(m[0].status(Counters{1, 2, 3, 4})
                .find(" cb333=1 cb505=2 cb506=3 cb1251=4\nme=Me\nblocked=0\nlink=host lobby=" +
                      std::to_string(m[0].lobby()) + "\n") != std::string::npos);
     assert(m.status(1).find("\nme=Me\nblocked=0\nlink=guest lobby=" + std::to_string(m[0].lobby()) + "\n") !=
            std::string::npos);
-    // The mute works in a co-op lobby too.
+    // The mute works in a coop lobby too.
     m.tick(0, "mute 2002");
     m[1].say("hi");
     m.round();
@@ -288,7 +288,7 @@ int main() {
     m.round();
     assert(contains(m[2].take_chat(), "in " + std::to_string(kMe) + " still here"));
   }
-  // An online session holds its host's max_players: with 2, the third join is refused full and the host keeps her
+  // A Coop session holds its host's max_players: with 2, the third join is refused full and the host keeps her
   // partner.
   reset();
   {
@@ -490,7 +490,7 @@ int main() {
     run(11000); // Her regroup skips the lobby she left.
     assert(ops_with("create ") == creates && m[low].lobby() == lo && m[mover].lobby() > lo && count(moved) == 1);
   }
-  // In a lobby: a co-op guest's match search is refused...
+  // In a lobby: a coop guest's match search is refused...
   reset();
   {
     Mesh m(2);
@@ -541,7 +541,7 @@ int main() {
     m.tick(1, "join ccs cbmh");
     assert(m.settle(2) && has_op("config 2002 104 0") && m[0].match() && m[1].match());
     assert(m.status(0).find("\npending=") == std::string::npos && !saw("waiting for the host's answer"));
-    // Back to co-op: hosting gives ICE back to the Steam client's setting, once.
+    // Back to coop: hosting gives ICE back to the Steam client's setting, once.
     m.tick(0, "leave");
     m.tick(0, "host");
     m.round();
@@ -1334,7 +1334,7 @@ int main() {
     assert(m[0].take_chat().empty() && !saw("P1: dropped dr lines") &&
            m.status(0).find(" name=P2 hello=1 accepted=1 compatible=1 lost=0 invalid=0 ") != std::string::npos);
   }
-  // A match lobby carries no mode line (the modes of online sessions'): ours never goes, hers is never taken, with no
+  // A match lobby carries no mode line (the modes of Coop sessions'): ours never goes, hers is never taken, with no
   // log line.
   reset();
   {

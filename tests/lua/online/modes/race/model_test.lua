@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Doro race without the game: the track file (round trip, every refusal), names, recording and the 15 m rule, the
 -- runner's rules (crossings at speed and at the radius edge, the teleport DNF, missed checkpoints, wrong way, two
 -- laps), slots, ranking, the line codec and its sizes, and the host and guest machines joined by a fake link that
@@ -8,7 +8,7 @@
 -- (clamped on receipt, in the sum, refused when missing), the guest's checks on the host's real lines, the
 -- countdown's half round trip, false starts, DNFs, the 60 s and 15 min limits, the session ending after any line, and
 -- the loopback arrangement (the host's lines echoed to a guest instance, whose lines go straight back).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local R=require('online.modes.race.model')
 local MAP='/game/art/bg/worldmap/e03_wasteland_p/e03_wasteland_p'
 local function copy(t)
@@ -46,7 +46,7 @@ for _,good in ipairs({'quest','a-b_9','x',('z'):rep(24)}) do assert(R.name_ok(go
 for _,bad in ipairs({'','Quest','a b','../x','in.txt',('z'):rep(25),'é',42}) do
     assert(not R.name_ok(bad),tostring(bad))
 end
-assert(R.file('quest')=='coop-track-quest.txt')
+assert(R.file('quest')=='sbo-track-quest.txt')
 
 -- Recording: the grid at EVE's feet and facing (whole numbers, yaw in -180..179), checkpoints dropped by hand, none
 -- within 15 m of the one before (the grid for the first), 64 at most; then the file and back.
@@ -314,10 +314,10 @@ local lines=R.track_lines(huge,0xFFFFFFFF)
 assert(#lines==8 and lines[1]:find('^track ') and lines[7]:find('^cps 4294967295 61 '),'One track line, 6 cps')
 assert(lines[8]=='drive 4294967295 2200 950 2400 250 80 15 220 75 45','The driving values last')
 for _,line in ipairs(lines) do
-    assert(#('SBC35 race '..line)<=512 and #line<=R.MAX_LINE,#line)
+    assert(#('SBC36 race '..line)<=512 and #line<=R.MAX_LINE,#line)
     assert(R.decode(line),line)
 end
-assert(#('SBC35 race '..lines[3])==400,'The longest: a 10-digit id, a 2-digit first, 12 checkpoints at the bounds')
+assert(#('SBC36 race '..lines[3])==400,'The longest: a 10-digit id, a 2-digit first, 12 checkpoints at the bounds')
 
 -- The machines, through a fake link. Each side stands in its slot until its GO, then runs the track's centres at its
 -- speed on its own clock. Lines to each side arrive in order, each 30 to 300 ms after it was sent (o.delay), unless
@@ -420,7 +420,7 @@ assert(said.host[#said.host]=='end 7' and host.phase=='over' and guest.phase=='o
 assert(find(log.host,'over') and find(log.guest,'over') and host.dropped==0 and guest.dropped==0)
 for _,side in ipairs({'host','guest'}) do
     for _,text in ipairs(said[side]) do
-        assert(#('SBC35 race '..text)<=512 and R.decode(text),text)
+        assert(#('SBC36 race '..text)<=512 and R.decode(text),text)
     end
 end
 for _,what in ipairs({'missed','wrong_way','dnf','false_start','refused'}) do assert(not find(log.host,what),what) end
@@ -532,7 +532,7 @@ host,guest,log,said=sim({pos=function(side,m,now,pos)
     if side=='guest' and m.phase=='race' and now-m.t_go>6000 then return {x=pos.x,y=pos.y+3000,z=pos.z} end
 end})
 assert(guest.me.why=='teleport' and host.her.why=='teleport' and result(host):find('^host=%d+#1 guest=nil#nil$'))
--- coop race quit mid-race (the host's) and a map change (the guest's): DNFs; the other one finishes and wins.
+-- sbo race quit mid-race (the host's) and a map change (the guest's): DNFs; the other one finishes and wins.
 host,guest,log,said=sim({dnf=function(side,m,now)
     return side=='host' and m.phase=='race' and now-m.t_go>3000 and 'quit' or nil
 end})
@@ -583,7 +583,7 @@ for _,teleport in ipairs({false,true}) do
 end
 -- The live order: a finisher who left after it stays ahead of a racer.
 assert(R.place({track=LINE,me={passed=2},her={joined=true,ms=50000,why='quit',passed=4},pos=R.slot(LINE,1)})==2)
--- Her save is not a co-op one (online/modes/race/run.lua answers for her): the host races alone and says why.
+-- Her save is not a coop one (online/modes/race/run.lua answers for her): the host races alone and says why.
 do
     local m=R.host(LINE,7,0)
     local _,ev=R.tick(m,{lines={'have 7 no save'},pos=R.slot(LINE,0)},100)
@@ -743,7 +743,7 @@ end
 -- Together only: the model and the driving model read and write nothing outside their tables (no io, os, require but
 -- the driving model's, or game call).
 for _,name in ipairs({'online/modes/race/model','online/modes/race/drive_model'}) do
-    local f=assert(io.open('mod/StellarCoop/Scripts/'..name..'.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/'..name..'.lua','rb'))
     local src=f:read('a'):gsub("local Dm=require%('online%.modes%.race%.drive_model'%)\n",'',1)
     f:close()
     for _,word in ipairs({'%f[%w_]io%.','%f[%w_]os%.','require','StaticFindObject','FindFirstOf','ExecuteInGameThread',

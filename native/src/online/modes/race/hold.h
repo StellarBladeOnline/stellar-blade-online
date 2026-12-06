@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Doro races' hold on EVE (online.modes.race's native part), without a game call: the rule hold_game.inc runs on the
 // game thread. While Lua asks the hold (online/modes/race/drive.lua: race hold on), the four fields of EVE's movement
 // component that let it accelerate, brake and turn the velocity it is given are kept and set to 0; one the game writes
@@ -8,7 +8,7 @@
 // VisibilityBasedAnimTickOption is kept and set to AlwaysTickPoseAndRefreshBones, so her pose, notifies and root-motion
 // moves run while the look hides her; SB's significance manager writing it back is counted. Each applies only while
 // EVE is in the world and no scene stands still (a theater plays, or photo mode with any camera but the selfie's).
-// The kept values go back at once otherwise, as they do once the ask goes (Lua's off, coop off, a new Lua load), on the
+// The kept values go back at once otherwise, as they do once the ask goes (Lua's off, sbo off, a new Lua load), on the
 // same live object only: after a map change the component is another object, so the kept values are dropped unwritten
 // and taken again from the new one while the ask holds. tests/native/online/modes/race/hold_test.cpp covers it on a
 // fake memory.
@@ -17,7 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::race {
+namespace sbo::race {
 // Read in Ghidra, build 26123051.
 // ACharacter::Mesh +0x328 and ACharacter::CharacterMovement +0x330: object property params 0x14651b540 and
 // 0x14651b660 in the property list of /Script/Engine.Character (class params 0x14651b720, its getter 0x140e4df70).
@@ -68,12 +68,12 @@ struct Part {
 class Hold {
 public:
   Part fields, tick;
-  // One pass with Lua's asks (both false after coop off or a new Lua load) and the sight.
+  // One pass with Lua's asks (both false after sbo off or a new Lua load) and the sight.
   template <class Mem> void step(Mem &m, bool want_fields, bool want_tick, const Sight &s) {
     part(m, fields, want_fields, s.movement, s, true);
     part(m, tick, want_tick, s.mesh, s, false);
   }
-  // Whether anything is still kept: the game thread runs after coop off until it went back.
+  // Whether anything is still kept: the game thread runs after sbo off until it went back.
   bool holding() const { return fields.applied() || tick.applied(); }
 
 private:
@@ -118,4 +118,4 @@ private:
 
 // A why's word for the worker's log.
 inline const char *why_text(Why w) { return w == Why::eve ? "eve" : w == Why::scene ? "scene" : "none"; }
-} // namespace coop::race
+} // namespace sbo::race

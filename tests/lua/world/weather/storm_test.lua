@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/storm/storm.lua over fake UE calls: one strike per new bolt counter at its distance in a direction
 -- hashed from the counter, thunder once after the delay of game/worldclock.h's thunder_ms with the cue of its
 -- distance, nothing twice, nothing after a Lua reload past the delay, no strike in a held sky, off().
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Storm=require('world.weather.storm.storm')
 -- thunder_ms: worldclock_test's three cases.
 assert(Storm.thunder_ms(300)==1000 and Storm.thunder_ms(3000)==5000 and Storm.thunder_ms(1029)==3000)

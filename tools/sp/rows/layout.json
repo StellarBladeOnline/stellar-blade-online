@@ -1,0 +1,4018 @@
+{
+ "enums": {
+  "ESBActorStance": {
+   "ActorStance_Airborne": 6,
+   "ActorStance_Battle": 2,
+   "ActorStance_Dead": 5,
+   "ActorStance_Down": 4,
+   "ActorStance_Groggy": 3,
+   "ActorStance_None": 0,
+   "ActorStance_Num": 7,
+   "ActorStance_Peaceful": 1
+  },
+  "ESBActorStatCheckType": {
+   "ActorStatCheckType_None": 0,
+   "ActorStatCheckType_Over": 3,
+   "ActorStatCheckType_OverRate": 1,
+   "ActorStatCheckType_Under": 4,
+   "ActorStatCheckType_UnderRate": 2
+  },
+  "ESBActorStatType": {
+   "ActorStatType_AdditiveFixedDamage": 65,
+   "ActorStatType_AdditiveHitLevel": 103,
+   "ActorStatType_AdditiveJustActionTime": 119,
+   "ActorStatType_AdditiveSkillDamageGroup1": 74,
+   "ActorStatType_AdditiveSkillDamageGroup10": 83,
+   "ActorStatType_AdditiveSkillDamageGroup2": 75,
+   "ActorStatType_AdditiveSkillDamageGroup3": 76,
+   "ActorStatType_AdditiveSkillDamageGroup4": 77,
+   "ActorStatType_AdditiveSkillDamageGroup5": 78,
+   "ActorStatType_AdditiveSkillDamageGroup6": 79,
+   "ActorStatType_AdditiveSkillDamageGroup7": 80,
+   "ActorStatType_AdditiveSkillDamageGroup8": 81,
+   "ActorStatType_AdditiveSkillDamageGroup9": 82,
+   "ActorStatType_AdditiveSkillDamageRate": 41,
+   "ActorStatType_AdditiveValueOnHealMaxHPRateByTumbler": 120,
+   "ActorStatType_AirborneStateDamageAdditiveRate": 59,
+   "ActorStatType_AttackSpeed": 36,
+   "ActorStatType_BetaCrystalAdditiveRate": 112,
+   "ActorStatType_BetaGauge": 14,
+   "ActorStatType_BetaGaugeAdditiveRate": 64,
+   "ActorStatType_BurstGauge": 18,
+   "ActorStatType_BurstGaugeAdditiveRate": 111,
+   "ActorStatType_CriticalPercentage": 38,
+   "ActorStatType_CriticalValueRate": 39,
+   "ActorStatType_DOTDamageAdditiveRate": 68,
+   "ActorStatType_DownStateDamageAdditiveRate": 57,
+   "ActorStatType_DrainHpByAttackPowerRate": 84,
+   "ActorStatType_DrainHpFixedValue": 85,
+   "ActorStatType_FinalHPDamageReduceRate": 71,
+   "ActorStatType_FinalShieldDamageReduceRate": 72,
+   "ActorStatType_FireAttributeDamageReductionRate": 60,
+   "ActorStatType_FishingAttackPower": 108,
+   "ActorStatType_GainBetaGaugeValueOnDamaged": 109,
+   "ActorStatType_GainBurstGaugeValueOnDamaged": 110,
+   "ActorStatType_GearSlot": 101,
+   "ActorStatType_GroggyStateDamageAdditiveRate": 58,
+   "ActorStatType_HP": 1,
+   "ActorStatType_HPRegenPerSecond": 49,
+   "ActorStatType_HPRegenPerSecondRate": 51,
+   "ActorStatType_HPRegenPerSecondValue": 50,
+   "ActorStatType_HealAdditiveRate": 114,
+   "ActorStatType_HighHpDamageAdditiveRate": 67,
+   "ActorStatType_HitDefenseLevel": 37,
+   "ActorStatType_IceAttributeDamageReductionRate": 61,
+   "ActorStatType_ItemStackBullet1": 88,
+   "ActorStatType_ItemStackBullet2": 89,
+   "ActorStatType_ItemStackBullet3": 90,
+   "ActorStatType_ItemStackBullet4": 91,
+   "ActorStatType_ItemStackBullet5": 92,
+   "ActorStatType_ItemStackBullet6": 93,
+   "ActorStatType_ItemStackConsumable1": 94,
+   "ActorStatType_ItemStackConsumable2": 95,
+   "ActorStatType_ItemStackConsumable3": 96,
+   "ActorStatType_ItemStackConsumable4": 97,
+   "ActorStatType_ItemStackConsumable5": 98,
+   "ActorStatType_ItemStackConsumable6": 99,
+   "ActorStatType_ItemStackConsumable7": 100,
+   "ActorStatType_ItemStackRecoveryPotion": 87,
+   "ActorStatType_LargeWeightTypeDamageAdditiveRate": 53,
+   "ActorStatType_LightningAttributeDamageReductionRate": 62,
+   "ActorStatType_LowHpDamageAdditiveRate": 66,
+   "ActorStatType_Luck": 73,
+   "ActorStatType_MaxBetaGauge": 15,
+   "ActorStatType_MaxBetaGaugeRate": 17,
+   "ActorStatType_MaxBetaGaugeValue": 16,
+   "ActorStatType_MaxBurstGauge": 19,
+   "ActorStatType_MaxBurstGaugeRate": 21,
+   "ActorStatType_MaxBurstGaugeValue": 20,
+   "ActorStatType_MaxHP": 2,
+   "ActorStatType_MaxHPRate": 4,
+   "ActorStatType_MaxHPValue": 3,
+   "ActorStatType_MaxShield": 8,
+   "ActorStatType_MaxShieldRate": 10,
+   "ActorStatType_MaxShieldValue": 9,
+   "ActorStatType_MaxStamina": 13,
+   "ActorStatType_MaxTachyGauge": 23,
+   "ActorStatType_MaxTachyGaugeRate": 25,
+   "ActorStatType_MaxTachyGaugeValue": 24,
+   "ActorStatType_MeleeAttackDamageReductionRate": 55,
+   "ActorStatType_MinimumHP": 107,
+   "ActorStatType_MoveSpeedRate": 6,
+   "ActorStatType_None": 0,
+   "ActorStatType_Num": 131,
+   "ActorStatType_OnlyForStatViewer1": 121,
+   "ActorStatType_OnlyForStatViewer10": 130,
+   "ActorStatType_OnlyForStatViewer2": 122,
+   "ActorStatType_OnlyForStatViewer3": 123,
+   "ActorStatType_OnlyForStatViewer4": 124,
+   "ActorStatType_OnlyForStatViewer5": 125,
+   "ActorStatType_OnlyForStatViewer6": 126,
+   "ActorStatType_OnlyForStatViewer7": 127,
+   "ActorStatType_OnlyForStatViewer8": 128,
+   "ActorStatType_OnlyForStatViewer9": 129,
+   "ActorStatType_PhysicAttackPower": 26,
+   "ActorStatType_PhysicAttackPowerRate": 28,
+   "ActorStatType_PhysicAttackPowerValue": 27,
+   "ActorStatType_PoisonAttributeDamageReductionRate": 63,
+   "ActorStatType_ProtectorSlot": 102,
+   "ActorStatType_RangeAttackDamageAdditiveRate": 54,
+   "ActorStatType_RangeAttackDamageReductionRate": 56,
+   "ActorStatType_RangeAttackPower": 29,
+   "ActorStatType_RangeAttackPowerRate": 31,
+   "ActorStatType_RangeAttackPowerValue": 30,
+   "ActorStatType_ReduceSPExpRateOnDead": 115,
+   "ActorStatType_SP": 5,
+   "ActorStatType_SPExp": 106,
+   "ActorStatType_SPExpAdditiveRate": 113,
+   "ActorStatType_SPLevel": 105,
+   "ActorStatType_Shield": 7,
+   "ActorStatType_ShieldAttackPower": 32,
+   "ActorStatType_ShieldAttackPowerRate": 34,
+   "ActorStatType_ShieldAttackPowerValue": 33,
+   "ActorStatType_ShieldBlock": 11,
+   "ActorStatType_ShieldIgnorePercentage": 40,
+   "ActorStatType_ShieldRegenPerSecond": 42,
+   "ActorStatType_ShieldRegenPerSecondRate": 44,
+   "ActorStatType_ShieldRegenPerSecondValue": 43,
+   "ActorStatType_ShieldRegenPerSecondWhenBattle": 45,
+   "ActorStatType_ShieldRegenPerSecondWhenBattleRate": 47,
+   "ActorStatType_ShieldRegenPerSecondWhenBattleValue": 46,
+   "ActorStatType_SmallWeightTypeDamageAdditiveRate": 52,
+   "ActorStatType_SprintableStaminaValue": 86,
+   "ActorStatType_Stamina": 12,
+   "ActorStatType_StaminaAttackPower": 35,
+   "ActorStatType_StaminaRegenPerSecond": 48,
+   "ActorStatType_TachyGauge": 22,
+   "ActorStatType_TachyGaugeAdditiveGainRate": 69,
+   "ActorStatType_TachyGaugeReduceConsumeRate": 70,
+   "ActorStatType_TimeScale": 104,
+   "ActorStatType_UnlockBurstGauge": 116,
+   "ActorStatType_UnlockTPSMode": 118,
+   "ActorStatType_UnlockTachyGauge": 117
+  },
+  "ESBActorState": {
+   "ActorState_ActiveWeakPointDamage": 64,
+   "ActorState_Airborne": 8,
+   "ActorState_AutoLockonTargetAfterTPS": 101,
+   "ActorState_BattleMode": 30,
+   "ActorState_BlockAI": 39,
+   "ActorState_BlockBetaGaugeEnergySkill": 57,
+   "ActorState_BlockBodySuitChange": 47,
+   "ActorState_BlockBurstGaugeEnergySkill": 60,
+   "ActorState_BlockDetectCan": 89,
+   "ActorState_BlockEventMove": 85,
+   "ActorState_BlockFalling": 10,
+   "ActorState_BlockHPEnergySkill": 58,
+   "ActorState_BlockHPRegen": 29,
+   "ActorState_BlockHuddleUpAction": 35,
+   "ActorState_BlockInteraction": 74,
+   "ActorState_BlockInteractionWithNotiUI": 105,
+   "ActorState_BlockItemGainShow": 86,
+   "ActorState_BlockItemInteraction": 69,
+   "ActorState_BlockItemUseBullet": 100,
+   "ActorState_BlockItemUseHeal": 67,
+   "ActorState_BlockItemUseUtil": 68,
+   "ActorState_BlockJump": 28,
+   "ActorState_BlockMove": 1,
+   "ActorState_BlockMoveInputBlock": 98,
+   "ActorState_BlockOverlapMove": 40,
+   "ActorState_BlockParry": 31,
+   "ActorState_BlockRevival": 55,
+   "ActorState_BlockRotation": 12,
+   "ActorState_BlockRuleMove": 33,
+   "ActorState_BlockRuleMoveRotation": 34,
+   "ActorState_BlockShieldRegen": 11,
+   "ActorState_BlockSkill": 2,
+   "ActorState_BlockSkillUnImmune": 21,
+   "ActorState_BlockSprint": 25,
+   "ActorState_BlockStaminaEnergySkill": 59,
+   "ActorState_BlockStaminaRegen": 24,
+   "ActorState_BlockingBehavior": 20,
+   "ActorState_Breakfall": 26,
+   "ActorState_Cloaking": 5,
+   "ActorState_DelayDeath": 32,
+   "ActorState_DisableActionAssist": 97,
+   "ActorState_DisableAutoLockOnWhenUnlockon": 66,
+   "ActorState_DisableControllerInput": 63,
+   "ActorState_DisableDeadSkill": 79,
+   "ActorState_DisableDetectCamp": 78,
+   "ActorState_DisableHitStop": 50,
+   "ActorState_DisableLockOn": 37,
+   "ActorState_DisableLockOnMissile": 54,
+   "ActorState_DisableLockonTarget": 52,
+   "ActorState_DisableLookAtIK": 80,
+   "ActorState_DisableLookAtTargetBySkill": 41,
+   "ActorState_DisableLowHealthAlertScreenEffect": 90,
+   "ActorState_DisableMonsterWarp": 96,
+   "ActorState_DisableMountingEquipment": 53,
+   "ActorState_DisablePlayDeadShow": 70,
+   "ActorState_DisablePlayDespawnShow": 71,
+   "ActorState_DisableRuleMoveBlockArea": 45,
+   "ActorState_DisableScreenEffect": 88,
+   "ActorState_DisableShield": 95,
+   "ActorState_DisableTPSBulletChange": 56,
+   "ActorState_DisableTimeScale": 36,
+   "ActorState_DisableeLockOnControl": 99,
+   "ActorState_DoubleJump": 51,
+   "ActorState_Down": 6,
+   "ActorState_EnableDetectCamp": 75,
+   "ActorState_EnableDetectCan": 81,
+   "ActorState_EnableDetectNikkeLostGoods": 76,
+   "ActorState_EnableExtraSprint": 94,
+   "ActorState_EnableFishingMode": 87,
+   "ActorState_EnableFishingTakeBack": 73,
+   "ActorState_Fusion1Mode": 92,
+   "ActorState_Fusion2Mode": 93,
+   "ActorState_Groggy": 7,
+   "ActorState_HideHUD": 38,
+   "ActorState_HideLockOnUI": 62,
+   "ActorState_Immortal": 27,
+   "ActorState_ImmuneAirborne": 18,
+   "ActorState_ImmuneBlockMove": 13,
+   "ActorState_ImmuneBlockSkill": 14,
+   "ActorState_ImmuneDown": 15,
+   "ActorState_ImmuneGroggy": 16,
+   "ActorState_ImmuneKnockBack": 19,
+   "ActorState_ImmuneSkillCancel": 17,
+   "ActorState_InfiniteBetaGaugeEnergy": 61,
+   "ActorState_KeepDetectTarget": 44,
+   "ActorState_KnockBack": 9,
+   "ActorState_Max": 106,
+   "ActorState_NarrowVision": 46,
+   "ActorState_NoDamage": 4,
+   "ActorState_NoDamageNoHit": 3,
+   "ActorState_NoScan": 42,
+   "ActorState_NoScanHUD": 43,
+   "ActorState_None": 0,
+   "ActorState_NotTPSAutoTargeted": 83,
+   "ActorState_NotTPSMagnet": 84,
+   "ActorState_NotTargeted": 48,
+   "ActorState_NotUsedBattleAnimSwitchDelay": 77,
+   "ActorState_PeacefulMode": 65,
+   "ActorState_PossibleInteraction": 91,
+   "ActorState_ProjectileNoHit": 103,
+   "ActorState_Rage": 49,
+   "ActorState_SelfiePhotoMode": 102,
+   "ActorState_Stealth": 23,
+   "ActorState_TachyMode": 72,
+   "ActorState_Tumble": 22,
+   "ActorState_UseOnlyComboSkill": 82,
+   "ActorState_UsePlayerAIPositioning": 104
+  },
+  "ESBActorType": {
+   "ActorType_BossMonster": 4,
+   "ActorType_Monster": 3,
+   "ActorType_NPC": 2,
+   "ActorType_None": 0,
+   "ActorType_PC": 1
+  },
+  "ESBActorWeightType": {
+   "ActorWeightType_Large": 5,
+   "ActorWeightType_Medium": 4,
+   "ActorWeightType_None": 0,
+   "ActorWeightType_Normal": 3,
+   "ActorWeightType_Small": 2,
+   "ActorWeightType_Smallest": 1,
+   "ActorWeightType_SuperLarge": 6
+  },
+  "ESBAdjustInteractPosType": {
+   "ESBAdjustInteractPosType_AxisX": 3,
+   "ESBAdjustInteractPosType_AxisY": 4,
+   "ESBAdjustInteractPosType_AxisZ": 5,
+   "ESBAdjustInteractPosType_None": 0,
+   "ESBAdjustInteractPosType_TargetRange": 1,
+   "ESBAdjustInteractPosType_TargetRangeForce": 2
+  },
+  "ESBAttackedCollisionGroupResultType": {
+   "AttackedCollisionGroupResultType_Default": 0,
+   "AttackedCollisionGroupResultType_Guard": 2,
+   "AttackedCollisionGroupResultType_Parry": 1
+  },
+  "ESBCharacterLevelType": {
+   "ESBCharacterLevelType_Beta": 2,
+   "ESBCharacterLevelType_Body": 1,
+   "ESBCharacterLevelType_GearSlot": 5,
+   "ESBCharacterLevelType_None": 0,
+   "ESBCharacterLevelType_ProtectorSlot": 6,
+   "ESBCharacterLevelType_RechargeablePotion": 3,
+   "ESBCharacterLevelType_Weapon": 4
+  },
+  "ESBCompare": {
+   "Equal": 0,
+   "Greater": 4,
+   "GreaterOrEqual": 5,
+   "Less": 2,
+   "LessOrEqual": 3,
+   "NotEqual": 1
+  },
+  "ESBConditionCalcuationType": {
+   "ESBConditionCalcuationType_Absolute": 3,
+   "ESBConditionCalcuationType_None": 0,
+   "ESBConditionCalcuationType_Percent": 2,
+   "ESBConditionCalcuationType_Self": 1
+  },
+  "ESBConditionCheckType": {
+   "ConditionCheckType_False": 1,
+   "ConditionCheckType_None": 0,
+   "ConditionCheckType_True": 2
+  },
+  "ESBConditionTriggerExecType": {
+   "ESBConditionTriggerExecType_None": 0,
+   "ESBConditionTriggerExecType_RunTime": 3,
+   "ESBConditionTriggerExecType_ToFalse": 2,
+   "ESBConditionTriggerExecType_ToTrue": 1
+  },
+  "ESBConditionTriggerRunType": {
+   "ESBConditionTriggerRunType_None": 0,
+   "ESBConditionTriggerRunType_Once": 1,
+   "ESBConditionTriggerRunType_Repeat": 2
+  },
+  "ESBConditionType": {
+   "ESBConditionType_AchievementProgress": 23,
+   "ESBConditionType_ActivateDLC": 46,
+   "ESBConditionType_ActiveUI": 36,
+   "ESBConditionType_ActorAchievement": 13,
+   "ESBConditionType_ActorBeta": 6,
+   "ESBConditionType_ActorBurst": 24,
+   "ESBConditionType_ActorCondition": 10,
+   "ESBConditionType_ActorEffect": 12,
+   "ESBConditionType_ActorFishingMode": 29,
+   "ESBConditionType_ActorHP": 5,
+   "ESBConditionType_ActorInRange": 19,
+   "ESBConditionType_ActorIsBattle": 14,
+   "ESBConditionType_ActorMovement": 11,
+   "ESBConditionType_ActorShield": 7,
+   "ESBConditionType_ActorStamina": 8,
+   "ESBConditionType_ActorState": 9,
+   "ESBConditionType_CanOpenWorldMap": 40,
+   "ESBConditionType_ChristmasEventContents": 48,
+   "ESBConditionType_EndingCookieVideoIndex": 53,
+   "ESBConditionType_Entitlement": 33,
+   "ESBConditionType_EnvState": 3,
+   "ESBConditionType_EnvStateProgress": 42,
+   "ESBConditionType_EquipLure": 39,
+   "ESBConditionType_FirstTimeTrainingRoom": 34,
+   "ESBConditionType_GameOption": 28,
+   "ESBConditionType_HUDNotifyCoreComplete": 31,
+   "ESBConditionType_HasAggro": 35,
+   "ESBConditionType_HasReceivedCoupon": 51,
+   "ESBConditionType_InteractionCustomValue": 27,
+   "ESBConditionType_IsAliveSpawnActor": 26,
+   "ESBConditionType_IsHUDNotifyEmpty": 37,
+   "ESBConditionType_IsInWorld": 25,
+   "ESBConditionType_IsInZone": 45,
+   "ESBConditionType_IsNewGamePlus": 43,
+   "ESBConditionType_IsPhotoModeOn": 52,
+   "ESBConditionType_IsTrialVersion": 41,
+   "ESBConditionType_IsValidActor": 30,
+   "ESBConditionType_ItemChargeCheck": 16,
+   "ESBConditionType_ItemEquipCheck": 49,
+   "ESBConditionType_ItemSpawnCheck": 15,
+   "ESBConditionType_NetworkEnable": 17,
+   "ESBConditionType_None": 0,
+   "ESBConditionType_OnlyQuestState": 38,
+   "ESBConditionType_PlayGo": 32,
+   "ESBConditionType_PlayTime": 50,
+   "ESBConditionType_PlayerIsDead": 18,
+   "ESBConditionType_PlayerLevel": 4,
+   "ESBConditionType_PlayerLevelArray": 44,
+   "ESBConditionType_QuestState": 2,
+   "ESBConditionType_QuestTaskGroupProgress": 22,
+   "ESBConditionType_QuestTaskProgress": 21,
+   "ESBConditionType_RequireItem": 1,
+   "ESBConditionType_SummerEventContents": 47,
+   "ESBConditionType_TheaterPlaying": 20
+  },
+  "ESBCreateEffectAxis": {
+   "CreatorAxis": 1,
+   "EffectAxis": 3,
+   "TargetEnemyAxis": 2,
+   "WorldAxis": 0
+  },
+  "ESBCreateEffectPosition": {
+   "ConstructorActor": 0,
+   "MainActor": 1,
+   "WorldPosition": 2
+  },
+  "ESBEffectAction": {
+   "EffectAction_ActionAssist_Blink": 63,
+   "EffectAction_ActionAssist_Repulse": 62,
+   "EffectAction_ActiveInteraction": 9,
+   "EffectAction_ActiveSkillCombinationCrossKey": 7,
+   "EffectAction_AdditiveSkillCommandCoolTime": 13,
+   "EffectAction_AdditiveSkillCoolTime": 14,
+   "EffectAction_AdditiveSkillEnergyAmount": 19,
+   "EffectAction_ArcEventSpawn": 60,
+   "EffectAction_AreaTimeScale": 11,
+   "EffectAction_AttachEquipment": 48,
+   "EffectAction_AttachOverrideStencil": 65,
+   "EffectAction_BlockCamera": 67,
+   "EffectAction_CancelAllAttacks": 44,
+   "EffectAction_CancelEventMove": 29,
+   "EffectAction_CancelInteraction": 56,
+   "EffectAction_ChangeTribe": 33,
+   "EffectAction_ClearAllProjectile": 45,
+   "EffectAction_ClearAllProjectileMadeBy": 73,
+   "EffectAction_ClearAllTargetingMe": 58,
+   "EffectAction_ConstructorActorSkillCancelWhenDispel": 28,
+   "EffectAction_Countdown": 61,
+   "EffectAction_DisableSliceMesh": 57,
+   "EffectAction_DroneFixedPosition": 43,
+   "EffectAction_FishingCasting": 46,
+   "EffectAction_FishingMode": 41,
+   "EffectAction_FishingSuccess": 47,
+   "EffectAction_FixedLocation": 55,
+   "EffectAction_ForceLOD0": 66,
+   "EffectAction_HideAllProjectile": 72,
+   "EffectAction_ImmediateDeath": 49,
+   "EffectAction_ImmediateDeathPossibleRevival": 50,
+   "EffectAction_ItemRefill": 22,
+   "EffectAction_LockOnConstructorActor": 20,
+   "EffectAction_LockOnMainActor": 21,
+   "EffectAction_MonsterWarp": 64,
+   "EffectAction_MountingEquipment": 24,
+   "EffectAction_None": 0,
+   "EffectAction_NotifyTagEvent": 40,
+   "EffectAction_PlayTheater": 16,
+   "EffectAction_PlayTheaterParam": 17,
+   "EffectAction_Possess": 32,
+   "EffectAction_RecoveryCollisionGroup": 38,
+   "EffectAction_RecoveryItems": 10,
+   "EffectAction_ResetSkillCommandCoolTime": 4,
+   "EffectAction_ResetSkillCommandUsableCount": 5,
+   "EffectAction_ResetSkillUsableGroup": 6,
+   "EffectAction_ResetTPSAimPosition": 71,
+   "EffectAction_RetryPlayGame": 54,
+   "EffectAction_Revival": 30,
+   "EffectAction_Scan": 39,
+   "EffectAction_ScreenEffect": 51,
+   "EffectAction_SelfiePhotoMode": 68,
+   "EffectAction_ShowUI": 15,
+   "EffectAction_SkillCancel": 1,
+   "EffectAction_SkillCancelUnImmune": 3,
+   "EffectAction_SkillCoolTimeScale": 70,
+   "EffectAction_StopTheater": 18,
+   "EffectAction_SummonActor": 8,
+   "EffectAction_TPSMiniGame": 34,
+   "EffectAction_TPSNikke": 35,
+   "EffectAction_TPSNikkeAimTriggerEffect": 36,
+   "EffectAction_TPSNikkeBulletTriggerEffect": 37,
+   "EffectAction_TPSTutorial": 52,
+   "EffectAction_TPS_ZoomIn": 42,
+   "EffectAction_TargetEncroachment": 12,
+   "EffectAction_TimeScale": 2,
+   "EffectAction_TransformCharacter": 31,
+   "EffectAction_TryLinkBreak": 27,
+   "EffectAction_UIClientEvent": 53,
+   "EffectAction_UnmountingEquipment": 25,
+   "EffectAction_UseSkill": 69,
+   "EffectAction_WarpCamp": 26,
+   "EffectAction_WarpToSafeLocation": 23,
+   "EffectAction_ZoneEventActorDestruction": 59
+  },
+  "ESBEffectAttackType": {
+   "EffectAttackType_MeleeAttack": 1,
+   "EffectAttackType_None": 0,
+   "EffectAttackType_RangeAttack": 2
+  },
+  "ESBEffectAttributeType": {
+   "EffectAttributeType_None": 0,
+   "EffectAttributeType_Physic": 1
+  },
+  "ESBEffectCalculationTarget": {
+   "EffectCalculationTarget_Constructor": 1,
+   "EffectCalculationTarget_Main": 0,
+   "EffectCalculationTarget_Target": 2
+  },
+  "ESBEffectCalculationType": {
+   "EffectCalculationType_CurrentTachyGaugeRate": 13,
+   "EffectCalculationType_EffectAttackPower": 9,
+   "EffectCalculationType_FallingDamage": 6,
+   "EffectCalculationType_HealMaxHPRate": 12,
+   "EffectCalculationType_HealMaxHPRateByTumbler": 16,
+   "EffectCalculationType_HealStatic": 11,
+   "EffectCalculationType_MaxHPRate": 4,
+   "EffectCalculationType_MaxHPValue": 5,
+   "EffectCalculationType_MaxShieldRate": 10,
+   "EffectCalculationType_MaxStaminaRate": 15,
+   "EffectCalculationType_PhysicDamage": 1,
+   "EffectCalculationType_SetStatValue": 14,
+   "EffectCalculationType_ShieldDamage": 2,
+   "EffectCalculationType_StaminaDamage": 3,
+   "EffectCalculationType_Static": 0,
+   "EffectCalculationType_StaticPercent": 7,
+   "EffectCalculationType_StaticPercentRate": 8
+  },
+  "ESBEffectConditionChainType": {
+   "EffectConditionChainType_DeadMe": 6,
+   "EffectConditionChainType_DeadTarget": 5,
+   "EffectConditionChainType_HitActiveCollisionToGuard": 4,
+   "EffectConditionChainType_HitActiveCollisionToParry": 3,
+   "EffectConditionChainType_HitMe": 2,
+   "EffectConditionChainType_HitMeDamaged": 7,
+   "EffectConditionChainType_HitMeProjectile": 8,
+   "EffectConditionChainType_HitTarget": 1,
+   "EffectConditionChainType_None": 0
+  },
+  "ESBEffectExpansionType": {
+   "EffectExpansionType_AdditiveCalculationValue": 1,
+   "EffectExpansionType_AdditiveLifeTime": 0
+  },
+  "ESBEffectLifeType": {
+   "EffectLifeType_BeforeNextSkill": 7,
+   "EffectLifeType_CharacterGetupTime": 5,
+   "EffectLifeType_CharacterGroggyEndTime": 8,
+   "EffectLifeType_EquipmentDependent": 11,
+   "EffectLifeType_IndependentTime": 2,
+   "EffectLifeType_Infinite": 3,
+   "EffectLifeType_LevelSequenceDependent": 10,
+   "EffectLifeType_LevelSequenceDependentWithoutPlayable": 12,
+   "EffectLifeType_NextSkillDependent": 9,
+   "EffectLifeType_ProjectileDependent": 6,
+   "EffectLifeType_SkillDependent": 0,
+   "EffectLifeType_StanceDependent": 4,
+   "EffectLifeType_StepDependent": 1
+  },
+  "ESBEffectOverlap": {
+   "EffectOverlap_Change": 1,
+   "EffectOverlap_Overlap": 0,
+   "EffectOverlap_Unique": 2
+  },
+  "ESBEffectUIType": {
+   "EffectUIType_None": 0,
+   "EffectUIType_OverDrive": 1
+  },
+  "ESBElementType": {
+   "Element_Fire": 1,
+   "Element_None": 0,
+   "Element_Num": 5,
+   "Element_Oil": 4,
+   "Element_Water": 2,
+   "Element_Wood": 3
+  },
+  "ESBEquation": {
+   "ESBEQ_AND": 4,
+   "ESBEQ_Equal": 1,
+   "ESBEQ_GEQ": 5,
+   "ESBEQ_GREATER": 8,
+   "ESBEQ_LEQ": 6,
+   "ESBEQ_LESS": 7,
+   "ESBEQ_NOT": 2,
+   "ESBEQ_None": 0,
+   "ESBEQ_OR": 3
+  },
+  "ESBEquipType": {
+   "ESBEquipType_Accessory1": 10,
+   "ESBEquipType_Accessory2": 11,
+   "ESBEquipType_Accessory3": 12,
+   "ESBEquipType_Accessory4": 13,
+   "ESBEquipType_Accessory5": 14,
+   "ESBEquipType_Adam": 16,
+   "ESBEquipType_Drone": 17,
+   "ESBEquipType_GearCommon1": 1,
+   "ESBEquipType_GearCommon2": 2,
+   "ESBEquipType_GearCommon3": 3,
+   "ESBEquipType_GearCommon4": 4,
+   "ESBEquipType_Hair1": 8,
+   "ESBEquipType_Lily": 15,
+   "ESBEquipType_NanoSuit": 5,
+   "ESBEquipType_None": 0,
+   "ESBEquipType_Ponytail": 9,
+   "ESBEquipType_Protector1": 6,
+   "ESBEquipType_Protector2": 7
+  },
+  "ESBGameOptionType": {
+   "Accessibility_ColorBlind": 101,
+   "Accessibility_ColorBlindScale": 102,
+   "Accessibility_EasyPlatformAction": 108,
+   "Accessibility_FishingAssist": 105,
+   "Accessibility_HUDCenterDot": 100,
+   "Accessibility_HUDViewStatValue": 109,
+   "Accessibility_HighContrast": 103,
+   "Accessibility_HighContrastOnOff": 104,
+   "Accessibility_ItemAutoInteraction": 97,
+   "Accessibility_ItemEquipHold": 107,
+   "Accessibility_MotionBlurScale": 98,
+   "Accessibility_MotionSicknessPreset": 110,
+   "Accessibility_MotorPreset": 111,
+   "Accessibility_PuzzleTimeLimit": 106,
+   "Accessibility_QTEForceSuccess": 99,
+   "Accessibility_SoundPreset": 113,
+   "Accessibility_VisualPreset": 112,
+   "AdaptiveTrigger": 123,
+   "CameraAutoRotate": 121,
+   "CameraAutoRotate_Mouse": 122,
+   "CameraHorizentalInvert": 119,
+   "CameraNormalSensitivity_Horizental": 115,
+   "CameraNormalSensitivity_Vertical": 116,
+   "CameraShake_Intensity": 149,
+   "CameraTPSSensitivity_Horizental": 117,
+   "CameraTPSSensitivity_Vertical": 118,
+   "CameraVerticalnvert": 120,
+   "Control_AutoLockOn": 126,
+   "Control_AutoLockOnAfterTPS": 128,
+   "Control_AutoLockOnAfterTPS_Mouse": 129,
+   "Control_AutoLockOn_Mouse": 127,
+   "Control_ControllerSpeakerVolume": 140,
+   "Control_FishingSystem": 141,
+   "Control_KeyMapping": 148,
+   "Control_LockOnMoveSensitivity": 147,
+   "Control_MouseLockOnMove": 146,
+   "Control_RangeModeAimAlign": 142,
+   "Control_RangeModeAimAlign_Mouse": 143,
+   "Control_RangeModeShotCorrection": 144,
+   "Control_RangeModeShotCorrection_Mouse": 145,
+   "Control_ReverseLRStick": 135,
+   "Control_ReverseOKCancel": 134,
+   "Control_SwipeShortCutDown": 131,
+   "Control_SwipeShortCutLeft": 132,
+   "Control_SwipeShortCutRight": 133,
+   "Control_SwipeShortCutUp": 130,
+   "Control_TPSAimSlowDownAdditiveScale": 124,
+   "Control_TPSAimSlowDownAdditiveScale_Mouse": 125,
+   "Control_TPSKeyInputType_Mouse": 139,
+   "Control_TPSKeyInputType_Pad": 137,
+   "Control_WalkKeyInputType_Mouse": 138,
+   "Control_WalkKeyInputType_Pad": 136,
+   "Develop_JiraAuthorize": 81,
+   "Develop_MinimizeUI": 79,
+   "Develop_NetworkPlay": 80,
+   "Develop_RecordMode": 78,
+   "Display_AntiAliasingQuality": 57,
+   "Display_AspectRatio": 3,
+   "Display_ColorFringe": 60,
+   "Display_Compass": 56,
+   "Display_FilmGrain": 59,
+   "Display_FrameLimit": 6,
+   "Display_Gamma": 8,
+   "Display_GraphicAmbientOcclusion": 30,
+   "Display_GraphicAmdFSR3": 42,
+   "Display_GraphicAmdFrameInterpolation": 43,
+   "Display_GraphicAnimationQuality": 45,
+   "Display_GraphicAnisotropicFiltering": 23,
+   "Display_GraphicAntiAliasing": 33,
+   "Display_GraphicCharacterObjectDetail": 20,
+   "Display_GraphicCharacterTextures": 22,
+   "Display_GraphicCharacterViewDistance": 46,
+   "Display_GraphicDepthOfField": 31,
+   "Display_GraphicEffectQuality": 26,
+   "Display_GraphicEnviromentObjectDetail": 19,
+   "Display_GraphicEnviromentObjectViewDistance": 47,
+   "Display_GraphicEnviromentTextures": 21,
+   "Display_GraphicEnvironmentQuality": 27,
+   "Display_GraphicFoliageQuality": 29,
+   "Display_GraphicIntelXeSS": 44,
+   "Display_GraphicLighting": 28,
+   "Display_GraphicMode": 17,
+   "Display_GraphicNvidiaDLSS": 39,
+   "Display_GraphicNvidiaFrameGeneration": 40,
+   "Display_GraphicNvidiaReflexLowLatency": 41,
+   "Display_GraphicPreset": 18,
+   "Display_GraphicResolutionScale": 34,
+   "Display_GraphicResolutionScalingType": 35,
+   "Display_GraphicScreenSpaceReflection": 32,
+   "Display_GraphicShadowQuality": 25,
+   "Display_GraphicSharpen": 36,
+   "Display_GraphicSharpen_DLSS": 37,
+   "Display_GraphicSharpen_FSR3": 38,
+   "Display_GraphicVolumetricFog": 24,
+   "Display_HDDMode": 48,
+   "Display_HDR": 9,
+   "Display_HDRAdditionalMaxLuminance": 15,
+   "Display_HDRAdditionalMinLuminance": 14,
+   "Display_HDRBrightness": 10,
+   "Display_HDRClampMax": 13,
+   "Display_HDRClampMin": 12,
+   "Display_HDRContrast": 11,
+   "Display_HDRUILevel": 16,
+   "Display_HFR": 61,
+   "Display_HUDAspectRatio": 62,
+   "Display_HUDBG": 54,
+   "Display_HUDShow": 55,
+   "Display_HUDSize": 53,
+   "Display_LockMouseOnWindow": 63,
+   "Display_MonitorSwitch": 7,
+   "Display_Resolution": 2,
+   "Display_ResolutionQuality": 58,
+   "Display_SamsungOdyssey3d": 64,
+   "Display_SamsungOdyssey3dBaseline": 65,
+   "Display_SamsungOdyssey3dCutsceneBaseline": 66,
+   "Display_SamsungOdyssey3dDistance": 67,
+   "Display_ScreenType": 4,
+   "Display_SubtitleAuthor": 52,
+   "Display_SubtitleBG": 51,
+   "Display_SubtitleSize": 50,
+   "Display_SubtitleVisible": 49,
+   "Display_VSync": 5,
+   "GamePlay_ActionAssist": 89,
+   "GamePlay_DLCContents": 96,
+   "GamePlay_Demo_TrialCleared": 90,
+   "GamePlay_Demo_UseBossChallengeMessagePopup": 91,
+   "GamePlay_Difficulty": 82,
+   "GamePlay_EventContents": 95,
+   "GamePlay_Hint": 83,
+   "GamePlay_NightOperationGiveUp": 85,
+   "GamePlay_NoticeReachEnding": 93,
+   "GamePlay_PonytailLength": 88,
+   "GamePlay_ReachEnding": 92,
+   "GamePlay_RecordPopup": 87,
+   "GamePlay_Restart": 84,
+   "GamePlay_Tutorial": 86,
+   "GamePlay_VisibleSkipUI": 94,
+   "Game_ApplicationQuit": 151,
+   "Game_Quit": 150,
+   "GlobalData_CanNoticeScreenSkip": 164,
+   "GlobalData_MigrateFlag_1_008": 163,
+   "GlobalData_NeedInitialContentsSetup": 166,
+   "GlobalData_NeedInitialSetup": 165,
+   "GlobalData_NoticeBossChallengeReward": 155,
+   "GlobalData_NoticeFusionEnding": 158,
+   "GlobalData_NoticeInAppPurchase": 159,
+   "GlobalData_NoticeLaunchingReward": 161,
+   "GlobalData_NoticeReward_1_003": 153,
+   "GlobalData_NoticeSpecialReward2": 154,
+   "GlobalData_NoticeSteamInput": 160,
+   "GlobalData_NoticeUnlockArtBook": 157,
+   "GlobalData_NoticeUnlockBossChallenge": 156,
+   "GlobalData_PSNAccount": 167,
+   "GlobalData_PersonalInformation": 168,
+   "GlobalData_ReachFusionEnding": 162,
+   "GlobalData_SamsungOdyssey3dLastSupport": 169,
+   "Interface_UMPCMode": 114,
+   "Localize_Language": 68,
+   "Localize_Voice": 69,
+   "MouseCameraHorizentalInvert": 174,
+   "MouseCameraNormalSensitivity_Horizental": 170,
+   "MouseCameraNormalSensitivity_Vertical": 171,
+   "MouseCameraTPSSensitivity_Horizental": 172,
+   "MouseCameraTPSSensitivity_Vertical": 173,
+   "MouseCameraVerticalnvert": 175,
+   "None": 0,
+   "Num": 176,
+   "PhotoMode_EnterPhotoMode": 152,
+   "Sound_AudioDeviceType": 75,
+   "Sound_BGMVolume": 71,
+   "Sound_ControllerSpeaker": 76,
+   "Sound_DialogVolume": 72,
+   "Sound_HapticVolume": 74,
+   "Sound_MasterVolume": 70,
+   "Sound_MuteWhenUnfocus": 77,
+   "Sound_SEVolume": 73,
+   "Version": 1
+  },
+  "ESBInteractRelevantType": {
+   "ESBInteractRelevantType_None": 0,
+   "ESBInteractRelevantType_Quest": 1
+  },
+  "ESBInteractionOwnerRotationType": {
+   "ESBInteractionOwnerRotation_DoNotRotate": 2,
+   "ESBInteractionOwnerRotation_None": 0,
+   "ESBInteractionOwnerRotation_ToCaster": 1
+  },
+  "ESBItemActionType": {
+   "ESBItemActionType_Acquire": 1,
+   "ESBItemActionType_Consume": 3,
+   "ESBItemActionType_MustAcquisition": 4,
+   "ESBItemActionType_None": 0,
+   "ESBItemActionType_Remove": 2
+  },
+  "ESBItemBucketType": {
+   "ESBItemBucketType_Inventory": 1,
+   "ESBItemBucketType_Max": 4,
+   "ESBItemBucketType_None": 0,
+   "ESBItemBucketType_World": 3,
+   "ESBItemBucketType_Zone": 2
+  },
+  "ESBItemCategory": {
+   "ESBItemCategory_Adam": 27,
+   "ESBItemCategory_BetaCrystal": 1,
+   "ESBItemCategory_Bullet": 13,
+   "ESBItemCategory_BulletPackage": 14,
+   "ESBItemCategory_Can": 25,
+   "ESBItemCategory_Core": 11,
+   "ESBItemCategory_Drone": 28,
+   "ESBItemCategory_ETC": 20,
+   "ESBItemCategory_EarRing": 23,
+   "ESBItemCategory_ExoSpine": 3,
+   "ESBItemCategory_FaceAccessory": 22,
+   "ESBItemCategory_Fish": 18,
+   "ESBItemCategory_Gear": 2,
+   "ESBItemCategory_Grenade": 16,
+   "ESBItemCategory_Hair": 21,
+   "ESBItemCategory_Lily": 26,
+   "ESBItemCategory_Lure": 19,
+   "ESBItemCategory_MAX": 31,
+   "ESBItemCategory_Material": 10,
+   "ESBItemCategory_NanoSuit": 4,
+   "ESBItemCategory_None": 0,
+   "ESBItemCategory_Potion": 5,
+   "ESBItemCategory_Quest": 7,
+   "ESBItemCategory_Recipe": 24,
+   "ESBItemCategory_Record": 30,
+   "ESBItemCategory_RecoveryPotion": 12,
+   "ESBItemCategory_Revival": 15,
+   "ESBItemCategory_SPLevel": 29,
+   "ESBItemCategory_SkillPoint": 6,
+   "ESBItemCategory_SubQuest": 8,
+   "ESBItemCategory_Tool": 17,
+   "ESBItemCategory_Weapon": 9
+  },
+  "ESBItemNotificationType": {
+   "ESBItemNotificationType_Always": 1,
+   "ESBItemNotificationType_CharLevel": 4,
+   "ESBItemNotificationType_Default": 0,
+   "ESBItemNotificationType_Hidden": 3,
+   "ESBItemNotificationType_Ignore": 2
+  },
+  "ESBItemOverrideSaveType": {
+   "ESBItemOverrideSaveType_None": 0,
+   "ESBItemOverrideSaveType_NoneSave": 2,
+   "ESBItemOverrideSaveType_Save": 1
+  },
+  "ESBItemRarityType": {
+   "ESBItemRarityType_Common": 1,
+   "ESBItemRarityType_Epic": 4,
+   "ESBItemRarityType_Legendary": 5,
+   "ESBItemRarityType_None": 0,
+   "ESBItemRarityType_Rare": 3,
+   "ESBItemRarityType_Uncommon": 2
+  },
+  "ESBItemSaveType": {
+   "ESBItemSaveType_None": 0,
+   "ESBItemSaveType_Save": 1
+  },
+  "ESBMetaAIThink": {
+   "Behavior": 3,
+   "FollowGroupLeader": 2,
+   "HideAndSeek": 5,
+   "MoveAround": 1,
+   "None": 0,
+   "SpecialBehavior": 4
+  },
+  "ESBObjectState": {
+   "ESBObject_Disable": 2,
+   "ESBObject_Enable": 1,
+   "ESBObject_None": 0
+  },
+  "ESBPhaseEventCompleteType": {
+   "ESBPhaseEventCompleteType_AllDie": 1,
+   "ESBPhaseEventCompleteType_DurationTime": 3,
+   "ESBPhaseEventCompleteType_KillCount": 2,
+   "ESBPhaseEventCompleteType_None": 0
+  },
+  "ESBPhaseEventType": {
+   "ESBPhaseEventType_General": 0,
+   "ESBPhaseEventType_Nikke": 1
+  },
+  "ESBSaveSubProperty": {
+   "ESBSaveSubProperty_Active": 2,
+   "ESBSaveSubProperty_All": 3,
+   "ESBSaveSubProperty_Hidden": 1,
+   "ESBSaveSubProperty_None": 0
+  },
+  "ESBScanDisplayType": {
+   "ESBScanDisplayType_CharAEAlly": 5,
+   "ESBScanDisplayType_CharAEEnemy": 4,
+   "ESBScanDisplayType_CharNative": 1,
+   "ESBScanDisplayType_CharRobotAlly": 3,
+   "ESBScanDisplayType_CharRobotEnemy": 2,
+   "ESBScanDisplayType_CharUnknownAlly": 6,
+   "ESBScanDisplayType_EnvAE": 52,
+   "ESBScanDisplayType_EnvCrate": 51,
+   "ESBScanDisplayType_EnvMachine": 50,
+   "ESBScanDisplayType_EnvRobot": 53,
+   "ESBScanDisplayType_EventMovePath": 150,
+   "ESBScanDisplayType_ItemAmmo": 103,
+   "ESBScanDisplayType_ItemCore": 105,
+   "ESBScanDisplayType_ItemEquipment": 101,
+   "ESBScanDisplayType_ItemFusionCell": 102,
+   "ESBScanDisplayType_ItemGold": 104,
+   "ESBScanDisplayType_ItemMaterial": 107,
+   "ESBScanDisplayType_ItemNormal": 100,
+   "ESBScanDisplayType_ItemValuables": 106,
+   "ESBScanDisplayType_Max": 255,
+   "ESBScanDisplayType_None": 0
+  },
+  "ESBSkillHitResult": {
+   "SkillHitResult_Guard": 5,
+   "SkillHitResult_GuardBlock": 6,
+   "SkillHitResult_Hit": 1,
+   "SkillHitResult_Miss": 2,
+   "SkillHitResult_None": 0,
+   "SkillHitResult_Parry": 3,
+   "SkillHitResult_SuperParry": 4
+  },
+  "ESBSpawnRotationType": {
+   "ESBSpawnRotationType_None": 0,
+   "ESBSpawnRotationType_SpawnPointRot": 1,
+   "ESBSpawnRotationType_ToEventor": 2
+  },
+  "ESBSpawnRuleType": {
+   "ESBSpawnRule_Once": 0,
+   "ESBSpawnRule_RespawnAfterDead": 1
+  },
+  "ESBStayZoneSaveType": {
+   "StayZoneSaveType_None": 0,
+   "StayZoneSaveType_Save": 1
+  },
+  "ESBTargetActor": {
+   "Target_AIDetectSubTarget": 11,
+   "Target_AIDetectTarget": 10,
+   "Target_All": 6,
+   "Target_AllWithoutSelf": 7,
+   "Target_Ally": 3,
+   "Target_AllyWithSelf": 4,
+   "Target_Enemy": 5,
+   "Target_LockOn": 9,
+   "Target_None": 0,
+   "Target_Owner": 8,
+   "Target_Self": 1,
+   "Target_SpecifiedTargetes": 2
+  },
+  "ESBUIWorldMapTargetDisplayType": {
+   "ESBUIWorldMapTargetDisplayType_Always": 1,
+   "ESBUIWorldMapTargetDisplayType_Never": 3,
+   "ESBUIWorldMapTargetDisplayType_None": 0,
+   "ESBUIWorldMapTargetDisplayType_WhenActive": 2
+  },
+  "ESBZoneEventActorCaster": {
+   "ESBZoneEventActorCaster_ActorTargetToPlayer": 1,
+   "ESBZoneEventActorCaster_ActorTargetToTag": 2,
+   "ESBZoneEventActorCaster_None": 0
+  },
+  "ESBZoneEventActorTarget": {
+   "ZoneEvent_ActorTargetToEventor": 2,
+   "ZoneEvent_ActorTargetToPlayer": 0,
+   "ZoneEvent_ActorTargetToTag": 1,
+   "ZoneEvent_ActorTargetToTagContain": 3
+  },
+  "ESBZoneEventConditionCheckType": {
+   "ESBZoneEventConditionCheckType_None": 2,
+   "ESBZoneEventConditionCheckType_RequestEvent": 1,
+   "ESBZoneEventConditionCheckType_RunEvent": 0
+  },
+  "ESBZoneEventEventorType": {
+   "ZoneEventEventorType_Eventor": 1,
+   "ZoneEventEventorType_LocalPlayer": 2,
+   "ZoneEventEventorType_None": 0
+  },
+  "ESBZoneEventType": {
+   "ZoneEvent_AIDecorator": 8,
+   "ZoneEvent_AcquireQuest": 4,
+   "ZoneEvent_ActivateHint": 28,
+   "ZoneEvent_ActorActive": 23,
+   "ZoneEvent_ActorBattleState": 20,
+   "ZoneEvent_AreaControlVolumeControl": 18,
+   "ZoneEvent_AttachActorEffect": 2,
+   "ZoneEvent_ChangeZone": 31,
+   "ZoneEvent_CompleteHint": 29,
+   "ZoneEvent_Despawn": 5,
+   "ZoneEvent_EffectVolumeControl": 12,
+   "ZoneEvent_FinishBossChallenge": 32,
+   "ZoneEvent_FlushNikkePendingEvent": 34,
+   "ZoneEvent_GuideAction": 21,
+   "ZoneEvent_InteractCamp": 24,
+   "ZoneEvent_Interaction": 14,
+   "ZoneEvent_Item": 7,
+   "ZoneEvent_ItemAction": 13,
+   "ZoneEvent_LaserControl": 25,
+   "ZoneEvent_Max": 35,
+   "ZoneEvent_MetaAI": 27,
+   "ZoneEvent_NikkeNextWave": 33,
+   "ZoneEvent_PlayLevelSeq": 1,
+   "ZoneEvent_PlayerWarp": 26,
+   "ZoneEvent_RequestPathWay": 17,
+   "ZoneEvent_ReturnToSinglePlay": 19,
+   "ZoneEvent_Spawn": 0,
+   "ZoneEvent_StartMatchMaking": 15,
+   "ZoneEvent_StopMatchMaking": 16,
+   "ZoneEvent_Theater": 6,
+   "ZoneEvent_UIAction": 11,
+   "ZoneEvent_ZoneControl": 3,
+   "ZoneEvent_ZoneEnvControl": 10,
+   "ZoneEvent_ZoneEventActorControl": 30,
+   "ZoneEvent_ZoneObjControl": 9,
+   "ZoneEvent_ZonePhaseEvent": 22
+  },
+  "ESBZoneObjectSaveType": {
+   "ESBZoneObjSaveType_None": 0,
+   "ESBZoneObjSaveType_ResetZone": 2,
+   "ESBZoneObjSaveType_ResetZoneWithTransform": 4,
+   "ESBZoneObjSaveType_Save": 1,
+   "ESBZoneObjSaveType_SaveWithTransform": 3
+  },
+  "ESBZoneResetKeepObjTMType": {
+   "ESBZoneResetKeepObjTMType_None": 0,
+   "ESBZoneResetKeepObjTMType_SpawnPoint": 1
+  },
+  "ESBZoneSpawnType": {
+   "ESBSpawn_EnterZone": 0,
+   "ESBSpawn_QuestEvent": 2,
+   "ESBSpawn_ZoneEvent": 1
+  }
+ },
+ "structs": {
+  "Rotator": {
+   "floats": [
+    [
+     "Pitch",
+     0
+    ],
+    [
+     "Yaw",
+     4
+    ],
+    [
+     "Roll",
+     8
+    ]
+   ],
+   "size": 12
+  },
+  "Vector": {
+   "floats": [
+    [
+     "X",
+     0
+    ],
+    [
+     "Y",
+     4
+    ],
+    [
+     "Z",
+     8
+    ]
+   ],
+   "size": 12
+  }
+ },
+ "tables": {
+  "BossChallengeTable": {
+   "fields": {
+    "BossStringKey": {
+     "at": 168,
+     "kind": "str"
+    },
+    "EnemyEventSpawnList": {
+     "at": 80,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "FileSuffix": {
+     "at": 248,
+     "kind": "name"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "MaximumNewGamePlusPresetAlias": {
+     "at": 104,
+     "kind": "name"
+    },
+    "MaximumNewGamePlusPresetAliasHardMode": {
+     "at": 152,
+     "kind": "name"
+    },
+    "MaximumNewGamePlusPresetAliasStoryMode": {
+     "at": 128,
+     "kind": "name"
+    },
+    "MaximumPresetAlias": {
+     "at": 96,
+     "kind": "name"
+    },
+    "MaximumPresetAliasHardMode": {
+     "at": 144,
+     "kind": "name"
+    },
+    "MaximumPresetAliasStoryMode": {
+     "at": 120,
+     "kind": "name"
+    },
+    "MinimumPresetAlias": {
+     "at": 112,
+     "kind": "name"
+    },
+    "MinimumPresetAliasHardMode": {
+     "at": 160,
+     "kind": "name"
+    },
+    "MinimumPresetAliasStoryMode": {
+     "at": 136,
+     "kind": "name"
+    },
+    "RegionStringKey": {
+     "at": 184,
+     "kind": "str"
+    },
+    "ResourceCacheCharacterAliases": {
+     "at": 232,
+     "kind": "array",
+     "of": {
+      "kind": "str"
+     }
+    },
+    "SpawnPointAlias": {
+     "at": 40,
+     "kind": "name"
+    },
+    "StageGroup": {
+     "at": 20,
+     "kind": "name"
+    },
+    "StagePriority": {
+     "at": 28,
+     "kind": "int"
+    },
+    "ThumbnailIconImagePath": {
+     "at": 216,
+     "kind": "str"
+    },
+    "ThumbnailImagePath": {
+     "at": 200,
+     "kind": "str"
+    },
+    "UnlockAchievementArray": {
+     "at": 48,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "UnlockEntitlementArray": {
+     "at": 64,
+     "kind": "array",
+     "of": {
+      "kind": "str"
+     }
+    },
+    "ZoneAlias": {
+     "at": 32,
+     "kind": "name"
+    }
+   },
+   "params": "0x146db0fa0",
+   "size": 256,
+   "struct": "SBBossChallengeTableProperty",
+   "transient": []
+  },
+  "CharacterTable": {
+   "fields": {
+    "AIAuditorySenseDecibel": {
+     "at": 1044,
+     "kind": "float"
+    },
+    "AIAuditorySenseDuration": {
+     "at": 1048,
+     "kind": "float"
+    },
+    "AIAuditorySenseRadius": {
+     "at": 1040,
+     "kind": "float"
+    },
+    "ActorType": {
+     "at": 1052,
+     "enum": "ESBActorType",
+     "kind": "enum"
+    },
+    "AdditiveFixedDamage": {
+     "at": 280,
+     "kind": "float"
+    },
+    "AirborneStateDamageAdditiveRate": {
+     "at": 260,
+     "kind": "float"
+    },
+    "AttackSpeed": {
+     "at": 216,
+     "kind": "float"
+    },
+    "AttackerEffectWhenDead": {
+     "at": 648,
+     "kind": "str"
+    },
+    "BackSideHitAngle": {
+     "at": 1068,
+     "kind": "float"
+    },
+    "BaseDamageReductionByShield": {
+     "at": 152,
+     "kind": "float"
+    },
+    "BehaviorTreeRes": {
+     "at": 1000,
+     "kind": "str"
+    },
+    "BetaGauge": {
+     "at": 176,
+     "kind": "int"
+    },
+    "BetaGaugeAdditiveRate": {
+     "at": 304,
+     "kind": "float"
+    },
+    "BurstGauge": {
+     "at": 184,
+     "kind": "int"
+    },
+    "CollisionGroupGauge1": {
+     "at": 768,
+     "kind": "float"
+    },
+    "CollisionGroupGauge2": {
+     "at": 800,
+     "kind": "float"
+    },
+    "CollisionGroupGauge3": {
+     "at": 832,
+     "kind": "float"
+    },
+    "CollisionGroupGauge4": {
+     "at": 864,
+     "kind": "float"
+    },
+    "CollisionGroupGauge5": {
+     "at": 896,
+     "kind": "float"
+    },
+    "CollisionGroupName1": {
+     "at": 760,
+     "kind": "name"
+    },
+    "CollisionGroupName2": {
+     "at": 792,
+     "kind": "name"
+    },
+    "CollisionGroupName3": {
+     "at": 824,
+     "kind": "name"
+    },
+    "CollisionGroupName4": {
+     "at": 856,
+     "kind": "name"
+    },
+    "CollisionGroupName5": {
+     "at": 888,
+     "kind": "name"
+    },
+    "ConditionList_OverrideTribe": {
+     "at": 64,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "CriticalPercentage": {
+     "at": 220,
+     "kind": "float"
+    },
+    "CriticalValueRate": {
+     "at": 224,
+     "kind": "float"
+    },
+    "DOTDamageAdditiveRate": {
+     "at": 292,
+     "kind": "float"
+    },
+    "DamageReductionPerShieldBock": {
+     "at": 156,
+     "kind": "float"
+    },
+    "DeadAlias": {
+     "at": 664,
+     "kind": "name"
+    },
+    "DefaultDetectAIAlias": {
+     "at": 1016,
+     "kind": "name"
+    },
+    "DefaultEffectArray": {
+     "at": 544,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "DefaultEquipmentAliasArray": {
+     "at": 632,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "DefaultStanceAlias": {
+     "at": 936,
+     "kind": "name"
+    },
+    "DespawnShow": {
+     "at": 680,
+     "kind": "str"
+    },
+    "DespawnTimeAfterDeath": {
+     "at": 672,
+     "kind": "float"
+    },
+    "DetectViewingSocketName": {
+     "at": 1032,
+     "kind": "name"
+    },
+    "DifficultyStatGroupAlias": {
+     "at": 624,
+     "kind": "name"
+    },
+    "DisableCollisionDelayTime": {
+     "at": 1140,
+     "kind": "float"
+    },
+    "DownStateDamageAdditiveRate": {
+     "at": 252,
+     "kind": "float"
+    },
+    "DrainHpByAttackPowerRate": {
+     "at": 312,
+     "kind": "float"
+    },
+    "DrainHpFixedValue": {
+     "at": 316,
+     "kind": "float"
+    },
+    "EffectAliasArrayForStoryMode": {
+     "at": 608,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasArrayWhenCollisionGroupGaugeZero1": {
+     "at": 776,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasArrayWhenCollisionGroupGaugeZero2": {
+     "at": 808,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasArrayWhenCollisionGroupGaugeZero3": {
+     "at": 840,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasArrayWhenCollisionGroupGaugeZero4": {
+     "at": 872,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasArrayWhenCollisionGroupGaugeZero5": {
+     "at": 904,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasBy1ComboSkillArray": {
+     "at": 392,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasBy2ComboSkillArray": {
+     "at": 408,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasBy3ComboSkillArray": {
+     "at": 424,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasBy4ComboSkillArray": {
+     "at": 440,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasBy5ComboSkillArray": {
+     "at": 456,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasByCriticalHitArray": {
+     "at": 472,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasByPlayerCount2": {
+     "at": 560,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasByPlayerCount3": {
+     "at": 576,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasByPlayerCount4": {
+     "at": 592,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasByRageSkillArray": {
+     "at": 376,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasToTargetByCriticalHitArray": {
+     "at": 488,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasWhenZeroHPArray": {
+     "at": 328,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasWhenZeroShieldArray": {
+     "at": 344,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAliasWhenZeroStaminaArray": {
+     "at": 360,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EncroachmentType": {
+     "at": 1232,
+     "kind": "name"
+    },
+    "ExoSpineSlotCount": {
+     "at": 1220,
+     "kind": "int"
+    },
+    "FileSuffix": {
+     "at": 1328,
+     "kind": "name"
+    },
+    "FinalHPDamageReduceRate": {
+     "at": 296,
+     "kind": "float"
+    },
+    "FinalShieldDamageReduceRate": {
+     "at": 300,
+     "kind": "float"
+    },
+    "FireAttributeDamageReductionRate": {
+     "at": 264,
+     "kind": "float"
+    },
+    "FishingAttackPower": {
+     "at": 1224,
+     "kind": "float"
+    },
+    "Flag": {
+     "at": 112,
+     "kind": "name"
+    },
+    "GainTachyGaugeOnDead": {
+     "at": 208,
+     "kind": "int"
+    },
+    "GearSlotCount": {
+     "at": 1216,
+     "kind": "int"
+    },
+    "GetupMoveAlias": {
+     "at": 948,
+     "kind": "name"
+    },
+    "GetupTime": {
+     "at": 944,
+     "kind": "float"
+    },
+    "GroggyEndTime": {
+     "at": 956,
+     "kind": "float"
+    },
+    "GroggyStateDamageAdditiveRate": {
+     "at": 256,
+     "kind": "float"
+    },
+    "HPRegenPerSecond": {
+     "at": 172,
+     "kind": "float"
+    },
+    "HighHpDamageAdditiveRate": {
+     "at": 288,
+     "kind": "float"
+    },
+    "HitDefenseLevel": {
+     "at": 1064,
+     "kind": "int"
+    },
+    "IceAttributeDamageReductionRate": {
+     "at": 268,
+     "kind": "float"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "Interaction": {
+     "at": 1080,
+     "kind": "str"
+    },
+    "InteractionAngle": {
+     "at": 1076,
+     "kind": "float"
+    },
+    "InteractionLowerHeight": {
+     "at": 1100,
+     "kind": "float"
+    },
+    "InteractionRange": {
+     "at": 1072,
+     "kind": "float"
+    },
+    "InteractionUpperHeight": {
+     "at": 1096,
+     "kind": "float"
+    },
+    "JumpEffectArray": {
+     "at": 960,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "LargeWeightTypeDamageAdditiveRate": {
+     "at": 236,
+     "kind": "float"
+    },
+    "LightningAttributeDamageReductionRate": {
+     "at": 272,
+     "kind": "float"
+    },
+    "LinkSkillRandomActiveStepFlagArray": {
+     "at": 96,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "LockOnCameraBoomHeight": {
+     "at": 1264,
+     "kind": "float"
+    },
+    "LockOnCameraBoomLeftRight": {
+     "at": 1268,
+     "kind": "float"
+    },
+    "LockOnCameraBoomLength": {
+     "at": 1272,
+     "kind": "float"
+    },
+    "LowHpDamageAdditiveRate": {
+     "at": 284,
+     "kind": "float"
+    },
+    "Luck": {
+     "at": 308,
+     "kind": "float"
+    },
+    "MaxBetaGauge": {
+     "at": 180,
+     "kind": "int"
+    },
+    "MaxBurstGauge": {
+     "at": 188,
+     "kind": "int"
+    },
+    "MaxHP": {
+     "at": 120,
+     "kind": "int"
+    },
+    "MaxShield": {
+     "at": 124,
+     "kind": "int"
+    },
+    "MaxStamina": {
+     "at": 128,
+     "kind": "int"
+    },
+    "MaxTachyGauge": {
+     "at": 192,
+     "kind": "int"
+    },
+    "MeleeAttackDamageReductionRate": {
+     "at": 244,
+     "kind": "float"
+    },
+    "MeshScale": {
+     "at": 508,
+     "kind": "float"
+    },
+    "MonsterWarpEffectList": {
+     "at": 744,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "MonsterWarpShow": {
+     "at": 728,
+     "kind": "str"
+    },
+    "MoveSpeed": {
+     "at": 212,
+     "kind": "int"
+    },
+    "Name": {
+     "at": 1288,
+     "kind": "str"
+    },
+    "NarrowDetectAIAlias": {
+     "at": 1024,
+     "kind": "name"
+    },
+    "OverrideCharacterSoundSet": {
+     "at": 1312,
+     "kind": "str"
+    },
+    "OverrideEquip": {
+     "at": 1304,
+     "enum": "ESBEquipType",
+     "kind": "enum"
+    },
+    "OverrideTribe": {
+     "at": 56,
+     "kind": "name"
+    },
+    "PhysicAttackPower": {
+     "at": 132,
+     "kind": "float"
+    },
+    "PoisonAttributeDamageReductionRate": {
+     "at": 276,
+     "kind": "float"
+    },
+    "ProjectileTargetFilterRadius": {
+     "at": 516,
+     "kind": "float"
+    },
+    "RangeAttackDamageAdditiveRate": {
+     "at": 240,
+     "kind": "float"
+    },
+    "RangeAttackDamageReductionRate": {
+     "at": 248,
+     "kind": "float"
+    },
+    "RangeAttackPower": {
+     "at": 136,
+     "kind": "float"
+    },
+    "Rank": {
+     "at": 20,
+     "kind": "name"
+    },
+    "RefAppearance": {
+     "at": 1056,
+     "kind": "name"
+    },
+    "RelativeShowPath": {
+     "at": 1248,
+     "kind": "str"
+    },
+    "RewardFormationAssetPath": {
+     "at": 1120,
+     "kind": "str"
+    },
+    "RewardGroupAlias": {
+     "at": 1104,
+     "kind": "name"
+    },
+    "RewardOverrideSaveType": {
+     "at": 1113,
+     "enum": "ESBItemOverrideSaveType",
+     "kind": "enum"
+    },
+    "RewardSpawnBucketType": {
+     "at": 1112,
+     "enum": "ESBItemBucketType",
+     "kind": "enum"
+    },
+    "RuleMoveBlockAreaOffsetX": {
+     "at": 528,
+     "kind": "float"
+    },
+    "RuleMoveBlockAreaOffsetY": {
+     "at": 532,
+     "kind": "float"
+    },
+    "RuleMoveBlockAreaOffsetZ": {
+     "at": 536,
+     "kind": "float"
+    },
+    "RuleMoveBlockAreaRadius": {
+     "at": 520,
+     "kind": "float"
+    },
+    "RuleMoveBlockAreaZHeight": {
+     "at": 524,
+     "kind": "float"
+    },
+    "RuleMoveBlockCheckRadius": {
+     "at": 540,
+     "kind": "float"
+    },
+    "ScanDisplayType": {
+     "at": 1280,
+     "enum": "ESBScanDisplayType",
+     "kind": "enum"
+    },
+    "ShieldAttackPower": {
+     "at": 140,
+     "kind": "float"
+    },
+    "ShieldBlock": {
+     "at": 148,
+     "kind": "float"
+    },
+    "ShieldIgnorePercentage": {
+     "at": 228,
+     "kind": "float"
+    },
+    "ShieldRegenPerSecond": {
+     "at": 160,
+     "kind": "float"
+    },
+    "ShieldRegenPerSecondWhenBattle": {
+     "at": 164,
+     "kind": "float"
+    },
+    "SmallWeightTypeDamageAdditiveRate": {
+     "at": 232,
+     "kind": "float"
+    },
+    "SpawnEffectList": {
+     "at": 712,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "SpawnShow": {
+     "at": 696,
+     "kind": "str"
+    },
+    "SprintEffectArray": {
+     "at": 976,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "SprintableStaminaValue": {
+     "at": 320,
+     "kind": "float"
+    },
+    "StackBullet1": {
+     "at": 1164,
+     "kind": "int"
+    },
+    "StackBullet2": {
+     "at": 1168,
+     "kind": "int"
+    },
+    "StackBullet3": {
+     "at": 1172,
+     "kind": "int"
+    },
+    "StackBullet4": {
+     "at": 1176,
+     "kind": "int"
+    },
+    "StackBullet5": {
+     "at": 1180,
+     "kind": "int"
+    },
+    "StackBullet6": {
+     "at": 1184,
+     "kind": "int"
+    },
+    "StackConsumable1": {
+     "at": 1188,
+     "kind": "int"
+    },
+    "StackConsumable2": {
+     "at": 1192,
+     "kind": "int"
+    },
+    "StackConsumable3": {
+     "at": 1196,
+     "kind": "int"
+    },
+    "StackConsumable4": {
+     "at": 1200,
+     "kind": "int"
+    },
+    "StackConsumable5": {
+     "at": 1204,
+     "kind": "int"
+    },
+    "StackConsumable6": {
+     "at": 1208,
+     "kind": "int"
+    },
+    "StackConsumable7": {
+     "at": 1212,
+     "kind": "int"
+    },
+    "StackRecoveryPotion": {
+     "at": 1160,
+     "kind": "int"
+    },
+    "StaminaAttackPower": {
+     "at": 144,
+     "kind": "float"
+    },
+    "StaminaRegenPerSecond": {
+     "at": 168,
+     "kind": "float"
+    },
+    "StanceAliasArray": {
+     "at": 920,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "Tags": {
+     "at": 80,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "TargetFilterRadius": {
+     "at": 512,
+     "kind": "float"
+    },
+    "Tribe": {
+     "at": 48,
+     "kind": "name"
+    },
+    "Type": {
+     "at": 32,
+     "kind": "str"
+    },
+    "UITextWhenDead": {
+     "at": 1144,
+     "kind": "str"
+    },
+    "UnlockBurstGauge": {
+     "at": 196,
+     "kind": "int"
+    },
+    "UnlockTPSMode": {
+     "at": 204,
+     "kind": "int"
+    },
+    "UnlockTachyGauge": {
+     "at": 200,
+     "kind": "int"
+    },
+    "VelocityDelayWhenWallHitBounce": {
+     "at": 996,
+     "kind": "float"
+    },
+    "VelocityWhenWallHitBounce": {
+     "at": 992,
+     "kind": "float"
+    },
+    "WeightType": {
+     "at": 504,
+     "enum": "ESBActorWeightType",
+     "kind": "enum"
+    },
+    "bApplyDamageWhenPlayerAlive": {
+     "at": 1279,
+     "kind": "bool"
+    },
+    "bDisableCollisionWhenDead": {
+     "at": 1136,
+     "kind": "bool"
+    },
+    "bEncroachmentable": {
+     "at": 1228,
+     "kind": "bool"
+    },
+    "bExcludingRuleMoveIgnoreTarget": {
+     "at": 1240,
+     "kind": "bool"
+    },
+    "bKeepData": {
+     "at": 1276,
+     "kind": "bool"
+    },
+    "bSequenceCharacter": {
+     "at": 1305,
+     "kind": "bool"
+    },
+    "bUseDelayBattleStanceTime": {
+     "at": 1278,
+     "kind": "bool"
+    },
+    "bUseDistancePooling": {
+     "at": 1277,
+     "kind": "bool"
+    }
+   },
+   "params": "0x146db3ca0",
+   "size": 1352,
+   "struct": "SBCharacterTableProperty",
+   "transient": [
+    "AttackerEffectWhenDeadArray"
+   ]
+  },
+  "ConditionGroupTable": {
+   "fields": {
+    "ConditionEq": {
+     "at": 40,
+     "enum": "ESBEquation",
+     "kind": "enum"
+    },
+    "ConditionGroup1": {
+     "at": 44,
+     "kind": "name"
+    },
+    "ConditionGroup2": {
+     "at": 56,
+     "kind": "name"
+    },
+    "Conditions": {
+     "at": 24,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "FileSuffix": {
+     "at": 68,
+     "kind": "name"
+    },
+    "GroupEq1": {
+     "at": 52,
+     "enum": "ESBEquation",
+     "kind": "enum"
+    },
+    "GroupEq2": {
+     "at": 64,
+     "enum": "ESBEquation",
+     "kind": "enum"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    }
+   },
+   "params": "0x146db2f30",
+   "size": 80,
+   "struct": "SBConditionGroupTableProperty",
+   "transient": []
+  },
+  "ConditionTable": {
+   "fields": {
+    "ActorTargetType": {
+     "at": 93,
+     "enum": "ESBZoneEventActorTarget",
+     "kind": "enum"
+    },
+    "CheckStatCalcType": {
+     "at": 92,
+     "enum": "ESBConditionCalcuationType",
+     "kind": "enum"
+    },
+    "CheckStrValue": {
+     "at": 72,
+     "kind": "str"
+    },
+    "CheckValue": {
+     "at": 88,
+     "kind": "int"
+    },
+    "ConditionEq": {
+     "at": 21,
+     "enum": "ESBEquation",
+     "kind": "enum"
+    },
+    "ConditionType": {
+     "at": 20,
+     "enum": "ESBConditionType",
+     "kind": "enum"
+    },
+    "CustomStr01": {
+     "at": 24,
+     "kind": "str"
+    },
+    "CustomStr02": {
+     "at": 40,
+     "kind": "str"
+    },
+    "CustomStr03": {
+     "at": 56,
+     "kind": "str"
+    },
+    "FailNotifyMsg": {
+     "at": 96,
+     "kind": "str"
+    },
+    "FileSuffix": {
+     "at": 112,
+     "kind": "name"
+    },
+    "GameOptionType": {
+     "at": 94,
+     "enum": "ESBGameOptionType",
+     "kind": "enum"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "bUseActorTragetType": {
+     "at": 95,
+     "kind": "bool"
+    }
+   },
+   "params": "0x146db2f80",
+   "size": 120,
+   "struct": "SBConditionTableProperty",
+   "transient": []
+  },
+  "EffectTable": {
+   "fields": {
+    "Action1": {
+     "at": 764,
+     "enum": "ESBEffectAction",
+     "kind": "enum"
+    },
+    "Action2": {
+     "at": 784,
+     "enum": "ESBEffectAction",
+     "kind": "enum"
+    },
+    "Action3": {
+     "at": 808,
+     "enum": "ESBEffectAction",
+     "kind": "enum"
+    },
+    "Action4": {
+     "at": 832,
+     "enum": "ESBEffectAction",
+     "kind": "enum"
+    },
+    "Action5": {
+     "at": 856,
+     "enum": "ESBEffectAction",
+     "kind": "enum"
+    },
+    "ActionAssistActiveTime": {
+     "at": 1388,
+     "kind": "float"
+    },
+    "ActionAssistCheckDelay": {
+     "at": 1384,
+     "kind": "float"
+    },
+    "ActionAssistTargetFilter": {
+     "at": 1376,
+     "kind": "name"
+    },
+    "ActionValue1": {
+     "at": 768,
+     "kind": "str"
+    },
+    "ActionValue2": {
+     "at": 792,
+     "kind": "str"
+    },
+    "ActionValue3": {
+     "at": 816,
+     "kind": "str"
+    },
+    "ActionValue4": {
+     "at": 840,
+     "kind": "str"
+    },
+    "ActionValue5": {
+     "at": 864,
+     "kind": "str"
+    },
+    "ActiveAttackedCollisionGroupArray": {
+     "at": 696,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ActiveProjectileAlias": {
+     "at": 1364,
+     "kind": "name"
+    },
+    "ActiveProjectileTargetFilterAlias": {
+     "at": 1356,
+     "kind": "name"
+    },
+    "ActiveShowPath": {
+     "at": 592,
+     "kind": "str"
+    },
+    "ActiveStanceAnimType": {
+     "at": 1008,
+     "enum": "ESBActorStance",
+     "kind": "enum"
+    },
+    "ActiveTargetEffectAliasArray": {
+     "at": 448,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ActiveTargetFilterAlias": {
+     "at": 440,
+     "kind": "name"
+    },
+    "ActiveTargetResultShowPath": {
+     "at": 464,
+     "kind": "str"
+    },
+    "ActorState1": {
+     "at": 712,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState10": {
+     "at": 721,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState2": {
+     "at": 713,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState3": {
+     "at": 714,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState4": {
+     "at": 715,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState5": {
+     "at": 716,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState6": {
+     "at": 717,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState7": {
+     "at": 718,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState8": {
+     "at": 719,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ActorState9": {
+     "at": 720,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "AttackedCollisionGroup": {
+     "at": 880,
+     "kind": "name"
+    },
+    "AttackedCollisionGroupResultType": {
+     "at": 888,
+     "enum": "ESBAttackedCollisionGroupResultType",
+     "kind": "enum"
+    },
+    "AvailableJustEvade": {
+     "at": 585,
+     "kind": "bool"
+    },
+    "CalculationMultipleValue": {
+     "at": 388,
+     "kind": "float"
+    },
+    "CalculationMultipleWhenBacksideHit": {
+     "at": 384,
+     "kind": "float"
+    },
+    "CalculationValue": {
+     "at": 372,
+     "kind": "float"
+    },
+    "CalculationValueRandomMax": {
+     "at": 380,
+     "kind": "float"
+    },
+    "CalculationValueRandomMin": {
+     "at": 376,
+     "kind": "float"
+    },
+    "ChainEffectAliasArray": {
+     "at": 656,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "CollisionBPPath": {
+     "at": 640,
+     "kind": "str"
+    },
+    "ConditionActive_ActiveActorState1": {
+     "at": 98,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ConditionActive_ActiveActorState2": {
+     "at": 99,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ConditionActive_ActiveActorState3": {
+     "at": 100,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ConditionActive_ActiveTribe": {
+     "at": 192,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_ActorStat1": {
+     "at": 107,
+     "enum": "ESBActorStatType",
+     "kind": "enum"
+    },
+    "ConditionActive_ActorStatCheck1": {
+     "at": 108,
+     "enum": "ESBActorStatCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_ActorStatCheckValue1": {
+     "at": 112,
+     "kind": "int"
+    },
+    "ConditionActive_ActorType1": {
+     "at": 104,
+     "enum": "ESBActorType",
+     "kind": "enum"
+    },
+    "ConditionActive_ActorType2": {
+     "at": 105,
+     "enum": "ESBActorType",
+     "kind": "enum"
+    },
+    "ConditionActive_ActorType3": {
+     "at": 106,
+     "enum": "ESBActorType",
+     "kind": "enum"
+    },
+    "ConditionActive_Airborne": {
+     "at": 94,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_BattleMode": {
+     "at": 96,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_ChancePercent": {
+     "at": 88,
+     "kind": "float"
+    },
+    "ConditionActive_CheckCharacterFlagAliasArray": {
+     "at": 256,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_CheckCharacterRankArray": {
+     "at": 224,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_CheckEffectAliasArray": {
+     "at": 128,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_CheckEffectSkillFlagArray": {
+     "at": 288,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_CheckNoneCharacterFlagAliasArray": {
+     "at": 272,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_CheckNoneCharacterRankArray": {
+     "at": 240,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_CheckNoneEffectAliasArray": {
+     "at": 144,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_ConstructorActorAcquisitionAlias": {
+     "at": 160,
+     "kind": "name"
+    },
+    "ConditionActive_ConstructorEffectActiveTag": {
+     "at": 304,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_ConstructorEffectDeactiveTag": {
+     "at": 320,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_DeactiveActorState1": {
+     "at": 101,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ConditionActive_DeactiveActorState2": {
+     "at": 102,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ConditionActive_DeactiveActorState3": {
+     "at": 103,
+     "enum": "ESBActorState",
+     "kind": "enum"
+    },
+    "ConditionActive_DeactiveConstructorActorAcquisitionAlias": {
+     "at": 168,
+     "kind": "name"
+    },
+    "ConditionActive_DeactiveMainActorAcquisitionAlias": {
+     "at": 184,
+     "kind": "name"
+    },
+    "ConditionActive_DeactiveTribe": {
+     "at": 208,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionActive_EventMove": {
+     "at": 338,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_ItemAlias": {
+     "at": 340,
+     "kind": "name"
+    },
+    "ConditionActive_ItemCompare": {
+     "at": 348,
+     "enum": "ESBCompare",
+     "kind": "enum"
+    },
+    "ConditionActive_ItemCount": {
+     "at": 352,
+     "kind": "int"
+    },
+    "ConditionActive_Jump": {
+     "at": 95,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_MainActorAcquisitionAlias": {
+     "at": 176,
+     "kind": "name"
+    },
+    "ConditionActive_MaxAngleFromConstructor": {
+     "at": 120,
+     "kind": "float"
+    },
+    "ConditionActive_MinAngleFromConstructor": {
+     "at": 116,
+     "kind": "float"
+    },
+    "ConditionActive_SkillHitResult": {
+     "at": 336,
+     "enum": "ESBSkillHitResult",
+     "kind": "enum"
+    },
+    "ConditionActive_StoryMode": {
+     "at": 337,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_Swimming": {
+     "at": 92,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionActive_TargetType": {
+     "at": 97,
+     "enum": "ESBTargetActor",
+     "kind": "enum"
+    },
+    "ConditionActive_UnderWater": {
+     "at": 93,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionChainSelfEffectAliasArray": {
+     "at": 1048,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionChainTargetEffectAliasArray": {
+     "at": 1064,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionChainType": {
+     "at": 1044,
+     "enum": "ESBEffectConditionChainType",
+     "kind": "enum"
+    },
+    "ConditionDelay_Airborne": {
+     "at": 85,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionDelay_Down": {
+     "at": 84,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionDelay_Jump": {
+     "at": 82,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionDelay_KnockBack": {
+     "at": 86,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionDelay_Swimming": {
+     "at": 83,
+     "enum": "ESBConditionCheckType",
+     "kind": "enum"
+    },
+    "ConditionEnd1": {
+     "at": 928,
+     "kind": "str"
+    },
+    "ConditionEnd2": {
+     "at": 944,
+     "kind": "str"
+    },
+    "ConditionEnd3": {
+     "at": 960,
+     "kind": "str"
+    },
+    "ConditionEnd4": {
+     "at": 976,
+     "kind": "str"
+    },
+    "ConditionEnd5": {
+     "at": 992,
+     "kind": "str"
+    },
+    "CreateEffectLocationRandomRange": {
+     "at": 1100,
+     "kind": "struct",
+     "struct": "Vector"
+    },
+    "CreateEffectRelativeAxisType": {
+     "at": 1112,
+     "enum": "ESBCreateEffectAxis",
+     "kind": "enum"
+    },
+    "CreateEffectRelativeLocation": {
+     "at": 1088,
+     "kind": "struct",
+     "struct": "Vector"
+    },
+    "CreateEffectRelativeRotation": {
+     "at": 1116,
+     "kind": "struct",
+     "struct": "Rotator"
+    },
+    "CreateEffectRotationRandomRange": {
+     "at": 1128,
+     "kind": "struct",
+     "struct": "Rotator"
+    },
+    "CreateEffectStartPosition": {
+     "at": 1081,
+     "enum": "ESBCreateEffectPosition",
+     "kind": "enum"
+    },
+    "DeactiveShowPath": {
+     "at": 624,
+     "kind": "str"
+    },
+    "DeactiveTargetEffectAliasArray": {
+     "at": 552,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "DeactiveTargetFilterAlias": {
+     "at": 540,
+     "kind": "name"
+    },
+    "DeactiveTargetResultShowPath": {
+     "at": 568,
+     "kind": "str"
+    },
+    "DelayActorState1": {
+     "at": 724,
+     "kind": "float"
+    },
+    "DelayActorState10": {
+     "at": 760,
+     "kind": "float"
+    },
+    "DelayActorState2": {
+     "at": 728,
+     "kind": "float"
+    },
+    "DelayActorState3": {
+     "at": 732,
+     "kind": "float"
+    },
+    "DelayActorState4": {
+     "at": 736,
+     "kind": "float"
+    },
+    "DelayActorState5": {
+     "at": 740,
+     "kind": "float"
+    },
+    "DelayActorState6": {
+     "at": 744,
+     "kind": "float"
+    },
+    "DelayActorState7": {
+     "at": 748,
+     "kind": "float"
+    },
+    "DelayActorState8": {
+     "at": 752,
+     "kind": "float"
+    },
+    "DelayActorState9": {
+     "at": 756,
+     "kind": "float"
+    },
+    "DispelFlagsArray": {
+     "at": 32,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EffectAttackType": {
+     "at": 81,
+     "enum": "ESBEffectAttackType",
+     "kind": "enum"
+    },
+    "EffectAttributeType": {
+     "at": 80,
+     "enum": "ESBEffectAttributeType",
+     "kind": "enum"
+    },
+    "EffectGroupName": {
+     "at": 72,
+     "kind": "name"
+    },
+    "EffectPositionOnGroundCheckDistance": {
+     "at": 1084,
+     "kind": "float"
+    },
+    "EffectUIType": {
+     "at": 1160,
+     "enum": "ESBEffectUIType",
+     "kind": "enum"
+    },
+    "ElementAmount": {
+     "at": 1344,
+     "kind": "float"
+    },
+    "ElementTargetFilterAlias": {
+     "at": 1332,
+     "kind": "name"
+    },
+    "ElementType": {
+     "at": 1340,
+     "enum": "ESBElementType",
+     "kind": "enum"
+    },
+    "ExpansionFromAcquisitionAlias1": {
+     "at": 1164,
+     "kind": "name"
+    },
+    "ExpansionFromAcquisitionAlias2": {
+     "at": 1192,
+     "kind": "name"
+    },
+    "ExpansionFromAcquisitionAlias3": {
+     "at": 1224,
+     "kind": "name"
+    },
+    "ExpansionFromAcquisitionAlias4": {
+     "at": 1256,
+     "kind": "name"
+    },
+    "ExpansionFromAcquisitionAlias5": {
+     "at": 1288,
+     "kind": "name"
+    },
+    "ExpansionType1": {
+     "at": 1172,
+     "enum": "ESBEffectExpansionType",
+     "kind": "enum"
+    },
+    "ExpansionType2": {
+     "at": 1200,
+     "enum": "ESBEffectExpansionType",
+     "kind": "enum"
+    },
+    "ExpansionType3": {
+     "at": 1232,
+     "enum": "ESBEffectExpansionType",
+     "kind": "enum"
+    },
+    "ExpansionType4": {
+     "at": 1264,
+     "enum": "ESBEffectExpansionType",
+     "kind": "enum"
+    },
+    "ExpansionType5": {
+     "at": 1296,
+     "enum": "ESBEffectExpansionType",
+     "kind": "enum"
+    },
+    "ExpansionValue1": {
+     "at": 1176,
+     "kind": "str"
+    },
+    "ExpansionValue2": {
+     "at": 1208,
+     "kind": "str"
+    },
+    "ExpansionValue3": {
+     "at": 1240,
+     "kind": "str"
+    },
+    "ExpansionValue4": {
+     "at": 1272,
+     "kind": "str"
+    },
+    "ExpansionValue5": {
+     "at": 1304,
+     "kind": "str"
+    },
+    "FileSuffix": {
+     "at": 1392,
+     "kind": "name"
+    },
+    "FixedTargetFilterAlias": {
+     "at": 532,
+     "kind": "name"
+    },
+    "FixedTime": {
+     "at": 424,
+     "kind": "array",
+     "of": {
+      "kind": "float"
+     }
+    },
+    "Flag": {
+     "at": 20,
+     "kind": "name"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "ImmuneEffectGroupArray": {
+     "at": 896,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "LifeTime": {
+     "at": 412,
+     "kind": "float"
+    },
+    "LifeType": {
+     "at": 408,
+     "enum": "ESBEffectLifeType",
+     "kind": "enum"
+    },
+    "Loc_EffectTimeUIText": {
+     "at": 1144,
+     "kind": "str"
+    },
+    "LoopElement": {
+     "at": 1328,
+     "kind": "bool"
+    },
+    "LoopIntervalTime": {
+     "at": 420,
+     "kind": "float"
+    },
+    "LoopShowPath": {
+     "at": 608,
+     "kind": "str"
+    },
+    "LoopTargetEffectAliasArray": {
+     "at": 496,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "LoopTargetFilterAlias": {
+     "at": 484,
+     "kind": "name"
+    },
+    "LoopTargetResultShowPath": {
+     "at": 512,
+     "kind": "str"
+    },
+    "MoveAlias": {
+     "at": 912,
+     "kind": "name"
+    },
+    "Overlap": {
+     "at": 403,
+     "enum": "ESBEffectOverlap",
+     "kind": "enum"
+    },
+    "OverlapCount": {
+     "at": 404,
+     "kind": "int"
+    },
+    "OverrideTribe": {
+     "at": 64,
+     "kind": "name"
+    },
+    "ProjectileAttackDamage": {
+     "at": 1352,
+     "kind": "float"
+    },
+    "ShowKeyTag": {
+     "at": 1320,
+     "kind": "name"
+    },
+    "SoundDecibel": {
+     "at": 1036,
+     "kind": "float"
+    },
+    "SoundLife": {
+     "at": 1040,
+     "kind": "float"
+    },
+    "StanceAlias": {
+     "at": 688,
+     "kind": "name"
+    },
+    "StartDelayTime": {
+     "at": 416,
+     "kind": "float"
+    },
+    "StatCalculationTarget": {
+     "at": 369,
+     "enum": "ESBEffectCalculationTarget",
+     "kind": "enum"
+    },
+    "StatCalculationType": {
+     "at": 368,
+     "enum": "ESBEffectCalculationType",
+     "kind": "enum"
+    },
+    "StatSecondCategory": {
+     "at": 360,
+     "kind": "name"
+    },
+    "StatType": {
+     "at": 356,
+     "enum": "ESBActorStatType",
+     "kind": "enum"
+    },
+    "Tags": {
+     "at": 48,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "TargetChainEffectAliasWhenZeroShieldArray": {
+     "at": 672,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "TargetDeadType": {
+     "at": 1028,
+     "kind": "name"
+    },
+    "WarpToSafeLocationEffectAlias": {
+     "at": 1016,
+     "kind": "name"
+    },
+    "bActiveTargetApplyConditionHitMe": {
+     "at": 480,
+     "kind": "bool"
+    },
+    "bAdditionalCalculationWithAttribute": {
+     "at": 394,
+     "kind": "bool"
+    },
+    "bAdditionalCalculationWithCritical": {
+     "at": 393,
+     "kind": "bool"
+    },
+    "bAdditionalCalculationWithRange": {
+     "at": 395,
+     "kind": "bool"
+    },
+    "bAdditionalCalculationWithShield": {
+     "at": 392,
+     "kind": "bool"
+    },
+    "bAdditionalCalculationWithWeakPoint": {
+     "at": 396,
+     "kind": "bool"
+    },
+    "bAggroToConstructorActor": {
+     "at": 1025,
+     "kind": "bool"
+    },
+    "bBetaGaugeEventByDamage": {
+     "at": 398,
+     "kind": "bool"
+    },
+    "bCreateEffectPositionOnGround": {
+     "at": 1082,
+     "kind": "bool"
+    },
+    "bDeactiveTargetApplyConditionHitMe": {
+     "at": 584,
+     "kind": "bool"
+    },
+    "bDrainHpByAttack": {
+     "at": 397,
+     "kind": "bool"
+    },
+    "bEnableSave": {
+     "at": 1009,
+     "kind": "bool"
+    },
+    "bIgnoreTimeScale": {
+     "at": 1024,
+     "kind": "bool"
+    },
+    "bKeepPlayedShowWhenDeactive": {
+     "at": 586,
+     "kind": "bool"
+    },
+    "bLoopTargetApplyConditionHitMe": {
+     "at": 528,
+     "kind": "bool"
+    },
+    "bNotGainTachyGaugeByDamage": {
+     "at": 400,
+     "kind": "bool"
+    },
+    "bNotVisibleHPBarWhenDamage": {
+     "at": 401,
+     "kind": "bool"
+    },
+    "bPauseWhenAttachLevelSequence": {
+     "at": 1372,
+     "kind": "bool"
+    },
+    "bPauseWhenPlayerAttachLevelSequence": {
+     "at": 1373,
+     "kind": "bool"
+    },
+    "bPlayOnDead": {
+     "at": 1010,
+     "kind": "bool"
+    },
+    "bProjectileAttackPossible": {
+     "at": 1348,
+     "kind": "bool"
+    },
+    "bShowEffectTimeUI": {
+     "at": 1140,
+     "kind": "bool"
+    },
+    "bStatRestore": {
+     "at": 402,
+     "kind": "bool"
+    },
+    "bStopOnRevival": {
+     "at": 1011,
+     "kind": "bool"
+    },
+    "bTachyGaugeEventByDamage": {
+     "at": 399,
+     "kind": "bool"
+    },
+    "bUseCreateEffectPosition": {
+     "at": 1080,
+     "kind": "bool"
+    },
+    "bUseGetupMoveAlias": {
+     "at": 920,
+     "kind": "bool"
+    },
+    "bWarpToSafeLocationOnDead": {
+     "at": 1012,
+     "kind": "bool"
+    }
+   },
+   "params": "0x146db3b10",
+   "size": 1416,
+   "struct": "SBEffectTableProperty",
+   "transient": [
+    "EndConditionArray"
+   ]
+  },
+  "EventActorEffectTable": {
+   "fields": {
+    "ActorEffectAlias": {
+     "at": 20,
+     "kind": "name"
+    },
+    "CasterTagName": {
+     "at": 60,
+     "kind": "name"
+    },
+    "EventCondition": {
+     "at": 40,
+     "kind": "name"
+    },
+    "EventConditionGroup": {
+     "at": 48,
+     "kind": "name"
+    },
+    "EventorType": {
+     "at": 29,
+     "enum": "ESBZoneEventEventorType",
+     "kind": "enum"
+    },
+    "FileSuffix": {
+     "at": 68,
+     "kind": "name"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "TargetTagName": {
+     "at": 32,
+     "kind": "name"
+    },
+    "ToCaster": {
+     "at": 56,
+     "enum": "ESBZoneEventActorCaster",
+     "kind": "enum"
+    },
+    "ToTarget": {
+     "at": 28,
+     "enum": "ESBZoneEventActorTarget",
+     "kind": "enum"
+    }
+   },
+   "params": "0x146db3700",
+   "size": 80,
+   "struct": "SBZoneEventActorEffectTableProperty",
+   "transient": []
+  },
+  "EventItemActionTable": {
+   "fields": {
+    "ActionType": {
+     "at": 20,
+     "enum": "ESBItemActionType",
+     "kind": "enum"
+    },
+    "Count": {
+     "at": 32,
+     "kind": "int"
+    },
+    "EventCondition": {
+     "at": 44,
+     "kind": "name"
+    },
+    "EventConditionGroup": {
+     "at": 52,
+     "kind": "name"
+    },
+    "FileSuffix": {
+     "at": 60,
+     "kind": "name"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "Item": {
+     "at": 24,
+     "kind": "name"
+    },
+    "TargetFilter": {
+     "at": 36,
+     "kind": "name"
+    }
+   },
+   "params": "0x146db27b0",
+   "size": 72,
+   "struct": "SBEventItemActionTableProperty",
+   "transient": []
+  },
+  "EventSpawnTable": {
+   "fields": {
+    "AIGroupAlias": {
+     "at": 224,
+     "kind": "name"
+    },
+    "AIGroupName": {
+     "at": 232,
+     "kind": "name"
+    },
+    "AdjustInteractTargetPosType": {
+     "at": 292,
+     "enum": "ESBAdjustInteractPosType",
+     "kind": "enum"
+    },
+    "AlwaysTickDistance": {
+     "at": 84,
+     "kind": "float"
+    },
+    "CharacterAlias": {
+     "at": 32,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "CheckAchievementProgress": {
+     "at": 408,
+     "kind": "array",
+     "of": {
+      "kind": "int"
+     }
+    },
+    "CheckAchievements": {
+     "at": 376,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionTriggerEvent": {
+     "at": 328,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ConditionTriggerExecType": {
+     "at": 360,
+     "kind": "array",
+     "of": {
+      "enum": "ESBConditionTriggerExecType",
+      "kind": "enum"
+     }
+    },
+    "ConditionTriggerRunType": {
+     "at": 344,
+     "kind": "array",
+     "of": {
+      "enum": "ESBConditionTriggerRunType",
+      "kind": "enum"
+     }
+    },
+    "ConditionsTrigger": {
+     "at": 312,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "DontCheckZAxisCustomTrackNear": {
+     "at": 592,
+     "kind": "bool"
+    },
+    "DrawDistance": {
+     "at": 76,
+     "kind": "float"
+    },
+    "EventFirstTimeOnBattle": {
+     "at": 144,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EventOnBattle": {
+     "at": 128,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EventOnDead": {
+     "at": 112,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EventOnSpawning": {
+     "at": 96,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "FileSuffix": {
+     "at": 644,
+     "kind": "name"
+    },
+    "GoPathAfterSpawn": {
+     "at": 177,
+     "kind": "bool"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "InitActivate": {
+     "at": 28,
+     "enum": "ESBObjectState",
+     "kind": "enum"
+    },
+    "Interaction": {
+     "at": 296,
+     "kind": "str"
+    },
+    "InteractionAngle": {
+     "at": 268,
+     "kind": "float"
+    },
+    "InteractionDisable_Condition": {
+     "at": 616,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "InteractionDisable_ConditionGroup": {
+     "at": 632,
+     "kind": "name"
+    },
+    "InteractionDotUIAngle": {
+     "at": 276,
+     "kind": "float"
+    },
+    "InteractionLowerHeight": {
+     "at": 284,
+     "kind": "float"
+    },
+    "InteractionRange": {
+     "at": 264,
+     "kind": "float"
+    },
+    "InteractionRelevantType": {
+     "at": 593,
+     "enum": "ESBInteractRelevantType",
+     "kind": "enum"
+    },
+    "InteractionTargetRange": {
+     "at": 272,
+     "kind": "float"
+    },
+    "InteractionUpperHeight": {
+     "at": 280,
+     "kind": "float"
+    },
+    "KeepObjResetTransformType": {
+     "at": 71,
+     "enum": "ESBZoneResetKeepObjTMType",
+     "kind": "enum"
+    },
+    "MetaAIAlias": {
+     "at": 244,
+     "kind": "name"
+    },
+    "MetaAI_InitThink": {
+     "at": 252,
+     "enum": "ESBMetaAIThink",
+     "kind": "enum"
+    },
+    "MetaAI_SpecialBehaviorTag": {
+     "at": 256,
+     "kind": "name"
+    },
+    "ObjectMaterial": {
+     "at": 600,
+     "kind": "str"
+    },
+    "OverrideCustomTrackNearDistance": {
+     "at": 588,
+     "kind": "float"
+    },
+    "OwnerRotationType": {
+     "at": 288,
+     "enum": "ESBInteractionOwnerRotationType",
+     "kind": "enum"
+    },
+    "PathWay": {
+     "at": 184,
+     "kind": "str"
+    },
+    "PuzzleInputText1": {
+     "at": 468,
+     "kind": "name"
+    },
+    "PuzzleInputText2": {
+     "at": 476,
+     "kind": "name"
+    },
+    "PuzzleInputText3": {
+     "at": 484,
+     "kind": "name"
+    },
+    "PuzzleInputText4": {
+     "at": 492,
+     "kind": "name"
+    },
+    "PuzzleInputTextList5": {
+     "at": 504,
+     "kind": "array",
+     "of": {
+      "kind": "str"
+     }
+    },
+    "RespawnIntervalTimeMax": {
+     "at": 464,
+     "kind": "float"
+    },
+    "RespawnIntervalTimeMin": {
+     "at": 460,
+     "kind": "float"
+    },
+    "RewardGroup": {
+     "at": 200,
+     "kind": "name"
+    },
+    "RewardOverrideSaveType": {
+     "at": 209,
+     "enum": "ESBItemOverrideSaveType",
+     "kind": "enum"
+    },
+    "RewardSpawnBucketType": {
+     "at": 208,
+     "enum": "ESBItemBucketType",
+     "kind": "enum"
+    },
+    "SaveSubProperty": {
+     "at": 69,
+     "enum": "ESBSaveSubProperty",
+     "kind": "enum"
+    },
+    "SaveType": {
+     "at": 68,
+     "enum": "ESBZoneObjectSaveType",
+     "kind": "enum"
+    },
+    "ShopDataList": {
+     "at": 424,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "SpawnEffectList": {
+     "at": 440,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "SpawnGroupRuleAlias": {
+     "at": 60,
+     "kind": "name"
+    },
+    "SpawnPointName": {
+     "at": 20,
+     "kind": "name"
+    },
+    "SpawnPosition": {
+     "at": 520,
+     "kind": "struct",
+     "struct": "Vector"
+    },
+    "SpawnRotationType": {
+     "at": 49,
+     "enum": "ESBSpawnRotationType",
+     "kind": "enum"
+    },
+    "SpawnRuleType": {
+     "at": 456,
+     "enum": "ESBSpawnRuleType",
+     "kind": "enum"
+    },
+    "SpawnShow": {
+     "at": 160,
+     "kind": "str"
+    },
+    "SpawnType": {
+     "at": 48,
+     "enum": "ESBZoneSpawnType",
+     "kind": "enum"
+    },
+    "TagName": {
+     "at": 212,
+     "kind": "name"
+    },
+    "TransitStayZoneSaveType": {
+     "at": 291,
+     "enum": "ESBStayZoneSaveType",
+     "kind": "enum"
+    },
+    "WorldMapDisplayConditionGroup": {
+     "at": 568,
+     "kind": "name"
+    },
+    "WorldMapDisplayDesc": {
+     "at": 552,
+     "kind": "str"
+    },
+    "WorldMapDisplayTitle": {
+     "at": 536,
+     "kind": "str"
+    },
+    "WorldMapDisplayType": {
+     "at": 532,
+     "enum": "ESBUIWorldMapTargetDisplayType",
+     "kind": "enum"
+    },
+    "WorldMapIconTag": {
+     "at": 576,
+     "kind": "name"
+    },
+    "WorldMapOverlapDistance": {
+     "at": 584,
+     "kind": "float"
+    },
+    "Zone": {
+     "at": 52,
+     "kind": "name"
+    },
+    "bAIGroupLeader": {
+     "at": 240,
+     "kind": "bool"
+    },
+    "bCheckAchievementNotOperate": {
+     "at": 392,
+     "kind": "array",
+     "of": {
+      "kind": "bool"
+     }
+    },
+    "bDisableDrawDistanceScale": {
+     "at": 80,
+     "kind": "bool"
+    },
+    "bEnableActorTickAtSpawning": {
+     "at": 176,
+     "kind": "bool"
+    },
+    "bEnableTransitZone": {
+     "at": 289,
+     "kind": "bool"
+    },
+    "bEnableTransitZoneByEnemyActor": {
+     "at": 290,
+     "kind": "bool"
+    },
+    "bHidden": {
+     "at": 220,
+     "kind": "bool"
+    },
+    "bKeepObjApplyResetState": {
+     "at": 72,
+     "kind": "bool"
+    },
+    "bKeepSBCharacterWhenActiveAreaControlVolume": {
+     "at": 88,
+     "kind": "bool"
+    },
+    "bMultiSpawnPoint": {
+     "at": 640,
+     "kind": "bool"
+    },
+    "bPendingTheaterByNiike": {
+     "at": 641,
+     "kind": "bool"
+    },
+    "bResetZoneKeepObject": {
+     "at": 70,
+     "kind": "bool"
+    },
+    "bSaveWithBlackBoard": {
+     "at": 73,
+     "kind": "bool"
+    },
+    "bSpawnToActive": {
+     "at": 74,
+     "kind": "bool"
+    }
+   },
+   "params": "0x146db3660",
+   "size": 656,
+   "struct": "SBZoneEventSpawnTableProperty",
+   "transient": []
+  },
+  "ItemTable": {
+   "fields": {
+    "AbleBroken": {
+     "at": 145,
+     "kind": "bool"
+    },
+    "AbleDrop": {
+     "at": 147,
+     "kind": "bool"
+    },
+    "AblePrice": {
+     "at": 146,
+     "kind": "bool"
+    },
+    "ActorBlockTime": {
+     "at": 304,
+     "kind": "float"
+    },
+    "AfterGainShowParam": {
+     "at": 296,
+     "kind": "name"
+    },
+    "AfterGainShowPath": {
+     "at": 280,
+     "kind": "str"
+    },
+    "AlbumAsset2D": {
+     "at": 224,
+     "kind": "str"
+    },
+    "ApplyEquipType": {
+     "at": 368,
+     "kind": "array",
+     "of": {
+      "enum": "ESBEquipType",
+      "kind": "enum"
+     }
+    },
+    "Asset2D": {
+     "at": 208,
+     "kind": "str"
+    },
+    "Asset3D": {
+     "at": 168,
+     "kind": "str"
+    },
+    "Asset3DArg": {
+     "at": 184,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "Asset3DScale": {
+     "at": 204,
+     "kind": "float"
+    },
+    "AssetZOffset": {
+     "at": 200,
+     "kind": "float"
+    },
+    "AutoCharacterLevelUpType": {
+     "at": 392,
+     "enum": "ESBCharacterLevelType",
+     "kind": "enum"
+    },
+    "AutoInteraction": {
+     "at": 316,
+     "kind": "bool"
+    },
+    "AutoInteractionDist": {
+     "at": 320,
+     "kind": "float"
+    },
+    "BulletAlias": {
+     "at": 384,
+     "kind": "name"
+    },
+    "Category": {
+     "at": 112,
+     "enum": "ESBItemCategory",
+     "kind": "enum"
+    },
+    "CategoryTag": {
+     "at": 116,
+     "kind": "name"
+    },
+    "ChargeCount": {
+     "at": 140,
+     "kind": "int"
+    },
+    "ChargeOverrideActorStat": {
+     "at": 144,
+     "enum": "ESBActorStatType",
+     "kind": "enum"
+    },
+    "ConsumableAlias": {
+     "at": 332,
+     "kind": "name"
+    },
+    "Desc": {
+     "at": 64,
+     "kind": "str"
+    },
+    "DescContent": {
+     "at": 96,
+     "kind": "str"
+    },
+    "DescFunction": {
+     "at": 80,
+     "kind": "str"
+    },
+    "EquipableAlias": {
+     "at": 324,
+     "kind": "name"
+    },
+    "EquipmentAlias": {
+     "at": 348,
+     "kind": "name"
+    },
+    "EquipmentAlias2": {
+     "at": 356,
+     "kind": "name"
+    },
+    "FastNotifySpecialReward": {
+     "at": 256,
+     "kind": "bool"
+    },
+    "FileSuffix": {
+     "at": 436,
+     "kind": "name"
+    },
+    "GainAllowShowPath": {
+     "at": 264,
+     "kind": "str"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "IncludeDropPool": {
+     "at": 126,
+     "kind": "bool"
+    },
+    "InteractionDist": {
+     "at": 312,
+     "kind": "float"
+    },
+    "InteractionImmidateUse": {
+     "at": 308,
+     "kind": "bool"
+    },
+    "InventoryAlias": {
+     "at": 20,
+     "kind": "name"
+    },
+    "InventoryPriority": {
+     "at": 28,
+     "kind": "u32"
+    },
+    "LureAlias": {
+     "at": 412,
+     "kind": "name"
+    },
+    "MaintainMaxAmountForFirstNewGamePlus": {
+     "at": 424,
+     "kind": "u32"
+    },
+    "MaxAmount": {
+     "at": 132,
+     "kind": "int"
+    },
+    "MaxAmountOverrideActorStat": {
+     "at": 136,
+     "enum": "ESBActorStatType",
+     "kind": "enum"
+    },
+    "Name": {
+     "at": 48,
+     "kind": "str"
+    },
+    "NamePlural": {
+     "at": 32,
+     "kind": "str"
+    },
+    "NotiType": {
+     "at": 393,
+     "enum": "ESBItemNotificationType",
+     "kind": "enum"
+    },
+    "Rarity": {
+     "at": 124,
+     "enum": "ESBItemRarityType",
+     "kind": "enum"
+    },
+    "RequireLevel": {
+     "at": 148,
+     "kind": "int"
+    },
+    "SaveType": {
+     "at": 125,
+     "enum": "ESBItemSaveType",
+     "kind": "enum"
+    },
+    "ScanDisplayGroup": {
+     "at": 396,
+     "kind": "name"
+    },
+    "ScanDisplayType": {
+     "at": 394,
+     "enum": "ESBScanDisplayType",
+     "kind": "enum"
+    },
+    "SkillEquipableAlias": {
+     "at": 340,
+     "kind": "name"
+    },
+    "SpecialRewardAsset2D": {
+     "at": 240,
+     "kind": "str"
+    },
+    "StackAmount": {
+     "at": 128,
+     "kind": "int"
+    },
+    "StudioAsset3D": {
+     "at": 152,
+     "kind": "str"
+    },
+    "ValidConditionGroup": {
+     "at": 428,
+     "kind": "name"
+    },
+    "WeightMax": {
+     "at": 408,
+     "kind": "float"
+    },
+    "WeightMin": {
+     "at": 404,
+     "kind": "float"
+    },
+    "bMaintainNewGamePlus": {
+     "at": 420,
+     "kind": "bool"
+    }
+   },
+   "params": "0x146db2cb0",
+   "size": 448,
+   "struct": "SBItemTableProperty",
+   "transient": []
+  },
+  "TurntableSoundTable": {
+   "fields": {
+    "ConditionGroup": {
+     "at": 20,
+     "kind": "name"
+    },
+    "FileSuffix": {
+     "at": 120,
+     "kind": "name"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "ImagePath": {
+     "at": 88,
+     "kind": "str"
+    },
+    "MusicPath": {
+     "at": 40,
+     "kind": "str"
+    },
+    "NoiseMusicPath": {
+     "at": 56,
+     "kind": "str"
+    },
+    "NotifyAchievement": {
+     "at": 28,
+     "kind": "name"
+    },
+    "QNRTAssetPath": {
+     "at": 104,
+     "kind": "str"
+    },
+    "TitleStringKey": {
+     "at": 72,
+     "kind": "str"
+    }
+   },
+   "params": "0x146db0be0",
+   "size": 128,
+   "struct": "SBTurntableSoundTableProperty",
+   "transient": []
+  },
+  "ZoneEventTable": {
+   "fields": {
+    "AddEvents": {
+     "at": 88,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EventAlias": {
+     "at": 24,
+     "kind": "name"
+    },
+    "EventCondition": {
+     "at": 40,
+     "kind": "name"
+    },
+    "EventConditionCheckType": {
+     "at": 48,
+     "enum": "ESBZoneEventConditionCheckType",
+     "kind": "enum"
+    },
+    "EventConditionGroup": {
+     "at": 32,
+     "kind": "name"
+    },
+    "EventDelayMaxTime": {
+     "at": 60,
+     "kind": "float"
+    },
+    "EventDelayMinTime": {
+     "at": 56,
+     "kind": "float"
+    },
+    "EventDelayTime": {
+     "at": 52,
+     "kind": "float"
+    },
+    "FileSuffix": {
+     "at": 104,
+     "kind": "name"
+    },
+    "FinishEvents": {
+     "at": 72,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "IgnoreEventByPlayerDead": {
+     "at": 64,
+     "kind": "bool"
+    },
+    "Type": {
+     "at": 20,
+     "enum": "ESBZoneEventType",
+     "kind": "enum"
+    }
+   },
+   "params": "0x146db3750",
+   "size": 112,
+   "struct": "SBZoneEventTableProperty",
+   "transient": []
+  },
+  "ZonePhaseEventTable": {
+   "fields": {
+    "ActiveEvent": {
+     "at": 40,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "ActiveEventType": {
+     "at": 24,
+     "kind": "array",
+     "of": {
+      "enum": "ESBZoneEventType",
+      "kind": "enum"
+     }
+    },
+    "ActiveZoneEventList": {
+     "at": 120,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "CompleteEvent": {
+     "at": 104,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "CompleteEventType": {
+     "at": 88,
+     "kind": "array",
+     "of": {
+      "enum": "ESBZoneEventType",
+      "kind": "enum"
+     }
+    },
+    "CompleteZoneEventList": {
+     "at": 152,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "EventCondition": {
+     "at": 188,
+     "kind": "name"
+    },
+    "EventConditionGroup": {
+     "at": 196,
+     "kind": "name"
+    },
+    "FileSuffix": {
+     "at": 208,
+     "kind": "name"
+    },
+    "Id": {
+     "at": 16,
+     "kind": "u32"
+    },
+    "NextPhaseEvent": {
+     "at": 176,
+     "kind": "name"
+    },
+    "PhaseEventCompleteType": {
+     "at": 168,
+     "enum": "ESBPhaseEventCompleteType",
+     "kind": "enum"
+    },
+    "PhaseEventCompleteValue": {
+     "at": 172,
+     "kind": "int"
+    },
+    "PhaseEventDelayTime": {
+     "at": 184,
+     "kind": "float"
+    },
+    "PhaseEventType": {
+     "at": 20,
+     "enum": "ESBPhaseEventType",
+     "kind": "enum"
+    },
+    "StartEvent": {
+     "at": 72,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "StartEventType": {
+     "at": 56,
+     "kind": "array",
+     "of": {
+      "enum": "ESBZoneEventType",
+      "kind": "enum"
+     }
+    },
+    "StartZoneEventList": {
+     "at": 136,
+     "kind": "array",
+     "of": {
+      "kind": "name"
+     }
+    },
+    "bWithDestory": {
+     "at": 204,
+     "kind": "bool"
+    }
+   },
+   "params": "0x146db21c0",
+   "size": 216,
+   "struct": "SBZonePhaseEventTableProperty",
+   "transient": []
+  }
+ }
+}

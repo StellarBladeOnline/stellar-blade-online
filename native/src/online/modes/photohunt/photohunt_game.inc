@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The photo hunt's photo check (online/modes/photohunt/photohunt.h), the game thread's calls ----
 // The worker hands over Lua's arm with an ask number; each frame the game thread takes a new one with try_lock only,
@@ -12,7 +12,7 @@ namespace {
 // reads (FUN_141add5a0 the photo manager, FUN_141a987d0 the client, FUN_141a98e30 the tables, FUN_141a98bc0 the
 // registry), which allocate when their global is null; the check runs only with all four set, so its own calls of the
 // photo manager's and the registry's getters find them. The first fault ends the photo checks for the run. Nothing
-// runs after coop off (glue/tick.cpp's guard).
+// runs after sbo off (glue/tick.cpp's guard).
 using PhotoRowOf = void *(*)(void *tables_list, uint64_t unused, uint64_t name);
 using PhotoRowInit = void (*)(void *row);
 using PhotoCheck = int32_t (*)(void *photo_ui, void *row, uint64_t *screen);
@@ -121,4 +121,4 @@ void photohunt_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

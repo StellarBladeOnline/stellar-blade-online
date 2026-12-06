@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 static_assert(sizeof(NameView) == 16 && offsetof(NameView, len) == 8 && offsetof(NameView, wide) == 12);
 
-std::atomic<uint32_t> freeze_test{0};   // The running coop freeze's number, 0 when none.
+std::atomic<uint32_t> freeze_test{0};   // The running sbo freeze's number, 0 when none.
 std::atomic<uint32_t> freeze_unsure{0}; // Bumped at each Lua load.
 std::atomic<uint64_t> freeze_reapplied{0}, freeze_dropped{0};
 std::atomic<uint64_t> freeze_fault_code{0}, freeze_fault_rva{0}, freeze_fault_address{0};
@@ -15,7 +15,7 @@ std::atomic<uint64_t> freeze_fault_code{0}, freeze_fault_rva{0}, freeze_fault_ad
 photo::Freeze freeze;
 uint32_t freeze_unsure_seen = 0;
 
-// Each tick: nothing while no pause is asked or held. coop off (blocked) asks for none, so a held tag goes.
+// Each tick: nothing while no pause is asked or held. sbo off (blocked) asks for none, so a held tag goes.
 __declspec(noinline) void freeze_body() {
   if (const uint32_t n = freeze_unsure; n != freeze_unsure_seen) {
     freeze_unsure_seen = n;
@@ -62,4 +62,4 @@ void guarded_freeze() {
   freeze_held = false;
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

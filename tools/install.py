@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""Checks and builds StellarCoop, then copies it into Stellar Blade's UE4SS Mods folder (never while the game runs).
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""Checks and builds SBO, then copies it into Stellar Blade's UE4SS Mods folder (never while the game runs).
 What an install replaces or removes is backed up first; --uninstall backs up the whole folder, then removes it.
+An install also moves an SBO older than the rename (Mods/StellarCoop) out of the way: its player files are copied
+into Mods/StellarBladeOnline where missing, then the folder is backed up and removed and its mods.txt line renamed.
 --zip writes a release zip that the same commit always gives byte for byte, with a CHANGELOG.md from the commits made
-after the last GPL-3.0 commit. --pak also copies the hall lobby pak, kept on this PC and never in the zip, into
-SB/Content/Paks/~mods; --uninstall backs up and removes its three files there, and nothing else in ~mods. --realm-pak
-copies the realm bodies' pak zSBO_Realm_P (tools/realm/) into ~mods/SBORealm the same way; --uninstall removes it too.
-With --zip, --realm-pak puts the realm pak's three files into the zip at SB/Content/Paks/~mods/SBORealm/.
+after the last GPL-3.0 commit. The zip also carries SBO's paks of assets/sbo at the game's own paths. The paks under
+assets/ are in Git LFS and listed in assets/manifest.json. Each one is checked against its sha256 there. A Git LFS
+pointer in place of a pak stops it. --assets copies the paks of assets/ (SBO's and Survival Protocol's) into the
+game folder; --uninstall backs up and removes SBO's ones, never SP's. --pak copies the hall lobby pak of a local
+folder into SB/Content/Paks/~mods; --uninstall backs up and removes its three files there. Other mods' files in
+~mods stay. --realm-pak copies the realm bodies' pak zSBO_Realm_P of a local folder (tools/realm/) into ~mods/SBORealm
+the same way; --uninstall removes it too. Both are for tries on this PC: they run after --assets, so their files win.
 --sp-assets copies the Survival Protocol assets (tools/sp/assets/pack.py's archive, or a folder with the game's paths)
 into the game folder, each file checked against the stamp sbo-assets.lua. It leaves out SP's game tables pak
-RoguelikeMode_P unless --sp-tables is given: they wait for their rework into runtime rows. --uninstall leaves the SP
-assets: they share their paths with Survival Protocol's own install.
+RoguelikeMode_P unless --sp-tables is given: SBO now adds SP's rows itself at the title (online/modes/sp/sp_rows.h).
+--sp-pak copies SP's condition pak (RoguelikeMode_P with its 39 condition assets only, no table) from a local folder
+into SB/Content/Paks/~mods, each file checked against SP_PAK_SHA256: it stays out of git until a game test passed.
+--uninstall leaves the SP assets and that pak: they share their paths with Survival Protocol's own install.
 --ue4ss
 also installs SBO's UE4SS package (tools/ue4ss.py) into SB/Binaries/Win64: the official UE4SS v4.0.0 with SBO's build
 of UE4SS.dll (tools/ue4ss_build.py), SBO's settings and the files of the game's build. A UE4SS.dll that is not the
@@ -21,6 +28,7 @@ DLL, whose SBO sign-in goes to http://127.0.0.1:8787 (CMake option SBO_AUTH_LOCA
 import argparse
 import concurrent.futures
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -39,10 +47,15 @@ ROOT = Path(__file__).resolve().parent.parent
 GAME = Path('/mnt/Jeux/SteamLibrary/steamapps/common/StellarBlade')
 TOOLCHAIN = os.environ.get('STELLAR_WINDOWS_TOOLCHAIN', str(Path.home() / '.local/share/xwin/clang-cl-msvc.cmake'))
 MANIFEST = 'install-manifest.txt'
-RUNTIME = ('coop-*.log', 'coop-*.txt', '*.old.log')  # Written by the mod in game: never removed.
+NAME = 'StellarBladeOnline'  # The mod's folder under UE4SS's Mods, its DLL's name and its line in mods.txt.
+OLD_NAME = 'StellarCoop'  # The mod's folder and mods.txt name before the rename to SBO: moved away at install.
+ASSETS = ROOT / 'assets'  # The shipped paks, in Git LFS: assets/<sbo or sp>/SB/... holds the game's own paths.
+ASSETS_MANIFEST = ASSETS / 'manifest.json'  # {path under assets/: {sha256, size, version}} of every one of them.
+LFS_POINTER = b'version https://git-lfs.github.com/spec/v1\n'  # How a pak not pulled from Git LFS starts.
+RUNTIME = ('sbo-*.log', 'sbo-*.txt', '*.old.log')  # Written by the mod in game: never removed.
 THUMBS = 'closet-thumbs'  # closet/thumbs.lua's pictures of creators' outfits, made in game: never shipped.
 OBSOLETE = {'steam-probe.txt'}  # Left by an old probe, before the manifest existed.
-BACKUPS = Path.home() / 'StellarCoop-install-backups'  # Outside the game folder: UE4SS would load a copy under Mods.
+BACKUPS = Path.home() / 'SBO-install-backups'  # Outside the game folder: UE4SS would load a copy under Mods.
 CLOSE_GAME = 'Close Stellar Blade first: its mods must not change under it.'
 # The last commit released under GPL-3.0 (NOTICE): the zip's changelog lists only the commits after it.
 LAST_GPL = '051ab5090a2ea6832279345524e9cdaa816ee736'
@@ -51,12 +64,19 @@ PAK = ('zSBO_Lobby.pak', 'zSBO_Lobby.ucas', 'zSBO_Lobby.utoc')  # The only files
 REALM_PAK = ('zSBO_Realm_P.pak', 'zSBO_Realm_P.ucas', 'zSBO_Realm_P.utoc')  # --realm-pak's, in ~mods/REALM_DIR.
 REALM_DIR = 'SBORealm'
 SP_STAMP = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/sbo-assets.lua'  # tools/sp/assets/pack.py's list of the assets.
-# SP's game tables pak: 14 full SB tables that wait for their rework into runtime rows. Copied only with --sp-tables.
+# SP's old game tables pak: 14 full SB tables, replaced by SBO's rows batches sp1 to sp7. Copied only with --sp-tables.
 SP_TABLES = 'SB/Content/Paks/~mods/RoguelikeMode_P.'
 SP_UNPACKED = ROOT / 'build/sp-assets'  # Where --sp-assets unpacks an archive: on disk, never in /tmp.
+# SP's condition pak: the 39 condition assets of /Game/Art/Show/Condition/ that SP's effect rows load, under the name
+# SP's checks look for (online/modes/sp/wiring.lua). --sp-pak copies it into ~mods from a folder outside git, only
+# these bytes: the pak built from SP v0.1.8's assets, not tested in game yet, so not in assets/ or Git LFS.
+SP_PAK = ('RoguelikeMode_P.pak', 'RoguelikeMode_P.ucas', 'RoguelikeMode_P.utoc')
+SP_PAK_SHA256 = {'RoguelikeMode_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
+                 'RoguelikeMode_P.ucas': 'de21c033dc303134de518de7dd21fb4e62c3d095d96f5c60ecc45f4db7e0b470',
+                 'RoguelikeMode_P.utoc': '7cb5e00a4b227c0f2de9c26052babddeba1b1ffd43cf72a771721bb4f8768aa5'}
 SEVENZIP = shutil.which('7z') or shutil.which('7zz') or r'C:\Program Files\7-Zip\7z.exe'
-SP_LEFT_OUT = ("Left out SP's game tables pak RoguelikeMode_P: it waits for its rework into runtime rows. Survival "
-               'Protocol runs and raids refuse to start without it (--sp-tables copies the source\'s copy).')
+SP_LEFT_OUT = ("Left out SP's game tables pak RoguelikeMode_P: SBO adds SP's rows itself at the title. Survival "
+               "Protocol runs and raids need SP's condition pak in its place (--sp-pak).")
 UE4SS_OLD = ('ue4ss/Changelog.md',)  # The 1.3 package's UE4SS 3.0.1 changelog: --ue4ss moves it into the backup.
 # How many tests run side by side: STELLAR_JOBS, else half the CPUs this process may use (a native test built with the
 # sanitizers takes a GB of RAM). STELLAR_JOBS=1 runs them one at a time, in the old order.
@@ -165,12 +185,12 @@ def package(ver, dll, local=False):
     """Every file the mod folder gets, as {relative path: content}. Nothing under THUMBS. Without local (--auth-local),
     the DLL of the local sign-in test build stops it: a CL, _CL_ or CXXFLAGS variable can define SBO_AUTH_LOCAL behind
     the CMake option."""
-    mod = ROOT / 'mod/StellarCoop'
+    mod = ROOT / 'mod/StellarBladeOnline'
     files = {p.relative_to(mod).as_posix(): p.read_bytes() for p in sorted(mod.rglob('*'))
              if p.is_file() and p.relative_to(mod).parts[0] != THUMBS}
     files['Scripts/version.lua'] = f"return '{ver}'\n".encode()
-    files['StellarCoop.dll'] = dll.read_bytes()
-    if not local and any(mark in files['StellarCoop.dll'] for mark in LOCAL_MARKS):
+    files['StellarBladeOnline.dll'] = dll.read_bytes()
+    if not local and any(mark in files['StellarBladeOnline.dll'] for mark in LOCAL_MARKS):
         sys.exit(f'{dll} is the local sign-in test build. A CL, _CL_ or CXXFLAGS variable may have defined '
                  f'SBO_AUTH_LOCAL: unset it, remove {dll.parent}, then run this again.')
     return files
@@ -193,7 +213,7 @@ def replaced(target, files):
     return sorted(gone | {rel for rel in [*files, MANIFEST] if (target / rel).is_file()})
 
 
-def backup(target, rels, name='StellarCoop'):
+def backup(target, rels, name=NAME):
     """Copies these files of target into a new BACKUPS/<UTC time>[-n]/<name> and returns that folder."""
     stamp, n = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()), 0
     # Outside the loop: a BACKUPS that is a file or a link to an unmounted disk fails here, never retried forever.
@@ -228,10 +248,65 @@ def install_files(target, files):
     print(f'Installed {len(files)} files into {target}')
 
 
+def old_files(old):
+    """The player's files of the old folder, relative to it: every file its install manifest does not list (settings,
+    lists, records, closet pictures and the like), logs and the manifest left out."""
+    manifest = old / MANIFEST
+    shipped = set(manifest.read_text(encoding='utf-8').splitlines()) if manifest.is_file() else set()
+    return sorted(rel for rel in (p.relative_to(old).as_posix() for p in old.rglob('*') if p.is_file())
+                  if rel not in shipped and rel != MANIFEST and not rel.endswith('.log'))
+
+
+def renamed_line(text):
+    """mods.txt's text with the old name's line renamed to NAME (its 0 or 1 kept), or dropped when NAME has a line;
+    None when it has no such line. A UTF-8 BOM and CRLF ends stay."""
+    lines = text.splitlines(keepends=True)
+    has_new = any(re.match(rf'\s*{NAME}\s*:', line) for line in lines)
+    out, found = [], False
+    for line in lines:
+        if match := re.match(rf'(\ufeff?\s*){OLD_NAME}(\s*:.*)$', line, re.S):
+            found = True
+            if not has_new: out.append(match[1] + NAME + match[2])
+        else: out.append(line)
+    return ''.join(out) if found else None
+
+
+def move_old(target, dry_run):
+    """The folder of an SBO older than the rename (OLD_NAME) beside target: its player files copied into target where
+    missing, the whole folder backed up and removed, mods.txt's line for it renamed to NAME (mods.txt backed up first).
+    Both folders must never load together. A link is left alone and reported: it may be a checkout."""
+    old, listed = target.parent / OLD_NAME, target.parent / 'mods.txt'
+    text = listed.read_text(encoding='utf-8', newline='') if listed.is_file() else ''
+    fixed = renamed_line(text)
+    if old.is_symlink():
+        print(f'{old} is a link, left alone: remove it by hand, UE4SS would load both')
+    elif old.is_dir():
+        rels = sorted(p.relative_to(old).as_posix() for p in old.rglob('*') if p.is_file())
+        kept = [rel for rel in old_files(old) if not (target / rel).exists()]
+        if dry_run:
+            print(f'Dry run: would copy {len(kept)} player files of {old} into {target}, back up {len(rels)} files '
+                  f'into {BACKUPS} and remove {old}')
+        else:
+            if running_game(): sys.exit(CLOSE_GAME)
+            for rel in kept:
+                (target / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(old / rel, target / rel)
+            print(f'Copied {len(kept)} player files of {old} into {target}')
+            backup(old, rels, OLD_NAME)
+            shutil.rmtree(old)
+            print(f'Removed {old}')
+    if fixed is None: return
+    if dry_run: return print(f'Dry run: would rename the {OLD_NAME} line of {listed} to {NAME}')
+    if running_game(): sys.exit(CLOSE_GAME)
+    backup(listed.parent, ['mods.txt'], 'Mods')
+    listed.write_text(fixed, encoding='utf-8', newline='')
+    print(f'Renamed the {OLD_NAME} line of {listed} to {NAME}')
+
+
 def uninstall(target, dry_run):
-    """Backs up the whole folder (logs and coop-settings.txt included), then removes it. Saves, the slot marker and
+    """Backs up the whole folder (logs and sbo-settings.txt included), then removes it. Saves, the slot marker and
     mods.txt are never touched: only a mods.txt line naming the mod is reported."""
-    if not target.is_dir(): return print(f'Nothing to uninstall: no StellarCoop folder at {target}')
+    if not target.is_dir(): return print(f'Nothing to uninstall: no {NAME} folder at {target}')
     if target.is_symlink() or not (target / MANIFEST).is_file():  # A link may be a checkout: never rmtree it.
         sys.exit(f'{target} was not installed by this tool (no {MANIFEST}, or a link): left alone')
     rels = sorted(p.relative_to(target).as_posix() for p in target.rglob('*') if p.is_file())
@@ -241,10 +316,10 @@ def uninstall(target, dry_run):
     shutil.rmtree(target)
     print(f'Removed {target}')
     listed = target.parent / 'mods.txt'
-    if listed.is_file() and any(line.strip().startswith('StellarCoop')
+    if listed.is_file() and any(line.strip().startswith(NAME)
                                 for line in listed.read_text(encoding='utf-8-sig', errors='replace').splitlines()):
-        print(f'mods.txt still names StellarCoop: remove that line by hand ({listed})')
-    print('Saves, the co-op copies and StellarCoopSlot.txt are never touched (INSTALL.md: Co-op saves).')
+        print(f'mods.txt still names {NAME}: remove that line by hand ({listed})')
+    print('Saves, the coop copies and StellarCoopSlot.txt are never touched (INSTALL.md: Coop saves).')
 
 
 def subjects():
@@ -261,6 +336,15 @@ def pak_sources(folder, names=PAK):
 
 def sha256(path):
     with path.open('rb') as data: return hashlib.file_digest(data, 'sha256').hexdigest()
+
+
+def sp_pak_sources(folder):
+    """--sp-pak's three files of folder, each with the bytes of SP_PAK_SHA256; any other file is refused."""
+    sources = pak_sources(folder, SP_PAK)
+    for path in sources:
+        if sha256(path) != SP_PAK_SHA256[path.name]:
+            sys.exit(f'{path} is not the SP condition pak this SBO knows (its sha256 differs from SP_PAK_SHA256)')
+    return sources
 
 
 def install_pak(sources, paks, dry_run):
@@ -324,23 +408,54 @@ def sp_files(folder, tables=False):
     return files
 
 
-def install_sp(folder, files, game, dry_run):
-    """Copies the SP assets (sp_files) from folder into game. A file already there with the same sha256 is left as it
-    is; the others it replaces are backed up first. Each copy must hash like its source."""
+def asset_names(kind):
+    """The paths under the game folder of assets/manifest.json's files of one set (sbo or sp), in its order."""
+    manifest = json.loads(ASSETS_MANIFEST.read_text(encoding='utf-8'))
+    return [path.split('/', 1)[1] for path in manifest if path.split('/', 1)[0] == kind]
+
+
+ZIP_LEFT_OUT = ('zMXIII_P.',)  # The Matrix XIII test area: kept in assets/sbo, not in the release zip.
+
+
+def zip_assets():
+    """asset_files('sbo') without the paks ZIP_LEFT_OUT names: what the release zip carries."""
+    return {rel: sha for rel, sha in asset_files('sbo').items() if not Path(rel).name.startswith(ZIP_LEFT_OUT)}
+
+
+def asset_files(kind):
+    """{path under the game folder: sha256} of the paks of assets/<kind>, each checked against assets/manifest.json.
+    A Git LFS pointer in place of a pak, a missing pak or one that differs from its line stops it."""
+    manifest, files = json.loads(ASSETS_MANIFEST.read_text(encoding='utf-8')), {}
+    for rel in asset_names(kind):
+        path, line = ASSETS / kind / rel, manifest[f'{kind}/{rel}']
+        if not path.is_file(): sys.exit(f'No {path}: run git lfs pull')
+        with path.open('rb') as data:
+            if data.read(len(LFS_POINTER)) == LFS_POINTER:
+                sys.exit(f'{path} is a Git LFS pointer, not the pak: run git lfs install then git lfs pull')
+        files[rel] = sha256(path)
+        if path.stat().st_size != line['size'] or files[rel] != line['sha256']:
+            sys.exit(f'{path} differs from {ASSETS_MANIFEST.name}: run git lfs pull, or check out the file again')
+    return files
+
+
+def install_sp(folder, files, game, dry_run, what='SP asset', name='SP'):
+    """Copies the SP assets (sp_files), or the paks of assets/ (asset_files, what='pak'), from folder into game. A file
+    already there with the same sha256 is left as it is; the others it replaces are backed up first, into name. Each
+    copy must hash like its source."""
     todo = [rel for rel, digest in files.items() if not ((game / rel).is_file() and sha256(game / rel) == digest)]
     old = [rel for rel in todo if (game / rel).is_file()]
     if dry_run:
-        if old: print(f'Dry run: would back up {len(old)} SP asset files first')
-        return print(f'Dry run: would install {len(todo)} SP asset files into {game} ({len(files) - len(todo)} '
+        if old: print(f'Dry run: would back up {len(old)} {what} files first')
+        return print(f'Dry run: would install {len(todo)} {what} files into {game} ({len(files) - len(todo)} '
                      'already there)')
     if running_game(): sys.exit(CLOSE_GAME)
-    if old: backup(game, old, 'SP')
+    if old: backup(game, old, name)
     for rel in todo:
         (game / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / rel, game / rel)
         if sha256(game / rel) != files[rel]:
             sys.exit(f'{game / rel} does not hash like {folder / rel}: install it again')
-    print(f'Installed {len(todo)} SP asset files into {game} ({len(files) - len(todo)} already there)')
+    print(f'Installed {len(todo)} {what} files into {game} ({len(files) - len(todo)} already there)')
 
 
 def install_ue4ss(win64, files, dry_run):
@@ -376,21 +491,21 @@ def changelog(ver, when, subjects):
             kind, _, scope, breaking, text = match.groups()
             sections[kind].append(f"- {f'{scope}: ' if scope else ''}{text}{' (breaking)' if breaking else ''}")
     day = time.strftime('%Y-%m-%d', time.gmtime(when))
-    lines = [f'# StellarCoop {ver}', '', f'Built from the commit of {day}; generated from the commits after 0.9.0.']
+    lines = [f'# Stellar Blade Online {ver}', '',
+             f'Built from the commit of {day}; generated from the commits after 0.9.0.']
     for title, kind in (('Features', 'feat'), ('Fixes', 'fix')):
         if sections[kind]: lines += ['', f'## {title}', *sections[kind]]
     return '\n'.join(lines) + '\n'
 
 
 DOCS = ('INSTALL.md', 'LICENSE', 'NOTICE', 'EXCLUDED-PARTIES.md')  # Repository files every release zip ships.
-ZIP_DIR = 'SB/Binaries/Win64/ue4ss/Mods/StellarCoop'  # The zip holds the game's own path: it unzips into the game folder.
-ZIP_REALM_DIR = f'SB/Content/Paks/~mods/{REALM_DIR}'  # --realm-pak's three files in the zip, at the game's own path.
+ZIP_DIR = f'SB/Binaries/Win64/ue4ss/Mods/{NAME}'  # The zip holds the game's own path: it unzips into the game folder.
 
 
-def write_zip(path, files, changelog_text, when, realm_paks=()):
+def write_zip(path, files, changelog_text, when, paks=None):
     """The same files, text and commit time give the same bytes: every entry gets the commit's time and one mode, in
-    sorted names (writestr with a bare name would stamp the current time). realm_paks (--realm-pak's three files) go
-    after the mod's entries under ZIP_REALM_DIR; SHA256SUMS.txt lists the mod's files only."""
+    sorted names (writestr with a bare name would stamp the current time). paks ({path under the game folder: file},
+    assets/sbo's) go after the mod's entries at those paths; SHA256SUMS.txt lists the mod's files only."""
     files = {**{rel: data for rel, data in files.items() if rel != ART},
              **{name: (ROOT / name).read_bytes() for name in DOCS}, 'CHANGELOG.md': changelog_text.encode()}
     files['SHA256SUMS.txt'] = ''.join(f'{hashlib.sha256(data).hexdigest()}  {rel}\n'
@@ -401,8 +516,8 @@ def write_zip(path, files, changelog_text, when, realm_paks=()):
             entry = zipfile.ZipInfo(f'{ZIP_DIR}/{rel}', time.gmtime(when)[:6])
             entry.compress_type, entry.external_attr = zipfile.ZIP_DEFLATED, 0o100644 << 16
             archive.writestr(entry, data)
-        for pak in sorted(realm_paks, key=lambda p: p.name):
-            entry = zipfile.ZipInfo(f'{ZIP_REALM_DIR}/{pak.name}', time.gmtime(when)[:6])
+        for rel, pak in sorted((paks or {}).items()):
+            entry = zipfile.ZipInfo(rel, time.gmtime(when)[:6])
             entry.compress_type, entry.external_attr = zipfile.ZIP_DEFLATED, 0o100644 << 16
             archive.writestr(entry, pak.read_bytes())
 
@@ -414,28 +529,38 @@ def main(argv=None):
                         help='Check and build only (with --uninstall: change nothing)')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--zip', nargs='?', const=True, metavar='PATH',
-                      help='Check, build and write StellarCoop-<version>.zip with INSTALL.md and CHANGELOG.md '
-                           '(default: into build/) instead of installing. Needs a clean tree, no game folder.')
+                      help='Check, build and write StellarBladeOnline-<version>.zip with INSTALL.md, CHANGELOG.md '
+                           'and the paks of assets/sbo (default: into build/) instead of installing. Needs a clean '
+                           'tree and the paks pulled from Git LFS, no game folder.')
     mode.add_argument('--uninstall', action='store_true',
-                      help='Back up the StellarCoop folder into ~/StellarCoop-install-backups, then remove it, and '
-                           'the same for the hall lobby and realm pak files in ~mods. No checks or build; saves are '
-                           'never '
-                           'touched.')
+                      help=f'Back up the {NAME} folder into ~/SBO-install-backups, then remove it, and '
+                           "the same for SBO's pak files in ~mods (assets/sbo's, the hall lobby's and the realm's). "
+                           'No checks or build; saves and the SP paks are never touched.')
     mode.add_argument('--pak', type=Path, metavar='DIR',
                       help=f'After the install, also copy {", ".join(PAK)} from DIR into SB/Content/Paks/~mods, '
                            'backing up the ones they replace')
+    parser.add_argument('--assets', action='store_true',
+                        help="After the install, also copy the paks of assets/ (SBO's and Survival Protocol's, "
+                             'pulled from Git LFS) into the game folder, each checked against assets/manifest.json. '
+                             "The files they replace are backed up. SP's RoguelikeMode_P is not among them. Not with "
+                             '--zip or --uninstall')
     parser.add_argument('--realm-pak', type=Path, metavar='DIR',
                         help=f'After the install, also copy {", ".join(REALM_PAK)} from DIR into '
-                             f'SB/Content/Paks/~mods/{REALM_DIR}, backing up the ones they replace; with --zip, puts '
-                             'them into the zip at that path. Not with --uninstall')
+                             f'SB/Content/Paks/~mods/{REALM_DIR}, backing up the ones they replace. Not with --zip '
+                             '(the zip takes assets/sbo\'s) or --uninstall')
     parser.add_argument('--sp-assets', type=Path, metavar='PATH',
                         help='After the install, also copy the Survival Protocol assets from PATH: the archive '
                              'tools/sp/assets/pack.py writes, or a folder with the game\'s paths (SB/...). Each file '
                              'is checked against its sbo-assets.lua; the files they replace are backed up. Not with '
                              '--zip or --uninstall')
     parser.add_argument('--sp-tables', action='store_true',
-                        help="With --sp-assets, also copy SP's game tables pak RoguelikeMode_P from PATH. Left out by "
-                             'default: its tables wait for their rework into runtime rows')
+                        help="With --sp-assets, also copy SP's old game tables pak RoguelikeMode_P from PATH (14 full SB "
+                             "tables). Left out by default: SBO adds SP's rows itself. It refuses rows already there")
+    parser.add_argument('--sp-pak', type=Path, metavar='DIR',
+                        help=f'After the install, also copy SP\'s condition pak ({", ".join(SP_PAK)}: its 39 '
+                             'condition assets, no table) from DIR into SB/Content/Paks/~mods, each file checked '
+                             'against SP_PAK_SHA256, backing up the ones they replace. Not with --zip, --uninstall '
+                             'or --sp-tables')
     parser.add_argument('--auth-local', action='store_true',
                         help="The owner's test build: the DLL's SBO sign-in goes to http://127.0.0.1:8787, her own "
                              'sbo-api, never to the SBO server. Built in build/windows-auth-local. Never with --zip')
@@ -446,12 +571,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.ue4ss and (args.zip or args.uninstall):
         parser.error('argument --ue4ss: not allowed with --zip or --uninstall')
-    if args.realm_pak and args.uninstall:
-        parser.error('argument --realm-pak: not allowed with --uninstall')
+    if args.realm_pak and (args.zip or args.uninstall):
+        parser.error("argument --realm-pak: not allowed with --zip or --uninstall: the zip takes assets/sbo's paks")
+    if args.assets and (args.zip or args.uninstall):
+        parser.error('argument --assets: not allowed with --zip or --uninstall')
     if args.sp_assets and (args.zip or args.uninstall):
         parser.error('argument --sp-assets: not allowed with --zip or --uninstall')
     if args.sp_tables and not args.sp_assets:
         parser.error('argument --sp-tables: needs --sp-assets')
+    if args.sp_pak and (args.zip or args.uninstall or args.sp_tables):
+        parser.error('argument --sp-pak: not allowed with --zip, --uninstall or --sp-tables')
     if args.auth_local and args.zip:
         parser.error('argument --auth-local: not allowed with --zip: a release never carries the local sign-in')
     # Only a committed tree: the zip, its version and its changelog all name one commit.
@@ -462,21 +591,29 @@ def main(argv=None):
     if not args.zip and not args.ue4ss and not mods.is_dir(): sys.exit(f'No UE4SS Mods folder at {mods}')
     paks = args.game / 'SB/Content/Paks/~mods'
     if args.uninstall:
-        uninstall_pak(paks, args.dry_run)
-        uninstall_pak(paks / REALM_DIR, args.dry_run, REALM_PAK)
-        return uninstall(mods / 'StellarCoop', args.dry_run)
+        shipped = {paks: dict.fromkeys(PAK), paks / REALM_DIR: dict.fromkeys(REALM_PAK)}
+        for rel in asset_names('sbo'): shipped.setdefault(args.game / Path(rel).parent, {})[Path(rel).name] = None
+        for folder, names in shipped.items(): uninstall_pak(folder, args.dry_run, list(names))
+        return uninstall(mods / NAME, args.dry_run)
     if args.pak:  # Before the tests and the build: a wrong folder fails in a second, not after six minutes.
         if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
         sources = pak_sources(args.pak)
-    realm_sources = []
     if args.realm_pak:
-        if not args.zip and not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
+        if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
         realm_sources = pak_sources(args.realm_pak, REALM_PAK)
+    if args.zip:  # Also before: a pak left as a Git LFS pointer stops it in a second.
+        zip_paks = {rel: ASSETS / 'sbo' / rel for rel in zip_assets()}
+    if args.assets:
+        if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
+        shipped = {kind: asset_files(kind) for kind in ('sbo', 'sp')}
     if args.sp_assets:  # Also before: a wrong folder or a damaged archive fails before the six minutes.
         if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
         sp_folder = sp_source(args.sp_assets)
         sp = sp_files(sp_folder, args.sp_tables)
         if not args.sp_tables: print(SP_LEFT_OUT, flush=True)
+    if args.sp_pak:  # Also before: a wrong folder or other bytes stop it before the six minutes.
+        if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
+        sp_pak = sp_pak_sources(args.sp_pak)
     if args.ue4ss:  # Also before: an unknown build or a refused zip stops it in a second.
         ue4ss_files = ue4ss.package(win64 / 'SB-Win64-Shipping.exe')
     # The game embeds Lua 5.4.
@@ -496,27 +633,31 @@ def main(argv=None):
     # Its own folder with the option always given: a release build never reuses a CMake cache that holds ON.
     build = ROOT / ('build/windows-auth-local' if args.auth_local else 'build/windows')
     subprocess.run(['cmake', '-S', ROOT / 'native', '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-                    f'-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}', f'-DSTELLARCOOP_VERSION={ver}',
+                    f'-DCMAKE_TOOLCHAIN_FILE={TOOLCHAIN}', f'-DSBO_VERSION={ver}',
                     f'-DSBO_AUTH_LOCAL={"ON" if args.auth_local else "OFF"}'],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['cmake', '--build', build], check=True)
-    files = package(ver, build / 'StellarCoop.dll', args.auth_local)
+    files = package(ver, build / 'StellarBladeOnline.dll', args.auth_local)
     if args.zip:
-        path = ROOT / f'build/StellarCoop-{ver}.zip' if args.zip is True else Path(args.zip)
+        path = ROOT / f'build/StellarBladeOnline-{ver}.zip' if args.zip is True else Path(args.zip)
         when = int(git('log', '-1', '--format=%ct'))
-        write_zip(path, files, changelog(ver, when, subjects()), when, realm_sources)
+        write_zip(path, files, changelog(ver, when, subjects()), when, zip_paks)
         return print(f'Wrote {path}')
-    target = mods / 'StellarCoop'
+    target = mods / NAME
     if args.dry_run:
         if rels := replaced(target, files): print(f'Dry run: would back up {len(rels)} files first')
         for path in stale(target, files): print(f'Dry run: would remove {path}')
         print(f'Dry run: would install {len(files)} files into {target}')
     else:
         install_files(target, files)
+    move_old(target, args.dry_run)
     if args.ue4ss: install_ue4ss(win64, ue4ss_files, args.dry_run)
+    if args.assets:
+        for kind, found in shipped.items(): install_sp(ASSETS / kind, found, args.game, args.dry_run, 'pak', 'Paks')
     if args.pak: install_pak(sources, paks, args.dry_run)
     if args.realm_pak: install_pak(realm_sources, paks / REALM_DIR, args.dry_run)
     if args.sp_assets: install_sp(sp_folder, sp, args.game, args.dry_run)
+    if args.sp_pak: install_pak(sp_pak, paks, args.dry_run)  # After --sp-assets: the condition pak wins.
 
 
 if __name__ == '__main__':

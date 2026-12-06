@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua) and Lily's signal choice
 // (world/maps/matrix13/quest/on_time.lua), free of Windows: tests/native/online/modes/nightop/roxanne_test.cpp checks
 // it against fake memory. Roxanne's dialogue's choice list, TS_Xion_Roxane_Choice, holds two TheaterSelectDataTable
@@ -37,7 +37,7 @@
 #include "game/memory.h"
 #include "rows/rows.h"
 
-namespace coop::roxanne {
+namespace sbo::roxanne {
 
 constexpr uint64_t kImageBase = 0x140000000, kWorldAt = 0x1470373d0, kMapFind = 0x1417024c0;
 constexpr size_t kHolder = 0xe0, kMap = 0x5f0;
@@ -187,7 +187,7 @@ template <class Game> bool disarm(Game &g, uint64_t base, const List &l, Swap &s
   return true;
 }
 
-// coop-status.txt's roxanne and lily lines (online/modes/nightop/roxanne.lua and world/maps/matrix13/quest/on_time.lua
+// sbo-status.txt's roxanne and lily lines (online/modes/nightop/roxanne.lua and world/maps/matrix13/quest/on_time.lua
 // read them), <word> the list's:
 //   <word>=<unread|absent|on|off|other> asks=<a> want=<on|off> why=<word>
 //   <word>=fault asks=<a> where=<text, maybe with spaces>
@@ -209,4 +209,4 @@ inline std::string status_line(const List &l, const Status &s) {
          " want=" + (s.want ? "on" : "off") + " why=" + why_word(s.why);
 }
 
-} // namespace coop::roxanne
+} // namespace sbo::roxanne

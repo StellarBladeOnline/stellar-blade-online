@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/bodies/notify.h: a notify of another owner passes, vibration is swallowed, a footstep is pushed only for
 // an audible body, an engine sound and a Niagara effect pass only for an audible body, the swap refuses a slot that
 // does not hold the stub and the give-back writes only where ours sits.
@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo::bodies;
+using namespace sbo::mmo::bodies;
 
 namespace {
 constexpr uint64_t kVib = 0x10, kFoot = 0x20, kSound = 0x30, kNiagara = 0x40, kOther = 0x50;

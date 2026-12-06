@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A region's page in SB's list style (closet/equip/region_list.lua) over fakes of the Equipment page
 -- (tests/lua/closet/equip/fakes.lua): our list in the pause menu's root canvas with a header row per slot and its
 -- tiles (DataIndex -1, made by List.make_row), the row under the cursor in SB's detail panel, close and stop take it
@@ -142,7 +142,7 @@ return run('region_list', {
         end
         p.detail.Overlay_Root = root
         List.SB_ITEM, List.DUMPED = {}, {}
-        require('closet.debug').on = true -- coop closet debug: Overlay_Root's children dumped.
+        require('closet.debug').on = true -- sbo closet debug: Overlay_Root's children dumped.
         ok(List.learn(p.detail), "SB's real item: its message not drawn")
         contents.vis, empty.vis = 1, 4 -- SB's empty slot.
         local r, spy = make(p)
@@ -300,12 +300,12 @@ return run('region_list', {
         Debug.on = false
         local again = 0
         for _, m in ipairs(spy.logs) do if m:find('(pointer 1,2;', 1, true) then again = again + 1 end end
-        eq(again, 1, 'each click with coop closet debug on')
+        eq(again, 1, 'each click with sbo closet debug on')
     end,
     -- Review: a click on a region row still did nothing: in SB's list (INTO) with no entry
     -- hovered, the row under the pointer by layout (RegionList.ROWS) from the list's known offset; nothing between
     -- rows, off the rows or past the whole rows. A hovered entry still answers first. A click by layout is logged once a
-    -- Lua load (each click with coop closet debug on).
+    -- Lua load (each click with sbo closet debug on).
     under_finds_the_row_by_layout_in_sbs_list = function()
         F.reset()
         local Debug = require('closet.debug')
@@ -341,7 +341,7 @@ return run('region_list', {
         Debug.on = true
         r.under(x, at(2)) r.under(x, at(3))
         Debug.on = false
-        eq(#said(), 3, 'each click with coop closet debug on')
+        eq(#said(), 3, 'each click with sbo closet debug on')
     end,
     -- After a scroll (the Custom list scrolled by the keys, two clicks on a drawn row acted on nothing): our
     -- list scrolls in whole rows we set to keep the selection in its RegionList.ROWS.full whole rows; a click by layout
@@ -667,7 +667,7 @@ return run('region_list', {
         r.open('head', rows()) r.close() r.open('torso', rows()) eq(lists(), 1)
         F.free(ours(p)) F.reset() r.forget() eq(F.touched, 0, 'a freed list is not touched')
     end,
-    -- coop closet debug on: one line names the lists drawn at the first open (a walk); off: no walk.
+    -- sbo closet debug on: one line names the lists drawn at the first open (a walk); off: no walk.
     open_logs_the_visible_lists_once = function()
         F.reset()
         local p = F.page({})
@@ -1175,7 +1175,7 @@ return run('region_list', {
     -- Images of our picture draw white again while SB's selected style comes (RegionList.LIT_FOR s after the change);
     -- the row left behind keeps SB's unselected style (review: no dark colour given back); a glyph keeps SB's
     -- style. Stars: each entry of ours hides its grade_<n>
-    -- Image. With coop closet debug on the selected entry's tree is dumped once a Lua load.
+    -- Image. With sbo closet debug on the selected entry's tree is dumped once a Lua load.
     our_selected_picture_keeps_its_look_and_no_stars = function()
         F.reset()
         local Debug = require('closet.debug')

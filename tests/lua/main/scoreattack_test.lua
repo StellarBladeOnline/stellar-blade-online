@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The score attack's two runtime lines through main.lua: the 250 ms loop reads its score lines once a pass and plays
--- its round (a guest who is not in the lobby room sits out the host's go with one [SA] line); coop off ends the round
+-- its round (a guest who is not in the lobby room sits out the host's go with one [SA] line); sbo off ends the round
 -- for it. No pass reads its lines after that. Then its wiring on a fake run: scoreattack=off, the bike, a Night
 -- Operation run and SB's own hall chair each sit a round out with its notice; a hall seat is left first and the run
 -- starts at our spot, then ready goes; each pass ticks the run; the run's end goes as the done line; the run's reads
--- (status, pause, life, the lobby room) and its records file; coop off stops the run. The screens
+-- (status, pause, life, the lobby room) and its records file; sbo off stops the run. The screens
 -- (online/modes/scoreattack/ui/board.lua) are built on the kit's hud step and tick each pass.
 dofile('tests/lua/main/fixture.lua')
 local Round=require('online.modes.scoreattack.round')
@@ -39,14 +39,14 @@ waiting={{from='1001',text='go 5 targets'}}
 loops[2].f()
 assert(takes==2)
 local function sat_out(why)
-    for _,l in ipairs(printed) do if l=='[StellarCoop][SA] sit out: '..why..'\n' then return true end end
+    for _,l in ipairs(printed) do if l=='[SBO][SA] sit out: '..why..'\n' then return true end end
 end
 assert(sat_out('EVE is not in the lobby room'),'The go line reached the game side')
 assert(round.status()=='pick random; round 1 (targets): play',round.status())
-coop('off')
-assert(round.status()=='pick random; round 1 (targets): coop off',round.status())
+sbo('off')
+assert(round.status()=='pick random; round 1 (targets): sbo off',round.status())
 loops[2].f()
-assert(takes==2,'No pass after coop off')
+assert(takes==2,'No pass after sbo off')
 
 -- The wiring on the fake run. Each round: its start line, the host's go and one pass.
 local ROOM={key='xion',spots={{X=100,Y=0,Z=0,Yaw=180},{X=-100,Y=0,Z=0,Yaw=0}}}
@@ -107,10 +107,10 @@ sb.target=nil; assert(fake.o.room()==false,'Out of the room'); sb.target=ROOM
 link_match.mode='ffa'; assert(fake.o.room()==false,'Another mode')
 link_match={state='searching',mode='scoreattack'}; assert(fake.o.room()==false,'Still searching')
 link_match=nil; assert(fake.o.room()==false,'No match')
--- The best match runs: coop-records.txt in the mod folder, read and written through core/link.lua's files. No file:
--- no best yet, nothing raised. Written through coop-records.txt.tmp, then read back.
+-- The best match runs: sbo-records.txt in the mod folder, read and written through core/link.lua's files. No file:
+-- no best yet, nothing raised. Written through sbo-records.txt.tmp, then read back.
 do
-    local P='mod/StellarCoop\\coop-records.txt'
+    local P='mod/StellarBladeOnline\\sbo-records.txt'
     assert(fake.o.records.read()==nil and nr.read==P,nr.read)
     assert(fake.o.records.write('best_match_targets=1250 37\n')==true and nr.wrote[1]==P..'.tmp'
         and disk.files[P..'.tmp']==nil)
@@ -134,7 +134,7 @@ do
     assert(not pcall(fake.o.records.read),'It raises')
     disk.fail[P]=nil
 end
-coop('off')
-assert(fake.stops[#fake.stops]=='coop off',tostring(fake.stops[#fake.stops]))
+sbo('off')
+assert(fake.stops[#fake.stops]=='sbo off',tostring(fake.stops[#fake.stops]))
 for _,l in ipairs(printed) do assert(not l:find('scoreattack: error',1,true),l) end
 io.stdout:write('main scoreattack_test ok\n')

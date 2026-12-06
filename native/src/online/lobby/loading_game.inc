@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The SBO lobby arrival's black lifted (online/lobby/arrival.lua's loading lift), the game thread's write ----
 // online/lobby/loading.h: each tag-Load entry of the UI manager's auto list gets lifetime 0, so SB's loading controller
@@ -25,7 +25,7 @@ __declspec(noinline) int loading_call() {
     return -1;
   return loading::lift(reinterpret_cast<uint8_t *>(list), n);
 }
-// Each frame, after coop off too: one write for each ask. The first fault latches it off for the run; SB still ends
+// Each frame, after sbo off too: one write for each ask. The first fault latches it off for the run; SB still ends
 // the black at its lifetime.
 void loading_tick() {
   if (!loading_want.exchange(false))
@@ -37,4 +37,4 @@ void loading_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

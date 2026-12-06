@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The hair parts reader (closet/head/parts.lua): a hair's mesh slot names read once a mesh, its fit made again with
 -- one toggle a slot; a pack's own toggles kept; a mesh that does not load says why.
 local run = dofile('tests/lua/closet/run.lua')

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop shortcut load's cleaning (game/shortcut_load.h): on built GVAS bytes, SBAchievement dropped, the six gears out
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo shortcut load's cleaning (game/shortcut_load.h): on built GVAS bytes, SBAchievement dropped, the six gears out
 // of Inventory and ItemOtaineSet with every size and count fixed, the rest byte for byte (items with no ItemTable row
 // included), a gear named anywhere else refused, the EVAS wrap and its CRC, the pin, cut bytes refused. Then the
 // offline proof on the 15 developer saves themselves when this machine has them (the research copies, read only;
@@ -18,7 +18,7 @@
 #include <set>
 #include <sstream>
 
-namespace sc = coop::shortcut;
+namespace sc = sbo::shortcut;
 
 namespace {
 std::string i32(int32_t v) { return std::string(reinterpret_cast<const char *>(&v), 4); }
@@ -84,8 +84,8 @@ std::string lower(std::string s) {
 int main() {
   // The request's maps (link/protocol.h) are the list's, in order: "shortcut load F02 1" is file 4, F02 1.
   for (int m = 0; m < sc::kMaps; ++m)
-    assert(std::string(coop::kShortcutMaps[m]) == sc::kMapNames[m]);
-  assert(coop::parse_request("shortcut load F02 1").slot == 4 && sc::name(4) == "F02 1");
+    assert(std::string(sbo::kShortcutMaps[m]) == sc::kMapNames[m]);
+  assert(sbo::parse_request("shortcut load F02 1").slot == 4 && sc::name(4) == "F02 1");
 
   // The names dropped, case ignored as FName compares; others kept, items with no ItemTable row among them.
   assert(sc::dropped("Gear_HighHpDamageAdditiveRate_Common") && sc::dropped("gear_highhpdamageadditiverate_common") &&
@@ -130,7 +130,7 @@ int main() {
              std::to_string(save.size()) + " bytes");
 
   // The wrap: the game's own check passes, the three bytes after the version are 0, the CRC is the body's.
-  assert(coop::twins::game_save(save) && !save.compare(0, 8, std::string("EVAS\x01\0\0\0", 8)));
+  assert(sbo::twins::game_save(save) && !save.compare(0, 8, std::string("EVAS\x01\0\0\0", 8)));
   sc::Items items;
   assert(sc::check(save, items).empty() && items.gone.empty() && items.kept.size() == 4);
   // check() refuses a save that still holds SBAchievement or a gear anywhere in the body, as a whole name, case
@@ -176,7 +176,7 @@ int main() {
   assert(sc::clean(before, save, done) == "it is not one of the 15 files checked for this build" && save.empty());
   // One cleaned save's CRC-32 in game/twins.h for each pinned file, so saves export knows every one (checked against
   // the files below).
-  static_assert(sizeof(coop::twins::kPlantedCrcs) == sizeof(sc::kPinned));
+  static_assert(sizeof(sbo::twins::kPlantedCrcs) == sizeof(sc::kPinned));
 
   // The 15 files, when this machine holds the research copies (EveExtract's raw copies of the paks' files, and its
   // JSON of ItemTable).
@@ -235,7 +235,7 @@ int main() {
         kept.erase(t.start, t.end - t.start);
     assert(save == sc::wrap(kept));
     // saves export knows it by its stored CRC-32 (game/twins.h's kPlantedCrcs).
-    assert(coop::twins::developer(save) == "it is a developer save that coop shortcut load wrote");
+    assert(sbo::twins::developer(save) == "it is a developer save that sbo shortcut load wrote");
     std::printf("  %s\n", sc::cleaned_line(file, done, save.size()).c_str());
   }
   assert(files == 0 || files == 15);

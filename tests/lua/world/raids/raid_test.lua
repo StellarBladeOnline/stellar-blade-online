@@ -1,18 +1,18 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/raids/raid.lua over a fake sp_raid, a fake travel, a fake native status line, a fake pending file and fake
 -- clocks. Raid names, rates, spots and ledger lines are made up for this test only. Every refusal writes nothing. An
 -- arrival timeout spends nothing. A native refusal after the spend refunds once. An arena trip with no result refunds
 -- once. gone why=eve neither pays nor refunds. A kill pays once across a Lua reload.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Raid=require('world.raids.raid')
 local WORLDS=require('core.worlds')
 
 local T=1800000000 -- a made-up unix time
 local DAY=os.date('%Y-%m-%d',T)
 local SPOTS={{tier=1,world='WasteLandA',at={100,200,300},yaw=90,how='world'},{tier=2,world='WasteLandA',how='arena'}}
-local PATH='coop-raid-made-up.txt'
+local PATH='sbo-raid-made-up.txt'
 
 local function fake(f)
     f=f or {}
@@ -64,7 +64,7 @@ local function fake(f)
         status=function() return f.line end,
         ask=function(line) f.asked[#f.asked+1]=line; return true end,
         off=function() return f.off end,
-        slot=function() if f.noslot then return false,'not a co-op save' end; return true end,
+        slot=function() if f.noslot then return false,'not a coop save' end; return true end,
         mode=function() return f.mode end,
         blocked=function() return f.blocked end,
         path=function() return PATH end,
@@ -96,7 +96,7 @@ local function nothing_written(f) return #f.ledger==0 and f.writes==0 and #f.ask
 
 -- Each refusal in order writes nothing: no ledger line, no pending file, no native word, no leave.
 local cases={
-    {{off=true},'off'},{{noslot=true},'co-op'},{{mode='host'},'online'},{{nosp=true},'no SP'},
+    {{off=true},'off'},{{noslot=true},'coop'},{{mode='host'},'Coop session'},{{nosp=true},'no SP'},
     {{},'locked',3},{{},'no raid boss',5},
     {{ledger={{kind='pay',key='raid1@'..DAY..'#'..(T-600),amount=25,state='done'}}},'back in'},
     {{points=9},'10'},{{busy='a Survival Protocol trip is on'},'trip'},{{blocked='a cutscene runs'},'cutscene'},

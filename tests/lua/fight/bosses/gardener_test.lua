@@ -1,18 +1,18 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/bosses/gardener.lua (and the parts of fight/bosses/enemy.lua the Lion's spec never reaches) with fake UE4SS
 -- objects. Its 13 rows are R.GARDENER (tests/lua/fight/bosses/lion_test.lua checks them against lion_rows.h's
 -- kGardenerRecipe): ToxicBeam's steps last its Show's 5.4 s, its three skills are MeleeAttack, its stance never moves,
 -- its CharacterTable rows name its own dead, appearance and detect rows, its trees and scales. The gardener line parses
--- apart from the lion line. coop gardener fight asks "gardener rows" with its 5 addresses, reads the 13 rows back (the
+-- apart from the lion line. sbo gardener fight asks "gardener rows" with its 5 addresses, reads the 13 rows back (the
 -- first value that differs stops before the spawn), then makes the one spawn call for 50010 (50012 with half, 50011
 -- with skulling) 25 m ahead of EVE (12.5 m for half) and 7.5 m above her feet, facing her, cheat on, key 0. The body's
 -- mesh turns -90 degrees once found (S3), and again when the game turns it back; it is followed until its death and
--- despawn. intro plays Mon_Gardener_C_Appear on a display copy of its mesh turned the same way. Usage, busy and coop
--- off as coop lion's; the source names no spawn, destroy, save or row call of its own, and no engine call comes from a
+-- despawn. intro plays Mon_Gardener_C_Appear on a display copy of its mesh turned the same way. Usage, busy and sbo
+-- off as sbo lion's; the source names no spawn, destroy, save or row call of its own, and no engine call comes from a
 -- coroutine.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -253,7 +253,7 @@ local gd=new()
 -- Usage and nothing reached without EVE, a table or a gardener line.
 for _,w in ipairs({{'x'},{'rows','x'},{'half','now'},{'control'},{'brain','lurker'}}) do
     local ok,why=gd.command(w[1],w[2])
-    assert(ok==false and why=='Use: coop gardener fight [intro|half|skulling|rows]',tostring(why))
+    assert(ok==false and why=='Use: sbo gardener fight [intro|half|skulling|rows]',tostring(why))
 end
 player=nil
 local ok,why=gd.command()
@@ -265,10 +265,10 @@ assert(ok==false and why=='The game has no SkillActiveStepTable loaded: nothing 
 present.SkillActiveStepTable=true
 status_text='mod=v\nlion=off\n'
 ok,why=gd.command()
-assert(ok==false and why=='coop-status.txt has no gardener line: the native part is off, or older than coop gardener '
-    ..'fight (coop-link.log): nothing was asked' and #asked==0,why)
+assert(ok==false and why=='sbo-status.txt has no gardener line: the native part is off, or older than sbo gardener '
+    ..'fight (sbo-link.log): nothing was asked' and #asked==0,why)
 
--- coop gardener fight rows: one gardener rows request with its 5 addresses (a table it never writes may be missing),
+-- sbo gardener fight rows: one gardener rows request with its 5 addresses (a table it never writes may be missing),
 -- then the wait and the read-back.
 gardener_status('off')
 present.ShopTable=false
@@ -277,7 +277,7 @@ ok,why=gd.command('rows')
 assert(ok and asked[1]==REQUEST and why=='Gardener rows asked of the native part: the read-back follows once they are '
     ..'in ([GD] lines).',why)
 ok,why=gd.command('half')
-assert(ok==false and why=='coop gardener fight is busy (the wait for the Gardener rows): try again in a few seconds',
+assert(ok==false and why=='sbo gardener fight is busy (the wait for the Gardener rows): try again in a few seconds',
     why)
 gardener_status('waiting added=0/13 asks=0 spawns=? why=busy ticks=3')
 at(100.25); assert(gd.tick()==nil and last()=='rows wait for the game thread: gardener=waiting added=0/13 asks=0 '
@@ -286,12 +286,12 @@ gardener_status(ROWS_IN:format(1,'6'))
 at(100.5)
 ok,why=gd.tick()
 assert(ok and why=='Gardener rows in: 13/13 added, SB finds them by ID (char 3/3, skills 3/3, stance 1/1) and they '
-    ..'read back as written; coop gardener fight spawns one.',tostring(why))
+    ..'read back as written; sbo gardener fight spawns one.',tostring(why))
 assert(last()=='rows read back through FindRow: 13/13 authored rows, 279 fields as written (102 differ from the '
     ..'template row)',last())
 assert(#calls==0)
 
--- coop gardener fight with the rows in: 50010, 25 m ahead, 7.5 m above her feet, facing her; the body after 0.3 s, its
+-- sbo gardener fight with the rows in: 50010, 25 m ahead, 7.5 m above her feet, facing her; the body after 0.3 s, its
 -- default controller at 1.5 s, its mesh turned -90 degrees (S3).
 on_create=spawns_body
 at(200)
@@ -312,7 +312,7 @@ assert(lines[#lines-2]=='spawn 50010: CreateActor returned; body '..CLASS..' 25.
 assert(lines[#lines-1]=='gardener 1: mesh yaw set to -90 (was 0)' and tower.Mesh.RelativeRotation.Yaw==-90,
     lines[#lines-1])
 assert(last()=='entrance: skipped (off by default: a clip on its mesh would replace the anim instance SB plays its '
-    ..'skills on; coop gardener fight intro plays Mon_Gardener_C_Appear on a display copy before the spawn)',last())
+    ..'skills on; sbo gardener fight intro plays Mon_Gardener_C_Appear on a display copy before the spawn)',last())
 -- Followed a second later; the game turning its mesh back gets it turned again, said.
 at(202.5); gd.tick()
 assert(last():find('^gardener 1 %(50010%): 25%.9 m, xyz 2500,0,760, speed 0, skill no, anim alpha 0%.00/0%.00, hand '
@@ -375,18 +375,18 @@ at(517); assert(gd.tick())
 local skipped=0
 for _,l in ipairs(lines) do skipped=skipped+(l:find('^entrance: skipped') and 1 or 0) end
 assert(skipped==3,'Said for the three spawns without intro only')
--- coop off: the job ended, the bodies no longer followed (they stay).
+-- sbo off: the job ended, the bodies no longer followed (they stay).
 at(600); assert(gd.command('intro'))
 copy=actors[#actors]
 gd.stop()
-assert(copy.destroyed and last()=='coop off: the entrance ended; 3 Gardener bodies no longer followed (they stay)',
+assert(copy.destroyed and last()=='sbo off: the entrance ended; 3 Gardener bodies no longer followed (they stay)',
     last())
-at(616); assert(gd.tick()==nil and #calls==4,'Nothing after coop off')
+at(616); assert(gd.tick()==nil and #calls==4,'Nothing after sbo off')
 
 -- The source names no spawn, destroy, save, quest, item, reward, achievement, possession, console or row call of its
 -- own: its one spawn call and controller are fight/bosses/enemy.lua's (lion_test counts those).
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/fight/bosses/gardener.lua','rb'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/bosses/gardener.lua','rb'))
     local src=f:read('a')
     f:close()
     for call in src:gmatch('[:.]([%a_][%w_]*)%s*%(') do

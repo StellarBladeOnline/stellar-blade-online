@@ -1,15 +1,15 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The module exports main/pass.lua and main/frame.lua call, each under guarded() (main/frame.lua). One that raises is
 -- logged once a Lua load under its module's name. The rest of its loop still runs. With fight_asks raising, the
 -- 250 ms pass still says the link's notices, starts the ghost, writes the state and runs the kit's slow pass, the focus
 -- watchdog and the menu's slow pass. Then each other export the loops call raises in turn: quests_asks, world_asks,
 -- scenes_asks, puppet.active, ghost_start, race.armed (in the pass and in the frame), sbo.active (before and after
--- coop off), group.photo, group.cut, booth.near, hud.marking, photo_pause, puppet.rebuild and auth_notice. Then
+-- sbo off), group.photo, group.cut, booth.near, hud.marking, photo_pause, puppet.rebuild and auth_notice. Then
 -- chat.fail after a refused line and the four is_open reads of the menu's slow pass (box, code_box, approval,
 -- saves_ui). Last the frame's reads when Enter asked for the chat's box: approval.is_open, lobby.is_open and box.open.
--- After coop off SP's relay, the world tiers and the raid flow still tick.
+-- After sbo off SP's relay, the world tiers and the raid flow still tick.
 dofile('tests/lua/main/fixture.lua')
 local Loader=require('main.loader')
 local M -- main.lua's state table, as main.lua hands it to the loader.
@@ -18,7 +18,7 @@ Loader.run=function(state,list) M=state; return run(state,list) end
 load_main(true)
 quarter() -- link_mode='none': no session yet, so the ghost waits.
 local function errors(name,message) -- How many error lines name has for message, each with its stack traceback.
-    local n,start=0,'[StellarCoop] '..name..': error (logged once until the mod reloads; the other modules go on): '
+    local n,start=0,'[SBO] '..name..': error (logged once until the mod reloads; the other modules go on): '
         ..message..'\nstack traceback:\n'
     for _,line in ipairs(printed) do if line:find(start,1,true)==1 then n=n+1 end end
     return n
@@ -38,7 +38,7 @@ assert(#states==states_n+1 and states[#states]=='world=1 rate=60','The state is 
 local slowed=false
 for i=calls_n+1,#kit_calls do slowed=slowed or kit_calls[i]=='slow true' end
 assert(slowed,"The kit's slow pass runs")
-assert(logged('focus watchdog: menu lost the focus for 1 s: co-op UI closed, the game has its input back'),
+assert(logged('focus watchdog: menu lost the focus for 1 s: SBO UI closed, the game has its input back'),
     'The focus watchdog runs')
 assert(menus==1,"The menu's slow pass runs")
 link_notices=nil
@@ -86,9 +86,9 @@ for i,c in ipairs(CASES) do
     if after then after() end
     assert(errors(name,message)==1,key..': one line under '..name)
 end
--- After coop off the pass still writes the state, with the SBO lobby read under guarded() too. SP's relay still
+-- After sbo off the pass still writes the state, with the SBO lobby read under guarded() too. SP's relay still
 -- ticks: it tells SP that the session ended (online/modes/sp/coop.lua).
-coop('off')
+sbo('off')
 solid()
 local was,sp_tick,sp_ticks=M.sbo.active,M.sp.tick,0
 local tiers_tick,raid_tick,tiers_ticks,raid_ticks=M.tiers.tick,M.raid.tick,0,0
@@ -99,12 +99,12 @@ M.raid.tick=function() raid_ticks=raid_ticks+1 end
 states_n=#states
 quarter(); quarter()
 M.sbo.active,M.sp.tick,M.tiers.tick,M.raid.tick=was,sp_tick,tiers_tick,raid_tick
-assert(#states==states_n+2 and errors('sbo','sbo.active off boom')==1,'After coop off: logged once, the state written')
-assert(sp_ticks==2,"After coop off: SP's relay ticks")
-assert(tiers_ticks==2 and raid_ticks==2,'After coop off: the world tiers and the raid flow tick')
+assert(#states==states_n+2 and errors('sbo','sbo.active off boom')==1,'After sbo off: logged once, the state written')
+assert(sp_ticks==2,"After sbo off: SP's relay ticks")
+assert(tiers_ticks==2 and raid_ticks==2,'After sbo off: the world tiers and the raid flow tick')
 -- closet_off_always: D-pad Left tapped does nothing in the world (SB binds CrossKey_Left to it), so Lua asks closet
 -- off at the load's first 250 ms pass and never on, whether the kit or the closet module is up or not; nothing after
--- coop off.
+-- sbo off.
 ;(function()
     settings_text,status_text,link_mode,in_world,photo_mode,kit_off='',plain,'none',true,false,false
     load_main(true)
@@ -115,6 +115,6 @@ assert(tiers_ticks==2 and raid_ticks==2,'After coop off: the world tiers and the
     kit_off=false; quarter()
     M.off_modules.closet=nil; quarter()
     assert(#closet_asks==1,'never asked on, nor asked again')
-    coop('off'); quarter(); assert(#closet_asks==1,'nothing asked after coop off')
+    sbo('off'); quarter(); assert(#closet_asks==1,'nothing asked after sbo off')
 end)()
 print('pass_test ok')

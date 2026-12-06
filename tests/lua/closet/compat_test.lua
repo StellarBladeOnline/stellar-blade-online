@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The closet's own compat sidecars (closet/compat). Each file is read through CnsImport.sidecar against stub items
 -- made from its own entries, so no game file or creator's pack is needed.
 local run=dofile('tests/lua/closet/run.lua')
 local CnsImport = require('closet.cns_import')
 local Json = require('closet.json')
 
-local DIR = 'mod/StellarCoop/Scripts/closet/compat'
+local DIR = 'mod/StellarBladeOnline/Scripts/closet/compat'
 
 local function files()
     local out = {}

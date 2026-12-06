@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop sbo and the SBO lobby's wiring (online/lobby/wiring.lua), with online/lobby/sbo.lua stubbed by the fixture
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo lobby and the SBO lobby's wiring (online/lobby/wiring.lua), with online/lobby/sbo.lua stubbed by the fixture
 -- (online/lobby/sbo_test tests the module): what sbo.new gets, the console words and the gate, sbo on at load, the 250
--- ms tick, the title's put-back, coop off, the recruiter's Join armed once he stands there (with sbo_lobby=on only: the
+-- ms tick, the title's put-back, sbo off, the recruiter's Join armed once he stands there (with sbo_lobby=on only: the
 -- arm swaps a slot in the game's image), his auto spawn every 250 ms on any save and the say that turns a notice key
 -- into words (main/collide_test tests the ghost's collision during a session). Then the lobby screens
 -- (online/lobby/ui/lobby.lua stubbed by the fixture, online/lobby/ui/lobby_test tests them): their view and act, the
@@ -11,8 +11,8 @@
 -- watchdog. Last, the arrival's hold under SB's black.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
-local OFF='the SBO lobby is off in coop-settings.txt (sbo_lobby=off)'
-local USE='Use: coop sbo enter | leave | status | hop | back | view [set] | seq <alias> | parts'
+local OFF='the SBO lobby is off in sbo-settings.txt (sbo_lobby=off)'
+local USE='Use: sbo lobby enter | leave | status | hop | back | view [set] | seq <alias> | parts'
 settings_text='sbo_lobby=on\n'
 load_main(true)
 assert(sb.o and sb.o.settings.sbo_lobby==true and sb.o.link==fake_link and sb.o.recruiter and sb.o.nightop)
@@ -23,9 +23,9 @@ assert(type(ue.find_name)=='function' and type(ue.index_of)=='function' and type
     and type(ue.rows.write)=='function')
 -- The hall lobby pak gate's inputs (the Paks folder, files.read) and the hall rows (online/lobby/halls_rows.lua), whose
 -- own gate is the SBO lobby's.
-assert(sb.o.paks=='mod/StellarCoop|paks' and sb.o.read==require('core.link').files.read
+assert(sb.o.paks=='mod/StellarBladeOnline|paks' and sb.o.read==require('core.link').files.read
     and type(sb.o.halls.ok)=='function' and type(sb.o.halls.title)=='function')
--- The hall lobby seats' inputs: coop emote (its seat loops, looked up ahead) and SB's chairs, through the engine.
+-- The hall lobby seats' inputs: sbo emote (its seat loops, looked up ahead) and SB's chairs, through the engine.
 assert(type(sb.o.emote.sit)=='function' and type(sb.o.emote.active)=='function'
     and type(sb.o.emote.preload)=='function' and sb.o.copies==nil)
 assert(type(ue.chair_class)=='function' and type(ue.chair)=='function' and type(ue.bound)=='function'
@@ -120,22 +120,22 @@ do
     StaticFindObject,helpers.GetPlayer,FName,LoadAsset=find,nil,nil,nil
 end
 assert(sb.on_loads==1,'sbo on at load')
--- The words: enter, leave, status, hop and back reach the module; anything else is the usage line, and coop's own
--- usage line leaves coop sbo out.
-coop('sbo','enter'); assert(sb.calls[#sb.calls]=='enter' and last()=='[StellarCoop] OK: sb enter\n',last())
-coop('sbo','leave'); coop('sbo','status'); coop('sbo','hop'); coop('sbo','back')
-coop('sbo','view'); coop('sbo','view','set'); coop('sbo','seq','Xion_10_E_Seq_011')
+-- The words: enter, leave, status, hop and back reach the module; anything else is the usage line, and sbo's own
+-- usage line leaves sbo lobby out.
+sbo('lobby','enter'); assert(sb.calls[#sb.calls]=='enter' and last()=='[SBO] OK: sb enter\n',last())
+sbo('lobby','leave'); sbo('lobby','status'); sbo('lobby','hop'); sbo('lobby','back')
+sbo('lobby','view'); sbo('lobby','view','set'); sbo('lobby','seq','Xion_10_E_Seq_011')
 assert(table.concat(sb.calls,',')=='enter,leave,status,hop,back,view,view set,seq Xion_10_E_Seq_011',
     table.concat(sb.calls,','))
-coop('sbo','parts')
-assert(lb.calls[#lb.calls]=='parts' and last()=='[StellarCoop] OK: lobby parts: 6 of 6 made (the log has each)\n',
+sbo('lobby','parts')
+assert(lb.calls[#lb.calls]=='parts' and last()=='[SBO] OK: lobby parts: 6 of 6 made (the log has each)\n',
     last())
-for _,words in ipairs({{'sbo'},{'sbo','fly'},{'sbo','enter','x'},{'sbo','hop','x'},{'sbo','tick'},{'sbo','view','x'},
-        {'sbo','view','set','x'},{'sbo','seq'},{'sbo','seq','a','b'},{'sbo','parts','x'}}) do
-    coop(table.unpack(words))
-    assert(#sb.calls==8 and last()=='[StellarCoop] STOP: '..USE..'\n',last())
+for _,words in ipairs({{'lobby'},{'lobby','fly'},{'lobby','enter','x'},{'lobby','hop','x'},{'lobby','tick'},{'lobby','view','x'},
+        {'lobby','view','set','x'},{'lobby','seq'},{'lobby','seq','a','b'},{'lobby','parts','x'}}) do
+    sbo(table.unpack(words))
+    assert(#sb.calls==8 and last()=='[SBO] STOP: '..USE..'\n',last())
 end
-assert(not USAGE:find('sbo',1,true))
+assert(not USAGE:find('| lobby',1,true),'sbo lobby stays out of the usage line')
 -- The 250 ms loop ticks it; the title's put-back runs once each time the title shows.
 local n=sb.ticks
 quarter(); quarter()
@@ -155,7 +155,7 @@ assert(said_en[#said]==T.en.sbo.no.lobby and said[#said]==T.en.sbo.no.lobby)
 asked={}
 rc_ready()
 assert(asked[#asked]=='sbo arm 4242 0',tostring(asked[#asked]))
--- His auto spawn: every 250 ms, solo or in a session, on a co-op save or the player's own.
+-- His auto spawn: every 250 ms, solo or in a session, on a coop save or the player's own.
 local OWN=with_slot('slot=main index=0 marker=none\n') -- The player's own save.
 for _,case in ipairs({{plain,'none'},{COOP,'none'},{COOP,'host'},{OWN,'guest'}}) do
     status_text,link_mode=case[1],case[2]
@@ -164,8 +164,8 @@ for _,case in ipairs({{plain,'none'},{COOP,'none'},{COOP,'host'},{OWN,'guest'}})
     assert(rc_autos==autos+1)
 end
 status_text,link_mode=plain,'none'
--- coop off: its put-back before the native off; then no tick and no auto spawn.
-coop('off')
+-- sbo off: its put-back before the native off; then no tick and no auto spawn.
+sbo('off')
 assert(sb.offs==1 and sb.asked_at_off<#asked and asked[#asked]=='off')
 n,autos=sb.ticks,rc_autos
 quarter()
@@ -176,8 +176,8 @@ settings_text='sbo_lobby=off\n'
 load_main(true)
 assert(sb.on_loads==0 and sb.o.settings.sbo_lobby==false)
 for _,word in ipairs({'enter','leave','status','hop','x'}) do
-    coop('sbo',word)
-    assert(#sb.calls==0 and last()=='[StellarCoop] STOP: '..OFF..'\n',last())
+    sbo('lobby',word)
+    assert(#sb.calls==0 and last()=='[SBO] STOP: '..OFF..'\n',last())
 end
 at_title=true
 quarter()
@@ -216,13 +216,13 @@ quarter(); quarter()
 assert(#lb.calls==0 and lb.screen==nil and sb.to_menus==0,table.concat(lb.calls,','))
 kit_whole=nil
 -- A hud request that cannot be written: logged once, not at each pass, and asked again until it goes through.
-hud_refuse='cannot write coop-request.txt.tmp'
+hud_refuse='cannot write sbo-request.txt.tmp'
 quarter(); quarter()
 assert(table.concat(lb.calls,',')=='open menu' and lb.screen=='menu' and sb.to_menus==1,table.concat(lb.calls,','))
 assert(hud()=='hud hide off',hud())
 local refused=0
 for _,line in ipairs(printed) do
-    if line=='[StellarCoop] hud: hud hide on not asked: cannot write coop-request.txt.tmp\n' then refused=refused+1 end
+    if line=='[SBO] hud: hud hide on not asked: cannot write sbo-request.txt.tmp\n' then refused=refused+1 end
 end
 assert(refused==1,'Logged once: '..refused)
 hud_refuse=nil
@@ -278,12 +278,12 @@ sb.seat=SEAT
 quarter()
 assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.sit,kit_views.line_hint.text.s)
 key('F5')
-assert(sb.sat==SEAT and lb.screen==nil and sb.to_menus==to_menus and last()=='[StellarCoop] OK: sb sit\n',last())
+assert(sb.sat==SEAT and lb.screen==nil and sb.to_menus==to_menus and last()=='[SBO] OK: sb sit\n',last())
 sb.sitting,sb.seat=SEAT,nil
 quarter()
 assert(kit_shown.line_hint and kit_views.line_hint.text.s=='F5  '..T.en.stand,kit_views.line_hint.text.s)
 key('F5')
-assert(sb.stands==1 and lb.screen==nil and last()=='[StellarCoop] OK: sb stand\n',last())
+assert(sb.stands==1 and lb.screen==nil and last()=='[SBO] OK: sb stand\n',last())
 pad(7)
 assert(sb.stands==2 and lb.screen==nil,'View held 1 s: likewise')
 sb.sitting,sb.seat,sb.sat=nil,SEAT,nil
@@ -308,7 +308,7 @@ sb.seat=SEAT
 quarter()
 assert(not kit_shown.line_hint,'No hint while B is open')
 sb.seat=nil
--- Outside the lobby world menu_key opens the co-op menu as before.
+-- Outside the lobby world menu_key opens the SBO menu as before.
 lb.o.act({close='room'})
 sb.here=false
 quarter()
@@ -340,7 +340,7 @@ lb.o.act({request='match create ffa',lobby=true})
 assert(sb.created=='match create ffa random' and #asked==n_asked and lb.o.view().last=='create',sb.created)
 assert(lb.o.view().room=='random' and lb.o.view().halls==false)
 -- Score attack's rows (online.modes.scoreattack): the view holds its round's pick while it can play (scoreattack=on),
--- none with scoreattack=off; the mode picked on B stays for the Lua load, out of coop-settings.txt; Select on
+-- none with scoreattack=off; the mode picked on B stays for the Lua load, out of sbo-settings.txt; Select on
 -- Challenge cycles the host's pick over what the lobby room offers (sb.target, a room that offers them all).
 local v0=lb.o.view()
 assert(v0.sa and v0.sa.pick=='random' and v0.pick==nil,'Score attack can play')
@@ -381,13 +381,13 @@ sb.hall='47101_5096'
 assert(lb.o.view().halls==true)
 local settings_before=settings_text
 lb.o.act({set='room',value='station'})
-assert(lb.o.view().room=='station' and settings_text==settings_before,'Not a coop-settings.txt setting')
+assert(lb.o.view().room=='station' and settings_text==settings_before,'Not a sbo-settings.txt setting')
 lb.o.act({request='match search ffa',lobby=true})
 lb.o.act({request='match create ffa',lobby=true})
 assert(sb.created=='match create ffa station' and asked[#asked]=='match search ffa hotel 47101_5096',sb.created)
 -- private_hour_row_cycles: the hour picked on C goes with the Private match as a minute; the clock sends none.
 lb.o.act({set='hour',value='540'})
-assert(lb.o.view().hour=='540' and settings_text==settings_before,'Not a coop-settings.txt setting')
+assert(lb.o.view().hour=='540' and settings_text==settings_before,'Not a sbo-settings.txt setting')
 lb.o.act({request='match create ffa',lobby=true})
 assert(sb.created=='match create ffa station 540',sb.created)
 lb.o.act({set='hour',value='clock'})
@@ -496,7 +496,7 @@ sb.unready={}
 quarter()
 assert(table.concat(asked,',')=='loading lift' and kit_said('veil false') and lb.screen=='menu' and sb.to_menus==2,
     table.concat(asked,','))
-assert(table.concat(printed,'|'):find('[StellarCoop][SB] arrival: lifted after 1.0 s (ready)\n',1,true),
+assert(table.concat(printed,'|'):find('[SBO][SB] arrival: lifted after 1.0 s (ready)\n',1,true),
     table.concat(printed,'|'))
 assert(hud()=='hud hide on','Kept on through the lift: '..hud())
 -- A Lua load under an earlier load's hold: its first pass in the lobby world asks the lift, once; none before it
@@ -509,7 +509,7 @@ sb.here=true
 quarter(); quarter()
 assert(table.concat(asked,',')=='loading lift',table.concat(asked,','))
 assert(table.concat(printed,'|'):find(
-    '[StellarCoop][SB] arrival: loading lift asked at the first lobby pass of this Lua load\n',1,true),
+    '[SBO][SB] arrival: loading lift asked at the first lobby pass of this Lua load\n',1,true),
     table.concat(printed,'|'))
 -- The new controller and the record's arrival in the same first lobby pass of a Lua load (a long game-thread block
 -- from ClientRestart to the arrival): the black this pass puts up is this load's own, so one fade and no lift.
@@ -529,9 +529,9 @@ RegisterHook=nil
 load_main(true)
 RegisterHook=function(path,f) hooks[path]=f end
 assert(table.concat(printed,'|'):find('arrival: no hold at the lobby arrivals: ClientRestart not hooked: ',1,true))
--- Without the native part: no module, and coop sbo says why.
+-- Without the native part: no module, and sbo lobby says why.
 load_main(false)
 assert(sb.o==nil)
-coop('sbo','status')
-assert(last()=='[StellarCoop] STOP: the Steam link needs the native part\n',last())
+sbo('lobby','status')
+assert(last()=='[SBO] STOP: the Steam link needs the native part\n',last())
 io.stdout:write('main_sbo_test ok\n') -- The fixture's print keeps lines for last().

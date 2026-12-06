@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- core/unreal.lua's kind: the UE4SS type name of a typed object, nil for an object whose __index raises (a stale
 -- one), a table with no type, a number or nil; a wrapped parameter opened by value_of and valid; text nil for a value
 -- whose ToString is not callable; no garbage per call.
 -- The helpers the modules share: why without the file and line, metres from cm, her for an SBCharacter only; game_text,
 -- a StringTable_UI word in the game's language: nil while the table is not loaded or its id is no name (nothing asked
 -- then), for a key it does not hold, an empty text or any error.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local U=require('core.unreal')
 local function object(fields)
     fields.type=fields.type or function() return 'UObject' end

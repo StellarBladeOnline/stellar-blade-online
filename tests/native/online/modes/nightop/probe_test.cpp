@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Night Operation probe's decoder against a fake memory image laid out like the pinned build: every field at its
 // offset, null groups, hostile counts and pointers, the line throttle, re-arms and the verdict 60 s after the rule.
 #include "online/modes/nightop/probe.h"
@@ -10,7 +10,7 @@
 #include <limits>
 #include <map>
 
-using namespace coop::nightop;
+using namespace sbo::nightop;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000, kAt = kBase + (kGlobalsBlock - kImageBase);
@@ -41,7 +41,7 @@ struct Image {
   }
   Sample sample() {
     asked.clear();
-    return coop::nightop::sample(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
+    return sbo::nightop::sample(kBase, [this](uint64_t at, void *out, size_t n) { return read(at, out, n); });
   }
   bool touched(uint64_t pointer) const { // Any read in the 0x1000 bytes from pointer.
     for (uint64_t a : asked)

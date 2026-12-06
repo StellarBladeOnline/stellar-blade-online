@@ -7,7 +7,7 @@ experimental: it has been played on one PC only, not yet between two players.
 
 G (`gun_key`) or a tap of D-pad Right shows the notice "Gun mode: rebuilding" and does nothing else: no table field
 changes, no rifle comes out. The park lifts when the game finds the rifle layer's class `ABP_NGM_Spike`
-(`/Game/Mods/NGM/`), which comes in the optional pak `zNGMSpike_P`. With that pak installed, the key brings the rifle
+(`/Game/Mods/NGM/`), which comes in the pak `zNGMSpike_P` (in the release zip). With that pak installed, the key brings the rifle
 out as the rest of this page describes.
 
 ## The rifle layer
@@ -39,8 +39,8 @@ stance's animation set then points at the rifle's blend spaces. Without them it 
 
 ## The pak
 
-`zNGMSpike_P` is not part of SBO. SBO ships no animation file. The pak is built on your own PC:
-`tools/gunmode/rebuild/ngm_spike_build_a4.py` cooks an Unreal project (`SBOutfitProject`) that is not in this
+`zNGMSpike_P` is luke77's pak. The repository keeps it in `assets/sbo` through Git LFS and the release zip ships it.
+`tools/gunmode/rebuild/ngm_spike_build_a4.py` cooks it from an Unreal project (`SBOutfitProject`) that is not in this
 repository. It packs `Mods/NGM`: the layer, its four poses (`Mods/NGM/Poses`) and the aim camera's modifier
 `BP_NGM_CamMod`. It adds the `NGM_R_` clips when the environment variable `NGM_REL` names their folder. No script in
 the repository makes these assets or the project. [Gun mode tools](../../tools/gunmode/README.md) lists
@@ -51,7 +51,7 @@ what each script makes.
 While the rifle is out, gun mode changes a few fields of the game's own data tables in memory, plus one field of the
 NIKKE shot's show. These changes add no row. Everything it changed goes back when the rifle is put away or at the next
 map load, so the NIKKE missions and the drone find their rows as shipped. The rounds' rows are apart from these: they
-go in once a co-op save has loaded and stay for the game run ([The rounds' rows](#the-rounds-rows)). The fields the
+go in once a coop save has loaded and stay for the game run ([The rounds' rows](#the-rounds-rows)). The fields the
 rifle changes:
 
 - `EventActorEffectTable`, `EffectTable`: the NIKKE shot, started from a borrowed row. The game's own tables use these
@@ -75,7 +75,7 @@ rifle changes:
   than 60. While the rifle is out the action is `EffectAction_None`. Gun mode's free magazines do not use
   `Bullet_Nikke`. The action goes back 3 s of play after the other rows (paused time not counted), with the rifle away
   too. SB reads it when the effect starts, about 1.07 s after its last NIKKE shot. Put back at once, an off right after
-  a shot gave 60 rounds. `coop off` puts it back at once. Gun mode keeps no file of these fields: a Lua reload during
+  a shot gave 60 rounds. `sbo off` puts it back at once. Gun mode keeps no file of these fields: a Lua reload during
   the 3 s leaves them held until the game restarts. `UE4SS.log` has the lines
   `data: P_Eve_GunNikke_ReloadCompleted Action1 22 -> 0: SB's NIKKE reload adds no rounds` and
   `data: P_Eve_GunNikke_ReloadCompleted Action1 back to 22`.
@@ -88,7 +88,7 @@ rifle changes:
   matches the effect's flag (`Nikke_BulletZero`) was not read. `Reload` plays SB's NIKKE reload show on her whole body.
   While the rifle is out the item check of `BulletZero` needs a count of -1 and the one of `Reload` a count below 0. No
   count passes, so SB applies neither. The two `ConditionActive_ItemCount` fields go back with the refill field, 3 s of
-  play after the other rows. At `coop off` all three go back at once. A shot SB is still running at that moment can
+  play after the other rows. At `sbo off` all three go back at once. A shot SB is still running at that moment can
   then start the cover stance. SB's own refill of 60 rounds ends it about 1 s later. `UE4SS.log` has the
   lines `data: P_Eve_GunNikke_BulletZero ConditionActive_ItemCount 0 -> -1: no NIKKE cover stance at 0 rounds`,
   `data: P_Eve_GunNikke_Reload ConditionActive_ItemCount 60 -> 0: no NIKKE reload of SB's own` and the two `back to`
@@ -129,7 +129,7 @@ rifle changes:
 With the rifle out and no button held, EVE moves as usual with the rifle at low ready (luke77's rifle carry on the
 posed stance). The sword's attacks are off until the rifle is put away. Their keys come back while the game is paused,
 so the game's key options never save them off. The first frame after the pause masks them again. When the keys go
-back, gun mode finds each mapping again by its action name: coop fly may have moved the mappings in memory meanwhile.
+back, gun mode finds each mapping again by its action name: sbo fly may have moved the mappings in memory meanwhile.
 
 A new map, a death or a camp warp puts the rifle away. The hidden drone shows again, her facing goes back and the
 arrival's cube goes, once the new EVE is there. A drone part whose path no longer names it is left alone: after a
@@ -147,9 +147,9 @@ race, on a hall seat, in flight, in the photo and selfie modes or during an SBO 
 the rifle is out. SBO's PvP rule counts a hit only from 15 m or closer, whatever the move. The rifle's rounds reach 100 m: a hit from farther than 15 m costs the other player
 nothing.
 
-`coop off` puts the rifle away at once, with no departure, also right after a press or while a new map's reset still
+`sbo off` puts the rifle away at once, with no departure, also right after a press or while a new map's reset still
 waits. The table fields, the keys and her body's own post-process class go back. The HUD entry and the crosshair come
-off SB's HUD. Gun mode then does nothing until the game restarts: no key, no `coop gun`, no reset. A rifle out that
+off SB's HUD. Gun mode then does nothing until the game restarts: no key, no `sbo gun`, no reset. A rifle out that
 fails part way (the rows, the keys or the rifle) gives back everything it took and logs an `off:` line. Gun mode keeps
 no file of what it changed: a Lua reload (Ctrl+R) with the rifle out leaves its table fields, keys and layer in memory
 until the game restarts. The next load takes the earlier load's HUD entry and crosshair again.
@@ -178,7 +178,7 @@ magazine.
 When the rifle goes away while the game's aim is still on (G in firing mode, a cutscene), the aim stays on RMB and
 the trigger fires nothing until the aim ends: the NIKKE shot's cool time reads 999. The game's aim drops for a frame on
 each shot while RMB / LT is held. An off on such a frame counts as an off in the aim. Letting RMB / LT go ends it. The
-keys and SB's rows then go back with the line `drone aim hold over`. A rifle out, a new map and `coop off` end it too.
+keys and SB's rows then go back with the line `drone aim hold over`. A rifle out, a new map and `sbo off` end it too.
 
 A jump drops the game's aim stance in the air. Gun mode keeps the rifle up, keeps her turned to the camera and fires
 the NIKKE shot itself from the jump's second frame until the aim button is let go, after landing as well. Press RMB / LT
@@ -275,14 +275,14 @@ an `ItemAlias` with `rand(ItemMinCount, ItemMaxCount)` rounds (`FUN_141bea040`).
 in the header's comments, read in Ghidra on build 26123051.
 
 `fight/gunmode/nikke.lua` asks the batch through `core/enemy.lua`'s rows flow from the 250 ms loop, once the slot line
-reads `slot=coop` with `saves=coop`: a co-op save from the co-op save files is loaded. The native part then refuses
-`coop saves main` until the game restarts (`game/twins.h`). The batch goes in on the game thread through the row
-engine's gate (net mode 0, no logic task in flight), as `coop lion` adds its rows in a loaded world. Its three shop
+reads `slot=coop` with `saves=coop`: a coop save from the coop save files is loaded. The native part then refuses
+`sbo saves main` until the game restarts (`game/twins.h`). The batch goes in on the game thread through the row
+engine's gate (net mode 0, no logic task in flight), as `sbo lion` adds its rows in a loaded world. Its three shop
 rows are patched in place with `CopyScriptStruct`. In Ghidra the shop row's readers through the ID lookup
 (`FUN_141bd6d00`, table 0x54), the buy (`FUN_141bbe480`) and `FUN_141bbf810`, walk `ShopItems` within one call, so no
 reader holds the old list across the write. Then it reads every row back through FindRow against
 `fight/gunmode/rows.lua`. A refusal for a shut gate (busy, net, unread) is asked again 10 s later, at most 4 times a
-load of a co-op save. A refusal for another reason, a fault or a row read back other than written keep the free
+load of a coop save. A refusal for another reason, a fault or a row read back other than written keep the free
 magazines for the game run. With `gun_mode=off` the object is not made: gun mode asks no rows.
 
 The object is ready while the rows are in and the last `slot=coop` or `slot=main` line said `slot=coop`. An unread
@@ -291,11 +291,11 @@ While it is ready, `fight/gunmode/ammo.lua` takes its spares from it. When it st
 to free magazines (`mag_size` in the magazine, `spare_mags` spares).
 
 - The count: the native part's `items` request (`items <ask> Bullet_Nikke <index> <number>`, answered in the engine
-  line's `items=`), once a second while the rifle is out. Gun mode's ask numbers run from 20000 to 32767. `coop gift`'s
+  line's `items=`), once a second while the rifle is out. Gun mode's ask numbers run from 20000 to 32767. `sbo gift`'s
   start at 1. The bike's paid fetch's start at 32768. An answer for another number is left to its owner. Rounds taken
   that no read shows yet count as gone until a read shows them, 10 s of play at most (paused time not counted). A take
-  that no read shows in that time is logged. On your own save or another co-op save the count is dropped and read
-  again. `coop-link.log` and `UE4SS.log` get a read's line only when the count changes.
+  that no read shows in that time is logged. On your own save or another coop save the count is dropped and read
+  again. `sbo-link.log` and `UE4SS.log` get a read's line only when the count changes.
 - The take: SB's own `ServerRequest_ItemBucketItemRemove` (bucket 1, EVE's GUID, `Bullet_Nikke`, the count, no
   pocket), once a reload, for the rounds the magazine loads. That is at most `mag_size` and at most the count she
   carries then (the last read less the takes it does not show yet). A take is refused while SB's logic is paused, with
@@ -306,7 +306,7 @@ to free magazines (`mag_size` in the magazine, `spare_mags` spares).
 Gun mode calls no item add, save, shop or drop function. SB's own buy and drops add the rounds. `UE4SS.log` has the
 `[GM]` lines `ammo: the magazine loads from the round store (Bullet_Nikke)` once the rows are in, `ammo: out of rounds`
 (once, until rounds come), `ammo: N rounds not taken (<why>): nothing loaded`,
-`ammo: free magazines (the round store is not ready)`, `rounds: a co-op save loaded: the rows asked (try N of 4)` and
+`ammo: free magazines (the round store is not ready)`, `rounds: a coop save loaded: the rows asked (try N of 4)` and
 `rounds: N taken but the count did not fall in 10 s`.
 
 ## Frame cost
@@ -344,18 +344,18 @@ clips) are made once.
 While the rifle is out, `UE4SS.log` has a `[GM]` line every 10 s: `perf: tick <average> ms average, <worst> ms worst,
 <n> ticks, Lua <heap> KB; ms a tick:` and the six costliest parts of the tick.
 
-## coop gun
+## sbo gun
 
 | Command | What it does |
 | --- | --- |
-| `coop gun` | Rifle out or away, as `gun_key` does |
-| `coop gun status` | On or off, firing mode or not, the key, the rounds fired |
+| `sbo gun` | Rifle out or away, as `gun_key` does |
+| `sbo gun status` | On or off, firing mode or not, the key, the rounds fired |
 
 The [function wheel](../players/interface.md#function-wheel) runs it too.
 
 ## Settings
 
-Gun mode reads its own lines of `coop-settings.txt` when the mod loads (game start or Ctrl+R).
+Gun mode reads its own lines of `sbo-settings.txt` when the mod loads (game start or Ctrl+R).
 
 | Line | Values | Default |
 | --- | --- | --- |
@@ -363,14 +363,14 @@ Gun mode reads its own lines of `coop-settings.txt` when the mod loads (game sta
 | `gun_key` | One letter A to Z, or F1 to F12 but F10 | `G` |
 
 Stellar Blade's input settings bind G to a menu action (`UI_RightThumbstick`). SBO's own settings still list
-`gun_key` with F4: a `coop-settings.txt` that SBO writes new has the line `gun_key=F4`. Gun mode then uses F4. The
-co-op menu's row for `gun_key` takes F-keys only.
+`gun_key` with F4: a `sbo-settings.txt` that SBO writes new has the line `gun_key=F4`. Gun mode then uses F4. The
+SBO menu's row for `gun_key` takes F-keys only.
 
 The lines below are test lines. A new file does not have them and Options has no row for them. A line with an empty
 value counts as absent. Gun mode checks five of them: `gun_aim_key`, `gun_zoom`, `gun_fire`, `gun_upper` and
 `gun_spread`. A value
 it refuses there keeps the default. `UE4SS.log` names it on a `[GM]` line, such as
-`coop-settings.txt: gun_zoom: use hold or toggle`. The other lines get no log line. The last column says what a
+`sbo-settings.txt: gun_zoom: use hold or toggle`. The other lines get no log line. The last column says what a
 value outside the list does.
 
 | Line | Values | Default | Any other value |

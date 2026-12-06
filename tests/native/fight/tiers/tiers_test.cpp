@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // World tiers' decisions on the build machine: the spawn row read from fake memory, the roll's odds over a fixed seed,
 // who rolls and who is skipped, the boss swap, one raise per GUID, the line checks and reset, the kill watch and the
 // kill ring. Neutral numbers.
@@ -12,7 +12,7 @@
 #include <limits>
 #include <map>
 
-using namespace coop::fight::tiers;
+using namespace sbo::fight::tiers;
 
 namespace {
 

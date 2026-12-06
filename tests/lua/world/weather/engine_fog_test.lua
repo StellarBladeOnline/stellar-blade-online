@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/air/engine_fog.lua over a fake fog component: on an engine map rain thickens the map's height fog by
 -- (1 + 1.5 a), written on change only; a = 0 and off() put the original back; a map that is no engine map does
 -- nothing; the component is looked up once a world.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fog=require('world.weather.air.engine_fog')
 local comp={density=0.02,alive=true}
 local finds,writes=0,{}

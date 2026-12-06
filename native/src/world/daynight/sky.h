@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The day/night cycle's light, free of Windows, tested by tests/native/world/daynight/sky_test.cpp. The clock is the
 // shared game/worldclock.h's: one real hour is one game day, hour = 24 * (((t - 120 s) mod 3600 s) / 3600 s), so
 // midnight falls at :02 past each real hour, sunrise (04:00) at :12, noon at :32 and sunset (20:00) at :52. The sun
@@ -19,7 +19,7 @@
 
 #include "game/worldclock.h"
 
-namespace coop::sky {
+namespace sbo::sky {
 
 constexpr double kPeak = 65, kDeep = 30; // The sun's noon peak and midnight depth, degrees.
 // Full night's factors at the night darkness 0, 50 and 100 (the daynight_dark setting, DESIGN-A 6.3), linear between:
@@ -246,11 +246,11 @@ struct Values {
   bool gain_set;                                                // Its override bit.
 };
 
-} // namespace coop::sky
+} // namespace sbo::sky
 
 #include "world/daynight/weather_light.h" // After Values: the weather's factors on an element's values.
 
-namespace coop::sky {
+namespace sbo::sky {
 
 // Writes the light of the hour into every element of SB's env array from the originals it read there, so SB's own
 // blend does the per-frame work. Memory is reached by address: the caller runs it under its own fault guard. SB's
@@ -624,4 +624,4 @@ private:
   bool drew_ = false; // A pass of this world and WorldSettings reached the elements: drawn_ is a light of this world.
 };
 
-} // namespace coop::sky
+} // namespace sbo::sky

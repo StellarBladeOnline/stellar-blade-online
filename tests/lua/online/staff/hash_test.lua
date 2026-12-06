@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/staff/hash.lua, online.staff's copy of online/mmo/hash.lua (with tests/lua/online/mmo/hash_test.lua's
 -- checks): FNV-1a 32's published values, then the five map paths SBO-Server's docs/relay.md "Map hash"
 -- lists with the same numbers.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Hash=require('online.staff.hash')
 assert(Hash.of('')==0x811c9dc5 and Hash.of('a')==0xe40c292c)
 local VECTORS={

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/world.h: the world lines of realm wire 2 written into the weather's override table as src=server, the
 // end of one, every range check (relay.md 'world') and the region words of game/worldclock.h.
 #include "online/mmo/world.h"
@@ -9,8 +9,8 @@
 #include <cstdio>
 #include <string>
 
-using namespace coop;
-using namespace coop::mmo;
+using namespace sbo;
+using namespace sbo::mmo;
 
 namespace {
 constexpr uint64_t kNow = 1800000000000ull;

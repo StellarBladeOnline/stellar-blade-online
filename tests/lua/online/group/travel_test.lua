@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/group/travel.lua over fakes of the game, core/link.lua and online/partner/puppet.lua. The camp table: 120
 -- travel camps, each on one of the 12 story worlds, no autosave volume, no camp of a developer test world and none that
 -- leads to several worlds (together only: such a camp is never sent by the host's game nor accepted by the guest's).
@@ -21,11 +21,11 @@
 -- came to her map meanwhile asks his spot in place of the camp. Every member's game answers each spot? once with its
 -- last ground point in whole numbers, or none and why. go(id), the return's warp to a member. The guards, each refusing
 -- on its own (silent, busy or failed), again right before the call; the solo areas on either side; the stuck warp; and
--- coop travel probe: solo, on a co-op save only, any of the 120 camps, only one the read lists, and for coop mxiii its
+-- sbo travel probe: solo, on a coop save only, any of the 120 camps, only one the read lists, and for sbo mxiii its
 -- guards alone (ready: also the native warp, the 10 s after a travel SB took and the travel's fault) and a camp in no
--- table, without the activation read; coop travel spot, its spot warp's solo test; camps() for coop mxiii leave: the
+-- table, without the activation read; sbo travel spot, its spot warp's solo test; camps() for sbo mxiii leave: the
 -- read's travel camps in its order and the camp EVE respawns at, or why there is no read.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local W -- The world of one case.
 local function uobject(t)
@@ -422,7 +422,7 @@ run(t,0.25)
 assert(#W.requests==1 and last(W.said)==NONE
     and logged('Xion_Camp_10: no read of the camps this save has activated (flow)'))
 -- No read of her activated camps (none yet, none while not in game, or a list cut short): no offer with ask or always,
--- and F7 or coop travel host is refused with the failed notice before anything is asked.
+-- and F7 or sbo travel host is refused with the failed notice before anything is asked.
 for _,case in ipairs({{nil,'no read yet'},{'none:phase','phase'},{'3:Xion_Camp_10,DED10_Camp_07','unread'}}) do
     for _,mode in ipairs({'ask','always'}) do
         t=world(function(w) w.settings.follow_host=mode; w.camps=case[1]; w.names={Xion_Camp_10=1} end)
@@ -571,7 +571,7 @@ run(t,0.25)
 assert(#W.requests==1 and #W.said==0 and logged('refused at the call: the host is within 5 m')
     and not logged('travel off for this run'))
 
--- The guards, each refusing on its own. Silent (the log only): not a linked guest, follow_host=off, not a co-op save,
+-- The guards, each refusing on its own. Silent (the log only): not a linked guest, follow_host=off, not a coop save,
 -- no travel in the native part, the host's map unknown, his place on hers unknown (no ghost shown) or the host within
 -- 5 m on hers. Busy: our EVE down, a warp or respawn in flight, the game paused (or photo mode, or a menu), Night
 -- Operation, a cutscene, a boss or an enemy in battle near us (while the shared fight runs). Failed: the native part's
@@ -580,7 +580,7 @@ local cases={
     {function(w) w.mode='host' end,'not a guest',nil},
     {function(w) w.linked=false end,'not a guest',nil},
     {function(w) w.settings.follow_host='off' end,'follow_host=off',nil},
-    {function(w) w.slot='slot=main index=1 marker=1 saves=main' end,'co-op save',nil},
+    {function(w) w.slot='slot=main index=1 marker=1 saves=main' end,'coop save',nil},
     {function(w) w.engine=ENGINE end,'no travel in the native part',nil},
     {function(w) w.her_map=nil end,"host's map",nil},
     {function(w) w.her_map=DEDA; w.ghost={X=400,Y=0,Z=0} end,'within 5 m',nil},
@@ -654,14 +654,14 @@ for _,switch in ipairs(switches) do
     run(t,5)
     assert(#W.said==1 and #W.requests==0)
 end
--- follow_key=none: no notice names a key, always starts nothing; coop travel host still asks.
+-- follow_key=none: no notice names a key, always starts nothing; sbo travel host still asks.
 for _,mode in ipairs({'ask','always'}) do
     t=world(function(w) w.settings.follow_host=mode; w.settings.follow_key={name='none'} end)
     run(t,6)
     assert(#W.said==0 and #W.requests==0 and logged('(follow_key=none)'),mode)
     assert(t.press() and asked_id())
 end
--- The offer waits for the silent guards (a co-op save), and comes again when the host's map changes.
+-- The offer waits for the silent guards (a coop save), and comes again when the host's map changes.
 t=world(function(w) w.slot='slot=unknown index=? marker=? saves=?' end)
 run(t,2)
 assert(#W.said==0)
@@ -672,7 +672,7 @@ W.her_map='/game/art/bg/worldmap/level_p/b07'
 run(t,0.25)
 assert(#W.said==2 and W.said[2]==W_.offer:format('Kaanta','b07','F7'))
 
--- coop travel probe: solo only, on a co-op save only (slot 04 of her own saves is refused: StellarCoopSlot.txt makes it
+-- sbo travel probe: solo only, on a coop save only (slot 04 of her own saves is refused: StellarCoopSlot.txt makes it
 -- one), one of the 120 camps that her save has activated, as the follow takes them, and a name this game knows; it
 -- skips the host's answer and the follow's off: the camp is asked of the native part as it is. Its result is logged.
 -- Without a read of the activated camps every camp is refused: a travel that activated one would count toward the camp
@@ -697,8 +697,8 @@ run(t,0.25)
 assert(logged('travel accepted: DED10_Camp_07') and #W.said==0,'The probe logs, no notice')
 for _,case in ipairs({{function(w) w.mode='guest' end,'solo only'},{function(w) w.mode='host' end,'solo only'},
     {function(w) w.mode=nil end,'not ready'},
-    {function(w) w.slot='slot=main index=1 marker=4 saves=main' end,'co-op save only'},
-    {function(w) w.slot='slot=main index=4 marker=1 saves=main' end,'co-op save only'},
+    {function(w) w.slot='slot=main index=1 marker=4 saves=main' end,'coop save only'},
+    {function(w) w.slot='slot=main index=4 marker=1 saves=main' end,'coop save only'},
     {function(w) w.names={} end,'not a name'}}) do
     t=world(function(w) w.mode='none'; w.linked=false; w.names={DED10_Camp_07=55}; case[1](w) end)
     ok,why=t.probe('DED10_Camp_07')
@@ -709,7 +709,7 @@ for _,alias in ipairs({'SysTest_Camp_01','ATL_Camp_01_05_SV','SE02_Camp_02','x'}
     ok,why=t.probe(alias)
     assert(not ok and why:find('120 travel camps',1,true) and #W.requests==0,alias)
 end
--- coop mxiii's use (world/maps/matrix13/level/travel.lua): ready says whether a probe would pass its guards now, asking
+-- sbo mxiii's use (world/maps/matrix13/level/travel.lua): ready says whether a probe would pass its guards now, asking
 -- nothing; probe with any takes a camp in no table (the name must still be one this game knows), under the same guards
 -- but the activation read: no AchievementTable row names its env-spawn row.
 t=world(function(w) w.mode='none'; w.linked=false; w.names={DLC02_10_Camp_01=77}; w.camps=nil end)
@@ -731,8 +731,8 @@ ok,why=t.ready(); assert(ok==false and why=='the last travel was under 10 s ago'
 run(t,10)
 ok,why=t.ready(); assert(ok==true,tostring(why))
 for _,case in ipairs({{function(w) w.mode='guest' end,'solo only'},{function(w) w.mode=nil end,'not ready'},
-    {function(w) w.slot='slot=main index=1 marker=4 saves=main' end,'co-op save only'},
-    {function(w) w.engine='engine=off reason=coop_off' end,'no travel in the native part'},
+    {function(w) w.slot='slot=main index=1 marker=4 saves=main' end,'coop save only'},
+    {function(w) w.engine='engine=off reason=sbo_off' end,'no travel in the native part'},
     {function(w) w.travel='refused:fault' end,'stopped by a fault'}}) do
     t=world(function(w) w.mode='none'; w.linked=false; w.names={DLC02_10_Camp_01=77}; case[1](w) end)
     ok,why=t.ready()
@@ -743,7 +743,7 @@ end
 t=world(function(w) w.mode='none'; w.linked=false end)
 ok,why=t.probe('DLC02_10_Camp_01',true)
 assert(not ok and why:find('not a name in this game yet',1,true) and #W.requests==0,why)
--- camps(), for coop mxiii leave: the read's travel camps in its order (no autosave volume, no camp in no table), and
+-- camps(), for sbo mxiii leave: the read's travel camps in its order (no autosave volume, no camp in no table), and
 -- the camp EVE respawns at as the read names it; without a read, nil and why. It asks nothing.
 t=world(function(w)
     w.camps='4:Xion_Camp_10_01,ME01_Camp_02_SV,DED10_Camp_07,DLC02_10_Camp_01'
@@ -763,7 +763,7 @@ for _,case in ipairs({{'none:flow','flow'},{false,'no read yet'},{'2:DED10_Camp_
     assert(camps==nil and why==case[2],tostring(why))
 end
 assert(#W.requests==0 and #W.fnames==0)
--- rested(), the function wheel's Warp to last camp: solo or the host, a co-op save, the camp EVE respawns at when the
+-- rested(), the function wheel's Warp to last camp: solo or the host, a coop save, the camp EVE respawns at when the
 -- read lists it among the table's camps, through probe; else a word: guest, coop, none, busy.
 local function camp_world(change)
     return world(function(w) w.mode='none'; w.linked=false; w.names={DED10_Camp_07=55}
@@ -1017,7 +1017,7 @@ t=world(function(w) w.back=function() return true,'going back' end end)
 local ok3,text=t.press(); assert(ok3==true and text=='going back' and #W.requests==0)
 t=world(function(w) w.back=function() return false,'the game is not standalone' end end)
 ok3,text=t.press(); assert(ok3==false and text=='the game is not standalone' and #W.requests==0)
--- coop travel spot: solo, co-op save; a world of Travel.WORLDS through FNAME_Find.
+-- sbo travel spot: solo, coop save; a world of Travel.WORLDS through FNAME_Find.
 for _,case in ipairs({{{'100','-200','300'},'travel spot 100 -200 300 0'},
     {{'Xion','1','2','3'},'travel spot 1 2 3 0 Xion 77 0'}}) do
     t=world(function(w) w.mode='none'; w.names={Xion=77} end)
@@ -1071,7 +1071,7 @@ assert(not t.press() and #W.requests==0 and last(W.said)==BUSY and logged('the h
 -- The host's type 5 on another map than SBO Xion's: still a solo area.
 t=world(function(w) sboxion(w); w.her_map=XION; w.mate.zone=5 end)
 assert(not t.press() and #W.requests==0 and logged('the host is in a solo area'))
--- Us in SBO Xion, the host elsewhere: the way out is sboxion's leave (the reload of the co-op save), no camps?. Once
+-- Us in SBO Xion, the host elsewhere: the way out is sboxion's leave (the reload of the coop save), no camps?. Once
 -- our map is another, the offer for his map shows again.
 t=world(function(w) sboxion(w); w.her_map=DEDA; w.me={at={X=0,Y=0,Z=0},map=XMAP}; w.zonetype=5
     w.area='Zone_SBO_Xion'; w.camps=nil end)
@@ -1094,7 +1094,7 @@ assert(not t.press() and #W.requests==0 and logged('travel refused: SBO Xion has
 -- Every member's answer in SBO Xion: its ground point. In another type-5 zone: none solo.
 assert(answer(function(w) w.zonetype=5; w.area='Zone_SBO_Xion' end)=='spot 4 0 0 0 0')
 assert(answer(function(w) w.zonetype=5; w.area='Zone_BossChallenge_X' end)=='spot 4 none solo')
--- G7's place (online/staff's teleport): with no link, no co-op save and no camp read. Outside a solo area SB's spot
+-- G7's place (online/staff's teleport): with no link, no coop save and no camp read. Outside a solo area SB's spot
 -- warp (travel spot, quiet: no notice), its result in the log; then 10 s before the next.
 local function solo_world(change)
     return world(function(w)

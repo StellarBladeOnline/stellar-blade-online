@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The v4 left-hand pin: the left hand lands at the right hand's transform composed with the clip's entry. The reload
 -- (no entry) turns the IK off. The pin follows a turned right hand.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 function FName(s) return s end
 local close=function(a,b) return math.abs(a-b)<=1e-4 end
 local B={['Bip001-R-Hand']={{10,40,115},{0,0,0,1}},['Bip001-L-UpperArm']={{0,-11.5,140},{0,0,0,1}},

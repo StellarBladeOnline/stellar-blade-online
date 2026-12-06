@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using FindCharacter = void *(*)(void *map, const int32_t *guid);
 constexpr uint64_t kSbeUs = 1'000'000 / pilot::kSbeHz;
@@ -14,8 +14,8 @@ struct PilotLine {
 };
 // The worker's asks and what the game thread did.
 std::atomic<bool> pilot_faulted{false}, pilot_probe{false};
-// coop fight pilot test: how far the drawn side goes (PilotTest), for the game thread's Driver; back to replay (all of
-// it) at each coop fight on.
+// sbo fight pilot test: how far the drawn side goes (PilotTest), for the game thread's Driver; back to replay (all of
+// it) at each sbo fight on.
 std::atomic<uint8_t> pilot_test{uint8_t(PilotTest::replay)};
 std::atomic<uint64_t> pilot_fault_code{0}, pilot_fault_rva{0}, pilot_fault_address{0};
 std::atomic<uint32_t> pilot_owned{0}; // The pairs the last frame would capture.
@@ -58,7 +58,7 @@ uint64_t drive_add_max_us = 0;
 std::atomic<bool> drift_reset{false}; // The worker's ask: the drift probe's maxima start again.
 // Stage 3b's take-over (game/pilot.h's Taker), the game thread's: its notes and counts go to the worker under pilot_m.
 pilot::Taker taker;
-std::atomic<bool> pilot_target_ask{false}; // coop fight pilot test target, for the next frame.
+std::atomic<bool> pilot_target_ask{false}; // sbo fight pilot test target, for the next frame.
 std::atomic<uint32_t> pilot_drawn{0};      // The pairs the last frame drew.
 char taker_notes[pilot::Taker::kNotes][pilot::Taker::kNoteBytes];
 size_t taker_notes_n = 0;
@@ -193,7 +193,7 @@ __declspec(noinline) void pilot_body() {
     ++pilot_runs_here, pilot_us_here += took, pilot_max_us_here = std::max(pilot_max_us_here, took);
   }
   // The drawn side, once an engine frame (game_tick's rule): the copies this side draws (none once the table is off or
-  // stale, or after coop off: each is put back), hers as the last hand-over brought it, every copy driven at the
+  // stale, or after sbo off: each is put back), hers as the last hand-over brought it, every copy driven at the
   // ghost's draw time and the lines due played.
   if (const uint64_t frame = at<uint64_t>(base + kFrameCounterRva); frame != drive_frame) {
     drive_frame = frame;
@@ -212,7 +212,7 @@ __declspec(noinline) void pilot_body() {
     taker.step(g, base, t.gen, fresh ? owned : nullptr, n, t.on, start / 1000);
     taker.refused(pilot_stream.untaken, pilot_stream.untaken_oe, pilot_stream.untaken_count);
     // Where her ghost's main mesh was last drawn in our world, for the host's nearer rule (stage 3b); none before its
-    // first pose (a drawn root's scale is never 0). Hers is slot 0's ghost, the co-op partner's: the one same-place
+    // first pose (a drawn root's scale is never 0). Hers is slot 0's ghost, the coop partner's: the one same-place
     // enemies and the PvP test's stand-in follow (stage 4 gives each proxy its own slot).
     const Drawn *her = session ? session->remotes[0].get() : nullptr;
     pilot_stream.her_ok = her && her->drawn() && !her->ghost_gone && her->draw_root[7] > 0;
@@ -279,10 +279,10 @@ void guarded_pilot() {
   }
   if (!pilot_faulted || !fault_in_dll(pilot_fault_rva))
     return;
-  __try { // Once: coop_tick calls nothing here after a fault. A fault in it leaves the rest as it is.
+  __try { // Once: sbo_tick calls nothing here after a fault. A fault in it leaves the rest as it is.
     pilot_put_back();
   } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

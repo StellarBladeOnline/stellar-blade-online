@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together in the game: the host's theater read for game/story/sync.h's Lead. The guest's copy is started, held
 // and skipped through SB's own functions. Addresses and offsets are for Stellar Blade's Steam build 26123051, each read
 // in Ghidra; the glue runs this only on the pinned build. Every access goes through a Game
@@ -125,7 +125,7 @@
 #include "game/memory.h" // kImageBase, plausible
 #include "game/story/sync.h"
 
-namespace coop::story {
+namespace sbo::story {
 
 using game::kImageBase;
 
@@ -196,7 +196,7 @@ public:
   uint64_t actor = 0;         // That actor; 0: none.
   bool in_step = false;       // Her Epic quests stand where the host's do (quest::Engine::story_in_step).
   bool reading = false;       // Lead reads our theater this pass, after her(): her() leaves the menus to theater().
-  std::vector<std::string> log; // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log; // Lines for sbo-*.log, taken by the glue.
 
   // The host's zone alias (the client's +0x68), "" when it cannot be read.
   std::string zone() {
@@ -921,4 +921,4 @@ template <class Game> int32_t node_play(Game &g, uint64_t node) {
   return g.read(node + kNodePathCount, &count, 4) && count >= 2 && g.read(node + kNodePlay, &id, 4) ? id : -1;
 }
 
-} // namespace coop::story
+} // namespace sbo::story

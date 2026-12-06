@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // A realm body's moves on the viewer (DESIGN 8.2, 10.6): each slot keeps its newest aseq (newer is ahead by 1 to 127
 // modulo 256; a jump of more than 1 is counted as a gap). A newer record's elapsed time is e = ago + 4 x age + half rtt
 // plus the wait since its arrival. Moves follow the draw delay D of the positions: e < D waits D - e and starts at 0;
@@ -28,7 +28,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 struct Play {
   uint8_t slot = 0;
@@ -272,4 +272,4 @@ inline AnimVars anim_vars(int16_t vx, int16_t vy, uint16_t yaw, uint16_t state, 
   return v;
 }
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

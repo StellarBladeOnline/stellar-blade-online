@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // game/travel.h on the build machine: the fast travel request's bytes at each offset, each guard refusing with its own
 // reason, the call count (three calls in 10 s, a 10 s wait after an accepted call, none after a refused one) and the
 // watch over the warp block (pending, warping, arrived, a block cleared before it ran, and one that never ran: stuck).
@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-using namespace coop::travel;
+using namespace sbo::travel;
 
 namespace {
 template <class T> T get(const Request &r, size_t at) {
@@ -153,7 +153,7 @@ int main() {
     assert(at(0x60, float()) == 0.f && at(0x64, float()) == 90.f && at(0x68, float()) == 0.f);
     for (size_t i = 0; i < kArgsBytes; ++i)
       assert((i >= 0x18 && i < 0x1c) || (i >= 0x38 && i < 0x3c) || (i >= 0x54 && i < 0x6c) || a[i] == 0);
-    const Args w = args(1, 0, 0, 0, 0, 0x0000000b00001234ull); // coop travel spot <world>: the world's FName.
+    const Args w = args(1, 0, 0, 0, 0, 0x0000000b00001234ull); // sbo travel spot <world>: the world's FName.
     assert(at(0x00, uint64_t()) == 0 && std::memcmp(w.data(), "\x34\x12\x00\x00\x0b\x00\x00\x00", 8) == 0);
   }
   // The spot guard: no camp name; solo refused after every other guard; the camp travel ignores solo.

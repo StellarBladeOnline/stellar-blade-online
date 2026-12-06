@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/travel.lua with fake UE4SS objects and a fake follow. Its rows match
 -- native/src/world/maps/matrix13/mxiii_rows.h's recipes and patches batch by batch (names, templates, IDs, each patched
 -- field's kind and value, no field more). The dev rows first: the camp, then 7 env-spawn rows that all name it, the
@@ -8,25 +8,25 @@
 -- zone 40's two shipped trigger rows patched in place to start enabled. The Paks folder comes from the mod folder; the
 -- test pak counts only when its .utoc in ~mods or LogicMods names WorldMap_DLC_01, Level_P and MXIII_P.umap, with its
 -- .pak and .ucas beside it; it is v5 when its .utoc also names MXIII_Camps_A.umap and its .ucas DLC02_00_Camp_00, v4
--- with that name alone, v3 when its .ucas names DLC02_30_Camp_01, v2 when it names DLC02_10_EnvS, else v1. coop mxiii:
+-- with that name alone, v3 when its .ucas names DLC02_30_Camp_01, v2 when it names DLC02_10_EnvS, else v1. sbo mxiii:
 -- usage; busy; without the follow, with a follow guard failing, without the test pak or with one before v5 it asks
 -- nothing (the pak looked for once a command, by its file, never by StaticFindObject) or with another batch not in
 -- (mxspawn, mxenv, mxupper, mxmiddle, mxlower, lion, gardener: those go
 -- in at the title only) it asks nothing; with all of them it asks the mxiii rows with the 20 addresses, waits for the
 -- mxiii line, reads the 15 rows back, then asks the follow's probe for DLC02_00_Camp_00 (a camp in no table) and names
 -- the way out; a native refusal, a row that reads back wrong or a probe the follow refuses ends it with no travel; rows
--- already in are read back with no ask; coop off ends the wait, and no travel follows. coop mxiii leave: the follow's
--- probe for the camp EVE respawned at when coop mxiii asked its travel, else the one she respawns at, else the first
--- travel camp the read lists as activated. coop mxiii 30: on v1 to v4 nothing asked; on v5 the same rows, then the
--- probe for DLC02_30_Camp_01; leave from there still takes the camp of before coop mxiii. The title's batch: the same
--- rows with no EVE, only at the title on the co-op save files with the test pak (before v5 too, said once a Lua load),
--- once a game run, asked again after a shut gate (at most 4 times a visit of the title) or a coop off during the
+-- already in are read back with no ask; sbo off ends the wait, and no travel follows. sbo mxiii leave: the follow's
+-- probe for the camp EVE respawned at when sbo mxiii asked its travel, else the one she respawns at, else the first
+-- travel camp the read lists as activated. sbo mxiii 30: on v1 to v4 nothing asked; on v5 the same rows, then the
+-- probe for DLC02_30_Camp_01; leave from there still takes the camp of before sbo mxiii. The title's batch: the same
+-- rows with no EVE, only at the title on the coop save files with the test pak (before v5 too, said once a Lua load),
+-- once a game run, asked again after a shut gate (at most 4 times a visit of the title) or a sbo off during the
 -- wait, never after another refusal; its end
 -- says whether the title closed during the wait. The optional mxrecords batch: only with recordtext=ready. The optional
 -- mxnames batch: asked last, only with camptext=ready, and
 -- no travel waits for it; the optional mxlily batch: asked once the gardener's line has its answer, holding no batch
 -- back, with no travel waiting for it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local function fname(t) return {type=function() return 'FName' end,ToString=function() return t end} end
@@ -159,9 +159,9 @@ local READ_BACK=string.format('rows read back through FindRow: 75/75 authored ro
     ..'from the template row)',FIELDS,CHANGED)
 
 -- The Paks folder from the mod folder, under UE4SS's ue4ss folder or not; none outside SB\Binaries\Win64.
-assert(M.paks_of('C:\\G\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarCoop')=='C:\\G\\SB\\Content\\Paks')
-assert(M.paks_of('D:/Steam/SB/Binaries/Win64/Mods/StellarCoop')=='D:/Steam/SB\\Content\\Paks')
-assert(M.paks_of('mod/StellarCoop')==nil and M.paks_of(nil)==nil)
+assert(M.paks_of('C:\\G\\SB\\Binaries\\Win64\\ue4ss\\Mods\\StellarBladeOnline')=='C:\\G\\SB\\Content\\Paks')
+assert(M.paks_of('D:/Steam/SB/Binaries/Win64/Mods/StellarBladeOnline')=='D:/Steam/SB\\Content\\Paks')
+assert(M.paks_of('mod/StellarBladeOnline')==nil and M.paks_of(nil)==nil)
 -- The test pak: its .utoc in ~mods, else LogicMods, naming the map's folders and the map in its directory index, with
 -- its .pak and .ucas beside it.
 local PAKS='C:\\G\\SB\\Content\\Paks'
@@ -314,7 +314,7 @@ local travel={
     probe=function(alias,any)
         probes[#probes+1]={alias,any}
         if follow.probe then return false,follow.probe end
-        return true,'travel '..alias..' asked: the result follows in this log and in coop-link.log'
+        return true,'travel '..alias..' asked: the result follows in this log and in sbo-link.log'
     end}
 local have_travel=true
 local function new(paks)
@@ -325,7 +325,7 @@ local function new(paks)
 end
 local function last() return lines[#lines] end
 local function logged(text) for _,l in ipairs(lines) do if l:find(text,1,true) then return l end end end
--- The other batches' lines, every one in (coop mxiii travels only then); others: those mxiii_status writes. No mxnames
+-- The other batches' lines, every one in (sbo mxiii travels only then); others: those mxiii_status writes. No mxnames
 -- line: every travel below goes without it, the optional batch it waits for never.
 local OTHERS=''
 for _,b in ipairs(M.BATCHES) do
@@ -345,21 +345,21 @@ local mx=new(PAKS)
 mxiii_status('off')
 -- Usage, the follow missing or refusing, the test pak missing: nothing asked, no table looked up.
 local ok
-ok,why=mx.command('now'); assert(ok==false and why=='Use: coop mxiii [30|leave|boss|warp [n|name]]',why)
-ok,why=mx.command('31'); assert(ok==false and why=='Use: coop mxiii [30|leave|boss|warp [n|name]]',why)
+ok,why=mx.command('now'); assert(ok==false and why=='Use: sbo mxiii [30|leave|boss|warp [n|name]]',why)
+ok,why=mx.command('31'); assert(ok==false and why=='Use: sbo mxiii [30|leave|boss|warp [n|name]]',why)
 have_travel=false
-ok,why=mx.command(); assert(ok==false and why=='coop mxiii needs the Steam link',why)
+ok,why=mx.command(); assert(ok==false and why=='sbo mxiii needs the Steam link',why)
 have_travel=true
-follow.ready,follow.why=false,'coop travel probe is solo only: leave the session first (coop leave)'
+follow.ready,follow.why=false,'sbo travel probe is solo only: leave the session first (sbo leave)'
 reads={}
 ok,why=mx.command()
-assert(ok==false and why=='coop mxiii: coop travel probe is solo only: leave the session first (coop leave): nothing '
+assert(ok==false and why=='sbo mxiii: sbo travel probe is solo only: leave the session first (sbo leave): nothing '
     ..'was asked' and #reads==0,why)
-assert(last()=='refused: coop travel probe is solo only: leave the session first (coop leave)',last())
+assert(last()=='refused: sbo travel probe is solo only: leave the session first (sbo leave)',last())
 follow.ready,follow.why=true,nil
 files={}
 ok,why=mx.command()
-assert(ok==false and why=='coop mxiii needs the zMXIII_P test pak in Paks\\~mods or Paks\\LogicMods (no '..MODS..' or '
+assert(ok==false and why=='sbo mxiii needs the zMXIII_P test pak in Paks\\~mods or Paks\\LogicMods (no '..MODS..' or '
     ..LOGIC..'): nothing was asked',why)
 ok,why=new(nil).command()
 assert(ok==false and why:find('game folder is unknown',1,true),why)
@@ -371,18 +371,18 @@ put5(LOGIC)
 others=(OTHERS:gsub('mxspawn=rows[^\n]*','mxspawn=waiting added=0/51 asks=1 spawns=? why=busy ticks=3'))
 mxiii_status('off')
 ok,why=mx.command()
-assert(ok==false and why=='coop mxiii: the Matrix XIII Naytiba rows are not in (waiting): return to the title with the '
-    ..'co-op save files, then run coop mxiii again' and #asked==0 and #probes==0,tostring(why))
+assert(ok==false and why=='sbo mxiii: the Matrix XIII Naytiba rows are not in (waiting): return to the title with the '
+    ..'coop save files, then run sbo mxiii again' and #asked==0 and #probes==0,tostring(why))
 assert(last()=='refused: mxspawn rows not in',last())
 others=(OTHERS:gsub('gardener=[^\n]*\n',''))
 mxiii_status('off')
 put(LOGIC,nil,UCAS4)
 ok,why=mx.command('30')
-assert(ok==false and why:find('^coop mxiii 30 needs the v5 zMXIII_P test pak'),'The pak checks first: '..tostring(why))
+assert(ok==false and why:find('^sbo mxiii 30 needs the v5 zMXIII_P test pak'),'The pak checks first: '..tostring(why))
 put5(LOGIC)
 ok,why=mx.command('30')
-assert(ok==false and why=='coop mxiii 30: the Gardener rows are not in (no line): return to the title with the co-op '
-    ..'save files, then run coop mxiii 30 again' and #asked==0 and #probes==0,tostring(why))
+assert(ok==false and why=='sbo mxiii 30: the Gardener rows are not in (no line): return to the title with the coop '
+    ..'save files, then run sbo mxiii 30 again' and #asked==0 and #probes==0,tostring(why))
 others=OTHERS
 mxiii_status('off')
 -- With everything there (a v5 pak): the checks line with its version, its 3 tables, one ask, then the wait.
@@ -392,12 +392,12 @@ clock=100
 ok,why=mx.command()
 assert(ok and why=='Matrix XIII rows asked of the native part: the read-back follows once they are in ([MX] lines).'
     and #asked==1 and asked[1]==REQUEST,tostring(why))
-assert(#reads==4 and logged('checks: solo on a co-op save, the native travel idle, '..LOGIC..' holds '
+assert(#reads==4 and logged('checks: solo on a coop save, the native travel idle, '..LOGIC..' holds '
     ..'WorldMap_DLC_01/Level_P/MXIII_P.umap beside its .pak and .ucas; test pak v5 (MXIII_Camps_A.umap in its .utoc: '
     ..'v4, and the zone 10 camp kits are placed objects of MXIII_Camps_A)'))
 assert(logged('tables: 6/6 found: '..REQUEST:sub(12)),'R1 with every address')
 for _,p in ipairs(looked) do assert(not p:find('MXIII',1,true),'No StaticFindObject of the map: '..p) end
-ok,why=mx.command(); assert(ok==false and why=='coop mxiii is busy (the wait for the Matrix XIII rows): try again in a '
+ok,why=mx.command(); assert(ok==false and why=='sbo mxiii is busy (the wait for the Matrix XIII rows): try again in a '
     ..'few seconds',why)
 mxiii_status('waiting added=0/2 asks=0 spawns=? why=busy ticks=3')
 clock=100.25; assert(mx.tick()==nil and #probes==0)
@@ -405,27 +405,27 @@ local before=#reads
 mxiii_status(ROWS_IN:format(1))
 clock=100.5
 ok,why=mx.tick()
-assert(ok and why=='coop mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked ([TR] lines follow); way '
-    ..'out: coop mxiii leave',
+assert(ok and why=='sbo mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked ([TR] lines follow); way '
+    ..'out: sbo mxiii leave',
     tostring(why))
 assert(#probes==1 and probes[1][1]=='DLC02_00_Camp_00' and probes[1][2]==true and #reads==before,
     'The probe for the Tetrapod camp, beside Lily, the pak not looked for again')
 assert(logged(READ_BACK))
 assert(lines[#lines-1]=='travel to DLC02_00_Camp_00 asked: travel DLC02_00_Camp_00 asked: the result follows in this '
-    ..'log and in coop-link.log',lines[#lines-1])
+    ..'log and in sbo-link.log',lines[#lines-1])
 assert(last():find('^if %[TR%] says SB refused DLC02_00_Camp_00: SB lists the camps when its world starts'),last())
--- On a v4 pak (no MXIII_Camps_A: the zone 10 camps would have no kit) coop mxiii and coop mxiii 30 refuse after the
--- checks, nothing asked and nothing probed; on v5 coop mxiii 30 goes to its own camp.
+-- On a v4 pak (no MXIII_Camps_A: the zone 10 camps would have no kit) sbo mxiii and sbo mxiii 30 refuse after the
+-- checks, nothing asked and nothing probed; on v5 sbo mxiii 30 goes to its own camp.
 put(LOGIC,nil,UCAS4)
 local probed,asks=#probes,#asked
 for _,extra in ipairs({false,'30'}) do
-    local command=extra and 'coop mxiii 30' or 'coop mxiii'
+    local command=extra and 'sbo mxiii 30' or 'sbo mxiii'
     ok,why=mx.command(extra or nil)
     assert(ok==false and why==command..' needs the v5 zMXIII_P test pak: '..LOGIC..' is v4, with no MXIII_Camps_A.umap '
         ..'for the zone 10 camps\' objects: nothing was asked' and #probes==probed and #asked==asks,tostring(why))
     assert(last()=='refused: test pak v4 has no MXIII_Camps_A.umap',last())
 end
-assert(logged('v4 (DLC02_00_Camp_00 point in its .ucas: coop mxiii arrives beside Lily at the Tetrapod'))
+assert(logged('v4 (DLC02_00_Camp_00 point in its .ucas: sbo mxiii arrives beside Lily at the Tetrapod'))
 put5(LOGIC)
 ok,why=mx.command('30')
 assert(ok and probes[#probes][1]=='DLC02_30_Camp_01',tostring(why))
@@ -434,7 +434,7 @@ probes[#probes]=nil
 -- Rows already in: read back and the travel asked at once, no new ask; a probe the follow refuses says so.
 follow.probe='a travel is under way'
 ok,why=mx.command()
-assert(ok==false and why=='coop mxiii: the rows are in, but no travel: a travel is under way' and #asked==1
+assert(ok==false and why=='sbo mxiii: the rows are in, but no travel: a travel is under way' and #asked==1
     and #probes==2,tostring(why))
 assert(logged("rows already in (75/75; SB's lookups by ID: char 0/0, skills 0/0, stance 0/0): not added again"))
 follow.probe=nil
@@ -472,13 +472,13 @@ assert(ok==false and why=='A Matrix XIII row reads back wrong (DLC02_40_ZTrigger
 t40.InitActivate=1
 -- A v1 pak: the checks line says so, then the refusal; back on v5 the rows and the travel are the same.
 put(LOGIC)
-ok,why=mx.command(); assert(ok==false and why:find('^coop mxiii needs the v5 zMXIII_P test pak: ') and #probes==3,why)
+ok,why=mx.command(); assert(ok==false and why:find('^sbo mxiii needs the v5 zMXIII_P test pak: ') and #probes==3,why)
 assert(logged('; test pak v1 (no DLC02_10_EnvS point in its .ucas: the camp has no objects; arrival at the start of '
     ..'the area, 40368 35663 -846)'))
 put5(LOGIC)
 ok,why=mx.command(); assert(ok and #probes==4,tostring(why))
 
--- A native refusal after the ask: no travel. coop off during the wait: no travel later either.
+-- A native refusal after the ask: no travel. sbo off during the wait: no travel later either.
 mx=new(PAKS)
 mxiii_status('off')
 clock=200
@@ -492,32 +492,32 @@ mxiii_status('off')
 clock=300
 assert(mx.command() and #asked==3)
 mx.stop()
-assert(last()=='coop off: the wait for the Matrix XIII rows ended',last())
+assert(last()=='sbo off: the wait for the Matrix XIII rows ended',last())
 mxiii_status(ROWS_IN:format(1))
 clock=301
-assert(mx.tick()==nil and #probes==4,'No travel after coop off')
+assert(mx.tick()==nil and #probes==4,'No travel after sbo off')
 
--- coop mxiii leave: the follow's probe (no any: its activation read) for the camp EVE respawns at when the read lists
+-- sbo mxiii leave: the follow's probe (no any: its activation read) for the camp EVE respawns at when the read lists
 -- it among its travel camps, else for the read's first one (her respawn camp Matrix XIII's own, after the arrival or a
 -- rest there, which is in no travel table); no Steam link, no read, no activated travel camp or a probe the follow
 -- refuses: no travel. No rows asked and no table looked up.
 local asks,lookups=#asked,#looked
 have_travel=false
-ok,why=mx.command('leave'); assert(ok==false and why=='coop mxiii leave needs the Steam link',why)
+ok,why=mx.command('leave'); assert(ok==false and why=='sbo mxiii leave needs the Steam link',why)
 have_travel=true
 follow.list,follow.rested=nil,'flow'
 ok,why=mx.command('leave')
-assert(ok==false and why=='coop mxiii leave: no read of the camps this save has activated (flow)',why)
+assert(ok==false and why=='sbo mxiii leave: no read of the camps this save has activated (flow)',why)
 follow.list,follow.rested={},nil
 ok,why=mx.command('leave')
-assert(ok==false and why=='coop mxiii leave: this save has activated none of the 120 travel camps',why)
+assert(ok==false and why=='sbo mxiii leave: this save has activated none of the 120 travel camps',why)
 assert(#probes==4,'Nothing probed')
 follow.list,follow.rested={'Xion_Camp_10_01','DED10_Camp_07'},'DED10_Camp_07'
 ok,why=mx.command('leave')
-assert(ok and why=='coop mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)' and #probes==5
+assert(ok and why=='sbo mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)' and #probes==5
     and probes[5][1]=='DED10_Camp_07' and probes[5][2]==nil,tostring(why))
 assert(last()=='leave: travel to DED10_Camp_07, the camp EVE respawns at, asked: travel DED10_Camp_07 asked: the '
-    ..'result follows in this log and in coop-link.log',last())
+    ..'result follows in this log and in sbo-link.log',last())
 for _,rested in ipairs({'DLC02_10_Camp_01',false}) do
     follow.rested=rested or nil
     ok,why=mx.command('leave')
@@ -526,13 +526,13 @@ for _,rested in ipairs({'DLC02_10_Camp_01',false}) do
 end
 follow.probe='a travel is under way'
 ok,why=mx.command('leave')
-assert(ok==false and why=='coop mxiii leave: a travel is under way' and #probes==8,tostring(why))
+assert(ok==false and why=='sbo mxiii leave: a travel is under way' and #probes==8,tostring(why))
 assert(last()=='leave: travel to Xion_Camp_10_01 refused: a travel is under way',last())
 follow.probe=nil
 assert(#asked==asks and #looked==lookups,'No rows, no lookup')
--- The arrival makes DLC02_00_Camp_00 her respawn camp, so coop mxiii keeps the travel camp she respawns at when it asks
+-- The arrival makes DLC02_00_Camp_00 her respawn camp, so sbo mxiii keeps the travel camp she respawns at when it asks
 -- its travel, and leave takes that one first while the read lists it, then the one she respawns at, then the read's
--- first. A coop mxiii with no read or in Matrix XIII (her respawn camp in no travel table) keeps the one it has.
+-- first. A sbo mxiii with no read or in Matrix XIII (her respawn camp in no travel table) keeps the one it has.
 follow.list,follow.rested={'Xion_Camp_10_01','DED10_Camp_07','ME01_Camp_03'},'DED10_Camp_07'
 ok,why=mx.command(); assert(ok and #probes==9 and probes[9][1]=='DLC02_00_Camp_00',tostring(why))
 for _,read in ipairs({false,true,'flow'}) do
@@ -540,9 +540,9 @@ for _,read in ipairs({false,true,'flow'}) do
     if read then ok,why=mx.command(); assert(ok and probes[#probes][1]=='DLC02_00_Camp_00',tostring(why)) end
     follow.list,follow.rested={'Xion_Camp_10_01','DED10_Camp_07','ME01_Camp_03'},'DLC02_00_Camp_00'
     ok,why=mx.command('leave')
-    assert(ok and why=='coop mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)',tostring(why))
-    assert(last()=='leave: travel to DED10_Camp_07, the camp EVE respawned at before coop mxiii, asked: travel '
-        ..'DED10_Camp_07 asked: the result follows in this log and in coop-link.log',last())
+    assert(ok and why=='sbo mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)',tostring(why))
+    assert(last()=='leave: travel to DED10_Camp_07, the camp EVE respawned at before sbo mxiii, asked: travel '
+        ..'DED10_Camp_07 asked: the result follows in this log and in sbo-link.log',last())
 end
 assert(#probes==14,#probes)
 follow.rested='ME01_Camp_03'
@@ -554,55 +554,55 @@ follow.rested='DLC02_00_Camp_00'
 ok,why=mx.command('leave'); assert(ok and probes[17][1]=='Xion_Camp_10_01' and #probes==17,tostring(why))
 follow.list,follow.rested=nil,nil
 
--- coop mxiii 30: usage as coop mxiii's, then on a pak before v5 refused after the checks, nothing asked and nothing
--- probed; on v5 the same rows (in already: read back, no ask) and the probe for the zone 30 camp, any camp; plain coop
+-- sbo mxiii 30: usage as sbo mxiii's, then on a pak before v5 refused after the checks, nothing asked and nothing
+-- probed; on v5 the same rows (in already: read back, no ask) and the probe for the zone 30 camp, any camp; plain sbo
 -- mxiii on v5 goes to the Tetrapod camp.
 local n,asks=#probes,#asked
 have_travel=false
-ok,why=mx.command('30'); assert(ok==false and why=='coop mxiii 30 needs the Steam link',why)
+ok,why=mx.command('30'); assert(ok==false and why=='sbo mxiii 30 needs the Steam link',why)
 have_travel=true
 for v,ucas in ipairs({UCAS1,UCAS2,UCAS3,UCAS4}) do
     put(LOGIC,nil,ucas)
     ok,why=mx.command('30')
-    assert(ok==false and why=='coop mxiii 30 needs the v5 zMXIII_P test pak: '..LOGIC..' is v'..v..', with no '
+    assert(ok==false and why=='sbo mxiii 30 needs the v5 zMXIII_P test pak: '..LOGIC..' is v'..v..', with no '
         ..'MXIII_Camps_A.umap for the zone 10 camps\' objects: nothing was asked' and #probes==n and #asked==asks,
         tostring(why))
     assert(last()=='refused: test pak v'..v..' has no MXIII_Camps_A.umap',last())
 end
 put5(LOGIC)
 ok,why=mx.command('30')
-assert(ok and why=='coop mxiii 30: the rows are in and the travel to DLC02_30_Camp_01 is asked ([TR] lines follow); '
-    ..'way out: coop mxiii leave' and #probes==n+1 and probes[n+1][1]=='DLC02_30_Camp_01' and probes[n+1][2]==true
+assert(ok and why=='sbo mxiii 30: the rows are in and the travel to DLC02_30_Camp_01 is asked ([TR] lines follow); '
+    ..'way out: sbo mxiii leave' and #probes==n+1 and probes[n+1][1]=='DLC02_30_Camp_01' and probes[n+1][2]==true
     and #asked==asks,tostring(why))
-assert(logged('; test pak v3 (DLC02_30_Camp_01 point in its .ucas: v2 and a zone 30 camp with no kit; coop mxiii 30 '
+assert(logged('; test pak v3 (DLC02_30_Camp_01 point in its .ucas: v2 and a zone 30 camp with no kit; sbo mxiii 30 '
     ..'arrives at 26392 -23650 4414)'))
 assert(last()=='if [TR] says SB refused DLC02_30_Camp_01: SB lists the camps when its world starts, maybe before '
-    ..'these rows; load the save or travel to a camp, then run coop mxiii 30 again (the rows stay in)',last())
+    ..'these rows; load the save or travel to a camp, then run sbo mxiii 30 again (the rows stay in)',last())
 follow.probe='a travel is under way'
 ok,why=mx.command('30')
-assert(ok==false and why=='coop mxiii 30: the rows are in, but no travel: a travel is under way',tostring(why))
+assert(ok==false and why=='sbo mxiii 30: the rows are in, but no travel: a travel is under way',tostring(why))
 follow.probe=nil
 ok,why=mx.command(); assert(ok and probes[#probes][1]=='DLC02_00_Camp_00',tostring(why))
--- From outside: coop mxiii 30 keeps the travel camp she respawns at. From the Tetrapod camp (in no travel table), it
--- keeps the one coop mxiii kept, and leave from the zone 30 camp goes back to it.
+-- From outside: sbo mxiii 30 keeps the travel camp she respawns at. From the Tetrapod camp (in no travel table), it
+-- keeps the one sbo mxiii kept, and leave from the zone 30 camp goes back to it.
 follow.list,follow.rested={'Xion_Camp_10_01','DED10_Camp_07','ME01_Camp_03'},'ME01_Camp_03'
 ok,why=mx.command('30'); assert(ok and probes[#probes][1]=='DLC02_30_Camp_01',tostring(why))
 follow.rested='DLC02_30_Camp_01'
 ok,why=mx.command('leave'); assert(ok and probes[#probes][1]=='ME01_Camp_03',tostring(why))
-assert(last():find('^leave: travel to ME01_Camp_03, the camp EVE respawned at before coop mxiii, asked: '),last())
+assert(last():find('^leave: travel to ME01_Camp_03, the camp EVE respawned at before sbo mxiii, asked: '),last())
 follow.rested='DED10_Camp_07'
 ok,why=mx.command(); assert(ok and probes[#probes][1]=='DLC02_00_Camp_00',tostring(why))
 follow.rested='DLC02_00_Camp_00'
 ok,why=mx.command('30'); assert(ok and probes[#probes][1]=='DLC02_30_Camp_01',tostring(why))
 follow.rested='DLC02_30_Camp_01'
 ok,why=mx.command('leave')
-assert(ok and why=='coop mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)',tostring(why))
+assert(ok and why=='sbo mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)',tostring(why))
 assert(#asked==asks,'Every rows check read back, none asked')
 follow.list,follow.rested=nil,nil
 
 -- The title's batch (main.lua each 250 ms: the title shown with no save loaded, and saves=coop): with no EVE, only
--- with both, the test pak looked for once a Lua load and nothing said without one; the same ask as coop mxiii's, its
--- read-back, no travel and nothing returned for main.lua to report; once in, never again, and coop mxiii then only
+-- with both, the test pak looked for once a Lua load and nothing said without one; the same ask as sbo mxiii's, its
+-- read-back, no travel and nothing returned for main.lua to report; once in, never again, and sbo mxiii then only
 -- reads them back and travels.
 player=nil
 others='' -- No other batch's line: the chain after the mxiii rows stays out of these lines.
@@ -635,12 +635,12 @@ mx.title(false,true); mx.title(true,false); mx.title(nil,nil)
 assert(title_asks()==0 and #reads==0 and #lines==said,'Off the title, or on your own saves: nothing')
 mx.title(true,true)
 assert(title_asks()==1 and #reads==4,'The rows asked, the pak read once')
-assert(lines[said+1]=='title: the co-op save files and test pak v5: the rows asked before any save loads (try 1 of 4)',
+assert(lines[said+1]=='title: the coop save files and test pak v5: the rows asked before any save loads (try 1 of 4)',
     lines[said+1])
 assert(logged('rows asked of the native part (mxiii=off)'))
 mx.title(true,true); mx.title(true,true)
 ok,why=mx.command()
-assert(title_asks()==1 and ok==false and why=='coop mxiii is busy (the wait for the Matrix XIII rows): try again in a '
+assert(title_asks()==1 and ok==false and why=='sbo mxiii is busy (the wait for the Matrix XIII rows): try again in a '
     ..'few seconds','One ask: the wait holds the rows flow')
 -- A save loaded during the wait (the title pawn an SBCharacter on the Lobby map, then EVE on another, and main.lua's
 -- next call off the title): rows only, no map to keep, so the wait goes on, and its end says the title closed first.
@@ -664,10 +664,10 @@ others=OTHERS
 mxiii_status(ROWS_IN:format(1))
 ok,why=mx.command()
 assert(ok and title_asks()==1 and probes[#probes][1]=='DLC02_00_Camp_00',
-    'coop mxiii then only travels: '..tostring(why))
+    'sbo mxiii then only travels: '..tostring(why))
 others=''
 mxiii_status(ROWS_IN:format(1))
--- Rows already in at the first call (a Lua reload, or a coop mxiii before a return to the title): said, not asked.
+-- Rows already in at the first call (a Lua reload, or a sbo mxiii before a return to the title): said, not asked.
 player=nil
 mx=new(PAKS)
 mx.title(true,true)
@@ -694,7 +694,7 @@ mx.title(true,true)
 local asks=2
 assert(title_asks()==asks)
 shut(1)
-assert(last()=='title: The native part refused the Matrix XIII rows (why=net, table=-, row=-): coop-link.log says '
+assert(last()=='title: The native part refused the Matrix XIII rows (why=net, table=-, row=-): sbo-link.log says '
     ..'why; asking again skips the rows already in. (asked again in 10 s if the title still shows)',last())
 clock=clock+9.5; mx.title(true,true); assert(title_asks()==asks,'Not before 10 s')
 local mark=#lines
@@ -707,7 +707,7 @@ for k=2,4 do
     if k<4 then asks=asks+1 end
     assert(title_asks()==asks,k)
 end
-assert(lines[#lines]:find('(no more tries this visit of the title: coop mxiii adds them)',1,true),last())
+assert(lines[#lines]:find('(no more tries this visit of the title: sbo mxiii adds them)',1,true),last())
 mx.title(false,true)
 mark=#lines
 mx.title(true,true); asks=asks+1
@@ -715,7 +715,7 @@ assert(title_asks()==asks and lines[mark+1]:find('(try 1 of 4)',1,true),'The nex
 mxiii_status('refused added=1/75 asks=5 spawns=? why=id table=ZoneEnvSpawnTable row=DLC02_10_EnvS_900')
 clock=clock+0.25
 assert(mx.tick()==nil and last()=='title: The native part refused the Matrix XIII rows (why=id, '
-    ..'table=ZoneEnvSpawnTable, row=DLC02_10_EnvS_900): coop-link.log says why; asking again skips the rows already '
+    ..'table=ZoneEnvSpawnTable, row=DLC02_10_EnvS_900): sbo-link.log says why; asking again skips the rows already '
     ..'in.',last())
 clock=clock+20
 mx.title(false,true); mx.title(true,true)
@@ -732,21 +732,21 @@ tables.ZoneCampTable=zones
 clock=clock+10
 mx.title(true,true); asks=asks+1
 assert(title_asks()==asks,'Asked once the tables are there')
--- coop off during the wait ends it with no end said: the next call at the title asks again, and an answer while the
+-- sbo off during the wait ends it with no end said: the next call at the title asks again, and an answer while the
 -- title still shows says the rows beat any save.
 mx.stop()
-assert(last()=='coop off: the wait for the Matrix XIII rows ended',last())
+assert(last()=='sbo off: the wait for the Matrix XIII rows ended',last())
 mark=#lines
 mx.title(true,true); asks=asks+1
-assert(title_asks()==asks and lines[mark+1]=='title: the co-op save files and test pak v5: the rows asked before any '
+assert(title_asks()==asks and lines[mark+1]=='title: the coop save files and test pak v5: the rows asked before any '
     ..'save loads (try 3 of 4)',lines[mark+1])
 mxiii_status(ROWS_IN:format(asks))
 clock=clock+0.25
 assert(mx.tick()==nil and last()=='title: the rows are in, before any save loads',last())
 mx.title(false,true); mx.title(true,true)
 assert(title_asks()==asks,'In: never asked again')
--- A pak before v5: the rows asked all the same (a co-op save may name them), and one line, once a Lua load however
--- many tries, says the two zone 10 camps will have no kit and coop mxiii refuses the pak.
+-- A pak before v5: the rows asked all the same (a coop save may name them), and one line, once a Lua load however
+-- many tries, says the two zone 10 camps will have no kit and sbo mxiii refuses the pak.
 put(LOGIC,nil,UCAS4)
 mx=new(PAKS)
 mxiii_status('off')
@@ -758,8 +758,8 @@ mx.title(true,true); asks=asks+1
 local old=0
 for k=mark+1,#lines do old=old+(lines[k]:find('^title: test pak v4 has no ') and 1 or 0) end
 assert(title_asks()==asks and old==1 and lines[mark+1]=='title: test pak v4 has no MXIII_Camps_A.umap: the rows go in, '
-    ..'but the two zone 10 camps will have no kit, and coop mxiii refuses this pak'
-    and lines[mark+2]=='title: the co-op save files and test pak v4: the rows asked before any save loads (try 1 of 4)',
+    ..'but the two zone 10 camps will have no kit, and sbo mxiii refuses this pak'
+    and lines[mark+2]=='title: the coop save files and test pak v4: the rows asked before any save loads (try 1 of 4)',
     lines[mark+1])
 mx.stop()
 put5(LOGIC)
@@ -848,7 +848,7 @@ mx.title(true,true)
 assert(#asked==n1+2 and asked[#asked]:find('^mxnames rows '),asked[#asked])
 player=eve
 
--- coop mxiii warp: the list of the 72 arrival points in the log; a point by number or name, under the follow's guards
+-- sbo mxiii warp: the list of the 72 arrival points in the log; a point by number or name, under the follow's guards
 -- and in world 2800 only; EVE teleported there with the point's yaw; a refused teleport said.
 do
     assert(#M.WARP==72 and M.warp_point(1)==M.WARP[1] and M.warp_point('72')==M.WARP[72]
@@ -866,19 +866,19 @@ do
         paks=PAKS,read=read,here=function() return inside and body or nil end})
     local mark=#lines
     ok,why=w.command('warp')
-    assert(ok and why:find('^coop mxiii warp: 72 points listed') and #lines==mark+72
+    assert(ok and why:find('^sbo mxiii warp: 72 points listed') and #lines==mark+72
         and lines[mark+1]==string.format('warp 1 %s (%s)',M.WARP[1].name,M.WARP[1].mover),tostring(why))
     ok,why=w.command('warp','300'); assert(ok==false and why:find('no point 300',1,true),why)
-    follow.ready,follow.why=false,'coop travel probe is solo only: leave the session first (coop leave)'
+    follow.ready,follow.why=false,'sbo travel probe is solo only: leave the session first (sbo leave)'
     ok,why=w.command('warp','3'); assert(ok==false and why:find('solo only',1,true) and #teleports==0,why)
     follow.ready,follow.why=true,nil
     inside=false
-    ok,why=w.command('warp','3'); assert(ok==false and why=='coop mxiii warp works in Matrix XIII only',why)
+    ok,why=w.command('warp','3'); assert(ok==false and why=='sbo mxiii warp works in Matrix XIII only',why)
     inside=true
     local p=M.WARP[3]
     ok,why=w.command('warp','3')
     assert(ok and #teleports==1 and teleports[1].at.X==p.at[1] and teleports[1].at.Z==p.at[3]
-        and teleports[1].rot.Yaw==p.yaw and why=='coop mxiii warp: EVE is at '..p.name..' ('..p.mover..')',why)
+        and teleports[1].rot.Yaw==p.yaw and why=='sbo mxiii warp: EVE is at '..p.name..' ('..p.mover..')',why)
     assert(last():find('^warp 3 '..p.name),last())
     refuse=true
     ok,why=w.command('warp',p.name)
@@ -906,7 +906,7 @@ end
 
 -- The source: no StaticFindObject or LoadAsset of its own, and no row or save call.
 do
-    local f=assert(io.open('mod/StellarCoop/Scripts/world/maps/matrix13/level/travel.lua'))
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/world/maps/matrix13/level/travel.lua'))
     local src=f:read('a'):gsub('%-%-[^\n]*','')
     f:close()
     for _,word in ipairs({'StaticFindObject','LoadAsset','AddRow','RemoveRow','Save','FindAllOf'}) do

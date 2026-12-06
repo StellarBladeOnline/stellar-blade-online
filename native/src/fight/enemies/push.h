@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Enemies stop at her ghost (the ghost's fidelity, phase 5 Task 13, E3). SB keeps two overlapping characters apart in
 // each one's own tick: ASBCharacter::TickLocationFromOverlapCollision (FUN_1420ad9a0) moves the character whose turn it
 // is out of every character its overlap list holds, when SB's rule (FUN_1420ad3b0) lets that one push it. The ghost is
@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::fight {
+namespace sbo::fight {
 
 // A capsule as SB's overlap reads it: its centre, its scaled radius and half height (cm). An upright capsule: the test
 // is its cylinder.
@@ -75,7 +75,7 @@ inline Body ghost_body(const float root[10]) {
   return b;
 }
 
-// A frame may push: game calls allowed (game_calls_ok()), not after coop off, not while the game is paused (a menu, our
+// A frame may push: game calls allowed (game_calls_ok()), not after sbo off, not while the game is paused (a menu, our
 // photo mode, our freeze tag) or a cutscene plays, the ghost shows (ghost_shows()) and was drawn in the last second
 // (Playback::sample goes on for 3 s after her last pose; Lua hides the ghost after 1 s).
 constexpr uint64_t kDrawnUs = 1'000'000;
@@ -112,4 +112,4 @@ inline bool sb_lets_push(const Mover &m, const Stand &her) {
   return !(her.weight < m.weight);
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

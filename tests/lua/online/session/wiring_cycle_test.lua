@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The New Game+ notice through main.lua (fixture.lua): the guest compares with the host, the host with each member;
 -- one notice a member a session, one more on a change; none for the same values, before ours is read, in a match
 -- lobby or in the SBO lobby; in the menu's words with its English beside.

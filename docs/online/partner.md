@@ -6,9 +6,9 @@ the ghost in [online/partner-internals.md](partner-internals.md).
 
 ## Looks
 
-The looks below change what the ghost shows. Each is `on` or `off` in `coop-settings.txt`. All are on by default. The
+The looks below change what the ghost shows. Each is `on` or `off` in `sbo-settings.txt`. All are on by default. The
 file names them in a comment only, so add a line such as `dyes=off` or `cloth=off`, or change them in the menu's
-Options > Ghost. A file that already says `cloth=off` keeps it off. `coop look` changes one until the mod reloads. With
+Options > Ghost. A file that already says `cloth=off` keeps it off. `sbo look` changes one until the mod reloads. With
 one on, the `Ghost ... built` log line ends with `; look: ...`.
 
 These looks have not been tested in game yet. Back up your saves before you play with one on (see
@@ -91,7 +91,7 @@ An added-asset mod puts new assets in a folder of its own. CNS outfits use `/Gam
 uses `/Game/Mods/HD-ATOOL_P/`. Your game looks up a mesh, a material or a ponytail collision asset from such a folder
 only when one of your own CNS packs names that exact path. A pack names every `/Game/...` path it gives under
 `OutfitPaths`, `Mesh`, `Materials`, `PonyPhysics`, `Textures` and `Value`. The native part reads your
-`*.dekcns.json` files under `SB/Content/Paks/~mods` once at start and writes those paths to `coop-cns.txt`. With the
+`*.dekcns.json` files under `SB/Content/Paks/~mods` once at start and writes those paths to `sbo-cns.txt`. With the
 same CNS outfit installed on both PCs, the ghost wears it. A path that none of your packs names is never looked up or
 loaded, even when the file is there: a mod that comes without a CNS pack, such as `HD-ATOOL_P`, always falls back.
 
@@ -103,7 +103,7 @@ in their game):
 `Kaanta wears parts from mods your game cannot load: Foo_Suit, HD-ATOOL_P. They show on the base suit or are left out.`
 
 The name is the outfit's `UniqueFitID` in your friend's CNS pack, else the last of the first two folders of the path
-(`HD-ATOOL_P` for `/Game/Mods/HD-ATOOL_P/...`). Up to two names fit, then `(+n)` for the others. `coop basesuit`
+(`HD-ATOOL_P` for `/Game/Mods/HD-ATOOL_P/...`). Up to two names fit, then `(+n)` for the others. `sbo basesuit`
 gives no notice.
 
 A part on a mod's mesh sends its overridden materials even with `dyes=off`: CNS sets an outfit's materials when it puts
@@ -119,12 +119,12 @@ collision asset goes too (the `cloth` look uses it), so a CNS outfit's `PonyPhys
 A mod's added assets are usually missing from the game's cooked asset registry, and UE4SS's `LoadAsset` finds an
 asset through that registry. When `LoadAsset` finds nothing for a path your packs name, the ghost tries
 `AssetRegistryHelpers:GetAsset`, which loads by path (the way UE4SS's BPModLoaderMod loads mod actors). A path in
-the game's folders that `LoadAsset` misses takes the same step. This covers a friend's `coop character` from SBO's pak
+the game's folders that `LoadAsset` misses takes the same step. This covers a friend's `sbo character` from SBO's pak
 `zSBO_Characters_P`. Such a path is not named in the build line. This step has not been tested in game yet. The `Ghost ... built` log line says how each mod asset came:
 `mod assets: <path> by GetAsset` (or `by LoadAsset`, `in memory`, `missing`), and which outfits were not shown:
 `mod parts not shown: <names>`. A path your packs do not name shows as `<path> not declared by your CNS packs or a mod you both have`.
 
-With `mod_names=off` in `coop-settings.txt`, your capture leaves out every path outside the game's own folders: your
+With `mod_names=off` in `sbo-settings.txt`, your capture leaves out every path outside the game's own folders: your
 friend's ghost of you shows those parts on the base suit or leaves them out, and no folder or outfit name of yours
 reaches them.
 
@@ -133,7 +133,7 @@ reaches them.
 When you and your friend load the same mod container, the ghost may also load that mod's assets, with or without a
 CNS pack. The same container means the same `.pak`, `.ucas` and `.utoc` file names and sizes under
 `SB/Content/Paks`. At start the native part reads the directory index of each mod's `.utoc` and keeps the `.uasset`
-paths under `SB/Content`. Once your friend's mod list arrives, it writes `coop-shared-assets.txt` with the paths of the
+paths under `SB/Content`. Once your friend's mod list arrives, it writes `sbo-shared-assets.txt` with the paths of the
 containers she has with the same name and hash as yours, and the ghost is built again. Those paths then follow the CNS
 rules: loaded as a mod's asset (with the `GetAsset` step above), under the crash sentinel and the CNS guard (see
 [When a mod asset fails](#when-a-mod-asset-fails)). The build line names such a path `<path> by GetAsset` and so on,
@@ -163,20 +163,20 @@ scale) and the weapon fades of its mode switch. None of this has been tested in 
 A Lua error while the ghost sets up a mod's mesh, a mod's material, CNS colours or hidden slots turns its CNS part off.
 The ghost is built again at once without mod meshes, mod materials, colours or hidden slots: those parts show on the
 base suit or are left out, as for a mod you lack. Everything else goes on: the link, the chat, the shared enemies and
-the shared quests. The log says `CNS part of the ghost off until coop cns reset or the next Lua load (<error>)`. The CNS
-part comes back with `coop cns reset` or at the next game start or Ctrl+R.
+the shared quests. The log says `CNS part of the ghost off until sbo cns reset or the next Lua load (<error>)`. The CNS
+part comes back with `sbo cns reset` or at the next game start or Ctrl+R.
 
 A crash inside the engine cannot be caught that way, so the mod keeps a marker instead. Just before the ghost hands the
-engine an asset your CNS packs declare or a mod you both have holds (`coop-shared-assets.txt`), it writes the asset's
-path and outfit into `coop-cns-call.txt`, and it empties the file as soon as the call is done. For a mod you both have,
+engine an asset your CNS packs declare or a mod you both have holds (`sbo-shared-assets.txt`), it writes the asset's
+path and outfit into `sbo-cns-call.txt`, and it empties the file as soon as the call is done. For a mod you both have,
 the outfit field holds the mod's container name. If the game crashes during that call, the file is still full at the next start.
-The mod then puts that asset on a set-aside list (`coop-cns-aside.txt`), logs `Crash sentinel: the game crashed during a
+The mod then puts that asset on a set-aside list (`sbo-cns-aside.txt`), logs `Crash sentinel: the game crashed during a
 call with the mod asset <path> (outfit <outfit>)`, and shows one notice:
 
-`The game crashed last time while the ghost used the mod asset SK_Foo. It stays off the ghost until coop cns reset.`
+`The game crashed last time while the ghost used the mod asset SK_Foo. It stays off the ghost until sbo cns reset.`
 
 From then on the ghost draws that asset as missing: a mesh on the base suit or left out, a material as the mesh's own, a
-texture not set. The build line shows `<path> set aside after a crash (coop cns reset)`. The list is cleared by `coop
+texture not set. The build line shows `<path> set aside after a crash (sbo cns reset)`. The list is cleared by `sbo
 cns reset` and when you install another version of the mod. A crash at any other moment leaves the file empty and sets
 nothing aside. Neither part has been tested in game yet.
 
@@ -204,8 +204,8 @@ The ghost lets your EVE through:
 - while the ghost is hidden.
 
 A dodge into the ghost stops at it, where it would pass through an enemy. Turn it off in the menu if it gets in your
-way (see [players/troubleshooting.md](../players/troubleshooting.md#stuck-at-a-doorway-with-the-solid-partner)). `coop status` shows
-`collide=` on the ghost's line.
+way (see [players/troubleshooting.md](../players/troubleshooting.md#stuck-at-a-doorway-with-the-solid-partner)).
+`sbo status` shows `collide=` on the ghost's line.
 
 Enemies your game runs are moved out of your friend's ghost by the rule the game uses between them and your EVE. An
 enemy her game runs meets her real EVE there. On a slow link a push can come from where she stood a moment ago. That

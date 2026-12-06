@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/online_page.lua's option fill and ui/kit/rows.lua's signature for a row that only shows a value (spec.info):
 -- SB's popup icon ('icon' and its Arabic twin 'icon_ar' in WB_Setting_Button_Slot) is set Hidden (2); a row without
 -- info leaves it as SB built it; info is in the part's signature, so a row that gains or loses it is made again.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return s end
 FName=function(s) return s end
 local Page=require('ui.kit.online_page')

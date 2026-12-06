@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Our rows in SB's Nano Suit and Earring lists (closet/equip/list.lua) over fakes of the Equipment page
 -- (tests/lua/closet/equip/fakes.lua): they go after SB's rows once, come back once after a rebuild, are never added
 -- off a list or on the Hair Salon. A freed list is never read. Indices are the engine's (0-based).
@@ -787,7 +787,7 @@ return run('list', {
     sbs_empty_slot_message_gives_way_to_our_texts = function()
         F.reset()
         List.SB_ITEM, List.DUMPED = {}, {}
-        require('closet.debug').on = true -- coop closet debug: Overlay_Root's children dumped.
+        require('closet.debug').on = true -- sbo closet debug: Overlay_Root's children dumped.
         local p = F.page({items = sb(48), focused = 1})
         local root, contents, vb = F.panel('Overlay_Root'), F.panel('SizeBox_Contents'), F.panel('VerticalBox_235')
         local badge, empty = F.widget('Badge_Equip', 1), F.widget('SizeBox_EmptyMessage', 1)
@@ -2061,7 +2061,7 @@ return run('list', {
         same(said, {"equip: an entry's kept Images dropped: the entry or an Image is no longer the widget walked"},
             'one line a Lua load')
     end,
-    -- Review of 3c50eee8: the entries' kept Images, grade stars and Hidden stars end with the list (stop: coop off; a
+    -- Review of 3c50eee8: the entries' kept Images, grade stars and Hidden stars end with the list (stop: sbo off; a
     -- new pause menu runs the same forget). A new entry at the address of one freed with the old menu then hides its
     -- own stars, never the widget now at the old star's address. One line a Lua load.
     a_stop_drops_the_entries_kept_images_and_stars = function()

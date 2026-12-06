@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The weather's state words and its status lines, free of Windows, tested by
 // tests/native/world/weather/weather_test.cpp. The weather itself is the shared calendar's (game/worldclock.h): every
 // PC computes the same one from the same clock, with no network line. Lua (world/weather/rule.lua) reads the lines.
@@ -12,7 +12,7 @@
 
 #include "game/worldclock.h"
 
-namespace coop::weather {
+namespace sbo::weather {
 
 // on: drawn; off: the setting, in solo; held: photo mode or another player's pause; still: a pinned hour; none: no
 // region on this map; down: the zone rule (Boss Challenge, training room, the SBO lobby).
@@ -51,7 +51,7 @@ inline std::string forecast_line(uint64_t now_ms, const worldclock::Coming *c, i
   return s;
 }
 
-// The wxt= row of coop weather bench, no newline: the window's frame p50, p95, p99 in us and its frame count.
+// The wxt= row of sbo weather bench, no newline: the window's frame p50, p95, p99 in us and its frame count.
 inline std::string bench_line(uint32_t p50, uint32_t p95, uint32_t p99, int n) {
   char b[96];
   std::snprintf(b, sizeof b, "wxt=p50=%u p95=%u p99=%u n=%d", unsigned(p50), unsigned(p95), unsigned(p99), n);
@@ -97,7 +97,7 @@ constexpr int32_t kShow = 6100025;
 enum class Stop : uint8_t { none, calm, covered, stale, no_eve, dying, scene, talk, photo, paused, fault, off };
 inline const char *word(Stop s) {
   static const char *const words[] = {"none",  "calm", "covered",    "stale exposure", "no EVE", "pending death",
-                                      "scene", "talk", "photo mode", "paused",         "fault",  "coop off"};
+                                      "scene", "talk", "photo mode", "paused",         "fault",  "sbo off"};
   return words[static_cast<int>(s)];
 }
 // The first reason no tick may run now (t as due() left it), none when one may.
@@ -136,4 +136,4 @@ inline bool due(Tick &t, const Input &in) {
 
 } // namespace toxic
 
-} // namespace coop::weather
+} // namespace sbo::weather

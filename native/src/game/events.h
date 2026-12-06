@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // When the ghost's features may call the game; the events a pose carries (what her game played: a sound, an effect,
 // a trail) and the sender's side of them: the Outbox that puts them in the pose's event slots and the asset keys their
 // names travel under; the SBA lines that carry those names on channel 2, the book a later member reads them from, the
-// slot watch that forgets a member's names and the viewer's coop-loaded lines; the viewer's side of her sounds: which
+// slot watch that forgets a member's names and the viewer's sbo-loaded lines; the viewer's side of her sounds: which
 // ghost may play, the wait for a key's name and the gate that keeps them near and few; the attached Niagara start the
 // effect slots already carry. No Windows types:
 // tests/native/game/events_test.cpp checks it on the build machine. game/codec.h writes and reads an event slot's bytes
@@ -27,7 +27,7 @@
 #include "link/pose_cap.h" // kPoseCaps, kPoseCapCount
 #include "link/protocol.h" // asset_tag, kMaxMessage, kMaxRemote
 
-namespace coop::pose {
+namespace sbo::pose {
 
 // A pose's event slots, each kEventBytes on the wire (game/codec.h); at most kMaxAssetKeys asset keys per sender in a
 // link session; kNoPart: an event placed relative to part 0, not attached to a part.
@@ -377,7 +377,7 @@ private:
   bool linked_ = false;
 };
 
-// One line of a ghost slot's coop-loaded file (the viewer's Lua appends one per key once its paths loaded):
+// One line of a ghost slot's sbo-loaded file (the viewer's Lua appends one per key once its paths loaded):
 // loaded <k> 0x<object> 0x<class> 0x<a|0> 0x<b|0>, a and b the sound's class and attenuation objects. Each whole line
 // of text goes to out; false when any line was refused (k past 1 to kMaxAssetKeys, object or class 0, a bad word).
 struct Loaded {
@@ -436,7 +436,7 @@ inline bool skip_attached_niagara(Kind kind, uint64_t parent, uint64_t cls, uint
   return kind == Kind::niagara && fx_cls && cls == fx_cls && in(parent, leaders, n) && in(system, listed, m);
 }
 
-// The viewer's events of one ghost waiting for their key's loaded objects (the slot's coop-loaded lines): at most
+// The viewer's events of one ghost waiting for their key's loaded objects (the slot's sbo-loaded lines): at most
 // kHeld, each at most kNameWaitUs. A loaded asset plays at once; the first time a sound is heard its asset is loaded
 // then, so it is mostly lost. Game thread; no allocation.
 constexpr uint64_t kNameWaitUs = 200'000;
@@ -547,4 +547,4 @@ inline bool game_calls_ok(bool gate_open, int32_t flow, int32_t phase, bool logi
   return gate_open && flow == travel::kInGame && phase == travel::kPlaying && !logic_thread;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// coop emote's native clips, the worker's side (game/anim.h): the asks and anim_pass.
+// sbo emote's native clips, the worker's side (game/anim.h): the asks and anim_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 uint64_t anim_logged = 0;
@@ -13,10 +13,10 @@ bool anim_fault_logged = false;
 } // namespace
 
 // Lua's anim play <id> <path> once|loop|ride, or anim stop: for the game thread's next frame. An ask it has not taken yet is
-// replaced. Refused off the pinned build, after coop off and after the latch.
-std::string ask_anim(const coop::Request &request) {
+// replaced. Refused off the pinned build, after sbo off and after the latch.
+std::string ask_anim(const sbo::Request &request) {
   if (!game_pinned || blocked || anim_faulted)
-    return "anim refused: " + (blocked        ? std::string("coop off")
+    return "anim refused: " + (blocked        ? std::string("sbo off")
                                : anim_faulted ? std::string("native clips stopped for this run (a fault)")
                                               : engine_reason);
   AnimAsk ask;
@@ -52,7 +52,7 @@ std::string anim_pass() {
                 static_cast<unsigned long long>(anim_fault_code.load()), fault_where(anim_fault_rva).c_str(),
                 static_cast<unsigned long long>(anim_fault_address.load()));
   say(text);
-  return "coop emote's native clips stopped until the game restarts (a fault); emotes go back to the montage.";
+  return "sbo emote's native clips stopped until the game restarts (a fault); emotes go back to the montage.";
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

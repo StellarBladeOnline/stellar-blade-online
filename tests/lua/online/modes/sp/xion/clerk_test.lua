@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/xion/clerk.lua over a fake game side, a fake status text, a fake pick watcher and a fake menu. Its
 -- rows are never Night Operation's or Matrix XIII's and are the native part's (clerk.h's kOurs, in order); the labels
 -- map back to their page; a pick of another text does nothing; no spawn before the spclerk line reads on; the look,
 -- the move to the kiosk, the page after the goodbye; nothing without SP; spclerk off on leaving SBO Xion; the despawn
--- on coop off and nothing after; a STOP when the swap never reads on; an existing clerk adopted; a rebuilt cache asked
--- again with no pick taken; coop sp clerk status and here.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- on sbo off and nothing after; a STOP when the swap never reads on; an existing clerk adopted; a rebuilt cache asked
+-- again with no pick taken; sbo sp clerk status and here.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={}
 local Clerk=require('online.modes.sp.xion.clerk')
 local W=require('ui.text').en
@@ -125,12 +125,12 @@ do
     f.picks={W.spmenu.vending}
     tick(c,4*Clerk.AFTER+1)
     assert(f.opened[2]=='sp' and f.opened[3]=='shop' and #f.opened==3)
-    -- coop sp clerk status and here.
+    -- sbo sp clerk status and here.
     local ok,said=c.status()
     assert(ok and said:find('^SP clerk: ready; spclerk=on '),said)
     ok,said=c.here()
     assert(ok and said=='SP clerk moved to 1.0,2.0,3.0' and logged('KIOSK={X=1.0,Y=2.0,Z=3.0,yaw=90}'))
-    -- coop sp clerk go: EVE to the kiosk, GO_OFF from his place.
+    -- sbo sp clerk go: EVE to the kiosk, GO_OFF from his place.
     ok=c.go()
     assert(ok and f.went.X==Clerk.KIOSK.X+Clerk.GO_OFF and f.went.Y==Clerk.KIOSK.Y and logged('clerk: go:'))
     -- The game rebuilt its cache: the line reads off, on is asked again, no pick is taken meanwhile.
@@ -151,13 +151,13 @@ do
     local rows=count('rows')
     tick(c)
     assert(count('rows')==rows+1 and f.asks[#f.asks]=='spclerk on')
-    -- coop off: the despawn, then nothing at all.
+    -- sbo off: the despawn, then nothing at all.
     f.off=true
     tick(c)
     assert(count('despawn')==1 and logged('CreateSBZoneEvent%(5'))
     local n,asks=#f.calls,#f.asks
     tick(c,40)
-    assert(#f.calls==n and #f.asks==asks,'Nothing after coop off')
+    assert(#f.calls==n and #f.asks==asks,'Nothing after sbo off')
 end
 
 -- Without SP installed: nothing is changed or asked.
@@ -243,7 +243,7 @@ do
     assert(count('place')==0 and logged('STOP: %+30 s: no new'))
 end
 
--- coop sp clerk through online/modes/sp/commands.lua.
+-- sbo sp clerk through online/modes/sp/commands.lua.
 do
     local Commands=require('online.modes.sp.commands')
     local got={}

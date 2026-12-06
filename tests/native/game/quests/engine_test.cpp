@@ -1,21 +1,21 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Shared quests in the game, on the build machine against fake memory laid out like the pinned build: the walk over
 // the quest unit's three arrays and its ID map (inline and heap allocation bits, a free slot's stale pointer, Request
 // objects only in the map), implausible reads latching, the zone's FName from the name pool with its number, the guards
 // before each of SB's calls (the task's state, group and Complete slot, acquire only off the map and once armed for the
 // load, the Request accept only at state 0 on a Normal row with the Request vtable, never on SB's logic thread), the
-// gate (the co-op save of on; another save says off, a load only pauses), one step a pass, a fault, a link dropped
+// gate (the coop save of on; another save says off, a load only pauses), one step a pass, a fault, a link dropped
 // between two steps, partner lines in a mode with no partner, her ahead shown once; two PCs through
 // channel 2's text at 120 +/- 30 ms: steps made together applied once with SB's completion and reward once, a step
 // acting in another zone waiting for her there, a kill step waiting for her own kill, a denied quest never moving, her
 // Request handed in at her own board, her step made first taken by the host's game (kept through a hold of his, the
 // same step again made once, dropped by his load), a guest away or behind getting nothing of that quest, her own
-// quest shown as ahead on both sides, a re-join snapshot, a host that comes on after her, coop quests force and
+// quest shown as ahead on both sides, a re-join snapshot, a host that comes on after her, sbo quests force and
 // status, and lost lines, loading screens and reloads on both sides; a recording replayed into another save; and the
 // worker's side as the glue drives it (the gates that start and end a side, channel 2's SBQ lines beside the fight's,
-// the record file, the recording, coop-status.txt's lines).
+// the record file, the recording, sbo-status.txt's lines).
 #include "game/quests/engine.h"
 
 #include <array>
@@ -28,12 +28,12 @@
 #include <string>
 #include <vector>
 
-using namespace coop::quest;
-using coop::fight_tag;
-using coop::FightLine;
-using coop::parse_request;
-using coop::quest_tag;
-using coop::Request;
+using namespace sbo::quest;
+using sbo::fight_tag;
+using sbo::FightLine;
+using sbo::parse_request;
+using sbo::quest_tag;
+using sbo::Request;
 
 namespace {
 constexpr uint64_t kBase = 0x7ff600000000;
@@ -646,7 +646,7 @@ void one_a_pass() {
   assert(has(r->log, "Quest_Sub_016 unsynced for the session"));
 }
 
-// The gate: a co-op save at on. After that another save (another co-op slot, a main one, another saves mode) says off
+// The gate: a coop save at on. After that another save (another coop slot, a main one, another saves mode) says off
 // slot and stops before any call; a load (slot=none or unknown, no world, manager or unit for a while) only pauses the
 // side, which then takes the world, manager, unit and owner SB has; a marker read anew changes nothing. Nothing happens
 // before the world and the unit exist.
@@ -654,7 +654,7 @@ void gate() {
   auto main_save = std::make_unique<Side>(setup(Mode::guest, kHostId));
   main_save->slot = "slot=main index=1 marker=2 saves=main";
   main_save->tick(1000);
-  assert(main_save->lines.empty() && has(main_save->log, "not on a co-op save (slot=main index=1"));
+  assert(main_save->lines.empty() && has(main_save->log, "not on a coop save (slot=main index=1"));
   main_save->slot = kSlot, main_save->tick(1250);
   assert(main_save->lines.empty() && main_save->pc.units == 0); // The side ended: a new on is needed.
 
@@ -679,7 +679,7 @@ void gate() {
     auto s = session();
     s->slot = other;
     s->tick(1250);
-    assert(s->lines.back() == q("off slot") && has(s->log, std::string("another save than the co-op one of on (") + other));
+    assert(s->lines.back() == q("off slot") && has(s->log, std::string("another save than the coop one of on (") + other));
     assert(s->pc.calls == 1 && !s->e.latched());
     s->tick(1500);
     assert(s->pc.calls == 1);
@@ -705,7 +705,7 @@ void gate() {
   marker->slot = "slot=coop index=2 marker=? saves=coop";
   marker->tick(1250);
   assert(marker->pc.calls == 2 && !has(marker->lines, q("off")));
-  // A load of the same co-op save: SB's world, manager, unit and owner anew and every quest object made again. The
+  // A load of the same coop save: SB's world, manager, unit and owner anew and every quest object made again. The
   // side takes them and her next step goes to the new manager and owner.
   auto reload = session();
   Pc &pc = reload->pc;
@@ -1065,7 +1065,7 @@ void her_steps() {
   assert(k.h(s1) == k.g(s1) && h.w.v[s1].state == 3 && h.completes == 3 && g.calls == 1);
 }
 
-// An online session of three: the host's side runs one Host per guest (Engine::guests), all fed by one read of his
+// A Coop session of three: the host's side runs one Host per guest (Engine::guests), all fed by one read of his
 // quests each pass, on one record. Each guest gets our on, her own snapshot and the steps made with her, by lines to
 // her alone. A step the first guest (the pair, Engine::pair) makes first is made once in the host's game; his next read
 // brings it to the second guest. The second guest's step line is dropped: only the pair's steps are taken. Told she is
@@ -1193,7 +1193,7 @@ void late_host() {
   assert(count(k.guest->lines, q("on 0")) == 2 && count(k.host->lines, q("snap ")) == 1);
 }
 
-// Loading screens in a session: the host's reload of the same co-op save sends a new snapshot (a new generation) and
+// Loading screens in a session: the host's reload of the same coop save sends a new snapshot (a new generation) and
 // the steps made together go on; hers re-arms acquire for the load and goes on too. Nobody says off.
 void loads() {
   auto two = std::make_unique<Two>();
@@ -1301,7 +1301,7 @@ void unlisted() {
   assert(count(k.host->log, "a save load") == 1);
 }
 
-// coop quests force: a step held as unseen (here the host's zone could not be read when it ended Quest_Sub_029's
+// sbo quests force: a step held as unseen (here the host's zone could not be read when it ended Quest_Sub_029's
 // group 0, which the tables cannot place) goes where she stands, once; a zone hold is never forced.
 void forced() {
   auto two = std::make_unique<Two>();
@@ -1451,8 +1451,8 @@ void record_replay() {
 
 // ---- The worker's side ----
 
-// The worker's files and channel 2, as glue/tick.cpp's QuestIo gives them: the records of the account's co-op slots,
-// the recording, the lines sent, coop-link.log and coop-quests.log.
+// The worker's files and channel 2, as glue/tick.cpp's QuestIo gives them: the records of the account's coop slots,
+// the recording, the lines sent, sbo-link.log and sbo-quests.log.
 struct Desk {
   std::vector<std::string> sent, said, traced;
   std::vector<uint64_t> sent_to; // sent_to[i]: whom sent[i] went to.
@@ -1516,18 +1516,18 @@ struct Desktop {
   std::string state() const { return w.status().substr(0, w.status().find('\n')); }
 };
 
-// coop quests on as glue/steam.cpp drives it: it waits for a friend, then for a co-op save; it runs the side the lobby
-// gives with that co-op slot's record, and ends when she leaves, when another save is loaded or when asked; the next
+// sbo quests on as glue/steam.cpp drives it: it waits for a friend, then for a coop save; it runs the side the lobby
+// gives with that coop slot's record, and ends when she leaves, when another save is loaded or when asked; the next
 // one starts once the engine took the end (her off first). Channel 2's fight lines stay for the shared fight. The
-// record file is written on a change, at most once a second; a notice goes into coop-status.txt as a numbered
-// quest_note line, a status answer as quests_status lines; force, record, replay, a fault and coop off.
+// record file is written on a change, at most once a second; a notice goes into sbo-status.txt as a numbered
+// quest_note line, a status answer as quests_status lines; force, record, replay, a fault and sbo off.
 void workers() {
   auto host = std::make_unique<Desktop>(), guest = std::make_unique<Desktop>();
   Desktop &h = *host, &g = *guest;
   h.hosting = true;
   const size_t s17 = at("Quest_Sub_017");
   const Request on = parse_request("quests on");
-  assert(g.w.ask(on, g.io) == "quests on: shared once a friend is linked and both play a co-op save");
+  assert(g.w.ask(on, g.io) == "quests on: shared once a friend is linked and both play a coop save");
   assert(h.w.ask(parse_request("quests on deny Quest_Sub_016 Quest_Nope 9999"), h.io).rfind("quests on: ", 0) == 0);
   assert(h.io.said == std::vector<std::string>{"quests: quest_deny names no shared quest: Quest_Nope 9999"});
   uint64_t now = 1000;
@@ -1544,14 +1544,14 @@ void workers() {
       now += 250;
     }
   };
-  // No friend: nothing runs. Her save not a co-op one: nothing runs.
+  // No friend: nothing runs. Her save not a coop one: nothing runs.
   step(2);
   assert(g.state() == "quests=waiting mode=on why=friend" && !g.e.active() && g.io.loads.empty());
   assert(g.w.ask(on, g.io) == "quests on: already asked, waiting mode=on why=friend");
   g.partner = kHostId, g.slot = "slot=main index=1 marker=2 saves=main";
   step();
   assert(g.state() == "quests=waiting mode=on why=save" && !g.e.active());
-  // A co-op save: the guest's side with the record of slot 2, her on at its arm.
+  // A coop save: the guest's side with the record of slot 2, her on at its arm.
   g.slot = kSlot, g.io.records[2] = "g 76561198000000001 54 3 1 - - - .\n";
   step();
   assert(g.io.loads[2] == 1 && g.e.active() && g.state() == "quests=waiting mode=on why=game");
@@ -1594,7 +1594,7 @@ void workers() {
   g.partner = kHostId, h.partner = kGuestId;
   step(5);
   assert(g.state() == "quests=on mode=on role=guest partner=on" && h.io.loads[2] == 2 && g.io.loads[2] == 2);
-  // Another save: her engine says off slot and the side waits for a co-op save; back on hers, a new side, whose on
+  // Another save: her engine says off slot and the side waits for a coop save; back on hers, a new side, whose on
   // gets a snapshot once 5 s passed since the last.
   g.slot = "slot=main index=1 marker=2 saves=main";
   step(2);
@@ -1630,9 +1630,9 @@ void workers() {
   step();
   assert(h.state() == "quests=stopped" &&
          h.w.ask(on, h.io).find("refused: shared quests stopped for this run") != std::string::npos);
-  // coop off: nothing more starts.
+  // sbo off: nothing more starts.
   g.w.block();
-  assert(g.w.ask(on, g.io) == "quests on refused: coop off");
+  assert(g.w.ask(on, g.io) == "quests on refused: sbo off");
 
   // Another friend in her place within one pass: the side's off goes before the new side's on.
   auto swap = std::make_unique<Desktop>();
@@ -1665,7 +1665,7 @@ void workers() {
       lock->pass(now), now += 250;
     assert(has(lock->io.traced, "quests: snapshot 1, 0 quests"));
     assert(lock->state() == "quests=on mode=on role=host partner=on" && lock->io.saves[2] == 0);
-    assert(has(lock->io.said, "quests: the record of co-op slot 2 could not be read: it stays as it is and is not "
+    assert(has(lock->io.said, "quests: the record of coop slot 2 could not be read: it stays as it is and is not "
                               "written while this side runs"));
     assert(lock->io.records[2] == "h 76561198000000002 54 3 1 - - - .\n");
   }
@@ -1732,7 +1732,7 @@ void workers() {
   // record, then replay: the recording written at most once a second, read at replay's ask.
   auto rec = std::make_unique<Desktop>(), play = std::make_unique<Desktop>();
   assert(play->w.ask(parse_request("quests replay"), play->io).rfind("quests replay refused: no recording", 0) == 0);
-  assert(rec->w.ask(parse_request("quests record"), rec->io) == "quests record: runs once a co-op save is loaded");
+  assert(rec->w.ask(parse_request("quests record"), rec->io) == "quests record: runs once a coop save is loaded");
   for (int n = 0; n < 3; ++n)
     rec->pass(now), now += 250;
   assert(rec->state() == "quests=on mode=record role=recorder" && rec->io.recording_saves == 1);
@@ -1743,27 +1743,27 @@ void workers() {
   for (int n = 0; n < 4; ++n)
     rec->pass(now), now += 250;
   assert(rec->io.recording_saves == 2 && rec->io.recording.find(q("q 1 1 41 1 - - - .")) != std::string::npos);
-  assert(rec->io.recording.rfind("# StellarCoop shared quests recording", 0) == 0 && rec->io.sent.empty());
+  assert(rec->io.recording.rfind("# SBO shared quests recording", 0) == 0 && rec->io.sent.empty());
   play->io.recording = rec->io.recording, play->io.has_recording = true;
-  assert(play->w.ask(parse_request("quests replay"), play->io) == "quests replay: runs once a co-op save is loaded");
+  assert(play->w.ask(parse_request("quests replay"), play->io) == "quests replay: runs once a coop save is loaded");
   play->pc.zone("Zone_WLA_30");
   for (int n = 0; n < 6; ++n)
     play->pass(now), now += 250;
   assert(play->state() == "quests=on mode=replay role=replay" && play->pc.w.v[at("Quest_Sub_001")].state == 1);
   // The same replay asked again plays the recording from its start: a new side, which logs it again.
   const size_t replays = count(play->io.traced, "quests: replay of ");
-  assert(play->w.ask(parse_request("quests replay"), play->io) == "quests replay: runs once a co-op save is loaded");
+  assert(play->w.ask(parse_request("quests replay"), play->io) == "quests replay: runs once a coop save is loaded");
   for (int n = 0; n < 3; ++n)
     play->pass(now), now += 250;
   assert(count(play->io.traced, "quests: replay of ") == replays + 1);
-  // Another co-op save loaded ends both. The recording stays in its file for a replay asked on that save, and the
+  // Another coop save loaded ends both. The recording stays in its file for a replay asked on that save, and the
   // replay never plays into a save it was not asked on.
   rec->slot = play->slot = "slot=coop index=3 marker=3 saves=coop";
   for (int n = 0; n < 8; ++n)
     rec->pass(now), play->pass(now), now += 250;
   assert(rec->state() == "quests=off" && !rec->e.active() && rec->io.recording_saves == 2);
   assert(rec->io.recording.find(q("q 1 1 41 1 - - - .")) != std::string::npos);
-  assert(has(rec->io.said, "quests record: ended by another save; coop-quests-record.txt keeps the recording"));
+  assert(has(rec->io.said, "quests record: ended by another save; sbo-quests-record.txt keeps the recording"));
   assert(play->state() == "quests=off" && count(play->io.traced, "quests: replay of ") == replays + 1);
   assert(has(play->io.said, "quests replay: ended by another save"));
 }

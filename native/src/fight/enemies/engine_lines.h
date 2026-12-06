@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Engine's lines from the friend: what she saw, what she refused.
 #pragma once
 
 #include "fight/enemies/engine.h"
 
-namespace coop::fight {
+namespace sbo::fight {
 
 inline void Engine::saw(const Message &m) {
   switch (m.type) {
@@ -65,4 +65,4 @@ template <class Game> void Engine::publish(Game &g, uint64_t now) {
   g.publish(table_, flags_);
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

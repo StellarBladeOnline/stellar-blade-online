@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Sessions screen's model: a tab's rows and status from the native part's list, what Refresh and Select ask for
 -- (one search at a time, 5 s apart, none during a match search, Refresh stops our own), the cursor, the region and camp
 -- keys and the rules read back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('online.session.ui.sessions_model')
 local function view(o)
     o.tab,o.now=o.tab or 'public',o.now or 100

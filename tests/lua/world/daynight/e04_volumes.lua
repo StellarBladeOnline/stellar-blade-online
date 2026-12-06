@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The 65 SBEnvControlVolume actors of Xion's E04_ENV_VOL.umap (build 26123051, base containers, CUE4Parse dump of
 -- 2026-12-02) with the name of the SBEnvSettingData asset each one points at, in the dump's order. The fixture of
 -- Rule.twins in rule_test.lua.

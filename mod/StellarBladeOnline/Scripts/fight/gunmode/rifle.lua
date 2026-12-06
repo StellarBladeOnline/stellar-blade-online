@@ -1,0 +1,170 @@
+-- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
+-- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- Gun mode (11-18 rebuild): the NIKKE rifle in EVE's real right hand, nothing else. Her body is never copied or posed:
+-- while the rifle is out the animation pak's rifle set plays on her real body through the game's own animation
+-- blueprint (fight/gunmode/data.lua points her animation sets' blend spaces and aim offset at it), so she carries, runs,
+-- strafes and aims with the rifle in her hands and her left hand on it, on one skeleton, for her and for coop partners.
+-- Same interface as fight/gunmode/stance.lua (start, frame, stop, running, reload, owns, copy, body) so fight/gunmode/mode.lua
+-- drives it unchanged.
+local Rifle={}
+-- The NIKKE rifle's mesh (kept for the game run: fight/gunmode/mode.lua asks the keep for it, 17a166fa).
+Rifle.WEAPON='/Game/DLC_2/Art/Character/Weapon/Gun/CH_G_Nikke_01/GunNikke_Weapon.GunNikke_Weapon'
+local function isv(o) return o:IsValid() end
+local function valid(o) if o==nil then return false end local ok,r=pcall(isv,o); return ok and r==true end
+
+-- The grip: the rifle in her right hand (Bip001-R-Hand) as the pak's animations were made with it (Blender
+-- ngm_bl_rifle1: the NIKKE shot's grip, the barrel through her support hand). UE units (cm), the bone's frame.
+Rifle.GRIP={Translation={X=-1.17,Y=-5.68,Z=2.09},Rotation={X=0.3426,Y=0.5891,Z=0.4513,W=0.5761},Scale3D={X=1,Y=1,Z=1}}
+-- The grips of the authored v4 poses (NikkeGunBuild\poses\<Pose>\pose.json, rifle relative to Bip001-R-Hand, UE).
+-- Each layer clip needs the grip it was posed with; the reload clip is SB's, made with GRIP.
+local function grip(tx,ty,tz,qx,qy,qz,qw) return {Translation={X=tx,Y=ty,Z=tz},Rotation={X=qx,Y=qy,Z=qz,W=qw},Scale3D={X=1,Y=1,Z=1}} end
+Rifle.GRIPS={
+    aim=grip(-1.92,-4.57,4.10, 0.5752,0.3591,0.4710,0.5642),   -- AimLevel round 4
+    carry=grip(-1.83,-6.80,3.16, 0.3045,0.4069,0.6102,0.6078), -- CarryLowReady rd4
+}
+Rifle.GRIPS.reload=Rifle.GRIPS.carry -- the reload plays the carry pose (fight/gunmode/overlay.lua)
+-- the aim-up and aim-down clips give her head and shoulders only: the rifle stays placed as in AimLevel (fight/gunmode/ik.lua)
+Rifle.GRIPS.aimup=Rifle.GRIPS.aim
+Rifle.GRIPS.aimdown=Rifle.GRIPS.aim
+
+-- laser: fight/gunmode/laser.lua's function (pawn, rifle, mathlib) -> beam(target), finish(). loaded: the mesh while it
+-- is in memory (fight/gunmode/mode.lua's g.loaded, with no walk), else nil: LoadAsset then.
+function Rifle.new(laser,trace,grip,loaded)
+    local function crumb(t) if trace then trace('crumb '..t) end end
+    local self={single=true}
+    local st -- the running state: {pawn, src, gun, held, target, beam, finish, reload...}
+    -- The rifle put away: hidden on her pawn, not destroyed. The next start on the same pawn takes it again. A new
+    -- component at each draw was a new part of her capture each time, so her partner's ghost was built again each time
+    -- (online/partner/capture.lua's new generation). A part hidden and shown again is applied to the ghost in place.
+    -- release() destroys it when gun mode stops for good.
+    local parked -- {gun, addr}
+    local mathlib=StaticFindObject('/Script/Engine.Default__KismetMathLibrary')
+    local GRIP=grip or Rifle.GRIP
+
+    function self.start(pc,held_fn,beam_target)
+        assert(valid(pc) and valid(pc.Pawn),'Load a campaign save first')
+        local pawn=pc.Pawn
+        local src=pawn.Mesh
+        assert(valid(src),'no body mesh')
+        local weapon=assert(loaded and loaded(Rifle.WEAPON) or LoadAsset(Rifle.WEAPON))
+        local id={Rotation={X=0,Y=0,Z=0,W=1},Translation={X=0,Y=0,Z=0},Scale3D={X=1,Y=1,Z=1}}
+        local gun=parked and parked.addr==pawn:GetAddress() and valid(parked.gun) and parked.gun or nil
+        parked=nil
+        if not gun then
+            gun=pawn:AddComponentByClass(StaticFindObject('/Script/Engine.SkeletalMeshComponent'),true,id,true)
+            assert(valid(gun),'rifle component')
+            gun:SetCollisionEnabled(0)
+            pawn:FinishAddComponent(gun,true,id)
+        end
+        gun:SetSkeletalMesh(weapon,true)
+        pcall(function() gun.bPerBoneMotionBlur=false end)
+        pcall(function() gun:SetCastShadow(src.CastShadow) end)
+        pcall(function() local ch=src.LightingChannels; gun:SetLightingChannels(ch.bChannel0,ch.bChannel1,ch.bChannel2) end)
+        gun:K2_AttachToComponent(src,FName('Bip001-R-Hand'),2,2,2,false)
+        gun:K2_SetRelativeTransform(GRIP,false,{},true)
+        gun:SetVisibility(true,false)
+        st={pc=pc,pawn=pawn,addr=pawn:GetAddress(),src=src,gun=gun,held=held_fn,target=beam_target,aimAt=nil,reloading=false,reloadAt=0,reloadLen=1}
+        return gun
+    end
+
+    function self.stop()
+        if not st then return end
+        if st.finish then pcall(st.finish) end
+        local gun=st.gun
+        if valid(gun) and valid(st.pawn) and pcall(function() gun:SetVisibility(false,false) end) then
+            parked={gun=gun,addr=st.addr}
+        elseif valid(gun) then pcall(function() gun:K2_DestroyComponent(gun) end) end
+        st=nil
+    end
+    function self.running() return st~=nil end
+    function self.release()
+        local gun=parked and parked.gun
+        parked=nil
+        if valid(gun) then pcall(function() gun:K2_DestroyComponent(gun) end) end
+    end
+    -- the morph (fight/gunmode/morph.lua through mode.lua): the rifle's scale k and an extra spin (deg about its up axis);
+    -- nil puts it back to normal. While k<1 the laser stays off.
+    function self.morph(k,spin) if st then st.mk,st.mspin=k,spin end end
+    -- the grip of the clip on the layer (Rifle.GRIPS name); unknown names keep the current grip
+    function self.grip(name) GRIP=Rifle.GRIPS[name] or GRIP end
+    -- Ours: the rifle out, or the rifle put away (gun mode's hide pass leaves both alone).
+    function self.owns(c)
+        local gun=st and st.gun or parked and parked.gun
+        return gun~=nil and valid(c) and valid(gun) and c:GetAddress()==gun:GetAddress()
+    end
+    function self.copy() return true end
+    function self.body() return nil end
+
+    -- The reload: a quick tilt of the rifle in her hands while the reload runs (sounds and timing are fight/gunmode/mode.lua's).
+    function self.reload(on,duration)
+        if not st then return false end
+        if on then st.reloading,st.reloadAt,st.reloadLen=true,os.clock(),(duration and duration>0) and duration or 1
+        else st.reloading=false end
+        return true
+    end
+
+    function self.frame()
+        if not st then return end
+        local pc,pawn,gun=st.pc,st.pawn,st.gun
+        local cur=valid(pc) and pc.Pawn
+        if not valid(pawn) or not valid(gun) or not valid(cur) or cur:GetAddress()~=st.addr then self.stop(); return end
+        -- (paused: fight/gunmode/mode.lua's tick returns before any call of frame, its own and facts.lua's)
+        local mk=st.mk
+        if mk then
+            -- a fresh transform each frame: GRIP tables are shared between clips and must never be scaled in place
+            gun:K2_SetRelativeTransform({Translation=GRIP.Translation,Rotation=GRIP.Rotation,Scale3D={X=mk,Y=mk,Z=mk}},false,{},true)
+            if st.mspin and st.mspin~=0 then gun:K2_AddLocalRotation({Pitch=0,Yaw=st.mspin,Roll=0},false,{},true) end
+        else
+            gun:K2_SetRelativeTransform(GRIP,false,{},true)
+        end
+        local held=st.held() and not self.no_laser and not (mk and mk<1) -- (no laser while the morph runs)
+        local now=os.clock()
+        if st.reloading then
+            local k=math.max(0,math.min(1,(now-st.reloadAt)/st.reloadLen))
+            local w=math.sin(math.pi*k)
+            gun:K2_AddLocalRotation({Pitch=-14*w,Yaw=6*w,Roll=40*w},false,{},true)
+        end
+        if held then
+            if not st.aimAt then st.aimAt=now; crumb('aim') end
+            local t=st.target()
+            -- the barrel on the line to where the rounds go (the reticle's point): a small turn of the rifle in her hands
+            -- (at most 6 degrees; the pak's aim already holds it on the camera's line, this takes up the shoulder offset)
+            -- With the layer (no_turn) the layer turns her upper body: the rifle is not turned, only the on-target test
+            -- runs, until the laser is on.
+            local onTarget=false
+            if t and not st.reloading and not (self.no_turn and st.beam) then pcall(function()
+                local fire=FName('FX_Fire')
+                local m=gun:GetSocketLocation(fire)
+                local have=mathlib:GetForwardVector(gun:GetSocketRotation(fire))
+                local dx,dy,dz=t.X-m.X,t.Y-m.Y,t.Z-m.Z
+                local len=math.sqrt(dx*dx+dy*dy+dz*dz)
+                if len<80 then return end
+                local want={X=dx/len,Y=dy/len,Z=dz/len}
+                local dot=have.X*want.X+have.Y*want.Y+have.Z*want.Z
+                if dot<math.cos(math.rad(25)) then return end
+                onTarget=true
+                if self.no_turn or dot>0.99999 or dot<math.cos(math.rad(6)) then return end
+                local one={X=1,Y=1,Z=1}
+                local th=mathlib:MakeTransform({X=0,Y=0,Z=0},mathlib:Conv_VectorToRotator(have),one)
+                local tw=mathlib:MakeTransform({X=0,Y=0,Z=0},mathlib:Conv_VectorToRotator(want),one)
+                local turn=mathlib:ComposeTransforms(mathlib:InvertTransform(th),tw)
+                local gt=gun:K2_GetComponentToWorld()
+                local r=mathlib:ComposeTransforms({Translation={X=0,Y=0,Z=0},Rotation=gt.Rotation,Scale3D=one},turn)
+                gt.Rotation=r.Rotation
+                gun:K2_SetWorldTransform(gt,false,{},true)
+            end) end
+            -- the laser once the rifle is up (the aim blends in over ~0.2 s), then it stays on until aim is let go:
+            -- 0.12 s after the aim starts with the barrel within 25 degrees of the reticle line, 0.6 s after it otherwise
+            if st.beam or (onTarget and now-st.aimAt>=0.12) or now-st.aimAt>=0.6 then
+                if not st.beam then st.beam,st.finish=laser(pawn,gun,mathlib); crumb('laser on') end
+                st.beam(t) -- (no target, in the flip: fight/gunmode/laser.lua traces along the barrel)
+            end
+        else
+            if st.aimAt then st.aimAt=nil; crumb('aim off') end
+            if st.finish then pcall(st.finish); st.beam,st.finish=nil,nil; crumb('laser off') end
+        end
+    end
+    return self
+end
+return Rifle

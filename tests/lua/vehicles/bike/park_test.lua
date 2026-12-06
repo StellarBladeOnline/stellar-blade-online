@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- vehicles/bike/park.lua with lua5.4 alone: the reach of a mount, where the bike is from her camera, the seat a mount
 -- lands her on, the spot a dismount parks at, the clearance from her capsule to the bike's, the open-then-solid rule
 -- and a map's name; the record per account and save (its file, its line, read back); the link's line, read back.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local P=require('vehicles.bike.park')
 local function near(a,b) return math.abs(a-b)<1e-6 end
 local function place(x,y,z,yaw) return {map='/game/map/map',at={X=x,Y=y,Z=z},rot={Pitch=0,Yaw=yaw or 0,Roll=0}} end
@@ -47,8 +47,8 @@ assert(P.map_name('/game/art/bg/worldmap/level_p/e04',{Xion='/game/art/bg/worldm
 assert(P.map_name('/game/sbo_lobby/lobby_garden',{})=='lobby_garden' and P.map_name('/game/x',nil)=='x')
 -- The record per account and save: its file from the status lines, its line, read back; a bad line reads as unreadable.
 local ST='mod=v proto=22 steam=ready steamid=76561190000000000\nslot=coop index=2 marker=none saves=coop\n'
-assert(P.key(ST)=='coop-bike-76561190000000000-coop2.txt')
-assert(P.key((ST:gsub('saves=coop','saves=main')))=='coop-bike-76561190000000000-main2.txt')
+assert(P.key(ST)=='sbo-bike-76561190000000000-coop2.txt')
+assert(P.key((ST:gsub('saves=coop','saves=main')))=='sbo-bike-76561190000000000-main2.txt')
 for _,bad in ipairs({(ST:gsub('slot=coop','slot=none')),(ST:gsub('saves=coop','saves=off')),(ST:gsub('index=2','index=?')),
         (ST:gsub('steamid=%d+','steamid=0')),'slot=coop index=2 marker=none saves=coop\n'}) do assert(P.key(bad)==nil,bad) end
 local p={map='/game/map/map',at={X=100.5,Y=-200,Z=0},rot={Pitch=1.25,Yaw=90,Roll=0}}

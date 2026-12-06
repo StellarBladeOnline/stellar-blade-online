@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/enemies/spectate.lua over fakes of the link, the controller, core/actors.lua and core/unreal.lua: the camera
 -- (made at spec=1 after an earlier Lua load's is swept, the view taken from our pawn only and given back from our
 -- camera only, its place each frame, over our EVE with no ghost anchor), the respawn once per reason with its fallback
 -- 2 s later (the wait stopped while the fight= line reads waiting, refused with one log line), the death screen told
 -- its revival ended once our life reads alive after a respawn or its fallback, the native fault's fallback, the
--- switch, the two notices and coop spectate test. Members by link id: Ana id 7 slot 0, Bo id 9 slot 1.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- switch, the two notices and sbo spectate test. Members by link id: Ana id 7 slot 0, Bo id 9 slot 1.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local W -- One case's world.
 local eve={K2_GetActorLocation=function() return W.at end,GetWorld=function() return 'world' end}
@@ -46,7 +46,7 @@ local function fake_link()
         host=function() return W.host end,mate=function() return W.mate end,vitals=function(id) return W.vitals[id] end,
         request=function(line) W.requests[#W.requests+1]=line; return true,'asked the native part: '..line end,
         store=function(name)
-            assert(name=='coop-spectate.txt',name)
+            assert(name=='sbo-spectate.txt',name)
             return {save=function(p) W.stored=p; return true end,load=function() return W.stored end,
                 clear=function() W.stored=nil end}
         end}
@@ -257,7 +257,7 @@ do -- paused: the 2 s wait stops while the fight= line reads waiting.
 end
 do -- refused: no call, one log line each naming the reason.
     for _,case in ipairs({{function(w) w.engine=ENGINE:gsub('warp=idle','warp=busy') end,'a respawn or a warp'},
-            {function(w) w.engine=ENGINE..' nightop=rule' end,'a coop no probe rule'},
+            {function(w) w.engine=ENGINE..' nightop=rule' end,'a sbo no probe rule'},
             {function(w) w.standalone=false end,'the game is not standalone'},
             {function(w) w.life={state=4,hp=0} end,'life 4'}}) do
         local s=world(case[1])
@@ -315,7 +315,7 @@ do -- native_fault: spectate=faulted at life 3 with our camera on: the view back
     W.fight=line(false,nil,0); s.tick(0.25)
     for t=0.5,3,0.25 do s.tick(t) end
     assert(#W.calls==0 and logged('no respawn')==0,table.concat(W.calls,'|'))
-    -- The word lost (coop off): the same.
+    -- The word lost (sbo off): the same.
     s=world()
     W.fight=line(true,1,0); s.tick(0)
     W.engine='engine=on reason=pinned build 26123051 warp=idle me=228'
@@ -396,7 +396,7 @@ do -- watching_notice: once, when her spec turns from - to our member number.
     W.fight=line(false,nil,0,'-',1); s.tick(0)
     W.fight=line(false,nil,0,'1',1); s.tick(0.25)
     assert(#W.told==1 and W.told[1]=='Hal is down and watching.',tostring(W.told[1]))
-    -- Outside an online session the other member is slot 0's.
+    -- Outside a Coop session the other member is slot 0's.
     s=world(function(w) w.host=nil end)
     W.fight=line(false,nil,0,'-',0); s.tick(0)
     W.fight=line(false,nil,0,'0',0); s.tick(0.25)
@@ -405,7 +405,7 @@ end
 do -- test_probe: alone at life 3, the ask, the camera over our EVE, 10 s later the respawn and one result line.
     local s=world()
     local ok,why=s.test()
-    assert(not ok and why=='coop spectate test runs alone: leave the online session first' and #W.requests==0,why)
+    assert(not ok and why=='sbo spectate test runs alone: leave the Coop session first' and #W.requests==0,why)
     s=world(function(w) w.mode='none'; w.life={state=1,hp=900} end)
     ok,why=s.test(); assert(not ok and why:find('life 1',1,true) and #W.requests==0,why)
     s=world(function(w) w.mode='none'; w.host=nil end)

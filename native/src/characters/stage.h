@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SB's Esc-menu stage (the studio actor of tag UIStudioGameMenuTag, BP_Studio_GameMenu_C) entered and left the way
 // SB's menu does it, for the character creator (characters/stage.lua). SB's four enter callers and four leave callers
 // build the tag with kTag and pass it with the studio registry singleton to the enter wrapper kEnter or the leave
@@ -25,11 +25,11 @@
 // until SB leaves it.
 // SB's menu open FUN_141f88f20 calls kDress right after kEnter (calls at 0x141f89645, then 0x141f8965e with
 // (tag, 0, 0, 0)): it dresses the stage EVE from the player's equipment and ends with NotifyBP_SetupTarget. Enter does
-// the same, so the stage EVE wears her suit, hair and accessories with SB's own physics; coop_stage_dress asks it again
+// the same, so the stage EVE wears her suit, hair and accessories with SB's own physics; sbo_stage_dress asks it again
 // while entered. Before its enter SB's Esc menu hides the HUD with its keyed request kHud and key "WorkShop"
 // (FUN_141f8a710(_, 0) at 0x141f88cbc), then shows it at its close (FUN_141f8a710(_, 1) at 0x141f89939). Enter hides
 // it with our own key. Every way out of our entry shows it again: the leave asked (wait too), the repair, SB's own exit
-// on our stage, coop off, the fault latch.
+// on our stage, sbo off, the fault latch.
 // The addresses and offsets are for Stellar Blade's Steam build 26123051. This part has no Windows call:
 // characters/stage_game.inc makes the game calls on the game thread; tests/native/characters/stage_test.cpp checks it.
 #pragma once
@@ -37,7 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::stage {
+namespace sbo::stage {
 
 constexpr uint64_t kRegistry = 0x141a98bc0; // FUN_141a98bc0(): the studio registry singleton (cache DAT_1470373c8).
 constexpr size_t kOwner = 0x58;             // The singleton's registry owner: both wrappers pass it to kFind.
@@ -62,11 +62,11 @@ constexpr uint64_t kHud = 0x141fca0f0;
 constexpr size_t kState = 0x40c;            // int32 on the studio: 2 idle, 0 entered, 1 leaving.
 constexpr size_t kRemain = 0x430;           // int32 RemainSetViewTargetCount: 2 at enter, the view switches at 0.
 constexpr int32_t kIdle = 2, kEntered = 0, kLeaving = 1;
-constexpr uint64_t kTickMs = 100; // coop_tick's stage pass: one each 100 ms while the DLL holds the stage.
+constexpr uint64_t kTickMs = 100; // sbo_tick's stage pass: one each 100 ms while the DLL holds the stage.
 
-// What coop_stage_enter, coop_stage_leave, coop_stage_state and coop_stage_dress hand Lua, as the result count. on:
+// What sbo_stage_enter, sbo_stage_leave, sbo_stage_state and sbo_stage_dress hand Lua, as the result count. on:
 // entered and the view switched; entering: entered, the switch not done yet; busy: the studio is not at state 2, try
-// later; missing: no studio in this map; off: not the pinned build, coop off (enter only) or after the fault; leaving:
+// later; missing: no studio in this map; off: not the pinned build, sbo off (enter only) or after the fault; leaving:
 // SB's leave was sent; wait: entered, the view switch not done yet, ask again; idle: the DLL holds no stage.
 enum class Answer : uint8_t { on = 1, entering, busy, missing, off, leaving, wait, idle };
 
@@ -101,14 +101,14 @@ public:
     g.dress();
     return Answer::entering;
   }
-  // coop_stage_dress: SB's dressing again while our entry is on (on or entering), else the state's answer, no call.
+  // sbo_stage_dress: SB's dressing again while our entry is on (on or entering), else the state's answer, no call.
   template <class G> Answer dress(G &g) {
     const Answer a = state(g);
     if (a == Answer::on || a == Answer::entering)
       g.dress();
     return a;
   }
-  // Never refused while entered, after coop off too.
+  // Never refused while entered, after sbo off too.
   template <class G> Answer leave(G &g) {
     if (faulted_)
       return Answer::off;
@@ -134,7 +134,7 @@ public:
       return Answer::leaving;
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
-  // coop_tick's pass while the DLL holds the stage: the repair. After coop off it also sends the leave once kRemain is 0.
+  // sbo_tick's pass while the DLL holds the stage: the repair. After sbo off it also sends the leave once kRemain is 0.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;
@@ -191,4 +191,4 @@ private:
   uint32_t repairs_ = 0;
 };
 
-} // namespace coop::stage
+} // namespace sbo::stage

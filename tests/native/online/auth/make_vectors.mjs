@@ -2,7 +2,7 @@
 // Its output is committed; jwt_test.cpp reads it. Run it again only to change a vector.
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Makes the ES256 test vectors of online/auth/jwt.h with Node's built-in crypto. The P-256 key is made for this run
 // and stays in memory: only its public half is printed. Each signed vector is checked with crypto.verify first.
 import { generateKeyPairSync, sign, verify } from 'node:crypto';
@@ -56,7 +56,8 @@ const out = {
 const lines = [
   '// Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors',
   '// SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later',
-  '// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.',
+  '// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); ' +
+    'NOTICE adds a permission.',
   '// Made by tests/native/online/auth/make_vectors.mjs with a throwaway P-256 key; edit that script, not this file.',
   '// Test data only: no server ever signed these.',
   '#pragma once',

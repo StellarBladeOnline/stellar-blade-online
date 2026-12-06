@@ -1,6 +1,6 @@
 build/
 __pycache__/
-# coop closet thumbs pictures: made from creators' assets on the player's PC, never committed.
-mod/StellarCoop/closet-thumbs/
+# sbo closet thumbs pictures: made from creators' assets on the player's PC, never committed.
+mod/StellarBladeOnline/closet-thumbs/
 # The closet index (closet/cache/index.lua): packs parsed on the player's PC.
-mod/StellarCoop/closet-index.txt
+mod/StellarBladeOnline/closet-index.txt

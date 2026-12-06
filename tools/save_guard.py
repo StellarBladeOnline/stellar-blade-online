@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-"""Backs up, checks and restores Stellar Blade's SaveGames folder, and makes the manual co-op slot (never while the game
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+"""Backs up, checks and restores Stellar Blade's SaveGames folder, and makes the manual coop slot (never while the game
 runs, never deletes a save)."""
 import argparse
 import hashlib
@@ -19,7 +19,7 @@ PREFIX = Path('/mnt/Jeux/SteamLibrary/steamapps/compatdata/3489700/pfx')
 SAVES = PREFIX / 'drive_c/users/steamuser/AppData/Local/SB/Saved/SaveGames'
 BACKUPS = Path.home() / 'StellarBlade-save-backups'
 SUMS = 'SHA256SUMS.txt'  # Paths relative to the backup folder, so `sha256sum -c SHA256SUMS.txt` works there too.
-MARKER = 'StellarCoopSlot.txt'  # In SaveGames/<steamid>/: names the co-op slot; the native part reads it too.
+MARKER = 'StellarCoopSlot.txt'  # In SaveGames/<steamid>/: names the coop slot; the native part reads it too.
 
 
 def fail(message):
@@ -83,9 +83,9 @@ def put(path, data):
 
 
 def make_slot(args):
-    """Copies slot SOURCE onto slot TARGET of the one account and marks TARGET the co-op slot (D2: never merged back).
+    """Copies slot SOURCE onto slot TARGET of the one account and marks TARGET the coop slot (D2: never merged back).
     The checks come first, so a refusal writes nothing; then the safety backup, the marker, and the copy last: a failed
-    run leaves a marker naming an absent file (run slot again) or the previous co-op copy whole, never a partial .sav."""
+    run leaves a marker naming an absent file (run slot again) or the previous coop copy whole, never a partial .sav."""
     if args.source == args.target: fail('source and target are the same slot')
     ids = [p for p in args.saves.iterdir() if p.is_dir() and p.name.isascii() and p.name.isdigit()]
     if len(ids) != 1: fail(f'{len(ids)} Steam ID folders in {args.saves}: expected exactly one')
@@ -96,8 +96,8 @@ def make_slot(args):
         coop = marked(marker.read_bytes())
         if coop is None: fail(f'{account.name}/{MARKER} names no slot StellarBladeSave00.sav to 04.sav: fix it or move '
                               'it out, with the game closed')
-        if coop != args.target:  # So the co-op slot is never a source onto a main slot.
-            fail(f'{slot_file(coop)} is the co-op slot: only it can be replaced (move {MARKER} out first to start '
+        if coop != args.target:  # So the coop slot is never a source onto a main slot.
+            fail(f'{slot_file(coop)} is the coop slot: only it can be replaced (move {MARKER} out first to start '
                  'another)')
     if not src.is_file(): fail(f'No {src.name} in {account}')
     data = src.read_bytes()
@@ -105,7 +105,7 @@ def make_slot(args):
     if dst.exists() and coop != args.target:
         fail(f'{dst.name} holds a main save: move it out of {account}, with the game closed, to free the slot')
     if dst.exists() and not args.yes:
-        fail(f'{dst.name} is the co-op slot: add --yes to replace it with a new copy of {src.name}')
+        fail(f'{dst.name} is the coop slot: add --yes to replace it with a new copy of {src.name}')
     if args.dry_run:
         print(f'Dry run: would back up {args.saves} into {args.to}, mark {dst.name} in {MARKER}, then copy {src.name} '
               f'({len(data)} bytes, CRC-32 ok) onto it')
@@ -114,15 +114,15 @@ def make_slot(args):
     if running_game(): fail(f'Stellar Blade started during the backup: nothing written ({safety})')  # It may be saving.
     stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     put(marker, (f'{dst.name}\n'
-                 "# StellarCoop's manual co-op slot for this Steam account: coop no (and later shared features) run "
+                 "# SBO's manual coop slot for this Steam account: sbo no (and later shared features) run "
                  'only on it.\n'
                  f'# Copied from {src.name} at {stamp} by tools/save_guard.py. Never copied back to a main slot.\n'
                  '# To make it a main slot again: close the game, then move this file out of this folder.\n').encode())
     put(dst, data)
     if hashlib.sha256(dst.read_bytes()).digest() != hashlib.sha256(data).digest():
         fail(f'the copy does not match {src.name}: run slot again with --yes, or restore {safety.name}')
-    print(f'Copied {src.name} onto {dst.name} in {account.name} and marked it the co-op slot ({MARKER}). Load it with '
-          f'Load Game; coop status then shows slot=coop index={args.target} marker={args.target}.')
+    print(f'Copied {src.name} onto {dst.name} in {account.name} and marked it the coop slot ({MARKER}). Load it with '
+          f'Load Game; sbo status then shows slot=coop index={args.target} marker={args.target}.')
     return 0
 
 
@@ -144,10 +144,10 @@ def main(argv=None):
     restore = sub.add_parser('restore', help='Copy a backup back over the saves, after a safety backup of them')
     restore.add_argument('source', metavar='BACKUP', help='Backup name or path')
     restore.add_argument('--yes', action='store_true', help='Required: restore overwrites the current saves')
-    make = sub.add_parser('slot', help='Copy slot SOURCE onto free slot TARGET, marked the co-op slot, after a backup')
+    make = sub.add_parser('slot', help='Copy slot SOURCE onto free slot TARGET, marked the coop slot, after a backup')
     make.add_argument('source', type=int, choices=range(5), metavar='SOURCE', help='N of StellarBladeSave0N.sav, 0-4')
-    make.add_argument('target', type=int, choices=range(5), metavar='TARGET', help='A free slot, or the co-op slot')
-    make.add_argument('--yes', action='store_true', help='Required to replace the co-op slot with a new copy')
+    make.add_argument('target', type=int, choices=range(5), metavar='TARGET', help='A free slot, or the coop slot')
+    make.add_argument('--yes', action='store_true', help='Required to replace the coop slot with a new copy')
     make.add_argument('--dry-run', action='store_true', help='Run every check, say what would be done, write nothing')
     args = parser.parse_args(argv)
     if running_game(): fail('Close Stellar Blade first: its saves must not change under it.')
@@ -177,7 +177,7 @@ def main(argv=None):
     if hashes(source / 'SaveGames') != old: fail(f'{source} no longer matches its {SUMS}: not restoring from it')
     safety = backup(args.saves, args.to)
     print(f'Safety backup of the current saves: {safety}')
-    # A backup from before `slot` puts a main save back under a marker that "Left in place" would keep, and coop no
+    # A backup from before `slot` puts a main save back under a marker that "Left in place" would keep, and sbo no
     # would then run on a main save (N9). The marker is no save, and its copy is in the safety backup. Every marker goes
     # before the copy, so a partial restore leaves none (fails closed); the copy puts back one the backup has.
     for marker in args.saves.glob(f'*/{MARKER}'):

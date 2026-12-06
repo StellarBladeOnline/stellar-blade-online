@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Engine's reads of the game: the logic actor map, each enemy's life, stats, marks and effects, EVE, the battle state
 // and the probes' census.
 #pragma once
@@ -8,7 +8,7 @@
 #include "fight/enemies/engine.h"
 #include "fight/enemies/spectate.h" // kNearCm
 
-namespace coop::fight {
+namespace sbo::fight {
 
 static_assert(poise::kHitDefense == kStatBase + 4 * 37 && poise::kAdditiveHit == kStatBase + 4 * 103,
               "the poise offsets are stats 37 (HitDefenseLevel) and 103 (AdditiveHitLevel)");
@@ -266,7 +266,7 @@ template <class Game> void Engine::probe(Game &g, uint64_t logic, uint32_t turn,
     return;
   next_probe_ = now_ms + kProbeMs;
   ++counts.censuses;
-  spawning_ = same_spawns_; // coop fight spawn probe: same spawns' reads only (spawn_probe()).
+  spawning_ = same_spawns_; // sbo fight spawn probe: same spawns' reads only (spawn_probe()).
   mines_ = 0, keys_whole_ = true;
   if (!walk(g, logic))
     return;
@@ -552,4 +552,4 @@ inline bool Engine::given_up(uint32_t guid) const {
   return std::find(unshared_, end, guid) != end;
 }
 
-} // namespace coop::fight
+} // namespace sbo::fight

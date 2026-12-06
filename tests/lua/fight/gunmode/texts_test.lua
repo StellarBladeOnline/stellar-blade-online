@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's texts against its code and scripts: the rifle layer's pak has one name, the tools say what they make,
 -- comments hold no play-session clock times or plans that are not in the repository. Only wiring.lua registers an
 -- engine hook. Runs from the repository's root.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
-local S='mod/StellarCoop/Scripts/fight/gunmode/'
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
+local S='mod/StellarBladeOnline/Scripts/fight/gunmode/'
 -- LF ends whatever the checkout has: a Windows checkout may have CRLF.
 local function read(path)
     local f=assert(io.open(path,'rb'),path); local s=f:read('a'); f:close()
@@ -139,7 +139,7 @@ end
 --    shows. It gives the grip's ease with ik.lua's pin_blend. While mode.lua ticks no HUD entry
 --    (fight/gunmode/ui/dpad.lua), neither the page nor ammo.lua's header promises the "rounds | magazines" count. While it ticks one, the page says what the entry shows and names its
 --    icon and the icon's ItemTable row. The page and the docs index row speak of no crouching. Plain prose on the page: no
---    ", and" or ", but", no bold-label bullets, no "co-op session". No ", and" or ", but" either in the comments this
+--    ", and" or ", but", no bold-label bullets, no "Coop session". No ", and" or ", but" either in the comments this
 --    pass rewrote: ammo.lua's header, facts.lua's note on the retired F11.
 do
     local seen={}
@@ -183,7 +183,7 @@ do
     end
     lines({PAGE},function(p,n,l)
         if l:find('^%s*[-*] %*%*[^*]+:%*%*') then fail(('%s:%d: a bold-label bullet'):format(p,n)) end
-        if l:lower():find('co-op session',1,true) then fail(('%s:%d: "co-op session"'):format(p,n)) end
+        if l:lower():find('Coop session',1,true) then fail(('%s:%d: "Coop session"'):format(p,n)) end
     end)
     -- The comments of the files the v4 review and the review of the 2026-11-21 fixes found joins in, a run of comment
     -- lines read as one text. A split join leaves no sentence break inside a parenthesis: "(a drops it. B takes it)"

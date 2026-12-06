@@ -1,12 +1,12 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/modes/race/hold.h on the build machine, over a fake memory of two movement components and two meshes: the
 // four fields kept and set to 0 while the hold is asked, one the game writes again set to 0 and counted, the kept
 // values back at the ask's end; the tick option the same way, its re-sets counted; neither applied without EVE or
 // while a scene stands still, both put back as such a scene starts and applied again after it; a pause changes
 // nothing; a map change (another object) drops the kept values unwritten when the old object is gone and puts them
-// back on it when it still lives; coop off and a new Lua load (both asks off) put everything back, after which
+// back on it when it still lives; sbo off and a new Lua load (both asks off) put everything back, after which
 // nothing is held; the offsets as read in Ghidra.
 #include "online/modes/race/hold.h"
 
@@ -14,7 +14,7 @@
 #include <cstring>
 #include <map>
 
-using namespace coop::race;
+using namespace sbo::race;
 
 namespace {
 struct FakeMem {
@@ -92,7 +92,7 @@ int main() {
   // Lua's hold off: the four back; the tick stays.
   h.step(m, false, true, s);
   assert(!h.fields.applied() && own(m, move) && h.tick.applied() && h.fields.why == Why::none);
-  assert(h.holding()); // The tick alone is still kept: the game thread runs after coop off until it went back.
+  assert(h.holding()); // The tick alone is still kept: the game thread runs after sbo off until it went back.
   h.step(m, true, true, s);
   // No EVE this pass (a load): both back on the objects while they live, then applied to her again.
   h.step(m, true, true, Sight{});
@@ -119,7 +119,7 @@ int main() {
   h.step(m, false, true, Sight{Obj{move2.at, 21, 5}, mesh2, false});
   assert(h.fields.dropped == 2 && !h.fields.applied() && zero(m, move2));
   give(m, move2, mesh2);
-  // coop off or a new Lua load: both asks off, everything back, nothing held after it.
+  // sbo off or a new Lua load: both asks off, everything back, nothing held after it.
   h.step(m, true, true, Sight{move2, mesh2, false});
   h.step(m, false, false, Sight{move2, mesh2, false});
   assert(!h.holding() && own(m, move2) && m.b[mesh2.at + kTickOption] == 3);

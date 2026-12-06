@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The SBO session record (design-lobby 3.4, L3 4.3): StellarCoopSBO0N.bin beside co-op slot N's save, ASCII text with
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The SBO session record (design-lobby 3.4, L3 4.3): StellarCoopSBO0N.bin beside coop slot N's save, ASCII text with
 // one key per line, which says whether an SBO session is open on that slot and which copies bring the save back:
 //
 //   SBO 1
@@ -16,7 +16,7 @@
 //   why <a word, only for a record closed early>
 //
 // pre, session, since and why are left out while empty. Each write first backs the sidecar there is up into
-// %LOCALAPPDATA%\SB\Saved\StellarCoopBackups\sidecar\StellarCoopSBO0N\<UTC>.bin (all kept: a few hundred bytes each),
+// %LOCALAPPDATA%\SB\Saved\SBOBackups\sidecar\StellarCoopSBO0N\<UTC>.bin (all kept: a few hundred bytes each),
 // then puts the new text through game/twins.h's name check and reads it back. No Windows types: the file functions
 // (Fs) are game/twins.h's stat, read, write, rename and remove, plus sidecar_backup(slot, name, bytes)
 // (glue/steam.cpp's WinFs; a fake in tests/native/game/sbo_record_test.cpp).
@@ -36,7 +36,7 @@
 #include "game/shortcut_load.h" // body(), Tag
 #include "game/twins.h"         // put(), sidecar_name()
 
-namespace coop::sbo {
+namespace sbo::lobby {
 
 constexpr size_t kMaxRecord = 4096;
 using twins::sidecar_name; // StellarCoopSBO0<n>.bin
@@ -177,7 +177,7 @@ inline bool same_new_game(const std::string &file, int64_t created) {
   return created_of(file, in_file) && in_file == created;
 }
 
-// One copy of SB's _Old.sav of co-op slot n into its rotation folder (decision 9), Fs as rotation's (rotation_list,
+// One copy of SB's _Old.sav of coop slot n into its rotation folder (decision 9), Fs as rotation's (rotation_list,
 // rotation_write, rotation_read, rotation_remove) plus the sidecar's: written as a fresh <stamp>.sav and read back;
 // only then the copies past the kKeep newest removed, never the ones the slot's open record names, and none when that
 // record cannot be read. name stays empty when no name was free; copies counts the folder's rotation names before the
@@ -220,4 +220,4 @@ bool restore_session(Fs &fs, int n, const std::string &stamp, const std::string 
   return !kept.empty() && twins::put(fs, name, session) && fs.read(name, back, twins::kMaxSave) && back == session;
 }
 
-} // namespace coop::sbo
+} // namespace sbo::lobby

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Her sounds, the sender's side (the ghost's fidelity, phase 5 Task 9). Context hooks in the vtable slots of SB's
 // footstep, character sound and sound notifies and of its show sound updaters set a mark while SB runs one of them for
 // her. A sink in the audio component's start slot records the sound SB picked, with its class, attenuation, volume,
@@ -21,7 +21,7 @@
 #include "game/events.h" // Kind, kNoPart, Param, asset_line, kMaxParams
 #include "game/pilot.h"  // fname, kObjectName, kOuter, kShowInterface
 
-namespace coop::sound {
+namespace sbo::sound {
 
 // A vtable slot in .rdata and the game function it holds on the pinned build, both as Ghidra gives them (image base
 // 0x140000000); the worker relocates the original once before its first swap.
@@ -275,4 +275,4 @@ inline void compose(const float *parent, const float *place, float *out) {
   out[6] = float(parent[6] + v[2] + w * t[2] + x * t[1] - y * t[0]);
 }
 
-} // namespace coop::sound
+} // namespace sbo::sound

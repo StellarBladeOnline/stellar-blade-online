@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Equipment page's hint line (closet/equip/hints.lua) over fakes of the pause menu: SB's key hints in its root
 -- canvas at fixed numbers, label and glyphs set, never clickable; drawn again only when the list or the menu changes;
 -- gone on nil and stop; a long label never runs under its neighbour.
@@ -700,7 +700,7 @@ return run('hints', {
         F.paths[Parts.CLASS.hint].make = function() local w = made() tree(w, nil, KEY_ESC) return w end
         local asked = {}
         local logs = {}
-        require('closet.debug').on = true -- coop closet debug: the hint tree dump.
+        require('closet.debug').on = true -- sbo closet debug: the hint tree dump.
         local h = Hints.new({master = function() return p.master end, controller = function() return PC end,
             sb_hints = function() return {sb} end, log = function(m) logs[#logs + 1] = m end,
             key_texture = function(k) asked[#asked + 1] = k return k == 'C' and KEY_C or nil end})

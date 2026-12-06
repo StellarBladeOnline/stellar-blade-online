@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // SB's HUD under the SBO lobby's screens, the worker's side (hud_game.inc): the ask and hud_pass.
 
-namespace coop::pose {
+namespace sbo::pose {
 
 namespace {
 bool hud_logged = false, hud_refusal_logged = false, hud_fault_logged = false;
@@ -37,11 +37,11 @@ void hud_pass() {
   }
   if (!hud_want || hud_hidden || hud_refusal_logged)
     return;
-  const std::string why = !game_pinned ? engine_reason : blocked ? "coop off" : hud_no_client ? "no client yet" : "";
+  const std::string why = !game_pinned ? engine_reason : blocked ? "sbo off" : hud_no_client ? "no client yet" : "";
   if (why.empty())
     return;
   hud_refusal_logged = true;
   say("hud: SB's HUD not hidden for the lobby: " + why);
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The native pose path's shared pieces, free of Windows: its limits, one skeletal mesh component as Lua names it, one
 // effect slot, one free part's block, the hex addresses Lua writes, the ghost slots' file names and the native tick's
 // gap line. The component table is in game/table.h, engine memory access in game/partner/engine.h.
@@ -14,7 +14,7 @@
 
 #include "link/protocol.h" // number() and kProtocol, for the table's grammar; kMaxRemote
 
-namespace coop::pose {
+namespace sbo::pose {
 
 constexpr size_t kMaxParts = 32, kMaxBones = 1024, kTransformBytes = 48; // FTransform: rotation, translation, scale.
 // A pose carries 6 effect slots of 15 bytes (game/codec.h); an asset is an index into Lua's list of systems, 1 to
@@ -48,8 +48,8 @@ struct Part {
 };
 
 // One ghost slot per other member of a match lobby, 0 to kMaxRemote - 1 (link/peer.h's Peer::slot). Each has its own
-// files in the mod folder: slot 0 keeps the co-op names (coop-remote.txt), slot k from 1 adds -<k> (coop-remote-3.txt).
-using coop::kMaxRemote;
+// files in the mod folder: slot 0 keeps the coop names (sbo-remote.txt), slot k from 1 adds -<k> (sbo-remote-3.txt).
+using sbo::kMaxRemote;
 inline std::string slot_file(std::string_view stem, size_t slot) {
   return std::string(stem) + (slot ? "-" + std::to_string(slot) : std::string()) + ".txt";
 }
@@ -60,7 +60,7 @@ constexpr size_t kInbox = 24 * kMaxRemote;
 
 // The worker's line for one gap over 100 ms between two native ticks (online/partner/pose_game.inc's game_tick): when
 // it ended, in UTC (filetime: a FILETIME, 100 ns ticks since 1601-01-01), how long it was, the engine frame it ended
-// in, how long the coop_tick before it took, and how much vkd3d-proton.cache.write grew since the last gap line
+// in, how long the sbo_tick before it took, and how much vkd3d-proton.cache.write grew since the last gap line
 // (cache_grew < 0: no such file, so no field). tests/native/online/partner/gap_test.cpp checks it.
 inline std::string gap_line(uint64_t filetime, uint64_t gap_us, uint64_t frame, uint64_t tick_us, int64_t cache_grew) {
   // 1601-01-01 begins at midnight, and FILETIME has no leap seconds.
@@ -92,4 +92,4 @@ inline bool hex(std::string_view text, uint64_t &out) {
   return true;
 }
 
-} // namespace coop::pose
+} // namespace sbo::pose

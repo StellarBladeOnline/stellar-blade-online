@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The shared world (game/objects/engine.h, game/objects/sync.h) on the game thread: the hooks in the ChangeEnvState
 // action's, SetEnvActive action's and linked env node's slots, the ZoneEvent roots the SBO lobby's hook in its slot
 // hands over (sbo_game.inc), the ring they fill, and each frame's pass: her lines in, our roots out, her waiting lines
 // applied while in game.
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // The hand-over, under world_m, which the game thread only try_locks: her lines and the gates from the worker; our
 // lines, log lines and sync's status line from the game thread.
@@ -34,7 +34,7 @@ void world_link_hook(int64_t *node) {
 }
 
 __declspec(noinline) void world_body(std::vector<std::string> &in, world::Gates gates, std::string &line) {
-  try { // coop_tick never throws: out of memory turns the shared world off for the run, as a fault does.
+  try { // sbo_tick never throws: out of memory turns the shared world off for the run, as a fault does.
     world_engine.base = base;
     // Read whenever the feature is open too: the watcher, the zone ask and the walk need it, not only her lines.
     gates.in_game = (world_sync.open(gates) || world_sync.queued() || !in.empty()) && world_in_game();
@@ -85,4 +85,4 @@ void world_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

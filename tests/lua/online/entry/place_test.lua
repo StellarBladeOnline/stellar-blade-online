@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/entry/place.lua: the map hash's published values (the same as tests/lua/online/mmo/hash_test.lua), a slot's
 -- last_place as the server sends it (decimal, also as a signed 32-bit number) named by its region in the words; an
 -- unknown hash, a map with no region, a word or nothing give nil; every language file names every region.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Place=require('online.entry.place')
 local Regions=require('core.regions')
 assert(Place.hash('')==0x811c9dc5 and Place.hash('a')==0xe40c292c)

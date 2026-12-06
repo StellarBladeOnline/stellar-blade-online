@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- ui/kit/hub_settings.lua over fakes: the kept rows and categories, the two focus levels (sections left, rows right),
--- a press through the co-op menu's model, the key capture that takes every word, the mouse (hover and click), leave.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- a press through the SBO menu's model, the key capture that takes every word, the mouse (hover and click), leave.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
 local G=require('ui.text.guide')
 local Model=require('ui.kit.model')
@@ -52,7 +52,7 @@ assert(tab.nav('back')=='close')
 
 -- The mouse: a click on a section picks it; a click on a row presses it; a hover moves the focus.
 tab.enter(); tab.draw()
-lhover=2; tab.nav('click'); tab.draw(); assert(lgot.f==2 and got.f==nil,'a click on a section picks it')
+lhover=3; tab.nav('click'); tab.draw(); assert(lgot.f==3 and got.f==nil,'a click on a section picks it')
 lhover=nil; hover=1; tab.nav('click'); tab.draw(); assert(got.f==nil,'a click on a header does nothing')
 hover=2; tab.nav('click'); tab.draw(); assert(got.f==2 and lgot.f==nil and actions.acted,'a click on a row focuses and presses it')
 actions.acted=nil

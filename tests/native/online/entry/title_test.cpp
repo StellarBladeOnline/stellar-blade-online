@@ -1,10 +1,11 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online flow's title stage (online/entry/title.h) on the build machine: the tag-Load blacks of a fake auto list
 // (their FGuids, their lift), a widget found by FGuid among the loading controller's elements, the kept tip counts;
 // the title studio entered only at state 2, its exit only once the view switch is done, the finalizer seen, a map
-// change repaired once (never while the map loads), coop off, the fault latch.
+// change repaired once (never while the map loads), sbo off, the fault latch; the UI manager read at title.h's offsets
+// inside its 0x588 bytes, never at a name of the glue's namespace.
 #include "online/entry/title.h"
 
 #include <cassert>
@@ -12,7 +13,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace coop::title;
+using namespace sbo::title;
 
 namespace {
 void black(std::vector<uint8_t> &list, int i, const Guid &g, uint8_t tag, float life) {
@@ -127,7 +128,7 @@ void test_map_change() {
   assert(t.state(g) == Answer::idle && g.hlods == 1 && t.repairs() == 1);
 }
 
-void test_coop_off_and_fault() {
+void test_sbo_off_and_fault() {
   Fake f;
   Stage s;
   assert(s.enter(f, false) == Answer::entering);
@@ -147,12 +148,28 @@ void test_coop_off_and_fault() {
 }
 } // namespace
 
+// The glue's namespace has a kController of its own (the photo pause's controller getter): the UI manager's reads
+// must keep title.h's offsets there. The fault of 0xc0000005 at m + 0x142321f00 came from that name.
+namespace sbo::pose_like {
+constexpr uint64_t kController = 0x142321ee0;
+void test_manager_reads() {
+  const uintptr_t m = 0x354b3400;
+  assert(kController == 0x142321ee0);
+  assert(sbo::title::auto_list_at(m) == m + 0x3b0 && sbo::title::auto_count_at(m) == m + 0x3b8);
+  assert(sbo::title::widgets_at(m) == m + 0x2b0 && sbo::title::widget_count_at(m) == m + 0x2b8);
+  for (const uintptr_t at : {sbo::title::auto_list_at(m), sbo::title::auto_count_at(m), sbo::title::widgets_at(m),
+                             sbo::title::widget_count_at(m)})
+    assert(at >= m && at + sizeof(int32_t) <= m + sbo::title::kUiManagerSize);
+}
+} // namespace sbo::pose_like
+
 int main() {
   test_blacks();
   test_widgets();
   test_stage();
   test_map_change();
-  test_coop_off_and_fault();
+  test_sbo_off_and_fault();
+  sbo::pose_like::test_manager_reads();
   std::puts("title_test: ok");
   return 0;
 }

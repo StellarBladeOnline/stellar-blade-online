@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop story (story/together/snapshot.lua) with no game: FindAllOf, StaticFindObject and the files replaced, the live
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo story (story/together/snapshot.lua) with no game: FindAllOf, StaticFindObject and the files replaced, the live
 -- SBSaveGame built from tests/tools/story_case.json as UE4SS hands it over (arrays, maps, structs, FNames, enum
 -- numbers). Covered: Python's repr of every double in tests/tools/float_repr.txt; the lines of a plain tree and of the
 -- live object both equal tests/tools/story_case.txt, which tests/tools/story_lines_test.py holds the save tool to, with
@@ -11,7 +11,7 @@
 -- fullest of several candidates is read, the first on a tie, never a class default object; the file is rewritten
 -- after each unit; the listing for find and when no candidate is found; the request file, ignored outside a world and
 -- consumed once in one; a wrong argument and a failed write.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local S=require('story.together.snapshot')
 
 local function read(path)
@@ -187,7 +187,7 @@ local files={read=function(path) return disk[path] end,
     end}
 local logged={}
 local snap=S.new({log=function(m) logged[#logged+1]=m end,folder='F',files=files})
-local OUT,REQUEST='F\\StellarCoopStory.txt','F\\coop-story.txt'
+local OUT,REQUEST='F\\sbo-story-dump.txt','F\\sbo-story.txt'
 local function log_has(text) for _,m in ipairs(logged) do if m:find(text,1,true) then return true end end end
 
 -- A partial copy (one zone) and a class default object beside the full one: the full one is read.
@@ -218,7 +218,7 @@ for w=0,2 do
     same(split(disk[OUT]),expected,'live, wraps='..w)
     assert(disk[OUT]:find('SBSaveGame_9 (3 zones)',1,true) and disk[OUT]:find('SBSaveGame_7 (1 zones)',1,true))
     assert(not disk[OUT]:find('Default__',1,true) and not disk[OUT]:find('0x',1,true))
-    assert(disk[OUT]:match('^# coop story dump, %d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%dZ\n'),disk[OUT])
+    assert(disk[OUT]:match('^# sbo story dump, %d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%dZ\n'),disk[OUT])
     assert(log_has('ESBObjectState: found') and log_has('SBSaveGame_9: 3 zones') and log_has('82 lines'))
 end
 wraps=0
@@ -287,7 +287,7 @@ assert(snap.command())
 same(split(disk[OUT]),{'zone Z item Odd Id = 01000000ffffffff4030201000000000','zone Z item Odd Keys[0].V = 1',
     'zone Z item Odd Keys[1].V = 2','zone Z item Odd ObjectName = Odd','zone Z item Odd When = 638000000000000000'},'odd')
 
--- 6. No candidate (a class default object only, or none at all): the listing, comment lines only. coop story find
+-- 6. No candidate (a class default object only, or none at all): the listing, comment lines only. sbo story find
 -- lists the candidates too.
 instances={SBSaveGame={save_object('SBSaveGame /Script/SB.Default__SBSaveGame',case)},
     SBSaveManager={{type=function() return 'UObject' end,IsValid=function() return true end,
@@ -296,7 +296,7 @@ instances={SBSaveGame={save_object('SBSaveGame /Script/SB.Default__SBSaveGame',c
 disk={}
 local ok,why=snap.command()
 assert(ok and why=='no live save object was found: '..OUT..' lists what was found',why)
-assert(#split(disk[OUT])==0 and disk[OUT]:find('# coop story dump: no candidate, nothing dumped',1,true),disk[OUT])
+assert(#split(disk[OUT])==0 and disk[OUT]:find('# sbo story dump: no candidate, nothing dumped',1,true),disk[OUT])
 assert(disk[OUT]:find('# SBSaveGame instances: 0\n',1,true) and disk[OUT]:find('# SBSaveManager instances: 1\n',1,true))
 instances.SBSaveGame[2]=save_object('SBSaveGame /Engine/Transient.SBSaveGame_3',case)
 disk={}
@@ -310,7 +310,7 @@ disk={}
 assert(snap.command('find') and #split(disk[OUT])==0)
 
 -- 7. A wrong argument: the usage, nothing written. A failed write: the system's reason.
-local USE='Use: coop story [dump|find]'
+local USE='Use: sbo story [dump|find]'
 disk={}
 for _,args in ipairs({{'nope'},{'dump','x'},{'find','x'},{'DUMP'}}) do
     ok,why=snap.command(table.unpack(args))
@@ -328,7 +328,7 @@ disk={[REQUEST]='  Find me\r\n'}
 assert(snap.poll(false)==nil and snap.poll(nil)==nil and disk[REQUEST] and disk[OUT]==nil)
 logged={}
 ok,why=snap.poll(true)
-assert(ok and why=='story objects listed in '..OUT and disk[REQUEST]==nil and log_has('coop-story.txt: find'),why)
+assert(ok and why=='story objects listed in '..OUT and disk[REQUEST]==nil and log_has('sbo-story.txt: find'),why)
 assert(snap.poll(true)==nil)
 for _,text in ipairs({'','dump','findings','\n\nfind'}) do
     disk={[REQUEST]=text}

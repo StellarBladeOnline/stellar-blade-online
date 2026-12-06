@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's NPCs (world/maps/sboxion/npcs/npcs.lua) over a fake world: lua5.4 tests/lua/world/maps/sboxion/npcs/
 -- npcs_test.lua
 -- The list: each NPC has a name with its words in every language, a room level, a mesh, clips the keep takes and a
@@ -16,11 +16,11 @@
 -- says so once, leaves nothing behind and is not tried again in the stay.
 -- The talk: the line once within TALK inside the room, again only after EVE went past AGAIN. Nothing is said to
 -- EVE on the street side of the door wall.
--- coop xion npc: the state with no word, a clip by its number and a turn in degrees, on the body at once and on the
+-- sbo xion npc: the state with no word, a clip by its number and a turn in degrees, on the body at once and on the
 -- next one; a pick lets a failed body try again; anything else is refused with the usage.
 -- An arrival removes the bodies an earlier Lua load left in the store. stop() removes every body. An error in a
 -- pass turns the part off with one line until the next arrival.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Npcs=require('world.maps.sboxion.npcs.npcs')
 local Keep=require('core.keep')
 local T=require('ui.text')
@@ -235,14 +235,14 @@ pass(100)
 assert(#bodies==1 and #gone==1 and npcs.status()=='npcs 0 of '..#LIST..' shown'
     and logs[1]=='npcs: repairer has no body: N_Engineer_Work1 is missing on this PC',logs[1])
 
--- coop xion npc.
+-- sbo xion npc.
 fresh()
 local ok,line=npcs.command()
-assert(ok and line:find('repairer not shown, clip 1 N_Engineer_Work1, turned 0. Use: coop xion npc',1,true),line)
+assert(ok and line:find('repairer not shown, clip 1 N_Engineer_Work1, turned 0. Use: sbo xion npc',1,true),line)
 assert(line:find('6 N_Engineer_Idle',1,true),'The clips by number')
 for _,bad in ipairs({{'7'},{'0'},{'x'},{'1.5'},{'2','3'},{'turn'},{'turn','181'},{'turn','x'}}) do
     ok,line=npcs.command(bad[1],bad[2])
-    assert(not ok and line:find('^Use: coop xion npc'),tostring(bad[1]))
+    assert(not ok and line:find('^Use: sbo xion npc'),tostring(bad[1]))
 end
 pass(100)
 ok,line=npcs.command('4')
@@ -401,7 +401,7 @@ world.body_turn=function(d,p,yaw) d.at,d.yaw=p,yaw end
 assert(#gone==1 and logged('npcs: repairer cannot move: stuck'),logs[#logs])
 pass(4000-Npcs.NEAR+1)
 assert(#bodies==2 and bodies[2].at==DRY,'Made again at the dry spot')
--- coop xion npc turn on a sheltered body turns it at the dry spot.
+-- sbo xion npc turn on a sheltered body turns it at the dry spot.
 assert(npcs.command('turn','10') and bodies[2].at==DRY and bodies[2].yaw==DRY.yaw+Npcs.MESH_YAW+10)
 -- A weather read that raises counts as no weather: the part stays on.
 wet_fresh()

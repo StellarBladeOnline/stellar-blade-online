@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/doro_pick.lua with lua5.4 alone: the cases of tests/lua/online/modes/race/doro_test.lua for Doro.pick
 -- and Doro.tilted, copied with the code (November 2026 restructure).
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Doro=require('online.partner.doro_pick')
 local function close(a,b) return math.abs(a-b)<1e-6 end
 -- Doro.pick: the mapping on the ground, each speed from a fresh state (the first frame takes the speed as it is).

@@ -1,20 +1,20 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- A photo hunt on a fake link and clock (online/modes/photohunt/round.lua): coop photohunt start and its refusals; the
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- A photo hunt on a fake link and clock (online/modes/photohunt/round.lua): sbo photohunt start and its refusals; the
 -- host's go, board, checks (each refusal of the design's section 7, two claims of one target in one pass), rank at the
 -- third point or at the time, record; a guest's go, ready, claim, board, rank and record, her sit-out, her end at
 -- a full board and the lines she drops; who may send which line; a guest who is lost and comes back; a guest lost at
--- the rank; the host leaving; a guest who leaves or whose rejoin gives up, then comes back; coop photohunt stop; a
+-- the rank; the host leaving; a guest who leaves or whose rejoin gives up, then comes back; sbo photohunt stop; a
 -- guest's and the host's Lua reload; a pass whose status was not read; 2, 4 and 8 players.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Round=require('online.modes.photohunt.round')
 local Ph=require('online.modes.photohunt.model')
 
 local HOST,P2,P3,P4='1001','2002','4003','5004'
 local OFFERED={'Cat1','Cat2','MemoryOfXion'}
 local t=1000
--- A fake link: our SteamID, the online session's host (nil for none), whether the status says a chat session holds,
+-- A fake link: our SteamID, the Coop session's host (nil for none), whether the status says a chat session holds,
 -- the members, a match lobby, the photohunt lines waiting and the ones we sent. status: the status text, which holds
 -- the native part's notices. unread: a pass whose status was not read (core/link.lua's changes() then has no host, no
 -- SteamID of ours and chatting() nil).
@@ -83,7 +83,7 @@ local function went(L)
     return tonumber(seed),out
 end
 
--- coop photohunt start's refusals: the minutes, a match lobby or no online session, a guest, nobody else past the
+-- sbo photohunt start's refusals: the minutes, a match lobby or no Coop session, a guest, nobody else past the
 -- handshake (a member still in her handshake or lost does not count), check()'s why, no game side, targets()'s why,
 -- fewer than three targets. Nothing goes.
 local L=fake(HOST)
@@ -105,9 +105,9 @@ assert(select(2,(make(L,false)).start())=='checks','No photo checks without the 
 assert(select(2,(make(L,nil,false)).start())=='read')
 assert(select(2,(make(L,nil,{'Cat1','Cat2'})).start())=='few')
 assert(#L.sent==0 and #o.told==0)
--- coop off with no round: the game side still hears it, once.
-r.stop('coop off')
-assert(#o.stopped==1 and o.stopped[1]=='coop off' and r.round()==nil)
+-- sbo off with no round: the game side still hears it, once.
+r.stop('sbo off')
+assert(#o.stopped==1 and o.stopped[1]=='sbo off' and r.round()==nil)
 
 -- The host: a round of four. Go names us first, then each member past the handshake, with three distinct targets of
 -- our map and its world; our countdown starts at once. The go line says every target is open: no board at the first
@@ -204,7 +204,7 @@ assert(last(L.sent)=='rank '..seed..' Xion 1001:0:0',last(L.sent))
 assert(r.round().board[2].id==P2)
 L.member(P2).lost=false
 
--- coop photohunt stop on the host: void to every game, then our round ends. Nothing to stop after it. Each refusal is
+-- sbo photohunt stop on the host: void to every game, then our round ends. Nothing to stop after it. Each refusal is
 -- logged again in a new round; our own claim in the countdown is refused for time too.
 t=3000
 assert(r.start('1'))
@@ -227,7 +227,7 @@ assert(r.start('1'))
 seed=went(L)
 L.from(P2,'ready '..seed); L.from(P2,'claim '..seed..' 1'); r.tick()
 assert(said(o,'rank: refused P2: time')==2,'Once a sender and reason each round')
--- The host's session ends (coop off, leave): ours ends with it, with no line. A status not read ends nothing.
+-- The host's session ends (sbo off, leave): ours ends with it, with no line. A status not read ends nothing.
 L.session,L.chat=nil,nil
 r.tick()
 assert(r.round().phase=='play')
@@ -235,21 +235,21 @@ L.chat=false
 n=#L.sent
 r.tick()
 assert(r.round().why=='left' and last(o.stopped)=='left' and #L.sent==n)
--- We are in another host's online session: ours ends the same way.
+-- We are in another host's Coop session: ours ends the same way.
 L.session,L.chat={id=HOST},true
 assert(r.start('1'))
 n=#L.sent
 L.session={id=P2}
 r.tick()
 assert(r.round().why=='left' and #L.sent==n)
--- coop off: no line.
+-- sbo off: no line.
 L.session,L.chat={id=HOST},true
 assert(r.start('1'))
 seed=went(L)
 n=#L.sent
-r.stop('coop off')
+r.stop('sbo off')
 r.tick()
-assert(r.round().why=='coop off' and #L.sent==n and select(2,r.cancel())=='none' and not r.claim(1))
+assert(r.round().why=='sbo off' and #L.sent==n and select(2,r.cancel())=='none' and not r.claim(1))
 -- The host's Lua reload: a new round, no photo hunt; the first claim of the old seed gets void, once a seed.
 r,o=make(L)
 L.from(P2,'claim '..seed..' 1'); L.from(P3,'claim '..seed..' 2'); r.tick()
@@ -387,7 +387,7 @@ r.tick()
 -- A rank of ours that does not name us (lost at the rank): the ranking, no record.
 assert(r.round().phase=='ranked' and r.round().list[1].id==HOST and #o.records==1)
 
--- A guest whose game sits out (off a co-op save; no game side): the notice with the why, no ready, the round over
+-- A guest whose game sits out (off a coop save; no game side): the notice with the why, no ready, the round over
 -- for her.
 for why,game in pairs({slot='slot',checks=false}) do
     L=fake(P3)
@@ -412,7 +412,7 @@ L.from(HOST,'rank 30 Wasteland 2002:2:8,1001:1:3'); r.tick()
 assert(r.round().phase=='ranked' and r.round().world=='Wasteland' and o.records[1]=='Wasteland 2 8' and #L.sent==0)
 assert(r.status()=='round 30 in Wasteland, ranked; ranking: 1. P2 2 (8 s), 2. P1 1 (3 s)',r.status())
 
--- A guest whose own link ends while her host plays on: her coop leave ('Left the session.'), or a rejoin that gave up.
+-- A guest whose own link ends while her host plays on: her sbo leave ('Left the session.'), or a rejoin that gave up.
 -- Her round ends as left, never host_left, whatever notice came before the go line. Back in the host's session, a
 -- rank that names her gives her the ranking and her record; one that does not name her changes nothing.
 L=fake(P2)

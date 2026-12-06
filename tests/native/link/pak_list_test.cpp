@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The pak list's filter and digest on the build machine: the base game's files left out, mods in any folder and any
 // case counted, the order of the listing and the case of a name changing nothing, a size or a name changing the hash;
 // CNS packs, their outfits and the assets they declare.
@@ -9,7 +9,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop;
+using namespace sbo;
 
 namespace {
 // A .utoc as UE 4.26 to 4.27 write one (version 3, indexed, unsigned): a header, entries and blocks of no meaning
@@ -123,7 +123,7 @@ int main() {
 
   // The containers by name: the base game's left out, the three files of one name one container (their sizes added),
   // a lone .utoc one too, sorted by name; the hash follows each file's size, never the listing's order or case.
-  assert(coop::mods(base).empty() && coop::mods({}).empty());
+  assert(sbo::mods(base).empty() && sbo::mods({}).empty());
   std::vector<PakFile> list = {{"LogicMods\\Menu_P.utoc", 900},
                                {"~mods\\Lily_Hair_P.pak", 1024},
                                {"LogicMods\\Menu_P.pak", 339},
@@ -131,22 +131,22 @@ int main() {
                                {"pakchunk0-WindowsNoEditor.pak", 2000000000},
                                {"~mods\\Extra.utoc", 1},
                                {"~mods\\notes.txt", 5}};
-  std::vector<PakMod> found = coop::mods(list);
+  std::vector<PakMod> found = sbo::mods(list);
   assert(found.size() == 3 && found[0].name == "logicmods/menu_p" && found[0].size == 91239 &&
          found[1].name == "~mods/extra" && found[1].size == 1 && found[2].name == "~mods/lily_hair_p" &&
          found[2].size == 1024);
   assert(found[0].hash != found[1].hash && found[1].hash != found[2].hash);
   std::vector<PakFile> shuffled(list.rbegin(), list.rend());
   shuffled[1].path = "~MODS/extra.UTOC";
-  const std::vector<PakMod> again = coop::mods(shuffled);
+  const std::vector<PakMod> again = sbo::mods(shuffled);
   assert(again.size() == 3 && again[0].hash == found[0].hash && again[1].hash == found[1].hash);
   list[3].size = 90001; // Menu_P.ucas: another version of the mod.
-  assert(coop::mods(list)[0].hash != found[0].hash && coop::mods(list)[2].hash == found[2].hash);
+  assert(sbo::mods(list)[0].hash != found[0].hash && sbo::mods(list)[2].hash == found[2].hash);
   // A name as it goes to the friend: spaces, commas and bytes outside ASCII as '_', at most kMaxModName bytes; names
   // these changes make the same are one mod. What a friend sends must be such a name.
   assert(mod_name("~mods/my mod,v2 \xc3\xa9") == "~mods/my_mod_v2___" && mod_name("") == "_");
   assert(mod_name(std::string(150, 'a')) == std::string(kMaxModName, 'a'));
-  const std::vector<PakMod> merged = coop::mods({{"~mods/a b.pak", 1}, {"~mods/a_b.utoc", 2}});
+  const std::vector<PakMod> merged = sbo::mods({{"~mods/a b.pak", 1}, {"~mods/a_b.utoc", 2}});
   assert(merged.size() == 1 && merged[0].name == "~mods/a_b" && merged[0].size == 3);
   assert(mod_name_ok("logicmods/hd-atool_p/hd-atool_p") && mod_name_ok(std::string(kMaxModName, '~')));
   for (const std::string &bad : {std::string(), std::string(kMaxModName + 1, 'a'), std::string("a b"),
@@ -156,7 +156,7 @@ int main() {
   std::vector<PakFile> many;
   for (int i = 0; i < 300; ++i)
     many.push_back({"~mods/m" + std::to_string(1000 + i) + ".pak", 1});
-  const std::vector<PakMod> capped = coop::mods(many);
+  const std::vector<PakMod> capped = sbo::mods(many);
   assert(capped.size() == kMaxMods && capped.front().name == "~mods/m1000" && capped.back().name == "~mods/m1255");
 
   // Hers against ours, by name: hers we lack, one name with another hash, ours she lacks.

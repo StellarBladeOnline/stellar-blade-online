@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SBO Xion's guards, answer word, status line and log lines (world/maps/sboxion/sboxion.h). Each guard has one case:
 // reads that pass every guard, with the one field of that guard changed, give that guard's word. Then the inside flag
 // and the status line's life word.
@@ -9,15 +9,15 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::sboxion;
+using namespace sbo::sboxion;
 
 namespace {
 constexpr uint64_t kZone = 0x1234; // Zone_SBO_Xion's FName: its index, number 0.
-// EVE on a co-op save, in game and playing, in a zone of type 1, nothing under way.
+// EVE on a coop save, in game and playing, in a zone of type 1, nothing under way.
 Reads outside() {
   Reads r;
   r.ready = r.coop = r.logic = true;
-  r.slot = 4, r.flow = coop::travel::kInGame, r.phase = coop::travel::kPlaying;
+  r.slot = 4, r.flow = sbo::travel::kInGame, r.phase = sbo::travel::kPlaying;
   r.zone = 0x777, r.zone_type = 1;
   return r;
 }
@@ -46,16 +46,16 @@ template <class Change> Why leave_with(Change change, uint64_t asked = kZone) {
 } // namespace
 
 int main() {
-  // The save files SBO Xion takes: the co-op ones and the Online save, never the player's own or unread ones.
-  assert(save_files(coop::slot::Saves::coop) && save_files(coop::slot::Saves::online));
-  assert(!save_files(coop::slot::Saves::main) && !save_files(coop::slot::Saves::off) &&
-         !save_files(coop::slot::Saves::unread));
-  // coop xion: every guard passes, then each guard alone.
+  // The save files SBO Xion takes: the coop ones and the Online save, never the player's own or unread ones.
+  assert(save_files(sbo::slot::Saves::coop) && save_files(sbo::slot::Saves::online));
+  assert(!save_files(sbo::slot::Saves::main) && !save_files(sbo::slot::Saves::off) &&
+         !save_files(sbo::slot::Saves::unread));
+  // sbo xion: every guard passes, then each guard alone.
   assert(enter_guard(outside(), found()) == Why::none);
   assert(enter_with([](Reads &r, Target &) { r.ready = false; }) == Why::client);
   assert(enter_with([](Reads &r, Target &) { r.coop = false; }) == Why::coop);
   assert(enter_with([](Reads &r, Target &) { r.slot = -1; }) == Why::slot);
-  assert(enter_with([](Reads &r, Target &) { r.slot = coop::slot::kSlots; }) == Why::slot);
+  assert(enter_with([](Reads &r, Target &) { r.slot = sbo::slot::kSlots; }) == Why::slot);
   assert(enter_with([](Reads &r, Target &) { r.flow = 1; }) == Why::flow);
   assert(enter_with([](Reads &r, Target &) { r.phase = 0xd; }) == Why::phase);
   assert(enter_with([](Reads &r, Target &) { r.warp = 1; }) == Why::warp);
@@ -75,7 +75,7 @@ int main() {
   assert(enter_with([](Reads &, Target &t) { t.zone_type = 1; }) == Why::type);
   assert(enter_with([](Reads &, Target &t) { t.world_found = false; }) == Why::world);
 
-  // coop xion leave: every guard passes in SBO Xion, then each guard alone.
+  // sbo xion leave: every guard passes in SBO Xion, then each guard alone.
   assert(leave_guard(inside(), kZone) == Why::none);
   assert(leave_with([](Reads &r) { r.ready = false; }) == Why::client);
   assert(leave_with([](Reads &r) { r.zone = 0x777; }) == Why::zone); // In SB's Xion: another zone.

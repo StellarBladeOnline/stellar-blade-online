@@ -1,23 +1,23 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop gift (cutmenus/mailbox.lua) over fakes: the native status (slot, SteamID, peer, the engine line's items=), the
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo gift (cutmenus/mailbox.lua) over fakes: the native status (slot, SteamID, peer, the engine line's items=), the
 -- gift file in memory, the requests to the native part, the friend and the loopback, EVE and the player controller with
 -- its remove and add requests, the clocks and the toast. Covered: the line shapes link/protocol.h takes and the file's;
 -- the remove call's five arguments; a send's refusals with nothing asked, its read, the remove, the reads until the
 -- count fell (time paused not counted), the entry written before its line, and every way it stops with the items still
--- there or maybe gone; coop off after the remove, which writes them back into the file for the next game start (or
+-- there or maybe gone; sbo off after the remove, which writes them back into the file for the next game start (or
 -- logs that it could not); her answers (kept, refused, nolink, nolink for a send again, late); sends again every AGAIN s
 -- with the same id, the items coming back after WAIT s, when the friend left (not while her link is lost) or with the
 -- loopback gone, through the shop's grant, written out of the file before it (nothing given while the file cannot be
--- written), tried again after RETRY s when it raises; her gifts kept, answered and shown, refused when off a co-op
+-- written), tried again after RETRY s when it raises; her gifts kept, answered and shown, refused when off a coop
 -- save, unknown, the mailbox full or the file not written, and a key seen before answered as before; take, all or one,
 -- written before its grant and put back when the grant raises; the toast's end, its path kept for the next Lua load's
--- sweep, and its first failure; a gift sent from another co-op slot coming back once that slot loads; a save whose
+-- sweep, and its first failure; a gift sent from another coop slot coming back once that slot loads; a save whose
 -- rename failed, written once the file itself is gone; a read whose answer was lost, asked again with its number; every
 -- notice built through tell from the words it gets (ui/text.lua's gift table, none an English literal here), with the
 -- loopback's own sentences and the words' friend when the link gives no name.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FName=function(text) return {ToString=function() return text end} end
 local removes,adds,remove_raise,add_raise={},{},nil,nil
 local pc={ServerRequest_ItemBucketItemRemove=function(_,...)
@@ -119,7 +119,7 @@ end
 local friend_name='Kaanta'
 local linked,lost,loop,paused,clock,now=true,false,false,false,100,5000
 local toast_fails,no_controller=nil,false
-local stored,swept=nil,{} -- coop-gift-toast.txt, and the paths swept.
+local stored,swept=nil,{} -- sbo-gift-toast.txt, and the paths swept.
 local names={}
 for i,alias in ipairs(M.ITEMS) do names[alias]={index=4000+i,number=0} end
 local opts={log=function(t) logs[#logs+1]=t end,tell=tell,status=status,
@@ -136,12 +136,12 @@ local opts={log=function(t) logs[#logs+1]=t end,tell=tell,status=status,
     store={save=function(path) stored=path end,load=function() return stored end,clear=function() stored=nil end},
     sweep=function(path) swept[#swept+1]=path; return true end}
 local mail=M.new(opts)
-local FILE='coop-gift-'..ME..'-4.txt'
+local FILE='sbo-gift-'..ME..'-4.txt'
 local function with_items(ask,answer) engine='engine=on warp=idle me=81 items='..ask..' '..answer end
 local function tick(seconds) clock=clock+(seconds or 0.25); now=now+math.floor(seconds or 0); mail.tick() end
 
 -- 3. A send's refusals: nothing asked, nothing removed.
-local USE='Use: coop gift [send <item> [count 1-10]|take [n]]'
+local USE='Use: sbo gift [send <item> [count 1-10]|take [n]]'
 for _,args in ipairs({{'send'},{'send','8'},{'send','Bullet_Normal'},{'send','1','0'},{'send','1','11'},
         {'send','1','2','x'},{'dance'},{'take','1','x'}}) do
     local ok,why=mail.command(table.unpack(args))
@@ -149,14 +149,14 @@ for _,args in ipairs({{'send'},{'send','8'},{'send','Bullet_Normal'},{'send','1'
 end
 linked=false
 local ok,why=mail.command('send','1')
-assert(not ok and why=='no friend is linked (coop loopback sends a gift to yourself)')
+assert(not ok and why=='no friend is linked (sbo loopback sends a gift to yourself)')
 linked=true
 crowd='member=2 0 1 0 0 40 Kaanta\nmember=3 1 1 0 0 50 Lucas\n'
 ok,why=mail.command('send','1')
 assert(not ok and why=='gifts need a session of 2 players; this one has 3: nothing sent',why)
 crowd=nil
 slot='slot=main index=0 marker=4'
-ok,why=mail.command('send','1'); assert(not ok and why=='not on a co-op save',why)
+ok,why=mail.command('send','1'); assert(not ok and why=='not on a coop save',why)
 slot='slot=coop index=4 marker=4'
 steamid=nil
 ok,why=mail.command('send','1'); assert(not ok and why=='the Steam link is not ready yet',why)
@@ -347,8 +347,8 @@ assert(says[#says]=='Gift not sent. The items came back. UE4SS.log says why.',sa
 assert(logs[#logs]:find(' stopped after the remove: the gift file was not written: disk full; the items came back$'),
     logs[#logs])
 assert(not asked[#asked]:find('^gift'),'No line for a gift with no entry')
--- coop off between the remove and the entry: no line; the items go into the file as a back entry, which the next game
--- start on this co-op save gives back (nothing ticks after coop off). Before the remove, coop off leaves nothing.
+-- sbo off between the remove and the entry: no line; the items go into the file as a back entry, which the next game
+-- start on this coop save gives back (nothing ticks after sbo off). Before the remove, sbo off leaves nothing.
 ask=start('1','2')
 with_items(ask,'7')
 tick()
@@ -357,7 +357,7 @@ n=#asked
 mail.stop()
 st=M.read(files[FILE])
 assert(#st.back==1 and st.back[1].alias=='HP_Potion' and st.back[1].count==2 and #asked==n,'A back entry, no line')
-assert(logs[#logs]=='send stopped by coop off after the remove: HP_Potion x2 come back at the next game start',
+assert(logs[#logs]=='send stopped by sbo off after the remove: HP_Potion x2 come back at the next game start',
     logs[#logs])
 adds={}
 M.new(opts).tick()
@@ -372,7 +372,7 @@ tick()
 write_fails='disk full'
 mail.stop()
 write_fails=nil
-assert(logs[#logs]=='send stopped by coop off after the remove: HP_Potion x2 could not be given back (disk full)',
+assert(logs[#logs]=='send stopped by sbo off after the remove: HP_Potion x2 could not be given back (disk full)',
     logs[#logs])
 
 -- 6. Answers that bring the items back: refused, nolink; the grant tried again after RETRY s when it raises.
@@ -476,12 +476,12 @@ assert(#adds==n+1,'Once')
 mail.receive('a '..waiting)
 assert(#M.read(files[FILE]).out==0)
 
--- 8. Her gifts: kept and answered, shown; a key seen before answered as before; refused off a co-op save, for an item
+-- 8. Her gifts: kept and answered, shown; a key seen before answered as before; refused off a coop save, for an item
 -- not listed, with a full mailbox or a file that cannot be written.
 asked={}
 mail.receive('s 900 HP_Potion 3')
 assert(asked[1]=='gift a 900'
-    and says[#says]=='Kaanta sent you 3 HP_Potion: coop gift take puts them in your inventory.')
+    and says[#says]=='Kaanta sent you 3 HP_Potion: sbo gift take puts them in your inventory.')
 assert(toasts[1]=='Kaanta: 3 HP_Potion' and stored=='/Engine/Transient.Toast_1','Its path for the next Lua load')
 st=M.read(files[FILE])
 assert(#st.box==1 and st.box[1].from==HER and st.box[1].name=='Kaanta' and st.box[1].count==3)
@@ -529,7 +529,7 @@ assert(#toasts==1,'No toast for the rest of the load')
 local list_ok,list=mail.command()
 assert(list_ok and list:find('^Mailbox: 1 HP_Potion x3 from Kaanta, 2 HealGrenade x1 from Kaanta'),list)
 assert(list:find('You can send: 1 HP_Potion, 2 HP_Potion_Small, 3 HealGrenade',1,true),list)
-ok,why=mail.command('take','9'); assert(not ok and why=='coop gift take [1-3]: 3 gift(s) wait',why)
+ok,why=mail.command('take','9'); assert(not ok and why=='sbo gift take [1-3]: 3 gift(s) wait',why)
 paused=true
 ok,why=mail.command('take'); assert(not ok and why=='the game is paused or shows one of its screens: nothing taken')
 paused=false
@@ -553,22 +553,22 @@ ok,why=mail.command('take')
 assert(ok and why=='took 1 HealGrenade from Kaanta, 1 HealGrenade from Kaanta' and #M.read(files[FILE]).box==0,why)
 ok,why=mail.command('take'); assert(not ok and why=='your mailbox is empty')
 
--- 10. A gift sent from another co-op slot comes back once that slot loads.
-files['coop-gift-'..ME..'-2.txt']='back 77 ConcussionGrenade 2\n'
+-- 10. A gift sent from another coop slot comes back once that slot loads.
+files['sbo-gift-'..ME..'-2.txt']='back 77 ConcussionGrenade 2\n'
 n=#adds
 tick()
 assert(#adds==n,'Slot 4 loaded: not yet')
 slot='slot=coop index=2 marker=2'
 tick()
-assert(#adds==n+1 and adds[#adds][3]:ToString()=='ConcussionGrenade' and files['coop-gift-'..ME..'-2.txt']=='')
+assert(#adds==n+1 and adds[#adds][3]:ToString()=='ConcussionGrenade' and files['sbo-gift-'..ME..'-2.txt']=='')
 -- The .tmp a failed rename left is read when the file is missing.
-files['coop-gift-'..ME..'-2.txt']=nil
-files['coop-gift-'..ME..'-2.txt.tmp']='box 1 HP_Potion 1 9 1 Kaanta\n'
+files['sbo-gift-'..ME..'-2.txt']=nil
+files['sbo-gift-'..ME..'-2.txt.tmp']='box 1 HP_Potion 1 9 1 Kaanta\n'
 list_ok,list=mail.command()
 assert(list_ok and list:find('^Mailbox: 1 HP_Potion x1 from Kaanta'),list)
 -- A save whose rename failed: written once the file itself is gone (load() then reads the .tmp), not while the old
 -- file stands.
-local FILE2='coop-gift-'..ME..'-2.txt'
+local FILE2='sbo-gift-'..ME..'-2.txt'
 files[FILE2],files[FILE2..'.tmp']='box 1 HP_Potion 1 9 1 Kaanta\n',nil
 write_beside='kept'
 mail.receive('s 908 HP_Potion 1')
@@ -582,13 +582,13 @@ assert(logs[#logs-1]=='gift file left as its .tmp: cannot write '..FILE2..': Per
 -- 11. The names in the notices: in the loopback, our own sentences; with no name from the link, the words' friend.
 loop,peer_id=true,nil
 mail.receive('s 920 HP_Potion 1')
-assert(says[#says]=='You sent yourself 1 HP_Potion: coop gift take puts them in your inventory.',says[#says])
+assert(says[#says]=='You sent yourself 1 HP_Potion: sbo gift take puts them in your inventory.',says[#says])
 id=sent('2','1',5)
 mail.receive('a '..id)
 assert(says[#says]=='You got your 1 HP_Potion_Small.',says[#says])
 loop,peer_id,friend_name=false,HER,''
 mail.receive('s 921 HP_Potion 2')
-assert(says[#says]=='your friend sent you 2 HP_Potion: coop gift take puts them in your inventory.' and said_friend,
+assert(says[#says]=='your friend sent you 2 HP_Potion: sbo gift take puts them in your inventory.' and said_friend,
     says[#says])
 id=sent('1','1',5)
 mail.receive('a '..id)
@@ -596,7 +596,7 @@ assert(says[#says]=='your friend got your 1 HP_Potion.' and said_friend,says[#sa
 friend_name='Kaanta'
 mail.stop()
 -- A Lua reload while the toast is up: the next load's first tick takes it off, once; that load's own toast goes at
--- coop off.
+-- sbo off.
 stored='/Engine/Transient.Toast_9'
 local again=M.new(opts)
 again.tick()

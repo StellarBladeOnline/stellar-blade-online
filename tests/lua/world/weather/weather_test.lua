@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/weather/weather.lua over a fake engine: the want asked on change only, the map read once per EVE, the state
--- from the setting, solo and day/night's reason, the sky bits, coop off.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- from the setting, solo and day/night's reason, the sky bits, sbo off.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Weather=require('world.weather.weather')
 local asked,logs,told={},{},{}
 local settings={weather=true}
@@ -52,13 +52,13 @@ assert(locks()==2,'One log line when the lock starts')
 solo=true; W.slow(false); assert(asked[#asked]=='weather want off 4 0' and #told==1)
 solo=false; W.slow(false); assert(#told==2 and count(asked,'weather clear')==2,'Each start of the lock')
 settings.weather=true; solo=true; W.slow(false)
--- coop off: none asked once, then nothing.
+-- sbo off: none asked once, then nothing.
 eve={at=0x300,map='/game/art/bg/worldmap/level_p/e04'}; W.slow(false); assert(asked[#asked]=='weather want on 4 0')
 local before=#asked
 W.slow(true); W.slow(true)
 assert(#asked==before+1 and asked[#asked]=='weather want none 127 0' and W.sky_bits()==false)
 -- The drawn parts: a pass each slow(false) with the wx= line's rain amount, stopped while the state draws nothing,
--- photo from day/night's reason; off() once at coop off.
+-- photo from day/night's reason; off() once at sbo off.
 local passes,offs={},0
 local part={pass=function(s) passes[#passes+1]=s end,off=function() offs=offs+1 end}
 local P=Weather.new(setmetatable({parts={part}},{__index=o}))
@@ -131,7 +131,7 @@ do
     assert(ask[#ask]=='weather want on 1 1' and got[4].sand==0,'SB\'s sandstorm stands only a sandstorm down')
     assert(got[4].toxic==1 and got[4].clouds==0 and got[1].toxic==0,'The toxic amount goes to the parts')
 end
--- coop weather bench, solo only: each kind set for 2 game hours, 60 s of ramp, then weather bench starts the measured
+-- sbo weather bench, solo only: each kind set for 2 game hours, 60 s of ramp, then weather bench starts the measured
 -- window; 60 s later one log line with the wxt= numbers and the next kind; weather clear and a done line after toxic.
 -- Refused with no region; stopped when solo ends.
 do
@@ -162,7 +162,7 @@ do
 end
 -- The toxic storm: while one can hurt her, the want carries exposed 1 (no roof yet: the roof rule waits for Task 3.3)
 -- and goes every second pass, so the native part sees a fresh exposure while the link's one-a-pass queue still drains;
--- the parts get hurts. None in Xion (no toxic weight): the want goes on change only, exposed 0. coop off: exposed 0.
+-- the parts get hurts. None in Xion (no toxic weight): the want goes on change only, exposed 0. sbo off: exposed 0.
 do
     local line='wx=on r=desert k=toxic a=1.000 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1 tox=0\n'
     local ask,got,tells={},{},0
@@ -184,10 +184,10 @@ do
     line='wx=on r=desert k=toxic a=1.000 w=0.000 m=0.000 au=0 bolt=0,0,0 src=pc cal=1 tox=0\n'
     eve={at=0x620,map='/game/art/bg/worldmap/e05_greatdesert_p/e05_greatdesert_p'}; Q.slow(false)
     assert(ask[#ask]=='weather want on 1 1')
-    Q.slow(true); assert(ask[#ask]=='weather want none 127 0','coop off: exposed 0')
+    Q.slow(true); assert(ask[#ask]=='weather want none 127 0','sbo off: exposed 0')
 end
--- The aurora: the wx= line's au goes to the parts; coop weather aurora, solo only, on a weather map, forces it until
--- the same word again, coop weather clear or the end of solo; never saved.
+-- The aurora: the wx= line's au goes to the parts; sbo weather aurora, solo only, on a weather map, forces it until
+-- the same word again, sbo weather clear or the end of solo; never saved.
 do
     local line='wx=on r=xion k=clear a=0.000 w=0.000 m=0.000 au=1 bolt=0,0,0 src=pc cal=1\n'
     local got,ask={},{}
@@ -205,7 +205,7 @@ do
     ok=Q.command('aurora'); Q.slow(false); assert(ok and got[4].aurora==false,'The same word again ends it')
     Q.command('aurora'); Q.command('clear'); Q.slow(false); assert(got[5].aurora==false,'clear ends it')
     Q.command('aurora'); solo=false; Q.slow(false); assert(got[6].aurora==false,'The end of solo ends it')
-    ok,text=Q.command('aurora'); assert(not ok and text:find('online session',1,true),text)
+    ok,text=Q.command('aurora'); assert(not ok and text:find('Coop session',1,true),text)
     solo=true; Q.slow(false); assert(got[7].aurora==false,'Not back with solo')
     eve={at=0x710,map='/game/art/bg/worldmap/level_p/c05'}; Q.slow(false)
     ok,text=Q.command('aurora'); assert(not ok and text:find('no aurora on this map',1,true),text)

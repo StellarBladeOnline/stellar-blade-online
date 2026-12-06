@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The partner marker's maths: a point in camera space (UE: X forward, Y right, Z up; camera roll 0), the marker on
 -- screen or an arrow on the screen's edge pointing at her (behind and straight above included), with hysteresis
 -- between the two (off at 48 units from an edge, back at 72), the distance text, and whether she is on your map.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local P=require('online.partner.hud')
 local function near(a,b) return math.abs(a-b)<1e-6 end
 local function at(x,y,z) return {X=x,Y=y,Z=z} end
@@ -536,7 +536,7 @@ assert(T.fr.partner.down~=T.en.partner.down)
 -- or before Steam (waiting); compact: the status line and the ping ('' before the first pong); detailed: a second row
 -- of the facts that hold, in this order: shared enemies while the fight runs (the host's enemies=, the guest's pairs=;
 -- not while it waits, nor its probe, which pairs none), same-place enemies while they run, shared quests on, and the
--- poses sent a second always. The status line comes in the strip's words (P.short: no 'Co-op: ', no paused or lost
+-- poses sent a second always. The status line comes in the strip's words (P.short: no 'Coop: ', no paused or lost
 -- end); a lost link and her photo pause come first in words of their own, and a lost link drops the ping (the native
 -- part keeps the last one). Each row cut to its columns with an ellipsis, the ellipsis included, never after a Thai
 -- leading vowel; the top row takes the ping's columns when there is none.
@@ -577,7 +577,7 @@ for _,line in ipairs({'fight=waiting mode=on why=friend','fight=off why=asked','
     assert(select(3,rows({fight=line}))==O.rate:format(60),line)
 end
 assert(select(3,rows({pilot='pilot=on piloted=4 owned=1 drawn=3'}))==facts(O.place:format(4),O.rate:format(60)))
-for _,line in ipairs({'pilot=off why=host','pilot=stopped','pilot=refused why=coop off'}) do
+for _,line in ipairs({'pilot=off why=host','pilot=stopped','pilot=refused why=sbo off'}) do
     assert(select(3,rows({pilot=line}))==O.rate:format(60),line)
 end
 assert(select(3,rows({quests='quests=on mode=on role=guest partner=on'}))==facts(O.quests,O.rate:format(60)))
@@ -600,7 +600,7 @@ assert(P.status_rows(T.ja,{mode='compact',summary=P.short(T.ja).summary.held,los
     ==T.ja.partner.lost..' · セーブのロード完了まで招待を保留…')
 local long={summary=E.summary,partner=E.partner,
     overlay={enemies=('E'):rep(80)..' %d',place=O.place,quests=O.quests,rate=O.rate,paused=O.paused}}
-second=select(3,P.status_rows(long,{mode='detailed',summary='Co-op',fight=HOST,rate=60}))
+second=select(3,P.status_rows(long,{mode='detailed',summary='Coop',fight=HOST,rate=60}))
 assert(second==('E'):rep(P.COLS-1)..'…',second)
 
 -- The strip on the kit (P.hud): its group above the card, at the card's x and width, from y 8 to before the card's 96;

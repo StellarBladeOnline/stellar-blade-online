@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-# SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+# SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 # posetest.py - Blender 5.x, background. Drives a mesh rebuilt by blender/rebind.py and EVE's worn body with the same
 # poses, the way Unreal 4.26 drives a mesh on EVE's skeleton. It compares how their skin stretches. EVE's side is her
 # worn body and her face, as the character's side is the rebuilt body and face.

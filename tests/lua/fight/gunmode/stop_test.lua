@@ -1,19 +1,19 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode put back over a fake UE4SS (fake.lua), on the rifle layer's path: a start that fails gives back what it
--- took; stop (coop off) gives back the input mask, SB's rows, the rifle, her body's own post-process class and the FOV
+-- took; stop (sbo off) gives back the input mask, SB's rows, the rifle, her body's own post-process class and the FOV
 -- lock, then nothing more runs; a new controller drops the old pawn's state and its deferred reset gives back the rest.
--- The cases are stop_test's of 5492c007 fitted to luke's gun mode. Its coop-gun.txt cases are left out: no
+-- The cases are stop_test's of 5492c007 fitted to luke's gun mode. Its sbo-gun.txt cases are left out: no
 -- journal is kept.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
 package.loaded['fight.gunmode.laser']=function() return function() end,function() end end
 local GunMode=require('fight.gunmode.mode')
 local clock=100
 os.clock=function() return clock end
--- settings: coop-settings.txt's text, read through env.read_all. fail: a log line that raises once when it starts with
+-- settings: sbo-settings.txt's text, read through env.read_all. fail: a log line that raises once when it starts with
 -- this text (an unexpected raise inside a start).
 local function new(settings,fail)
     local logs={}
@@ -64,7 +64,7 @@ do
     as_shipped(w,keys)
 end
 
--- 3. stop (coop off) with the rifle out puts everything back at once, also within 0.3 s of the press that brought it
+-- 3. stop (sbo off) with the rifle out puts everything back at once, also within 0.3 s of the press that brought it
 --    out. The HUD entry comes off SB's HUD. Then nothing of gun mode runs: no key, no toggle, no reset (67ea7e8c H3).
 do
     local w=Fake.new(); w.install()
@@ -77,11 +77,11 @@ do
     gun.state.dpad={tick=function() end,crosshair=function() end,hide=function() hidden=true end}
     gun.state.fov,gun.state.fov_locked=50,true
     clock=clock+0.1
-    gun.stop('coop off')
+    gun.stop('sbo off')
     as_shipped(w,keys)
     assert(w.fovs[#w.fovs]==0,'the FOV lock off')
     assert(hidden,'the HUD entry taken off')
-    assert(said(logs,'stopped (coop off)'),table.concat(logs,'|'))
+    assert(said(logs,'stopped (sbo off)'),table.concat(logs,'|'))
     local function still()
         assert(not gun.state.on and #w.rifles()==0 and w.keys()==keys and #w.changed()==0)
     end
@@ -108,7 +108,7 @@ do
     clock=clock+1; gun.toggle_now()
     for _=1,60 do clock=clock+1/60; gun.tick() end
     assert(not gun.state.on and #w.changed()>0,'rows kept')
-    gun.stop('coop off')
+    gun.stop('sbo off')
     as_shipped(w,keys)
 end
 
@@ -122,7 +122,7 @@ do
     local p2=w.new_pawn()
     gun.new_controller(w.pc)
     assert(p2.Mesh.pp.cls==w.layer_class,'her new body has the layer until the reset')
-    gun.stop('coop off')
+    gun.stop('sbo off')
     w.mesh=p2.Mesh
     as_shipped(w,keys)
 end

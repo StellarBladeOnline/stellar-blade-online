@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// coop emote's native backend (eve/emote.lua), free of Windows: one of EVE's animation clips played on the player's
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// sbo emote's native backend (eve/emote.lua), free of Windows: one of EVE's animation clips played on the player's
 // EVE through SB's own custom animation call, the way the game plays her clips, and stopped again.
 // eve/anim_game.inc makes the calls on the game thread; tests/native/game/anim_test.cpp checks this file on the
 // build machine.
@@ -27,7 +27,7 @@
 // -1 never blends out. A slot whose node is not playing gets weight 0 each tick, its +0x18 left set. Photo mode stops
 // the player's custom animation (FUN_1420b23f0(character, 0, ...)), which this watch reads as the clip ending. Its one
 // caller, FUN_1420ac600(character, delta time), is reached only through vtables: her tick, which a paused world does
-// not run, so coop freeze and the photo pause a host's photo mode puts on the guest leave the weight where it was.
+// not run, so sbo freeze and the photo pause a host's photo mode puts on the guest leave the weight where it was.
 //
 // The stop is SB's FUN_1420b23f0(character, slot, blend out, FName, force): the slot's clip blends out when it is the
 // named one (NAME_None: any), so ours stops only while the slot still holds the clip we played.
@@ -42,7 +42,7 @@
 
 #include "game/memory.h" // plausible
 
-namespace coop::anim {
+namespace sbo::anim {
 constexpr uint64_t kPlayByPath = 0x1420b7800, kStop = 0x1420b23f0;
 constexpr size_t kSlots = 0x21b8, kSlotCount = 0x21c0; // The slot array and its count on the ASBCharacter.
 // Slot 0's fields: the weight, the playing byte, the FGuid (16 bytes), the clip's FName (8 bytes). The watch reads the
@@ -183,7 +183,7 @@ inline std::string describe_feet(Feet f) {
 enum class State : uint8_t { idle, playing, ended, stopped, refused, fault };
 // Why it was refused, ended or stopped. eve: no EVE of ours found (no player controller, no pawn, or not a live
 // ASBCharacter). slots: she has no custom animation slot. game: SB played nothing (the call returned -1, or no FGuid).
-// off: coop off. session: a new Lua load. weight: the slot took no weight in kNoWeightMs.
+// off: sbo off. session: a new Lua load. weight: the slot took no weight in kNoWeightMs.
 enum class Why : uint8_t { none, eve, slots, game, off, session, weight };
 inline const char *why_name(Why w) {
   static const char *const kNames[] = {"none", "eve", "slots", "game", "off", "session", "weight"};
@@ -306,9 +306,9 @@ private:
 };
 
 // What the game thread does this frame (eve/anim_game.inc's anim_tick). got: an ask taken this frame, stop: it
-// is a stop; blocked: coop off; drop: a new Lua load; live: ours plays; next: when the next watch is due. A play asked
-// is refused after coop off or at a new Lua load (why off or session: the Lua load that asked is gone), else played;
-// while ours plays, it stops first (stop_first). While ours plays, a stop asked, a new Lua load or coop off stop it
+// is a stop; blocked: sbo off; drop: a new Lua load; live: ours plays; next: when the next watch is due. A play asked
+// is refused after sbo off or at a new Lua load (why off or session: the Lua load that asked is gone), else played;
+// while ours plays, it stops first (stop_first). While ours plays, a stop asked, a new Lua load or sbo off stop it
 // (why: off, session or none), else the watch runs once next is due. Nothing otherwise: a stop with nothing of ours
 // playing has nothing to do.
 enum class Act : uint8_t { none, refuse, play, stop, watch };
@@ -323,7 +323,7 @@ inline Act act(bool got, bool stop, bool blocked, bool drop, bool live, uint64_t
   return now >= next ? Act::watch : Act::none;
 }
 // A play's answer, or its refusal, overwrites the track: taken while ours plays, ours would then go unwatched and
-// never be stopped (not at a new Lua load, not at coop off). So the caller stops ours first, with act's why.
+// never be stopped (not at a new Lua load, not at sbo off). So the caller stops ours first, with act's why.
 inline bool stop_first(Act a, bool live) { return live && (a == Act::play || a == Act::refuse); }
 
 // The worker's log line for a change: what the game thread did with play id.
@@ -343,7 +343,7 @@ inline std::string describe(const Word &w, int32_t ret, float peak, uint64_t hel
   case State::ended:
     return ended("ended", "");
   case State::stopped:
-    return ended("stopped", w.why == Why::off ? " (coop off)" : w.why == Why::session ? " (a new Lua load)" : "");
+    return ended("stopped", w.why == Why::off ? " (sbo off)" : w.why == Why::session ? " (a new Lua load)" : "");
   case State::refused:
     switch (w.why) {
     case Why::eve:
@@ -351,7 +351,7 @@ inline std::string describe(const Word &w, int32_t ret, float peak, uint64_t hel
     case Why::slots:
       return id + " refused: EVE has no custom animation slot";
     case Why::off:
-      return id + " refused: coop off";
+      return id + " refused: sbo off";
     case Why::session:
       return id + " refused: a new Lua load";
     default:
@@ -366,4 +366,4 @@ inline std::string describe(const Word &w, int32_t ret, float peak, uint64_t hel
   }
   return id + " idle";
 }
-} // namespace coop::anim
+} // namespace sbo::anim

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Score attack's screens (online/modes/scoreattack/ui/board.lua): the time and the card's words; the in-round board's
 -- order, shared places and statuses; the result panel's line, note and ranking with each difficulty. Then on a fake kit
 -- and round: the three groups' places; the card and the board while our run plays (ours in teal, one row a player,
@@ -8,7 +8,7 @@
 -- or SHOW seconds after the ranking; the words in the game's language; a round without a ranking says why once; with
 -- the kit off the start, each wave, our end, the record line and our place come as notices; an error in the HUD gives one STOP line and
 -- notices from then on; stop hides every group.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Board=require('online.modes.scoreattack.ui.board')
 local C=require('online.modes.scoreattack.challenges')
 local T=require('ui.text')
@@ -191,7 +191,7 @@ for n,why in ipairs({'host','void'}) do
     board.tick()
     assert(told[#told]==en.scoreattack.cancelled and #told==2+n,why)
 end
-for n,why in ipairs({'left','replaced','reload','coop off'}) do
+for n,why in ipairs({'left','replaced','reload','sbo off'}) do
     round={n=7+n,ids={'1001','2002'},me='2002',def=nil,phase='over',why=why,board={}}
     board.tick()
 end
@@ -239,7 +239,7 @@ assert(#logs==1 and #told==0,'The start was marked said in the failed tick')
 state.s.phase,state.s.wave='wave',1
 board.tick()
 assert(#told==1 and told[1]:find('wave 1/',1,true),'Notices now')
--- stop hides every group (coop off: no tick may come after it).
+-- stop hides every group (sbo off: no tick may come after it).
 local b2=Board.new({round=function() return round end,run=function() return state.s,state.now end,name=name,
     level=level,clock=function() return clock end,log=function() end})
 b2.hud({kit=kit,theme=theme,settings=settings})

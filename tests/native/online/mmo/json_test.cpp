@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online.mmo's copy of online/auth/json_test.cpp (December 2026). online/mmo/json.h: object members, array elements,
 // string escapes, the size and depth caps, integers and base64url.
 #include "online/mmo/json.h"
@@ -8,7 +8,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 int main() {
   std::map<std::string, Value> f;

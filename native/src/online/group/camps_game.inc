@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- The camps this save has activated, the game thread's read (game/camps.h) ----
 // Every 250 ms the guard over the globals the list's own getters reach (read, never called: they allocate when null),
@@ -120,4 +120,4 @@ void camps_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

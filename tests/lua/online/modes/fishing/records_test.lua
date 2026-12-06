@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fishing tournament's copy of the records part of tests/lua/online/modes/scoreattack/challenges_test.lua
 -- (2026-11-21), for its copy in online/modes/fishing/records.lua: the best tournament of each length in
--- coop-records.txt (read, compared, rewritten) under its own key, beside the challenges' and score attack's bests.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- sbo-records.txt (read, compared, rewritten) under its own key, beside the challenges' and score attack's bests.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Rec=require('online.modes.fishing.records')
 
 -- Records: best_fish_<minutes>=<points> <catches>, read the way the mod reads its settings (the last line naming the
@@ -37,7 +37,7 @@ assert(text==file..'best_fish_30=1600 30\r\n','Added with the file\'s line end (
 assert(text:find('\nbest_match_targets=1590 31\nbest_swarm=314 46\n',1,true),'The other bests stay')
 for _,empty in pairs({[1]=false,[2]=''}) do
     text=assert(Rec.write(empty or nil,10,314,6))
-    assert(text=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_fish_10=314 6\n',text)
+    assert(text=='# SBO: your best challenge runs on this PC (score and seconds).\nbest_fish_10=314 6\n',text)
 end
 assert(Rec.write('# kept\n',10,1,2)=='# kept\nbest_fish_10=1 2\n','A file with lines gets no second comment')
 

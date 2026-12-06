@@ -1,14 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Create a session screen (online/session/ui/create.lua) over a fake kit and fake SB parts, every call on a part
 -- recorded: it opens on the values in effect, shows the rows, headers, right pane and hints, changes a value with Left,
--- Right and Select (rows coming and going with it), starts or goes back, takes the mouse, shows a locked row's
+-- Right and Select (rows coming and going with it), scrolls, starts or goes back, takes the mouse, shows a locked row's
 -- look and reason, closes by itself, refuses to open, gives the input back, makes its parts again after a root build
 -- and draws its kit fallback for a part the game cannot make, with its log lines. Over the whole test no part is
--- focused or sent a call outside the lobby's list. Every part is HitTestInvisible. Its 10 rows all fit the window: no
--- scroll to check since the play rules left it.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- focused or sent a call outside the lobby's list. Every part is HitTestInvisible.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 FText=function(s) return {text=s} end
 FName=function(s) return {name=s} end
 local clock=0
@@ -121,7 +120,7 @@ local function text_at(x,y)
     for _,t in ipairs(groups.create.texts) do if t.x==x and t.y==y then return t.s end end
 end
 
--- The view main.lua gives (the settings in effect, whether coop-settings.txt reads, link.mode()); act as main.lua's:
+-- The view main.lua gives (the settings in effect, whether sbo-settings.txt reads, link.mode()); act as main.lua's:
 -- a change goes into the values in effect, as menu.set applies it, or with refuse set is not saved, as menu.set says.
 local input={values=Options.read(''),readable=true,role='none'}
 local acts,logs={},{}
@@ -147,8 +146,8 @@ assert(ok and message=='Create a session is open' and screen.is_open() and shown
 assert(inputs[1].on==true and inputs[1].who=='create' and inputs[1].mouse==true and sounds[1]=='open')
 assert(logs[1]=='create: open' and text_at(3686,72)=='Create a session')
 assert(list()=='#SESSION | >Who can join=Public | Friends join without asking=On | Players=4 | #SESSION RULES | '
-    ..'Shared world (experimental)=On | Story together (experimental)=On | Shared quests (experimental)=On | Start= | '
-    ..'Back=',list())
+    ..'Shared enemies (experimental)=On | Same place (experimental)=On | Same spawns (experimental)=On | '
+    ..'Extra enemies (host\'s)=0 | Shared bosses (experimental)=On',list())
 local pane=live(HEADER,2600)
 assert(#pane==1 and pane[1].y==384 and pane[1].props.Category_Name.text=='Who can join')
 assert(text_at(2600,524)==T.en.create.who.public,text_at(2600,524))
@@ -174,29 +173,28 @@ screen.nav('down')
 assert(live(HEADER,2600)[1].props.Category_Name.text=='Friends join without asking' and text_at(2600,524)=='')
 screen.nav('right')
 assert(acts[7].set=='friends_ask' and acts[7].value=='on' and list():find('>Friends join without asking=Off',1,true))
--- Down to Players, then past the header to Shared world; Left turns it Off.
+-- Down to Players, then past the header to Shared enemies; Off takes its seven sub-rows away.
 sounds={}
 screen.nav('down')
 assert(sounds[1]=='move' and list():find('>Players=4',1,true))
 screen.nav('down')
-assert(sounds[2]=='move' and list():find('>Shared world (experimental)=On',1,true))
+assert(sounds[2]=='move' and list():find('>Shared enemies (experimental)=On',1,true))
 screen.nav('left')
-assert(acts[8].set=='shared_world' and acts[8].value=='off')
+assert(acts[8].set=='shared_enemies' and acts[8].value=='off')
 assert(list()=='#SESSION | Who can join=Public | Friends join without asking=Off | Players=4 | #SESSION RULES | '
-    ..'>Shared world (experimental)=Off | Story together (experimental)=On | Shared quests (experimental)=On | '
-    ..'Start= | Back=',list())
+    ..'>Shared enemies (experimental)=Off | Shared world (experimental)=On | Story together (experimental)=On | '
+    ..'Shared quests (experimental)=On | Friend can revive me=On',list()) -- Start and Back below the 10 rows shown.
 screen.nav('right')
-assert(input.values.shared_world=='on')
+assert(input.values.shared_enemies=='on')
 
--- The window: 10 rows, all shown (no play rule has a row: the SBO server decides them); down to Start, Back last;
--- their hint is Select.
-for _=1,3 do screen.nav('down') end
+-- The window: 19 rows, 10 shown; down to the end scrolls, Start and Back last; their hint is Select.
+for _=1,12 do screen.nav('down') end
 assert(list():find('| >Start= | Back=$'),list())
-assert(list():find('^#SESSION'),list())
+assert(list():find('^Shared bosses'),list())
 assert(hint_line()=='Back/Negative Select/Positive',hint_line())
 assert(live(HEADER,2600)[1].props.Category_Name.text=='Start')
 -- Start: SB's select on the row, one line, closed, then hosting with Who can join's value shown.
-local start=live(OPTION)[7]
+local start=live(OPTION)[9]
 sounds={}
 screen.nav('select')
 assert(has(start,'EventNotification','StateSelect') and logs[2]=='create: start public' and logs[3]=='create: closed')
@@ -236,23 +234,23 @@ screen.tick(200.2)
 assert(list():find('>Friends join without asking',1,true),'Moved onto row 3')
 zones[3].hover,zones[6].hover=false,true
 screen.nav('click')
-assert(acts[#acts].set=='shared_world' and acts[#acts].value=='off' and #acts==n+1)
+assert(acts[#acts].set=='shared_enemies' and acts[#acts].value=='off' and #acts==n+1)
 zones[6].hover,zones[5].hover=false,true
 screen.nav('click')
 zones[5].hover=false
 assert(#acts==n+1,'A click on a header: nothing')
 screen.nav('select')
-assert(input.values.shared_world=='on')
+assert(input.values.shared_enemies=='on')
 
--- coop-settings.txt cannot be read: every setting in SB's locked look (bLockItem before the canvas, then
+-- sbo-settings.txt cannot be read: every setting in SB's locked look (bLockItem before the canvas, then
 -- RefreshAppearance), its reason on the right, Back the only hint; Left, Right and Select change nothing. Start runs.
 input.readable=false
 screen.slow(true)
 local locked=live(OPTION)[1]
 assert(locked.props.bLockItem==true and has(locked,'EventNotification','RefreshAppearance'))
-assert(list():find('Shared world (experimental)=On*',1,true),list())
+assert(list():find('Shared enemies (experimental)=On*',1,true),list())
 n=#acts
-screen.nav('up') -- From Shared world over the header: Players.
+screen.nav('up') -- From Shared enemies over the header: Players.
 assert(list():find('>Players=4*',1,true) and text_at(2600,524)==T.en.create.locked,list())
 assert(hint_line()=='Back/Negative',hint_line())
 screen.nav('right'); screen.nav('left'); screen.nav('select')
@@ -263,17 +261,42 @@ screen.nav('select')
 assert(acts[#acts].host=='public' and not screen.is_open())
 input.readable=true
 
--- A change that is not saved (coop-settings.txt cannot be written): no change sound, the value as it was, why on the
+-- The mouse moved onto the 10th row (Shared bosses) and resting there: the list keeps still under it, one move sound;
+-- a click 0.7 s later changes Shared bosses and the list still keeps still. Keys that scroll the list under the
+-- resting mouse keep the cursor.
+clock=125
+screen.open()
+sounds={}
+zones[9].hover=true
+screen.tick(300)
+zones[9].hover,zones[10].hover=false,true
+for k=1,7 do screen.tick(300+0.1*k) end
+local window=list()
+local function ends(text,tail) return text:sub(-#tail)==tail end
+assert(window:find('#SESSION |',1,true)==1 and ends(window,'| >Shared bosses (experimental)=On'),window)
+assert(#sounds==1 and sounds[1]=='move',#sounds)
+n=#acts
+screen.nav('click')
+assert(acts[n+1].set=='bosses' and ends(list(),'| >Shared bosses (experimental)=Off'),list())
+screen.nav('left')
+assert(ends(list(),'| >Shared bosses (experimental)=On'),list())
+screen.nav('down') -- Enemy HP; the list scrolls by two: Boss HP under the mouse.
+screen.tick(302)
+assert(list():find('| >Enemy HP (host\'s)=135 % | Boss HP (host\'s)=',1,true),list())
+zones[10].hover=false
+screen.close()
+
+-- A change that is not saved (sbo-settings.txt cannot be written): no change sound, the value as it was, why on the
 -- right until the next key.
 screen.open()
-refuse='cannot write coop-settings.txt.tmp'
+refuse='cannot write sbo-settings.txt.tmp'
 sounds={}
-screen.nav('down'); screen.nav('down'); screen.nav('down') -- Shared world.
+screen.nav('down'); screen.nav('down'); screen.nav('down') -- Shared enemies.
 screen.nav('right')
 refuse=nil
-assert(acts[#acts].set=='shared_world' and table.concat(sounds,' ')=='move move move',table.concat(sounds,' '))
-assert(list():find('>Shared world (experimental)=On',1,true) and text_at(2600,524)=='Not saved: cannot write '
-    ..'coop-settings.txt.tmp',text_at(2600,524))
+assert(acts[#acts].set=='shared_enemies' and table.concat(sounds,' ')=='move move move',table.concat(sounds,' '))
+assert(list():find('>Shared enemies (experimental)=On',1,true) and text_at(2600,524)=='Not saved: cannot write '
+    ..'sbo-settings.txt.tmp',text_at(2600,524))
 screen.nav('up')
 assert(text_at(2600,524)=='')
 screen.close()
@@ -289,7 +312,7 @@ for _,case in ipairs({'world','paused','lobby','off'}) do
     else off=true; screen.nav('down'); off=false end
     assert(not screen.is_open(),case)
 end
--- Open refused: the kit off or not up, the game paused, in a lobby (coop host then asks the native part).
+-- Open refused: the kit off or not up, the game paused, in a lobby (sbo host then asks the native part).
 off=true
 assert(select(2,screen.open())=='Create a session is off: the UI stopped (see the log)')
 off,ready=false,false

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world/maps/matrix13/level/breakables.lua with fake UE4SS objects: outside world 2800 nothing; in it, once a world,
 -- one FindAllOf('StaticMeshActor') pass on its own tick, then one entry a tick or more while BUDGET lasts, each with
 -- its proxy's collision off and the proxy hidden before the deferred spawn, the class loaded before Begin, the alias
@@ -10,7 +10,7 @@
 -- again at the same address during the spread (its real time going back): the list starts over on a new proxy pass. A
 -- box that breaks and destroys itself brings no second spawn; a new world spawns all again. The BREAK list: Matrix 11's
 -- pairings, Z4R21's lower box before the one on it, the R23 box with no proxy.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local clock=0
 os.clock=function() return clock end
 local next_address=0x1000

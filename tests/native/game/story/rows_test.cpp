@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Story together's generated lists on the build machine: kScenes sorted by path and kTrips by row (so the binary
 // searches hold), the lookups at both ends and on near misses. Then rows of build 26123051: the camp talk six rows share
 // (priority, then zone, then table order), the Pod landing scene that ends in a warp, a two-event end chain, a quest's
@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-using namespace coop::story;
+using namespace sbo::story;
 using std::string_view;
 
 namespace {

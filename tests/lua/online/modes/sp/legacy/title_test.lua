@@ -1,12 +1,12 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/legacy/main.lua's title setup with the real legacy files and fake UE4SS functions (host_test's
 -- loader): with SBO installed SP leaves the title menu's WB_Lobby_Menu_Btn_ShortCut slot alone (SBO's online/entry
 -- uses it): no SetVisibility, no SetText, no PressAccept hook on WB_Lobby_Menu_Slot_C:EventNotification. The dev Test
 -- Map slot is still hidden. Loaded by SBO's legacy/host.lua the slot is SBO's whatever SP's own check of SBO's install
--- reads (StellarCoop.dll, StellarCoop : 1 in mods.txt): SP never writes or hooks it there either.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+-- reads (StellarBladeOnline.dll, StellarBladeOnline : 1 in mods.txt): SP never writes or hooks it there either.
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local say=print
 local SEP=package.config:sub(1,1)
 
@@ -18,15 +18,15 @@ local function write(path,text)
     f:write(text)
     f:close()
 end
--- A Mods folder with mods.txt and an empty RoguelikeMode; with sbo, StellarCoop.dll and StellarCoop : 1.
+-- A Mods folder with mods.txt and an empty RoguelikeMode; with sbo, StellarBladeOnline.dll and StellarBladeOnline : 1.
 local function mods(sbo)
     local root=os.tmpname()
     os.remove(root)
     mkdir(root..SEP..'RoguelikeMode')
-    mkdir(root..SEP..'StellarCoop')
-    write(root..SEP..'mods.txt','RoguelikeMode : 0\n'..(sbo and 'StellarCoop : 1\n' or ''))
-    if sbo then write(root..SEP..'StellarCoop'..SEP..'StellarCoop.dll','') end
-    return root..SEP..'StellarCoop'
+    mkdir(root..SEP..'StellarBladeOnline')
+    write(root..SEP..'mods.txt','RoguelikeMode : 0\n'..(sbo and 'StellarBladeOnline : 1\n' or ''))
+    if sbo then write(root..SEP..'StellarBladeOnline'..SEP..'StellarBladeOnline.dll','') end
+    return root..SEP..'StellarBladeOnline'
 end
 
 -- Fake widgets: each write kept in calls.

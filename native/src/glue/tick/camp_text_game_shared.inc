@@ -1,13 +1,13 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // What other modules' parts read of world/maps/matrix13/camp_text_game.inc, cut from it whole and in order.
 // tick.cpp includes this file right before it.
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 // ---- Matrix XIII's camp names and records, the game thread's add to StringTable_UI and StringTable_Records
 // (game/camp_text.h) ----
-// Every 250 ms, at the title too, with coop off too (the entries stay for the run and a language change still needs
+// Every 250 ms, at the title too, with sbo off too (the entries stay for the run and a language change still needs
 // them rewritten): the culture, read here with no Lua round trip, each loaded table's first key, then a pass over each
 // table when its own game/camp_text.h Pass says so. A pass waits while the table is missing or not loaded. It adds each absent entry the way ImportStrings does
 // (14285fff2-142860143) and assigns each present one, which is what a language change finds. Out of line under its own
@@ -46,4 +46,4 @@ void camp_text_release(uintptr_t controller) {
     reinterpret_cast<DestroyController>(vtable[1])(controller, 1);
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,6 +1,6 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Shop tab's list (main/ui.lua's M.shops): the team shop and Night Operation's shop, an off module's left out, an
 -- open that throws answered as a refusal, and the tab's place in the SBO menu's strip.
 dofile('tests/lua/main/fixture.lua')
@@ -14,12 +14,12 @@ load_main(true)
 local l=M.shops()
 assert(#l==2 and l[1].id=='team' and l[2].id=='night')
 local ok,why=l[1].open()
-assert(ok==false and why=='the team shop opens on a co-op save only (INSTALL.md: Co-op saves)',why)
+assert(ok==false and why=='the team shop opens on a coop save only (INSTALL.md: Coop saves)',why)
 ok,why=l[2].open()
-assert(ok==false and why:find('coop nightop runs only on a co-op save',1,true)==1,why)
+assert(ok==false and why:find('sbo nightop runs only on a coop save',1,true)==1,why)
 -- The slot check the tab calls with 'shop'.
-ok,why=M.coop_slot('shop')
-assert(ok==false and why:find('shop runs only on a co-op save',1,true)==1,why)
+ok,why=M.sbo_slot('shop')
+assert(ok==false and why:find('shop runs only on a coop save',1,true)==1,why)
 -- An open that throws is a refusal, logged once.
 local real=M.teamshop
 M.teamshop={open=function() error('boom') end}
@@ -48,14 +48,14 @@ local order={}; for _,t in ipairs(M.hub_tabs()) do order[#order+1]=t.id end
 assert(table.concat(order,' ')=='online shop modes settings help',table.concat(order,' '))
 assert(M.hub_tabs()[3].title(T.en)==nil,'no SP: the Modes tab hidden')
 -- The wiring: the open waits while the SBO menu holds the input, then a refusal goes to M.say.
-local slot,say,holding=M.coop_slot,M.say,M.kit.holding
+local slot,say,holding=M.sbo_slot,M.say,M.kit.holding
 local held,said=true,nil
-M.coop_slot=function() return true end
+M.sbo_slot=function() return true end
 M.say=function(t) said=t end
 M.kit.holding=function(who) return who=='sbo_menu' and held end
 M.teamshop={open=function() return false,'nope' end}
 shop.enter(); assert(shop.nav('select')=='close')
 shop.tick(0); assert(said==nil)
 held=false; shop.tick(0); assert(said=='nope',tostring(said))
-M.coop_slot,M.say,M.kit.holding,M.teamshop=slot,say,holding,real
+M.sbo_slot,M.say,M.kit.holding,M.teamshop=slot,say,holding,real
 print('main.shops_test ok')

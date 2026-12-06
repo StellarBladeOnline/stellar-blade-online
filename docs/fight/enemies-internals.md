@@ -3,7 +3,7 @@
 The player's side, with the settings of each part, is in [Shared enemies](enemies.md). The rule for kills and
 achievements is in [Achievements and safety](../dev/safety.md#achievements).
 
-The shared fight runs between two games: the host and its partner (`Link::partner()`). In an online session of more than
+The shared fight runs between two games: the host and its partner (`Link::partner()`). In a Coop session of more than
 2 players that is the guest in ghost slot 0. `glue/steam.cpp` sends the `SBF` lines to her only and hands the job her
 lines only; `SBE` goes to her only too (see [The Steam
 link](../online/steam-link-internals.md#sessions-of-more-than-2-players)).
@@ -16,10 +16,10 @@ the enemy's AI and moves it; the other game draws its copy (stages 3a and 3b of 
 HP, Shield, balance and death stay with the host's game whoever owns the pair.
 
 - The host's `same_place` decides for both games. The host sends it as `SBF35 place <gen> <0|1>` after its world line
-  (and its scale line) while it is on, and again at each change, `coop fight pilot off` and an error included. The
+  (and its scale line) while it is on, and again at each change, `sbo fight pilot off` and an error included. The
   guest draws her copies only while the host's last place line says 1, and forgets it with the host's next world, on or
-  off line. Her own value is not read at a start: her co-op menu row only stops same place on her side, or starts it
-  again, while shared enemies wait or run (`coop fight pilot off` and `on`).
+  off line. Her own value is not read at a start: her SBO menu row only stops same place on her side, or starts it
+  again, while shared enemies wait or run (`sbo fight pilot off` and `on`).
 - Every pair starts as the host's. With `aggro=game` (the host's setting, the default) the host's job runs a rule on
   each pair every turn: the pair goes to whoever hit it last (a hit on the host's copy, or a claim of hers that lowered
   a stat), and after 10 s without a hit to the other player once that player's EVE has stood at least 3 m nearer, and
@@ -95,11 +95,11 @@ HP, Shield, balance and death stay with the host's game whoever owns the pair.
   in the manager if it was there, the speed override as it was; then the freeze comes off. The game-thread part has
   its own SEH latch: the first fault stops it for the run, and after a fault in the mod's own reads every copy is put
   back once.
-- `coop fight pilot test` limits the guest's side for solo tests from a recording: `freeze` (the BlockAI effect only),
+- `sbo fight pilot test` limits the guest's side for solo tests from a recording: `freeze` (the BlockAI effect only),
   `cmc` (the movement component out too, nothing written), `drive` (root, speed and Velocity too) or `replay` (all of
-  it, the default). Each change puts every copy back once. `coop fight pilot test target` calls the force target once,
+  it, the default). Each change puts every copy back once. `sbo fight pilot test target` calls the force target once,
   on the first enemy this game owns, and logs its target, aggro level and detect result as they change for a second.
-  `coop fight pilot test exec` empties the balance of the first frozen copy this game draws at the job's next turn
+  `sbo fight pilot test exec` empties the balance of the first frozen copy this game draws at the job's next turn
   (a stamina drop, as a hit of its EVE), so the copy goes groggy and can be taken down.
 
 The commands, the notices and the solo test are in [Shared enemies](enemies.md#same-place-experimental).
@@ -110,13 +110,13 @@ SB keeps two overlapping characters apart in each one's own tick. `ASBCharacter:
 (`FUN_1420ad9a0`) moves the character out of each character its overlap list holds, when `FUN_1420ad3b0` lets that one
 push it. The list's only writer is the begin-overlap handler (`FUN_142040da0`), which takes SB characters and area
 volumes alone, so no list ever holds the ghost. `fight/enemies/push_game.inc` does the same work for the ghost on the
-game thread each frame (`push_tick()`, after `guarded_pilot()` in `coop_tick`), under its own SEH latch
+game thread each frame (`push_tick()`, after `guarded_pilot()` in `sbo_tick`), under its own SEH latch
 (`push_faulted`):
 
-- Gates (`fight::push_now`): game calls allowed (`game_calls_ok()`), not after `coop off`, not while SB's pause holds
+- Gates (`fight::push_now`): game calls allowed (`game_calls_ok()`), not after `sbo off`, not while SB's pause holds
   (a menu, our photo mode, our freeze tag: `FreezeGame::paused()`), no cutscene in our theater or shared scene, the
   ghost shown (`ghost_shows()`) and drawn in the last second. A logic task in flight holds the frame. Lua writes
-  `collide=0` into `coop-state.txt` when `collide` is off or an SBO session runs (the capsule's rule). The pass then
+  `collide=0` into `sbo-state.txt` when `collide` is off or an SBO session runs (the capsule's rule). The pass then
   stops.
 - Enemies: SB's actor manager's FSBActors of type Monster or BossMonster within 5 m of a ghost's body (FSBActor
   `+0x4cc`), never a copy this side draws (same-place enemies' `pilot_table`: her game runs it, where her real EVE
@@ -197,13 +197,13 @@ pairs through its spawn key like any other.
     read fails, she refuses the drop (`busy`): the enemy stays in her list, so the host asks again and the despawn goes
     once she is done with it. A census whose list of enemies came out partial (a read that failed, or more than 256
     enemies with spawn keys) does nothing, since an enemy missing from it would read as one the game lacks.
-- The `fight=` line of `coop-status.txt` carries `spawns=off`, `on` or `stopped` (the pilot's latch stops same spawns,
+- The `fight=` line of `sbo-status.txt` carries `spawns=off`, `on` or `stopped` (the pilot's latch stops same spawns,
   since the ghost's position no longer reaches the job), and on the guest's side `spawned=`, `despawned=` and
   `spawns_differ=`: the refusals, and the created enemies undone or kept, whose reason shows that the two games' tables
   or `fight_chars` differ (`no row`, `save-row`, `keep-row`, `event-row`, `another zone`, `row taken`, `not shared`,
   `charId`), not those of the moment (`too far`, `full`, `no spawn manager`, `not made`, `gone`, `busy`, `no such
   enemy`). Lua's notices read it.
-- `coop fight spawn probe` (`fight probe spawns`) runs the same census, epoch and row reads in the probe's job on one
+- `sbo fight spawn probe` (`fight probe spawns`) runs the same census, epoch and row reads in the probe's job on one
   game, and logs the outcome for each shared Monster once an epoch, 32 a census at most so that one hand-over's 128 log
   lines are enough. It sends no line and calls neither the spawn nor the despawn function.
 
@@ -213,7 +213,7 @@ The log lines are in [Shared enemies](enemies.md#same-spawns-experimental).
 
 Same spawns let the guest's game spawn its own enemies on each zone entry and reset, then remove the ones the host's
 game lacks on its drop lines, at best 3 s after the zone settles. The spawn filter (`spawn_filter`, the guest's own,
-on by default, not tested in game) has her game refuse those spawns instead. Lua adds the word `filter` to the `coop
+on by default, not tested in game) has her game refuse those spawns instead. Lua adds the word `filter` to the `sbo
 fight on` request (and to the spawn probe's); it is a word of that request, never a line on the wire, so the protocol
 stays 12.
 
@@ -237,10 +237,10 @@ stays 12.
   (`FUN_141c1df70`) always calls through the slot; neither has a CFG check. One aligned 8-byte store therefore routes
   both through the hook, and no instruction byte of the game changes.
 - The worker makes the swap once a run, when the gate first opens (the guest's side asked with `filter`, or the spawn
-  probe), on the pinned build, before `coop off` and before any fault of the hook. It reads the slot, makes its page
+  probe), on the pinned build, before `sbo off` and before any fault of the hook. It reads the slot, makes its page
   writable with `VirtualProtect`, swaps it with `InterlockedCompareExchange64` from Execute only, and puts the page's
   protection back. A slot that holds anything else (another mod's hook) is refused with a log line naming what it
-  holds, and never written. At `coop off`, and after a fault of the hook, a compare-and-swap from the hook only puts
+  holds, and never written. At `sbo off`, and after a fault of the hook, a compare-and-swap from the hook only puts
   Execute back; any other value is left. The DLL is pinned, so a thread still inside the hook after the undo returns
   into mapped code. Between sessions the hook stays and passes every request on.
 - The hook takes the request. With the gate shut it calls Execute at once. With the gate open, under its own SEH latch,
@@ -335,7 +335,7 @@ phase 3; with the guest as owner the roles swap:
   - Her game takes the copy out of battle mode through the same wrapper with off, then `0, 0, 1, 1`, the arguments of
     the game's own battle-off calls: when the host's lines bring no bstart for 10 s (the host's boss left battle mode; a
     gap of over 2 s with no line from the host, as while the host's game is paused, is not counted), when her game stops
-    drawing the copy (the pair ends, same place stops) and when the session ends (`coop fight off`, the link, the fault
+    drawing the copy (the pair ends, same place stops) and when the session ends (`sbo fight off`, the link, the fault
     latch). A dying copy gets no call. The host's next bstart for that copy calls it again.
 - The host reads its boss's effect list and keeps the rows of that boss's allowlist, a table built from the game's
   tables for build 26123051: its phase rows and their FX rows that a skill applies, and its MinimumHP rows (the phase
@@ -382,7 +382,7 @@ phase 3; with the guest as owner the roles swap:
   Finish stance dies of her killing hit, unless its own thresholds or Immortal hold it. When the host's `dead` comes
   for a boss whose fight she took part in, her game applies `MinimumHP_Dispel` and `FinishReady_Dispel` to her copy
   before the kill, so neither a threshold nor Immortal holds it. When the pair ends any other way (the host's `dead`
-  for a fight she was not in, the host's `down` or world line, the link, `coop fight off`, the fault latch), her game
+  for a fight she was not in, the host's `down` or world line, the link, `sbo fight off`, the fault latch), her game
   applies `FinishReady_Dispel` to a guarded copy still under 2 HP, so the Immortal it put back goes and her own hit
   ends that boss in her game.
 - Every call runs inside the shared fight's job on the logic thread, under its fault latch. The host's side makes no
@@ -419,7 +419,7 @@ list. Each side keys only the summons of a boss it owns.
 
 ### The finisher press
 
-Lua adds ` finish-host` after `bosses <n>` in `coop fight on` and `coop fight record` for `boss_finish=host`; `first`,
+Lua adds ` finish-host` after `bosses <n>` in `sbo fight on` and `sbo fight record` for `boss_finish=host`; `first`,
 the default, adds nothing. A bosses line without its fourth word reads as `host` (a host built before phase 3).
 
 - With `first`, a press is a takedown marker on the host's copy in its Finish stance (`Host::own_press`, called before
@@ -508,13 +508,13 @@ asks the respawn. Every address below was read in Ghidra on build 26123051.
   4 start none. The mod never writes `+0xb0` itself.
 - The press filter: HUDDead's vtable slot `0x145c34250` (`+0x70`) holds the press handler `FUN_141e46860`. The worker
   swaps it to `spectate_filter` with one compare-and-swap from the handler's runtime address. It swaps it back by the
-  same compare at `coop off`, at unload and after a fault. A slot that holds anything else is left as it is and logged
+  same compare at `sbo off`, at unload and after a fault. A slot that holds anything else is left as it is and logged
   (`spectate filter refused: ...`); spectate then runs without the filter. The filter reads the FName at `msg+0x28`
   and compares it with `UI_FaceButton_Left` (`0x146f52ec8`), `_Top` (`0x146f52eb8`) and `_Right` (`0x146f52ed0`), as the
   handler does. It swallows Left and Right while the state reads 2 or 5 and spectate is on or would start; Left in 5
   then starts spectate at the next step. Top (the WB Pump) always goes through. The game's handler gets every other
   press with the same arguments, as it does a press on another thread than the tick's or one after a fault or
-  `coop off`. The filter never writes the message and makes no allocation, lock or log line: the worker logs the count
+  `sbo off`. The filter never writes the message and makes no allocation, lock or log line: the worker logs the count
   (`spectate: <n> press(es) on the death screen swallowed`).
 - The facts come from the fight engine on the logic thread (`SpectateFacts` in the pilot table): the boss fight on our
   side, our boss copy's death since we went down, its phase rows as a set (FNV-1a over the sorted distinct rows),
@@ -551,7 +551,7 @@ asks the respawn. Every address below was read in Ghidra on build 26123051.
 
 Lua (`fight/enemies/spectate.lua`, log tag `[SP]`) reads those words each 250 ms tick:
 
-- At `spec=1` it makes a camera actor (`core/actors.lua`, its path kept in `coop-spectate.txt` and swept at the next
+- At `spec=1` it makes a camera actor (`core/actors.lua`, its path kept in `sbo-spectate.txt` and swept at the next
   Lua load) and takes the view with a 0.5 s blend, only while `GetViewTarget()` is our EVE, so an HP scene's theater
   keeps its camera. Each frame the camera stands 400 cm from the watched ghost's feet along its own horizontal
   direction from her (the first one: from her toward our EVE), 160 cm above her feet, aimed 130 cm above them. With no
@@ -563,13 +563,13 @@ Lua (`fight/enemies/spectate.lua`, log tag `[SP]`) reads those words each 250 ms
   line reads `fight=waiting`. That code is a copy of group's, with its own tests. A refused call is logged once.
 - 2 s after the respawn or after its fallback, a life read of 1 or 6 makes Lua call
   `NotifyBlueprint("FinishComaRevivalAnimation")` on SB's death screen widget (`core/unreal.lua`'s `death_screen()`),
-  its own copy of `world/maps/sboxion`'s call. `coop spectate test`'s result does the same. That is the event SB's own
+  its own copy of `world/maps/sboxion`'s call. `sbo spectate test`'s result does the same. That is the event SB's own
   revival ends with. SB's handler `0x141e46350` answers it with the widget's release `0x142538e50`. The release gives
   back the mouse cursor the screen took when it opened. The handler then sets the dead HUD's state to 0 through
   `0x141e46b70`. A screen that holds no cursor loses nothing. The log says
   `spectate: death screen told its revival ended`, or why it was not told: no widget, or the error of the call. Lua
   hides no widget: this call is its one touch of the death screen. It has not run in game.
-- When the `engine=` line reads `spectate=faulted`, or loses its `spectate=` word (`coop off`), the view goes back to
+- When the `engine=` line reads `spectate=faulted`, or loses its `spectate=` word (`sbo off`), the view goes back to
   our EVE. With our camera on and our life 2 or 3, one respawn call follows, logged. The fault resets `upn` to 0 on
   the `fight=` line. That drop is no reason to get up, so it makes no call.
 - `switch('left'|'right')` watches the previous or next member alive on our map (camera only, logged). `main/input.lua`
@@ -705,7 +705,7 @@ ends each window itself.
 ### Lines and counters
 
 The changed cc line and the two new lines ride channel 2, reliable, in fight pairs only (never in match lobbies, the
-SBO lobby or the PvP test). They came with protocol 23, which no release used. This build sends them under protocol 35
+SBO lobby or the PvP test). They came with protocol 23, which no release used. This build sends them under protocol 36
 (`SBF35`). A game on another protocol does not link with it (see
 [Steam link: protocol versions](../online/steam-link-internals.md#protocol-versions)).
 
@@ -718,8 +718,8 @@ SBO lobby or the PvP test). They came with protocol 23, which no release used. T
 - `SBF35 poise <gen> <hguid> <oe> <k> <ms>`, the owner of a same-place enemy: a window it started on its copy, k 1 or
   2, 1 to 16000 ms, at owner epoch oe. Never recorded.
 
-Lua asks for both settings with the words `reactions` and `resist` after `bosses <n>` in `coop fight on` and
-`coop fight record`. A change of either Options row asks `coop fight stagger <0|1> <0|1>` while shared enemies wait or
+Lua asks for both settings with the words `reactions` and `resist` after `bosses <n>` in `sbo fight on` and
+`sbo fight record`. A change of either Options row asks `sbo fight stagger <0|1> <0|1>` while shared enemies wait or
 run; the worker answers `stagger: reactions <on|off>, resist <on|off>`.
 
 Each side's `Counts` adds `cc_poise`, `level_guess`, `flinch_told`, `flinch_mirrored`, `flinch_refused`, `windows` and

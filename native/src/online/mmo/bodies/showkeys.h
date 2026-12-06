@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The sound, Niagara and trail keys of the shows realm bodies play (DESIGN 10.10). start() takes a show when its first
 // clip starts on a body (or, for a show with no clip, when its record would have started it): each kept key of the
 // show (shows_table.h, kinds 2 sound, 3 Niagara, 4 trail) waits until its StartTime after the show's start, the show's
@@ -22,7 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::mmo::bodies {
+namespace sbo::mmo::bodies {
 
 // The slots of the audible set this frame (rules.h's audible, by slot).
 struct Audible {
@@ -257,4 +257,4 @@ private:
   uint32_t spawned_ = 0, capped_ = 0, missing_ = 0, past_ = 0, quiet_ = 0;
 };
 
-} // namespace coop::mmo::bodies
+} // namespace sbo::mmo::bodies

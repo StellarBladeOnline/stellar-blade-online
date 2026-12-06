@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The save SB takes as the newest of its list, read only, for the online entry's probe (online/entry/entry.lua logs it
 // in SBO Xion). In a zone of type 5 SB builds EVE again from that save: the mode dispatcher 0x141c17870 calls
 // 0x141c21d10 when the zone row's byte +0x25 is 5. 0x141c21d10 loads the slot 0x141cf3750 picks (PlayerActor, Item
@@ -15,7 +15,7 @@
 
 #include "game/memory.h" // plausible(), kImageBase
 
-namespace coop::entry {
+namespace sbo::entry {
 
 constexpr uint64_t kClient = 0x1470373f8; // The client game-flow singleton's pointer (getter 0x141a987d0).
 // The client's slot list (a TArray filled from the save files by 0x141cd7310): its data at +0xa08, its count at +0xa10,
@@ -85,4 +85,4 @@ template <class Read> std::string line(uint64_t base, Read &&read) {
          " count=" + std::to_string(count) + " entered=" + std::to_string(entered) + " list=" + text;
 }
 
-} // namespace coop::entry
+} // namespace sbo::entry

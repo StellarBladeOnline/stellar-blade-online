@@ -5,20 +5,20 @@ Seeds. The module is `fight.tiers`. SP is a separate mod: SBO reads its `sbo-cat
 SP file. Without SP's SBO mode the module opens no file of its own, shows no row and sends the native part
 `tiers off` only.
 
-Its lines go to `UE4SS.log` as `[StellarCoop][WT]`. It has not been tested in game. The native job that raises the
+Its lines go to `UE4SS.log` as `[SBO][WT]`. It has not been tested in game. The native job that raises the
 enemies and watches their deaths is `native/src/fight/tiers/tiers_game.inc`. It runs on SB's logic thread as the
 shared enemies' job does, behind its own latch: the first fault ends world tiers until the game restarts. Its rules
 are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 
 ## When it is on
 
-World tiers are on by default on every co-op save. `coop tiers off` turns them off for this save. They stay off while:
+World tiers are on by default on every coop save. `sbo tiers off` turns them off for this save. They stay off while:
 
 - SP is not installed or has no world tier lines;
-- an online session is on;
+- a Coop session is on;
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
-- EVE is not on a co-op save.
+- EVE is not on a coop save.
 
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
 theater scene, in photo mode, in a net mode other than 0 and during a map load. It skips an actor SB keeps inactive
@@ -52,7 +52,7 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
-- Off, `coop tiers off`, an online session, a race, Night Operation, an SP trip, a fault and coop off: the saved
+- Off, `sbo tiers off`, a Coop session, a race, Night Operation, an SP trip, a fault and sbo off: the saved
   materials go back at once. The stat raise stays on those actors until they leave the map. The colour does not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.
@@ -68,19 +68,19 @@ A class with no `EmissiveColor` parameter keeps its look. That has not been chec
 
 A kill pays once. The first kill of a spawn pays in full: tier `n` pays `n` seeds, a boss `10 x n`. Later kills of the
 same spawn pay under a cap of 50 seeds an hour. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
-SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `coop tiers pay` pays them now.
+SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `sbo tiers pay` pays them now.
 
-The journal is `coop-tiers-<steamid>-<index>.txt` in `Mods\StellarCoop`. It holds the setting, the kills not paid
+The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
 yet, the first kills and the cap's lines of the last hour.
 
 ## Commands and page
 
 | Command | What it does |
 | --- | --- |
-| `coop tiers` / `coop tiers status` | The state, this save's setting, the kills and the respawn seeds paid this hour. Then the nearest raised enemies (up to 4): tier, metres, clock hour from EVE's facing (12 ahead, 3 right) and height |
-| `coop tiers on` / `coop tiers off` | This save's setting |
-| `coop tiers pay` | Pays the open kills now |
-| `coop tiers force <1-3\|boss>` | The next spawn that can roll gets that tier (a test word) |
+| `sbo tiers` / `sbo tiers status` | The state, this save's setting, the kills and the respawn seeds paid this hour. Then the nearest raised enemies (up to 4): tier, metres, clock hour from EVE's facing (12 ahead, 3 right) and height |
+| `sbo tiers on` / `sbo tiers off` | This save's setting |
+| `sbo tiers pay` | Pays the open kills now |
+| `sbo tiers force <1-3\|boss>` | The next spawn that can roll gets that tier (a test word) |
 
 The World tiers page on the SBO menu's Modes tab shows the setting, the state and the open seeds. Select turns the
 setting over, says why the tiers are off or held, or pays now.

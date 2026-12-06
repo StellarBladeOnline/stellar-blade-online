@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/join.h: the join body; every answer of relay.md's table read, with a 200 whose seat breaks a rule; the
 // version's x.y.z; then the realm on a fake clock: a join only with realm on, a map and a token; each answer's action
 // and notice (DESIGN 4.1); the backoff steps; never more than 8 joins in 60 s; each end of a session (DESIGN 4.2);
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 namespace {
 const char *kSeat = R"({"session":"0a1b2c3d","key":"000102030405060708090a0b0c0d0e0f","channel":1,)"
@@ -127,7 +127,7 @@ int main() {
     a.want(true, 1000000);
     assert(a.pass(1000000, true, false) == Do::post);
   }
-  // coop realm on again after a refusal joins once more with no realm off first. A refusal, a ban, an update, the
+  // sbo realm on again after a refusal joins once more with no realm off first. A refusal, a ban, an update, the
   // host's absence, another game's seat or a refused session waits for realm on: a map change never joins again.
   {
     Realm a = posted(0);

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The pak files a game loads beyond the base game's, as one count and one hash, so two players whose games load
 // different .pak mods get a warning (never a refusal: enemies that differ already stay unshared by the per-pair
 // checks), and as a list of mod containers by name, so each player can be told which mods the other has and they lack.
@@ -18,7 +18,7 @@
 #include <string_view>
 #include <vector>
 
-namespace coop {
+namespace sbo {
 
 // One file under Content/Paks: its path from there ('/' or '\\' between folders) and its size in bytes.
 struct PakFile {
@@ -345,7 +345,7 @@ inline void utoc_assets(std::string_view toc, std::vector<std::string> &out, siz
   }
 }
 
-// The ghost's shared assets (coop-shared-assets.txt): each asset of one of our mod containers (assets: by container
+// The ghost's shared assets (sbo-shared-assets.txt): each asset of one of our mod containers (assets: by container
 // name, utoc_assets' paths) whose name her pak lines list with the same hash as ours, as "<path> <container>" lines,
 // sorted, each path once (the first container's), at most kMaxModAssets. same: those names (Link::same_mods()).
 // The hash is FNV over file names and sizes, which the friend states herself: a hint that both run one build of the
@@ -367,4 +367,4 @@ inline std::string shared_assets(const std::map<std::string, std::vector<std::st
   return text;
 }
 
-} // namespace coop
+} // namespace sbo

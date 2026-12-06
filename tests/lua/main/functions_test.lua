@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- main/functions.lua: the function wheel's page from the modules' entries (an off or absent one blank), the open,
 -- its refusals and the run at the release.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local F,T,STUB=require('main.functions'),require('ui.text'),require('main.loader').STUB
 local runs,said,logs={},{},{}
 local M={gunmode_wheel={title=function(w) return w.row.gun_mode end,run=function() runs[#runs+1]='gun'; return true,'on' end},

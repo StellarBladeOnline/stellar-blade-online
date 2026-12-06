@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 using FindTable = void (*)(void *registry, SharedRef *out, uint64_t id);
 using FindEntry = void (*)(void *table, SharedRef *out, const FStringArg *key);
@@ -121,4 +121,4 @@ void camp_text_tick() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

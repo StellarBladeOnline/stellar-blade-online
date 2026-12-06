@@ -1,13 +1,13 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
--- SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
--- coop chainspin (eve/chainspin.lua) over fakes: the native status text, EVE and the player controller
+-- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+-- sbo chainspin (eve/chainspin.lua) over fakes: the native status text, EVE and the player controller
 -- (core/player.lua's her and controller), the controller's Cheat request, recorded or raising, and Lion.rows (in at
 -- once, refused, or waiting with its answer later). Covered: the effect's ID is the generated row's; only a GUID of 1 to
--- 2^32-1 reaches the call, with SBApplyEffectMe, no player ID and that ID; each refusal (an extra word, no coop lion,
+-- 2^32-1 reaches the call, with SBApplyEffectMe, no player ID and that ID; each refusal (an extra word, no sbo lion,
 -- rows that cannot be added, no warp read, a warp under way, a GUID of 0, no EVE, no controller, a call that raises)
 -- asks nothing; the call goes out once the rows are in, at once or after the wait, and its checks run then.
-package.path='mod/StellarCoop/Scripts/?.lua;'..package.path
+package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local calls,raise={},nil
 local pc={ServerRequest_Cheat=function(_,...)
     calls[#calls+1]=table.pack(...)
@@ -61,8 +61,8 @@ local function refused(want)
     local o,w=cs.command()
     assert(not o and w:find(want,1,true) and #calls==0,tostring(w))
 end
-assert(select(2,cs.command('x'))=='Use: coop chainspin' and #calls==0)
-assert(select(2,C.new({log=print,status=function() return status_text end}).command()):find('coop lion is not loaded'))
+assert(select(2,cs.command('x'))=='Use: sbo chainspin' and #calls==0)
+assert(select(2,C.new({log=print,status=function() return status_text end}).command()):find('sbo lion is not loaded'))
 rows_mode='refused'; refused('the ChainSpin rows cannot be added to the game (logic busy)'); rows_mode='in'
 status_text='mod=v\nengine=on peers=0\n'; refused('no warp read yet')
 status_with('busy',228); refused('a respawn or a warp is under way')

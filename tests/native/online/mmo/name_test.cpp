@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // online/mmo/name.h against SBO-Server docs/api.md "SBO names": the PUT bodies, the show, the check then the change,
 // every error of the PUT table as its word, one fresh sign-in after a 401, one call at a time, the status line.
 #include "online/mmo/name.h"
@@ -8,7 +8,7 @@
 #include <cassert>
 #include <string>
 
-using namespace coop::mmo;
+using namespace sbo::mmo;
 
 int main() {
   assert(name_body("Lyra", false) == R"({"name":"Lyra"})" && name_body("Lyra", true) == R"({"name":"Lyra","check":true})");
@@ -18,7 +18,7 @@ int main() {
 
   Namer n;
   assert(n.status_line() == "name=- shown=- next=0 note=0:- why=- until=0 busy=0" && !n.due());
-  // coop name: a GET, then her name and state.
+  // sbo name: a GET, then her name and state.
   assert(n.show() && n.due() && !n.show() && !n.set("x"));
   Namer::Call c = n.next();
   assert(!c.put && !n.due());
@@ -29,7 +29,7 @@ int main() {
   assert(n.show() && (n.next(), !n.answer(200, R"({"name":null,"next_at":5,"state":"reset"})")));
   assert(n.status_line() == "name=reset shown=- next=5 note=2:shown why=- until=0 busy=0");
 
-  // coop name Lyra: the check, then the change; take_set() once.
+  // sbo name Lyra: the check, then the change; take_set() once.
   assert(n.set("Lyra"));
   c = n.next();
   assert(c.put && c.body == R"({"name":"Lyra","check":true})");

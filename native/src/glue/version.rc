@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The DLL's version resource (the file's Properties, Details on Windows): the release and the license it ships under.
 #include <winver.h>
-#ifndef STELLARCOOP_VERSION
-#define STELLARCOOP_VERSION "dev"
+#ifndef SBO_VERSION
+#define SBO_VERSION "dev"
 #endif
 
 VS_VERSION_INFO VERSIONINFO
@@ -15,11 +15,11 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "FileDescription", "Stellar Blade Online, a co-op mod for Stellar Blade"
-            VALUE "FileVersion", STELLARCOOP_VERSION
+            VALUE "FileDescription", "Stellar Blade Online, an online mod for Stellar Blade"
+            VALUE "FileVersion", SBO_VERSION
             VALUE "LegalCopyright", "Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors. SBO License 1.0 or later."
             VALUE "ProductName", "Stellar Blade Online"
-            VALUE "ProductVersion", STELLARCOOP_VERSION
+            VALUE "ProductVersion", SBO_VERSION
         END
     END
     BLOCK "VarFileInfo"

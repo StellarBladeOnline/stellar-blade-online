@@ -1,9 +1,9 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 
-namespace coop::pose {
+namespace sbo::pose {
 namespace {
 constexpr uint64_t kLogicThreadId = 0x1470683b0; // DAT_1470683b0: the logic worker's thread ID during its tick, else 0.
 // FUN_141acb6f0, SB's effect context init (DESIGN.md fact 6, BUILD-CHECKS item g): one argument, zeroes and fills
@@ -44,7 +44,7 @@ std::atomic<bool> fight_faulted{false};
 std::atomic<uint64_t> fight_fault_code{0}, fight_fault_rva{0}, fight_fault_address{0};
 std::atomic<uint64_t> fight_floors_left{0}; // What a fault left on enemies (floors, scaling, freezes), for the log.
 uint64_t sim_runs = 0, sim_us = 0, sim_max_us = 0; // The logic thread's.
-bool fight_ticked = false;                         // The game thread's: the fight was on at the last coop_tick.
+bool fight_ticked = false;                         // The game thread's: the fight was on at the last sbo_tick.
 
 // fight/enemies/engine.h's Game: plain reads (a fault is the SEH guard's, and latches), SB's functions, and Mail.
 struct WinGame {
@@ -177,4 +177,4 @@ void guarded_arm() {
   }
 }
 } // namespace
-} // namespace coop::pose
+} // namespace sbo::pose

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO menu's Closet row opens SB's pause menu on its Equipment page (tab 1), where Stellar Closet lives
 // (closet/wiring.lua's closet_open, closet/native.lua's M.pause_open_equip, closet/pause_open_game.inc's call).
 // SB's pause key opens the menu through FUN_141fca5c0(UI manager): it builds a 0x80-byte request on its stack (vtable
@@ -22,7 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace coop::pause_open {
+namespace sbo::pause_open {
 
 constexpr uint64_t kAsk = 0x141fcaa50;       // SB's request to open the pause menu: (manager, request, 0, 0, 0).
 constexpr uint64_t kAskVtable = 0x145c0f6a0; // The request's vtable, as FUN_141fca5c0 writes it (0x141fca86a).
@@ -34,9 +34,9 @@ constexpr int32_t kEquipment = 1;            // SB's Equipment tab.
 constexpr uint64_t kTabChange = 0x141d91780; // SB's tab change by number: (logic, tab), called at 0x141b895f7.
 constexpr int32_t kMenuType = 0x51;          // The pause menu's UI type, as FUN_141fcaa50 finds it (FUN_141fc93f0).
 
-// What coop_pause_open_equip hands Lua, as its result count: SB's request made, the menu already open (now on
+// What sbo_pause_open_equip hands Lua, as its result count: SB's request made, the menu already open (now on
 // Equipment), locked (SB's tab lock, not playing, a request waiting or SB's own refusal) or off (not the pinned build,
-// coop off, or after the part's fault).
+// sbo off, or after the part's fault).
 enum class Open : uint8_t { opened = 1, shown = 2, locked = 3, off = 4 };
 // What the game thread does: ask SB for the menu, change the open menu's tab, or nothing.
 enum class Step : uint8_t { ask, enter, none };
@@ -69,4 +69,4 @@ inline Plan plan(bool open, bool entry, int32_t current, uint8_t lock, bool play
 // The manager's +0xc0 after SB's request: 1 when SB took it, else SB refused it.
 inline Open asked(int32_t pending) { return pending == 1 ? Open::opened : Open::locked; }
 
-} // namespace coop::pause_open
+} // namespace sbo::pause_open

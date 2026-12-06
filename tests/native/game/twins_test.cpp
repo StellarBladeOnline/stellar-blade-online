@@ -1,14 +1,14 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
-// SBO License 1.0 or later, in LICENSE and at github.com/MotherSphere/stellar-blade-coop; NOTICE adds a permission.
-// The co-op copies (game/twins.h) on a temporary folder: the game's save check and its CRC-32, the one name check every
+// SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
+// The coop copies (game/twins.h) on a temporary folder: the game's save check and its CRC-32, the one name check every
 // write goes through, the manifest's grammar, every row of the copy policy, then whole passes as the worker runs them:
 // the backup once and before any copy, copies checked and read back, untouched copies following the player's saves,
 // played copies never replaced, a missing or bad manifest keeping everything, a torn read retried once, a failed write,
 // rename or read-back leaving no half copy, a pass stopped half way keeping its copies untouched, and the requests'
 // refusals (off the title included, before and during a pass), the switch at the end of a pass, its withdrawal and its
-// release, against a fake game; coop shortcut load's plant of a built save as one co-op copy, with the mark beside it
-// that keeps the export away; and the shared quests' record beside each co-op slot, written whole through the same
+// release, against a fake game; sbo shortcut load's plant of a built save as one coop copy, with the mark beside it
+// that keeps the export away; and the shared quests' record beside each coop slot, written whole through the same
 // name check. The player's own saves are compared byte for byte, with their write times, after every pass but an
 // export's, which changes its one target after a backup, and only for a copy that holds none of the mod's items or
 // places and is no developer save (the scans, on save bodies laid out as a released-game save lays out its fields).
@@ -27,10 +27,10 @@
 #include <string>
 #include <vector>
 
-using namespace coop::twins;
+using namespace sbo::twins;
 namespace fs = std::filesystem;
-using coop::SavesAsk;
-using coop::slot::Saves;
+using sbo::SavesAsk;
+using sbo::slot::Saves;
 
 namespace {
 // A save as the game writes it: EVAS, version 1, a GVAS body, the zlib CRC-32 of bytes [8, -4).
@@ -230,7 +230,7 @@ std::string history_field(const std::string &body) {
   return fstring("SBShopHistory") + fstring("StructProperty") + std::string(reinterpret_cast<const char *>(&size), 8) +
          fstring("SBSaveGameData_ShopLimitedItemHistory") + std::string(17, '\0') + body;
 }
-// A body as a co-op save made with the mod lays out what the scan reads, holding nothing of the mod's: every item the
+// A body as a coop save made with the mod lays out what the scan reads, holding nothing of the mod's: every item the
 // mod adds and a team shop item in the obtained set, the cut world and its zones in the world lists, a shipped
 // consumable whose name starts with a mod item's, a shop row named after one, the first ammo selected, the save's map
 // and camp in Eidos 7, and a New Game+ snapshot with an item, a quick slot, the ammo (the missile) and the camps of its
@@ -270,7 +270,7 @@ int main() {
   gvas[8] = 'X';
   assert(!game_save(gvas));
 
-  // The one name check: only the co-op copies, their temporary files, the manifest, the plants' marks and the shared
+  // The one name check: only the coop copies, their temporary files, the manifest, the plants' marks and the shared
   // quests' records; never the player's saves, the settings, a sixth slot, another case, another folder or another
   // account.
   for (int n = 0; n < kSlots; ++n)
@@ -281,7 +281,7 @@ int main() {
   assert(shortcut_name(4) == "StellarCoopShortcut04.txt" && !writable("StellarCoopShortcut05.txt") &&
          !writable("stellarcoopshortcut04.txt"));
   assert(writable("StellarCoopSaves.txt") && writable("StellarCoopSaves.txt.coop-tmp"));
-  // The SBO session record beside each co-op slot (game/sbo_record.h) and its temporary file.
+  // The SBO session record beside each coop slot (game/sbo_record.h) and its temporary file.
   assert(writable("StellarCoopSBO00.bin") && writable("StellarCoopSBO04.bin.coop-tmp") &&
          !writable("StellarCoopSBO05.bin") && !writable("StellarCoopSBO0.bin") && !writable("stellarcoopsbo00.bin"));
   for (const char *name :
@@ -328,7 +328,7 @@ int main() {
   // alias once, with no way out by play; the obtained set (clean_body) and a name that only starts with SBOTeam do not
   // count.
   const std::string team = mod_only(clean_body() + name_field("ItemAlias", "SBOTeam_GothicRose"));
-  assert(team == "the team shop's items SBOTeam_GothicRose: this save stays a co-op save while EVE holds one");
+  assert(team == "the team shop's items SBOTeam_GothicRose: this save stays a coop save while EVE holds one");
   assert(mod_only(names_field("ItemQuickSlotArray", "ArrayProperty", {"None", "SBOTeam_GothicRose"}) + clean_body()) ==
          team);
   assert(mod_only(clean_body() + name_field("ItemAlias", "SBOTeam_GothicRose") +
@@ -359,8 +359,8 @@ int main() {
   assert(mod_only(name_field("ItemAlias", "SBOTeam_A") + name_field("ItemAlias", "Bullet_Shock") +
                   name_field("ItemAlias", "SBOTeam_B")) ==
          "the mod's items Shock Bolt (Bullet_Shock): use them up or sell them, and take them off the quick slots (Beta "
-         "Seeds go back to the wallet when coop nightop shop closes); the team shop's items SBOTeam_A, SBOTeam_B: this "
-         "save stays a co-op save while EVE holds one");
+         "Seeds go back to the wallet when sbo nightop shop closes); the team shop's items SBOTeam_A, SBOTeam_B: this "
+         "save stays a coop save while EVE holds one");
   // The mod's quests, the prologue and On Time, by their alias as the save writes it (an FString, in a quest list or as
   // the tracked quest): no way out by playing, so no "export it again"; a longer alias that starts with one does not
   // count.
@@ -377,7 +377,7 @@ int main() {
   assert(mod_only(clean_body() + fstring("Quest_Sub_MX13_00_M01") + fstring("Quest_Sub_MX13_00_M01_T01")).empty());
   assert(mod_only(clean_body() + name_field("ItemAlias", "Bullet_Shock") + fstring("Quest_Sub_MX13_01")) ==
          "the mod's items Shock Bolt (Bullet_Shock): use them up or sell them, and take them off the quick slots (Beta "
-         "Seeds go back to the wallet when coop nightop shop closes); " +
+         "Seeds go back to the wallet when sbo nightop shop closes); " +
              on_time);
   // The records' names, by alias wherever the save writes them; a shipped record's does not count.
   assert(mod_only(clean_body() + fstring("Ach_Album_Unlock_MX13_Z1_04"))
@@ -421,7 +421,7 @@ int main() {
            {name_field("LastFullCampEnvSpawnAlias", "DLC02_10_EnvS_900"), "its last full camp" + rest},
            {name_field("LastSimplyCampEnvSpawnAlias", "DLC02_10_EnvS_900"),
             "its last simple camp" + rest + ", then at a simple camp"},
-           // Zone 30's camp (coop mxiii 30), whose arrival saves it as her camp.
+           // Zone 30's camp (sbo mxiii 30), whose arrival saves it as her camp.
            {fstring("CampAlias") + fstring("DLC02_30_EnvS_900"), "its camp" + rest},
            {name_field("CampEnvSpawnAlias", "DLC02_30_EnvS_900"), "its camp" + rest},
            {name_field("LastFullCampEnvSpawnAlias", "DLC02_30_EnvS_900"), "its last full camp" + rest}})
@@ -474,7 +474,7 @@ int main() {
   // Held in both: said once for each, the snapshot's last.
   assert(mod_only(kept + name_field("ItemAlias", "HP2Burst_Potion")) ==
          "the mod's items Burst Stimpack (HP2Burst_Potion): use them up or sell them, and take them off the quick "
-         "slots (Beta Seeds go back to the wallet when coop nightop shop closes); " +
+         "slots (Beta Seeds go back to the wallet when sbo nightop shop closes); " +
              kept_why);
   // A snapshot header whose size reads past the file is no snapshot: its finds count as played.
   std::string long_kept = snapshot_field(name_field("ItemAlias", "Buff_HP2MP"));
@@ -509,19 +509,19 @@ int main() {
   assert(mod_only(fstring("CampAlias")).empty() && mod_only(fstring("CampAlias") + "ab").empty() &&
          mod_only(fstring("CampEnvSpawnAlias") + fstring("NameProperty") + std::string(5, '\0')).empty());
   // The ammo count matches the list rows/shock.h checks before it appends the Shock Bolt.
-  static_assert(sizeof(coop::lion::kShippedBullets) / sizeof(coop::lion::kShippedBullets[0]) == kShippedBullets);
+  static_assert(sizeof(sbo::lion::kShippedBullets) / sizeof(sbo::lion::kShippedBullets[0]) == kShippedBullets);
 
-  // A developer save coop shortcut load wrote: a stored CRC-32 of one of the cleaned files (shortcut_load_test checks
+  // A developer save sbo shortcut load wrote: a stored CRC-32 of one of the cleaned files (shortcut_load_test checks
   // the list against them), or one of their cut items anywhere, ItemOtaineSet included. BS_Attacker, which the released
   // game writes itself, and the mod's Buff_HP2MP do not count; neither does a name that only starts with a cut one's.
   assert(developer(clean_body()).empty() && developer("").empty() && developer(save(clean_body())).empty());
   for (uint32_t crc : kPlantedCrcs)
     assert(developer("body" + std::string(reinterpret_cast<const char *>(&crc), 4)) ==
-           "it is a developer save that coop shortcut load wrote");
+           "it is a developer save that sbo shortcut load wrote");
   for (const char *item : kDeveloperItems)
     assert(developer(save(clean_body() + names_field("ItemOtaineSet", "SetProperty", {"HP_Potion", item}))) ==
            std::string("it holds ") + item +
-               ", an item of the developer saves coop shortcut load writes, which the released game does not have");
+               ", an item of the developer saves sbo shortcut load writes, which the released game does not have");
   assert(developer(save(clean_body() + name_field("ItemAlias", "BS_Attacker") + name_field("ItemAlias", "Buff_HP2MP") +
                         fstring("BS_Defender_Old")))
              .empty());
@@ -558,7 +558,7 @@ int main() {
   assert(policy(main_now, none, line) == Act::copy);      // Missing, though listed.
   assert(policy(main_now, twin, line) == Act::refresh);   // Untouched, the player's save changed since.
   assert(policy(main_now, twin, unchanged) == Act::none); // Untouched, nothing changed.
-  assert(policy(main_now, played, line) == Act::keep);    // Played in co-op.
+  assert(policy(main_now, played, line) == Act::keep);    // Played in coop.
   assert(policy(main_now, twin, Line()) == Act::keep);    // No line: by hand, another PC, a missing or bad manifest.
 
   // Whole passes on a temporary folder.
@@ -567,7 +567,7 @@ int main() {
   const fs::path root = tmpl;
   HostFs f;
   f.dir = root / "SaveGames" / "76561198000000000";
-  f.backups = root / "StellarCoopBackups";
+  f.backups = root / "SBOBackups";
   fs::create_directories(f.dir);
   spill(f.dir / "StellarBladeSave00.sav", save("zero"));
   spill(f.dir / "StellarBladeSave02.sav", save("two"));
@@ -581,7 +581,7 @@ int main() {
   assert(c.status() == "idle" && !c.busy() && !c.ready());
   std::vector<std::string> said = run(c, f);
   assert(c.status() == "done" && c.ready() && backups(f) == 1);
-  assert(logged(said, "a backup of 4 files first") && logged(said, "co-op saves ready: 3 copied"));
+  assert(logged(said, "a backup of 4 files first") && logged(said, "coop saves ready: 3 copied"));
   for (const char *name :
        {"StellarBladeSave00.sav", "StellarBladeSave02.sav", "StellarBladeSave04.sav", "StellarBladeSetting.sav"})
     assert(slurp(f.current / name) == slurp(f.dir / name));
@@ -606,26 +606,26 @@ int main() {
   // Backup once: a second pass with nothing changed backs up nothing, copies nothing, keeps every line.
   f.ops.clear();
   said = run(c, f);
-  assert(c.ready() && backups(f) == 1 && logged(said, "co-op saves ready: 0 copied"));
+  assert(c.ready() && backups(f) == 1 && logged(said, "coop saves ready: 0 copied"));
   for (const std::string &op : f.ops)
     assert(op.rfind("write StellarCoopSaves", 0) == 0 || op.rfind("rename StellarCoopSaves", 0) == 0 ||
            op.rfind("remove ", 0) == 0);
   Lines again{};
   assert(parse(slurp(f.dir / "StellarCoopSaves.txt"), again) && same(again[2].twin, back[2].twin));
 
-  // Solo play changes save 02: its untouched copy follows. Co-op play changes copy 04, then solo play save 04: the
+  // Solo play changes save 02: its untouched copy follows. Coop play changes copy 04, then solo play save 04: the
   // played copy stays, loses its line, and stays played at the next pass.
   spill(f.dir / "StellarBladeSave02.sav", save("two, later"));
-  spill(f.dir / twin_name(4), save("four, played in co-op"));
+  spill(f.dir / twin_name(4), save("four, played in coop"));
   spill(f.dir / "StellarBladeSave04.sav", save("four, later solo"));
   mine = own(f.dir);
   said = run(c, f);
-  assert(c.ready() && logged(said, "slot 2 refreshed") && logged(said, "co-op saves ready: 1 copied"));
+  assert(c.ready() && logged(said, "slot 2 refreshed") && logged(said, "coop saves ready: 1 copied"));
   assert(slurp(f.dir / twin_name(2)) == save("two, later") &&
-         slurp(f.dir / twin_name(4)) == save("four, played in co-op"));
+         slurp(f.dir / twin_name(4)) == save("four, played in coop"));
   assert(parse(slurp(f.dir / "StellarCoopSaves.txt"), back) && back[2].present && !back[4].present && back[0].present);
   said = run(c, f);
-  assert(slurp(f.dir / twin_name(4)) == save("four, played in co-op") && own(f.dir) == mine);
+  assert(slurp(f.dir / twin_name(4)) == save("four, played in coop") && own(f.dir) == mine);
 
   // A bad manifest keeps every copy: save 00 changed, its copy stays as it was. The manifest is written again, with no
   // line for the copies it could not vouch for.
@@ -706,7 +706,7 @@ int main() {
   // A backup that cannot be made stops the first conversion before any copy, and the next one backs up again.
   HostFs g;
   g.dir = root / "SaveGames" / "76561198000000001";
-  g.backups = root / "StellarCoopBackups2";
+  g.backups = root / "SBOBackups2";
   fs::create_directories(g.dir);
   spill(g.dir / "StellarBladeSave01.sav", save("one"));
   g.fail_backup = true;
@@ -719,7 +719,7 @@ int main() {
   g.fail_backup = false;
   run(d, g);
   assert(d.ready() && backups(g) == 1 && slurp(g.dir / twin_name(1)) == save("one"));
-  // A pass stopped half way (coop off, a load, the name switched): nothing more is written, no temporary file stays.
+  // A pass stopped half way (sbo off, a load, the name switched): nothing more is written, no temporary file stays.
   spill(g.dir / "StellarBladeSave01.sav", save("one, later"));
   spill(g.dir / "StellarBladeSave02.sav", save("two"));
   g.ops.clear();
@@ -728,9 +728,9 @@ int main() {
   d.step(g);
   assert(d.status().rfind("busy 1/", 0) == 0);
   const size_t ops = g.ops.size();
-  said = {d.stop(g, "coop off")};
-  assert(!d.busy() && !d.ready() && d.status() == "error:coop off" &&
-         said[0] == "co-op saves: conversion stopped: coop off");
+  said = {d.stop(g, "sbo off")};
+  assert(!d.busy() && !d.ready() && d.status() == "error:sbo off" &&
+         said[0] == "coop saves: conversion stopped: sbo off");
   assert(d.step(g).empty() && g.ops.size() >= ops);
   for (size_t i = ops; i < g.ops.size(); ++i)
     assert(g.ops[i].rfind("remove ", 0) == 0);
@@ -739,14 +739,14 @@ int main() {
   // The refresh made before the stop has its line: the copy is untouched, not played, and follows save 01 again.
   assert(plan(g).act[1] == Act::none && plan(g).act[2] == Act::copy);
   said = run(d, g);
-  assert(d.ready() && logged(said, "co-op saves ready: 1 copied") && slurp(g.dir / twin_name(2)) == save("two"));
+  assert(d.ready() && logged(said, "coop saves ready: 1 copied") && slurp(g.dir / twin_name(2)) == save("two"));
   spill(g.dir / "StellarBladeSave01.sav", save("one, latest"));
   said = run(d, g);
   assert(d.ready() && logged(said, "slot 1 refreshed") && slurp(g.dir / twin_name(1)) == save("one, latest"));
   // A first conversion stopped after its backup and one copy: that copy has its line, and the backup is not made again.
   HostFs h;
   h.dir = root / "SaveGames" / "76561198000000003";
-  h.backups = root / "StellarCoopBackups4";
+  h.backups = root / "SBOBackups4";
   fs::create_directories(h.dir);
   spill(h.dir / "StellarBladeSave00.sav", save("zero"));
   spill(h.dir / "StellarBladeSave01.sav", save("one"));
@@ -757,7 +757,7 @@ int main() {
   k.stop(h, "a load");
   assert(backups(h) == 1 && plan(h).manifest_ok && plan(h).act[0] == Act::none && plan(h).act[1] == Act::copy);
   said = run(k, h);
-  assert(k.ready() && backups(h) == 1 && logged(said, "co-op saves ready: 1 copied"));
+  assert(k.ready() && backups(h) == 1 && logged(said, "coop saves ready: 1 copied"));
   spill(h.dir / "StellarBladeSave00.sav", save("zero, later"));
   run(k, h);
   assert(k.ready() && slurp(h.dir / twin_name(0)) == save("zero, later"));
@@ -765,7 +765,7 @@ int main() {
   // says the backup was made, so the next pass copies without a second backup.
   HostFs b;
   b.dir = root / "SaveGames" / "76561198000000006";
-  b.backups = root / "StellarCoopBackups6";
+  b.backups = root / "SBOBackups6";
   fs::create_directories(b.dir);
   spill(b.dir / "StellarBladeSave00.sav", save("zero"));
   spill(b.dir / "StellarBladeSave03.sav", save("three"));
@@ -777,12 +777,12 @@ int main() {
   m.stop(b, "a load");
   assert(backups(b) == 1 && plan(b).manifest_ok && plan(b).backups.empty() && !fs::exists(b.dir / twin_name(0)));
   said = run(m, b);
-  assert(m.ready() && backups(b) == 1 && logged(said, "co-op saves ready: 2 copied") && !logged(said, "a backup"));
+  assert(m.ready() && backups(b) == 1 && logged(said, "coop saves ready: 2 copied") && !logged(said, "a backup"));
   // No save of the player's at all (a fresh game, or a folder that is not the game's): nothing to pair, so not ready,
   // and nothing written, not even the manifest, so the backup still comes first once there are saves.
   HostFs empty;
   empty.dir = root / "SaveGames" / "76561198000000002";
-  empty.backups = root / "StellarCoopBackups3";
+  empty.backups = root / "SBOBackups3";
   fs::create_directories(empty.dir);
   spill(empty.dir / "StellarBladeSetting.sav", "settings");
   Convert e;
@@ -793,12 +793,12 @@ int main() {
   said = run(e, empty);
   assert(e.ready() && backups(empty) == 1 && logged(said, "a backup of 2 files first"));
 
-  // The shared quests' record (game/quests/engine.h's Worker) beside a co-op slot: written beside as .coop-tmp, then
+  // The shared quests' record (game/quests/engine.h's Worker) beside a coop slot: written beside as .coop-tmp, then
   // renamed over the old one; a failed rename leaves the old record and no temporary file. put() takes no other name,
   // so a record can never land on a save. A conversion never copies, backs up or removes a record.
   HostFs q;
   q.dir = root / "SaveGames" / "76561198000000003";
-  q.backups = root / "StellarCoopBackups4";
+  q.backups = root / "SBOBackups4";
   fs::create_directories(q.dir);
   spill(q.dir / "StellarBladeSave02.sav", save("two"));
   assert(put(q, quests_name(2), "h 1 54 1 1 - - - .\n") && slurp(q.dir / quests_name(2)) == "h 1 54 1 1 - - - .\n");
@@ -824,73 +824,73 @@ int main() {
   assert(sw.status() == "convert=idle");
   // Refused off the title, before the name is read, on another build, without the account's folder.
   game.loaded = true;
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves refused: a save is loaded: quit to the title first");
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves refused: a save is loaded: quit to the title first");
   game.loaded = false;
   game.at_title = false;
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves refused: the title screen is not shown");
-  assert(sw.ask(SavesAsk::main, &f, game) == "co-op saves are already off: the game uses your own saves");
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves refused: the title screen is not shown");
+  assert(sw.ask(SavesAsk::main, &f, game) == "coop saves are already off: the game uses your own saves");
   game.at_title = true;
   game.mode = 2;
   assert(sw.ask(SavesAsk::convert, &f, game) ==
-         "co-op saves refused: Continue or Load Game was chosen at the title (load mode 2)");
-  game.mode = coop::slot::kUnread;
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves refused: the game's load state is unreadable");
+         "coop saves refused: Continue or Load Game was chosen at the title (load mode 2)");
+  game.mode = sbo::slot::kUnread;
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves refused: the game's load state is unreadable");
   game.mode = 0;
   game.reload = 1; // SB's own reload under way (client +0x2f9c): no copy.
-  assert(sw.ask(SavesAsk::convert, &f, game) == "co-op saves refused: the game is reloading the save (client +0x2f9c)");
+  assert(sw.ask(SavesAsk::convert, &f, game) == "coop saves refused: the game is reloading the save (client +0x2f9c)");
   game.reload = 0;
   game.name = Saves::off;
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves refused: the save name reads off: no GameSaveFileName entry");
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves refused: the save name reads off: no GameSaveFileName entry");
   game.name = Saves::unread;
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves refused: the save name reads ?");
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves refused: the save name reads ?");
   game.name = Saves::main;
   assert(sw.ask(SavesAsk::coop, static_cast<HostFs *>(nullptr), game) ==
-         "co-op saves refused: the Steam account is not known yet");
-  assert(sw.ask(SavesAsk::main, &f, game) == "co-op saves are already off: the game uses your own saves");
+         "coop saves refused: the Steam account is not known yet");
+  assert(sw.ask(SavesAsk::main, &f, game) == "coop saves are already off: the game uses your own saves");
   assert(game.swaps == 0 && sw.status() == "convert=idle");
   // saves convert: a pass, no switch.
-  assert(sw.ask(SavesAsk::convert, &f, game).rfind("co-op saves: converting", 0) == 0);
+  assert(sw.ask(SavesAsk::convert, &f, game).rfind("coop saves: converting", 0) == 0);
   assert(sw.status().rfind("convert=busy ", 0) == 0);
   passes(sw, f, game);
   assert(sw.status() == "convert=done" && game.name == Saves::main && game.swaps == 0);
   // saves coop: a pass, then the switch at its end. A second ask while it runs joins it.
-  assert(sw.ask(SavesAsk::coop, &f, game).rfind("co-op saves: converting", 0) == 0);
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves: a conversion is under way; the switch follows it");
+  assert(sw.ask(SavesAsk::coop, &f, game).rfind("coop saves: converting", 0) == 0);
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves: a conversion is under way; the switch follows it");
   said = passes(sw, f, game);
-  assert(game.name == Saves::coop && game.swaps == 1 && logged(said, "co-op saves on: the game now uses"));
+  assert(game.name == Saves::coop && game.swaps == 1 && logged(said, "coop saves on: the game now uses"));
   // Back, then saves coop withdrawn by saves main while its pass runs (the popup's Esc): the copies go on, no switch.
-  assert(sw.ask(SavesAsk::main, &f, game) == "co-op saves off: the game uses your own saves again");
+  assert(sw.ask(SavesAsk::main, &f, game) == "coop saves off: the game uses your own saves again");
   spill(f.dir / "StellarBladeSave01.sav", save("one, later"));
-  assert(sw.ask(SavesAsk::coop, &f, game).rfind("co-op saves: converting", 0) == 0);
+  assert(sw.ask(SavesAsk::coop, &f, game).rfind("coop saves: converting", 0) == 0);
   assert(sw.ask(SavesAsk::main, &f, game) ==
-         "co-op saves stay off: the switch asked for after this conversion is cancelled");
+         "coop saves stay off: the switch asked for after this conversion is cancelled");
   said = passes(sw, f, game);
   assert(game.name == Saves::main && game.swaps == 2 && sw.status() == "convert=done");
-  assert(!logged(said, "co-op saves on") && slurp(f.dir / twin_name(1)) == save("one, later"));
-  assert(sw.ask(SavesAsk::main, &f, game) == "co-op saves are already off: the game uses your own saves");
+  assert(!logged(said, "coop saves on") && slurp(f.dir / twin_name(1)) == save("one, later"));
+  assert(sw.ask(SavesAsk::main, &f, game) == "coop saves are already off: the game uses your own saves");
   sw.ask(SavesAsk::coop, &f, game);
   passes(sw, f, game);
   assert(game.name == Saves::coop && game.swaps == 3);
-  assert(sw.ask(SavesAsk::coop, &f, game) == "co-op saves are already on");
+  assert(sw.ask(SavesAsk::coop, &f, game) == "coop saves are already on");
   assert(sw.ask(SavesAsk::convert, &f, game) ==
-         "co-op saves refused: copies are made only while the game uses your own saves");
-  // The release, at the title, while no co-op save was loaded: back to the player's own saves.
-  assert(sw.ask(SavesAsk::main, &f, game) == "co-op saves off: the game uses your own saves again");
+         "coop saves refused: copies are made only while the game uses your own saves");
+  // The release, at the title, while no coop save was loaded: back to the player's own saves.
+  assert(sw.ask(SavesAsk::main, &f, game) == "coop saves off: the game uses your own saves again");
   assert(game.name == Saves::main && game.swaps == 4);
-  // Once a co-op save was loaded, the title's list holds the co-op copies (no rescan): no switch back until the game
-  // restarts. coop off never switches back either.
+  // Once a coop save was loaded, the title's list holds the coop copies (no rescan): no switch back until the game
+  // restarts. sbo off never switches back either.
   sw.ask(SavesAsk::coop, &f, game);
   passes(sw, f, game);
   assert(game.name == Saves::coop);
   game.loaded = true;
   passes(sw, f, game);
-  assert(sw.ask(SavesAsk::main, &f, game) == "co-op saves refused: a save is loaded: quit to the title first");
+  assert(sw.ask(SavesAsk::main, &f, game) == "coop saves refused: a save is loaded: quit to the title first");
   game.loaded = false;
   assert(sw.ask(SavesAsk::main, &f, game) ==
-         "co-op saves refused: co-op saves were played this launch: restart the game to play your own saves");
+         "coop saves refused: coop saves were played this launch: restart the game to play your own saves");
   passes(sw, f, game, true);
   assert(game.name == Saves::coop && game.swaps == 5);
-  // A pass that cannot end ready never switches; a load or coop off during a pass stops it, and nothing switches.
+  // A pass that cannot end ready never switches; a load or sbo off during a pass stops it, and nothing switches.
   Switch sw2;
   Game game2;
   fs::remove(f.dir / twin_name(3));
@@ -898,7 +898,7 @@ int main() {
   sw2.ask(SavesAsk::coop, &f, game2);
   said = passes(sw2, f, game2);
   assert(game2.swaps == 0 && game2.name == Saves::main &&
-         logged(said, "co-op saves stay off: slot 3's copy could not be written"));
+         logged(said, "coop saves stay off: slot 3's copy could not be written"));
   f.fail_write.clear();
   sw2.ask(SavesAsk::coop, &f, game2);
   game2.loaded = true;
@@ -916,7 +916,7 @@ int main() {
   const char *left[] = {"Continue or Load Game was chosen at the title (load mode 2)", "the title screen is not shown"};
   for (int how = 0; how < 2; ++how) {
     fs::remove(f.dir / twin_name(3));
-    assert(sw2.ask(SavesAsk::coop, &f, game2).rfind("co-op saves: converting", 0) == 0);
+    assert(sw2.ask(SavesAsk::coop, &f, game2).rfind("coop saves: converting", 0) == 0);
     leave(how);
     said = passes(sw2, f, game2);
     assert(game2.swaps == 0 && game2.name == Saves::main && !fs::exists(f.dir / twin_name(3)));
@@ -935,31 +935,31 @@ int main() {
     said = passes(sw2, f, game2);
     f.on_write = nullptr;
     assert(game2.swaps == 0 && game2.name == Saves::main && sw2.status() == "convert=done");
-    assert(logged(said, std::string("co-op saves refused: ") + left[how]));
+    assert(logged(said, std::string("coop saves refused: ") + left[how]));
     game2.mode = 0;
     game2.at_title = true;
   }
   sw2.ask(SavesAsk::coop, &f, game2);
   said = passes(sw2, f, game2, true);
-  assert(game2.swaps == 0 && logged(said, "conversion stopped: coop off") && sw2.status() == "convert=error:coop off");
+  assert(game2.swaps == 0 && logged(said, "conversion stopped: sbo off") && sw2.status() == "convert=error:sbo off");
   // A pass that stops at its start (no save of the player's) leaves no switch pending: saves main has none to cancel.
   HostFs bare;
   bare.dir = root / "SaveGames" / "76561198000000004";
-  bare.backups = root / "StellarCoopBackups5";
+  bare.backups = root / "SBOBackups5";
   fs::create_directories(bare.dir);
   Switch sw3;
   Game game3;
   assert(sw3.ask(SavesAsk::coop, &bare, game3) ==
-         "co-op saves: conversion stopped: no save of yours in this account's folder");
-  assert(sw3.ask(SavesAsk::main, &bare, game3) == "co-op saves are already off: the game uses your own saves");
+         "coop saves: conversion stopped: no save of yours in this account's folder");
+  assert(sw3.ask(SavesAsk::main, &bare, game3) == "coop saves are already off: the game uses your own saves");
   assert(bare.ops.empty() && game3.swaps == 0);
   // A switch the game refuses (the name moved meanwhile) is said, and the name is left as it reads.
   game2.swap_fails = true;
   sw2.ask(SavesAsk::coop, &f, game2);
   said = passes(sw2, f, game2);
   assert(game2.swaps == 1 && game2.name == Saves::main &&
-         logged(said, "co-op saves switch failed: the save name could not be written"));
-  // saves refresh N (AUTO-COOP-SAVE §4.2 item 5): one slot's copy, played in co-op or not, replaced by a new copy of the
+         logged(said, "coop saves switch failed: the save name could not be written"));
+  // saves refresh N (AUTO-COOP-SAVE §4.2 item 5): one slot's copy, played in coop or not, replaced by a new copy of the
   // player's save, at the title only and while the game uses the player's saves. The old copy goes into a new backup
   // folder first and is never deleted; every other slot keeps its copy (a played one loses its line, as at any pass);
   // nothing switches. With no manifest, the first conversion's whole backup comes first. A slot with no save of the
@@ -967,45 +967,45 @@ int main() {
   // coop is refused while a refresh runs: that pass leaves the other slots' copies as they are.
   HostFs r;
   r.dir = root / "SaveGames" / "76561198000000005";
-  r.backups = root / "StellarCoopBackups7";
+  r.backups = root / "SBOBackups7";
   fs::create_directories(r.dir);
   for (int n : {0, 1})
     spill(r.dir / main_name(n), save("own " + std::to_string(n)));
   Convert first;
   run(first, r);
   assert(first.ready() && backups(r) == 1);
-  spill(r.dir / twin_name(0), save("zero, played in co-op"));
-  spill(r.dir / twin_name(1), save("one, played in co-op"));
+  spill(r.dir / twin_name(0), save("zero, played in coop"));
+  spill(r.dir / twin_name(1), save("one, played in coop"));
   spill(r.dir / main_name(0), save("own 0, later"));
   mine = own(r.dir);
   assert(plan(r).act[0] == Act::keep && plan(r).act[1] == Act::keep);
   Switch rs;
   Game rg;
   rg.loaded = true;
-  assert(rs.ask(SavesAsk::refresh, &r, rg, 0) == "co-op saves refused: a save is loaded: quit to the title first");
+  assert(rs.ask(SavesAsk::refresh, &r, rg, 0) == "coop saves refused: a save is loaded: quit to the title first");
   rg.loaded = false;
   rg.name = Saves::coop;
   assert(rs.ask(SavesAsk::refresh, &r, rg, 0) ==
-         "co-op saves refused: copies are made only while the game uses your own saves");
+         "coop saves refused: copies are made only while the game uses your own saves");
   rg.name = Saves::main;
-  assert(rs.ask(SavesAsk::refresh, &r, rg, 5) == "co-op saves refused: there is no slot 5");
+  assert(rs.ask(SavesAsk::refresh, &r, rg, 5) == "coop saves refused: there is no slot 5");
   assert(rs.ask(SavesAsk::refresh, &r, rg, 3) ==
-         "co-op saves: conversion stopped: slot 3 has no save of yours to copy");
+         "coop saves: conversion stopped: slot 3 has no save of yours to copy");
   assert(rs.status() == "convert=error:slot 3 has no save of yours to copy");
   r.ops.clear();
   assert(rs.ask(SavesAsk::refresh, &r, rg, 0) ==
-         "co-op saves: replacing slot 0's co-op copy (the old one is backed up first)");
-  assert(rs.ask(SavesAsk::refresh, &r, rg, 1) == "co-op saves refused: a conversion is under way");
-  assert(rs.ask(SavesAsk::coop, &r, rg) == "co-op saves refused: a refresh is under way: ask again after it");
+         "coop saves: replacing slot 0's coop copy (the old one is backed up first)");
+  assert(rs.ask(SavesAsk::refresh, &r, rg, 1) == "coop saves refused: a conversion is under way");
+  assert(rs.ask(SavesAsk::coop, &r, rg) == "coop saves refused: a refresh is under way: ask again after it");
   said = passes(rs, r, rg);
   assert(rs.status() == "convert=done" && rg.swaps == 0 && backups(r) == 2);
   assert(r.ops.size() > 2 && r.ops[0] == "backup " + twin_name(0) && r.ops[1].rfind("write StellarCoopSaves", 0) == 0);
   for (const std::string &op : r.ops)
     assert(op.find(twin_name(1)) == std::string::npos);
-  assert(slurp(r.current / twin_name(0)) == save("zero, played in co-op"));
+  assert(slurp(r.current / twin_name(0)) == save("zero, played in coop"));
   assert(slurp(r.dir / twin_name(0)) == save("own 0, later"));
-  assert(slurp(r.dir / twin_name(1)) == save("one, played in co-op") && own(r.dir) == mine);
-  assert(logged(said, "slot 0's co-op copy replaced (") && logged(said, "co-op saves ready: 1 copied"));
+  assert(slurp(r.dir / twin_name(1)) == save("one, played in coop") && own(r.dir) == mine);
+  assert(logged(said, "slot 0's coop copy replaced (") && logged(said, "coop saves ready: 1 copied"));
   Lines rl{};
   assert(parse(slurp(r.dir / "StellarCoopSaves.txt"), rl) && rl[0].present && !rl[1].present);
   assert(same(rl[0].twin, r.stat(twin_name(0))) && same(rl[0].source, r.stat(main_name(0))));
@@ -1014,18 +1014,18 @@ int main() {
   spill(r.dir / main_name(2), save("own 2"));
   mine = own(r.dir);
   r.ops.clear();
-  assert(rs.ask(SavesAsk::refresh, &r, rg, 2) == "co-op saves: replacing slot 2's co-op copy");
+  assert(rs.ask(SavesAsk::refresh, &r, rg, 2) == "coop saves: replacing slot 2's coop copy");
   said = passes(rs, r, rg);
   assert(rs.status() == "convert=done" && backups(r) == 2 && slurp(r.dir / twin_name(2)) == save("own 2"));
   assert(r.ops[0].rfind("write " + twin_name(2), 0) == 0 && logged(said, "slot 2 copied ("));
-  assert(slurp(r.dir / twin_name(1)) == save("one, played in co-op"));
+  assert(slurp(r.dir / twin_name(1)) == save("one, played in coop"));
   // No manifest: the first conversion's backup of every StellarBlade*.sav first (copies included).
   fs::remove(r.dir / "StellarCoopSaves.txt");
   assert(rs.ask(SavesAsk::refresh, &r, rg, 1) ==
-         "co-op saves: replacing slot 1's co-op copy (a backup of 6 files first)");
+         "coop saves: replacing slot 1's coop copy (a backup of 6 files first)");
   said = passes(rs, r, rg);
   assert(rs.status() == "convert=done" && backups(r) == 3 && slurp(r.dir / twin_name(1)) == save("own 1"));
-  assert(slurp(r.current / twin_name(1)) == save("one, played in co-op") && own(r.dir) == mine);
+  assert(slurp(r.current / twin_name(1)) == save("one, played in coop") && own(r.dir) == mine);
   // A backup that cannot be made: the copy stays as it was.
   spill(r.dir / twin_name(1), save("one, played again"));
   r.fail_backup = true;
@@ -1035,21 +1035,21 @@ int main() {
   assert(slurp(r.dir / twin_name(1)) == save("one, played again") && own(r.dir) == mine);
   r.fail_backup = false;
 
-  // saves export N M: co-op slot N's copy written over the player's save M, the reverse of a refresh, at the title
+  // saves export N M: coop slot N's copy written over the player's save M, the reverse of a refresh, at the title
   // only, while the game uses either saves (it switches nothing). The copy is checked as the game does and scanned
   // first, so a refusal writes nothing, not even a backup; then the save goes into a new backup folder; then the copy,
   // unchanged since its check, goes over it through a temporary file and is read back. The copies and the manifest
   // stay as they are. saves coop and every other one-slot pass are refused until its end.
   HostFs x;
   x.dir = root / "SaveGames" / "76561198000000007";
-  x.backups = root / "StellarCoopBackups8";
+  x.backups = root / "SBOBackups8";
   fs::create_directories(x.dir);
   for (int n : {0, 1})
     spill(x.dir / main_name(n), save("own " + std::to_string(n)));
   Convert xfirst;
   run(xfirst, x);
   assert(xfirst.ready() && backups(x) == 1);
-  const std::string coop_save = save("zero, played in co-op" + clean_body());
+  const std::string coop_save = save("zero, played in coop" + clean_body());
   spill(x.dir / twin_name(0), coop_save);
   const std::string manifest = slurp(x.dir / "StellarCoopSaves.txt");
   auto others = [&x](const std::string &target) { // Every file of the account but the target, and the copies' bytes.
@@ -1062,44 +1062,44 @@ int main() {
   Switch xs;
   Game xg;
   xg.loaded = true;
-  assert(xs.ask(SavesAsk::export_, &x, xg, 0, 1) == "co-op saves refused: a save is loaded: quit to the title first");
+  assert(xs.ask(SavesAsk::export_, &x, xg, 0, 1) == "coop saves refused: a save is loaded: quit to the title first");
   xg.loaded = false;
-  assert(xs.ask(SavesAsk::export_, &x, xg, 5, 1) == "co-op saves refused: there is no slot 5");
-  assert(xs.ask(SavesAsk::export_, &x, xg, 0, 5) == "co-op saves refused: there is no slot 5");
-  assert(xs.ask(SavesAsk::export_, &x, xg, 0, -1) == "co-op saves refused: there is no slot -1");
+  assert(xs.ask(SavesAsk::export_, &x, xg, 5, 1) == "coop saves refused: there is no slot 5");
+  assert(xs.ask(SavesAsk::export_, &x, xg, 0, 5) == "coop saves refused: there is no slot 5");
+  assert(xs.ask(SavesAsk::export_, &x, xg, 0, -1) == "coop saves refused: there is no slot -1");
   assert(xs.ask(SavesAsk::export_, static_cast<HostFs *>(nullptr), xg, 0, 1) ==
-         "co-op saves refused: the Steam account is not known yet");
+         "coop saves refused: the Steam account is not known yet");
   xg.name = Saves::off;
   assert(xs.ask(SavesAsk::export_, &x, xg, 0, 1) ==
-         "co-op saves refused: the save name reads off: no GameSaveFileName entry");
+         "coop saves refused: the save name reads off: no GameSaveFileName entry");
   xg.name = Saves::main;
   x.ops.clear();
   assert(xs.ask(SavesAsk::export_, &x, xg, 3, 1) ==
-         "co-op saves: export stopped: co-op slot 3 has no co-op save to export");
-  assert(xs.status() == "convert=error:co-op slot 3 has no co-op save to export" && x.ops.empty());
+         "coop saves: export stopped: coop slot 3 has no coop save to export");
+  assert(xs.status() == "convert=error:coop slot 3 has no coop save to export" && x.ops.empty());
   // While the game uses the player's saves: over a save, backed up first.
   auto before = others(main_name(1));
   assert(xs.ask(SavesAsk::export_, &x, xg, 0, 1) ==
-         "co-op saves: exporting StellarBladeCoop00.sav over your save StellarBladeSave01.sav (backed up first)");
-  assert(xs.ask(SavesAsk::coop, &x, xg) == "co-op saves refused: an export is under way: ask again after it");
-  assert(xs.ask(SavesAsk::refresh, &x, xg, 1) == "co-op saves refused: a conversion is under way");
-  assert(xs.ask(SavesAsk::export_, &x, xg, 0, 2) == "co-op saves refused: a conversion is under way");
+         "coop saves: exporting StellarBladeCoop00.sav over your save StellarBladeSave01.sav (backed up first)");
+  assert(xs.ask(SavesAsk::coop, &x, xg) == "coop saves refused: an export is under way: ask again after it");
+  assert(xs.ask(SavesAsk::refresh, &x, xg, 1) == "coop saves refused: a conversion is under way");
+  assert(xs.ask(SavesAsk::export_, &x, xg, 0, 2) == "coop saves refused: a conversion is under way");
   said = passes(xs, x, xg);
   assert(xs.status() == "convert=done" && xg.swaps == 0 && backups(x) == 2);
   assert(x.ops == std::vector<std::string>({"backup " + main_name(1), "write " + main_name(1) + ".coop-tmp",
                                             "rename " + main_name(1) + ".coop-tmp " + main_name(1)}));
   assert(slurp(x.current / main_name(1)) == save("own 1") && slurp(x.dir / main_name(1)) == coop_save);
   assert(others(main_name(1)) == before && slurp(x.dir / "StellarCoopSaves.txt") == manifest);
-  assert(logged(said, "co-op saves: StellarBladeCoop00.sav checked (") &&
-         logged(said, "co-op saves: " + main_name(1) + " backed up in " + x.current.string()) &&
-         logged(said, "co-op saves: StellarBladeCoop00.sav exported to StellarBladeSave01.sav ("));
-  // While the game uses the co-op copies: to a slot with no save, so with no backup.
+  assert(logged(said, "coop saves: StellarBladeCoop00.sav checked (") &&
+         logged(said, "coop saves: " + main_name(1) + " backed up in " + x.current.string()) &&
+         logged(said, "coop saves: StellarBladeCoop00.sav exported to StellarBladeSave01.sav ("));
+  // While the game uses the coop copies: to a slot with no save, so with no backup.
   xg.name = Saves::coop;
   x.ops.clear();
   before = others(main_name(2));
   assert(xs.ask(SavesAsk::export_, &x, xg, 1, 2) ==
-         "co-op saves: exporting StellarBladeCoop01.sav over your save StellarBladeSave02.sav");
-  // coop shortcut load waits for its end too (the plant below checks the reverse).
+         "coop saves: exporting StellarBladeCoop01.sav over your save StellarBladeSave02.sav");
+  // sbo shortcut load waits for its end too (the plant below checks the reverse).
   assert(xs.plant(&x, xg, 4, save("a shortcut save"), "shortcut F02 1") ==
          "shortcut load refused: a conversion is under way");
   said = passes(xs, x, xg);
@@ -1118,7 +1118,7 @@ int main() {
   assert(logged(said, "; the cut Matrix XIII dungeon as its map: rest at a full camp (one with a phone booth) outside "
                       "the dungeon; then save and export it again"));
   assert(x.ops.empty() && backups(x) == 2 && others("") == before);
-  // A copy that comes from a developer save coop shortcut load wrote, with no mark beside it (removed by hand): one of
+  // A copy that comes from a developer save sbo shortcut load wrote, with no mark beside it (removed by hand): one of
   // the cut items refuses it before any write too.
   spill(x.dir / twin_name(0), save("zero" + clean_body() +
                                    names_field("ItemOtaineSet", "SetProperty", {"DesignPattern_Blue_Suit"})));
@@ -1126,7 +1126,7 @@ int main() {
   xs.ask(SavesAsk::export_, &x, xg, 0, 1);
   passes(xs, x, xg);
   assert(xs.status() == "convert=error:StellarBladeCoop00.sav was not exported: it holds DesignPattern_Blue_Suit, an "
-                        "item of the developer saves coop shortcut load writes, which the released game does not "
+                        "item of the developer saves sbo shortcut load writes, which the released game does not "
                         "have, and the developer's progress and cut items would land in your own save");
   assert(x.ops.empty() && backups(x) == 2 && others("") == before);
   // A copy that fails the game's own check: refused before any write.
@@ -1211,22 +1211,22 @@ int main() {
   xg.at_title = false;
   said = passes(xs, x, xg);
   xg.at_title = true;
-  assert(logged(said, "co-op saves: export stopped: the title screen is not shown"));
+  assert(logged(said, "coop saves: export stopped: the title screen is not shown"));
   xs.ask(SavesAsk::export_, &x, xg, 0, 1);
   xg.name = Saves::main;
   said = passes(xs, x, xg);
-  assert(logged(said, "co-op saves: export stopped: the save name changed"));
+  assert(logged(said, "coop saves: export stopped: the save name changed"));
   before.erase(main_name(3) + ".coop-tmp");
   assert(others("") == before);
 
-  // coop shortcut load's plant: a save the mod built written as one slot's copy, only while the game uses the copies,
+  // sbo shortcut load's plant: a save the mod built written as one slot's copy, only while the game uses the copies,
   // at the title, the account known and no pass under way. The old copy goes into a new backup folder first; the new
   // one gets no manifest line (played: a pass keeps it); the player's own saves are never touched; nothing switches.
-  // Bytes that fail the game's own check are not written. A pass stops when the name changes from the co-op one.
+  // Bytes that fail the game's own check are not written. A pass stops when the name changes from the coop one.
   {
     HostFs p;
     p.dir = root / "SaveGames" / "76561198000000008";
-    p.backups = root / "StellarCoopBackups9";
+    p.backups = root / "SBOBackups9";
     fs::create_directories(p.dir);
     for (int n : {0, 4})
       spill(p.dir / main_name(n), save("own " + std::to_string(n)));
@@ -1238,8 +1238,8 @@ int main() {
     Switch ps;
     Game pg;
     std::string why = ps.plant(&p, pg, 4, built, "shortcut F02 1");
-    assert(why == "shortcut load refused: co-op saves are off: turn them on first (Convert and play co-op at the "
-                  "title, or coop saves coop)");
+    assert(why == "shortcut load refused: coop saves are off: turn them on first (Convert and play coop at the "
+                  "title, or sbo saves coop)");
     pg.name = Saves::coop;
     pg.loaded = true;
     assert(ps.plant_refusal(&p, pg) == "a save is loaded: quit to the title first");
@@ -1248,14 +1248,14 @@ int main() {
     assert(ps.plant_refusal(&p, pg).empty());
     p.ops.clear();
     why = ps.plant(&p, pg, 4, built, "shortcut F02 1");
-    assert(why == "co-op saves: writing shortcut F02 1 as slot 4's co-op copy (the old one is backed up first)");
+    assert(why == "coop saves: writing shortcut F02 1 as slot 4's coop copy (the old one is backed up first)");
     assert(ps.plant_refusal(&p, pg) == "a conversion is under way");
-    assert(ps.ask(SavesAsk::export_, &p, pg, 4, 0) == "co-op saves refused: a conversion is under way");
+    assert(ps.ask(SavesAsk::export_, &p, pg, 4, 0) == "coop saves refused: a conversion is under way");
     said = passes(ps, p, pg);
     assert(ps.status() == "convert=done" && backups(p) == 2 && slurp(p.dir / twin_name(4)) == built);
     assert(slurp(p.current / twin_name(4)) == save("own 4") && own(p.dir) == kept && pg.swaps == 0);
-    assert(logged(said, "slot 4's co-op copy is now shortcut F02 1 (") &&
-           logged(said, "shortcut save ready in co-op slot 5: choose Load Game at the title, then that slot"));
+    assert(logged(said, "slot 4's coop copy is now shortcut F02 1 (") &&
+           logged(said, "shortcut save ready in coop slot 5: choose Load Game at the title, then that slot"));
     assert(p.ops[0] == "backup " + twin_name(4));
     // Its mark, written before the copy, names what it holds.
     const auto at = [&p](const std::string &op) { return std::find(p.ops.begin(), p.ops.end(), op) - p.ops.begin(); };
@@ -1269,10 +1269,10 @@ int main() {
     // the plant's), with the game on either saves.
     spill(p.dir / twin_name(4), save("the shortcut save, played"));
     p.ops.clear();
-    const std::string marked = "co-op saves: export stopped: StellarBladeCoop04.sav was not exported: "
-                               "StellarCoopShortcut04.txt marks it as a developer save that coop shortcut load wrote, "
-                               "and the developer's progress and cut items would land in your own save; coop saves "
-                               "refresh 4 puts a copy of your own save back in that co-op slot";
+    const std::string marked = "coop saves: export stopped: StellarBladeCoop04.sav was not exported: "
+                               "StellarCoopShortcut04.txt marks it as a developer save that sbo shortcut load wrote, "
+                               "and the developer's progress and cut items would land in your own save; sbo saves "
+                               "refresh 4 puts a copy of your own save back in that coop slot";
     assert(ps.ask(SavesAsk::export_, &p, pg, 4, 0) == marked);
     pg.name = Saves::main;
     assert(ps.ask(SavesAsk::export_, &p, pg, 4, 1) == marked);
@@ -1282,7 +1282,7 @@ int main() {
     // A slot with no copy and no save of the player's takes one too, with no backup of it.
     p.ops.clear();
     assert(ps.plant(&p, pg, 2, built, "shortcut B07 1") ==
-           "co-op saves: writing shortcut B07 1 as slot 2's co-op copy");
+           "coop saves: writing shortcut B07 1 as slot 2's coop copy");
     said = passes(ps, p, pg);
     assert(ps.status() == "convert=done" && slurp(p.dir / twin_name(2)) == built &&
            p.ops[0] == "write " + shortcut_name(2) + kTemp && p.ops[2] == "write " + twin_name(2) + kTemp);
@@ -1302,7 +1302,7 @@ int main() {
       Convert two;
       two.plant(p, 3, built, "shortcut B07 1");
       assert(two.plant(p, 3, save("another shortcut save"), "shortcut B07 2") ==
-             "co-op saves: a conversion is under way");
+             "coop saves: a conversion is under way");
       while (two.busy())
         two.step(p);
       assert(two.ready() && slurp(p.dir / twin_name(3)) == built &&
@@ -1338,7 +1338,7 @@ int main() {
   fs::remove(f.dir / twin_name(3));
   f.ops.clear();
   const std::string planned = describe(plan(f));
-  assert(f.ops.empty() && planned.rfind("co-op saves plan: manifest ok;", 0) == 0 &&
+  assert(f.ops.empty() && planned.rfind("coop saves plan: manifest ok;", 0) == 0 &&
          planned.find("slot 3 copy") != std::string::npos);
 
   fs::remove_all(root);
