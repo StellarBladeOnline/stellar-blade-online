@@ -11,20 +11,21 @@
 -- stage.load(): SB's async load of the stage class and of its light setting (LoadAsset), once; its time and the
 -- process memory before and after it in the log (sbo_title_memory). stage.ready(): both loaded through and still in
 -- memory (asked again once freed).
--- stage.open_creator(slot, first_time, done): the stage spawned at AT, its light setting (ENV) put on the scene the way
--- SB forces one (ApplySBEnvSettingDataToScene; a spawned volume never joins SB's light blend, see engine.lua), the
--- title's widgets collapsed, then the characters module's creator (M.character_title) opened on it through the native
--- title stage. A second actor, an SBEnvControlVolume, only holds ENV loaded while it is applied. done(result or nil)
--- gets the creator's result. The creator then leaves the stage. Once the native part answers idle the setting is taken
--- off (UnApplySBEnvSettingDataToScene), the stage and its holder go and the title's widgets come back (also after
--- stage.close(); at sbo off once the native part holds the stage no more).
--- Leaving the title drops it all: the setting is taken off, the actors went with the map.
+-- stage.open_creator(slot, first_time, done): the stage spawned at AT with its light volume, the title's widgets
+-- collapsed, then the characters module's creator (M.character_title) opened on it through the native title stage.
+-- done(result or nil) gets the creator's result. The creator then leaves the stage. Once the native part answers idle
+-- the stage and its volume go and the title's widgets come back (also after stage.close(); at sbo off once the native
+-- part holds the stage no more).
+-- Leaving the title drops it all: the actors went with the map.
 -- menu(hide): the title menu's widgets (online/entry/title/engine.lua's hide_menu) collapsed while the flow's list
 -- shows, given back when it goes and at sbo off.
 local Title={}
 Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
 Title.ENV='/Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV'
 Title.AT={X=0,Y=0,Z=0} -- The title map /Game/Lobby/Lobby holds only a PlayerStart at the origin: nothing to hide.
+-- AbyssLab_P's light volume beside its stage (its brush location less the studio root; scale, Priority, VolumeRadius).
+Title.ENV_AT={X=-2.6,Y=-4.4,Z=245.1}
+Title.ENV_SCALE,Title.ENV_PRIORITY,Title.ENV_RADIUS=15.7,1000,5000
 Title.HOLD=120 -- s SB keeps the black at most: SB ends it by itself if nothing lifts it.
 Title.FADE=0.5 -- online.entry's copy of online/lobby/arrival.lua's Arrival.FADE, SB's own black fade length.
 Title.WAIT=60 -- s after which a load not in is said once.
@@ -115,14 +116,8 @@ function Title.new(o)
         return false
     end
     -- The stage on the title: its actors, the widgets kept collapsed, the creator's open.
-    local studio,env,lobby,opened,leaving,applied=nil,nil,nil,false,false,false
+    local studio,env,lobby,opened,leaving=nil,nil,nil,false,false
     local function drop(why)
-        -- Taken off before its holder goes: a world never keeps the setting once nothing holds it.
-        if applied then
-            applied=false
-            local ok,err=pcall(G.unapply_env)
-            log('title: light setting taken off'..(ok and '' or ': '..tostring(err)))
-        end
         if studio then pcall(G.destroy,studio.a,studio.full) end
         if env then pcall(G.destroy,env.a,env.full) end
         if lobby then pcall(G.show_lobby,lobby) end
@@ -135,18 +130,9 @@ function Title.new(o)
         if studio then return end
         local a,full=G.spawn(G.loaded(Title.STUDIO),Title.AT)
         studio={a=a,full=full}
-        local data=G.loaded(Title.ENV)
-        local ok,ea,efull=pcall(G.env,data,Title.AT)
-        if ok then
-            env={a=ea,full=efull}
-            local put,err=pcall(G.apply_env,data)
-            applied=put
-            log('title: light setting '..(put and 'applied (UIStudio_NEW_ENV)' or 'not applied: '..tostring(err)))
-        else
-            log('title: no light holder, light setting not applied: '..tostring(ea))
-        end
-        local read,on=pcall(G.world_rendering)
-        log('title: world rendering '..(read and (on and 'on' or 'off') or 'not read: '..tostring(on)))
+        local at={X=Title.AT.X+Title.ENV_AT.X,Y=Title.AT.Y+Title.ENV_AT.Y,Z=Title.AT.Z+Title.ENV_AT.Z}
+        local ok,ea,efull=pcall(G.env,G.loaded(Title.ENV),at,Title.ENV_SCALE,Title.ENV_PRIORITY,Title.ENV_RADIUS)
+        if ok then env={a=ea,full=efull} else log('title: no light volume: '..tostring(ea)) end
         memory('stage spawned')
     end
     function self.stage.open_creator(slot,first_time,done)
