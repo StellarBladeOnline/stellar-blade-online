@@ -28,6 +28,11 @@ E.LOADING='WB_Loading_Basic_C'
 E.LOBBY={'WB_Lobby_C','WB_Lobby_Background_C'}
 E.MENU={'WB_Lobby_Menu_Set','Image_Eve_NewLogo','TextBlock_version','WB_Common_Indicator'}
 E.ENV_CLASS='/Script/SB.SBEnvControlVolume'
+E.STATICS='/Script/Engine.Default__GameplayStatics'
+E.CAMERA='/Script/Engine.CameraComponent'
+E.MESH='/Script/Engine.StaticMeshComponent'
+E.LIGHT='/Script/Engine.LightComponent'
+E.POINT='/Script/Engine.PointLight'
 local COLLAPSED=1 -- ESlateVisibility.
 local function live(w) return w and U.text(w:GetFullName()):find('GameEngine',1,true)~=nil end
 -- SB's black: hold s, fade in over fade s, out over fade s, tag 5 (Load). true when SB made it, false when it made none
@@ -206,4 +211,58 @@ function E.probe_studio(a)
     return ('stage at %.0f %.0f %.0f, hidden %s, %d of %d meshes shown, %d lights: %s'):format(at.X,at.Y,at.Z,
         tostring(a.bHidden),shown,meshes,#lights,table.concat(lights,', '))
 end
+-- The probe steps of the creator's black on the title (online/entry/title/stage.lua runs one a creator open and undoes
+-- it at the close). Engine UFunctions only: AActor K2_GetActorLocation, K2_SetActorLocation, K2_GetComponentsByClass,
+-- K2_DestroyActor; UPrimitiveComponent SetHiddenInGame; USceneComponent SetMobility; ULightComponent SetIntensity;
+-- UPointLightComponent SetAttenuationRadius; UCameraComponent PostProcessBlendWeight and PostProcessSettings; SB's
+-- ApplySBEnvSettingDataToScene and UnApplySBEnvSettingDataToScene (exec 0x142660980 and 0x142660870, read 2026-12-06).
+-- The view target and its location.
+function E.view()
+    local pc=assert(U.controller(),'no player controller')
+    local v=assert(U.valid(pc:GetViewTarget()),'no view target')
+    local at=U.value_of(v:K2_GetActorLocation())
+    return v,{X=at.X,Y=at.Y,Z=at.Z}
+end
+function E.place(a,at) assert(U.valid(a),'no actor'):K2_SetActorLocation(at,false,{},false) end
+-- Each shown static mesh of the stage a hidden: the meshes it hid, for E.unhide.
+function E.hide_meshes(a)
+    local hid={}
+    U.each(assert(U.valid(a),'no stage actor'):K2_GetComponentsByClass(U.find(E.MESH)),function(_,c)
+        c=U.valid(c)
+        if c and c:IsVisible() then c:SetHiddenInGame(true,false); hid[#hid+1]=c end
+    end)
+    return hid
+end
+function E.unhide(hid) for _,c in ipairs(hid) do c=U.valid(c); if c then c:SetHiddenInGame(false,false) end end end
+-- The view camera's exposure held at 1 with a bias (on), or its post process blend set back to 0. The values read back.
+function E.exposure(on,bias)
+    local v=E.view()
+    local cam=nil
+    U.each(v:K2_GetComponentsByClass(U.find(E.CAMERA)),function(_,c) cam=cam or U.valid(c) end)
+    assert(cam,'the view target has no camera')
+    local pp=cam.PostProcessSettings
+    pp.bOverride_AutoExposureMinBrightness,pp.AutoExposureMinBrightness=on,1
+    pp.bOverride_AutoExposureMaxBrightness,pp.AutoExposureMaxBrightness=on,1
+    pp.bOverride_AutoExposureBias,pp.AutoExposureBias=on,bias
+    cam.PostProcessBlendWeight=on and 1 or 0
+    pp=cam.PostProcessSettings
+    return ('blend %.2f, min %s %.2f, max %s %.2f, bias %s %.2f'):format(cam.PostProcessBlendWeight,
+        tostring(pp.bOverride_AutoExposureMinBrightness),pp.AutoExposureMinBrightness,
+        tostring(pp.bOverride_AutoExposureMaxBrightness),pp.AutoExposureMaxBrightness,
+        tostring(pp.bOverride_AutoExposureBias),pp.AutoExposureBias)
+end
+-- A movable point light of our own at at (default lighting channel 0): the actor and its full name.
+function E.lamp(at,intensity,radius)
+    local a,full=E.spawn(U.find(E.POINT),at)
+    U.each(a:K2_GetComponentsByClass(U.find(E.LIGHT)),function(_,c)
+        c=U.valid(c)
+        if not c then return end
+        c:SetMobility(2)
+        c:SetIntensity(intensity)
+        c:SetAttenuationRadius(radius)
+    end)
+    return a,full
+end
+function E.apply_env(env) U.find(E.LIBRARY):ApplySBEnvSettingDataToScene(env) end
+function E.unapply_env() U.find(E.LIBRARY):UnApplySBEnvSettingDataToScene() end
 return E
