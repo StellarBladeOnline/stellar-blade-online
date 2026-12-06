@@ -27,7 +27,11 @@ end
 local m=Mmo.new({ask=function(l) asks[#asks+1]=l return true end,status=function() return status end,
     her=function() return map and eve or nil end,map_of=function() return map end,
     place=function() return 100.4,-200.6,3000,-90 end,
-    tell=function(build) told[#told+1]=build(T.en) end,log=print})
+    tell=function(build)
+        local text=build(T.en)
+        assert(type(text)=='string','A notice with no text (core/line.lua fails on it)')
+        told[#told+1]=text
+    end,log=print})
 status='realm=off joined=0 map=00000000 r=00000000 ch=0 n=0 rtt=0 mid=0 far=0 err=- note=3:lost until=0'
 m.tick() -- A new Lua load: the native part's last notice is not said again; its map 0 is EVE's (none).
 assert(#asks==0 and #told==0)
@@ -138,6 +142,13 @@ assert(not nc and why_nc:find('48 bytes') and #asks==1)
 assert(not m.name_check('') and not m.name_check(nil) and #asks==1)
 local ns=m.name_state()
 assert(ns.word=='free' and ns.note==9 and ns.name=='Lyra' and not ns.busy)
+-- Its answer is the creator's to show: no notice (no words hold one), the next answer said again.
+told={}
+m.tick()
+assert(#told==0,'free is no notice')
+status='realm=off signin=1\nname=- shown=- next=0 note=10:name_taken why=- until=0 busy=0'
+m.tick()
+assert(#told==1 and told[1]==W.taken)
 status='realm=off signin=0\nname=- shown=- next=0 note=9:free why=- until=0 busy=0'
 assert(select(2,m.name_check('Lyra'))==Mmo.NAME_REFUSED and #asks==1)
 status='auth=off 0 0 0'

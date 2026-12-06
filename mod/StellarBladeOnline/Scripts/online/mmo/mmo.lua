@@ -58,7 +58,8 @@ function Mmo.new(o)
             local first=seen_name==nil
             seen_name=named.note
             local info=named
-            if not first and info.word and info.word~='-' then
+            -- free answers a name checked alone (name_check): the creator reads it through name_state(), no notice.
+            if not first and info.word and info.word~='-' and info.word~='free' then
                 o.tell(function(w) return w.sboname and Rule.name_text(w.sboname,info) end)
             end
         end
