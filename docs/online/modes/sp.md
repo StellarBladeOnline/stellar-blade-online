@@ -28,17 +28,32 @@ One case still shows SP's parts without a working SP: SP turned off in UE4SS's `
 file stays. The row, page and spots show. A start goes to SP's stage without SP's scripts: no result comes.
 The game's own Exit or `sbo sp back` bring EVE back.
 
-## Without RoguelikeMode_P
+## SP's rows and its condition pak
 
-SP's game tables pak `RoguelikeMode_P` holds the stage rows `BC_RL_D1` to `BC_RL_D6` and the wave rows a run starts
-from. It carries 14 full SB tables, which must not ship as they are: they wait for their rework into runtime rows.
-Until then the SP assets archive leaves it out and `tools/install.py --sp-assets` installs it only with `--sp-tables`
-(see [assets/sp/README.md](../../../assets/sp/README.md)).
+SP's old game tables pak `RoguelikeMode_P` carried 14 full SB tables, which must not ship as they are. SBO adds SP's
+own rows to SB's tables at run time instead: 1,617 rows in seven batches, `sp1` to `sp7`
+(`native/src/online/modes/sp/sp_rows.h`, written by `tools/sp/rows/gen.py` from the diff of SP v0.1.8's tables against
+build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, phase and zone event rows, SP's effects,
+items, conditions, turntable tracks and enemies. They also patch the 7 shipped boss rows SP changes. The rows nothing
+reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
+is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
+`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in.
+SP's 40 text keys go in at run time too (`native/src/online/modes/sp/text.h`): 20 item names in `ItemStringTable` and
+20 turntable titles in `StringTable_UI`, the keys SP's item and turntable rows name. SB has no row add for a string
+table, so the game thread adds each key the way SB's `ImportStrings` adds one, under the table's two locks. It never
+calls `ImportStrings`, which clears the table first. The pass runs every 250 ms once the `sp1` batch was asked, at the
+title too. It stops at `sbo off`. A key already in the table keeps its text. A table that lost SP's keys gets them
+again. Each pass that wrote says `sptext <table>: <n> of SP's 20 keys added (pass <p>)` in `UE4SS.log`. The 2 copyright
+keys SP's old table changed keep the game's text.
 
-Without its `.pak`, `.ucas` or `.utoc` in `SB\Content\Paks\~mods`, every start refuses before anything is asked or
-written: `sbo sp start`, the page, the cabinet and the raids. The refusal names the missing files and goes to
-`UE4SS.log`. No other part checks for the pak. SP's menu, the reward shop and the spots have not run in game
-without it yet.
+A pak keeps the name `RoguelikeMode_P`: it holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
+`SP_Phase_c02` and the like), no table. It is not in `assets/` until a game test passed: `tools/install.py --sp-pak
+<folder>` copies it into `SB\Content\Paks\~mods`, each file checked against the sha256 the installer pins.
+
+Every start refuses before anything is asked or written while a batch is not in or the pak's `.pak`, `.ucas` or
+`.utoc` is missing: `sbo sp start`, the page, the cabinet and the raids. The refusal names what is missing and goes
+to `UE4SS.log`. A save loaded before the batches went in needs a visit of the title first. None of this has run in
+game yet.
 
 ## What players see
 
@@ -177,8 +192,8 @@ moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines 
    coop save, before the Steam link is up, in a Coop session as a guest (the host starts the run), for a tier SP
    does not list or has locked, while a run is under way, while Night Operation's shop screen is open or its run is
    on, while an SBO lobby session record is open or while `sbo-result.txt` holds an unpaid run. It also refuses when
-   `sbo-status.txt` has no `sprun` line (the native part is off or older) and while SP's game tables pak is missing
-   (see [Without RoguelikeMode_P](#without-roguelikemode_p)).
+   `sbo-status.txt` has no `sprun` line (the native part is off or older) and while SP's rows or its condition pak
+   are missing (see [SP's rows and its condition pak](#sps-rows-and-its-condition-pak)).
 2. In SBO Xion, EVE first goes back to the coop save (`sprun back`). The start goes on 5 s after she is there
    (`Run.SETTLE`). A start on the frame her map load ended crashed SB in the stage's load.
 3. SBO writes SP's run request `sbo-sp-request.txt` with a new run id, then asks `sprun start <tier> <stage>`. The
@@ -459,7 +474,10 @@ hide, no rename, no PressAccept hook. `spmenu.lua` owns an outfit version only w
 - SP's zone events pass `RL_ZONE.allowed` (`tests/tools/matchmaking_scan_test.py` holds the Ghidra proof and the
   check of SP's installed pak): a fixed list of named rows. Kind 2 goes to 88 of the effect rows SP's scripts name and
   to the heal row `SE_10_E_ActorEff_011`. `RL_AE_RavenPhase2`, `RL_AE_ScarletPhase2`, `RL_AE_ElderPhase2` and
-  `T_Item_RecoveryItems` stay refused. Kind 13 goes to SP's refill and LP rows. Kind 32 goes to the six arenas' finish
+  `T_Item_RecoveryItems` stay refused. The Raven and Scarlet rows attach game effect rows (`M_Raven_PhaseChange`
+  and the three `M_Scarlet_` rows `RL_E_ScarletPhase2` chains). Those rows are in the game's paks, so Ghidra cannot
+  show whether their actions warp: an effect row's actions include `EffectAction_WarpCamp`.
+  Kind 13 goes to SP's refill and LP rows. Kind 32 goes to the six arenas' finish
   rows. Any other row is refused.
 - Kind 22 (ZonePhaseEvent) goes to SP's 318 RL phase rows only: for each prefix `RL_`, `RL2_` .. `RL6_` the rows
   `Phase_001` to `Phase_008`, `Phase_010` to `Phase_018` and `PB1_<boss>`, `PB2_<boss>` for the 18 bosses of
@@ -533,6 +551,8 @@ reload mid-run. It also checks the hold after a won run: the confirm, the 30 s t
 the ledger (`ledger_test`), the shop (`shop_test`) and the payout, the console words' bodies, the request, the file
 errors and `sbo-sp-player.txt` (`economy_test`).
 `tests/native/online/modes/sp/run_test.cpp` checks the native trip's guards, stage pick, states and status line.
+`tests/native/online/modes/sp/text_test.cpp` checks the 40 text keys and the pass over fake tables: the waits, the
+adds under both locks, the keys left alone, the refill and the log line.
 `tests/lua/online/modes/sp/xion/clerk_test.lua` checks the clerk over a fake game side: his rows (none of another
 module's, in `clerk.h`'s order), the labels, no spawn before `spclerk=on`, the look and the kiosk, a pick and its page,
 nothing without SP, `spclerk off` on leaving, the despawn on `sbo off` and `sbo sp clerk`.

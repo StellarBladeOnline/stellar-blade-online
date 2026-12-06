@@ -241,7 +241,8 @@ assert(got==1,'a new object on the game thread reached SP '..got..' times')
 -- l. SP's zone events pass RL_ZONE.allowed before the one guarded call (matchmaking_scan_test): kind 2 on 88 of the
 -- effect rows SP's scripts name and the game's heal row, 13 on SP's refill and LP rows, 32 on an arena's finish row, 22
 -- on SP's 318 RL phase rows, 0 on SP's 150 split and Tachy spawn rows. Kind 0 or 22 on any other name (the arena
--- starter rows too), the matchmaking kinds and any other RL row never fire.
+-- starter rows too), the matchmaking kinds and any other RL row never fire. RL_AE_RavenPhase2 and RL_AE_ScarletPhase2
+-- stay refused: the game effect rows they attach could not be read.
 -- A refused row logs one line, once.
 local fired={}
 local lib={IsValid=function() return true end,GetAddress=function() return nil end,
@@ -267,7 +268,7 @@ for _,e in ipairs({{22,'RL_Phase_009'},{22,'RL_Phase_009'},{22,'RL_Phase_000'},{
     {0,nil},{0,'Xion_Boss_Mann_E_CharS_001'},{0,'NK_Boss_Scarlet_E_CharS_001'},{0,'RL_SPLIT_13_E_CharS_001'},
     {0,'RL_SPLIT_01_E_CharS_003'},{0,'RL7_SPLIT_01_E_CharS_001'},{0,'RL_TACHY_E_CharS_002'},{0,'RL_ZE_StartWaves'},
     {0,'RL_Phase_001'},{0,'Test_Dialogue_01_E_CharS_022'},{2,'RL_MX_P_001'},{2,'RL_MX_P_999'},
-    {2,'RL_AE_RavenPhase2'},{2,'RL_ZE_StartWaves'},{13,'RL_ItemA_LP_x'},{13,'RL_ItemA_Refill_013'},{2,'RL_ItemA_Refill_001'}}) do
+    {2,'RL_AE_RavenPhase2'},{2,'RL_AE_ScarletPhase2'},{2,'RL_ZE_StartWaves'},{13,'RL_ItemA_LP_x'},{13,'RL_ItemA_Refill_013'},{2,'RL_ItemA_Refill_001'}}) do
     assert(env.rlRunZoneEvent(e[1],e[2])==false,e[1]..' '..tostring(e[2])..' was not refused')
 end
 assert(#fired==#want,'fired: '..table.concat(fired,', '))

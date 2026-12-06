@@ -2086,6 +2086,11 @@ end
 -- of each row are empty. Its characters and their effects name no zone event or phase row. The spawned actor fires
 -- only its own row's events (found by its Id at actor+0x47c). SP's split, zombie swap, wave floor, online extra
 -- enemies and Tachy therefore run in SBO. The arena starter rows (EventOnDead RL<n>_ZE_StartWaves) stay refused.
+-- RL_AE_RavenPhase2 and RL_AE_ScarletPhase2 are not proven safe: each attaches a game EffectTable row to RL_Mob actors
+-- (M_Raven_PhaseChange; RL_E_ScarletPhase2, which chains M_Scarlet_Phase2, M_Scarlet_PhaseChangeStart and
+-- M_Scarlet_PhaseChangeSkillCoolTimeResetGroup). Those shipped rows live in the game's paks, not in the exe, so Ghidra
+-- cannot show their actions. An effect row's actions include EffectAction_WarpCamp (26, enumerator list 0x145e27ed0 on
+-- 26123051), EffectAction_WarpToSafeLocation and EffectAction_RetryPlayGame, so the kind alone does not rule out a warp.
 RL_ZONE = { said = {}, FINISH = { Xion_Boss_Mann_ZoneE_008 = true, WLB_Boss_Behemoth_ZoneE_003 = true,
     ME_Boss_Sawshark_ZoneE_008 = true, SE_Boss_Crawler_E_ZoneWarp_001 = true, Nest_Boss_ExoSuit_ZoneE_010 = true,
     NK_Boss_Scarlet_ZoneE_011 = true }, ROWS = { [0] = {}, [2] = { SE_10_E_ActorEff_011 = true }, [13] = {}, [22] = {} } }

@@ -23,6 +23,10 @@ for _,k in ipairs({'list','points','keys','pay','spend','busy','leave_xion','lef
 end
 local id,why=r.arena(9)
 assert(id==nil and why=='the tier is a whole number from 1 to 6',tostring(why))
+-- wiring_sp_data_check: a run waits for SP's rows batches (no sp1 line here) and its condition pak's three files.
+id,why=r.arena(1)
+assert(id==nil and why:find('data is not ready (the rows (no sp1 line), RoguelikeMode_P.pak, RoguelikeMode_P.ucas, '
+    ..'RoguelikeMode_P.utoc missing)',1,true),tostring(why))
 -- wiring_exports_sp_party
 local p=M.sp_party
 assert(p~=Loader.STUB,'sp_party is the stub: online.modes.sp is off')

@@ -40,7 +40,7 @@ using RowById = void *(*)(void *registry, uint64_t unused, int32_t id);
 using StanceName = uint64_t *(*)(void *registry, uint64_t *out, int32_t table, int32_t id);
 
 static_assert(lion::kTableCount == kLionTableCount, "the rows requests name each of rows/rows.h's tables");
-// One batch's ask and answer. The worker's side: the ask, its number and the 40 tables, taken by the game thread with
+// One batch's ask and answer. The worker's side: the ask, its number and the 45 tables, taken by the game thread with
 // try_lock only. What the game thread did, for the worker: the answer (lion::pack, with the asks finished), the
 // read-back (character, skills and stance counts, a byte each) and the frames the waiting ask waited. The game thread's
 // own: the rows added so far, the ask being served and its tables, the asks finished.
@@ -62,11 +62,14 @@ RowsJob lion_job{lion::kLion}, gardener_job{lion::kGardener}, tendril_job{lion::
     mxiii_job{lion::kMxiii}, shop_job{lion::kShop}, signal_job{lion::kSignal}, mxspawn_job{lion::kMxspawn},
     mxenv_job{lion::kMxenv}, mxupper_job{lion::kMxupper}, mxmiddle_job{lion::kMxmiddle}, mxlower_job{lion::kMxlower},
     mxnames_job{lion::kMxnames}, mxlily_job{lion::kMxlily}, mxrecords_job{lion::kMxrecords}, halls_job{lion::kHalls},
-    teamshop_job{lion::kTeamshop}, nikke_job{lion::kNikke}, sboxion_job{lion::kSboxion};
+    teamshop_job{lion::kTeamshop}, nikke_job{lion::kNikke}, sboxion_job{lion::kSboxion}, sp1_job{lion::kSp1},
+    sp2_job{lion::kSp2}, sp3_job{lion::kSp3}, sp4_job{lion::kSp4}, sp5_job{lion::kSp5}, sp6_job{lion::kSp6},
+    sp7_job{lion::kSp7};
 RowsJob *const kJobs[] = {&lion_job,   &gardener_job, &tendril_job, &bolt_job,    &mxiii_job,    &shop_job,
                           &signal_job, &mxspawn_job,  &mxenv_job,   &mxupper_job, &mxmiddle_job, &mxlower_job,
                           &mxnames_job, &mxlily_job, &mxrecords_job, &halls_job, &teamshop_job,
-                          &nikke_job,  &sboxion_job};
+                          &nikke_job,  &sboxion_job, &sp1_job, &sp2_job, &sp3_job, &sp4_job, &sp5_job,
+                          &sp6_job,    &sp7_job};
 static_assert(sizeof kJobs / sizeof kJobs[0] == kRowWordCount, "a job for each rows request word");
 // Shared: the spawn manager's counter (INT64_MIN until read) and the latch. No batch gets a latch of its own: no part
 // of its call stays clear of what the others use. The gate reads SB's globals; every row is built in the one lion_block

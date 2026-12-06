@@ -383,6 +383,7 @@
 #include "world/teamshop/teamshop_rows.h"
 #include "fight/gunmode/nikke_rows.h"
 #include "world/maps/sboxion/sboxion_rows.h"
+#include "online/modes/sp/sp_rows.h"
 #include "rows/shock.h"
 #include "online/modes/nightop/guard_text.h"
 #include "online/modes/nightop/probe.h"
@@ -391,6 +392,7 @@
 #include "world/teamshop/shop_ui.h"
 #include "world/maps/sboxion/sboxion.h"
 #include "online/modes/sp/run.h"
+#include "online/modes/sp/text.h"
 #include "fight/tiers/beat.h"
 #include "fight/tiers/tiers.h"
 #include "fight/scaling/scaling.h"
@@ -498,6 +500,8 @@ void set_map_hash(uint32_t hash) { map_hash_now.store(hash, std::memory_order_re
 // theater's last read.
 #include "world/maps/sboxion/warp_game.inc"
 #include "online/modes/sp/run_game.inc" // Likewise. Also after anim_game_shared.inc: its FStringArg.
+// After camp_text_game_shared.inc, freeze_game_shared.inc and rows_game.inc: their calls, MakeName and sp1_job.
+#include "online/modes/sp/text_game.inc"
 // After fight_game_shared.inc and theater_game.inc: its job calls, JobVtable and the theater's last read.
 #include "fight/tiers/tiers_game.inc"
 #include "fight/scaling/scaling_game.inc" // Likewise.
@@ -1046,6 +1050,10 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // and the watch of the trip; none after sbo off or its first fault.
   if (game_pinned && !sprun_faulted && !blocked)
     sprun_tick();
+  // SP's text keys, their own latch: a check each 250 ms once SP's first rows batch was taken, at the title too; none
+  // after sbo off or their first fault.
+  if (game_pinned && !sptext_faulted && !blocked && sp1_job.taken)
+    sptext_tick();
   // World tiers, their own latch: each frame the hold read and the job's arm while Lua has them on; none after sbo off
   // or their first fault (the job then ends at its next turn).
   if (game_pinned && !tiers_faulted && !blocked)

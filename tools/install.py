@@ -16,8 +16,10 @@ folder into SB/Content/Paks/~mods; --uninstall backs up and removes its three fi
 the same way; --uninstall removes it too. Both are for tries on this PC: they run after --assets, so their files win.
 --sp-assets copies the Survival Protocol assets (tools/sp/assets/pack.py's archive, or a folder with the game's paths)
 into the game folder, each file checked against the stamp sbo-assets.lua. It leaves out SP's game tables pak
-RoguelikeMode_P unless --sp-tables is given: they wait for their rework into runtime rows. --uninstall leaves the SP
-assets: they share their paths with Survival Protocol's own install.
+RoguelikeMode_P unless --sp-tables is given: SBO now adds SP's rows itself at the title (online/modes/sp/sp_rows.h).
+--sp-pak copies SP's condition pak (RoguelikeMode_P with its 39 condition assets only, no table) from a local folder
+into SB/Content/Paks/~mods, each file checked against SP_PAK_SHA256: it stays out of git until a game test passed.
+--uninstall leaves the SP assets and that pak: they share their paths with Survival Protocol's own install.
 --ue4ss
 also installs SBO's UE4SS package (tools/ue4ss.py) into SB/Binaries/Win64: the official UE4SS v4.0.0 with SBO's build
 of UE4SS.dll (tools/ue4ss_build.py), SBO's settings and the files of the game's build. A UE4SS.dll that is not the
@@ -62,12 +64,19 @@ PAK = ('zSBO_Lobby.pak', 'zSBO_Lobby.ucas', 'zSBO_Lobby.utoc')  # The only files
 REALM_PAK = ('zSBO_Realm_P.pak', 'zSBO_Realm_P.ucas', 'zSBO_Realm_P.utoc')  # --realm-pak's, in ~mods/REALM_DIR.
 REALM_DIR = 'SBORealm'
 SP_STAMP = 'SB/Binaries/Win64/ue4ss/Mods/RoguelikeMode/sbo-assets.lua'  # tools/sp/assets/pack.py's list of the assets.
-# SP's game tables pak: 14 full SB tables that wait for their rework into runtime rows. Copied only with --sp-tables.
+# SP's old game tables pak: 14 full SB tables, replaced by SBO's rows batches sp1 to sp7. Copied only with --sp-tables.
 SP_TABLES = 'SB/Content/Paks/~mods/RoguelikeMode_P.'
 SP_UNPACKED = ROOT / 'build/sp-assets'  # Where --sp-assets unpacks an archive: on disk, never in /tmp.
+# SP's condition pak: the 39 condition assets of /Game/Art/Show/Condition/ that SP's effect rows load, under the name
+# SP's checks look for (online/modes/sp/wiring.lua). --sp-pak copies it into ~mods from a folder outside git, only
+# these bytes: the pak built from SP v0.1.8's assets, not tested in game yet, so not in assets/ or Git LFS.
+SP_PAK = ('RoguelikeMode_P.pak', 'RoguelikeMode_P.ucas', 'RoguelikeMode_P.utoc')
+SP_PAK_SHA256 = {'RoguelikeMode_P.pak': '75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd',
+                 'RoguelikeMode_P.ucas': 'de21c033dc303134de518de7dd21fb4e62c3d095d96f5c60ecc45f4db7e0b470',
+                 'RoguelikeMode_P.utoc': '7cb5e00a4b227c0f2de9c26052babddeba1b1ffd43cf72a771721bb4f8768aa5'}
 SEVENZIP = shutil.which('7z') or shutil.which('7zz') or r'C:\Program Files\7-Zip\7z.exe'
-SP_LEFT_OUT = ("Left out SP's game tables pak RoguelikeMode_P: it waits for its rework into runtime rows. Survival "
-               'Protocol runs and raids refuse to start without it (--sp-tables copies the source\'s copy).')
+SP_LEFT_OUT = ("Left out SP's game tables pak RoguelikeMode_P: SBO adds SP's rows itself at the title. Survival "
+               "Protocol runs and raids need SP's condition pak in its place (--sp-pak).")
 UE4SS_OLD = ('ue4ss/Changelog.md',)  # The 1.3 package's UE4SS 3.0.1 changelog: --ue4ss moves it into the backup.
 # How many tests run side by side: STELLAR_JOBS, else half the CPUs this process may use (a native test built with the
 # sanitizers takes a GB of RAM). STELLAR_JOBS=1 runs them one at a time, in the old order.
@@ -329,6 +338,15 @@ def sha256(path):
     with path.open('rb') as data: return hashlib.file_digest(data, 'sha256').hexdigest()
 
 
+def sp_pak_sources(folder):
+    """--sp-pak's three files of folder, each with the bytes of SP_PAK_SHA256; any other file is refused."""
+    sources = pak_sources(folder, SP_PAK)
+    for path in sources:
+        if sha256(path) != SP_PAK_SHA256[path.name]:
+            sys.exit(f'{path} is not the SP condition pak this SBO knows (its sha256 differs from SP_PAK_SHA256)')
+    return sources
+
+
 def install_pak(sources, paks, dry_run):
     """Backs up the pak files these sources replace in paks (~mods), then copies each one and checks that the copy
     hashes like its source."""
@@ -536,8 +554,13 @@ def main(argv=None):
                              'is checked against its sbo-assets.lua; the files they replace are backed up. Not with '
                              '--zip or --uninstall')
     parser.add_argument('--sp-tables', action='store_true',
-                        help="With --sp-assets, also copy SP's game tables pak RoguelikeMode_P from PATH. Left out by "
-                             'default: its tables wait for their rework into runtime rows')
+                        help="With --sp-assets, also copy SP's old game tables pak RoguelikeMode_P from PATH (14 full SB "
+                             "tables). Left out by default: SBO adds SP's rows itself. It refuses rows already there")
+    parser.add_argument('--sp-pak', type=Path, metavar='DIR',
+                        help=f'After the install, also copy SP\'s condition pak ({", ".join(SP_PAK)}: its 39 '
+                             'condition assets, no table) from DIR into SB/Content/Paks/~mods, each file checked '
+                             'against SP_PAK_SHA256, backing up the ones they replace. Not with --zip, --uninstall '
+                             'or --sp-tables')
     parser.add_argument('--auth-local', action='store_true',
                         help="The owner's test build: the DLL's SBO sign-in goes to http://127.0.0.1:8787, her own "
                              'sbo-api, never to the SBO server. Built in build/windows-auth-local. Never with --zip')
@@ -556,6 +579,8 @@ def main(argv=None):
         parser.error('argument --sp-assets: not allowed with --zip or --uninstall')
     if args.sp_tables and not args.sp_assets:
         parser.error('argument --sp-tables: needs --sp-assets')
+    if args.sp_pak and (args.zip or args.uninstall or args.sp_tables):
+        parser.error('argument --sp-pak: not allowed with --zip, --uninstall or --sp-tables')
     if args.auth_local and args.zip:
         parser.error('argument --auth-local: not allowed with --zip: a release never carries the local sign-in')
     # Only a committed tree: the zip, its version and its changelog all name one commit.
@@ -586,6 +611,9 @@ def main(argv=None):
         sp_folder = sp_source(args.sp_assets)
         sp = sp_files(sp_folder, args.sp_tables)
         if not args.sp_tables: print(SP_LEFT_OUT, flush=True)
+    if args.sp_pak:  # Also before: a wrong folder or other bytes stop it before the six minutes.
+        if not paks.parent.is_dir(): sys.exit(f'No Paks folder at {paks.parent}')
+        sp_pak = sp_pak_sources(args.sp_pak)
     if args.ue4ss:  # Also before: an unknown build or a refused zip stops it in a second.
         ue4ss_files = ue4ss.package(win64 / 'SB-Win64-Shipping.exe')
     # The game embeds Lua 5.4.
@@ -629,6 +657,7 @@ def main(argv=None):
     if args.pak: install_pak(sources, paks, args.dry_run)
     if args.realm_pak: install_pak(realm_sources, paks / REALM_DIR, args.dry_run)
     if args.sp_assets: install_sp(sp_folder, sp, args.game, args.dry_run)
+    if args.sp_pak: install_pak(sp_pak, paks, args.dry_run)  # After --sp-assets: the condition pak wins.
 
 
 if __name__ == '__main__':
