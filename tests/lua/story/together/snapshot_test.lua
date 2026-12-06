@@ -187,7 +187,7 @@ local files={read=function(path) return disk[path] end,
     end}
 local logged={}
 local snap=S.new({log=function(m) logged[#logged+1]=m end,folder='F',files=files})
-local OUT,REQUEST='F\\StellarCoopStory.txt','F\\sbo-story.txt'
+local OUT,REQUEST='F\\sbo-story-dump.txt','F\\sbo-story.txt'
 local function log_has(text) for _,m in ipairs(logged) do if m:find(text,1,true) then return true end end end
 
 -- A partial copy (one zone) and a class default object beside the full one: the full one is read.

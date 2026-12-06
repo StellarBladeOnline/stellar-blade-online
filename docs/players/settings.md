@@ -500,7 +500,7 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | `sbo-ui.txt` | Lua | The co-op UI's on-screen root, so the next Lua load (Ctrl+R) can remove it and, if the menu was open, give the game its keys back |
 | `sbo-say.txt` | Lua | A chat line you typed, for a moment: the native part takes and deletes it at its next pass |
 | `sbo-chat.txt` | native | Your friend's chat, race and gift lines and the camp rests of the other players, for a moment: Lua takes and deletes the file within 250 ms, or within a frame while a race is armed |
-| `StellarCoopStory.txt` | Lua, on `sbo story` | The [story dump](../dev/story-dump.md#the-file), replaced at each run |
+| `sbo-story-dump.txt` | Lua, on `sbo story` | The [story dump](../dev/story-dump.md#the-file), replaced at each run |
 | `sbo-story.txt` | you | A [story dump request](../dev/story-dump.md#the-request-file-sbo-storytxt): the mod removes it and runs the dump once a world is loaded |
 | `sbo-night.txt` | Lua | Your side of a Night Operation run, for a moment: the native part takes and deletes it at its next pass and sends it to your friend |
 | `sbo-night-<steamid>-<index>.txt` | Lua | Your Night Operation shop points on that co-op slot, one line (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)) |

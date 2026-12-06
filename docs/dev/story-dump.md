@@ -8,7 +8,7 @@ share. It only reads. Nothing in it writes a save or changes the running game.
 It has three parts:
 
 - `sbo story`, in game, reads the game's save object in memory (`SBSaveGame`) and writes its story lines to
-  `StellarCoopStory.txt` in the mod folder (`story/together/snapshot.lua`).
+  `sbo-story-dump.txt` in the mod folder (`story/together/snapshot.lua`).
 - `tools/story_lines.py` reads a `.sav` file and prints the same lines, so that two saves, or a save and an in-game
   dump, compare line by line.
 - `tools/save_read.py` prints every value of a `.sav` file, for looking past the story lines.
@@ -20,7 +20,7 @@ The tools run on the build machine with Python 3 and are not in the release zip.
 
 | Command | What it does |
 | --- | --- |
-| `sbo story` or `sbo story dump` | Write the story lines of the fullest live save object to `StellarCoopStory.txt` |
+| `sbo story` or `sbo story dump` | Write the story lines of the fullest live save object to `sbo-story-dump.txt` |
 | `sbo story find` | Write a list of the objects that may hold the story state to the same file, and no story lines |
 
 Any other word, or a second one, gets the usage line and writes nothing. The command works on any save, with or
@@ -59,7 +59,7 @@ same dump each time, so two dumps taken a short time apart show what changed in 
 
 ### The file
 
-`StellarCoopStory.txt` is replaced at each run. It starts with `#` comment lines: the UTC time of the run, the object
+`sbo-story-dump.txt` is replaced at each run. It starts with `#` comment lines: the UTC time of the run, the object
 read and every candidate with its zone count, and the last part finished. The sorted story lines follow. The dump
 works in parts (the quests, the mission records, one part per zone that has a `ZoneAlias`, the world actors) and
 rewrites the whole file after each one, so if the game crashes during a run the file holds every part finished up to
@@ -87,7 +87,7 @@ python3 tools/save_read.py diff OLD NEW
 | `story_lines.py snapshot SAVE [PREFIX]` | The save's story lines, sorted; with PREFIX, the lines whose key starts with it, such as `quest ` or `zone Zone_Example_N ` | 0 |
 | `story_lines.py diff OLD NEW` | Each story line that changed, sorted by key: `~ key: old -> new`, `+ key = value` (only in NEW), `- key = value` (only in OLD); nothing when the stories agree | 0 |
 | `story_lines.py digest SAVE` | The digest of the save's story lines | 0 |
-| `story_lines.py digest-lines FILE` | The digest of a file of lines, such as `StellarCoopStory.txt`: UTF-8, trailing blanks cut (CRLF files work), blank and `#` lines left out, the rest sorted | 0, or 2 with a `story_lines:` message for a missing file or one that holds a NUL byte |
+| `story_lines.py digest-lines FILE` | The digest of a file of lines, such as `sbo-story-dump.txt`: UTF-8, trailing blanks cut (CRLF files work), blank and `#` lines left out, the rest sorted | 0, or 2 with a `story_lines:` message for a missing file or one that holds a NUL byte |
 | `story_lines.py compare SAVE FILE` | A `save` line and a `dump` line with each side's digest and line count; then `same story: every line matches`, or a `+` line for each dump line the save lacks, a `-` line for each save line the dump lacks, and both counts | 0 same, 1 different, 2 when the save or the file cannot be read |
 | `save_read.py dump SAVE [PREFIX]` | A comment line with the save class, the engine version and the bytes read, then one `path = value` line per value in save order; with PREFIX, the paths that start with it. A list or a map of plain values is one value, in Python's list notation. A struct inside a map that has no tags (the zone objects' `VectorBufferData`) is read as raw bytes of the size that makes the map end where its size says: three floats for 12 bytes, hex otherwise | 0 |
 | `save_read.py diff OLD NEW` | One line per path that differs, sorted, in the same `+`, `-` and `~` form | 0 |
@@ -96,7 +96,7 @@ Both tools also take `selftest`, and print their usage line with exit code 2 for
 save, or whose CRC-32 does not match, stops `save_read.py`, `snapshot`, `diff` and `digest` with a Python error.
 
 To check an in-game dump against a save: load the save, type `sbo story`, copy the save file and
-`StellarCoopStory.txt` out, then run `python3 tools/story_lines.py compare <save> StellarCoopStory.txt`.
+`sbo-story-dump.txt` out, then run `python3 tools/story_lines.py compare <save> sbo-story-dump.txt`.
 
 ## The line format
 

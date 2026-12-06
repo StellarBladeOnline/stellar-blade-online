@@ -4,12 +4,12 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Turns a Stellar Blade save into its story lines (docs/dev/story-dump.md): one sorted `key = value` line per quest,
 task, mission record, zone, zone object and event actor value, in the format the mod's `sbo story` writes to
-StellarCoopStory.txt, so two saves, or a save and an in-game dump, can be compared line by line. Read only.
+sbo-story-dump.txt, so two saves, or a save and an in-game dump, can be compared line by line. Read only.
 
   python3 tools/story_lines.py snapshot SAVE [PREFIX]  the lines, those whose key starts with PREFIX
   python3 tools/story_lines.py diff OLD NEW            ~ changed, + only in NEW, - only in OLD, sorted by key
   python3 tools/story_lines.py digest SAVE             the SHA-256 of the lines
-  python3 tools/story_lines.py digest-lines FILE       the same over a file of lines, such as StellarCoopStory.txt
+  python3 tools/story_lines.py digest-lines FILE       the same over a file of lines, such as sbo-story-dump.txt
   python3 tools/story_lines.py compare SAVE FILE       each digest, the unmatched lines; exit 0 if all match, else 1
   python3 tools/story_lines.py selftest
 

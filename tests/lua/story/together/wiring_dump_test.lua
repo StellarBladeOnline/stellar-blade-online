@@ -30,9 +30,9 @@ in_world=true
 st.says={false,'cannot remove mod/StellarBladeOnline\\sbo-story.txt: Permission denied'}
 quarter()
 assert(logged('STOP: cannot remove mod/StellarBladeOnline\\sbo-story.txt: Permission denied'))
-st.says={true,'82 story lines written to mod/StellarBladeOnline\\StellarCoopStory.txt'}
+st.says={true,'82 story lines written to mod/StellarBladeOnline\\sbo-story-dump.txt'}
 quarter()
-assert(logged('OK: 82 story lines written to mod/StellarBladeOnline\\StellarCoopStory.txt'))
+assert(logged('OK: 82 story lines written to mod/StellarBladeOnline\\sbo-story-dump.txt'))
 sbo('nope')
 assert(not last():find('story',1,true),'Not in the usage line')
 -- sbo off: no more polls, and the command is refused.

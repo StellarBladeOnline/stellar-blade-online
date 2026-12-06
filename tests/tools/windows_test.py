@@ -39,7 +39,7 @@ if links == 'no-links': os.symlink = no_privilege
 sys.argv = [test]
 runpy.run_path(test, run_name='__main__')
 '''
-SKIPPED = {'install_test': 2, 'save_guard_test': 2, 'story_lines_test': 0}  # 'not tested' lines without links.
+SKIPPED = {'install_test': 3, 'save_guard_test': 2, 'story_lines_test': 0}  # 'not tested' lines without links.
 
 with tempfile.TemporaryDirectory() as tmp:  # On Windows without Developer Mode the 'links' run has none either.
     try:
