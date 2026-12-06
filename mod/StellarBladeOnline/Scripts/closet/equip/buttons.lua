@@ -547,12 +547,27 @@ function Buttons.new(o)
             end
         end
     end
-    -- New rows for n buttons, per to a row, between SB's Exterior rows and its Comrades title (without the title: after SB's rows);
-    -- their boxes in order, and tile_images of the rows taken out.
+    -- New rows for n buttons, per to a row, right under SB's last Exterior row (the row of LookButton3; without it:
+    -- before the Comrades title, or after SB's rows); their boxes in order, and tile_images of the rows taken out.
+    -- Schizo 6 Dec 2026 (game check): our first row drew about 39 px lower than SB's row pitch, the rows put before the
+    -- Comrades title: what sits between SB's last Exterior row and that title stays below ours.
     local function add_rows(main,vb,lb3,n,per)
         local tail,snap={},{}
         local title=find_kept(vb,TITLE)
         local at=title and tonumber(vb:GetChildIndex(title)) or -1
+        local own=U.valid(lb3:GetParent())
+        local after=own and tonumber(vb:GetChildIndex(own)) or -1
+        if title and after>=0 then at=after+1 end
+        do -- The column's children and their slots' padding, once (the game check of the spacing).
+            local list={}
+            for i=0,(tonumber(vb:GetChildrenCount()) or 0)-1 do
+                local c=U.valid(vb:GetChildAt(i))
+                local sl=c and slot_of(c)
+                list[#list+1]=('%s %s'):format(c and name_of(c) or '?',sl and ('%s/%s'):format(tostring(sl.pad.Top),
+                    tostring(sl.pad.Bottom)) or '-')
+            end
+            once('equip buttons: the column (top/bottom padding): '..table.concat(list,', '))
+        end
         if at>=0 then
             for i=at,(tonumber(vb:GetChildrenCount()) or 0)-1 do
                 local c=U.valid(vb:GetChildAt(i))
@@ -566,7 +581,7 @@ function Buttons.new(o)
         if text then
             local t=copy_widget(title,U.valid(main.WidgetTree) or main)
             if t then
-                put_slot(vb:AddChild(t),tail[1].slot)
+                put_slot(vb:AddChild(t),slot_of(title))
                 if set_texts(t,text)==0 then once('equip buttons: no TextBlock in our copy of '..TITLE) end
                 rows[#rows+1]={w=t,full=full(t)}
             else once('equip buttons: no copy of '..TITLE..' made: no title') end
