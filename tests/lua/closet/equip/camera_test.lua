@@ -11,6 +11,7 @@
 -- lights around EVE; they go on stop and with the studio.
 local run = dofile('tests/lua/closet/run.lua')
 local Cam = require('closet.equip.camera')
+local HEAD_REGION = Cam.REGIONS.head
 
 local SCENE, RECT, CINE = {name = 'SceneComponent'}, {name = 'RectLightComponent'}, {name = 'CineCameraComponent'}
 local POINT, MATH, SPOT = {name = 'PointLightComponent'}, {name = 'KismetMathLibrary'}, {name = 'SpotLightComponent'}
@@ -906,6 +907,20 @@ return run('camera', {
         s2.wheel = -1; cam2.tick(0.1, true) near(zoom(s2), 0, 'and out')
     end,
     -- The Head page (Schizo 1 Dec 2026): its open zooms in to Cam.HEAD, its close puts the zoom from before back.
+    head_framing_raises_the_carrier = function()
+        Cam.REGIONS.head = HEAD_REGION
+        local good, why = pcall(function()
+            local cam, s = make()
+            ok(HEAD_REGION[2] > 0, 'the Head framing sits above the whole-body height')
+            cam.frame(true) cam.tick(0.016, false, true)
+            near(height(s), HEAD_REGION[2], 'her head: the carrier up')
+            cam.frame(false) cam.tick(0.016, false, true)
+            for _ = 1, 8 do cam.tick(0.016, false, true) end
+            near(height(s), 0, 'the page closed: the height from before')
+        end)
+        Cam.REGIONS.head = HEAD_REGION
+        ok(good, why)
+    end,
     head_framing_zooms_in_and_back = function()
         local cam, s = make()
         s.actor.TargetSplineProgress = 0.3
@@ -1119,7 +1134,7 @@ return run('camera', {
         cam.tick(0.016, false, true)
         s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 600}
         cam.tick(0.016, false, true)
-        same(s.actor.roots[1].RelativeLocation, {X = -31, Y = 15.5, Z = 559}, 'put back')
+        same(s.actor.roots[1].RelativeLocation, {X = -31, Y = 15.5, Z = 559 + HEAD_REGION[2]}, 'put back')
         ok(math.abs(zoom(s) - Cam.HEAD) > 0, 'nudged so SB re-poses')
         local function said()
             local n = 0
@@ -1128,10 +1143,10 @@ return run('camera', {
         end
         eq(said(), 1)
         s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 610}
-        cam.tick(0.016, false, true) near(height(s), 0, 'again') eq(said(), 1, 'said once')
+        cam.tick(0.016, false, true) near(height(s), HEAD_REGION[2], 'again') eq(said(), 1, 'said once')
         s.keys = 4 + 8 cam.tick(0.1, false, true) s.keys = nil
-        near(height(s), Cam.SLIDE * 0.1, 'our own raise moves it')
-        cam.tick(0.016, false, true) near(height(s), Cam.SLIDE * 0.1, 'and stays')
+        near(height(s), HEAD_REGION[2] + Cam.SLIDE * 0.1, 'our own raise moves it')
+        cam.tick(0.016, false, true) near(height(s), HEAD_REGION[2] + Cam.SLIDE * 0.1, 'and stays')
         cam.frame(false)
         s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 700}
         cam.tick(0.016, false, true) near(height(s), 141, 'no framing: nothing held')
