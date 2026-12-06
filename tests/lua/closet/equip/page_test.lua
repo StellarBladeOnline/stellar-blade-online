@@ -35,7 +35,7 @@ local function head(slot, name)
         Pieces = {{Slot = slot, Name = name}}}
 end
 Fits.BY_ID, Fits.PACKS = {}, {x = suit('X'), y = suit('Y'), h = head('Hair', 'H'), h2 = head('Hair', 'H2'),
-    e = head('EarringL', 'E'), g = head('Glasses', 'G'), k = head('SkinSuit', 'K')}
+    e = head('EarringL', 'E'), g = head('Glasses', 'G'), k = head('BaseBody', 'K')}
 local PC = F.obj('PlayerController')
 
 -- Choices -> {[slot]=fit}; nil stays nil.
@@ -517,7 +517,7 @@ local function with_more(f)
     local packs = Fits.PACKS
     local function piece(name, slot) local f = suit(name); f.Pieces = {{Slot = slot, Name = name}}; return f end
     -- A new table: the model reads it again.
-    Fits.PACKS = {c = piece('C', 'Chest'), gl = piece('GL', 'Gloves'), sk = piece('SK', 'SkinSuit')}
+    Fits.PACKS = {c = piece('C', 'Chest'), gl = piece('GL', 'Gloves'), sk = piece('SK', 'BaseBody')}
     for k, v in pairs(packs) do Fits.PACKS[k] = v end
     local good, why = pcall(f)
     Fits.PACKS = packs
@@ -1600,7 +1600,7 @@ return run('page', {
                 local p, s, _, _, _, _, R = on_button({}, 'mix')
                 p.pad('select') eq(R.opens[#R.opens], 'base', how)
                 s.now = s.now + 1; p.tick() -- The page's first hints wait their frame.
-                R.sel = {id = 'SkinSuit:sk', slot = 'SkinSuit', fit = 'sk'} -- A base body (a Skin Suit) piece.
+                R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'} -- A base body (a base body) piece.
                 s.now = s.now + 1; p.tick()
                 eq(has_hint(s, 'shape'), true, how .. ': the Shape hint') eq(has_hint(s, 'colour'), false, how)
                 if how == 'square' then s.bits = 1; p.tick(); s.bits = 0
@@ -5309,7 +5309,7 @@ return run('page', {
             local c = fake_cam()
             local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
             p.pad('select') eq(R.opens[#R.opens], 'base')
-            R.sel = {id = 'SkinSuit:sk', slot = 'SkinSuit', fit = 'sk'}; s.now = s.now + 1; p.tick()
+            R.sel = {id = 'BaseBody:sk', slot = 'BaseBody', fit = 'sk'}; s.now = s.now + 1; p.tick()
             -- C is the region key here: the camera mode by its hint (or L3).
             s.now = s.now + 1; s.hint_hover = 'camera'; p.click('left'); s.hint_hover = nil
             eq(c.on, true, 'the camera mode by its hint')
@@ -5637,7 +5637,7 @@ return run('page', {
             -- Body: a pack piece's Right and D-pad Right open its Colour & options, not the Shape page.
             local b, bs, _, _, _, _, BR = on_button({}, 'body')
             b.pad('select')
-            BR.sel = {id = 'SkinSuit:k', slot = 'SkinSuit', fit = 'k'}
+            BR.sel = {id = 'BaseBody:k', slot = 'BaseBody', fit = 'k'}
             b.tick()
             if how == 'dpad' then bs.held = 3; b.tick()
             elseif how == 'key' then eq(b.key('right'), true)

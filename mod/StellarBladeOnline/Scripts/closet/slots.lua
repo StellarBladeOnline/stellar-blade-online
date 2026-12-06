@@ -40,7 +40,7 @@ Slots.MENUS = {
 Slots.LIST = {
     -- Layer 0: the base body and what is painted on it.
     {'BaseBody', 0, 'body', 'body', 'base', 'body'},
-    {'SkinSuit', 0, 'body', 'mesh', 'base', 'skin_suit'},
+    {'SkinSuit', 0, 'body', 'mesh', 'body', 'skin_suit', 'skin'},
     {'SkinTone', 0, 'body', 'colour', 'body', 'skin_tone', 'skin'},
     {'TanLines', 0, 'body', 'skin', 'body', 'tan_lines', 'skin'},
     {'SkinShine', 0, 'body', 'skin', 'body', 'shine', 'skin'},

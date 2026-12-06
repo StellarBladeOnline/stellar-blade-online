@@ -414,12 +414,18 @@ return run('page_model', {
             Fits.PACKS.cat = {Outfit = 'Latex Catsuit', Pack = 'Cat', Origin = 'custom', Slot = 'FullOutfit',
                 Mesh = '/Game/C', Whole = true, Body = 'horsen', Role = 'parts', Pieces = {{Slot = 'SkinSuit', Name = 'Catsuit'},
                     {Slot = 'Shoes', Name = 'Boots'}}}
+            Fits.PACKS.ss = {Outfit = 'Peak Suit', Pack = 'Pk', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/S',
+                Whole = true, Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'SkinSuit', Name = 'Peak suit'}}}
+            ok(row_of(pm.region_rows('body', 'skin'), 'SkinSuit:ss'), 'a Peak Form skin suit: listed under Body > Skin')
+            eq(row_of(pm.region_rows('base'), 'SkinSuit:ss'), nil, 'and not under Base Body')
+            Fits.PACKS.ss = nil -- (its None row would stay: the check below is of a body with no skin suit)
             local rows = pm.region_rows('torso')
             ok(row_of(rows, 'Chest:bq') and row_of(rows, 'Cape.cloth:bq'), "Peak Form's pieces")
             eq(row_of(rows, 'Chest:top'), nil, "EVE's Top: not listed") eq(row_of(rows, 'Chest:aaa'), nil, 'nor AAA')
             for _, r in ipairs(rows) do eq(r.unavailable, nil, r.id) ok(r.none or r.slot, r.id .. ' can be worn') end
-            eq(row_of(pm.region_rows('base'), 'SkinSuit:cat'), nil, "the Horsen catsuit: not on Base Body's SkinSuit")
-            eq(row_of(pm.region_rows('base'), 'none:SkinSuit'), nil, 'nor its None: nothing for her body (game check of 6d682fc76)')
+            eq(row_of(pm.region_rows('body', 'skin'), 'SkinSuit:cat'), nil, "the Horsen catsuit: not on Body > Skin's SkinSuit")
+            eq(row_of(pm.region_rows('base'), 'SkinSuit:cat'), nil, 'nor on Base Body')
+            eq(row_of(pm.region_rows('body', 'skin'), 'none:SkinSuit'), nil, 'nor its None: nothing for her body (game check of 6d682fc76)')
             same(pm.regions(), {'base', 'torso'}, 'Legs (the Horsen boots alone) is not offered')
         end)
     end,

@@ -97,7 +97,8 @@ local tests = {
         same(Slots.in_menu('intimate', 'decals'), {'TattooPubic', 'DecalPubic'})
         same(Slots.in_menu('head', 'hair'), {'Hair', 'Ponytail'})
         same(Slots.in_menu('head', 'face'), {'Face'}, 'Ears, Makeup and FaceTattoo stay hidden')
-        same(Slots.in_menu('base'), {'BaseBody', 'SkinSuit'})
+        same(Slots.in_menu('base'), {'BaseBody'})
+        same(Slots.in_menu('body', 'skin')[1], 'SkinSuit', 'the skin suit leads Body > Skin')
         same(Slots.in_menu('body', 'shape'), {}, 'the shape sub holds no slot')
     end,
     every_slot_has_a_glyph_png = function()
