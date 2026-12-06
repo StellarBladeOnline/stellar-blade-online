@@ -5,7 +5,7 @@
 -- this game sends and reads. The host arbitrates. Its sbo photohunt start draws three targets of its map and sends go
 -- to every member past the handshake. Each game counts its 5 s down from the go line's arrival. The host checks each
 -- claim (model.lua's host), sends the board at each point given and sends the ranking at the third point or at its
--- end + 10 s. Each game takes go, board, rank and void from the online session's host only. The host takes ready and
+-- end + 10 s. Each game takes go, board, rank and void from the Coop session's host only. The host takes ready and
 -- claim from the go line's players only, by the SteamID the link took from Steam: a guest drops them with no log line.
 -- After the host's Lua reload, the first claim of a round it does not run gets void back. After a guest's, the first
 -- board that names her gives one notice and a rank that names her still gives her the ranking and her record. So does
@@ -15,7 +15,7 @@
 local Ph=require('online.modes.photohunt.model')
 local R={}
 -- o: link (core/link.lua's), clock() (whole seconds of os.time()), log(message), and, all optional: check() (true when
--- our game takes part, or nil and why: off with photohunt=off, slot off a co-op save, checks when the native part
+-- our game takes part, or nil and why: off with photohunt=off, slot off a coop save, checks when the native part
 -- cannot check photos), targets() (the rows our map allows and its world alias, model.lua's draw input, or nil and
 -- why: read when the tables could not be read), start(t) (our round starts; t is round() below), stop(why) (it ended
 -- with no ranking: void, host_left, left, replaced, norank, out, or the reason stop() got), tell(key, ...) (a notice:
@@ -148,7 +148,7 @@ function R.new(o)
         end
     end
     -- Each 250 ms pass: the photohunt lines in, then the host's board and ranking, or a guest's wait for it. A round
-    -- ends when our online session does: on the host, once the status says it has none; on a guest, once her host's
+    -- ends when our Coop session does: on the host, once the status says it has none; on a guest, once her host's
     -- session is gone with no rejoin of hers under way, or another host's comes: host_left when a notice since the go
     -- line says her host left, else left (she left, or her rejoin gave up). A pass whose status was not read
     -- (link.chatting() nil) does nothing: it names no host and not our SteamID, so the lines wait in the link.

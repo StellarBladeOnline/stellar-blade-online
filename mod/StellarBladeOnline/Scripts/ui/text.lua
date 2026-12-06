@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The co-op menu's, the co-op line's, the chat's, the partner HUD's, the co-op saves', the join codes', the shared
+-- The SBO menu's, the coop line's, the chat's, the partner HUD's, the coop saves', the join codes', the shared
 -- enemies', same place's, same spawns', the shared quests', the shared world's, story together's, the follow's, Night
 -- Operation's, the challenges', the status line's, the status strip's above the partner card (overlay) and the
 -- notices' words that the Lua side writes.

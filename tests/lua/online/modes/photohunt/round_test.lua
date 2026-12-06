@@ -14,7 +14,7 @@ local Ph=require('online.modes.photohunt.model')
 local HOST,P2,P3,P4='1001','2002','4003','5004'
 local OFFERED={'Cat1','Cat2','MemoryOfXion'}
 local t=1000
--- A fake link: our SteamID, the online session's host (nil for none), whether the status says a chat session holds,
+-- A fake link: our SteamID, the Coop session's host (nil for none), whether the status says a chat session holds,
 -- the members, a match lobby, the photohunt lines waiting and the ones we sent. status: the status text, which holds
 -- the native part's notices. unread: a pass whose status was not read (core/link.lua's changes() then has no host, no
 -- SteamID of ours and chatting() nil).
@@ -83,7 +83,7 @@ local function went(L)
     return tonumber(seed),out
 end
 
--- sbo photohunt start's refusals: the minutes, a match lobby or no online session, a guest, nobody else past the
+-- sbo photohunt start's refusals: the minutes, a match lobby or no Coop session, a guest, nobody else past the
 -- handshake (a member still in her handshake or lost does not count), check()'s why, no game side, targets()'s why,
 -- fewer than three targets. Nothing goes.
 local L=fake(HOST)
@@ -235,7 +235,7 @@ L.chat=false
 n=#L.sent
 r.tick()
 assert(r.round().why=='left' and last(o.stopped)=='left' and #L.sent==n)
--- We are in another host's online session: ours ends the same way.
+-- We are in another host's Coop session: ours ends the same way.
 L.session,L.chat={id=HOST},true
 assert(r.start('1'))
 n=#L.sent
@@ -387,7 +387,7 @@ r.tick()
 -- A rank of ours that does not name us (lost at the rank): the ranking, no record.
 assert(r.round().phase=='ranked' and r.round().list[1].id==HOST and #o.records==1)
 
--- A guest whose game sits out (off a co-op save; no game side): the notice with the why, no ready, the round over
+-- A guest whose game sits out (off a coop save; no game side): the notice with the why, no ready, the round over
 -- for her.
 for why,game in pairs({slot='slot',checks=false}) do
     L=fake(P3)

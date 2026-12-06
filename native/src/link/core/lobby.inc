@@ -13,7 +13,7 @@ private:
     return alias_word(w) && w.size() <= kMaxToken ? w : std::string();
   }
   // The lobby's match mode (kModeKey, which only its owner writes), read each pass: a known one makes it a match
-  // lobby, none a co-op lobby, and an unknown one is left. A match lobby stays one with the same mode while we are in
+  // lobby, none a coop lobby, and an unknown one is left. A match lobby stays one with the same mode while we are in
   // it: an owner who clears or changes it would lift the stranger rules, so we leave. Its room and hall words too
   // (Lua follows the room and leaves a lobby of another hall). False when we left.
   bool read_mode() {
@@ -133,10 +133,10 @@ private:
     }
     event("no friend is in a Stellar Blade lobby");
   }
-  // Relay only (ICE_Enable 0), so no player learns another's IP address: for match sessions, and in co-op with a player
+  // Relay only (ICE_Enable 0), so no player learns another's IP address: for match sessions, and in coop with a player
   // who is not our Steam friend (guard()); else the Steam client's own setting. Process-wide, for sessions opened after
-  // the call: set before a match's search, create or join, before a co-op lobby's first hello, and before the first
-  // session with a stranger. A co-op host keeps it on until she hosts again. why says what it is for. ice_off_ is what
+  // the call: set before a match's search, create or join, before a coop lobby's first hello, and before the first
+  // session with a stranger. A coop host keeps it on until she hosts again. why says what it is for. ice_off_ is what
   // Steam took: a refused ICE off leaves it false (send() holds every line to whoever needs it, guard() asks again), a
   // refused ICE back leaves relay only on. A refusal counts towards kIceTries only in a lobby, which leave() forgets:
   // one before a match's search or create takes no try from the players of the lobby that comes next. counted=false
@@ -230,7 +230,7 @@ private:
         lobby_ = r.lobby;
         host_ = true;
         host_id_ = me_;
-        const bool session = seeking_.empty(); // An online session, not a match lobby.
+        const bool session = seeking_.empty(); // A Coop session, not a match lobby.
         code_ = hosting_ == Who::invitation && !public_ ? join_code(lobby_) : std::string();
         const std::string id = std::to_string(lobby_);
         if (cancel_) {
@@ -249,11 +249,11 @@ private:
             if (want_hour_ >= 0)
               put(kHourKey, std::to_string(want_hour_));
           }
-          // The session list's rows on Public and Friends only online sessions, sbo_list on Public ones; sbo_ask on any
+          // The session list's rows on Public and Friends only Coop sessions, sbo_list on Public ones; sbo_ask on any
           // whose host asks friends too; a Private one shut to joins.
           listed_ = session && hosting_ == Who::everyone;
           rows_ = listed_ || (session && hosting_ == Who::friends);
-          // A Public online session or a Public match lobby asks SBO peer proofs, in a build with the sign-in only.
+          // A Public Coop session or a Public match lobby asks SBO peer proofs, in a build with the sign-in only.
           proofs_ = kSignIn && (listed_ || public_);
           if (proofs_)
             put(kProofKey, proof_);

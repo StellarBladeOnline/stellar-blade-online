@@ -14,7 +14,7 @@
 local W={}
 local MASK=0xFFFFFFFF
 W.COUNTDOWN,W.LIMIT,W.BREATHER,W.RESULT=5,480,10,10 -- Seconds of game time.
--- A co-op run's down (online/modes/nightop/run.lua): seconds a downed EVE waits for a revive (Lua ticks, so a pause
+-- A coop run's down (online/modes/nightop/run.lua): seconds a downed EVE waits for a revive (Lua ticks, so a pause
 -- does not hold it), and seconds the friend holds the interact key next to her for one.
 W.DOWN,W.HOLD=30,3
 W.CAP=8 -- A wave starts only while the bodies still up plus its own size stay at or under this.
@@ -51,7 +51,7 @@ W.SCHEDULE={
 -- second left on a success; aggro: bodies sent at EVE; moves: stuck-rule moves per body; spots: nil for the four gates,
 -- else {degrees from the start yaw, metres from P0} each. Night Operation's levels only: level, its word (sbo nightop
 -- start <level>, the night line), pct, the shop points its score gives in percent of normal's, and revives, the self
--- revives (sbo nightop revive) each downed player has in a co-op run.
+-- revives (sbo nightop revive) each downed player has in a coop run.
 W.NIGHT={id='night',level='normal',waves=W.SCHEDULE,limit=W.LIMIT,breather=W.BREATHER,heals=W.HEALS,bonus=1,
     aggro=true,moves=2,pct=100,revives=2}
 -- Night Operation's four levels in order, W.NIGHT (normal) among them, and W.LEVEL[word]. Each other level is W.NIGHT
@@ -293,7 +293,7 @@ local function due(s)
     return clear and math.min(coming.at,clear+s.def.breather) or coming.at
 end
 -- One tick. input: {killed={key,...}, done={key,...}, dead=EVE died, abort=a reason}, each body reported at least once;
--- in a co-op run on the host, also mate, her last line of this run (W.decode_mate): her kills score, a key is done once
+-- in a coop run on the host, also mate, her last line of this run (W.decode_mate): her kills score, a key is done once
 -- it is done in both worlds, and her death or abort ends the run (failed 'guest', aborted 'mate', or 'lost' when his
 -- line stopped in her world; his own death is then failed 'host'), and down (his EVE and hers have been down long
 -- enough that no revive call can still land, as online/modes/nightop/run.lua counts it): down while her line says she
@@ -398,7 +398,7 @@ local INT=0x7FFFFFFF
 -- h <n> <run> <seed> <phase> <wave> <rt> <score> <kills> <clears> <found> <x> <y> <z> <yaw> <map> <end> <level> <down>
 -- <help>. h: {n, run, seed, phase (ask, count, wave, rest, end), wave, rt (run time, ms), score (at most the level's
 -- W.most), kills, clears, found (the keys his run tracks and has not done), x, y, z (his start point, whole cm), yaw
--- (whole degrees), map (U.map_of), outcome and reason once ended, level (a word of W.LEVEL, or a co-op challenge's id),
+-- (whole degrees), map (U.map_of), outcome and reason once ended, level (a word of W.LEVEL, or a coop challenge's id),
 -- down (whole seconds his downed EVE still waits for a revive, 1 to W.DOWN; 0 while she stands), help (his revive of
 -- her: percent of the W.HOLD s his interact key was held next to her downed EVE, 0 to 100)}. The guest's line ends
 -- with the same two. decode_host's words map each word it takes to its definition (W.LEVEL when nil); wave and clears

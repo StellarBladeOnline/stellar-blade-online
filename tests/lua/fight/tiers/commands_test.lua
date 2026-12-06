@@ -22,7 +22,7 @@ assert(ok and said:find('off for this save',1,true) and f.set[2]==false,said)
 ok,said=c.tiers('pay')
 assert(ok and said:find('12',1,true),said)
 assert(c.tiers('force','boss') and f.forced[1]=='boss')
-f.refuse='world tiers run on a co-op save only'
+f.refuse='world tiers run on a coop save only'
 ok,said=c.tiers('on')
 assert(ok==false and said==f.refuse)
 ok,said=c.tiers('pay')

@@ -15,7 +15,7 @@ local print=M.print
 local log=function(m) print('[SBO][RAID] '..tostring(m)..'\n') end
 local sp=require('main.loader').view(M,'sp_raid')
 local me=require('core.where').me
--- This save's SteamID and co-op index from the status text, as online.modes.sp reads them; nil off a co-op save.
+-- This save's SteamID and coop index from the status text, as online.modes.sp reads them; nil off a coop save.
 local function ids()
     local raw='\n'..(M.link and M.link.status() or '')
     return raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)'),raw:match('\nslot=coop index=(%d+)')

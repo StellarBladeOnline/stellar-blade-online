@@ -30,7 +30,7 @@ local function clock_text(seconds) return string.format('%d:%02d',seconds//60,se
 function Board.time(tenths) return string.format('%d:%02d.%d',tenths//600,tenths//10%60,tenths%10) end
 -- The card's title and line for the run's state s at game time now, in words w: the challenge's name, then the
 -- countdown, then the wave or, once it is down, the next one's countdown, each with the run time left and the score.
--- online/modes/nightop/run.lua's Run.card for a challenge, without the co-op wait and the revive.
+-- online/modes/nightop/run.lua's Run.card for a challenge, without the coop wait and the revive.
 function Board.card(s,now,w)
     local n=w.night
     local title=w.challenge.names[s.def.id]

@@ -396,7 +396,7 @@ do -- watching_notice: once, when her spec turns from - to our member number.
     W.fight=line(false,nil,0,'-',1); s.tick(0)
     W.fight=line(false,nil,0,'1',1); s.tick(0.25)
     assert(#W.told==1 and W.told[1]=='Hal is down and watching.',tostring(W.told[1]))
-    -- Outside an online session the other member is slot 0's.
+    -- Outside a Coop session the other member is slot 0's.
     s=world(function(w) w.host=nil end)
     W.fight=line(false,nil,0,'-',0); s.tick(0)
     W.fight=line(false,nil,0,'0',0); s.tick(0.25)
@@ -405,7 +405,7 @@ end
 do -- test_probe: alone at life 3, the ask, the camera over our EVE, 10 s later the respawn and one result line.
     local s=world()
     local ok,why=s.test()
-    assert(not ok and why=='sbo spectate test runs alone: leave the online session first' and #W.requests==0,why)
+    assert(not ok and why=='sbo spectate test runs alone: leave the Coop session first' and #W.requests==0,why)
     s=world(function(w) w.mode='none'; w.life={state=1,hp=900} end)
     ok,why=s.test(); assert(not ok and why:find('life 1',1,true) and #W.requests==0,why)
     s=world(function(w) w.mode='none'; w.host=nil end)

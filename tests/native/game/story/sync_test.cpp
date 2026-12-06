@@ -10,7 +10,7 @@
 // once, the host's end and her copy played out, the replay guard and its expiry, a first take that differs, a scene
 // that never shows, a second start while her copy still starts, an attach, a quest row, a talk, trips that wait for
 // her copy, the host's position rate, sequence numbers, the queue while she loads with its positions kept to the
-// newest and its overflow, a new partner, a copy dropped out of game, the feature off, her save not a co-op save, a
+// newest and its overflow, a new partner, a copy dropped out of game, the feature off, her save not a coop save, a
 // log that hundreds of scenes do not use up, lines from the wrong side, the host's reader and the status line.
 #include "game/story/sync.h"
 
@@ -827,7 +827,7 @@ void test_partner_and_off() {
     p.flow();
     assert(saw(p.guest.log, "refused (story)") && !saw(p.guest.log, "counted only"));
   }
-  { // Her save is no co-op save: she says off, a line already on its way is gated, the host sends nothing more.
+  { // Her save is no coop save: she says off, a line already on its way is gated, the host sends nothing more.
     Pair p;
     assert(p.play(1, row));
     p.gg.coop_save = false;

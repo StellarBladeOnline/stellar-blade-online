@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Fishing tournament (online/modes/fishing/): its tournament on the Steam link (round.lua, M.fishing, nil
 -- without the link) with its game side (game.lua: the fish table read from SB's tables at the first go of a Lua load,
--- fishing=on, a co-op save, then SB's fishing log book read through the native part once a second from GO to our end),
+-- fishing=on, a coop save, then SB's fishing log book read through the native part once a second from GO to our end),
 -- logging [FT] lines, with sbo fish as its console word. main/pass.lua ticks M.fishing every 250 ms after the inbox;
 -- sbo off stops it (main/commands.lua). Our best tournament of each length goes in sbo-records.txt in the mod
 -- folder, written as score attack's wiring writes its records (a copy: .tmp, then a rename). Its screens

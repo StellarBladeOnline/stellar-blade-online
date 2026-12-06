@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// Survival Protocol's run started from the co-op save (sbo sp start, online/modes/sp/run/run.lua), the native half,
+// Survival Protocol's run started from the coop save (sbo sp start, online/modes/sp/run/run.lua), the native half,
 // free of Windows: the guards, the stage map's walk and the pick by the stage word, the newest slot of the title's
 // list, the death and result screens, the trip's states, the answer word, sbo-status.txt's sprun line and the log
 // lines. online/modes/sp/run_game.inc makes the reads and SB's calls on the game thread under its own SEH latch,
@@ -122,7 +122,7 @@ inline const char *verb_word(Verb v) {
 
 // Why a request did nothing. off: sbo off. build: not the pinned build. fault: this part's latch. client: the
 // client, the world or the tables are not made. names: the FName pool is not made. coop: the game is not on the
-// co-op save files. slot: no entered slot, or (back) another slot than at the start. newest: the title list's newest
+// coop save files. slot: no entered slot, or (back) another slot than at the start. newest: the title list's newest
 // slot is not the entered slot. busy: a start's save or a way back is under way. run: a Boss Challenge run is on.
 // retry: SB's retry is armed. flow, phase, warp, camp, reload: not in game, not playing, a warp written, the death
 // screen's camp request, SB's reload under way. logic: our EVE is not in the world's actor map. theater: a cutscene
@@ -263,7 +263,7 @@ inline Why trip_guard(const Reads &r, int32_t slot_at_start) {
     return Why::notarena;
   return Why::none;
 }
-// The way out of SBO Xion (a type-5 zone with no run): the co-op slot, the shared guards. This side does not name the
+// The way out of SBO Xion (a type-5 zone with no run): the coop slot, the shared guards. This side does not name the
 // map (that is world.maps.sboxion's): run.lua asks sprun back with no run only while core.where puts EVE on
 // /game/sbo_world/xion_p.
 inline Why xion_guard(const Reads &r) {
@@ -457,7 +457,7 @@ inline const char *ended_word(const Screens &s) {
   return s.death > 0 ? "death" : s.results >= 0 ? "results" : "none";
 }
 
-// A request as the worker hands it to the game thread: its number, its verb, whether the saves are the co-op ones,
+// A request as the worker hands it to the game thread: its number, its verb, whether the saves are the coop ones,
 // and for a start the tier (for the status line) and the stage word.
 struct Ask {
   uint32_t asks = 0;
@@ -524,7 +524,7 @@ inline std::string describe(const Answer &a, const Steps &t, uint32_t stages) {
     return head + std::to_string(stages) + " stages";
   if (a.verb == Verb::start)
     return head + "saved, SB's entry returned 1: the warp is queued";
-  return head + (t.returned ? "EVE is back on the co-op save" : "SB's reload is under way");
+  return head + (t.returned ? "EVE is back on the coop save" : "SB's reload is under way");
 }
 // One listed stage for the log: "sprun list <n>: <key text> usable=<0|1>".
 inline std::string list_line(size_t n, const char *key, bool ok) {

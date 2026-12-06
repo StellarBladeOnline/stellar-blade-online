@@ -13,7 +13,7 @@ local Ph={}
 -- ranking came this long after her end.
 Ph.COUNTDOWN,Ph.READY,Ph.LATE,Ph.WAIT=5,10,10,30
 -- Minutes: sbo photohunt start's length when none is typed, then the longest it takes. Targets a round draws. Players:
--- the most a go line names, the link's kMatchMembers (an online session holds 4 today).
+-- the most a go line names, the link's kMatchMembers (a Coop session holds 4 today).
 Ph.MINUTES,Ph.LONGEST,Ph.ROWS,Ph.PLAYERS=15,60,3,8
 local SEED,BIG,ASK=0x7FFFFFFF,0xFFFFFFFF,65535
 -- The latest time of a point: the host's end + Ph.LATE in seconds since its GO.
@@ -161,7 +161,7 @@ function Ph.decode(text)
     end
     return l
 end
--- Whether a game takes a text of word from sender: go, board, rank and void from the online session's host only;
+-- Whether a game takes a text of word from sender: go, board, rank and void from the Coop session's host only;
 -- ready and claim from the go line's players only (ids, SteamIDs as digits).
 function Ph.trusted(word,sender,host,ids)
     if word=='go' or word=='board' or word=='rank' or word=='void' then return sender~=nil and sender==host end

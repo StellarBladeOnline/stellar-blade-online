@@ -106,7 +106,7 @@ M.realm=require('online.mmo.mmo').new({
         end
         return ids
     end,
-    -- realm at's extra words: photo mode (bit 2), her bike ride (bit 3), the co-op menu open (bit 5) and the gun stance
+    -- realm at's extra words: photo mode (bit 2), her bike ride (bit 3), the SBO menu open (bit 5) and the gun stance
     -- (the rifle out); the passage and interior bits wait for a source.
     at_state=function()
         local st=0

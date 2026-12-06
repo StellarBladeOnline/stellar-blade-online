@@ -35,7 +35,7 @@ local L={_mode='none',_linked=false,_reqs={},_sent={},_inbox={},_refuse=false}
 function L.mode() return L._mode end
 function L.friend() return L._linked and 'Ada' or nil,L._linked end
 function L.loopback() return false end
--- The online session's host: '7' on a guest (every heard line comes from '7'), us ('1') on the host.
+-- The Coop session's host: '7' on a guest (every heard line comes from '7'), us ('1') on the host.
 function L.host()
     if L._mode=='guest' then return {id=L._host or '7'} elseif L._mode=='host' then return {id='1'} end
 end

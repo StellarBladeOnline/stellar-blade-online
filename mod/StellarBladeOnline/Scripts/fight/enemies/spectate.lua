@@ -23,7 +23,7 @@
 -- log line, so SB gives back the mouse cursor it holds. sbo spectate test's result does the same.
 -- The fallback: the engine line reads spectate=faulted, or loses the word it had (sbo off): the view goes back to our
 -- pawn. With our camera on and our life 2 or 3, one respawn call is made too, logged.
--- Members: mem is ours; member 0 is link.host()'s id, member 1 its pair; outside an online session the other member is
+-- Members: mem is ours; member 0 is link.host()'s id, member 1 its pair; outside a Coop session the other member is
 -- slot 0's. switch(dir) watches the next or the previous member alive on our map, camera only, logged.
 -- o: {link=, settings=, log(text), tell(build), name(words, name), puppet= (a view of the partner's puppet), ghost(k)
 -- (ghost slot k's puppet, or nil), actors= (core/actors.lua), player= (core/player.lua), unreal= (core/unreal.lua)}.
@@ -297,7 +297,7 @@ function Spectate.new(o)
     function self.test()
         local mode=link.mode()
         if mode==nil then return false,'the Steam link is not ready yet: try again in a moment' end
-        if mode~='none' then return false,'sbo spectate test runs alone: leave the online session first' end
+        if mode~='none' then return false,'sbo spectate test runs alone: leave the Coop session first' end
         if probe then return false,'sbo spectate test runs: its line follows in this log' end
         local life=link.life()
         if not (life and life.state==3) then

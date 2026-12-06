@@ -1,8 +1,8 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- online/modes/sp/run/run.lua: a Survival Protocol run started from the co-op save (sbo sp start <tier>, sbo sp
--- back). The native part (native/src/online/modes/sp/run.h) saves, starts SP's stage and reloads the co-op save after
+-- online/modes/sp/run/run.lua: a Survival Protocol run started from the coop save (sbo sp start <tier>, sbo sp
+-- back). The native part (native/src/online/modes/sp/run.h) saves, starts SP's stage and reloads the coop save after
 -- the run. This file checks first, asks it and follows its sprun line in sbo-status.txt and SP's sbo-result.txt.
 -- The order: the checks; out of SBO Xion first (sprun back, until returned=1); SP's request (economy.request writes
 -- sbo-sp-request.txt) right before sprun start <tier> <stage>. SP marks a request seen at every map load, so one
@@ -18,7 +18,7 @@ Run.SAVE=60    -- Seconds for its answer to sprun start, which comes after SB's 
 Run.WAIT=3     -- Seconds from SP's result to sprun back.
 Run.HOLD=30    -- Seconds from a won run's result to sprun back while no one confirms the win screen.
 Run.RETRY=2    -- Seconds between two sprun back the native part refused.
-Run.RETURN=120 -- Seconds for SB's reload to bring EVE back to the co-op save.
+Run.RETURN=120 -- Seconds for SB's reload to bring EVE back to the coop save.
 -- Seconds from returned=1 out of SBO Xion to SP's request and sprun start. returned=1 comes on the frame SB's map
 -- load ends. A start on that frame crashed SB in the stage's load on 3 December (a null object at +0x1371).
 Run.SETTLE=5
@@ -42,7 +42,7 @@ function Run.party_id(run)
 end
 
 -- o: status() the native part's status text; ask(line) a request for it: true, or false and why; slot(command) true,
--- or false and why off a co-op save; mode() host, guest, none or nil (no Steam link yet); off() true after sbo off;
+-- or false and why off a coop save; mode() host, guest, none or nil (no Steam link yet); off() true after sbo off;
 -- tables() nil, or the RoguelikeMode_P files missing from the game folder (a list of names);
 -- me() EVE's {at, map} or nil (core/where.lua); economy (economy/economy.lua's); log(m); clock() in seconds.
 function Run.new(o)
@@ -65,7 +65,7 @@ function Run.new(o)
     end
     -- The trip ends: why for the page (nil after a way back that came home).
     local function finish(why)
-        o.log(why and 'run over: '..why or 'run over: EVE is back on the co-op save')
+        o.log(why and 'run over: '..why or 'run over: EVE is back on the coop save')
         local s=line()
         ended_at=s and s.asks
         -- world.raids waits on left(): a failed leave says why, an arena trip that ended is over.
@@ -159,7 +159,7 @@ function Run.new(o)
         if mode==nil then return false,'sbo sp start: the Steam link is not ready yet: try again in a moment' end
         if mode~=ROLE[role] then
             if role=='solo' then return false,'sbo sp start is solo only: leave the session first (sbo leave)' end
-            return false,'sbo sp start as '..role..': EVE is not the '..role..' of an online session'
+            return false,'sbo sp start as '..role..': EVE is not the '..role..' of a Coop session'
         end
         local tiers,tw=o.economy.tiers()
         if not tiers then return false,tw end
@@ -182,19 +182,19 @@ function Run.new(o)
         out,out_why=false,nil -- A new trip: an earlier leave() or arena trip says nothing about it.
         local me=o.me()
         if me and me.map==XION then
-            -- SB's save does nothing in SBO Xion: the reload brings EVE to the co-op save's place first.
+            -- SB's save does nothing in SBO Xion: the reload brings EVE to the coop save's place first.
             local asked,aw=ask('sprun back',Run.ANSWER)
             if not asked then
                 t={phase='idle'}
                 return false,aw
             end
             t.phase='xion'
-            return true,'Survival Protocol: tier '..tier..': EVE leaves SBO Xion for the co-op save, then the run '
+            return true,'Survival Protocol: tier '..tier..': EVE leaves SBO Xion for the coop save, then the run '
                 ..'starts',run
         end
         start_now()
         if t.phase~='start' then return false,t.why end
-        return true,'Survival Protocol: tier '..tier..': SB saves the co-op save, then EVE travels to the arena',run
+        return true,'Survival Protocol: tier '..tier..': SB saves the coop save, then EVE travels to the arena',run
     end
     -- world.raids' way out of SBO Xion (sp_raid's leave_xion): sprun back as start's, with no run after it. Outside
     -- SBO Xion nothing is asked and left() is true at once. True and what happens, or false and why.
@@ -219,7 +219,7 @@ function Run.new(o)
             return false,aw
         end
         t.phase='xion'
-        return true,'EVE leaves SBO Xion for the co-op save'
+        return true,'EVE leaves SBO Xion for the coop save'
     end
     -- True once the last leave() brought EVE out of SBO Xion and Run.SETTLE s passed, or once the last arena trip
     -- (kind raid) ended, whatever its end. False while either goes on; false and why after a leave that failed after
@@ -240,7 +240,7 @@ function Run.new(o)
         drop=true -- SP keeps the run it armed. A request left on disk would arm the next map load.
         local asked,why=back_now()
         if not asked then return false,why end
-        return true,'Survival Protocol: EVE leaves the run for the co-op save'
+        return true,'Survival Protocol: EVE leaves the run for the coop save'
     end
     -- The win screen's confirm: the way back goes at the next tick (Run.WAIT s after the result at the earliest). True,
     -- or false and why.
@@ -282,7 +282,7 @@ function Run.new(o)
         if s and s.returned=='1' then
             if not t.home then
                 t.home=o.clock()
-                o.log('EVE is back on the co-op save: the run starts in '..Run.SETTLE..' s')
+                o.log('EVE is back on the coop save: the run starts in '..Run.SETTLE..' s')
             end
             if o.clock()-t.home<Run.SETTLE then return end
             if not t.leave then return start_now() end
@@ -291,7 +291,7 @@ function Run.new(o)
             return
         end
         if s and s.left=='1' then
-            return finish("SB's reload out of SBO Xion ended on the title: load the co-op save")
+            return finish("SB's reload out of SBO Xion ended on the title: load the coop save")
         end
         if o.clock()>=t.due then return finish("SB's reload out of SBO Xion did not end in "..Run.RETURN..' s') end
     end
@@ -308,7 +308,7 @@ function Run.new(o)
             return finish("the native part stopped by a fault ("..tostring(s.where).."): leave by the game's own menu")
         end
         if s and s.left=='1' then
-            return finish('the game left the run on its own: load the co-op save if EVE is at the title')
+            return finish('the game left the run on its own: load the coop save if EVE is at the title')
         end
         if not t.seen then
             local ended=o.economy.ended(t.run)
@@ -359,7 +359,7 @@ function Run.new(o)
             return
         end
         if s and s.returned=='1' then return finish(nil) end
-        if s and s.left=='1' then return finish("SB's reload ended on the title: load the co-op save") end
+        if s and s.left=='1' then return finish("SB's reload ended on the title: load the coop save") end
         if o.clock()>=t.due then return finish("SB's reload did not end in "..Run.RETURN..' s') end
     end
 

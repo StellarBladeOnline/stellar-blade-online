@@ -29,7 +29,7 @@ end
 
 -- o: sp (online.modes.sp's sp_raid), travel(world, x, y, z) (online.group's travel.spot: ok and why), me() EVE's
 -- {map, at} or nil (core/where.lua), status() the native status text, ask(line) a native request (ok and why), off()
--- true after sbo off, slot() ok or false and why off a co-op save, mode() none, host, guest or nil, blocked() why
+-- true after sbo off, slot() ok or false and why off a coop save, mode() none, host, guest or nil, blocked() why
 -- while a cutscene or photo mode runs or nil, path() the pending file's path or nil, files (core/link.lua's), tell(id,
 -- ...) a notice (near; paid amount total; back amount total), log(m), clock() in seconds, unix() the unix time, spots
 -- (tests only; default Spots.LIST).
@@ -75,7 +75,7 @@ function Raid.new(o)
         if not ok then return false,why end
         local mode=o.mode()
         if mode==nil then return false,'the Steam link is not ready yet: try again in a moment' end
-        if mode~='none' then return false,'raids are single play: leave the online session first (sbo leave)' end
+        if mode~='none' then return false,'raids are single play: leave the Coop session first (sbo leave)' end
         local list,lw=o.sp.list()
         if not list then return false,lw end
         local r=nil

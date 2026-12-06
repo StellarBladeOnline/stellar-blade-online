@@ -11,7 +11,7 @@
 -- (race_match=off read from the settings, out of the room, SB's own hall chair seating her); the round's end with the
 -- host gone tells it; our finish writes sbo-records.txt in the mod folder once it beats the best; sbo off stops the
 -- round (the race's stop calls round_stop); the match lobby refuses sbo race start. Then the wiring's adapters that
--- match/game.lua reads (the bike, a Night Operation run, the co-op save, SB's chair, the mod's seat and its stand-up,
+-- match/game.lua reads (the bike, a Night Operation run, the coop save, SB's chair, the mod's seat and its stand-up,
 -- a member's name), the round's clock in milliseconds and the records file's read and write, as score attack's copy.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
@@ -198,7 +198,7 @@ assert(m and dr('match round 9: xion_eight, seed 23, slot 1 of 8') and m.by_id['
 for k=1,6 do assert(m.by_id[tostring(3000+k)]==slot_ghost[k],'Slot '..k) end
 for k=1,6 do assert(m.by_id['2002']~=nil and m.by_id['2002']~=slot_ghost[k],'Slot 0: the puppet') end
 
--- The wiring's adapters, each read at its call: the bike, a Night Operation run, the co-op save (the slot line), SB's
+-- The wiring's adapters, each read at its call: the bike, a Night Operation run, the coop save (the slot line), SB's
 -- chair (the race's at GO too), the mod's seat and its stand-up, a member's name; the round's clock in milliseconds
 -- (round.lua's waits).
 load()
@@ -206,7 +206,7 @@ local g=game_o
 bk.riding=true; assert(g.riding()==true); bk.riding=false; assert(g.riding()==false)
 nr.running=true; assert(g.night()==true); nr.running=nil; assert(g.night()==false)
 assert(g.slot()==true)
-status_text=plain; assert(g.slot()==false,'No slot line: not a co-op save'); status_text=COOP
+status_text=plain; assert(g.slot()==false,'No slot line: not a coop save'); status_text=COOP
 sb.busy=true; assert(g.resting()==true and ra.o.resting()==true,'The race reads it at GO too')
 sb.busy=false; assert(g.resting()==false and ra.o.resting()==false)
 sb.sitting={n=3}; assert(g.seated()==true); sb.sitting=nil; assert(g.seated()==false)

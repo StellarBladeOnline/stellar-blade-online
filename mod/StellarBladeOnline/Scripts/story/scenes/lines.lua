@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo lines [adam|warrior|quinn|skyhall|enya|stop]: the subtitles of four cut scenes that were never voiced, said line
--- by line in the co-op UI's feed (main.lua's say: online/session/chat.lua's feed, whose game font draws Korean and the
+-- by line in the SBO UI's feed (main.lua's say: online/session/chat.lua's feed, whose game font draws Korean and the
 -- game's other scripts; the line above EVE draws Latin-1 only, so it is never used) at the times their level sequences
 -- give them; and enya, voice takes of Quest_Sub_008 that nothing plays, their voices played one after another with the
 -- subtitles the game has for them. The words come from the game at run time, never from the mod: the string-table
@@ -18,7 +18,7 @@
 -- text in every language. Two of Quest_Sub_015's keys are missing from the game's table: those lines are skipped, as is
 -- any line that cannot be read, each logged. Nothing is spawned, saved or sent to the friend, and nothing played but
 -- enya's voices (UGameplayStatics' SpawnSound2D, a 2D sound of EVE's world); any save. A new scene, sbo lines stop,
--- sbo off, the feed going (the co-op UI off) and the next Lua load end one, and all but the Lua load cut the voice
+-- sbo off, the feed going (the SBO UI off) and the next Lua load end one, and all but the Lua load cut the voice
 -- playing.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -176,7 +176,7 @@ local function section_text(seq,n)
     return s and text(value_of(s.Data).Message) or nil
 end
 
--- o: log (the [LN] lines), say(text) (a line into the co-op UI's feed: false when it cannot show it), ready() (the
+-- o: log (the [LN] lines), say(text) (a line into the SBO UI's feed: false when it cannot show it), ready() (the
 -- feed can show a line now).
 function Lines.new(o)
     local log,say,ready=o.log,o.say,o.ready
@@ -259,7 +259,7 @@ function Lines.new(o)
     end
     local function start(s)
         if not ready() then
-            return false,"sbo lines needs the co-op UI's feed (the Steam link, with the co-op UI on): the line above "
+            return false,"sbo lines needs the SBO UI's feed (the Steam link, with the SBO UI on): the line above "
                 ..'EVE cannot draw every language the game has'
         end
         local ok,lines,missing,source,culture,length,alone=pcall(read,s)
@@ -296,7 +296,7 @@ function Lines.new(o)
                     s.voiced and 'voiced' or duration(s.length))
             end
             return true,'Cut scene lines: '..table.concat(list,'; ')..(run and '; now '..run.s.name..', line '..run.k
-                ..' of '..#run.lines or '')..". sbo lines <name> shows one in the co-op UI's feed, sbo lines stop "
+                ..' of '..#run.lines or '')..". sbo lines <name> shows one in the SBO UI's feed, sbo lines stop "
                 ..'ends it.'
         end
         if sub=='stop' then
@@ -313,7 +313,7 @@ function Lines.new(o)
     end
     -- Each frame: the lines due said, in order (a hitch says several at once, each take cutting the one before), each
     -- with its take, the scene ended after its last part. A take that cannot play is logged; its subtitle is said all
-    -- the same. A line the feed refuses (the co-op UI off; for a take with no subtitle, the feed not ready) or an error
+    -- the same. A line the feed refuses (the SBO UI off; for a take with no subtitle, the feed not ready) or an error
     -- ends it: returns false, why.
     function self.tick()
         local r=run
@@ -335,7 +335,7 @@ function Lines.new(o)
                 run=nil
                 log(string.format('%s stopped at line %d: %s',r.s.name,r.k-1,
                     ok and 'the feed is gone' or tostring(shown)))
-                return false,r.s.title.." stopped: the co-op UI's feed cannot show its lines."
+                return false,r.s.title.." stopped: the SBO UI's feed cannot show its lines."
             end
         end
         if r.k>#r.lines and now>=r.t0+r.length then

@@ -5,7 +5,7 @@
 -- that hold a setting (a key, a player's mute, Reset all keys), in the layout of SB's Settings page: the sections on
 -- the left (o.list), the focused section's rows on the right (o.rows), its description under them. Two focus levels:
 -- select or right on the list goes into the rows, back in the rows returns to the list, back on the list closes. A row
--- is pressed through the co-op menu's own model (online_page.lua's Page.ask); a key row waits for the next key
+-- is pressed through the SBO menu's own model (online_page.lua's Page.ask); a key row waits for the next key
 -- (capture): while it waits the tab takes every word, so the menu neither switches tab nor closes. The mouse: a click
 -- on a section picks it, a click on a row focuses and presses it, and each HOVER s a slot the mouse moved onto takes
 -- the focus (a header never does, nor any slot while a key row waits).
@@ -81,7 +81,7 @@ function HubSettings.new(o)
         return {{w.move,'UI_DPad_Up','UI_DPad_Down'},{w.default,'Positive'},{w.back,'Negative'}}
     end
     function tab.capturing() return cur.capturing~=nil end
-    -- A key pressed while a key row waits: through the co-op menu's bind. Taken: the wait ends. Refused: it goes on,
+    -- A key pressed while a key row waits: through the SBO menu's bind. Taken: the wait ends. Refused: it goes on,
     -- the why in the pane. True when the wait took the key (even a refused one), false when no key row waits.
     local function take(name)
         local taken,_,n=o.actions.bind(cur.capturing,name)
@@ -93,7 +93,7 @@ function HubSettings.new(o)
         take(name)
         return true
     end
-    -- The row under the cursor pressed with word (Page.press's) through the co-op menu's model.
+    -- The row under the cursor pressed with word (Page.press's) through the SBO menu's model.
     local function press(word)
         local cat=cats[cur.cat]
         local line=cat and Page.lines(cat)[cur.row]

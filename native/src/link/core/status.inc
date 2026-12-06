@@ -77,7 +77,7 @@ public:
     if (wait_until_ && lobby_ && !host_)
       s += "wait=" + std::to_string(wait_until_ > now_ ? (wait_until_ - now_ + 999) / 1000 : 0) + " " +
            name_of(host_id_) + "\n";
-    // In an online session: its host's SteamID (ours while we host), then the pair's (partner() on the host, the host's
+    // In a Coop session: its host's SteamID (ours while we host), then the pair's (partner() on the host, the host's
     // let line's on a guest: ours when we are the pair), 0 for none, then the players it holds at most (max_players:
     // ours while we host, the host's let line's on a guest, 0 before one came).
     if (lobby_ && !match())
@@ -126,7 +126,7 @@ public:
     for (auto &p : peers_)
       if (p.compatible && p.accepted && !p.bike.empty())
         s += "bike_of=" + std::to_string(p.id) + " " + p.bike + "\n";
-    // The member in slot 0 (friend co-op's only one), the name last.
+    // The member in slot 0 (friend coop's only one), the name last.
     if (const Peer *p = slot_zero())
       s += std::string("friend=") + (p->compatible && p->accepted ? "1" : "0") + " " + (p->lost ? "1" : "0") + " " +
            p->name + "\n";

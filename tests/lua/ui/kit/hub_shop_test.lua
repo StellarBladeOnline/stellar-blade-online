@@ -32,8 +32,8 @@ assert(R.rows[1].kind=='option' and R.rows[1].label=='Team shop' and R.rows[2].l
 assert(R.rows[1].value=='' and R.rows[1].id=='team' and R.focus==1)
 
 slot_ok=false; tab.draw()
-assert(R.rows[1].value=='Co-op save only' and R.rows[2].value=='Co-op save only')
-assert(tab.nav('select')==nil and team.calls==0); tab.draw(); assert(R.detail=='Co-op save only')
+assert(R.rows[1].value=='Coop save only' and R.rows[2].value=='Coop save only')
+assert(tab.nav('select')==nil and team.calls==0); tab.draw(); assert(R.detail=='Coop save only')
 
 slot_ok=true; tab.enter()
 team.answer={false,'the game is paused or shows one of its screens: open the shop once it plays'}

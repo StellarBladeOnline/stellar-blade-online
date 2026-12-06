@@ -404,7 +404,7 @@ int main() {
   for (const char *other : {"StellarBladeSave00.sav", "StellarBladeCoop00.sav", "StellarBladeOnln01.sav",
                             "StellarCoopSaves.txt", "stellarbladeonln00.sav"})
     assert(!sh::writable(other));
-  assert(!sbo::twins::writable("StellarBladeOnln00.sav")); // Never on the co-op copies' list.
+  assert(!sbo::twins::writable("StellarBladeOnln00.sav")); // Never on the coop copies' list.
   struct Fs {
     std::map<std::string, std::string> files;
     bool fail_rename = false, corrupt = false;

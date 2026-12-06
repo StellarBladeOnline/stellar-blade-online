@@ -4,7 +4,7 @@
 -- The team shop: SB's own shop screen on the ShopTable row SBOTeam_Shop, which sells the team's items for gold
 -- (BetaCrystal). Its rows are world/teamshop/rows.lua, the native part's teamshop batch
 -- (world/teamshop/teamshop_rows.h: one ItemTable row per item, its ShopItemTable row <alias>_Buy, then the ShopTable
--- row). They are asked at the title on the co-op save files only (core/enemy.lua's title_batch, from main/pass.lua's
+-- row). They are asked at the title on the coop save files only (core/enemy.lua's title_batch, from main/pass.lua's
 -- 250 ms loop), once a game run. The native part adds them on the game thread. Every patched field is then read back
 -- through FindRow. sbo teamshop (open) asks the native part's teamshop open (world/teamshop/shop_ui.h), which opens
 -- the screen at the game thread's next frame; tick() waits for the teamshopui answer and logs it. SB does the rest: its
@@ -51,7 +51,7 @@ function Shop.new(o)
     end
     local title,title_stop=e.title_batch(function()
         asking=true
-        return 'the co-op save files'
+        return 'the coop save files'
     end,'the next visit of the title',function(fine)
         asking=false
         if fine then verdict=true return end
@@ -80,12 +80,12 @@ function Shop.new(o)
     -- sbo teamshop: ok, message.
     function self.open()
         if not ('\n'..(status() or '')):find('\nslot=coop index=') then
-            return false,'the team shop opens on a co-op save only (INSTALL.md: Co-op saves)'
+            return false,'the team shop opens on a coop save only (INSTALL.md: Coop saves)'
         end
         if verdict==nil and not asking then from_line() end
         if verdict==false then return false,'the team shop rows were refused this game run ('..refusal..')' end
         if verdict~=true then
-            return false,"the team shop's rows are not in: they go in at the title before a co-op save loads"
+            return false,"the team shop's rows are not in: they go in at the title before a coop save loads"
         end
         local s=Shop.line(status())
         if not s then

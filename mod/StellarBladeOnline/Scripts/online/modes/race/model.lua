@@ -199,7 +199,7 @@ end
 --                                                  host, after the cps lines: the driving values both players race
 --                                                  with (online/modes/race/drive_model.lua's), clamped on receipt
 --   have <id> <sum> | have <id> no map|track|save  guest: the track received and checked (R.sum), or refused (save:
---                                                  hers is not a co-op save, online/modes/race/run.lua's check)
+--                                                  hers is not a coop save, online/modes/race/run.lua's check)
 --   ready <id> 0|1                                 both: out of or in the slot
 --   go <id> <ms> | abort <id> <why>                host: the countdown | the race cancelled (false_start: the ready
 --                                                  check again; quit, map; track: her have line was wrong or late)

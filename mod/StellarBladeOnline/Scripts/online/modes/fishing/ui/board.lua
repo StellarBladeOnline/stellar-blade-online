@@ -7,7 +7,7 @@
 -- end, the result panel at the top centre in score attack's layout (online/modes/scoreattack/ui/board.lua: the
 -- heading, our points and fish, a note, then one row per ranked player). The panel closes SHOW seconds after the
 -- ranking or after the note that none came. Both are hidden while the game is paused or shows one of its screens. The
--- corner board is hidden on the title screen too, where the co-op saves' badge (online/saves/saves.lua) takes the same
+-- corner board is hidden on the title screen too, where the coop saves' badge (online/saves/saves.lua) takes the same
 -- place. The round's notices (the start, a sit-out, a reloaded game) and why a tournament ends with no ranking come as
 -- notices whatever the kit shows. With the kit off or absent, GO, each change of our place or points, our end, the
 -- first three, our place and a new personal best come as notices too. Its words follow the game's language unless

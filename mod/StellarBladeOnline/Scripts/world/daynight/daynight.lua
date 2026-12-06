@@ -11,7 +11,7 @@
 -- (EVE stands in the SBO lobby in Xion's training room), find(path) -> object or nil, actors_of(class path) -> list,
 -- load(path), exists(path), cps (the third-party plugin's file), level(package) -> the streaming level of a sublevel in
 -- EVE's world or nil, stars_ready() -> the star material can be had without a load on the game thread (the keep's),
--- solo() -> no online session, match or realm (daynight=off and sbo daynight off count only then; absent: solo),
+-- solo() -> no Coop session, match or realm (daynight=off and sbo daynight off count only then; absent: solo),
 -- match_hour() -> a private match's pinned minute or nil (online.lobby's; absent: none),
 -- weather() -> the weather flag and region index the cycle's ask carries (world/weather's sky_bits), nothing while
 -- that module is off. A cycle or hour ask ends with <dark> <wx> <region> when one differs from 50, 0, 127 (the values
@@ -773,7 +773,7 @@ function Daynight.new(o)
             return true,'daynight: on, the sky follows the clock'
         elseif word=='off' then
             if o.solo and not o.solo() then
-                return false,'sbo daynight off: refused outside solo: day and night stay on in an online session, '
+                return false,'sbo daynight off: refused outside solo: day and night stay on in a Coop session, '
                     ..'a match and the realm'
             end
             test,pinned='off',nil

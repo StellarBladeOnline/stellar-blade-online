@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo nightop: Night Operation's run on a co-op save (online/modes/nightop/commands.lua checks the slot), on the game
+-- sbo nightop: Night Operation's run on a coop save (online/modes/nightop/commands.lua checks the slot), on the game
 -- thread. Five timed waves of the game's base monsters come at EVE where she stands, at one of four levels
 -- (online/modes/nightop/waves.lua's W.LEVELS: the monsters a wave holds, the time limit, the shop points; the host's
--- level in a co-op run, which his night line carries). sbo challenge runs the challenges of
+-- level in a coop run, which his night line carries). sbo challenge runs the challenges of
 -- online/modes/nightop/challenges.lua the same way, each with its best run in sbo-records.txt, solo only but the
 -- Shooting Range, which the host can also run for both players (its id in place of the level on his line); its score
 -- also goes to the cut shooting test's widget (online/modes/nightop/board.lua).
@@ -18,7 +18,7 @@
 -- answer, his clock, waves, score and end, and her world's kills and bodies, so both worlds run the same seeded waves
 -- around his start point and both cards show one timer and one score. Each world fights its own monsters, unless the
 -- shared fight pairs their copies by key: then the guest leaves the aggro and stuck moves of a key the host tracks and
--- has not done to the pilot while same-place enemies draw at least one copy. In a co-op run a death is a down, the cut
+-- has not done to the pilot while same-place enemies draw at least one copy. In a coop run a death is a down, the cut
 -- mode's revive, when the downed player's revive setting is on: the line carries each side's down time left and its
 -- revive of the other (the interact key held next to the downed EVE's ghost), and the downed side asks
 -- online/group/group.lua for the game's in-place respawn, which a friend's full hold or sbo nightop revive (the
@@ -46,7 +46,7 @@ local C=require('online.modes.nightop.challenges')
 local Board=require('online.modes.nightop.board')
 local crowd=require('core.link').crowd
 local Run={}
--- The definitions a co-op run can carry, by the word on the host's night line: Night Operation's levels and each
+-- The definitions a coop run can carry, by the word on the host's night line: Night Operation's levels and each
 -- challenge marked coop, under its id.
 local WIRE={}
 for word,def in pairs(W.LEVEL) do WIRE[word]=def end
@@ -84,7 +84,7 @@ local MIDDLE,LEFT,RIGHT={X=0.5,Y=0.5},{X=0,Y=0.5},{X=1,Y=0.5}
 -- ui/text.lua's words for each abort reason (stop and sbo off: stop); the same word names an abort reason on the
 -- night line. The result's own words are the game's (StringTable_UI, in its 23 cultures: U.game_text).
 local WHY={['map change']='map',left='left',slot='slot',link='link',error='error',lost='lost',mate='mate'}
--- A co-op run: ticks the host waits for her answer (and she for his countdown), ticks a partner's line may stay the
+-- A coop run: ticks the host waits for her answer (and she for his countdown), ticks a partner's line may stay the
 -- same before the link counts as lost, ticks between two lines that say the same, and metres the guest may stand from
 -- his start point to join.
 local ASK,QUIET,EVERY_LINE,FAR=20,20,4,50
@@ -220,7 +220,7 @@ end
 -- title (the guest's with the host's level) or the challenge's name, then the host's wait for her answer, the
 -- countdown (hers from her answer on), then
 -- the wave or, once it is down, the next one's countdown (the wave again once it is due and the cap holds it), each
--- with the run time left and the score. rv, while one EVE is down in a co-op run: {title=, left=whole seconds, pct=},
+-- with the run time left and the score. rv, while one EVE is down in a coop run: {title=, left=whole seconds, pct=},
 -- whose title takes the card's, followed by the revive's percent once it is above 0, else the time left.
 function Run.card(s,now,w,rv)
     local n=w.night
@@ -237,7 +237,7 @@ end
 -- An ended run's heading, the line under it and its five rows {label, value}, in words w. best: the best run of its
 -- definition ({score, s=whole seconds, new=true when this run wrote it}), or nil for none. The line: why the run
 -- ended, or after a success the record line when this run wrote its best, else ''. game(key): the game's own text for
--- a StringTable_UI key, or nil; read for the heading and the line of a solo death or of both EVEs down. A co-op run
+-- a StringTable_UI key, or nil; read for the heading and the line of a solo death or of both EVEs down. A coop run
 -- (s.role 'host' or 'guest') says whose EVE died: its reason names the side.
 function Run.result(s,w,game,best)
     local n,c=w.night,w.challenge
@@ -270,7 +270,7 @@ local game_text=U.game_text
 -- {read() the text of sbo-records.txt, nil when there is none (it raises when the file cannot be read), write(text)
 -- true once written}, or nil for no bests. revive(by) asks online/group/group.lua for the in-place respawn of our
 -- downed EVE, by 'friend' or 'self': true, or false and why not; ghost() the partner's ghost feet in our world
--- (online/partner/puppet.lua's anchor), or nil; settings: main.lua's (revive: a co-op run's down needs it on), or nil.
+-- (online/partner/puppet.lua's anchor), or nil; settings: main.lua's (revive: a coop run's down needs it on), or nil.
 function Run.new(o)
     local log,status,paused,tell,records,settings=o.log,o.status,o.paused,o.tell,o.records,o.settings
     local send,friend=o.send,o.friend or function() return nil end
@@ -295,7 +295,7 @@ function Run.new(o)
         if more then notify(function(w) return select(2,Run.result(s,w,no_text,best)) end) end
     end
     local r=nil -- The run, nil when idle: s is online/modes/nightop/waves.lua's state; role 'host' or 'guest' in a
-    -- co-op run.
+    -- coop run.
     local shop=Shop.new({log=log,status=status,store=o.store,paused=paused,rows=o.rows,ask=o.ask,tell=tell,
         busy=function() return r~=nil and r.s.phase~='result' end})
     -- The night line. Ours: n (one up a line), the last line's words but n and rt, ticks since it went. Hers: the last
@@ -610,14 +610,14 @@ function Run.new(o)
         r.best={score=math.floor(s.score),s=math.floor(s.time),new=true}
     end
     -- The end: every handle dropped without a read, nothing more spawned, a better success's best kept, the result
-    -- line. A success keeps no best in a co-op run (the bests are solo runs), with a test switch on, with a monster that
+    -- line. A success keeps no best in a coop run (the bests are solo runs), with a test switch on, with a monster that
     -- never came (its spawn failed, so its wave cleared without a fight) or with no kill.
     local function finish()
         local s=r.s
         r.bodies,r.queue,r.timers,r.live,r.screen={},{},W.timers(),{},nil
         r.down,r.held=nil,0 -- The end line says nobody waits for a revive.
         if s.outcome=='success' and records then
-            local no=r.role and 'a co-op run' or (r.noaggro or r.nomove) and 'a test switch was on'
+            local no=r.role and 'a coop run' or (r.noaggro or r.nomove) and 'a test switch was on'
                 or r.missing and 'a monster never came' or s.kills==0 and 'no kill'
             if no then log('record: not kept ('..no..')') else keep(s) end
         end
@@ -758,7 +758,7 @@ function Run.new(o)
         end
         return false,no
     end
-    -- A co-op run's death is a down while life= reads (our vitals, read in a session only) and revive=on (the
+    -- A coop run's death is a down while life= reads (our vitals, read in a session only) and revive=on (the
     -- downed player's opt-in to the in-place respawn, on by default): the death screen's start, or life 3 to 5 that
     -- its watch missed. Else the death ends the run as in a solo run. A down lasts W.DOWN s of ticks (a pause does not
     -- hold it), plus CALL s past it once a call went, and input.down tells the host's states that both downs held
@@ -912,7 +912,7 @@ function Run.new(o)
             if W.step(r.s,{},r.now)[1] then r=nil end
             return
         end
-        -- A co-op run hears only its own run's lines; each one tells the partner is there.
+        -- A coop run hears only its own run's lines; each one tells the partner is there.
         local line=r.role and fresh and fresh.run==r.s.run and (r.role=='host' or fresh.seed==r.seed) and fresh or nil
         if r.role then r.quiet=line and 0 or r.quiet+1 end
         if r.role=='host' and line then r.mate=line end
@@ -938,7 +938,7 @@ function Run.new(o)
         -- The abort watch, every tick, paused or not. Adapted from Survival Protocol's arena exit (80 m for 10 s) and
         -- its map-load hygiene: a map change or a death drops every handle without a read. slot=none means no EVE
         -- (a load, the title): the gone rule decides. A new world on the same map restarts the game clock. A solo run
-        -- ends when a Steam session starts; a co-op one when a third player is in the session (crowd: the native part
+        -- ends when a Steam session starts; a coop one when a third player is in the session (crowd: the native part
         -- sends no night line past 2 players), when the session ends or when the partner's line stops. A status not
         -- read (no link= word) ends nothing: the partner's line still has to come within QUIET ticks.
         local slot=raw:match('\nslot=(%a+)')
@@ -1015,10 +1015,10 @@ function Run.new(o)
         if not def.level and not def.coop and linked~='none' then
             return false,name_of(def)..' is solo for now: leave the Steam session first (sbo leave)'
         end
-        if linked=='guest' then return false,'the host starts a co-op run' end
+        if linked=='guest' then return false,'the host starts a coop run' end
         if crowd(raw)>1 then return false,'Night Operation runs with 2 players at most; this session has '..(crowd(raw)+1) end
         if linked=='host' and not raw:find('\nfriend=1 0 ',1,true) then
-            return false,'no partner linked yet: a co-op run starts once they are'
+            return false,'no partner linked yet: a coop run starts once they are'
         end
         -- The token goes with the probe's poller (capped at 4 MB); the rule's row stays in the table.
         local token=(raw:match('\nengine=[^\r\n]*') or ''):match(' nightop=(%a+)')
@@ -1048,7 +1048,7 @@ function Run.new(o)
         if linked=='host' then
             local name=friend() or '?'
             r.role,r.s.role,r.s.phase='host','host','ask'
-            log(string.format('co-op with %s: waiting for their answer',name))
+            log(string.format('coop with %s: waiting for their answer',name))
             return true,string.format('%s: waiting for %s to join (run 0x%02X)',name_of(def),name,run)
         end
         notify(function(w) return notice(def,w,'start_notice',W.COUNTDOWN) end)
@@ -1185,7 +1185,7 @@ function Run.new(o)
             return true,name..' stopped'
         end
         if sub=='shop' then return shop.open() end
-        if sub=='revive' then -- The cut mode's self revive, the level's count a run, in a co-op run's down only.
+        if sub=='revive' then -- The cut mode's self revive, the level's count a run, in a coop run's down only.
             if not r or r.s.phase=='result' then return false,'no Night Operation run' end
             if not r.role then return false,'a solo run has no revive: a death ends it' end
             if not r.down then return false,'your EVE is not down' end
@@ -1255,7 +1255,7 @@ function Run.new(o)
             words=T.pick(kit.language(),lang)
         end
         if running then
-            -- A down in a co-op run: ours, Spectating with our time left (or her revive's percent); hers, Resuscitate and
+            -- A down in a coop run: ours, Spectating with our time left (or her revive's percent); hers, Resuscitate and
             -- the interact key with her time left (or our revive's percent).
             local rv=nil
             if r.down then rv={title=cut('UI_Night_Watching'),left=down_left(),pct=r.peer and r.peer.help or 0}

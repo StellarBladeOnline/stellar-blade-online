@@ -12,7 +12,7 @@ local print,log=M.print,M.log
 -- native part, then the follow's camp travel (read at each call: online/group/wiring.lua builds it), once the zMXIII_P
 -- test pak is found under SB/Content/Paks; sbo mxiii leave, the follow's probe to the camp EVE respawned at before
 -- sbo mxiii, or another camp this save has activated. The same rows alone at the title, before any save loads, while
--- the game uses the co-op save files (main/pass.lua: mxiii.title), then its spawn, loot and mechanism rows and the
+-- the game uses the coop save files (main/pass.lua: mxiii.title), then its spawn, loot and mechanism rows and the
 -- Lion's and the Gardener's. In world 2800 its tick spawns the ladders, ledges and ropes
 -- (world/maps/matrix13/level/move.lua) and fixes the bosses the game spawns (world/maps/matrix13/level/boss.lua, with
 -- sbo lion's and sbo gardener fight's instances, read at each call); sbo mxiii boss is their key-0 fallback, and
@@ -23,12 +23,12 @@ M.mxiii=require('world.maps.matrix13.level.travel').new({
     travel=require('main.loader').get(M,'online.group','travel'),paks=require('core.pak_gate').paks_of(M.folder),
     read=require('core.link').files.read,lion=require('main.loader').get(M,'fight.bosses','lion'),
     gardener=require('main.loader').get(M,'fight.bosses','gardener')})
--- Lily's signal (world/maps/matrix13/quest/on_time.lua, experimental), logging [LY] lines: on a co-op save, solo, with
+-- Lily's signal (world/maps/matrix13/quest/on_time.lua, experimental), logging [LY] lines: on a coop save, solo, with
 -- the zMXIII_P test pak, in Phase 5 the mod's prologue starts and her choice list offers "The other signal"; its pick
 -- plays the prologue talk, starts the mod's quest "On Time" and runs sbo mxiii's travel; sbo lily signal|talk|hold by
 -- hand.
 -- Ticked in the 250 ms loop of main/pass.lua (with the Steam link only), after sbo off too: sbo off puts her list
--- back. Its rows also go in at the title on the co-op save files, with the test pak only (lily.title). Its talks
+-- back. Its rows also go in at the title on the coop save files, with the test pak only (lily.title). Its talks
 -- (world/maps/matrix13/quest/subtitles.lua) play through sbo scene's rows, ticked each frame.
 local function lily_log(m) print('[SBO][LY] '..tostring(m)..'\n') end
 -- While story.scenes is off, talk refuses (not ours): the talks then show in the kit's lines.

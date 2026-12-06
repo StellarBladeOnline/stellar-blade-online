@@ -17,7 +17,7 @@ private:
       return;
     if (!match() && (k == Kind::score || k == Kind::dr))
       return;
-    // The host's let and wait lines reach a guest of an online session only, from the host only: any other is junk.
+    // The host's let and wait lines reach a guest of a Coop session only, from the host only: any other is junk.
     if ((k == Kind::let || k == Kind::wait) && (host_ || match() || peer.id != host_id_)) {
       if (++peer.invalid == 1)
         event("invalid message from " + peer.name);
@@ -310,7 +310,7 @@ private:
         event("dropped dr lines from " + peer.name + ": " + why);
       break;
     }
-    // Her line of a mode of online sessions, with her SteamID from Steam: the mode's module checks who may send which.
+    // Her line of a mode of Coop sessions, with her SteamID from Steam: the mode's module checks who may send which.
     case Kind::mode: {
       if (!peer.compatible || !peer.accepted)
         break;

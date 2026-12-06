@@ -7,7 +7,7 @@ return {
     head={closet='STELLAR CLOSET',tools='TEST TOOLS',
         modes='MODES',
         session='SESSION',settings='SETTINGS',help='HELP',controls='CONTROLS',photo='PHOTO MODE',partner='PARTNER',
-        ghost='GHOST',saves='SAVES',combat='COMBAT',display='DISPLAY',chat='CHAT',line='CO-OP LINE'},
+        ghost='GHOST',saves='SAVES',combat='COMBAT',display='DISPLAY',chat='CHAT',line='COOP LINE'},
     row={closet_key='Function wheel',
         emote_key='Emote wheel key',emote_pad='Emote wheel on a controller',
         scoreattack='Score attack',fishing='Fishing tournament',race_match='Doro race',
@@ -24,7 +24,7 @@ return {
         ui_scale='Menu size',ui_sounds='Menu sounds',ui_language='Menu language',partner_bar='HP marker',
         partner_arrow='Off-screen arrow',partner_card='Partner card',card_details='Ping and map on the card',
         who_can_join='Who can join',friends_ask='Friends join without asking',
-        max_players='Players',auto_coop_save='Co-op saves',enemy_hp_scale="Enemy HP (host's)",
+        max_players='Players',auto_coop_save='Coop saves',enemy_hp_scale="Enemy HP (host's)",
         enemy_damage_scale="Enemy damage (host's)",enemy_balance_scale="Enemy balance (host's)",kill_credit='My kill rewards',
         same_place='Same place (experimental)',aggro="Enemies attack (host's)",
         hit_reactions='Shared flinches (experimental)',stagger_resist='Stagger resistance (experimental)',
@@ -36,7 +36,7 @@ return {
         revive='Friend can revive me',
         cutscene_wait='Wait for host cutscenes',
         collide='Solid partner',
-        follow_host='Follow the host',follow_key='Travel to the host',menu='Co-op menu',hangup='Hang up',
+        follow_host='Follow the host',follow_key='Travel to the host',menu='SBO menu',hangup='Hang up',
         status_overlay='Status line',race_key='Set a race checkpoint',
         bike='Bike',bike_key='Get on or off the bike',bike_pose='Riding pose (test)',
         gun_mode='Gun mode',gun_key='Bring out or put away the rifle',daynight='Day and night',weather='Weather',daynight_dark='Night darkness',
@@ -64,9 +64,9 @@ return {
     hint={move='Move',select='Select',back='Back',default='Default'},
     sit='Sit',stand='Stand up',
     lift_operate='Operate',
-    line={prompt='Co-op line',free='The line is free. Host a session or join a friend.',
+    line={prompt='Coop line',free='The line is free. Host a session or join a friend.',
         open='Your session is open. Invite a friend from here.',linked='On the line with %s.'},
-    confirm_host='Select again within 3 s to host an online session.',
+    confirm_host='Select again within 3 s to host a Coop session.',
     confirm_leave='Select again within 3 s to leave.',confirm_remove='Select again within 3 s to remove and block %s.',
     confirm_reset_keys='Select again within 3 s to reset every key.',
     reload='Saved. It takes effect when the mod reloads (game start or Ctrl+R).',
@@ -115,30 +115,30 @@ return {
         wait_title="Waiting for %s's answer",host='the host',wait_desc='Close cancels your request to join.',
         wait_left='The host has %d s left to answer.',queue='Players waiting after this one: %d.',close='Close'},
     -- The question at the title (online/saves/saves.lua) and its notices.
-    saves={title='CO-OP SAVES',new='Play co-op on copies of your saves?',
-        new_about='StellarCoop copies your saves to separate co-op files, and Continue and Load Game then use those '
+    saves={title='COOP SAVES',new='Play coop on copies of your saves?',
+        new_about='SBO copies your saves to separate coop files, and Continue and Load Game then use those '
             ..'copies. Your own saves are not changed.',
         invite="Your friend's invite waits until your save loads.",
-        old='Play co-op on your co-op saves?',
-        old_about='Continue and Load Game then use your co-op copies. Your own saves are not changed.',
-        convert='Convert and play co-op',play='Play co-op',solo='Play solo normally',later='Decide later',
-        always="Don't ask again",always_value='Always co-op',
-        switching='Switching to the co-op saves.',copying='Making the co-op copies: step %d of %d.',
-        failed='The co-op saves could not be switched on. Your own saves were not changed.',
+        old='Play coop on your coop saves?',
+        old_about='Continue and Load Game then use your coop copies. Your own saves are not changed.',
+        convert='Convert and play coop',play='Play coop',solo='Play solo normally',later='Decide later',
+        always="Don't ask again",always_value='Always coop',
+        switching='Switching to the coop saves.',copying='Making the coop copies: step %d of %d.',
+        failed='The coop saves could not be switched on. Your own saves were not changed.',
         see_log='sbo-link.log says why',
-        on='Co-op saves on: you play co-op copies of your saves. Your own saves are not changed.',
-        off='Co-op saves off for this load: %s. You play your own saves.',
-        build='Co-op saves are off: StellarCoop does not support this version of the game. You play your own saves '
-            ..'until StellarCoop is updated.',
-        -- The manual co-op slot's digit, twice.
-        manual='Co-op now plays StellarBladeCoop0%s.sav. With the game closed, you can move StellarCoopSlot.txt out of '
+        on='Coop saves on: you play coop copies of your saves. Your own saves are not changed.',
+        off='Coop saves off for this load: %s. You play your own saves.',
+        build='Coop saves are off: SBO does not support this version of the game. You play your own saves '
+            ..'until SBO is updated.',
+        -- The manual coop slot's digit, twice.
+        manual='Coop now plays StellarBladeCoop0%s.sav. With the game closed, you can move StellarCoopSlot.txt out of '
             ..'the save folder, and StellarBladeSave0%s.sav unless you played it after that copy was made.'},
     -- The status line (core/link.lua's summary(): under the menu, and the status key's notice); %s: her Steam name, or
     -- friend.
-    summary={stopped='Co-op: the Steam link stopped; sbo status says why.',waiting='Co-op: waiting for Steam.',
-        held='Co-op: invite held until your save has loaded.',rejoin="Co-op: rejoining your friend's game (try %s/3).",
-        none='Co-op: not in a session.',alone='Co-op: hosting, no friend yet.',connecting='Co-op: %s is connecting.',
-        friend='your friend',hosting='Co-op: hosting %s.',guest="Co-op: in %s's game.",paused=' Paused by %s.',
+    summary={stopped='Coop: the Steam link stopped; sbo status says why.',waiting='Coop: waiting for Steam.',
+        held='Coop: invite held until your save has loaded.',rejoin="Coop: rejoining your friend's game (try %s/3).",
+        none='Coop: not in a session.',alone='Coop: hosting, no friend yet.',connecting='Coop: %s is connecting.',
+        friend='your friend',hosting='Coop: hosting %s.',guest="Coop: in %s's game.",paused=' Paused by %s.',
         lost=' Connection lost.'},
     -- Why the menu key did not open the menu (ui/kit/menu.lua).
     refused={off='The SBO menu is off (the UI stopped, see UE4SS.log): use the sbo commands.',
@@ -159,7 +159,7 @@ return {
     -- page's forecast section (world/weather/ui/forecast.lua): its header, the kinds and regions, a spell (kind, start,
     -- end), a running one (kind, end), calm (no spell in 2 hours). arrive and soon: the Xion notices
     -- (world/weather/ui/notice.lua): at an arrival (a spell or calm), 10 minutes before a spell (kind, start).
-    weather={lock='Weather and day/night stay on in an online session.',
+    weather={lock='Weather and day/night stay on in a Coop session.',
         toxic='Toxic storm. Get under a roof.',
         forecast='Weather forecast',
         kinds={rain='Rain',storm='Storm',snow='Snow',sand='Sandstorm',toxic='Toxic storm',wind='Wind'},
@@ -171,11 +171,11 @@ return {
     module_off='%s is off until the mod reloads: it failed to load. UE4SS.log says why.',
     modules={['online.partner']='The ghost',['online.modes.nightop']='Night Operation',['fight.bosses']='Cut enemies',
         ['online.group']='Group play',['online.modes.race']='Doro races',['eve']="EVE's cut moves",
-        ['story.scenes']='Cut scenes',['world.maps.matrix13']='Matrix XIII',['online.session']='Online sessions',
+        ['story.scenes']='Cut scenes',['world.maps.matrix13']='Matrix XIII',['online.session']='Coop sessions',
         ['online.photo']='Synced photo mode',['fight.enemies']='Shared enemies',['story.quests']='Shared quests',
         ['world.objects']='Shared world',['story.together']='Story together',['online.lobby']='The SBO lobby',
         ['vehicles.bike']='The bike',['world.daynight']='Day and night',['world.weather']='Weather',['cutmenus']='Cut menus',
-        ['online.saves']='Co-op saves',
+        ['online.saves']='Coop saves',
         ['world.teamshop']='Team shop',['fight.gunmode']='Gun mode',['online.modes.scoreattack']='Score attack',
         ['online.modes.fishing']='Fishing tournament',['online.modes.photohunt']='Photo hunt',
         ['world.maps.sboxion']='SBO Xion',['closet']='Stellar Closet',
@@ -190,12 +190,12 @@ return {
         scale="Enemy HP %d %%, balance %d %% (the host's setting).",
         off='Shared enemies off. sbo-link.log says why.',
         stopped='Shared enemies stopped until the game restarts. sbo-link.log says why.',friend='your friend',
-        you='Shared enemies need a co-op save, not your own. Quit to the title screen, choose Convert and play co-op '
-            ..'(or Play co-op), then Continue or load the same slot.',
-        you_manual='Shared enemies need a co-op save, not your own. With the co-op copies off, only the manual co-op '
+        you='Shared enemies need a coop save, not your own. Quit to the title screen, choose Convert and play coop '
+            ..'(or Play coop), then Continue or load the same slot.',
+        you_manual='Shared enemies need a coop save, not your own. With the coop copies off, only the manual coop '
             ..'slot counts (see INSTALL.md).',
         her_save='Shared enemies wait: %s plays their own save. They can switch at the title screen with Convert and '
-            ..'play co-op (or Play co-op).',
+            ..'play coop (or Play coop).',
         her_off='Shared enemies wait: %s has them off (SBO menu, Settings, Combat).',
         her_stopped="Shared enemies stopped for this run in %s's game. Their sbo-link.log says why.",
         map='Shared enemies wait until you and %s are on the same map.',
@@ -266,7 +266,7 @@ return {
     -- her name, her map, follow_key), always's notice (her name, follow_key), the travel taken, no camp found, a
     -- guard of the moment, the host's last ground point missing or too old (her name), and the native part's refusal
     -- or a warp that never started. The function wheel's Warp to last camp (camp): going, a guest's press refused
-    -- (the host leads), not a co-op save, no camp to warp to.
+    -- (the host leads), not a coop save, no camp to warp to.
     travel={offer='%s is in %s. Press %s to travel to them.',
         auto='Following %s in 5 s. Press %s to stay.',going='Travelling to %s.',
         none='No camp you have found is near %s.',busy='You cannot travel now. Try again in a moment.',
@@ -274,8 +274,8 @@ return {
         noxion="SBO Xion is not ready on this PC: you cannot follow %s there.",
         failed='The travel did not start. UE4SS.log says why.',
         camp='Warp to last camp',camp_going='Warping to your last camp.',
-        camp_guest='The host leads the online session. Only the host can warp to the last camp.',
-        camp_coop='Warp to last camp works on a co-op save only.',
+        camp_guest='The host leads the Coop session. Only the host can warp to the last camp.',
+        camp_coop='Warp to last camp works on a coop save only.',
         camp_none='No camp to warp to yet. Rest at a camp first.'},
     -- The parked bike (vehicles/bike/ride.lua): a mount refused with the bike's distance and side from her camera (%d
     -- metres, then one of the four side words), refused before it is back on her map (2 s after her arrival) or while
@@ -330,14 +330,14 @@ return {
     -- uses the same card, panel and end notice, with challenge's words: names, its name, the card's title in place of
     -- night.title and the %s of its notices (start, wave, clear); best, the panel's fifth row, which Night Operation
     -- shows too; record, the line under the heading after a success that wrote a new best; stopped, what ended a
-    -- challenge stopped with sbo challenge stop; coop_notice, her notice when the host starts a co-op challenge (the
+    -- challenge stopped with sbo challenge stop; coop_notice, her notice when the host starts a coop challenge (the
     -- Shooting Range): its name, then his.
     night={title='NIGHT OPERATION',title_level='NIGHT OPERATION (%s)',
         levels={easy='Easy',normal='Normal',hard='Hard',nightmare='Nightmare'},
         starts='STARTS IN %d',wave='WAVE %d/%d',next='NEXT WAVE IN %d',score='SCORE %d',
         success='Operation Successful',fail='Operation Failed',died='All players have died.',time_up='Time is up.',
         why={stop='Stopped with sbo nightop stop.',map='Ended by a map change or a load.',
-            left='You were more than 80 m from the start for 10 s.',slot='This save is no longer a co-op save.',
+            left='You were more than 80 m from the start for 10 s.',slot='This save is no longer a coop save.',
             link='A Steam session started during a solo run.',
             mate='Your partner left the run.',lost='The link to your partner was lost.',
             error='Stopped by an error. UE4SS.log says why.'},
@@ -346,13 +346,13 @@ return {
         end_notice='%s: %d/%d waves cleared, %d kills, score %d, time %s.',
         waiting='WAITING FOR PARTNER',coop_notice='%s started Night Operation (%s). It begins in %d s.',
         refused='%s cannot join the run: %s.',refuse={far='more than 50 m from you',map='on another map',
-        slot='not on a co-op save',busy='already in a run',near='enemies or people within 40 m',
+        slot='not on a coop save',busy='already in a run',near='enemies or people within 40 m',
         taken='monsters of an earlier run are still there',none='no answer'},mate_died="Your partner's EVE died.",
         you_died='Your EVE died.',
         earned='Night Operation: +%d points, %d in all.',
         unpaid='Night Operation: the points could not be saved. UE4SS.log says why.',
         booked='Night Operation starts once you leave Xion and no one is within 40 m.',
-        host_only='In an online session, only the host starts Night Operation.',
+        host_only='In a Coop session, only the host starts Night Operation.',
         pair_only='Night Operation does not run in a session of more than 2 players.',
         shop_failed='The Night Operation shop could not open. UE4SS.log says why.'},
     challenge={names={swarm='Antlion Swarm',skulls='Skull Squad',gauntlet='Gauntlet',targets='Target Practice',
@@ -360,11 +360,11 @@ return {
         best='Best',record='New personal best.',stopped='Stopped with sbo challenge stop.',
         start_notice='%s starts in %d s.',wave_notice='%s: wave %d/%d.',clear_notice='%s: wave %d cleared.',
         coop_notice='%s: %s started the challenge. It begins in %d s.'},
-    -- The shared quests' notices (main.lua): on with her, waiting for a co-op save, stopped, her side off, and one
+    -- The shared quests' notices (main.lua): on with her, waiting for a coop save, stopped, her side off, and one
     -- per quest note; %s: her name (or fight.friend), the quest's row name, a zone or the quest's number, in that
     -- order where they appear.
     quests={on='Shared quests on with %s.',
-        save='Shared quests need a co-op save, not your own. They start once you load one.',
+        save='Shared quests need a coop save, not your own. They start once you load one.',
         stopped='Shared quests stopped until the game restarts. sbo-quests.log says why.',
         partner_off='%s stopped sharing quests.',
         ahead_host='%s is ahead of you on %s. Nothing is undone; the step stays in their save.',
@@ -395,9 +395,9 @@ return {
         crowd='Doro races do not run in a session of more than 2 players.'},armed='Race ready: walk to your start.',
         armed_guest='%s starts a race: walk to your start.',false_start='False start: back to your start.',
         cancelled='Race cancelled.',out='%s left the race.',refused={map='%s is on another map. You race alone.',
-        track='%s could not read the track. You race alone.',save='%s is not on a co-op save. You race alone.',
+        track='%s could not read the track. You race alone.',save='%s is not on a coop save. You race alone.',
         silent='%s did not answer. You race alone.'},declined={map='%s started a race on another map.',
-        track="%s's track could not be read.",save='%s started a race. Races need a co-op save.'},
+        track="%s's track could not be read.",save='%s started a race. Races need a coop save.'},
         recording='Recording %s: press %s at each checkpoint.',dropped='Checkpoint %d set.',
         too_close='Too close: 15 m at least between checkpoints.',full='64 checkpoints already: save the track.',
         other_map='This track is on another map.',
@@ -408,7 +408,7 @@ return {
             bike='Get off the bike to race in the next round.',
             seat='Get up from your seat to race in the next round.',
             night='A Night Operation run is on: you sit out this round.',
-            save='Doro races need a co-op save: you sit out this round.',
+            save='Doro races need a coop save: you sit out this round.',
             room='You are not in the waiting room: you sit out this round.',
             fence='The track runs outside this room: you sit out this round.',
             map='The track is on another map: you sit out this round.',
@@ -417,20 +417,20 @@ return {
             track='The track did not arrive whole: you sit out this round.',
             notrack='No track here: record one in this room with sbo race record.',
             host_left='The host left. This round has no ranking.',cancelled='The round was cancelled.'}},
-    -- The SBO lobby's notices (online/lobby/sbo.lua): the co-op save before the entry, why an entry is refused (no),
+    -- The SBO lobby's notices (online/lobby/sbo.lua): the coop save before the entry, why an entry is refused (no),
     -- and what failed (fail). nightop and boss use the game's own name for each mode in each language, its
     -- StringTable_UI rows UI_Night and UI_BossRush_Title.
-    sbo={saving='Saving the co-op game. Leaving the lobby brings you back here.',
-        no={coop='The PvP lobby needs co-op saves (saves=coop).',
+    sbo={saving='Saving the coop game. Leaving the lobby brings you back here.',
+        no={coop='The PvP lobby needs coop saves (saves=coop).',
             lobby='The PvP lobby is off (sbo_lobby=off in sbo-settings.txt).',steam='Steam is not ready.',
-            partner='End the online session first.',fight='Not during a fight.',
+            partner='End the Coop session first.',fight='Not during a fight.',
             nightop='Not during a Night Operation run.',busy='Not now: the game is loading or travelling.',
             save='The game cannot save here.',boss='Not during a Boss Challenge.',
             queue='The game is saving. Try again in a moment.',
-            record='An SBO session is still open. Quit to the title to restore the co-op save.',
+            record='An SBO session is still open. Quit to the title to restore the coop save.',
             hall='Left the match: its lobby map is missing or a different version here.'},
         fail={save='The game did not save. Nothing changed.',warp='The lobby did not load. Nothing changed.',
-            leave='Could not go back to Xion. Quit to the title: the co-op save is restored there.'}},
+            leave='Could not go back to Xion. Quit to the title: the coop save is restored there.'}},
     -- The lobby menu (mockup B, online/lobby/ui/lobby.lua): its sub and page lines, a mode's name and line (desc), the
     -- rows (more and its tag for the modes not built yet), the status line under them, the members box and the waiting
     -- room's notice (room, %s: the menu key); the settings (mockup C): tabs, each setting's title (set; arena waits for
@@ -520,7 +520,7 @@ return {
         fish='%d fish',waiting="Waiting for the host's ranking.",unranked='Not ranked.',best='New personal best.',
         norank='No ranking came from the host.',start='%s starts a fishing tournament: %d min.',
         out={off="Fishing tournament is off in the SBO menu's Settings.",
-            slot='Load a co-op save to fish in the tournament.',
+            slot='Load a coop save to fish in the tournament.',
             table='Could not read the fish table.'},
         host_left='The host left. This tournament has no ranking.',cancelled='The tournament was cancelled.',
         reloaded='Your game reloaded: your catches no longer count in this tournament.',
@@ -547,7 +547,7 @@ return {
         start='%s starts a photo hunt %s: %s. %d min.',camera='Use the Camera to take the photos.',
         took='%s took %s.',you_took='You took %s.',
         out={off="Photo hunt is off in the SBO menu's Settings.",
-            slot='Load a co-op save to play the photo hunt.',
+            slot='Load a coop save to play the photo hunt.',
             checks='Photo checks are off in this game.'},
         stopped={fault='Photo checks stopped in this game: restart the game to play.',
             unpinned='Photo checks are off in this game.',
@@ -589,7 +589,7 @@ return {
         nataraja='Natarajasana',somersault='Somersault',chariotstruggle='Chariot struggle',
         chariotcounter='Chariot counter',chariotfail='Chariot fail',chariottakedown='Chariot takedown',
         kalitakedown='Kali takedown',kaligrab='Kali grab'}},
-    -- The co-op menu's TEST TOOLS pages (eve/ui/tools.lua, cutmenus/ui/devmenu.lua, fight/bosses/ui/viewer.lua).
+    -- The SBO menu's TEST TOOLS pages (eve/ui/tools.lua, cutmenus/ui/devmenu.lua, fight/bosses/ui/viewer.lua).
     tools={done='Asked of the game.',
         eve={fly='Debug flight',slowmo='Slow motion',glide='Glide'},
         dev={title='Developer menu',eve='EVE',enemies='ENEMIES NEAR EVE',panels='PANELS',nodamage='No damage',
@@ -757,8 +757,8 @@ return {
         no_bottom='The lift has no end in SBO Xion yet.',
         no_top='The lift has no end in Xion yet.',
         busy='The lift cannot run now.',trigger='Too close to a place the story uses.',
-        guest='Only the host places the lift in an online session.',
-        solo='The lift works on the co-op saves only.',
+        guest='Only the host places the lift in a Coop session.',
+        solo='The lift works on the coop saves only.',
         failed='The lift went back.',
         arrival='The lift could not bring EVE to its cabin.'},
     -- SBO Xion's NPCs (world/maps/sboxion/npcs/npcs.lua): says is the line with its speaker (%s the name, %s the
@@ -777,7 +777,7 @@ return {
         plate_resident_b='Resident',plate_resident_b_hello='We came down when the stairs were finished.'},
     -- The SBO menu (ui/kit/hub.lua): its tab names, why it does not open (refused).
     hub={closet_desc='Opens the pause menu on the Equipment page.',tabs={online='Online',closet='Closet',shop='Shop',modes='Modes',settings='Settings',help='Help'},
-        shop={team='Team shop',night='Night Operation shop',locked='Co-op save only'},
+        shop={team='Team shop',night='Night Operation shop',locked='Coop save only'},
         lobby_menu='Lobby menu',
         refused={combat='The SBO menu does not open in combat.',
             cutscene='The SBO menu does not open during a cutscene.',
@@ -815,7 +815,7 @@ return {
         play='Play',stop='Stop',now_playing='Now playing',status='Status',not_hosting='Not hosting',hosting='Hosting',
         joined='Joined',no_online='Online play is not available',online_why='The Steam link is not up yet.',
         music='Music volume',sounds='SP sounds',quieter='Quieter',normal='Normal',louder='Louder',change='Change',
-        refused_off='The Survival Protocol menu needs the co-op UI, which is off (see UE4SS.log).',
+        refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
         refused_world='The Survival Protocol menu opens in the game world only.',
         refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
         refused_photo='The Survival Protocol menu does not open in photo mode.',

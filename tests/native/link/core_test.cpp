@@ -359,7 +359,7 @@ int main() {
                                    ", build 24463856."));
   }
 
-  // More members than an online session holds (a lobby made elsewhere): we leave before greeting anyone.
+  // More members than a Coop session holds (a lobby made elsewhere): we leave before greeting anyone.
   static_assert(kMaxMembers == 4, "the notices below name 4");
   reset();
   {
@@ -1954,7 +1954,7 @@ int main() {
   // sbo mark, one Link: numbered from 1 by this game alone, logged and shown as the status's mark= line with or
   // without a text, with no lobby too; a held invite stays held, as a mark is no choice of lobby. Her mark line before
   // the handshake is ignored with no log line; past it, logged with her name and shown as the last mark. Her mode line
-  // (the modes of online sessions') before the handshake is ignored the same way: it never reaches Lua.
+  // (the modes of Coop sessions') before the handshake is ignored the same way: it never reaches Lua.
   reset();
   {
     World w;

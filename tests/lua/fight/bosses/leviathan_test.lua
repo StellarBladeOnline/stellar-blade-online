@@ -22,7 +22,7 @@
 -- on, a plain actor with one CameraComponent where the game's camera was is the view target, and the controller ignores
 -- move and look input; a sbo-leviathan.txt that cannot be written leaves it off; each frame the keys (QWERTY and
 -- AZERTY, Shift 4 times as fast, a hitch capped at 0.1 s) and the mouse move and turn it, and nothing reads a key while
--- the co-op menu is open; off, sbo off, a map change, its first error and the next Lua load put the view back on what
+-- the SBO menu is open; off, sbo off, a map change, its first error and the next Lua load put the view back on what
 -- it showed before (EVE when that is gone), leave a view the game took meanwhile, put both ignore flags back as they
 -- were, and remove its actor.
 -- sbo gardener and sbo tendril: one command a creature, each with its own usage line, list, clips (of its own folder
@@ -640,7 +640,7 @@ down={Left=true,Down=true}
 fly(6005.15)
 assert(close(lens.rot.Yaw,50) and close(lens.rot.Pitch,-20),'The arrows turned back')
 down={}
--- Nothing reads a key or the mouse while the co-op menu is open; the camera stays.
+-- Nothing reads a key or the mouse while the SBO menu is open; the camera stays.
 menu_open,down=true,{W=true}
 local reads,mouse_reads=pc.reads,pc.mouse_reads
 fly(6005.1)

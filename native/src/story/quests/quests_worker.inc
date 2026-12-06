@@ -51,13 +51,13 @@ std::string ask_signal(const sbo::Request &request) {
                         : engine_reason);
   own_watching = true;
   if (ask == quest::own::Ask::watch)
-    return word + " asked: the quest unit read every 250 ms on a co-op save from now on";
+    return word + " asked: the quest unit read every 250 ms on a coop save from now on";
   {
     std::lock_guard<std::mutex> lock(own_m);
     ++own_asked;
     own_ask = ask;
   }
-  return word + " asked: at the game thread's next pass (250 ms), on a co-op save only";
+  return word + " asked: at the game thread's next pass (250 ms), on a coop save only";
 }
 namespace {
 uint32_t own_logged = 0;

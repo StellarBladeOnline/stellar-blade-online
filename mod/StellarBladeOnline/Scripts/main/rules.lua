@@ -45,7 +45,7 @@ function Rules.new(o)
             elseif not refused[tostring(m.from)] then
                 refused[tostring(m.from)]=true
                 o.log('rules: a line from '..tostring(m.from)..' refused: '..(mode=='guest' and h and m.from==h.id
-                    and 'not a rules line' or 'only the host of the online session sends the rules'))
+                    and 'not a rules line' or 'only the host of the Coop session sends the rules'))
             end
         end
     end
@@ -61,7 +61,7 @@ function Rules.new(o)
         if online then
             src=o.server()
             from=src and 'Online: the SBO server' or 'Online: the fixed defaults (no answer from the SBO server yet)'
-        elseif host then src,from=host,'Coop: the host of the online session'
+        elseif host then src,from=host,'Coop: the host of the Coop session'
         end
         if not (online or host) then
             if applied~=from then -- Back to her own: the file's lines, which the menu may have changed meanwhile.

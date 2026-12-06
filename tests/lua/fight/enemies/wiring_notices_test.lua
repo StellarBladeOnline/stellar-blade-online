@@ -7,7 +7,7 @@
 -- every notice in both languages within the feed's 200 bytes a line.
 dofile('tests/lua/main/fixture.lua')
 in_world=true -- In a world, as the settings tests left it when all of this was one file.
--- A co-op save loaded with shared_enemies=off, as for quests_test.lua's notices.
+-- A coop save loaded with shared_enemies=off, as for quests_test.lua's notices.
 settings_text,status_text,fight_text,pilot_text,paks_v='shared_enemies=off\n',COOP,nil,nil,nil
 load_main(true)
 paks_tick(nil)
@@ -235,25 +235,25 @@ do
     kit_language=nil
     fight_text=nil
 end
--- What keeps sbo fight on from sharing, one notice each time it changes: your own save (how to switch to the co-op
--- copy, or the manual slot when the co-op copies are off), her own save, her shared enemies off or stopped, the two of
+-- What keeps sbo fight on from sharing, one notice each time it changes: your own save (how to switch to the coop
+-- copy, or the manual slot when the coop copies are off), her own save, her shared enemies off or stopped, the two of
 -- you on different maps. Waits that end by themselves (no friend, a load, photo mode) say nothing and forget nothing;
 -- sharing with her on the same map forgets what was said, and so does the session's end. Never for a solo tool.
 local HOST_ON='fight=on mode=on role=host enemies=0 claims=0 refused=0 kills=0 floored=0 sim_us=0/0 threads=0/0/0'
-local YOU='Shared enemies need a co-op save, not your own. Quit to the title screen, choose Convert and play co-op (or '
-    ..'Play co-op), then Continue or load the same slot.'
-local YOU_MANUAL='Shared enemies need a co-op save, not your own. With the co-op copies off, only the manual co-op '
+local YOU='Shared enemies need a coop save, not your own. Quit to the title screen, choose Convert and play coop (or '
+    ..'Play coop), then Continue or load the same slot.'
+local YOU_MANUAL='Shared enemies need a coop save, not your own. With the coop copies off, only the manual coop '
     ..'slot counts (see INSTALL.md).'
 fight_text=nil
 link_mode,saves_info='host',{slot='main',saves='main'}
 loops[2].f()
 for _,step in ipairs({
-        {'fight=waiting mode=on her=? why=not on a co-op save',YOU},
-        {'fight=waiting mode=on her=? why=not on a co-op save',''},
+        {'fight=waiting mode=on her=? why=not on a coop save',YOU},
+        {'fight=waiting mode=on her=? why=not on a coop save',''},
         {'fight=waiting mode=on her=? why=no save loaded',''},
-        {'fight=waiting mode=on her=own-save why=not on a co-op save',''},
+        {'fight=waiting mode=on her=own-save why=not on a coop save',''},
         {HOST_ON..' her=own-save','Shared enemies wait: Kaanta plays their own save. They can switch at the title '
-            ..'screen with Convert and play co-op (or Play co-op).'},
+            ..'screen with Convert and play coop (or Play coop).'},
         {HOST_ON..' her=own-save',''},
         {HOST_ON..' her=off','Shared enemies wait: Kaanta has them off (SBO menu, Settings, Combat).'},
         {HOST_ON..' her=stopped',"Shared enemies stopped for this run in Kaanta's game. Their sbo-link.log says why."},
@@ -277,20 +277,20 @@ her_map_v='/game/b07'
 assert(fight_step(HOST_ON..' her=on')=='')
 her_map_v='/game/e04'
 assert(fight_step(HOST_ON..' her=on')=='')
--- The next session says it again; with the co-op copies off (auto_coop_save=off, or saves=off: another build), the
+-- The next session says it again; with the coop copies off (auto_coop_save=off, or saves=off: another build), the
 -- manual slot; in French with the game's language.
-assert(fight_step('fight=waiting mode=on her=? why=not on a co-op save')==YOU)
+assert(fight_step('fight=waiting mode=on her=? why=not on a coop save')==YOU)
 link_mode='none'; assert(fight_step('fight=waiting mode=on why=no friend linked')=='')
 link_mode,saves_info='guest',{slot='main',saves='off'}
-assert(fight_step('fight=waiting mode=on her=? why=not on a co-op save (slot=main index=0 marker=4 saves=off)')
+assert(fight_step('fight=waiting mode=on her=? why=not on a coop save (slot=main index=0 marker=4 saves=off)')
     ==YOU_MANUAL)
 link_mode='none'; fight_step('fight=waiting mode=on why=no friend linked')
 link_mode,saves_info,kit_language='guest',{slot='main',saves='main'},'fr-FR'
-assert(fight_step('fight=waiting mode=on her=? why=not on a co-op save')=='Les ennemis partagés demandent une '
-    ..'sauvegarde co-op, pas la vôtre. À l\'écran titre, choisissez Convertir et jouer en co-op (ou Jouer en co-op), '
+assert(fight_step('fight=waiting mode=on her=? why=not on a coop save')=='Les ennemis partagés demandent une '
+    ..'sauvegarde coop, pas la vôtre. À l\'écran titre, choisissez Convertir et jouer en coop (ou Jouer en coop), '
     ..'puis Continuer ou chargez le même emplacement.')
 assert(fight_step(HOST_ON..' her=own-save')=='Ennemis partagés en attente : Kaanta joue sur sa propre sauvegarde. Le '
-    ..'passage se fait à l\'écran titre avec Convertir et jouer en co-op (ou Jouer en co-op).')
+    ..'passage se fait à l\'écran titre avec Convertir et jouer en coop (ou Jouer en coop).')
 assert(fight_step('fight=stopped why=fault')=='Ennemis partagés arrêtés jusqu\'au redémarrage du jeu. sbo-link.log '
     ..'dit pourquoi.')
 -- A friend flipping her state every 250 ms: one notice, then the cause as it stands once 5 s passed, and so on.
@@ -314,7 +314,7 @@ link_mode,saves_info,kit_language='none',{},nil
 settings_text='shared_enemies=on\nauto_coop_save=off\n'
 load_main(true)
 link_mode,saves_info='host',{slot='main',saves='main'}
-assert(fight_step('fight=waiting mode=on her=? why=not on a co-op save')==YOU_MANUAL)
+assert(fight_step('fight=waiting mode=on her=? why=not on a coop save')==YOU_MANUAL)
 -- The boss finisher (phase 3), from the line's fin= and mem=: the winner named once, as the host or the guest; never
 -- when the winner is us, nor while fin= reads -.
 do
@@ -382,7 +382,7 @@ for _,lang in ipairs({'en','fr'}) do
     end
     local scaled=Words[lang].fight.on:format(16)..' '..Words[lang].fight.scale:format(200,200) -- The longest on.
     assert(Chat.clean(scaled)==scaled,lang..': '..#scaled..' bytes')
-    -- The co-op saves notices (online/saves/saves.lua's o.say), with their own words or a slot digit.
+    -- The coop saves notices (online/saves/saves.lua's o.say), with their own words or a slot digit.
     for k,args in pairs({on={},off={Words[lang].saves.see_log},build={},manual={'4','4'}}) do
         local full=Words[lang].saves[k]:format(table.unpack(args))
         assert(Chat.clean(full)==full,lang..'.saves.'..k..': '..#full..' bytes')

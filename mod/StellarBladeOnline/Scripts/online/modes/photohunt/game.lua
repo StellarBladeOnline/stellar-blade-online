@@ -4,7 +4,7 @@
 -- The game side of a photo hunt, between the round on the link (online/modes/photohunt/round.lua) and SB's photo
 -- check, which the module's native part calls at each selfie photo (native/src/online/modes/photohunt/photohunt.h: its
 -- photohunt request, answered in the engine line's photohunt=). It tells the round whether our game takes part
--- (photohunt=off, off a co-op save, photo checks off in this game) and, on the host, which targets our map allows:
+-- (photohunt=off, off a coop save, photo checks off in this game) and, on the host, which targets our map allows:
 -- PhotoChallengeTable's rows walked through ZoneEnvSpawnTable and ZoneTable to a world of core/worlds.lua (targets.lua),
 -- read again at each start. From our GO to our end it arms the native part with the three targets' FNames
 -- (M.fname, FNAME_Find), reads the answer of its own ask each pass, sends a claim for each target whose last valid

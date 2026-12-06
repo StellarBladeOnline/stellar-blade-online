@@ -41,7 +41,7 @@
 -- its rules word (Link.rules) whenever a setting changes it. The link asks each only when it changed.
 -- Only the 120 camps of this table are ever sent or taken: no autosave volume, no camp of a developer test world, none
 -- that leads to several worlds. The travel moves her EVE only; nothing changes in the host's game.
--- sbo travel probe <camp> (a test tool): solo, on a co-op save only, a camp of the table that the read lists as
+-- sbo travel probe <camp> (a test tool): solo, on a coop save only, a camp of the table that the read lists as
 -- activated, without the host's answer. sbo mxiii (world/maps/matrix13/level/travel.lua) asks the same guards first
 -- (ready), then probes its own camp, which is in no table, without the activation read: the camp achievements count
 -- only named ZoneEnvSpawn rows turned On, and none names its row. sbo mxiii leave takes camps() (the read's travel
@@ -55,10 +55,10 @@
 -- travel and its spot warp inside a type-5 zone, so the follow takes sboxion's own ways. The way in (the host on its
 -- map, we elsewhere): sboxion's ready() first (a reason: the noxion notice, nothing asked), then his spot? as on his
 -- map, then sboxion's enter('host', his point), SB's URL warp next to him. The way out (we on its map, the host
--- elsewhere): sboxion's leave(), SB's reload of the co-op save; once our map is another, the offer for his map shows
+-- elsewhere): sboxion's leave(), SB's reload of the coop save; once our map is another, the offer for his map shows
 -- again. Both on its map: no offer and no travel, since nothing teleports inside SBO Xion. Every member there answers
 -- spot? with its ground point. With sboxion off the host there stays in a solo area.
--- place(x, y, z, yaw), online.staff's teleport (G7): EVE to a place on our map, without a link, a target or a co-op
+-- place(x, y, z, yaw), online.staff's teleport (G7): EVE to a place on our map, without a link, a target or a coop
 -- save; SB's spot warp outside a solo area, K2_TeleportTo inside one (SBO Xion, a Boss Challenge zone).
 local U=require('core.unreal')
 local P=require('core.player')
@@ -273,7 +273,7 @@ function Travel.new(o)
             local list,unread=read()
             if not list then return 'no read of the camps this save has activated ('..unread..')','failed' end
         end
-        if not line('slot'):find('^slot=coop ') then return 'not on a co-op save' end
+        if not line('slot'):find('^slot=coop ') then return 'not on a coop save' end
         local state=native()
         if not state then return 'no travel in the native part (engine off, or sbo off)' end
         if state=='refused:fault' then return 'the native travel stopped by a fault (sbo-link.log)','failed' end
@@ -477,7 +477,7 @@ function Travel.new(o)
             if ok then req.xion=true end
             return ok,e
         end
-        if mine==XMAP then -- The way out: sboxion's reload of the co-op save.
+        if mine==XMAP then -- The way out: sboxion's reload of the coop save.
             if outward and now-outward<WAIT then
                 log('travel refused: the way out of SBO Xion is under way')
                 return false,'the way out of SBO Xion is under way'
@@ -710,7 +710,7 @@ function Travel.new(o)
         end
         local slot=line('slot')
         if not slot:find('^slot=coop ') then
-            return 'sbo travel probe runs on a co-op save only (name slot 04 in StellarCoopSlot.txt); now '
+            return 'sbo travel probe runs on a coop save only (name slot 04 in StellarCoopSlot.txt); now '
                 ..(slot~='' and slot or 'no slot status')
         end
         if not any and (type(alias)~='string' or not CAMP[alias]) then
@@ -793,7 +793,7 @@ function Travel.new(o)
         end)
     end
     -- G7's staff teleport (online/staff, through the export travel): EVE to x, y, z (whole cm) turned to yaw (whole
-    -- degrees) on our map. The guards of check that are not about the link, the target, the co-op save or the camps;
+    -- degrees) on our map. The guards of check that are not about the link, the target, the coop save or the camps;
     -- then in a solo area (Link.solo: SBO Xion, a Boss Challenge zone, where SB refuses its spot warp) K2_TeleportTo and
     -- StopMovementImmediately, else SB's spot warp (travel spot, quiet: the log only). true and 'spot' or 'teleport',
     -- or false, why and 'busy' when only the moment refuses (a load, a travel under way, moment()'s guards): online/staff
@@ -872,7 +872,7 @@ function Travel.new(o)
             return true,'travel '..alias..' asked: the result follows in this log and in sbo-link.log'
         end)
     end
-    -- The function wheel's Warp to last camp: solo or the host (the guests follow him through the follow), on a co-op
+    -- The function wheel's Warp to last camp: solo or the host (the guests follow him through the follow), on a coop
     -- save, to the camp EVE respawns at when the read lists it among the table's camps, through probe. true,'going', or
     -- false and guest (the host leads), coop, none (no such camp, no fallback) or busy (no link, no read, probe's guards).
     function self.rested()

@@ -31,8 +31,8 @@
 //   further).
 //   SBC<protocol> score <text> (a score attack line, online/modes/scoreattack/model.lua's, printable ASCII, in a match
 //   lobby only; the link reads no further either).
-//   SBC<protocol> mode <word> <text> (a line of a mode of online sessions: the mode's word, 1 to kMaxModeWord lowercase
-//   letters, then Lua's text, printable ASCII; fish for online/modes/fishing/model.lua's; in an online session only,
+//   SBC<protocol> mode <word> <text> (a line of a mode of Coop sessions: the mode's word, 1 to kMaxModeWord lowercase
+//   letters, then Lua's text, printable ASCII; fish for online/modes/fishing/model.lua's; in a Coop session only,
 //   the link reads no further).
 //   SBC<protocol> dr <text> (a Doro race line of a match round, online/modes/race/match/model.lua's, the way the score
 //   line goes).
@@ -43,7 +43,7 @@
 //   From a match lobby's owner only (link/core.h): SBC<protocol> start <mode> <map> <seed> <id>,<id>,... (a round
 //   starts: its mode, map, 32-bit seed and players, host first), SBC<protocol> count <1-10|stop> (the countdown's
 //   seconds left, or its stop) and SBC<protocol> end (the round ended).
-//   From an online session's host only (link/core.h): SBC<protocol> let <pair> <id>,<id>,... <max> (to each guest past
+//   From a Coop session's host only (link/core.h): SBC<protocol> let <pair> <id>,<id>,... <max> (to each guest past
 //   the handshake: the one who plays the shared fight, world and story with the host, or 0, then the members the host
 //   let in, then the players the session holds at most) and SBC<protocol> wait <seconds> (to a joiner who waits for
 //   the host's answer: the most it may take now).
@@ -101,7 +101,7 @@ constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (
                               // 14 adds Night Operation's level (or range, the Shooting Range for two) to the host's
                               // night line, which a protocol-13 guest would refuse, as she would the masks of a
                               // level's extra monsters, each side's down time left and revive progress at the end of
-                              // both night lines (the co-op revive), which a protocol-13 game would refuse too, and the
+                              // both night lines (the coop revive), which a protocol-13 game would refuse too, and the
                               // gift line (sbo gift), which a protocol-13 peer would count invalid; 15 was never
                               // released (development builds of Matrix XIII's rows used it); 16 adds the table's
                               // value lines (a dynamic material's colours), which a protocol-14 peer would refuse
@@ -135,7 +135,7 @@ constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (
                               // scoreattack match mode under sbo_mode and its score line on channel 0, which a
                               // protocol-23 peer would count invalid; 25 adds the spot?, spot and rest lines on channel
                               // 0 and the zone type in the vitals (a vit line of 13 numbers), which a protocol-24 peer
-                              // would count invalid; 26 adds the mode line on channel 0 in online sessions, first for
+                              // would count invalid; 26 adds the mode line on channel 0 in Coop sessions, first for
                               // the fishing tournament (go, ready, catch, board, rank and void), which a protocol-25
                               // peer would count invalid; 27 adds Doro races in matches: the race match mode under
                               // sbo_mode and the dr line on channel 0 (track, cps, go, ready, cp, done, rank and void),
@@ -155,7 +155,7 @@ constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (
                               // a protocol-31 parser refuses a table of more than 16 parts whole, so its player would
                               // see no ghost. 33 adds the SBO peer proofs of public play: the joiner's as the hello's
                               // sixth field and the host's in the lobby key sbo_proof, both in Public lobbies only (a
-                              // Public online session, a Public match lobby). A protocol-32 game never reads either,
+                              // Public Coop session, a Public match lobby). A protocol-32 game never reads either,
                               // since the lobby tag turns it away first. 34 raises the proof's cap to 512 characters
                               // for the SBO name it carries (its nam claim) and lets a hello be kMaxHello bytes; a
                               // protocol-33 game counts such a hello invalid. Public lobbies show the SBO name of a
@@ -178,10 +178,10 @@ inline std::string lobby_tag(uint32_t build) { return std::to_string(kProtocol) 
 // Match lobbies (design 5.4, 7.2): up to kMatchMembers players, so up to kMaxRemote others, each with a ghost slot. The
 // owner's lobby data names the mode (kModeKey), whether a Public lobby still takes players (kStateKey), the round's map
 // (kMapKey), and the lobby map the members wait in (kRoomKey) with the lobby pak's version (kHallKey), both words of
-// the creator's request. A lobby whose kModeKey names a known mode is a match lobby; a co-op lobby carries none.
+// the creator's request. A lobby whose kModeKey names a known mode is a match lobby; a coop lobby carries none.
 constexpr int kMatchMembers = 8;
 constexpr size_t kMaxRemote = kMatchMembers - 1;
-// An online session (no kModeKey) holds 2 players to kMaxMembers, its host's max_players. 8 waits for a measure of 7
+// A Coop session (no kModeKey) holds 2 players to kMaxMembers, its host's max_players. 8 waits for a measure of 7
 // ghosts on one GPU: every structure here stays sized for kMatchMembers.
 constexpr int kMaxMembers = 4;
 constexpr char kModeKey[] = "sbo_mode", kStateKey[] = "sbo_state", kMapKey[] = "sbo_map";
@@ -205,11 +205,11 @@ inline const Mode *find_mode(std::string_view name) {
   return nullptr;
 }
 
-// The session list's rows (Find a session): the owner of a Public or Friends only online session writes these keys
+// The session list's rows (Find a session): the owner of a Public or Friends only Coop session writes these keys
 // beside kLobbyKey. kListKey=1 on a Public one only, so the Public tab's search finds it; her Steam name (kRowName
 // bytes at most), her SteamID, the members as "<n>/<max>", her map segment and camp alias (Lua's where request,
 // kMaxPlace and kMaxCamp bytes), her rules word (Lua's rules request, kMaxRules bytes) and her ping location from
-// Steam's ConvertPingLocationToString (kMaxPingText bytes). kAskKey=1 on any online session whose host asks her Steam friends
+// Steam's ConvertPingLocationToString (kMaxPingText bytes). kAskKey=1 on any Coop session whose host asks her Steam friends
 // too (friends_ask=on): a friend who joins reads it and waits for an answer. Any SBO client can write any of them: a
 // reader cleans each one (row_text(), row_word()).
 constexpr char kListKey[] = "sbo_list", kHostKey[] = "sbo_host", kOwnerKey[] = "sbo_owner";
@@ -218,7 +218,7 @@ constexpr char kPingKey[] = "sbo_ping", kRulesKey[] = "sbo_rules", kAskKey[] = "
 // A map segment takes up to 32 bytes: the Great Desert's, e05_greatdesert_p, is already 17. A camp alias takes 24: the
 // longest of online/group/travel.lua's table, ATL_Camp_Maelstrom, is 18.
 constexpr size_t kRowName = 48, kMaxPlace = 32, kMaxCamp = 24, kMaxRules = 32, kMaxPingText = 1023;
-// The host's SBO peer proof in a Public online session or a Public match lobby (online/auth/ checks it in the glue).
+// The host's SBO peer proof in a Public Coop session or a Public match lobby (online/auth/ checks it in the glue).
 // Steam takes a lobby data value of up to k_cubChatMetadataMax bytes: 8192 in SDK 1.59's isteamfriends.h, as
 // Steamworks.NET copies it in CodeGen/steam/ at commit 078ed3c7c9b767a42be555b75ea5fb014c067132.
 constexpr char kProofKey[] = "sbo_proof";
@@ -458,7 +458,7 @@ inline std::string say_line(const std::string &text) {
 inline std::string race_line(const std::string &text) { return "SBC" + std::to_string(kProtocol) + " race " + text; }
 // A score attack line, reliable, the same way: one that parse() would not read as Kind::score is never sent.
 inline std::string score_line(const std::string &text) { return "SBC" + std::to_string(kProtocol) + " score " + text; }
-// A line of a mode of online sessions, reliable: "<word> <text>" as Lua wrote it, the word 1 to kMaxModeWord lowercase
+// A line of a mode of Coop sessions, reliable: "<word> <text>" as Lua wrote it, the word 1 to kMaxModeWord lowercase
 // letters. One that parse() would not read as Kind::mode is never sent.
 constexpr size_t kMaxModeWord = 16;
 inline std::string mode_line(const std::string &text) { return "SBC" + std::to_string(kProtocol) + " mode " + text; }
@@ -597,7 +597,7 @@ inline std::string count_line(uint32_t seconds) {
   return "SBC" + std::to_string(kProtocol) + " count " + (seconds ? std::to_string(seconds) : "stop");
 }
 inline std::string end_line() { return "SBC" + std::to_string(kProtocol) + " end"; }
-// An online session's host lines (link/core.h), reliable. let: to each guest past the handshake, the members the host
+// A Coop session's host lines (link/core.h), reliable. let: to each guest past the handshake, the members the host
 // let in (past its handshake), in the order they came, after the pair: the one guest who plays the shared fight, the
 // shared world and story together with the host (0: none now); then max, the players the session holds at most (the
 // host's max_players). A guest greets only the host and these members. wait:
@@ -1053,7 +1053,7 @@ inline std::string masked(std::string_view text) {
 // friend's lobby), "join <lobby id>", "join <code>" (code_lobby(); anything else after "join " that is no lobby id is
 // taken for a code, so a typo is answered), "copy" (our join code on the clipboard), for the host "allow <SteamID>" and
 // "deny <SteamID>" (her answer to a joiner who is not her Steam friend) and "remove <SteamID>"; for the session list
-// (Find a session) "list public" (search the Public online sessions), "list friends" (the Steam friends' online
+// (Find a session) "list public" (search the Public Coop sessions), "list friends" (the Steam friends' online
 // sessions) and "list stop" (forget the list); for the rows the host writes "where <map segment> [<camp alias>]" and
 // "rules <word>" (each a word alias_word() takes, kMaxPlace, kMaxCamp and kMaxRules bytes at most); for the pose path
 // "off", "loopback <one-way delay ms> <jitter ms> <segment loss %>", "loopback off", "record", "record off", "replay"
@@ -1070,7 +1070,7 @@ inline std::string masked(std::string_view text) {
 // stagger_resist, at once), "fight off", "fight status", "fight test
 // hp|sh|st <change>" (whole units, with or without a sign), "fight test kill", and for same-place enemies
 // (glue/tick.cpp's) "fight pilot probe" (the lines this side sends, into sbo-fight.log), "fight pilot on" (our
-// same_place on now, the co-op menu's row), "fight pilot off" (the probe off, and same-place enemies off until the next
+// same_place on now, the SBO menu's row), "fight pilot off" (the probe off, and same-place enemies off until the next
 // fight on, probe, record or replay, or pilot on), "fight pilot status", "fight pilot test freeze|cmc|drive|replay"
 // (how far the drawn side goes), "fight pilot test target" (SB's force target on one enemy this side owns, once),
 // "fight pilot test exec" (the first frozen copy this side draws loses its balance, for a takedown) and "fight pilot
@@ -1092,12 +1092,12 @@ inline std::string masked(std::string_view text) {
 // (world/weather/weather.lua) "weather want <on|off|held|still|none|down> <region 0 to 127> <exposed 0 or 1>",
 // "weather set <kind> <game hours 1 to 24>",
 // "weather clear" and "weather bench"; for the SBO lobby arrival's black
-// (online/lobby/arrival.lua, online/lobby/loading_game.inc) "loading lift"; for the co-op saves (game/slot.h,
-// game/twins.h) "saves probe" (read-only lines in the log), "saves convert" (make the co-op copies),
+// (online/lobby/arrival.lua, online/lobby/loading_game.inc) "loading lift"; for the coop saves (game/slot.h,
+// game/twins.h) "saves probe" (read-only lines in the log), "saves convert" (make the coop copies),
 // "saves coop" (make them, then switch to them), "saves main" (switch back to the player's own saves) and "saves
 // refresh <0-4>" (that
 // slot's copy replaced by a new copy of the player's save, the old one backed up first) and "saves export <0-4> <0-4>"
-// (that co-op slot's copy written over that save of the player's, the save backed up first); for the Online save
+// (that coop slot's copy written over that save of the player's, the save backed up first); for the Online save
 // (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, sbo-online.txt written into
 // it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
 // Onln) and "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
@@ -1151,7 +1151,7 @@ inline std::string masked(std::string_view text) {
 // load <path>" (the bike's mesh and that riding clip preloaded, game/bike.h's clip_ok), "bike free" (the preload
 // released), "bike gate on" and "bike gate off" (SB's actions off while she rides, then back); for sbo shortcut
 // "shortcut list" (the cut Load Shortcut menu's saves, read through the game's file manager on the game thread and
-// named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as co-op slot 5's
+// named in the log, game/shortcut.h) and "shortcut load <map> <1-4>" (one of them cleaned and written as coop slot 5's
 // copy, game/shortcut_load.h; map one of kShortcutMaps; Lua sends it only with shortcut_load=on, typed twice). For the
 // Night Operation shop in SB's own shop screen (online/modes/nightop/shop.lua, online/modes/nightop/shop_ui.h)
 // "nightshop open" (Shop_NightOperation_Coop), "nightshop open bolt" (Shop_NightOperation_CoopBolt), "nightshop close"
@@ -1172,7 +1172,7 @@ inline std::string masked(std::string_view text) {
 // and so are each word's quest ID and group. For SP's run (online/modes/sp/run.h) "sprun list" (the stages SB knows,
 // in the log), "sprun start <tier 1-6> <stage word>" (SB's save, then SB's stage entry for the stage whose key text is
 // that word: 1 to kMaxStage letters, digits or underscores, read by Lua from SP's catalogue) and "sprun back" (SB's
-// reload of the co-op slot from a run or from a type-5 zone, SBO Xion), "sprun party <1 to 2^32-1>" (our SP run's
+// reload of the coop slot from a run or from a type-5 zone, SBO Xion), "sprun party <1 to 2^32-1>" (our SP run's
 // party id, FNV-1a 32 of its run id: link/core.h's set_party()) and "sprun party off". For the SP clerk's choice list
 // (online/modes/sp/xion/clerk.h) "spclerk on" and "spclerk off" (Command::sprun 5 and 6). For world tiers
 // (fight/tiers/tiers.h) "tiers on", "tiers off", "tiers set <1-6> <hp> <atk> <e1> <e2> <e3>" (rates 0 to 10 as
@@ -1199,7 +1199,7 @@ constexpr size_t kRaidWord = 24;              // raid spawn: a field's bytes at 
 // rest of the game run. block: "block <SteamID>" (the block list, link/core.h: kept out of every lobby we host, across
 // game runs); unblock: "unblock <SteamID>" or "unblock all" (player 0). score: "score <text>", a score attack line for
 // every member of the match lobby (link/core.h's score(), which refuses a text score_line() would not carry). mode:
-// "mode <word> <text>", a line of a mode of online sessions for every member past the handshake (link/core.h's mode(),
+// "mode <word> <text>", a line of a mode of Coop sessions for every member past the handshake (link/core.h's mode(),
 // which refuses a text mode_line() would not carry). dr: "dr <text>", a Doro race line of a match round for every
 // member of the match lobby, the way score goes (dr(), dr_line()).
 enum class MatchAsk : uint8_t { search, create, cancel, end };
@@ -1325,7 +1325,7 @@ struct Request {
                                          // spot?: the member asked, not 0.
   Fight fight = Fight::none;
   SavesAsk saves = SavesAsk::none; // saves: which.
-  int slot = -1;                    // saves refresh: the slot; saves export: the co-op slot; 0 to 4. shortcut load
+  int slot = -1;                    // saves refresh: the slot; saves export: the coop slot; 0 to 4. shortcut load
                                     // and saves online: the file, 0 to 15 (-1: list).
   int target = -1;                  // saves export: the player's slot it goes to, 0 to 4.
   std::vector<uint32_t> chars; // fight on, probe, record, replay: the charIds shared.
@@ -2154,7 +2154,7 @@ inline const char *sync_name(Sync s) { return s == Sync::both ? "both" : s == Sy
 // " collide=0" or nothing (on).
 struct State {
   bool world = false;    // A save is loaded (world=1): held invites wait for one.
-  bool title = false;    // world=title: no save loaded, and a pawn stands on the title screen's map (the co-op saves).
+  bool title = false;    // world=title: no save loaded, and a pawn stands on the title screen's map (the coop saves).
   uint32_t rate = 20;    // Poses sent a second.
   char photo = '0';      // Our player in SB's photo mode ('1'), its selfie mode ('s') or neither; 'c': the host's
                          // cutscene plays.

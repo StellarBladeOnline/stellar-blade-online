@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The co-op save slot's native side: the marker grammar against the same table as tests/tools/save_guard_test.py, the
+// The coop save slot's native side: the marker grammar against the same table as tests/tools/save_guard_test.py, the
 // entered-slot read against a fake memory image at a relocated base (the plausible() guard, every failed read), every
 // row of the slot= line's table in PHASE7's order of rules and AUTO-COOP-SAVE §4.4's saves= verdicts, and the save
 // name's walk through a byte-exact fake of SB's constant table, its latch and the read-only probe line.
@@ -134,7 +134,7 @@ Image client(uint64_t pointer, bool field = false, int32_t slot = 0) {
 int main() {
   // The marker: the same cases as save_guard_test.py's MARKS (PHASE7 §5.1, plus tabs and the 4096-byte edge).
   const std::string tool = "StellarBladeSave04.sav\n"
-                           "# SBO's manual co-op slot for this Steam account: sbo no (and later shared "
+                           "# SBO's manual coop slot for this Steam account: sbo no (and later shared "
                            "features) run only on it.\n"
                            "# Copied from StellarBladeSave00.sav at 2026-10-15T20:01:02Z by tools/save_guard.py. Never "
                            "copied back to a main slot.\n"
@@ -381,7 +381,7 @@ int main() {
   assert(moved_state.swap(kBase, image, cas, true) == "the save name reads ?: the save name moved");
   assert(cas_calls == calls && moved_state.latched());
   // The Online save (online/saves/shell.h): its name reads online. Its line says online (never coop, the marker
-  // ignored). Its switch goes from the player's own saves or the co-op copies only, with no way back.
+  // ignored). Its switch goes from the player's own saves or the coop copies only, with no way back.
   assert(line(0, kNotRead, true, Saves::online) == "slot=online index=0 marker=? saves=online");
   assert(line(0, 0, true, Saves::online) == "slot=online index=0 marker=0 saves=online");
   assert(line(0, kNone, false, Saves::online) == "slot=none index=0 marker=none saves=online");

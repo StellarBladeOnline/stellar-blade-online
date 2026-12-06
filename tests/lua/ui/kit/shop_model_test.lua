@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- ui/kit/shop_model.lua over fakes: one Shop category with a row a shop, the lock word off a co-op save, the same row
+-- ui/kit/shop_model.lua over fakes: one Shop category with a row a shop, the lock word off a coop save, the same row
 -- tables at each call, select through owner, no category with no shop, no owner for a row of another model.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local T=require('ui.text')
@@ -18,9 +18,9 @@ assert(#cats==1 and cats[1].id=='shop' and cats[1].label=='Shop' and #cats[1].se
     and cats[1].sections[1].label=='Shop','One Shop category')
 local rows=cats[1].sections[1].rows
 assert(#rows==2 and rows[1].text=='Team shop' and rows[2].text=='Night Operation shop' and rows[1].shown==nil
-    and rows[2].shown==nil,'A row a shop, no value on a co-op save')
+    and rows[2].shown==nil,'A row a shop, no value on a coop save')
 assert(rows[1].id=='team' and rows[2].id=='night' and rows[1].page==nil,'Ids: the shop ids, no page field')
-assert(slots[1]=='shop','The co-op save check asked for the shop')
+assert(slots[1]=='shop','The coop save check asked for the shop')
 local again=model.categories({})[1].sections[1].rows
 assert(again[1]==rows[1] and again[2]==rows[2],'The same row tables at each call')
 -- Select through owner: point, then select gives the shop's away step.
@@ -30,13 +30,13 @@ m.point({},rows[1])
 assert(m.current({})==rows[1] and m.select({},0,nil)=='shop_team','Select: shop_team')
 m=model.owner(rows[2]); m.point({},rows[2]); assert(m.select({},0,nil)=='shop_night')
 m.close(); model.forget()
--- Off a co-op save: the lock word as the value; select only says it.
+-- Off a coop save: the lock word as the value; select only says it.
 slot_ok=false
 rows=model.categories({})[1].sections[1].rows
-assert(rows[1].shown=='Co-op save only' and rows[2].shown=='Co-op save only','The lock word')
+assert(rows[1].shown=='Coop save only' and rows[2].shown=='Coop save only','The lock word')
 m=model.owner(rows[1]); m.point({},rows[1]); assert(m.select({},0,nil)=='locked','Locked')
 slot_ok=true
-assert(model.categories({})[1].sections[1].rows[1].shown==nil,'Back on a co-op save: no value')
+assert(model.categories({})[1].sections[1].rows[1].shown==nil,'Back on a coop save: no value')
 -- No shop (both shop modules off): no category.
 list={}
 assert(#model.categories({})==0,'No shop: no category')

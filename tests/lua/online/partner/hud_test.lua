@@ -536,7 +536,7 @@ assert(T.fr.partner.down~=T.en.partner.down)
 -- or before Steam (waiting); compact: the status line and the ping ('' before the first pong); detailed: a second row
 -- of the facts that hold, in this order: shared enemies while the fight runs (the host's enemies=, the guest's pairs=;
 -- not while it waits, nor its probe, which pairs none), same-place enemies while they run, shared quests on, and the
--- poses sent a second always. The status line comes in the strip's words (P.short: no 'Co-op: ', no paused or lost
+-- poses sent a second always. The status line comes in the strip's words (P.short: no 'Coop: ', no paused or lost
 -- end); a lost link and her photo pause come first in words of their own, and a lost link drops the ping (the native
 -- part keeps the last one). Each row cut to its columns with an ellipsis, the ellipsis included, never after a Thai
 -- leading vowel; the top row takes the ping's columns when there is none.
@@ -600,7 +600,7 @@ assert(P.status_rows(T.ja,{mode='compact',summary=P.short(T.ja).summary.held,los
     ==T.ja.partner.lost..' · セーブのロード完了まで招待を保留…')
 local long={summary=E.summary,partner=E.partner,
     overlay={enemies=('E'):rep(80)..' %d',place=O.place,quests=O.quests,rate=O.rate,paused=O.paused}}
-second=select(3,P.status_rows(long,{mode='detailed',summary='Co-op',fight=HOST,rate=60}))
+second=select(3,P.status_rows(long,{mode='detailed',summary='Coop',fight=HOST,rate=60}))
 assert(second==('E'):rep(P.COLS-1)..'…',second)
 
 -- The strip on the kit (P.hud): its group above the card, at the card's x and width, from y 8 to before the card's 96;

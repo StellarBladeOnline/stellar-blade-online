@@ -155,7 +155,7 @@ assert(said_en[#said]==T.en.sbo.no.lobby and said[#said]==T.en.sbo.no.lobby)
 asked={}
 rc_ready()
 assert(asked[#asked]=='sbo arm 4242 0',tostring(asked[#asked]))
--- His auto spawn: every 250 ms, solo or in a session, on a co-op save or the player's own.
+-- His auto spawn: every 250 ms, solo or in a session, on a coop save or the player's own.
 local OWN=with_slot('slot=main index=0 marker=none\n') -- The player's own save.
 for _,case in ipairs({{plain,'none'},{COOP,'none'},{COOP,'host'},{OWN,'guest'}}) do
     status_text,link_mode=case[1],case[2]
@@ -308,7 +308,7 @@ sb.seat=SEAT
 quarter()
 assert(not kit_shown.line_hint,'No hint while B is open')
 sb.seat=nil
--- Outside the lobby world menu_key opens the co-op menu as before.
+-- Outside the lobby world menu_key opens the SBO menu as before.
 lb.o.act({close='room'})
 sb.here=false
 quarter()

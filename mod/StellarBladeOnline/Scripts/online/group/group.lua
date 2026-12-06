@@ -8,7 +8,7 @@
 -- warp=idle (no respawn or warp in flight, read by the native part), a member past the handshake with her vitals alive
 -- (life 1 or 6, HP above 0) and her ghost shown on our map within 2 m across and 1 m up or down of our EVE (with more
 -- than one, the nearest revives), the fight= line's boss=0 (the shared fight runs, which the native part allows on a
--- co-op save only; no boss of ours is in battle), the
+-- coop save only; no boss of ours is in battle), the
 -- game standalone (KismetSystemLibrary IsStandalone, as online/modes/nightop/probe.lua reads it: in net mode 3 the call
 -- would go to a server instead), no nightop=rule on the engine line (with a rule row the respawn spends a life count
 -- and may not respawn at all), and revive=on. Then pc:ServerRequest_ActorRespawn(me, false), SB's own
@@ -30,11 +30,11 @@
 -- of hers, while our EVE is not down, she is on our map and no boss of ours is in battle; our revive of her when her
 -- vitals go from down to alive while our EVE stands within 3 m of her ghost. Her revive setting reaches no line, so
 -- the down notice shows whatever it says. A member's vitals are the link's (vit=, mate= for slot 0), her ghost her
--- slot's: main.lua's puppet for slot 0, o.ghost(k) for the others. In an online session of more than 2 players only
+-- slot's: main.lua's puppet for slot 0, o.ghost(k) for the others. In a Coop session of more than 2 players only
 -- the host and the pair can be revived (phase 7b1): the boss=0 read comes from the shared fight, which runs between
 -- them alone, so another guest's game never makes the call and nobody is told to revive her.
 -- The return after our death (follow_key on the death screen: online/group/travel.lua's press asks back() first). The
--- offer comes once per death while all of these hold: our life state 3 under the playing death screen, a co-op save
+-- offer comes once per death while all of these hold: our life state 3 under the playing death screen, a coop save
 -- (the status line slot=coop), revive=on, no Night Operation run, the fight= line's boss=0, the target alive by her
 -- vitals on our map with no solo area on either side, no respawn call of ours in this death yet and none in the 10 s
 -- before it started. follow_key=none or follow_host=off: one log line in its place. follow_host=always: its notice,
@@ -51,7 +51,7 @@
 -- SBO Xion (world/maps/sboxion; the engine line's area=Zone_SBO_Xion): its zone row has type 5 for SB's arrival rules
 -- only, so while we stand there it is no solo area for us nor for a member whose ghost is on our map. A member
 -- whose ghost is on its map gets no solo notice from us either. The shared fight does not run there (the native part
--- pauses it in a solo zone), so the revive and the down notice take a co-op save in place of its boss=0. Any member
+-- pauses it in a solo zone), so the revive and the down notice take a coop save in place of its boss=0. Any member
 -- can be revived there, the host and the pair or not. The wait notice then gives sboxion's own respawn wait
 -- (o.xion_wait, when it answers). No return offer: SB refuses its spot warp in a type-5 zone.
 -- A Survival Protocol run (o.sp(), online.modes.sp's sp_party): a member is in our run when her vitals' party id is
@@ -62,7 +62,7 @@
 -- host, our EVE and every linked member of our run down for 1 s asks sp_party.all_down(true) (SP's fail=alldown).
 -- A teammate's revive of us in our run calls sp_party.revived() (SP's rev=<k>).
 -- sbo revive test, the solo probe: refused while linked, it makes the same call at the death screen with life 3 to 5,
--- with the same lines (online/group/commands.lua runs it on a co-op save only).
+-- with the same lines (online/group/commands.lua runs it on a coop save only).
 -- During a Night Operation run (o.night()), the run owns the revive (online/modes/nightop/run.lua): the 3 s rule and
 -- its notices wait, our revive of her too (the run says it when its hold was full), and night_revive(by) makes the call
 -- with revive=on and sbo revive test's guards, when her interact key was held next to our EVE ('friend', on her night
@@ -75,13 +75,13 @@
 -- photo line pauses the guest; the guest asks for that pause with cut=1 while her cutscene_wait is on and the host's
 -- ghost (his member line's slot) is on her map (cut()). Her notice comes once each time her photo line says the pause
 -- holds for it.
--- Camp rests (shared_world=on, linked, a co-op save, not in a solo area of ours): each start of our own zone reset on
+-- Camp rests (shared_world=on, linked, a coop save, not in a solo area of ours): each start of our own zone reset on
 -- the engine line's rest=<ours>:<area>:<type> (the first read of a Lua load is the baseline) sends rest <area> with type
 -- 1, or with type 2 once our life read alive for 10 s before it (else a death's camp respawn), never within 10 s after
 -- our own ResetZone call (SB's echo of that call carries GUID 0 and never moves ours: a guard only). Each rest received
 -- from another member (rest(zone,from)) waits in a queue, one per zone; a zone reset in our game in the last 30 s (our
 -- own rest, an applied call) drops it, when it comes or while it waits. Each second while queued: dropped once the
--- session ended, without shared_world, off a co-op save, outside that zone (the engine line's area=), with no life
+-- session ended, without shared_world, off a coop save, outside that zone (the engine line's area=), with no life
 -- read, in a solo area of ours, with no boss= and battle= on the fight line (no shared fight in this game), in a game
 -- that is not standalone, or for a zone FNAME_Find does not know; waiting through a fight, a cutscene, a pause, no EVE,
 -- a respawn or warp, our EVE down, no controller, 60 s at most (then the skipped notice). Then
@@ -235,9 +235,9 @@ function G.new(o)
     end
     local function boss_free() return (link.fight() or ''):find(' boss=0',1,true)~=nil end
     local function coop_save() return ('\n'..(link.status() or '')):find('\nslot=coop ',1,true)~=nil end
-    -- The revive may run: in SBO Xion on a co-op save, elsewhere while the shared fight reads boss=0.
+    -- The revive may run: in SBO Xion on a coop save, elsewhere while the shared fight reads boss=0.
     local function free() if xion() then return coop_save() end return boss_free() end
-    -- A member whose own game can make the revive's call: outside an online session any, in one the host or the pair,
+    -- A member whose own game can make the revive's call: outside a Coop session any, in one the host or the pair,
     -- in SBO Xion or our SP run any.
     local function revivable(m)
         local h=link.host()
@@ -275,7 +275,7 @@ function G.new(o)
         if not probe and not settings.revive then return 'revive=off' end
         local life=link.life()
         if not life then return 'no life read (our life is read in a session only: start sbo loopback 0 0 0 first)' end
-        -- The death screen's life state: 3 for a co-op revive, 3 to 5 for sbo revive test.
+        -- The death screen's life state: 3 for a coop revive, 3 to 5 for sbo revive test.
         if life.state<3 or life.state>(probe and 5 or 3) then return 'life '..life.state end
         local near={} -- The members alive on our map, outside a solo area.
         if not probe then
@@ -297,7 +297,7 @@ function G.new(o)
                 local run={}
                 for _,m in ipairs(near) do if sp(m) then run[#run+1]=m end end
                 if not run[1] then
-                    return xion() and 'not a co-op save'
+                    return xion() and 'not a coop save'
                         or (link.fight() or ''):find(' boss=',1,true) and 'boss fight' or 'no shared fight'
                 end
                 near=run
@@ -688,7 +688,7 @@ function G.new(o)
             return log('rest: our own reset within 10 s of a ResetZone call, not sent')
         end
         local why=not settings.shared_world and 'shared_world=off' or not linked and 'no session'
-            or not coop_save() and 'not a co-op save' or Link.solo((link.zone())) and 'a solo area of ours'
+            or not coop_save() and 'not a coop save' or Link.solo((link.zone())) and 'a solo area of ours'
             or area=='none' and 'no area read'
             or kind==2 and not (rests.alive and now-rests.alive>=CALM) and 'type 2 within 10 s of getting up'
         if why then return log('rest: our own reset of '..area..' not sent: '..why) end
@@ -707,7 +707,7 @@ function G.new(o)
     -- zone's FName.
     local function rest_check(r)
         if not settings.shared_world then return 'drop','shared_world=off' end
-        if not coop_save() then return 'drop','not a co-op save' end
+        if not coop_save() then return 'drop','not a coop save' end
         local life=link.life()
         if not life then return 'drop','no life read' end
         local kind,area=link.zone()

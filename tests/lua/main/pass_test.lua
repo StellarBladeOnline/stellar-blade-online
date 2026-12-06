@@ -38,7 +38,7 @@ assert(#states==states_n+1 and states[#states]=='world=1 rate=60','The state is 
 local slowed=false
 for i=calls_n+1,#kit_calls do slowed=slowed or kit_calls[i]=='slow true' end
 assert(slowed,"The kit's slow pass runs")
-assert(logged('focus watchdog: menu lost the focus for 1 s: co-op UI closed, the game has its input back'),
+assert(logged('focus watchdog: menu lost the focus for 1 s: SBO UI closed, the game has its input back'),
     'The focus watchdog runs')
 assert(menus==1,"The menu's slow pass runs")
 link_notices=nil

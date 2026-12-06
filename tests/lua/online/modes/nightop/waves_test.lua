@@ -5,7 +5,7 @@
 -- seeded gate order and the gate spots, a spot settled on a fake navmesh, the bodies paired with slots by place, the
 -- timer list, the score and the run's states over a fake clock. Then a run read from another definition: waves that
 -- wait for a clear, its own limit, heals and bonus, and its own spots. Then Night Operation's four levels: their waves,
--- limits, points percents, self revives and highest scores, a hard run and a nightmare wave held by the cap. A co-op
+-- limits, points percents, self revives and highest scores, a hard run and a nightmare wave held by the cap. A coop
 -- down: both lines carry each side's down time left and its revive of the other, and the host's run ends as failed
 -- (both) only while both are down.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -454,7 +454,7 @@ for _,bad in ipairs({'g 65536 1 run 0 0 0 - 0 0','g 1 0 run 0 0 0 - 0 0','g 1 25
     assert(W.decode_mate(bad)==nil,'Refused: '..bad)
 end
 
--- A co-op run on the host: her line as input.mate. A key scores once, killed in either world or both; a wave is down
+-- A coop run on the host: her line as input.mate. A key scores once, killed in either world or both; a wave is down
 -- once each of its keys is done in both worlds, and the cap counts every key not done in both.
 local function her(state,killed,done,why) return {state=state,killed=set(killed or {}),done=set(done or {}),why=why} end
 s=start()
@@ -478,7 +478,7 @@ at(s,0,{mate=her('ready')})
 assert(kill(s,5,1)=='' and s.up==4 and at(s,75)=='wave 2' and s.up==7)
 assert(at(s,150)=='' and at(s,151,{mate=her('run',{},keys(1,0,3))})=='wave 3' and s.up==3+5)
 -- Her death: failed (guest); her abort: aborted (mate), but a lost link stays lost (his line stopped in her world, as
--- W.follow keeps his lost); his own death in a co-op run: failed (host).
+-- W.follow keeps his lost); his own death in a coop run: failed (host).
 for want,case in pairs({['end failed guest']={'dead'},['end aborted mate']={'abort','stop'},
         ['end aborted lost']={'abort','lost'}}) do
     s=start()

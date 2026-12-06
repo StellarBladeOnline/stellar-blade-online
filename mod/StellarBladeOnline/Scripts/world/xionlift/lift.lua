@@ -5,18 +5,18 @@
 -- tests). A second lift, ours, between SB's Xion (E04, its top end) and SBO Xion (world/maps/sboxion, its bottom end),
 -- built at run time from SB's own desert cabin. SB's own Great Desert lift is never touched or played. Nothing is
 -- written into SB's files, levels or save: the two ends live in the mod's record (world/xionlift/spot.lua).
--- sbo lift place: the end of the map EVE is in, where she stands, facing where she looks; refused off a co-op save,
--- off those two maps, to a guest of an online session, in a cutscene, in photo mode, during a warp, off the ground and
+-- sbo lift place: the end of the map EVE is in, where she stands, facing where she looks; refused off a coop save,
+-- off those two maps, to a guest of a Coop session, in a cutscene, in photo mode, during a warp, off the ground and
 -- near any of SB's zone triggers (its lifts' and its story's). sbo lift remove: that end gone.
 -- Each 250 ms pass (tick): the cabin of this map's end spawned within NEAR of EVE, one piece a pass, removed past FAR,
--- removed while a cutscene plays, spawned only on a co-op save. A map change drops the handles (the actors went with
+-- removed while a cutscene plays, spawned only on a coop save. A map change drops the handles (the actors went with
 -- the world). One that is not the lift's own ends a ride with her input back. The actors' paths are kept in a store,
 -- so the next Lua load sweeps what this one left.
 -- The press (menu_key, or sbo lift ride): in reach of the cabin, with the other end placed, no cutscene, warp, photo
 -- mode or bike, and going down SBO Xion's own checks passed (M.sboxion.can_enter). Down: her move input held, the
 -- gate drops, the cabin goes down, SB's sounds at SB's times, SB's black, then M.sboxion.enter_at(the bottom end):
 -- SB's map change into SBO Xion. There the bottom cabin is spawned at once with the gate down, which rises. Up: the
--- same, then M.sboxion.leave(), SB's reload of the co-op save; in E04 under SB's black the top cabin is spawned, EVE
+-- same, then M.sboxion.leave(), SB's reload of the coop save; in E04 under SB's black the top cabin is spawned, EVE
 -- put on its floor and the gate rises. A refusal, or no map change in time, brings the cabin back with a notice.
 -- Each frame (frame): the ride's motion and its steps on the game's clock, so photo mode pauses it.
 local D=require('world.xionlift.data')
@@ -72,7 +72,7 @@ local function due(list,from,to)
 end
 local function place(at) return string.format('(%.0f, %.0f, %.0f)',at.X,at.Y,at.Z) end
 
--- o: log(m), status() the native status text, me() core/where.lua's {at, map} or nil, slot(what) the co-op save check
+-- o: log(m), status() the native status text, me() core/where.lua's {at, map} or nil, slot(what) the coop save check
 -- (ok, why), mode() the link's mode ('none', 'host', 'guest' or nil), photo() main/base.lua's photo_state, busy() why
 -- EVE cannot ride now (the bike) or nil, read(name) and write(name, text) of the mod's files, store (core/link.lua's,
 -- for the actors' paths), sboxion() M.sboxion as read now (nil or a stub when off), say(key) a notice of T.lift[key] in
@@ -234,7 +234,7 @@ function L.new(o)
             if not key and os.clock()<=pending.landed then return end
             local to,black=pending.to,pending.black
             pending=nil
-            if not key then return fail('no '..to..' cabin at the arrival: no co-op save read','arrival') end
+            if not key then return fail('no '..to..' cabin at the arrival: no coop save read','arrival') end
             if to=='bottom' then
                 local ok,why=arrival_cab('bottom')
                 if not ok then return fail('no bottom cabin at the arrival: '..why,'arrival') end
@@ -269,7 +269,7 @@ function L.new(o)
         local p=which and ends[which]
         local ok=p and p.map==map and o.slot('sbo lift')
         if not ok or cutscene() then
-            remove_cab() -- No end here, off a co-op save, or a cutscene: no cabin.
+            remove_cab() -- No end here, off a coop save, or a cutscene: no cabin.
             return
         end
         local root=L.root(p)
@@ -402,7 +402,7 @@ function L.new(o)
         if not ok then if o.say then o.say('solo') end return false,why end
         if o.mode and o.mode()=='guest' then
             if o.say then o.say('guest') end
-            return false,'sbo lift place: only the host places the lift in an online session'
+            return false,'sbo lift place: only the host places the lift in a Coop session'
         end
         local m=o.me()
         local which=m and which_of(m.map)

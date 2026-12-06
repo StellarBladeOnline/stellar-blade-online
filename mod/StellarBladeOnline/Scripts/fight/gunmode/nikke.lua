@@ -3,12 +3,12 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The rifle's rounds as a real item: SB's own ItemTable row Bullet_Nikke, the round of the NIKKE stage. Its batch
 -- (fight/gunmode/rows.lua, the native part's nikke batch: 8 drop rows, the camp vending machines' shop item and the
--- three camp shops that list it) is asked once a co-op save has loaded (the slot line reads slot=coop on the co-op save
+-- three camp shops that list it) is asked once a coop save has loaded (the slot line reads slot=coop on the coop save
 -- files, saves=coop), from main/pass.lua's 250 ms loop, once a game run, then read back through FindRow. From that
 -- load on the native part refuses `sbo saves main` until the game restarts (game/twins.h), so none of the player's own
--- saves loads with the rows in. The rows stay for the game run. No ask at the title and none on the manual co-op slot
+-- saves loads with the rows in. The rows stay for the game run. No ask at the title and none on the manual coop slot
 -- that StellarCoopSlot.txt names (slot=coop with saves=main): that slot is one of the player's own files, after which
--- another of them may load. While the rows are in and a co-op save is loaded (the native part's slot=coop line), gun
+-- another of them may load. While the rows are in and a coop save is loaded (the native part's slot=coop line), gun
 -- mode's magazine (fight/gunmode/ammo.lua) loads from EVE's inventory. On your own saves it keeps its free magazines:
 --   count(): how many rounds she carries, from the native part's items request (cutmenus/items.h's read, answered in
 --     the engine line's items=), read again every POLL s while watch(true) holds, minus the rounds taken that the last
@@ -31,7 +31,7 @@ Nikke.ASKS,Nikke.LAST_ASK=20000,32767 -- Gun mode's ask numbers: above sbo gift'
 Nikke.ROWS=Enemy.rows(R.ROWS)
 Nikke.ROUND=R.ROUND
 -- rows/rows.h's refusals of a gate that stayed shut (busy, net, unread): asked again RETRY s later, at most TRIES times
--- a load of a co-op save, so nothing is decided.
+-- a load of a coop save, so nothing is decided.
 local SHUT={busy=true,net=true,unread=true}
 Nikke.TRIES,Nikke.RETRY=4,10
 
@@ -61,13 +61,13 @@ function Nikke.new(o)
             verdict=false
         end
     end
-    local tries,again,asking=0,0,false -- The asks this load of a co-op save, when the next may come, one under way.
-    -- The rows asked once a co-op save is loaded: the ask, the native part's answer and the read-back are
+    local tries,again,asking=0,0,false -- The asks this load of a coop save, when the next may come, one under way.
+    -- The rows asked once a coop save is loaded: the ask, the native part's answer and the read-back are
     -- core/enemy.lua's rows flow with no EVE and no map to keep (its title flag), as a command's are.
     local function ask_rows(now)
         if verdict~=nil or asking or tries>=Nikke.TRIES or now<again then return end
         tries,asking=tries+1,true
-        log('rounds: a co-op save loaded: the rows asked (try '..tries..' of '..Nikke.TRIES..')')
+        log('rounds: a coop save loaded: the rows asked (try '..tries..' of '..Nikke.TRIES..')')
         e.rows(function(fine,message)
             asking,again=false,clock()+Nikke.RETRY
             if fine then verdict=true
@@ -89,11 +89,11 @@ function Nikke.new(o)
     local asks=0 -- Gun mode's reads so far: its ask number is ASKS plus this, wrapped.
     local said=nil -- The last refusal word logged, so a refusal that stays is said once.
     local taken={} -- {n, before (the count read before the take), at}: takes no read shows yet.
-    local coop=false -- The co-op save loaded, as the last slot=coop or slot=main line said.
-    local index=nil -- The co-op save's slot index and saves= word, so another co-op save reads its count again.
+    local coop=false -- The coop save loaded, as the last slot=coop or slot=main line said.
+    local index=nil -- The coop save's slot index and saves= word, so another coop save reads its count again.
     local last=nil -- The last pass's clock, so paused time does not age the takes.
 
-    -- Whether the rows are in this game run (an earlier Lua load's included) and a co-op save is loaded, as the last
+    -- Whether the rows are in this game run (an earlier Lua load's included) and a coop save is loaded, as the last
     -- pass read them: the magazine loads from the inventory. It reads no file, so a frame may call it.
     function self.ready() return verdict==true and coop end
     -- How many rounds EVE carries, the takes in flight already out; nil until a read answered.
@@ -124,7 +124,7 @@ function Nikke.new(o)
         return true
     end
     -- Each 250 ms pass: the rows' wait and read-back, the rows' verdict and the save's slot, the rows asked once a
-    -- co-op save is loaded, then the count's read while watched.
+    -- coop save is loaded, then the count's read while watched.
     function self.tick()
         e.tick()
         local now=clock()
@@ -136,13 +136,13 @@ function Nikke.new(o)
         local word=slot and slot:match('^(%a+)')
         if word=='coop' then
             local at=tostring(slot:match(' index=(%d+)'))..' '..tostring(slot:match(' saves=(%a+)'))
-            if coop and at~=index then read,taken,asked=nil,{},nil end -- Another co-op save: its count read again.
+            if coop and at~=index then read,taken,asked=nil,{},nil end -- Another coop save: its count read again.
             coop,index=true,at
             if slot:match(' saves=(%a+)')=='coop' then ask_rows(now) end
         elseif word=='main' then
             coop,index,read,taken,asked=false,nil,nil,{},nil -- Your own save: its count is read again on the next.
         end
-        if word and word~='coop' then tries=0 end -- A new load of a co-op save asks TRIES times again.
+        if word and word~='coop' then tries=0 end -- A new load of a coop save asks TRIES times again.
         if last and #taken>0 and paused() then for _,t in ipairs(taken) do t.at=t.at+(now-last) end end
         last=now
         if asked then

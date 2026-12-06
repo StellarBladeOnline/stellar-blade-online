@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The co-op save slot: the slot read, the save names, the switch and the probe, for the worker.
+// The coop save slot: the slot read, the save names, the switch and the probe, for the worker.
 
 namespace sbo::pose {
 

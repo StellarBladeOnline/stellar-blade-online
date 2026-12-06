@@ -5,9 +5,9 @@
 -- box, a boss's death, an env state and a way out latch a scene; a fight or a screen delays it and sets the kit's gate
 -- shut, and a fight cuts a scene that waits for its theater or plays through it (not marked, said once, again from its
 -- start after RETRY s, not while its scene still ends); a drop leaves a talk whose Stop row was sent to end, marked at
--- its end but not on a co-op slot loaded since; the lines asked of the game's subtitle box (play_lines), a theater,
+-- its end but not on a coop slot loaded since; the lines asked of the game's subtitle box (play_lines), a theater,
 -- sequence or kit end marked; 3B before 3C, 3I before 3J, nothing of Lily after 3K; fight scenes wait for a fight or 25
--- s in the box; oblivion lines only with oblivion=1; once per co-op slot through its file, cleared by restart; one log
+-- s in the box; oblivion lines only with oblivion=1; once per coop slot through its file, cleared by restart; one log
 -- line a scene; at most one look a second, no object walk, no theater look (the talk player waits for a theater of the
 -- game); leaving the world drops the one playing.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -311,7 +311,7 @@ talks.finish()
 
 -- Through the theater: a fight cuts the scene, not marked, said once; nothing starts while its scene still ends, even
 -- past RETRY s; again from its start once it ended, RETRY s after the cut at the earliest. Its last line shown and its
--- Stop row sent, a drop leaves it ending and its theater end marks it, but not on a co-op slot loaded since.
+-- Stop row sent, a drop leaves it ending and its theater end marks it, but not on a coop slot loaded since.
 do
     local f={}
     local y,t,said=new_world(f)
@@ -361,9 +361,9 @@ do
     stand('1A')
     for _=1,6 do tick(y,{held=false}) end
     assert(t.now==nil,'On Time held only')
-    -- No co-op slot: nothing.
+    -- No coop slot: nothing.
     for _=1,6 do tick(y,{raw='\nslot=main index=0\n'}) end
-    assert(t.now==nil,'A co-op save only')
+    assert(t.now==nil,'A coop save only')
 end
 -- Once per save: a new Lua load reads the file; another slot has its own; restart clears it.
 do
@@ -443,8 +443,8 @@ do
     assert(t.dropped=='a quest step' and t.now==nil and not f['sbo-mxiii-talks-3.txt']:find('4E',1,true))
     calm(y); tick(y)
     assert(t.now=='zone 4E','Plays again')
-    y.leave('not solo on a co-op save')
-    assert(t.dropped=='not solo on a co-op save' and t.now==nil and wanted[#wanted]=='nil')
+    y.leave('not solo on a coop save')
+    assert(t.dropped=='not solo on a coop save' and t.now==nil and wanted[#wanted]=='nil')
     calm(y); tick(y)
     assert(t.now=='zone 4E','A leave marks nothing')
 end

@@ -38,7 +38,7 @@ assert(ids(code)=='ffa*,scoreattack*,race*,more*,code,cancel,room,settings,leave
     and M.act(code,'code').copy)
 local joined=M.view({match={state='open',mode='ffa',members=2,limit=8},role='guest',me=me,last='join',now=0})
 assert(ids(joined)=='ffa*,scoreattack*,race*,more*,cancel,room,settings,leave')
--- An online session: its member count over its host's max_players (limit), over 4 (the most) while it is not known.
+-- A Coop session: its member count over its host's max_players (limit), over 4 (the most) while it is not known.
 local coop=M.view({role='guest',me=me,now=0})
 assert(coop.state=='code' and coop.status.key=='status.private' and coop.status.args[1]==1 and coop.status.args[2]==4)
 coop=M.view({role='guest',me=me,limit=2,now=0})

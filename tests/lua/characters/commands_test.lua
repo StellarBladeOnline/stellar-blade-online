@@ -172,7 +172,7 @@ ok,line=picker.character('pick','now')
 assert(not ok and line=='Use: sbo character pick' and #tabs==1,line)
 for _,creator in ipairs({function() end,function() return require('main.loader').STUB end}) do
     ok,line=Commands.new({creator=creator}).character('pick')
-    assert(not ok and line=='sbo character pick needs the Steam link and the co-op UI',tostring(line))
+    assert(not ok and line=='sbo character pick needs the Steam link and the SBO UI',tostring(line))
 end
 -- wiring (it builds characters/stage.lua, which reads characters/wear.lua's helpers)
 package.loaded.UEHelpers={GetPlayer=function() return nil end}

@@ -58,7 +58,7 @@ assert(disk.files[P]:find('\nbest_photohunt_xion=3 100\n',1,true))
 -- ui/board.lua, built on the kit's hud step: the start and Camera notices in the menu's words, the card each pass,
 -- hidden on the title screen); a valid photo in the engine line makes the host's own claim and its board line, with
 -- the shot's words once the selfie mode closes; sbo off ends the round with no line and no ask after it: it takes the
--- ask back and hides the card; the pass line is guarded; photohunt=off and a save that is not a co-op one refuse the
+-- ask back and hides the card; the pass line is guarded; photohunt=off and a save that is not a coop one refuse the
 -- host's start. The screens name us by our Steam name and a member by hers. The game side's notices reach the screen:
 -- a fault answer to the round's ask says the photo checks stopped.
 local T=1000
@@ -105,7 +105,7 @@ end
 loops[2].f() -- In the countdown: no ask.
 assert(arms()==0)
 assert(kit_shown.photohunt==true and not kit_shown.photohunt_result,'The pass ticks the screens: the card')
-Where.world=function() return false,true end -- The title screen: the co-op saves' badge takes the card's place.
+Where.world=function() return false,true end -- The title screen: the coop saves' badge takes the card's place.
 loops[2].f()
 assert(kit_shown.photohunt==false,'Hidden on the title screen')
 Where.world=function() return true,false end
@@ -152,14 +152,14 @@ local errors=0
 local ERROR='photohunt: error (logged once until the mod reloads; the other modules go on): boom'
 for _,l in ipairs(printed) do if l:find(ERROR,1,true) then errors=errors+1 end end
 assert(errors==1,'Logged once')
--- The photohunt setting and the co-op save check reach the round through main.lua: each refuses the host's start.
+-- The photohunt setting and the coop save check reach the round through main.lua: each refuses the host's start.
 settings_text='photohunt=off\n'
 load_main(true)
 assert(select(2,round.start('1'))=='off','photohunt=off from the settings')
 settings_text=''
 load_main(true)
 status_text=status_text:gsub('slot=coop ','slot=normal ')
-assert(select(2,round.start('1'))=='slot','Off a co-op save')
+assert(select(2,round.start('1'))=='slot','Off a coop save')
 status_text=status_text:gsub('slot=normal ','slot=coop ')
 assert(round.start('1'),'Both hold: it starts')
 T=T+5 -- GO: the ask, then a fault answer to it.

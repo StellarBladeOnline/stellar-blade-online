@@ -10,10 +10,10 @@
 -- logs that it could not); her answers (kept, refused, nolink, nolink for a send again, late); sends again every AGAIN s
 -- with the same id, the items coming back after WAIT s, when the friend left (not while her link is lost) or with the
 -- loopback gone, through the shop's grant, written out of the file before it (nothing given while the file cannot be
--- written), tried again after RETRY s when it raises; her gifts kept, answered and shown, refused when off a co-op
+-- written), tried again after RETRY s when it raises; her gifts kept, answered and shown, refused when off a coop
 -- save, unknown, the mailbox full or the file not written, and a key seen before answered as before; take, all or one,
 -- written before its grant and put back when the grant raises; the toast's end, its path kept for the next Lua load's
--- sweep, and its first failure; a gift sent from another co-op slot coming back once that slot loads; a save whose
+-- sweep, and its first failure; a gift sent from another coop slot coming back once that slot loads; a save whose
 -- rename failed, written once the file itself is gone; a read whose answer was lost, asked again with its number; every
 -- notice built through tell from the words it gets (ui/text.lua's gift table, none an English literal here), with the
 -- loopback's own sentences and the words' friend when the link gives no name.
@@ -156,7 +156,7 @@ ok,why=mail.command('send','1')
 assert(not ok and why=='gifts need a session of 2 players; this one has 3: nothing sent',why)
 crowd=nil
 slot='slot=main index=0 marker=4'
-ok,why=mail.command('send','1'); assert(not ok and why=='not on a co-op save',why)
+ok,why=mail.command('send','1'); assert(not ok and why=='not on a coop save',why)
 slot='slot=coop index=4 marker=4'
 steamid=nil
 ok,why=mail.command('send','1'); assert(not ok and why=='the Steam link is not ready yet',why)
@@ -348,7 +348,7 @@ assert(logs[#logs]:find(' stopped after the remove: the gift file was not writte
     logs[#logs])
 assert(not asked[#asked]:find('^gift'),'No line for a gift with no entry')
 -- sbo off between the remove and the entry: no line; the items go into the file as a back entry, which the next game
--- start on this co-op save gives back (nothing ticks after sbo off). Before the remove, sbo off leaves nothing.
+-- start on this coop save gives back (nothing ticks after sbo off). Before the remove, sbo off leaves nothing.
 ask=start('1','2')
 with_items(ask,'7')
 tick()
@@ -476,7 +476,7 @@ assert(#adds==n+1,'Once')
 mail.receive('a '..waiting)
 assert(#M.read(files[FILE]).out==0)
 
--- 8. Her gifts: kept and answered, shown; a key seen before answered as before; refused off a co-op save, for an item
+-- 8. Her gifts: kept and answered, shown; a key seen before answered as before; refused off a coop save, for an item
 -- not listed, with a full mailbox or a file that cannot be written.
 asked={}
 mail.receive('s 900 HP_Potion 3')
@@ -553,7 +553,7 @@ ok,why=mail.command('take')
 assert(ok and why=='took 1 HealGrenade from Kaanta, 1 HealGrenade from Kaanta' and #M.read(files[FILE]).box==0,why)
 ok,why=mail.command('take'); assert(not ok and why=='your mailbox is empty')
 
--- 10. A gift sent from another co-op slot comes back once that slot loads.
+-- 10. A gift sent from another coop slot comes back once that slot loads.
 files['sbo-gift-'..ME..'-2.txt']='back 77 ConcussionGrenade 2\n'
 n=#adds
 tick()

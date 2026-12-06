@@ -351,7 +351,7 @@ function Ui.kit(opts)
             image(x+24,y+12,rail,10,'small',THEME.rail,true,false)
             image(x+24,y+height-22,rail,10,'small',THEME.rail,true,false)
         end
-        -- Flat colour that takes the mouse in a hit group, so no click reaches what lies under it (the co-op saves'
+        -- Flat colour that takes the mouse in a hit group, so no click reaches what lies under it (the coop saves'
         -- question over the title menu); hit tests pass through it elsewhere.
         function b.shade(x,y,width,height,color)
             local w=image(x,y,width,height,nil,color)

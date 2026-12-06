@@ -18,13 +18,13 @@ function Kit.new(o)
     local self={}
     function self.guide(extra)
         if extra~=nil then return false,'Use: sbo guide' end
-        if not o.guide then return false,'the guide needs the co-op UI, which needs the Steam link' end
+        if not o.guide then return false,'the guide needs the SBO UI, which needs the Steam link' end
         return o.guide.open()
     end
     function self.keys(sub,name,extra)
         name=(name or 'all'):lower():gsub('_key$','')
         if sub~='reset' or extra~=nil or not NAMES[name] then return false,USE end
-        if not o.menu then return false,'sbo keys needs the co-op UI, which needs the Steam link' end
+        if not o.menu then return false,'sbo keys needs the SBO UI, which needs the Steam link' end
         return o.menu.reset(name~='all' and name..'_key' or nil)
     end
     return self

@@ -4,7 +4,7 @@
 -- Gun mode (11-18 rebuild): the NIKKE rifle in EVE's real right hand, nothing else. Her body is never copied or posed:
 -- while the rifle is out the animation pak's rifle set plays on her real body through the game's own animation
 -- blueprint (fight/gunmode/data.lua points her animation sets' blend spaces and aim offset at it), so she carries, runs,
--- strafes and aims with the rifle in her hands and her left hand on it, on one skeleton, for her and for co-op partners.
+-- strafes and aims with the rifle in her hands and her left hand on it, on one skeleton, for her and for coop partners.
 -- Same interface as fight/gunmode/stance.lua (start, frame, stop, running, reload, owns, copy, body) so fight/gunmode/mode.lua
 -- drives it unchanged.
 local Rifle={}

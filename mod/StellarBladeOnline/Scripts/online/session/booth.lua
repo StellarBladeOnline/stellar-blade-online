@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The camp phone booths near EVE, for the co-op line: the booth of every full camp (Env_Camp_TeleportMachine_C) and the
+-- The camp phone booths near EVE, for the coop line: the booth of every full camp (Env_Camp_TeleportMachine_C) and the
 -- warp-only phones (Env_Camp_TeleportMachine_Standalone_C). The levels place them and they stream in and out with
 -- distance. A booth never moves, so each one a scan finds is kept until the map changes (the scans of a map add up),
 -- and a scan runs only when it may find a new one: at once on a new map, then once EVE is FAR m from where the last

@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The SBO lobby's requests (game/sbo.h) on the worker: sbo on, the Join slot's swap and its undo at sbo off, the
-// first Join's log line, the co-op saves' copies (game/rotation.h), the entry's and the warp's steps with their session
+// first Join's log line, the coop saves' copies (game/rotation.h), the entry's and the warp's steps with their session
 // record (game/sbo_record.h) and the sbo status line.
 
 namespace sbo::pose {
@@ -38,7 +38,7 @@ lobby::Why sbo_arm(const sbo::Request &request, std::string &line) {
 SboFs *sbo_fs = nullptr; // This account's files (sbo_files), for the run.
 bool sbo_fault_logged = false;
 
-// One copy the game thread handed over (SB's _Old.sav of co-op slot n): written as <UTC>.sav into the slot's rotation
+// One copy the game thread handed over (SB's _Old.sav of coop slot n): written as <UTC>.sav into the slot's rotation
 // folder and read back; only then the folder's oldest copies past the 10 newest removed, never one the slot's open
 // record names, and none when that record cannot be read. A failed copy removes nothing. The line for the log.
 std::string sbo_copy(int n, const std::string &bytes) {
@@ -305,7 +305,7 @@ std::string sbo_job_ask(const sbo::Request &request) {
   if (sbo_busy())
     return refuse(lobby::Why::busy, "an SBO entry or warp is already running");
   if (request.sbo != SboAsk::enter && !slot_ok)
-    return refuse(lobby::Why::slot, "no co-op slot is loaded");
+    return refuse(lobby::Why::slot, "no coop slot is loaded");
   // The return and seq start from the lobby only; during the warp into it, guard (Review Focus 4).
   if ((request.sbo == SboAsk::leave || request.sbo == SboAsk::seq) && record.state != lobby::Record::arrived)
     return refuse(record.state == lobby::Record::warping ? lobby::Why::guard : lobby::Why::record,
@@ -437,7 +437,7 @@ void sbo_reload_pass() {
   sbo_reload_was = now;
 }
 
-// C2 (design-lobby 3.6): after a load put a co-op slot in game whose record is not closed, and the session did not make
+// C2 (design-lobby 3.6): after a load put a coop slot in game whose record is not closed, and the session did not make
 // it (ruling R12: a type-5 zone, or a job running, whose reload or save it may be). While the .sav is the session save,
 // R8 on the game thread, then the record closed why title-recovery; once it moved, the record stays for C1 and the sbo
 // line reads sb record (Lua's sbo.no.record). Nothing after sbo off (L5-R4) or for a slot whose close waits for a
@@ -505,7 +505,7 @@ void sbo_pass() {
   if (sbo_faulted && !sbo_fault_logged) {
     sbo_fault_logged = true;
     char text[200];
-    std::snprintf(text, sizeof text, "sbo: fault 0x%08llx in %s reading 0x%llx: no more copies of the co-op saves "
+    std::snprintf(text, sizeof text, "sbo: fault 0x%08llx in %s reading 0x%llx: no more copies of the coop saves "
                                      "for this run",
                   static_cast<unsigned long long>(sbo_fault_code.load()), fault_where(sbo_fault_rva).c_str(),
                   static_cast<unsigned long long>(sbo_fault_address.load()));
@@ -563,7 +563,7 @@ std::string ask_sbo(const sbo::Request &request) {
     sbo_copies = true;
     sbo_state.on = true;
     sbo_state.result = "done";
-    return "sbo on: the co-op saves' copies run for this game run";
+    return "sbo on: the coop saves' copies run for this game run";
   }
   if (request.sbo != SboAsk::arm)
     return sbo_job_ask(request);

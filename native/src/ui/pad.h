@@ -1,10 +1,10 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// A pad's state turned into the co-op menu's navigation events, free of Windows: the native part (glue/tick.cpp)
+// A pad's state turned into the SBO menu's navigation events, free of Windows: the native part (glue/tick.cpp)
 // reads the pads through PadKeys (the game's own controller events, while Slate's handler is hooked) or XInput's
 // PadSlots (the fallback), steps Pad at each poll and hands Lua one event per sbo_pad call.
-// The menu and the co-op saves' question take the game's input (UIOnly), so the game ignores the pad then, and UE4SS
+// The menu and the coop saves' question take the game's input (UIOnly), so the game ignores the pad then, and UE4SS
 // binds only keyboard keys: this is the pad's only way in. In play, a tap of D-pad Left alone makes the closet event
 // only while Lua asks closet on (SB binds the tap to CrossKey_Left and UI_ShowHint). main/pass.lua always asks closet
 // off: the path is kept unused on purpose until the maintainer decides on it. Do not wire the plain tap to anything

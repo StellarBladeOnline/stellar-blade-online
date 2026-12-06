@@ -4,7 +4,7 @@
 -- The score attack's copy of tests/lua/online/modes/nightop/challenges_test.lua (2026-11-20), for its copy of the
 -- challenge list in online/modes/scoreattack/challenges.lua: the five definitions and the rules they keep, the lookup
 -- by name or number, the console list line, and the best match runs in sbo-records.txt (read, compared, rewritten)
--- under their own keys, beside the solo bests. Dropped with the copy's code: Night Operation's levels, the co-op run
+-- under their own keys, beside the solo bests. Dropped with the copy's code: Night Operation's levels, the coop run
 -- and the board.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.scoreattack.waves')

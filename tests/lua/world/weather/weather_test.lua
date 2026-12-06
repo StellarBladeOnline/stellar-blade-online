@@ -205,7 +205,7 @@ do
     ok=Q.command('aurora'); Q.slow(false); assert(ok and got[4].aurora==false,'The same word again ends it')
     Q.command('aurora'); Q.command('clear'); Q.slow(false); assert(got[5].aurora==false,'clear ends it')
     Q.command('aurora'); solo=false; Q.slow(false); assert(got[6].aurora==false,'The end of solo ends it')
-    ok,text=Q.command('aurora'); assert(not ok and text:find('online session',1,true),text)
+    ok,text=Q.command('aurora'); assert(not ok and text:find('Coop session',1,true),text)
     solo=true; Q.slow(false); assert(got[7].aurora==false,'Not back with solo')
     eve={at=0x710,map='/game/art/bg/worldmap/level_p/c05'}; Q.slow(false)
     ok,text=Q.command('aurora'); assert(not ok and text:find('no aurora on this map',1,true),text)

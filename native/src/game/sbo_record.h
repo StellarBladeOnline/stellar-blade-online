@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The SBO session record (design-lobby 3.4, L3 4.3): StellarCoopSBO0N.bin beside co-op slot N's save, ASCII text with
+// The SBO session record (design-lobby 3.4, L3 4.3): StellarCoopSBO0N.bin beside coop slot N's save, ASCII text with
 // one key per line, which says whether an SBO session is open on that slot and which copies bring the save back:
 //
 //   SBO 1
@@ -177,7 +177,7 @@ inline bool same_new_game(const std::string &file, int64_t created) {
   return created_of(file, in_file) && in_file == created;
 }
 
-// One copy of SB's _Old.sav of co-op slot n into its rotation folder (decision 9), Fs as rotation's (rotation_list,
+// One copy of SB's _Old.sav of coop slot n into its rotation folder (decision 9), Fs as rotation's (rotation_list,
 // rotation_write, rotation_read, rotation_remove) plus the sidecar's: written as a fresh <stamp>.sav and read back;
 // only then the copies past the kKeep newest removed, never the ones the slot's open record names, and none when that
 // record cannot be read. name stays empty when no name was free; copies counts the folder's rotation names before the

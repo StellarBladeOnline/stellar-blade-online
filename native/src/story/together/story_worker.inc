@@ -109,7 +109,7 @@ std::string ask_scenes(const sbo::Request &request) {
     return "scenes status: " + story_status();
   story_setting = request.world == sbo::WorldAsk::on;
   return story_setting ? "scenes on: the host's story scenes play in the guest's game while a friend is linked and "
-                         "both play a co-op save"
+                         "both play a coop save"
                        : "scenes off: no scene is sent or followed until scenes on; the host's cutscenes pause the "
                          "guest as before";
 }

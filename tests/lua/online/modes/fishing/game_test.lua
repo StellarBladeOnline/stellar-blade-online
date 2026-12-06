@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a fishing tournament (online/modes/fishing/game.lua) on a fake round, status, clock and world: the
 -- fish table read from SB's two tables by row name (a missing row, a bad value, an ID of 0, points below 0, a shared ID
--- refused) and fish()'s sit outs (fishing=off, off a co-op save, a table that cannot be read, read once a Lua load);
+-- refused) and fish()'s sit outs (fishing=off, off a coop save, a table that cannot be read, read once a Lua load);
 -- the engine line's book answers; the asks once a second from GO, never with the number the engine line shows, again
 -- after a lost answer, one last ask at our end (after G.LOST when an answer is lost), then none; a catch before GO; the
 -- baseline taken again after a map change, a loading screen, a slot change and each none answer but unread, which keeps

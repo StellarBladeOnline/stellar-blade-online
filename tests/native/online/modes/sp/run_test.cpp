@@ -19,7 +19,7 @@ using namespace sbo::sprun;
 
 namespace {
 constexpr uint32_t kNone = 0x1d; // NAME_None's index in these cases.
-// On a co-op save, in game and playing on slot 2 (the newest), EVE there and alive, SB's save manager idle, not in a
+// On a coop save, in game and playing on slot 2 (the newest), EVE there and alive, SB's save manager idle, not in a
 // type-5 zone, no screen open.
 Reads clear() {
   Reads r;
@@ -465,7 +465,7 @@ int main() {
   a.verb = Verb::back;
   assert(describe(a, none, 0) == "sprun back: SB's reload is under way");
   none.returned = true;
-  assert(describe(a, none, 0) == "sprun back: EVE is back on the co-op save");
+  assert(describe(a, none, 0) == "sprun back: EVE is back on the coop save");
   a.why = Why::stuck;
   assert(describe(a, none, 0).find("quit to the title without saving") != std::string::npos);
   a.verb = Verb::list, a.why = Why::none;

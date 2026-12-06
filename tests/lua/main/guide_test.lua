@@ -3,17 +3,17 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The first-launch guide through main.lua (ui/kit/guide.lua, ui/kit/menu.lua and online/saves/saves.lua for real on
 -- fixture.lua's fake kit; ui/kit/guide_test tests the guide alone): at the mod's first run it opens on the title screen
--- before the co-op saves' question, which shows once it closes; sbo-guide.txt stops it; the keys (arrows, W A S D and
+-- before the coop saves' question, which shows once it closes; sbo-guide.txt stops it; the keys (arrows, W A S D and
 -- Z Q S D, Enter, Space, Esc), the mouse and the pad go to it while it is open, and the game's input comes back after;
--- the co-op menu's Guide row and sbo guide open it in the world, where menu_key and View held do nothing while it is
--- open, but never over another co-op panel; the art imported from the mod folder; sbo ui reset and sbo off.
+-- the SBO menu's Guide row and sbo guide open it in the world, where menu_key and View held do nothing while it is
+-- open, but never over another coop panel; the art imported from the mod folder; sbo ui reset and sbo off.
 dofile('tests/lua/main/fixture.lua')
 local MAIN={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
 local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end -- 1 up ... 7 View held.
 local function page() return kit_views.guide.page.s end
 local function gfocus() for _,r in ipairs(kit_views.guide.rows) do if r.st=='focus' then return r.l end end end
 
--- The first run: no sbo-guide.txt. On the title screen, once the root is up, the guide shows and the co-op saves'
+-- The first run: no sbo-guide.txt. On the title screen, once the root is up, the guide shows and the coop saves'
 -- question waits; the navigation keys are the guide's: right arrow, D turn the page on, left arrow, A and Q back.
 link_files['sbo-guide.txt']=nil
 settings_text,status_text,link_mode,in_world,at_title='',plain,'none',false,true
@@ -43,7 +43,7 @@ key('RETURN'); assert(page()=='Page 3 of 9' and not kit_shown.chat,'Enter runs N
 key('ESCAPE')
 assert(not kit_shown.guide and logged('guide: closed on page 3 (Esc)') and not link_files['sbo-guide.txt'])
 quarter()
-assert(kit_shown.saves and kit_holder=='saves','Then the co-op saves\' question')
+assert(kit_shown.saves and kit_holder=='saves','Then the coop saves\' question')
 key('DOWN_ARROW'); assert(kit_views.saves.rows[2].st=='focus' and page()=='Page 3 of 9','Its keys now')
 sbo('ui','reset')
 -- Don't show again writes sbo-guide.txt (one line); at the next load, with it there, the question shows at once.
@@ -59,7 +59,7 @@ load_main(true)
 kit_ready=true; quarter(); assert(not kit_shown.guide and kit_shown.saves,'sbo-guide.txt there: the question at once')
 sbo('guide')
 assert(not kit_shown.guide and kit_holder=='saves' and last()==
-    '[SBO] STOP: the guide does not open while another co-op panel is open\n','Not over the question')
+    '[SBO] STOP: the guide does not open while another coop panel is open\n','Not over the question')
 sbo('ui','reset')
 
 -- The pad at the title: down and up move, A runs the row (from 1 s), B closes, View held does nothing; the mouse:
@@ -124,6 +124,6 @@ key('RIGHT_ARROW'); assert(page()=='Page 1 of 9','Stopped: its keys do nothing')
 sbo('guide'); assert(last()=='[SBO] STOP: sbo off is active until the game restarts\n')
 -- Without the Steam link there is no UI: sbo guide says so.
 load_main(false)
-sbo('guide'); assert(last()=='[SBO] STOP: the guide needs the co-op UI, which needs the Steam link\n')
+sbo('guide'); assert(last()=='[SBO] STOP: the guide needs the SBO UI, which needs the Steam link\n')
 in_world,kit_ready=false,false
 io.stdout:write('guide_test ok\n')

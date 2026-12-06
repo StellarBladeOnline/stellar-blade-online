@@ -183,7 +183,7 @@ for _,N in ipairs({env.dofile(sp..'\\Scripts\\spnet.lua'),env.require('spnet')})
     assert(#net.take()==0 and net.tick().loaded==false,'the stand-in net has a state')
     net.cmd('host public')
 end
-assert(env.rlCoop~=nil and env.rlCoopSbo==false,'SP\'s co-op not set up without SBO')
+assert(env.rlCoop~=nil and env.rlCoopSbo==false,'SP\'s coop not set up without SBO')
 assert(not from_sp_scripts(sp),'read from RoguelikeMode\\Scripts: '..tostring(from_sp_scripts(sp)))
 
 -- g. With SBO installed (StellarBladeOnline.dll and StellarBladeOnline : 1), SP's co-op runs on sbonet.lua over SBO's
@@ -193,7 +193,7 @@ mkdir(sbo_folder)
 write(sbo_folder..SEP..'StellarBladeOnline.dll','')
 local sbo_legacy=start(sbo_folder)
 assert(sbo_legacy.loaded==true,tostring(sbo_legacy.why))
-assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s co-op is not on sbonet.lua with SBO')
+assert(sbo_legacy.env.rlCoopSbo==true and sbo_legacy.env.rlCoop~=nil,'SP\'s coop is not on sbonet.lua with SBO')
 
 -- h. On Windows os.rename(dir,dir) fails with code 13 while a file in SP's folder is open (SP's announcer helper
 -- plays its music from there across a Lua reload): the folder is there and SP loads.

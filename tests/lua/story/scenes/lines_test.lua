@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- story/scenes/lines.lua with fake UE4SS objects: sbo lines lists the five scenes with their line counts and lengths;
--- a scene starts only while the co-op UI's feed can show a line, reads every line from the game at its start (the
+-- a scene starts only while the SBO UI's feed can show a line, reads every line from the game at its start (the
 -- string-table scenes through TextFromStringTable, their speakers' rich text tags dropped, a line with no speaker
 -- alone; Sky Hall from its loaded sequences' sections) and says each in the feed at its time, sequences 1 s apart,
 -- several at once after a hitch, then ends; a key the game's table lacks is skipped and logged; in a language with no
@@ -13,7 +13,7 @@
 -- takes' own), says the subtitle the table has for one with it and nothing for the others, skips a take not in the game
 -- with no gap, logs one it cannot play and still says its subtitle, loads one the engine freed meanwhile again, and
 -- cuts the voice at sbo lines stop, a new scene and sbo off, never once its take has ended; after a hitch each take
--- due cuts the one before, so one plays and sbo lines stop cuts it; the co-op UI going off ends it at its next take.
+-- due cuts the one before, so one plays and sbo lines stop cuts it; the SBO UI going off ends it at its next take.
 -- The timing table holds every line in order within its sequence, and the source names no save, quest, item, spawn but
 -- its sounds' or console call.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -93,7 +93,7 @@ local ok,why=ln.command()
 assert(ok and why=='Cut scene lines: adam, The first meeting with Adam (49 lines, 3 min 7 s); warrior, The Warrior Is '
     ..'Silent (Quest_Sub_015) (49 lines, 3 min 47 s); quinn, Quinn (10 lines, 27 s); skyhall, Sky Hall (37 lines, '
     ..'1 min 29 s); enya, Enya\'s and Su\'s unused takes (Quest_Sub_008) (7 lines, voiced). sbo lines <name> shows '
-    ..'one in the co-op UI\'s feed, sbo lines stop ends it.',why)
+    ..'one in the SBO UI\'s feed, sbo lines stop ends it.',why)
 local USE='Use: sbo lines [adam|warrior|quinn|skyhall|enya|stop]'
 for _,bad in ipairs({{'Adam'},{'quinn','now'},{'stop','x'},{'list'}}) do
     local done,w=ln.command(table.unpack(bad))
@@ -104,7 +104,7 @@ assert(select(2,ln.command('stop'))=='No cut scene lines are running.')
 -- The feed down: nothing read, nothing said.
 up=false
 ok,why=ln.command('quinn')
-assert(not ok and why:find("^sbo lines needs the co%-op UI's feed") and #calls==0 and #said==0,why)
+assert(not ok and why:find("^sbo lines needs the SBO UI's feed") and #calls==0 and #said==0,why)
 up=true
 -- StringTable_Seq not in memory and not loadable: refused, nothing said.
 table_unloadable=true
@@ -169,7 +169,7 @@ assert(ok and why=='The Warrior Is Silent (Quest_Sub_015) stopped. The Warrior I
 assert(logged('warrior stopped (replaced)'))
 -- The list says which one runs.
 assert(select(2,ln.command())
-    :find('; now warrior, line 1 of 47. sbo lines <name> shows one in the co-op UI\'s feed',1,true))
+    :find('; now warrior, line 1 of 47. sbo lines <name> shows one in the SBO UI\'s feed',1,true))
 ok,why=ln.command('stop')
 assert(ok and why=='The Warrior Is Silent (Quest_Sub_015) stopped.' and logged('warrior stopped (sbo lines stop)'))
 culture='en'
@@ -193,7 +193,7 @@ assert(said[4]=='EVE: 1stMeetAdam_04' and said[5]=='1stMeetAdam_05',said[4])
 up=false
 clock=430
 local done,w=ln.tick()
-assert(done==false and w=="The first meeting with Adam stopped: the co-op UI's feed cannot show its lines."
+assert(done==false and w=="The first meeting with Adam stopped: the SBO UI's feed cannot show its lines."
     and logs[#logs]=='adam stopped at line 6: the feed is gone' and ln.tick()==nil,w)
 up=true
 ln.command('adam')
@@ -333,7 +333,7 @@ assert(#sounds==before+2 and sounds[before+1][2]==w05 and sounds[before+1].stopp
     and stops==4)
 ln.command('stop')
 assert(stops==5 and sounds[before+2].stopped)
--- The co-op UI going off ends it at its next line, a take with no subtitle too, and that take never plays.
+-- The SBO UI going off ends it at its next line, a take with no subtitle too, and that take never plays.
 ln.command('enya')
 ln.tick()
 local played=#sounds

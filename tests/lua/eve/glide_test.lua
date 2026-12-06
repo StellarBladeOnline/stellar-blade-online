@@ -4,7 +4,7 @@
 -- eve/glide.lua over a fake EVE, movement component and player controller: the rule (Jump held 0.2 s of her world
 -- time, a release starting it over, a hitch counted as 0.1 s, never while rising, on the ground or in the developer
 -- flight); nothing read while off; bGlide set once a glide starts and put back when Jump is released, she lands, flies
--- or rises, her EVE changes, the save is not a co-op one (checked once a second) or the controller is gone; the pause
+-- or rises, her EVE changes, the save is not a coop one (checked once a second) or the controller is gone; the pause
 -- menu (her time standing still) never completes a hold; sbo glide off and sbo off put it back; a failing frame puts
 -- it back and turns sbo glide off with a line for the screen; the next Lua load's restore clears a bGlide left on,
 -- once; and sbo glide's words. GetPlayer gives a new wrapper at each call, as UE4SS does, so EVE is told by address.
@@ -66,7 +66,7 @@ local slots=0
 local g=Glide.new({log=log,slot=function()
     slots=slots+1
     if coop then return true end
-    return false,'sbo glide runs only on a co-op save'
+    return false,'sbo glide runs only on a coop save'
 end})
 -- One frame dt s of her world time later.
 local function frame(dt)
@@ -159,15 +159,15 @@ assert(eve.writes[12]==false and last():find('Jump released'),last())
 pc.gone=false
 frame(0.125); frame(0.125)
 assert(eve.writes[13]==true)
--- Not a co-op save any more: put back at the next check, and nothing set until one again.
+-- Not a coop save any more: put back at the next check, and nothing set until one again.
 coop=false
 frame()
 assert(#eve.writes==13,'The slot is checked once a second')
 clock=clock+1
 frame()
-assert(eve.writes[14]==false and last()=='glide ended (not a co-op save) after 0.1 s',last())
+assert(eve.writes[14]==false and last()=='glide ended (not a coop save) after 0.1 s',last())
 frame(); frame(0.125); frame(0.125)
-assert(#eve.writes==14,'Nothing set off a co-op save')
+assert(#eve.writes==14,'Nothing set off a coop save')
 coop=true
 clock=clock+1
 frame(); frame(0.125); frame(0.125)

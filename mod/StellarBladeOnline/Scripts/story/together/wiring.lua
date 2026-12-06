@@ -10,7 +10,7 @@ local print,log=M.print,M.log
 -- shared_story: the native part starts with it on. Once a load, as soon as the native part judged the slot, the loop
 -- asks sbo scenes off for shared_story=off, or sbo scenes on for shared_story=on while the story= line reads off by
 -- the setting (an earlier load's off, or sbo scenes off). It asks nothing when the line already agrees. sbo scenes on
--- or off before then cancels the ask. The co-op menu's row asks sbo scenes on or off at once; scenes_wanted: the value
+-- or off before then cancels the ask. The SBO menu's row asks sbo scenes on or off at once; scenes_wanted: the value
 -- last acted on.
 local scenes_auto=M.settings~=nil
 local scenes_wanted=M.settings~=nil and M.settings.shared_story
@@ -31,9 +31,9 @@ if M.link then
         end
         story_was=state
     end
-    -- The co-op menu's shared_story row, then sbo scenes on or off once a load (main/pass.lua calls this).
+    -- The SBO menu's shared_story row, then sbo scenes on or off once a load (main/pass.lua calls this).
     function M.scenes_asks()
-        if M.settings.shared_story~=scenes_wanted and not M.off then -- The co-op menu's row.
+        if M.settings.shared_story~=scenes_wanted and not M.off then -- The SBO menu's row.
             scenes_wanted=M.settings.shared_story
             local word=scenes_wanted and 'on' or 'off'
             local ok,message=M.commands.scenes(word)

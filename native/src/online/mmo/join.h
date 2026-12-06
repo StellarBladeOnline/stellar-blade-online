@@ -164,7 +164,7 @@ inline std::string semver(std::string_view v) {
   return "0.0.0";
 }
 
-// The group her joins name (DESIGN 1.8). leader: her host when she is a member of an online session, else 0. members:
+// The group her joins name (DESIGN 1.8). leader: her host when she is a member of a Coop session, else 0. members:
 // her members past the handshake when she hosts one. with: the SteamID of realm with (a member bot of SBO-Server's
 // sbo-world-bots --host on one PC), 0 for none. A member names her host and lists none. A host or a solo player names
 // herself with her members and with's SteamID, sorted: the same members in a new order are the same group.

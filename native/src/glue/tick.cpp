@@ -78,7 +78,7 @@
 // first opens and swaps back at sbo off or after a fault in the hook, which has its own SEH latch.
 //
 // The mod's own quests (story/quests/own.h, Lily's signal): from Lua's first signal request (signal watch, once Lily's
-// cheap gates hold) until sbo off, every 250 ms on a co-op save, the game thread reads whether the quest unit holds
+// cheap gates hold) until sbo off, every 250 ms on a coop save, the game thread reads whether the quest unit holds
 // the prologue and "On Time", Quest_Epic_11, Quest_Epic_12 and Quest_Sub_005, each of our quests' state, group and
 // first task, and runs Lua's signal asks (an acquire by ID, or one fixed group's first task's Complete) under its own
 // SEH latch; status() gives the signalquest line, and the worker logs each answer.
@@ -87,11 +87,11 @@
 // where SB's quest manager runs, under their own SEH latch: it reads the quest unit and, on the guest, makes at most
 // one step through SB's own quest functions. The worker's side (the Worker) takes her SBQ lines out of channel 2, hands
 // the game thread the save-slot line its gate reads, starts and stops the side, and writes sbo-quests.log, the record
-// beside the co-op slot (through glue/steam.cpp's save folder) and sbo-quests-record.txt. A fault turns them off for
+// beside the coop slot (through glue/steam.cpp's save folder) and sbo-quests-record.txt. A fault turns them off for
 // the run; the ghost, the link and the shared fight go on.
 //
 // The shared world (game/objects/engine.h, game/objects/sync.h): once its gates first open (shared_world on, a friend
-// linked, a co-op save, no match lobby) the worker swaps three vtable slots of the game's image, the ChangeEnvState
+// linked, a coop save, no match lobby) the worker swaps three vtable slots of the game's image, the ChangeEnvState
 // action's run, the SetEnvActive action's run and the linked env node's run, for hooks that read the node's change and
 // push it into a ring before they run the game's function; the ZoneEvent action's slot holds the SBO lobby's hook,
 // which does the same for its rows. Each frame sbo_tick drains the ring under the shared world's SEH latch and makes
@@ -127,7 +127,7 @@
 // request, under their own SEH latch. sbo off writes their Korean sources back.
 //
 // sbo fly and sbo slowmo (eve/debug_keys.h): the worker hands over which of SB's two developer gates Lua asked for
-// (on a co-op save; slow motion with no friend linked); every 250 ms the game thread sets each wanted gate's byte in
+// (on a coop save; slow motion with no friend linked); every 250 ms the game thread sets each wanted gate's byte in
 // SB's settings map and puts back the value from before once it is no longer wanted (an off, sbo off, the next Lua
 // load), under its own SEH latch; the worker logs each change and says a refusal or a fault on screen. sbo fly's level
 // flight swaps the two vtable slots of the player controller's input pass, once a run, for a hook that runs the pass
@@ -200,7 +200,7 @@
 // sbo shortcut (game/shortcut.h): the worker hands over Lua's ask; the game thread reads the cut Load Shortcut menu's
 // 16 paths through SB's own file manager, one a frame, under its own SEH latch, into entries the worker turns into log
 // lines. It writes nothing and keeps no bytes. sbo shortcut load reads one of them the same way and keeps its bytes;
-// the worker cleans them (game/shortcut_load.h) and glue/steam.cpp writes the result as a co-op copy (game/twins.h).
+// the worker cleans them (game/shortcut_load.h) and glue/steam.cpp writes the result as a coop copy (game/twins.h).
 //
 // sbo devinfo (game/dev_panels.h): the worker hands over the developer panel Lua asked for (the quest debugger or the
 // player info) or off; the next frame the game thread finds both through SB's UI manager, closes the one not wanted and
@@ -226,18 +226,18 @@
 // The SBO lobby's Join (game/sbo.h): on Lua's sbo arm the worker swaps one pointer of the game's image once a run, the
 // ZoneEvent action's vtable +0x88, for a hook on the game thread that counts the action whose alias is the recruiter's
 // Join and always runs the game's function; the worker logs the first Join, swaps back at sbo off and puts the count
-// in sbo-status.txt's sbo line. After sbo on, the co-op saves' copies (game/rotation.h): each frame the game thread
-// watches SB's save queue, under its own SEH latch, and once it falls to 0 reads SB's _Old.sav of each co-op save SB
+// in sbo-status.txt's sbo line. After sbo on, the coop saves' copies (game/rotation.h): each frame the game thread
+// watches SB's save queue, under its own SEH latch, and once it falls to 0 reads SB's _Old.sav of each coop save SB
 // just rewrote; the worker writes it into that slot's rotation folder, reads it back, then removes all but the 10
 // newest there, never the open session's copies (game/sbo_record.h's record), and logs each copy. Lua's sbo enter runs
-// the entry: the game thread checks the guards, reads the co-op save before, asks SB for a full save and waits for its
+// the entry: the game thread checks the guards, reads the coop save before, asks SB for a full save and waits for its
 // queue, reads the save after; the worker writes the session record and the two session copies between those steps.
 // sbo warp makes SB's URL warp into a type-5 zone on the game thread, and the worker writes the record warping. While
 // the record reads warping or arrived, the game thread watches SB's loader each frame, under its own SEH latch: at
 // each type-5 arrival it resets EVE's effects and puts the match loadout on her with SB's own functions
 // (online/lobby/preset.h), and the worker writes the record arrived; 60 s after a warp with no arrival, the sbo line
 // reads late.
-// sbo leave writes the record leaving; the game thread puts the session copy back over the co-op save when it moved,
+// sbo leave writes the record leaving; the game thread puts the session copy back over the coop save when it moved,
 // sets T and asks SB's own reload of the slot, watches it for 60 s and sets T again when the load left another; the
 // worker then closes the record. SB's own reload during a session is accepted the same way (sb running, then sb done).
 // At the title (C1) the worker checks each record left open and the game thread restores the session copy when the
@@ -1012,7 +1012,7 @@ extern "C" __declspec(dllexport) int sbo_tick(void *) noexcept {
   // out once it does not, after sbo off too; the guard each frame while wanted (online/saves/pick_game.inc).
   if (game_pinned && (!pick_refused || pick_guard))
     pick_tick();
-  // The co-op saves' copies before each of SB's saves (sbo on), their own latch: the save queue read each frame; none
+  // The coop saves' copies before each of SB's saves (sbo on), their own latch: the save queue read each frame; none
   // after sbo off or a fault.
   if (game_pinned && !sbo_faulted && !blocked && sbo_copies)
     sbo_copy_tick();

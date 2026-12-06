@@ -170,7 +170,7 @@ local function world(change,reload)
         name=function(_,name) return name and name~='' and name or 'Kaanta' end,night=function() return W.night end,
         -- The return's warp (online/group/travel.lua's go) and the follow's pause read.
         go=function(id) W.gone[#W.gone+1]=id; return true end,paused=function() return W.paused end,
-        xion_wait=function() return W.xion_wait end, -- sboxion's respawn wait in an online session, or nil.
+        xion_wait=function() return W.xion_wait end, -- sboxion's respawn wait in a Coop session, or nil.
         sp=function() return W.sp end, -- online.modes.sp's sp_party (W.sp, nil: that module is off).
         -- Ghost slot k (W.ghosts[k]: {map=, feet=}), as main.lua's ghost(k) gives it.
         ghost=function(k)
@@ -756,7 +756,7 @@ assert(#W.said==1 and W.said[1]=='Lucas is down. Stand next to them for 3 s to r
 W.vits['3']={life=1,hp=1600,max_hp=1600}
 run(g,0.25)
 assert(#W.said==2 and W.said[2]=='You revived Lucas.',table.concat(W.said,'|'))
--- In an online session only the host and the pair can be revived (their shared fight gives boss=0): on the host and
+-- In a Coop session only the host and the pair can be revived (their shared fight gives boss=0): on the host and
 -- on the pair, a guest outside the pair who goes down is never said down, nor revived by us when she is up again;
 -- the other one of the pair is. Her own game waits on 'no shared fight', with no wait notice and no call.
 local CARA={id='3',slot=1,linked=true,name='Cara'}
@@ -853,7 +853,7 @@ local backs=0
 for _,s in ipairs(W.said) do if s==BACK then backs=backs+1 end end
 assert(backs==1,'No offer for a death within 10 s of the in-place respawn')
 -- No offer: the host on another map, a boss fight, no shared fight, a Night Operation run, revive=off, the host in a
--- solo area, we in one, no co-op save, follow_key=none, follow_host=off.
+-- solo area, we in one, no coop save, follow_key=none, follow_host=off.
 for _,change in ipairs({function(w) w.her_map='/game/other' end,function(w) w.fight=w.fight:gsub('boss=0','boss=1') end,
     function(w) w.fight=nil end,function(w) w.night=true end,function(w) w.settings.revive=false end,
     function(w) w.mate.zone=5 end,function(w) w.zonetype=5 end,function(w) w.slot=nil end,function(w) w.settings.follow_key={name='none'} end,
@@ -916,7 +916,7 @@ for _,s in ipairs(W.said) do assert(s~=DOWN,'No down notice for a member in a so
 g=world(function(w) w.mode,w.life,w.mate,w.zonetype='host',{state=1,hp=1600},{life=3,hp=0,max_hp=1600,zone=1},5 end)
 run(g,2)
 for _,s in ipairs(W.said) do assert(s~=DOWN,'No down notice while we stand in a solo area') end
--- Camp rests (shared_world=on, a co-op save, alive in Zone_A, the engine line's rest counts at 0).
+-- Camp rests (shared_world=on, a coop save, alive in Zone_A, the engine line's rest counts at 0).
 local function ready(w) w.slot=COOP; w.life={state=1,hp=1600}; w.settings.shared_world=true; w.area='Zone_A'
     w.names={Zone_A=55}; w.rest='rest=0:none:0 starts=0' end
 -- Sending: the baseline never sends; our rest (type 1) sends rest <area>; type 2 only after 10 s alive; nothing with
@@ -977,21 +977,21 @@ assert(#W.resets==1 and W.said[#W.said]=="Other players' camp rests no longer re
 g=world(function(w) ready(w); w.names={Zone_A=55,Zone_B=56} end); run(g,0.25); g.rest('Zone_A','2'); run(g,31)
 W.rest='rest=0:none:0 starts=4'; run(g,1); W.area='Zone_B'; g.rest('Zone_B','2'); run(g,1)
 assert(#W.resets==2 and W.said[#W.said]=='Kaanta rested at a camp. The enemies of this area are back.','Past 30 s')
--- Our own rest is not sent without a session, off a co-op save or with no area read; each with its log line.
-for _,c in ipairs({{'no session',function(w) w.linked=false end},{'not a co-op save',function(w) w.slot=nil end}}) do
+-- Our own rest is not sent without a session, off a coop save or with no area read; each with its log line.
+for _,c in ipairs({{'no session',function(w) w.linked=false end},{'not a coop save',function(w) w.slot=nil end}}) do
     g=world(function(w) ready(w); c[2](w) end); run(g,0.25)
     W.rest='rest=1:Zone_A:1 starts=1'; run(g,0.25)
     assert(#W.requests==0 and logged('rest: our own reset of Zone_A not sent: '..c[1]),c[1])
 end
 g=world(ready); run(g,0.25); W.rest='rest=1:none:1 starts=1'; run(g,0.25)
 assert(#W.requests==0 and logged('rest: our own reset of none not sent: no area read'))
--- A received rest is dropped, its log line and no notice even after a minute: shared_world=off, off a co-op save, no
+-- A received rest is dropped, its log line and no notice even after a minute: shared_world=off, off a coop save, no
 -- life read, a game that is not standalone.
 local function rest_said()
     for _,s in ipairs(W.said) do if s:find('rested at a camp',1,true) then return s end end
 end
 for _,c in ipairs({{'shared_world=off',function(w) w.settings.shared_world=false end},
-    {'not a co-op save',function(w) w.slot=nil end},{'no life read',function(w) w.life=nil end},
+    {'not a coop save',function(w) w.slot=nil end},{'no life read',function(w) w.life=nil end},
     {'the game is not standalone',function(w) w.standalone=false end}}) do
     g=world(function(w) ready(w); c[2](w) end); g.rest('Zone_A','2'); run(g,61)
     assert(#W.resets==0 and not rest_said() and logged('rest: '..c[1]..' (Zone_A of member 2 dropped)'),c[1])
@@ -1021,9 +1021,9 @@ g=world(function(w) ready(w); w.paused=true end); run(g,0.25); g.rest('Zone_A','
 W.rest='rest=1:Zone_A:1 starts=1'; run(g,0.25); W.paused=false; run(g,1)
 assert(#W.requests==1 and #W.resets==0 and logged('rest: Zone_A already reset'),'Our own rest while hers waited')
 -- SBO Xion (area Zone_SBO_Xion, type 5 on both sides, her ghost on our map): no solo area. The shared fight does not
--- run there (no boss= on the fight line), so a co-op save takes its place: the respawn call after 3 s, for any member,
+-- run there (no boss= on the fight line), so a coop save takes its place: the respawn call after 3 s, for any member,
 -- the host and the pair or not. The wait notice gives sboxion's seconds. Another type-5 zone stays a solo area; SBO
--- Xion off a co-op save waits. No return offer: SB has no spot warp there.
+-- Xion off a coop save waits. No return offer: SB has no spot warp there.
 local XMAP='/game/sbo_world/xion_p'
 local function xion(w)
     w.zonetype,w.area,w.mate.zone,w.map,w.her_map=5,'Zone_SBO_Xion',5,XMAP,XMAP
@@ -1044,7 +1044,7 @@ assert(logged('revive result (Kaanta): life 3/1') and #W.notes==0 and not logged
 g=world(function(w) xion(w); w.area='Zone_BossChallenge_X' end); run(g,4)
 assert(#W.calls==0 and logged('revive waits: solo area'))
 g=world(function(w) xion(w); w.slot=nil end); run(g,4)
-assert(#W.calls==0 and logged('revive waits: not a co-op save'),table.concat(W.logs,'|'))
+assert(#W.calls==0 and logged('revive waits: not a coop save'),table.concat(W.logs,'|'))
 -- The friend's side in SBO Xion: a member who is neither host nor pair is said down, then revived by us.
 g=world(function(w)
     xion(w)

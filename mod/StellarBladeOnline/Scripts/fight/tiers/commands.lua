@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- fight/tiers/commands.lua: sbo tiers [status|on|off|pay|force <1-3|boss>]. status: the flow's line. on and off: the
--- setting of this co-op save. pay: the open kills now. force: the next eligible spawn gets that tier (a test word).
+-- setting of this coop save. pay: the open kills now. force: the next eligible spawn gets that tier (a test word).
 -- o: tiers (fight/tiers/tiers.lua's).
 local Commands={}
 local USE='Use: sbo tiers [status|on|off|pay|force <1-3|boss>]'

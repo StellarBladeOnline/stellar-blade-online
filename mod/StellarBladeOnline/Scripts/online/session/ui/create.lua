@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Create a session screen (Host a session, sbo host alone): the settings of the online session about to be
+-- The Create a session screen (Host a session, sbo host alone): the settings of the Coop session about to be
 -- hosted, on Stellar Blade's own widget parts as the SBO lobby's settings screen draws them
 -- (online/lobby/ui/lobby.lua's C). A window of 10 WB_Setting_Button_Slot rows under WB_Setting_Category headers:
 -- SESSION (Who can join, with Friends join without asking under Public and Invitation), SESSION RULES (Shared enemies
@@ -149,7 +149,7 @@ function Create.new(o)
     end
     function self.is_open() return open end
     -- Opens the screen, taking the game's input with the mouse cursor: true and a line for the console, or false and
-    -- why (English, for the log) where the co-op menu would not open either (the kit off, outside a world, the game
+    -- why (English, for the log) where the SBO menu would not open either (the kit off, outside a world, the game
     -- paused or showing a menu) and in a lobby (sbo host then asks the native part, which tells a host to invite from
     -- the Online tab).
     function self.open()

@@ -83,7 +83,7 @@ void quest_tick() {
 
 // ---- The mod's own quests (story/quests/own.h): Lily's signal's prologue and "On Time" ----
 // Every 250 ms on the pinned build until sbo off, once Lua's first signal request came
-// (world/maps/matrix13/quest/on_time.lua's signal watch, asked once its cheap gates hold: a co-op save, solo, the test
+// (world/maps/matrix13/quest/on_time.lua's signal watch, asked once its cheap gates hold: a coop save, solo, the test
 // pak, the rows read back), with the same save-slot line: an ask the worker handed over (with its number, taken with
 // try_lock only) runs first, its one acquire or first task's Complete (story/quests/own.h's run), then the look,
 // published for the worker as one word. Before that request nothing calls SB's quest unit getter. Under its own SEH

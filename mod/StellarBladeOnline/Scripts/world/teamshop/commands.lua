@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo teamshop: SB's shop screen on the team shop's row (world/teamshop/shop.lua's open), on a co-op save. No
+-- sbo teamshop: SB's shop screen on the team shop's row (world/teamshop/shop.lua's open), on a coop save. No
 -- argument. world/teamshop/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the
 -- command table. o: shop (world/teamshop/shop.lua's; nil without the Steam link).
 local Teamshop={}

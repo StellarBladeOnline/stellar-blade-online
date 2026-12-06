@@ -215,7 +215,7 @@ int main() {
     assert(parse_text(bad).kind == Kind::invalid);
   assert(parse_text(score_line("go 7 1 xion_eight")).kind == Kind::score &&
          parse_text(race_line("go 7 1 xion_eight")).kind == Kind::race);
-  // The line of a mode of online sessions, reliable: the mode's word (1 to 16 lowercase letters), then Lua's text,
+  // The line of a mode of Coop sessions, reliable: the mode's word (1 to 16 lowercase letters), then Lua's text,
   // printable ASCII. The text after "mode " comes back as it went, word included. Never read as a score or race line.
   assert(mode_line("fish rank 7 10 1001:138:1,2002:0:0") == p + " mode fish rank 7 10 1001:138:1,2002:0:0");
   m = parse_text(mode_line("fish go 2147483647 10 1001,2002"));
@@ -461,7 +461,7 @@ int main() {
   // reach that guest. Protocol 12 refuses the link.
   // A v0.5.0-beta.1 peer runs protocol 12: it would count the pak lines as invalid, so her list of mods would never
   // come. Protocol 13 refuses the link.
-  // A v0.6.0-beta.3 peer runs protocol 13: it would refuse the host's night line with its level, so a co-op Night
+  // A v0.6.0-beta.3 peer runs protocol 13: it would refuse the host's night line with its level, so a coop Night
   // Operation run would end as lost, and it would count the gift lines as invalid, so a gift would wait for an answer
   // that never comes. Protocol 14 refuses the link.
   // A v0.7.0-beta.1 peer runs protocol 14: it would refuse every table with a value line, so her ghost of you would
@@ -521,7 +521,7 @@ int main() {
                                  "28 her drone, six effect slots, event slots with the SBA lines and morph weights "
                                  "to the pose and the table; "
                                  "27 Doro races in matches: the race mode and the dr line; "
-                                 "26 the mode line of online sessions; "
+                                 "26 the mode line of Coop sessions; "
                                  "25 the spot?, spot and rest lines and the zone type in the vitals; "
                                  "24 the score attack's mode and score line; 23 sessions of up to 4 players with "
                                  "the let and wait lines, then the bike line; "
@@ -836,7 +836,7 @@ int main() {
                                   "count 0", "count 11", "count", "end now"})
       assert(parse_text("SBC" + std::to_string(kProtocol) + " " + bad).kind == Kind::invalid);
   }
-  // An online session's host lines: let (the pair, 0 or one of 1 to 7 distinct non-zero SteamIDs, the members let in,
+  // A Coop session's host lines: let (the pair, 0 or one of 1 to 7 distinct non-zero SteamIDs, the members let in,
   // max_players 2 to kMaxMembers) and wait (1 to kMaxWait s).
   {
     const std::string let = let_line(4003, {2002, 4003}, 3);
@@ -905,7 +905,7 @@ int main() {
   for (const char *bad : {"nightop on", "nightop off", "nightop x", "nightop  rule", "nightop rule 1", "nightoprule",
                           "probe"})
     assert(parse_request(bad).command == Command::none);
-  // The co-op saves (AUTO-COOP-SAVE §4.5): the read-only probe, the copies, the switch and its release; anything else,
+  // The coop saves (AUTO-COOP-SAVE §4.5): the read-only probe, the copies, the switch and its release; anything else,
   // a typo included, is no request.
   Request saves = parse_request("saves probe\r\n");
   assert(saves.command == Command::saves && saves.saves == SavesAsk::probe);
@@ -924,7 +924,7 @@ int main() {
   for (const char *bad : {"saves online", "saves online B07", "saves online B07 5", "saves online E04 1",
                           "saves online B07 1 2", "saves online of"})
     assert(parse_request(bad).command == Command::none && parse_request(bad).saves == SavesAsk::none);
-  // saves export <co-op slot> <slot>: both 0 to 4.
+  // saves export <coop slot> <slot>: both 0 to 4.
   const Request out = parse_request("saves export 0 4\r\n");
   assert(out.command == Command::saves && out.saves == SavesAsk::export_ && out.slot == 0 && out.target == 4);
   assert(parse_request("saves export 3 3").slot == 3 && parse_request("saves export 3 3").target == 3);
@@ -1633,7 +1633,7 @@ int main() {
   State s;
   assert(parse_state("world=0 rate=10 photo=1 sync=notice max=0", s) && !s.world && !s.title && s.rate == 10 &&
          s.photo == '1' && s.sync == Sync::notice && s.max == 0);
-  // The title screen (the only time the co-op saves change): no world, and the title; a later line drops it.
+  // The title screen (the only time the coop saves change): no world, and the title; a later line drops it.
   assert(parse_state("world=title rate=30 photo=0 sync=notice max=3600\r\n", s) && !s.world && s.title);
   assert(std::string("world=title rate=30 photo=0 sync=notice max=3600\r\n").size() <= kMaxState);
   assert(parse_state("world=0 rate=30 photo=0 sync=notice max=3600", s) && !s.world && !s.title);

@@ -445,7 +445,7 @@ void lines() {
 
 void record_file() {
   const std::string text =
-      "# SBO shared quests for co-op slot 2. h = shared steps this player made as host, g = steps taken as "
+      "# SBO shared quests for coop slot 2. h = shared steps this player made as host, g = steps taken as "
       "guest.\n"
       "# role, partner SteamID, quest ID, sequence, state, acquire mark, finished groups, active-group tasks, "
       "completion mark.\n"

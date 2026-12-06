@@ -315,7 +315,7 @@ public:
 
   // Each worker pass. token: the sign-in's API token, "" when none holds; signing: a sign-in runs; sign_failed: the
   // last sign-in failed (unreachable or banned), so the realm waits as for an unreachable server. leader: her host in
-  // an online session when she is a member, else 0; members: the members past the handshake when she hosts one, else
+  // a Coop session when she is a member, else 0; members: the members past the handshake when she hosts one, else
   // none (DESIGN 1.8). A new group leaves the session and joins again with it.
   Ask pass(uint64_t now_ms, int64_t utc_ms, const std::string &token, bool signing, bool sign_failed, uint64_t me,
            uint64_t leader, const std::vector<uint64_t> &members, int protocol, uint32_t build, const char *version,

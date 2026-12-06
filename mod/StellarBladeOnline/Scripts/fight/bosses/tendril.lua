@@ -139,7 +139,7 @@ function Tendril.new(o)
         boss={shown='^<M_TendrilC[%w_]*>$',name='Tendril'},skipped='none of its clips is an entrance',
         prepare=prepare,alive={name='shows',run=watch}})
     local self={}
-    -- The words after sbo tendril fight (fight/bosses/commands.lua hands them over): none spawns one (the co-op save
+    -- The words after sbo tendril fight (fight/bosses/commands.lua hands them over): none spawns one (the coop save
     -- check is fight/bosses/commands.lua's), rows asks for the rows, reads them back and builds the Shows only.
     function self.command(sub,extra)
         if extra~=nil or not (sub==nil or sub=='rows') then return false,USE end

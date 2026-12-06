@@ -21,7 +21,7 @@
 -- removes it, and so do sbo off, a map change, its first error and the next Lua load (sbo-leviathan.txt, read at the
 -- first tick).
 -- The free camera, for filming it: show and play turn it on, cam toggles it. A plain actor with one CameraComponent is
--- the view target, placed where the game's camera was, and flies from the keys each frame (none read while the co-op
+-- the view target, placed where the game's camera was, and flies from the keys each frame (none read while the coop
 -- menu or one of its boxes is open); the player controller ignores move and look input meanwhile, so EVE stays where
 -- she is. Off (cam, off, sbo off, a map change, its first error, the next Lua load): the view back on what it showed
 -- before (EVE, or a camera of the game's) unless the game took it meanwhile, both ignore flags back as they were, the
@@ -280,7 +280,7 @@ local function owner(p)
 end
 
 -- o: log (the [LV] lines), store (sbo-leviathan.txt through link.store; nil without the native part: no sweep at the
--- next Lua load), blocked (true while the co-op menu or one of its boxes takes the keys: the free camera reads none).
+-- next Lua load), blocked (true while the SBO menu or one of its boxes takes the keys: the free camera reads none).
 -- sbo-leviathan.txt: the display (its actor's path, its mesh's) and the free camera (its actor's path, the
 -- controller's, whether move and look input were ignored before it, 1 or 0, and the view target's path before it),
 -- tab-separated; a part that is off is empty, and the file goes once both are.

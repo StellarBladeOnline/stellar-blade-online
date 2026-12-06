@@ -183,7 +183,7 @@ do
     f.s.tick()
     assert(last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))
     assert(#sent==0,'A guest sends no values')
-    -- host_only_scale: a line from a member who is not the host of the online session is refused, logged once.
+    -- host_only_scale: a line from a member who is not the host of the Coop session is refused, logged once.
     inbox={{from='5',text='4 4 2 4 4'},{from='5',text='4 4 2 4 4'}}
     f.s.tick()
     assert(last(f)=='scaling set 2 1.35 1.15 1 2',tostring(last(f)))

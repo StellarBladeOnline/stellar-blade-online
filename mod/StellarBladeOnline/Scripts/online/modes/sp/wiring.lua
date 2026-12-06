@@ -56,7 +56,7 @@ local economy=require('online.modes.sp.economy.economy').new({
     log=log,
     clock=os.clock,
 })
--- sbo sp start <tier> and sbo sp back: SP's run from the co-op save through the native part's sprun words. Its tick
+-- sbo sp start <tier> and sbo sp back: SP's run from the coop save through the native part's sprun words. Its tick
 -- runs the economy's payout only while no trip is on.
 run=require('online.modes.sp.run.run').new({
     status=function() return M.link and M.link.status() end,

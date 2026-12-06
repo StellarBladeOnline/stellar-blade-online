@@ -27,9 +27,9 @@
 -- a shop of the Shop page too) runs SB's close, then that row (o.away) once the game is unpaused, with the same
 -- give-up and a notice naming the step; a step that raises then is logged with one line, the tab goes on. The
 -- page hides at sbo off (with SB's close) and when the master is gone. With no page (it did not load or build, or an
--- older DLL without the exports) the tab does what it did before the page: SB's close, then the co-op menu (on its
+-- older DLL without the exports) the tab does what it did before the page: SB's close, then the SBO menu (on its
 -- Shop tab for tab 10) once the game is unpaused, as menu_key does; still paused after WAIT s, it gives up with one
--- log line and one notice. A page that turns off while shown hides, closes the pause menu and opens the co-op menu,
+-- log line and one notice. A page that turns off while shown hides, closes the pause menu and opens the SBO menu,
 -- with one line. A close the native part cannot make at all stops the tab as an error does.
 --
 -- The button copies its text style from SB's last button. A container rebuilt without it gets it again from the 250 ms
@@ -64,8 +64,8 @@ end
 -- o: {log=function(line), ready=function() the game is far enough to load the menu's class, enabled=function() the
 -- pause_tab setting, word=function() the tab's word in the menu's language, paused=function() the game is paused,
 -- open=function(p) the SBO menu as menu_key opens it, on its Shop tab when p is 'shop', else on its Online tab (p, a
--- Test tools page, is not used), away=function(id) the co-op menu's run of a row that needs the game world, or the
--- shop of a 'shop_' id, notice=function(what) the give-up notice of the step what (a row's id, 'the co-op menu'),
+-- Test tools page, is not used), away=function(id) the SBO menu's run of a row that needs the game world, or the
+-- shop of a 'shop_' id, notice=function(what) the give-up notice of the step what (a row's id, 'the SBO menu'),
 -- ask=function(line) the native ask: ok, why, close=function() SB's close of the pause menu through the native part:
 -- true, or false and why with lasting true when no later close can work, page=ui/kit/online_page.lua's or nil,
 -- shop=the Shop page (ui/kit/online_page.lua's over ui/kit/shop_model.lua) or nil, enter=function(tab) the native
@@ -245,19 +245,19 @@ function Tab.new(o)
         if not ok then return log('pause tab: nothing closed: '..tostring(why)) end
         if step then closed_at,pending=now,{what=what,run=step} end
     end
-    -- SB's close, then the co-op menu (on module page p when given).
-    local function to_menu(now,p) close(now,'the co-op menu',function() o.open(p) end) end
+    -- SB's close, then the SBO menu (on module page p when given).
+    local function to_menu(now,p) close(now,'the SBO menu',function() o.open(p) end) end
     -- The page's answer to a press: 'open_menu' (a module page) or 'away' (a row's id) close the pause menu, then open
-    -- the co-op menu or run that row; 'close' closes it only.
+    -- the SBO menu or run that row; 'close' closes it only.
     local function answer(now,a,b)
         if a=='open_menu' then to_menu(now,b)
         elseif a=='away' then close(now,b,function() o.away(b) end)
         elseif a=='close' then close(now) end
     end
-    -- A page that turned off while shown: the pause menu closed and the co-op menu opened (on its Shop tab for the Shop
+    -- A page that turned off while shown: the pause menu closed and the SBO menu opened (on its Shop tab for the Shop
     -- page), as before the page.
     local function fault(now)
-        log('online page: off while shown; the pause menu closes and the co-op menu opens as before')
+        log('online page: off while shown; the pause menu closes and the SBO menu opens as before')
         local tab=showing
         showing=false
         local b=mine(tab)
@@ -310,7 +310,7 @@ function Tab.new(o)
     end
     -- Each frame: the hook once a Lua load, as soon as the game is far enough and the keep settled; the tab one frame
     -- after a click; while a page shows, the open tab, hidden when it is not its own or the pause menu is gone, else
-    -- the page's mouse look; then, after a close, its step (the co-op menu, a row of the page) once the game is
+    -- the page's mouse look; then, after a close, its step (the SBO menu, a row of the page) once the game is
     -- unpaused, in pcall with one line when it raises, or the give-up after WAIT s.
     function self.tick(now)
         if not hooked and not stopped and o.ready() and (not Keep.wanted(MASTER..'_C') or Keep.ready()) then
@@ -412,7 +412,7 @@ function Tab.new(o)
         end
     end
     -- A left click while armed and paused: over our other button, that page entered; else the page's while it shows
-    -- (its answer: Open the co-op menu or a row that needs the game world runs after SB's close; the Online tab written
+    -- (its answer: Open the SBO menu or a row that needs the game world runs after SB's close; the Online tab written
     -- off closes the pause menu), else the page entered when the mouse is over one of our Button_Actions. The Online
     -- Button_Action's IsHovered and the button's, logged each click.
     function self.click(now)
@@ -448,7 +448,7 @@ function Tab.new(o)
         enter(now,'a click',tab)
     end
     -- A navigation word on the game thread while the page shows ('up', 'down', 'left', 'right', 'select', 'back'), at
-    -- now: Open the co-op menu closes the pause menu and opens the co-op menu, a row that needs the game world closes
+    -- now: Open the SBO menu closes the pause menu and opens the SBO menu, a row that needs the game world closes
     -- it and runs that row; back in the list and the Online tab written off on the page close the pause menu.
     function self.nav(word,now)
         if not showing then return end

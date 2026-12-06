@@ -13,7 +13,7 @@
 -- is refused while our life state reads down. online/modes/scoreattack/waves.lua holds the waves, the keys and the
 -- run's states.
 -- The run has no rule row: its clock is game time and it ends itself. Dropped from the solo copy: the Xion refusal
--- (the lobby room is in Xion), every check of the Steam session (a match lobby is one), the co-op night line, the
+-- (the lobby room is in Xion), every check of the Steam session (a match lobby is one), the coop night line, the
 -- down and its revive, the shop and its points, the cut shooting test's score widget, the console words and the HUD.
 -- Never called here: a table row added, a rule or remain-time request, EndRule, ResetZone, a zone event other than the
 -- heal, EnterZone, a collision or pool flag write, a destroy, a save, inventory, equip or quest call, RegisterHook,

@@ -16,13 +16,13 @@ local print,log=M.print,M.log
 -- C's tabs), then the Sessions screen while it is open (menu_key closes it; E and the left tab key are its tabs, F its
 -- Refresh). Enter goes to the menu's key capture, then selects; the navigation keys go to the menu while it is open
 -- only (UI-DESIGN 4.1: up arrow, W or Z; down arrow or S; left arrow, A or Q; right arrow or D; Enter or Space; Esc),
--- and to the co-op saves' question while it is open. With none of them open, the left and right arrows switch the
+-- and to the coop saves' question while it is open. With none of them open, the left and right arrows switch the
 -- member spectate watches while our EVE is down in a shared boss fight (fight/enemies/spectate.lua). The code box takes
 -- Enter (join) and Esc (cancel). With all closed, Enter opens the chat's box, then sends, and Esc cancels; in the box
 -- Tab shows or hides its quick strip, where the arrows pick, Enter sends the chip and Esc hides it; while the
 -- question or a box is open our F-keys do nothing. The mouse buttons are the join popups' first while one is open (a
 -- left click answers with the button under the mouse, a right click declines or closes), then the lobby's screens' and
--- the menu's (a left click selects the row under the mouse, a right click goes back), then the left one the co-op
+-- the menu's (a left click selects the row under the mouse, a right click goes back), then the left one the coop
 -- saves' question's (the choice under the mouse); closed, they are the game's. A left click over the pause menu's
 -- Online tab enters its Online page (ui/kit/pause_tab.lua). While that page shows, the navigation keys, Enter and Esc
 -- go to it before anything else (E and F do nothing there). An F-key goes to its key row while one waits for a key. A
@@ -32,7 +32,7 @@ local print,log=M.print,M.log
 -- in the log in English and on screen in the menu's words; sbo status keeps the full status. An XInput pad, which no
 -- bind can take, comes through the native part (main/input.lua's pad_event, each frame): D-pad Right held 1 s opens the
 -- function wheel (its Chat opens the chat keyboard), the D-pad or the left stick, A and B navigate the join
--- popups, the menu and the co-op saves' question, B closes the chat's box and the code box. emote_key opens the emote
+-- popups, the menu and the coop saves' question, B closes the chat's box and the code box. emote_key opens the emote
 -- wheel (eve/ui/wheel.lua) while it is held. While the wheel is open it takes Q and A (the previous page), E (the
 -- next), Esc (cancel), a left click (play) and a right click (the next page) first. Every other key of ours does
 -- nothing then (the F-keys, Enter, the navigation keys). While the pause menu's Equipment page shows
@@ -60,7 +60,7 @@ if M.settings then
         if base then modified_at[base]=os.clock()
         elseif modified_at[name] and os.clock()-modified_at[name]<0.2 then return end
         -- Typing, the host's question or the emote wheel open: our keys do nothing. A key row waiting for a key, in the
-        -- co-op menu or on the pause menu's Online page, takes it.
+        -- SBO menu or on the pause menu's Online page, takes it.
         if M.wheel.is_open() or M.box.is_open() or M.code_box.is_open() or M.approval.is_open() or M.menu.capture(name)
             or M.pause_tab.capture(name,os.clock()) then return end
         for _,action in ipairs(ACTIONS) do
@@ -248,7 +248,7 @@ if M.settings then
         end
     end)
     -- A left click answers a join popup with the button under the mouse while one is open, else it is the lobby's
-    -- while one of its screens is open, else it selects the co-op menu's row under the mouse, or answers the co-op
+    -- while one of its screens is open, else it selects the SBO menu's row under the mouse, or answers the coop
     -- saves' question with the choice under it; a right click declines or closes a join popup, goes back in the
     -- lobby's screens or the menu (the kit's input leaves Slate the mouse; UE4SS calls the binds whatever has it).
     -- While our UI holds the game's input, either button first has the kit put our focus back (a click on none of our

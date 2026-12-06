@@ -8,12 +8,12 @@ exports={'sboxion','sboxion_wheel'},
 new=function(M)
 local print=M.print
 -- SBO Xion (world/maps/sboxion/sboxion.lua), logging [SX] lines, with the Steam link only (the native part adds the
--- rows and makes the warp): its rows asked at the title on the co-op save files once the zSBO_Xion test pak is found
+-- rows and makes the warp): its rows asked at the title on the coop save files once the zSBO_Xion test pak is found
 -- under SB/Content/Paks (main/pass.lua: sboxion.title), their read-back, the native answers and the watch at each
 -- pass (sboxion.tick, with the recovery after a fall or a death and the rooms while EVE is there, the rooms' hidden
 -- rows kept in sbo-xion-rooms.txt for the next Lua load's sweep, the NPC bodies' actor paths in sbo-xion-npcs.txt
 -- for that sweep too, an NPC's line said in the menu's words), sbo xion
--- [city|gate|leave|status|recover|rooms|tetrapod|npc] on a co-op save or the Online save (the title's Online flow
+-- [city|gate|leave|status|recover|rooms|tetrapod|npc] on a coop save or the Online save (the title's Online flow
 -- warps there), solo.
 -- The respawn's wait for a friend's revive holds while a member past the handshake stands in SBO Xion: her ghost's
 -- map (online/partner's puppet for slot 0, M.ghost_of for the others) is data.lua's D.MAP. A member on another map

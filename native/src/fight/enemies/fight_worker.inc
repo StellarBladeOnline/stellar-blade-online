@@ -9,7 +9,7 @@ namespace sbo::pose {
 
 namespace {
 // sbo fight pilot probe|on|off|status|test <how far>|test target|test exec. probe: while on, same-place enemies' lines
-// this side sends go to sbo-fight.log; on: our same_place on now (the co-op menu's row; as host, the guest hears it),
+// this side sends go to sbo-fight.log; on: our same_place on now (the SBO menu's row; as host, the guest hears it),
 // and a pilot off lifted; off: the probe off and same-place enemies off on this side until the next sbo fight on,
 // probe, record or replay, or pilot on (each drawn copy goes back to the game, and the host tells her); status: the
 // pilot line, and the stats lines at the next pass; test: how far the drawn side goes from now on, until sbo fight on;

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Lily's signal (experimental; in game on 2026-11-18, build v0.11.0-277-gd9bb23bf, its rows and words went in at the
 -- title, the prologue talk played, On Time started, the travel arrived in Matrix XIII and the arrival talk started;
--- no record shows a step of M01 to M06 done or the end talk): on a co-op save, solo,
+-- no record shows a step of M01 to M06 done or the end talk): on a coop save, solo,
 -- with the zMXIII_P test pak, in Phase 5 (from "Talk to Lily to decide on the next destination" until "Leave for the
 -- Nest", Quest_Epic_11 M04), the mod's prologue "A Second Signal" (Quest_Sub_MX13_00, QuestTable 164) starts by itself
 -- and tracks Lily at every Tetrapod; Lily's choice list then offers one more line, "The other signal", above her
@@ -18,8 +18,8 @@
 --   back): both quests' rows (8 target filters, 7 tasks, 7 groups, the two quests), then Lily's borrowed choice row
 --   TS_GoToTest_2 patched in place (the game's own Phase 5 condition Xion_10_Condition_051, shown or hidden, priority
 --   3, her goodbye's exec). Only with the test pak (looked for once a Lua load), since nothing else can use them: at
---   the title while the game uses the co-op save files (title(), core/enemy.lua's title_batch), so a co-op save that
---   holds a quest loads with it; on a co-op save in game they are asked, or read back when already in, once a Lua load
+--   the title while the game uses the coop save files (title(), core/enemy.lua's title_batch), so a coop save that
+--   holds a quest loads with it; on a coop save in game they are asked, or read back when already in, once a Lua load
 --   (also after a title batch that a shut gate refused), too late for a save that holds a quest. They stay for the game
 --   run, and nothing goes on until they read back.
 -- - The words (world/maps/matrix13/quest/text.lua), once the rows read back and again on a change of the game's
@@ -27,7 +27,7 @@
 --   task lines 1 to 5 and her choice's first label, as FText in the game's language, each row checked first and read
 --   back (core/row_edit.lua's edit). The prologue's task and M06's keep the shipped "Talk to Lily" line.
 -- - The quest unit's reads (story/quests/own.h): none until signal watch, asked once a Lua load when the cheap gates
---   hold (a co-op save, solo, the test pak, the rows read back), so no player without the pak calls SB's quest unit
+--   hold (a coop save, solo, the test pak, the rows read back), so no player without the pak calls SB's quest unit
 --   getter.
 -- - The prologue: once Quest_Epic_11 is at M04 in progress, with neither quest held, every gate holding, the game not
 --   paused and none of its screens shown for QUIET s, and no theater of the game playing (read once then): signal
@@ -43,7 +43,7 @@
 --   (her goodbye; looked for every 0.5 s, the talk player waits for its end), 0.5 s after one of its screens closed,
 --   or AFTER s after the pick when neither showed. After the prologue talk (played, fallen back or failed): signal talked (the prologue's
 --   task's Complete), up to WAIT s for the prologue to complete, then signal acquire (story/quests/own.h, SB's acquire
---   by ID) and, once the quest unit holds it, sbo mxiii (world/maps/matrix13/commands.lua's: the co-op save check, the
+--   by ID) and, once the quest unit holds it, sbo mxiii (world/maps/matrix13/commands.lua's: the coop save check, the
 --   follow's guards, the test pak, the mxiii rows, the travel). After the end talk: signal tell (M06's task), and On
 --   Time is complete. A failed talk or a refused ask logs a STOP line and the flow goes on.
 -- - In Matrix XIII: the arrival talk once a Lua load (Lua memory only, nothing saved), ARRIVAL s after EVE's map turns
@@ -186,8 +186,8 @@ function Lily.new(o)
     end
     -- The title's batch, only with the test pak (with none there is nothing to add, and nothing is said).
     local title,title_stop=e.title_batch(function()
-        return test_pak() and 'the co-op save files and test pak v'..pak or nil
-    end,'the next visit of the title (or the ask on a co-op save in game once a Lua load, too late for a save that '
+        return test_pak() and 'the coop save files and test pak v'..pak or nil
+    end,'the next visit of the title (or the ask on a coop save in game once a Lua load, too late for a save that '
         ..'holds a quest)',function(ok) rows_ok=rows_ok or ok end)
     local watcher=Roxanne.watcher({log=log,paused=o.paused})
     -- The words' culture once written this Lua load, nil again when the game's language changes; a write that stopped.
@@ -237,9 +237,9 @@ function Lily.new(o)
             ..'lines and her choice\'s label written and read back',
             read and U.word(raw,16) or '?('..R.ascii(why(raw))..')',c))
     end
-    -- Why a talk by hand waits: not a co-op save, not solo, no test pak; or nil.
+    -- Why a talk by hand waits: not a coop save, not solo, no test pak; or nil.
     local function basic(raw)
-        if raw:match('\nslot=(%a+)')~='coop' then return 'not a co-op save' end
+        if raw:match('\nslot=(%a+)')~='coop' then return 'not a coop save' end
         local mode=o.mode()
         if mode==nil then return 'the Steam link is not ready yet' end
         if mode~='none' then return 'solo only: leave the session first (sbo leave)' end
@@ -586,7 +586,7 @@ function Lily.new(o)
         end
         if flow then advance(q,now) end
         if not cheap(raw,rows) then matrix(eve,q,now,quiet,raw)
-        elseif o.zones then o.zones.leave('not solo on a co-op save') end
+        elseif o.zones then o.zones.leave('not solo on a coop save') end
     end
     -- sbo lily signal [status|quest|travel|next]: status only reads; no word runs the pick's last steps (the quest,
     -- then the travel), quest the acquire alone, travel sbo mxiii alone, next a test word (the task of On Time's

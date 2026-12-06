@@ -29,13 +29,13 @@ local PILOT_ALONE={status=true,probe=true,on=true,off=true}
 local PILOT_TESTS={freeze=true,cmc=true,drive=true,replay=true,target=true,exec=true,bstart=true,phase=true,
     finish=true,summon=true}
 -- sbo pvp (the PvP test, a test tool with no menu row, out of the usage line): on (needs pvp_spike=on and
--- shared_enemies=off, as both run in the shared fight's job; the native part waits for a friend and a co-op save),
+-- shared_enemies=off, as both run in the shared fight's job; the native part waits for a friend and a coop save),
 -- off and status (the fight= line), which check nothing.
 local PVP_USE='Use: sbo pvp on | off | status'
 local PVP_WORDS={on=true,off=true,status=true}
 -- sbo spectate: on and off go to the native part until the next ask (the menu's row, a reload); status asks the native
 -- part (its line in the log, with the press filter's state) and answers with the Lua side's; test is the solo probe at
--- the death screen, on a co-op save only (its respawn refills the recovery items).
+-- the death screen, on a coop save only (its respawn refills the recovery items).
 local SPECTATE_USE='Use: sbo spectate on | off | status | test'
 local SPECTATE_WORDS={on=true,off=true,status=true,test=true}
 function Fight.new(o)
@@ -59,8 +59,8 @@ function Fight.new(o)
         if not ok or a~='status' then return ok,why end
         return true,link.pilot() or 'no same-place status yet'
     end
-    -- on needs shared_enemies=on, on any save: the native part waits for a co-op save. probe, test, record and replay
-    -- are the solo T11a tools, on a co-op save only (the native part checks again, and says in the log why it
+    -- on needs shared_enemies=on, on any save: the native part waits for a coop save. probe, test, record and replay
+    -- are the solo T11a tools, on a coop save only (the native part checks again, and says in the log why it
     -- refuses). All but test carry fight_chars, none for auto (the native part's rule: every common enemy). Before
     -- them, in this order: guest_kills=confirmed and kill_credit=fought as one word each with on and replay (the modes
     -- that kill on the other side's word), and the host's scaling as "scale" and two whole percents with on and record

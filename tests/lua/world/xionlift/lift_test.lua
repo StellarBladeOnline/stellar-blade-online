@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's logic (world/xionlift/lift.lua) over a fake engine. Covered: the pieces' places from the root, the
--- door offset turned by yaw; place refused off a co-op save, off the two maps, as a guest, in a cutscene, in photo
+-- door offset turned by yaw; place refused off a coop save, off the two maps, as a guest, in a cutscene, in photo
 -- mode, off the ground and near a zone trigger; place in E04 writes the top end, in SBO Xion the bottom end; remove;
 -- nothing spawns with no end, one piece a pass within NEAR, removal past FAR and during a cutscene; a failed spawn
 -- logs once and waits for FAR; the press out of reach, with no bottom end, with SBO Xion refusing before the gate
@@ -91,7 +91,7 @@ local sboxion={
 }
 local function new()
     return L.new({log=function(m) logs[#logs+1]=m end,status=status,me=function() if me then world_of() end return me end,
-        slot=function(what) if slot_ok then return true end return false,what..' runs only on a co-op save' end,
+        slot=function(what) if slot_ok then return true end return false,what..' runs only on a coop save' end,
         mode=function() return mode end,photo=function() return photo end,busy=function() end,
         read=function(name) return files[name] end,
         write=function(name,text) files[name]=text; return true end,
@@ -124,7 +124,7 @@ lift.tick()
 assert(#made==0,'Nothing spawns with no end placed')
 slot_ok=false
 local ok,why=lift.place()
-assert(not ok and why=='sbo lift place runs only on a co-op save' and said[1]=='solo',why)
+assert(not ok and why=='sbo lift place runs only on a coop save' and said[1]=='solo',why)
 slot_ok=true
 mode='guest'
 ok,why=lift.place()
@@ -325,11 +325,11 @@ lift.stop()
 store_text='/Game/body90 /Game/door91'
 lift=new()
 assert(calls[#calls-1]=='sweep /Game/body90' and calls[#calls]=='sweep /Game/door91' and store_text==nil)
--- Off a co-op save, no cabin.
+-- Off a coop save, no cabin.
 slot_ok=false
 in_e04()
 lift.tick()
-assert(alive()==0,'No cabin off a co-op save')
+assert(alive()==0,'No cabin off a coop save')
 
 -- A lift with both ends placed, its cabin whole round EVE at the bottom end in SBO Xion.
 local function at_bottom()

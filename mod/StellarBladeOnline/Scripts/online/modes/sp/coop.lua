@@ -19,7 +19,7 @@
 -- rename. A reader takes the .tmp while the file is missing.
 -- SBO's own start goes on mode word spstart: the host's run sends "<tier> <run>" once SB's entry returned 1. The
 -- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP). A spstart line
--- or an SP line that speaks as host (h first) is taken only from the host of the online session (link.host()): any
+-- or an SP line that speaks as host (h first) is taken only from the host of the Coop session (link.host()): any
 -- other member's is refused and logged once.
 -- Mode lines do not pass in a match lobby: the run is played in a normal SBO session we host (sbo host or sbo sp host).
 -- Without SP installed (o.installed() false) neither file is opened or written: the relay stays dormant.
@@ -230,7 +230,7 @@ function C.new(o)
                 local key=what..' '..tostring(m.from)
                 if not refused[key] then
                     refused[key]=true
-                    log('SP '..what..' line from '..tostring(m.from)..' refused: only the host of the online session '
+                    log('SP '..what..' line from '..tostring(m.from)..' refused: only the host of the Coop session '
                         ..'sends it')
                 end
             end
@@ -270,11 +270,11 @@ function C.new(o)
         log('SP request '..word)
         return true,word
     end
-    -- sbo sp start <tier>: solo with no online session, the host's run in any SBO session we host that is not a match
+    -- sbo sp start <tier>: solo with no Coop session, the host's run in any SBO session we host that is not a match
     -- lobby (its mode lines do not pass). A guest's run starts from the host's.
     function self.start(tier)
         local mode=self.poll().mode
-        if mode=='guest' then return false,'sbo sp start: in an online session the host starts the run' end
+        if mode=='guest' then return false,'sbo sp start: in a Coop session the host starts the run' end
         if link and link.match and link.match() then
             return false,'sbo sp start: a match lobby does not carry Survival Protocol: host a normal session'
         end

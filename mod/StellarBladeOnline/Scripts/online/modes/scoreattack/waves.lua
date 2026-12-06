@@ -6,7 +6,7 @@
 -- seeded gate order and the spot of each monster, the score, the timer list and the run's states. A run reads its
 -- waves and rules from a definition of online/modes/scoreattack/challenges.lua. Every run here is solo: each player of
 -- a match plays her own in her own game. Dropped from the solo copy: Night Operation's schedule and levels, the night
--- line's codecs, the co-op merge of her world and the guest's run that follows his. The game side (spawns, bodies,
+-- line's codecs, the coop merge of her world and the guest's run that follows his. The game side (spawns, bodies,
 -- the HUD) reads and feeds it; tests/lua/online/modes/scoreattack/waves_test.lua covers it with lua5.4 alone.
 -- Parts of this file adapt Survival Protocol by SchizoEffective (nexusmods.com/stellarblade/mods/4009), used with
 -- permission given on 2026-10-20. SchizoEffective agreed on 2026-11-14 to the project's license change, and they are

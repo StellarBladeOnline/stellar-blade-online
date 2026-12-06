@@ -10,7 +10,7 @@
 -- The four settings and n are the host's for both games: the host sends them on mode word scale ("<hp> <balance>
 -- <attack> <boss> <n>") while the pair is linked, at once, at a change and every 5 s. A guest scales with the newest
 -- good line, with the defaults (core/link.lua's) until one comes. She uses the host's n while linked. A 4-number line
--- (an older host) keeps her own n. A line from any member but the host of the online session is refused, logged once.
+-- (an older host) keeps her own n. A line from any member but the host of the Coop session is refused, logged once.
 -- DAMAGE: enemy_damage_scale's default (core/link.lua's) for a settings table without the line.
 local Scaling={DAMAGE=1.0,WORD='scale',EVERY=5}
 local KEYS={'enemy_hp_scale','enemy_balance_scale','enemy_damage_scale','boss_hp_scale'}
@@ -26,9 +26,9 @@ end
 
 -- o: settings (main.lua's: enemy_hp_scale, enemy_balance_scale, enemy_damage_scale, boss_hp_scale); party()
 -- online.modes.sp's sp_party view (n(), in_run(), wave() as {seq, ...} or nil), nil while that module is off; pair()
--- true while the online session's pair is linked; ask(line) true, or false and why; off() true after sbo off;
+-- true while the Coop session's pair is linked; ask(line) true, or false and why; off() true after sbo off;
 -- status() the native part's status text; log(m). Optional: mode() the link's mode ('host', 'guest', ...), send(text)
--- mode word scale's line out (true when asked), take() its lines in ({from, text} each), host() the online session's
+-- mode word scale's line out (true when asked), take() its lines in ({from, text} each), host() the Coop session's
 -- host's SteamID (nil outside one: every line is refused), clock() in seconds.
 function Scaling.new(o)
     local self={}
@@ -110,7 +110,7 @@ function Scaling.new(o)
             if mode=='guest' and from and l.from==from then t,n=read(l.text)
             elseif not refused[tostring(l.from)] then -- Only the host's line scales: a member's is refused.
                 refused[tostring(l.from)]=true
-                o.log('a scale line from '..tostring(l.from)..' refused: only the host of the online session sends it')
+                o.log('a scale line from '..tostring(l.from)..' refused: only the host of the Coop session sends it')
             end
             if t then host,host_n=t,n end
         end

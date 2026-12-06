@@ -13,7 +13,7 @@ using namespace sbo::sboxion;
 
 namespace {
 constexpr uint64_t kZone = 0x1234; // Zone_SBO_Xion's FName: its index, number 0.
-// EVE on a co-op save, in game and playing, in a zone of type 1, nothing under way.
+// EVE on a coop save, in game and playing, in a zone of type 1, nothing under way.
 Reads outside() {
   Reads r;
   r.ready = r.coop = r.logic = true;
@@ -46,7 +46,7 @@ template <class Change> Why leave_with(Change change, uint64_t asked = kZone) {
 } // namespace
 
 int main() {
-  // The save files SBO Xion takes: the co-op ones and the Online save, never the player's own or unread ones.
+  // The save files SBO Xion takes: the coop ones and the Online save, never the player's own or unread ones.
   assert(save_files(sbo::slot::Saves::coop) && save_files(sbo::slot::Saves::online));
   assert(!save_files(sbo::slot::Saves::main) && !save_files(sbo::slot::Saves::off) &&
          !save_files(sbo::slot::Saves::unread));

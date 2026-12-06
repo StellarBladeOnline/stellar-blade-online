@@ -15,8 +15,8 @@ namespace sbo::fight {
 constexpr uint64_t kGateMs = 250; // The gate asked again while on: it reads the game.
 constexpr uint64_t kStatsMs = 1000, kQuietMs = 60000; // The stats line: each second a side's count moved, else each minute.
 // What the worker waits for or why it is off, as its log, its fight= line and its off lines to her say it; her state
-// on our fight= line is sorted by them. The gate's reason off a co-op save starts with kNoCoopSave (fight_gate).
-constexpr const char *kNoCoopSave = "not on a co-op save", *kFeatureOff = "shared enemies off";
+// on our fight= line is sorted by them. The gate's reason off a coop save starts with kNoCoopSave (fight_gate).
+constexpr const char *kNoCoopSave = "not on a coop save", *kFeatureOff = "shared enemies off";
 constexpr uint64_t kTellMs = 5000;      // Our state to her again, while we do not share.
 constexpr uint64_t kMateEveryMs = 1000; // Her life to the job again, while it is down or alive.
 constexpr size_t kHerSaid = 32;         // Her offs said in the log, a link at most.
@@ -138,12 +138,12 @@ public:
 //     fight writes=armed too;
 //   replay: that file played into the guest's side from its start; the guest's own lines go nowhere. It writes, so
 //     it waits for fight writes=armed too;
-//   pvp: the PvP test (design 13), with the linked friend and on a co-op save as on: only her pvp, on and off lines
+//   pvp: the PvP test (design 13), with the linked friend and on a coop save as on: only her pvp, on and off lines
 //     reach the job, her pvp lines with her SteamID; a change of lobby owner changes nothing. Never beside another
 //     mode: either one refuses the other.
 // A mode runs while a save is loaded, our player is not in photo mode and the world is not paused (SB holds a pause
 // tag: its menu, a movie, a lost focus; and, while running, our job took no turn for kStallMs) and, for on, a friend is
-// linked and the save is a co-op one (the gate's kNoCoopSave). In photo mode SB's logic stands still, and in a paused
+// linked and the save is a coop one (the gate's kNoCoopSave). In photo mode SB's logic stands still, and in a paused
 // world its 0 s ticks may never reach our job [G]: the job would not run while her lines pile up past kMail, so she
 // hears our off, which stops her side's sharing too. Stopped, the tag alone keeps it waiting (Engine::arm arms nothing
 // under one). Any of them missing pauses it (a new session when all are back); any other refusal of the gate turns it
@@ -155,7 +155,7 @@ public:
 //   void trace(const std::string &line): sbo-fight.log: the probe's actors and the stats lines, which would fill the
 //     log (a few hundred actors at each resume, a stats line each second the counts move);
 //   bool save(const std::string &text), std::string load(bool &exists): sbo-fight-record.txt, whole.
-// gate(): why it may not run here (the build, sbo off, not on the co-op save), empty when it may. It reads the game,
+// gate(): why it may not run here (the build, sbo off, not on the coop save), empty when it may. It reads the game,
 // so it is asked before each start and every kGateMs while running, never at every pass.
 class Worker {
 public:
@@ -401,7 +401,7 @@ private:
     if (io.send(format(m), true))
       spec_told_ = watched, spec_again_ = false;
   }
-  // ask()'s answer. On and pvp wait for a co-op save (the gate's kNoCoopSave); the solo tools need one now, and any
+  // ask()'s answer. On and pvp wait for a coop save (the gate's kNoCoopSave); the solo tools need one now, and any
   // other refusal of the gate refuses them all. fight pvp off ends a pvp mode, waiting or running, and nothing else.
   template <class Gate, class Io> std::string asked(const Request &r, Gate &&gate, Io &io) {
     switch (r.fight) {
@@ -466,14 +466,14 @@ private:
                          : std::string("shared fight ") + name(mode_) + ": waiting for " +
                                (with_her(mode_) && !linked_ ? "a linked friend"
                                 : !world_                    ? "a loaded save"
-                                : with_her(mode_) && !coop_  ? "a co-op save"
+                                : with_her(mode_) && !coop_  ? "a coop save"
                                 : photo_                     ? "the end of photo mode"
                                                              : "the end of the game's pause");
   }
   static bool no_coop(const std::string &why) { return why.rfind(kNoCoopSave, 0) == 0; }
   // The modes run with the linked friend: on and pvp.
   static bool with_her(Fight f) { return f == Fight::on || f == Fight::pvp; }
-  // The gate asked again: why the mode ends, or empty. For on and pvp, a save that is not a co-op one only waits.
+  // The gate asked again: why the mode ends, or empty. For on and pvp, a save that is not a coop one only waits.
   template <class Gate, class Io> std::string check(Gate &&gate, Io &io) {
     const std::string why = gate();
     coop_ = why.empty(), gate_ms_ = now_;
@@ -502,11 +502,11 @@ private:
       told_ = why, told_ms_ = now_ms;
   }
   // Her state from her line: on (any line but off), own-save, off, stopped, or waiting for anything else. An older
-  // build's gate said "not on the co-op save".
+  // build's gate said "not on the coop save".
   static const char *her_state(const Message &m, const std::string &why) {
     if (m.type != Type::off)
       return "on";
-    if (no_coop(why) || why.rfind("not on the co-op save", 0) == 0)
+    if (no_coop(why) || why.rfind("not on the coop save", 0) == 0)
       return "own-save";
     if (why == kFeatureOff || why == "sbo fight off")
       return "off";
@@ -538,7 +538,7 @@ private:
       return std::string();
     if (!running_ && gate_ms_ != now_) { // Asked again before each start: the save may be another slot by now.
       if (std::string why = check(gate, io); !why.empty() || !coop_)
-        return why; // On off a co-op save waits; the next check is due within kGateMs.
+        return why; // On off a coop save waits; the next check is due within kGateMs.
     }
     return start(io); // Or a new session on the other side.
   }
@@ -887,7 +887,7 @@ private:
   bool photo_ = false;                                       // Our player in photo mode, as of the last pass.
   bool paused_ = false;                                      // The world paused, as of the last pass.
   uint64_t turns_ = 0, turns_ms_ = 0;                        // The job's turns as last read, and when they moved.
-  bool coop_ = false;                                        // The gate passed at its last ask: a co-op save.
+  bool coop_ = false;                                        // The gate passed at its last ask: a coop save.
   uint64_t gate_ms_ = UINT64_MAX;                            // When the gate was last asked.
   bool armed_ = false;                                       // fight writes=armed: tests may write, this run.
   uint16_t own_scale_[kScales] = {kMinScale, kMinScale};      // Our enemy_hp_scale and enemy_balance_scale, as asked.

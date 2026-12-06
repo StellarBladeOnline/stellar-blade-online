@@ -181,7 +181,7 @@ local function kit(options)
     end)
     k.add('menu',{x=180,y=330,w=1240,h=1500,hit=true},function(b)
         b.panel(0,0,1240,1500)
-        local v={title=b.text(40,30,'CO-OP','title'),row=b.row(40,200,760),bar=b.bar(40,900,400,12,T.teal)}
+        local v={title=b.text(40,30,'COOP','title'),row=b.row(40,200,760),bar=b.bar(40,900,400,12,T.teal)}
         v.hints=b.hints(40,1400,300,{{'move','Move'},{'enter','Select'},{'escape','Close'}})
         return v
     end)
@@ -308,9 +308,9 @@ local function text(t) for _,o in ipairs(of('TextBlock')) do if stores[o].text==
 assert(text('Alex').font.FontObject==asset('Bold') and text('Alex').font.Size==36)
 assert(text('Alex').last.SetColorAndOpacity[1].SpecifiedColor==T.teal and
     text('Alex').last.SetColorAndOpacity[1].ColorUseRule==0,'Teal, the partner colour')
-assert(text('CO-OP').font.Size==56 and text('Move').font.FontObject==asset('Bold') and text('Move').font.Size==30)
-assert(text('CO-OP').last.SetColorAndOpacity[1].SpecifiedColor==T.text)
-assert(vis(select(2,text('CO-OP')))==3 and vis(borders[2])==3 and vis(select(2,text('Alex')))==nil,
+assert(text('COOP').font.Size==56 and text('Move').font.FontObject==asset('Bold') and text('Move').font.Size==30)
+assert(text('COOP').last.SetColorAndOpacity[1].SpecifiedColor==T.text)
+assert(vis(select(2,text('COOP')))==3 and vis(borders[2])==3 and vis(select(2,text('Alex')))==nil,
     "In the menu hit tests pass through all but its rows; the card's group lets them all through")
 local function textured(name)
     local list={}
@@ -728,7 +728,7 @@ modes.Brush='copy'
 registry[PATHS.key_escape]=nil
 k=kit()
 up(k)
-assert(text('CO-OP').font.FontObject==asset('Roboto') and text('CO-OP').font.Size==56,'Roboto for Bold')
+assert(text('COOP').font.FontObject==asset('Roboto') and text('COOP').font.Size==56,'Roboto for Bold')
 assert(text('Alex').font.FontObject==asset('Roboto'))
 assert(logs[#logs]:find('; look: Bold missing %(Roboto%), brush tiling did not take, key_escape missing$'),
     logs[#logs])
@@ -740,13 +740,13 @@ reset()
 modes.Font='raise'
 k=kit()
 up(k)
-assert(text('CO-OP').font.FontObject==asset('Bold') and count('TextBlock.SetFont')==#of('TextBlock'),'Through SetFont')
+assert(text('COOP').font.FontObject==asset('Bold') and count('TextBlock.SetFont')==#of('TextBlock'),'Through SetFont')
 reset()
 modes.Font='raise'; modes.SetFont='no overload'
 raise['TextBlock.SetColorAndOpacity']='no FSlateColor'
 k=kit()
 up(k)
-assert(text('CO-OP').font.Size==24 and k.ready(),'The default font stays')
+assert(text('COOP').font.Size==24 and k.ready(),'The default font stays')
 assert(logs[#logs]:find('font writes refused %(default font%)') and logs[#logs]:find('text colour refused %(white%)'),
     logs[#logs])
 assert(count('TextBlock.SetColorAndOpacity')==1,'Tried once')
@@ -1070,7 +1070,7 @@ registry[root_path]=viewport[1]
 reloaded=kit()
 reloaded.slow(true,true)
 assert(#viewport==0 and count(LIB..'SetInputMode_GameAndUIEx')==1 and pc.bShowMouseCursor==true,'Shown again')
--- At the title (the co-op saves' question), given back as GameAndUIEx with no widget, no mouse lock and the cursor
+-- At the title (the coop saves' question), given back as GameAndUIEx with no widget, no mouse lock and the cursor
 -- kept, so the title menu keeps its mouse; GameOnly when the engine refuses it (the kit stays on); in a world GameOnly.
 reset()
 k=kit()
@@ -1391,7 +1391,7 @@ k=chat_kit()
 up(k)
 local cells={}
 for _,o in ipairs(of('TextBlock')) do cells[#cells+1]=pos(o) end
-assert(table.concat(cells,' ')=='60,142 876,142','The co-op menu\'s row: its value in its last 600 units')
+assert(table.concat(cells,' ')=='60,142 876,142','The SBO menu\'s row: its value in its last 600 units')
 local box=of('EditableTextBox')[1]
 local bs=stores[box]
 assert(bs.props.ClearKeyboardFocusOnCommit==false and bs.props.RevertTextOnEscape==true)
@@ -1468,7 +1468,7 @@ up(k)
 assert(stores[of('EditableTextBox')[1]].style.Font.Size==10 and not k.off()
     and logs[#logs]:find('text box style refused (default box)',1,true),logs[#logs])
 
--- A shade: flat colour that takes the mouse in a hit group (the co-op saves' question: no click reaches the title menu
+-- A shade: flat colour that takes the mouse in a hit group (the coop saves' question: no click reaches the title menu
 -- under it), and lets it through elsewhere. Hidden with its group, never removed; whole() false while hidden.
 reset()
 k=Ui.kit({store=store,log=function(m) logs[#logs+1]=m end})

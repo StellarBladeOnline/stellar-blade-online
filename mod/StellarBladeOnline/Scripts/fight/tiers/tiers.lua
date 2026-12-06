@@ -61,11 +61,11 @@ function Tiers.new(o)
     local best -- The taken event worth most since the last notice: its SP name goes into the notice.
     local capped=false
 
-    -- This save's SteamID and co-op index, as online.modes.sp reads them; nil and why off a co-op save.
+    -- This save's SteamID and coop index, as online.modes.sp reads them; nil and why off a coop save.
     local function ids()
         local raw='\n'..(o.status() or '')
         local index=raw:match('\nslot=coop index=(%d+)')
-        if not index then return nil,'not a co-op save' end
+        if not index then return nil,'not a coop save' end
         local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
         if not id then return nil,'the Steam link is not ready yet' end
         return id,index
@@ -120,7 +120,7 @@ function Tiers.new(o)
         p,why=journal()
         if not p then return false,why end
         if not p.on() then return false,'off on this save' end
-        if o.mode()~='none' then return false,'an online session is on' end
+        if o.mode()~='none' then return false,'a Coop session is on' end
         why=o.world.busy()
         if why then return false,why end
         for _,run in ipairs(o.runs) do
@@ -205,11 +205,11 @@ function Tiers.new(o)
         if native and native.state~='faulted' then send(on and group(w) or 'tiers off',native.run) end
         if p and p.open()>0 and o.clock()-last_batch>=Tiers.BATCH then batch(p) end
     end
-    -- sbo tiers on|off: the setting of this co-op save. True, or false and why.
+    -- sbo tiers on|off: the setting of this coop save. True, or false and why.
     function self.set(on)
         if o.off() then return false,'world tiers: refused after sbo off, until the game restarts' end
         local p,why=journal()
-        if not p then return false,'world tiers run on a co-op save only' end
+        if not p then return false,'world tiers run on a coop save only' end
         local w
         w,why=lines()
         if not w then return false,why end

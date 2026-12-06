@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The wiring of Photo hunt (online/modes/photohunt/): its round on the Steam link (round.lua, M.photohunt, nil without
--- the link) with its game side (game.lua: photohunt=on, a co-op save, the targets of the host's map read from SB's
+-- the link) with its game side (game.lua: photohunt=on, a coop save, the targets of the host's map read from SB's
 -- tables at each start, then SB's photo check of the three targets through the native part at each selfie photo from
 -- GO to our end), logging [PH] lines, with sbo photohunt as its console word. main/pass.lua ticks M.photohunt every
 -- 250 ms after the inbox; sbo off stops it (main/commands.lua). Our best photo hunt of each world goes in

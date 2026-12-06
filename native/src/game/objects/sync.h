@@ -278,11 +278,11 @@ private:
 // What the glue knows each pass.
 struct Gates {
   bool setting = true;    // shared_world on (sbo-settings.txt, or sbo world on|off until reload)
-  uint64_t partner = 0;   // her SteamID while she is linked in a co-op session, else 0
-  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
-  bool coop_save = false; // we play a co-op save (slot_coop())
+  uint64_t partner = 0;   // her SteamID while she is linked in a Coop session, else 0
+  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a coop save
+  bool coop_save = false; // we play a coop save (slot_coop())
   bool in_game = false;   // in game, not loading: her lines wait otherwise
-  bool host = false;      // we host the online session: our value wins a catch-up conflict
+  bool host = false;      // we host the Coop session: our value wins a catch-up conflict
 };
 
 // Gates::coop_save from the save-slot line (game/slot.h line()): slot=coop. A load (the title, a map, leaving Xion)
@@ -446,7 +446,7 @@ public:
 
   // sbo-status.txt's line:
   //   world=<on|off|waiting why=<friend|match|save|partner>> sent=<n> ... gaps=<n>
-  // off: shared_world off here; waiting: no friend linked, a match lobby, not a co-op save, or her feature not on.
+  // off: shared_world off here; waiting: no friend linked, a match lobby, not a coop save, or her feature not on.
   std::string status() const {
     std::string s = "world=" + state();
     auto n = [&](const char *k, uint64_t v) { s += std::string(" ") + k + "=" + std::to_string(v); };

@@ -393,8 +393,8 @@ struct Gates {
   bool setting = true;    // shared_story on (sbo-settings.txt, or sbo scenes on|off until reload)
   uint64_t partner = 0;   // her SteamID while she is linked, else 0
   bool host = false;      // we host: we lead every scene no Leader names, trips go only from us
-  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
-  bool coop_save = false; // we play a co-op save
+  bool match = false;     // a match lobby or the SBO lobby, where nobody plays a coop save
+  bool coop_save = false; // we play a coop save
   bool in_game = false;   // in game, not loading, not on the logic thread: her lines wait otherwise
   uint8_t hooks = 0;      // our hooks in (kHookTalk, kHookQte, kHookCounter), told to her on our on line
   uint8_t me = kHostMember;    // our member number

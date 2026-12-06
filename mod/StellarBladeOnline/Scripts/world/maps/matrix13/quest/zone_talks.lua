@@ -4,7 +4,7 @@
 -- The zone talks of Matrix XIII (world/maps/matrix13/talks/zone1.lua to zone4.lua) in game (experimental; scenes 1A to
 -- 1D played to their end in game on 2026-11-03, build v0.7.5-110-g5e18200, in SB's box or the kit: the record does not
 -- tell which; on 2026-11-18, build v0.11.0-277-gd9bb23bf, seven talks followed the arrival talk through SB's sequence,
--- scene 1E among them, the others not known): on a co-op save, solo, in world 2800 with "On Time" in progress
+-- scene 1E among them, the others not known): on a coop save, solo, in world 2800 with "On Time" in progress
 -- (world/maps/matrix13/quest/on_time.lua's look calls tick). Each scene has one trigger: a box around its room in the
 -- plan frame (Lily.plan; the design plans' rooms, markers and routes), a boss's death
 -- (world/maps/matrix13/level/boss.lua's Boss.dead), an env actor's state (GetStateTagname: the water row 001 that pipe
@@ -31,8 +31,8 @@
 -- zone 4 with their scene waiting, searched once and then held. No theater look of ours: subtitles' wait() makes it
 -- before the theater is asked (a walk of every object, 25 to 80 ms, every AGAIN s while one plays), and a fight cuts
 -- the talk while it waits.
--- Once per save: the played scenes are kept in sbo-mxiii-talks-<co-op slot index>.txt beside sbo-settings.txt, as the
--- shared quests keep one record per co-op slot. Nothing of it reaches the game's save, so loading an older save of
+-- Once per save: the played scenes are kept in sbo-mxiii-talks-<coop slot index>.txt beside sbo-settings.txt, as the
+-- shared quests keep one record per coop slot. Nothing of it reaches the game's save, so loading an older save of
 -- that slot does not bring a scene back; a new "On Time" on that slot (restart) clears the file. One [LY] line a scene.
 -- A boss's death read and its scene not played yet is a "dead <scene>" line of that file: the death itself is in the
 -- game's save, with no body left to read, and Boss.dead lasts one Lua load. A death read on another slot is forgotten.
@@ -130,7 +130,7 @@ function Zones.new(o)
     local log,talks=o.log,o.talks
     local self={}
     local next_at=-math.huge
-    local slot=nil -- The co-op slot index whose file is read.
+    local slot=nil -- The coop slot index whose file is read.
     local played={} -- Scene id -> true, in the file.
     local state={} -- Scene id -> {latched=, fought=, in_box= (s in its box since it latched), last=}.
     local playing=nil -- The scene that plays.

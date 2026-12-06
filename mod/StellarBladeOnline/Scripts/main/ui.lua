@@ -9,7 +9,7 @@ local print,log=M.print,M.log
 -- (online/modes/scoreattack/ui/board.lua), the fishing tournament's corner board and result panel
 -- (online/modes/fishing/ui/board.lua), the photo hunt's card and result panel (online/modes/photohunt/ui/board.lua),
 -- the code box (online/session/join.lua), the SBO menu (ui/kit/hub.lua), the host's question
--- (online/session/join.lua) and the co-op saves' question (online/saves/saves.lua) on the Uplink kit (ui/kit/kit.lua),
+-- (online/session/join.lua) and the coop saves' question (online/saves/saves.lua) on the Uplink kit (ui/kit/kit.lua),
 -- with the Steam link only: its root is built in a world or on the title screen, after one lookup a 250 ms tick. The
 -- feed and the HUDs first: the menu draws over them, the questions over all.
 -- Each module's groups are its build steps (main/loader.lua's build), run here at their old places.
@@ -26,9 +26,9 @@ if M.settings then
     require('main.loader').build(M,'online.modes.race','hud',Ui)
     require('main.loader').build(M,'world.maps.matrix13','hud',Ui)
     require('main.loader').build(M,'online.session','code_box',Ui)
-    -- The first-launch guide (ui/kit/guide.lua): the menu's Guide row and sbo guide open it; in front of the co-op
+    -- The first-launch guide (ui/kit/guide.lua): the menu's Guide row and sbo guide open it; in front of the coop
     -- saves' question, it takes the question's keys, pad, clicks and loops first (front), and the question waits for
-    -- it. It never opens over another co-op panel (busy).
+    -- it. It never opens over another coop panel (busy).
     M.guide=require('ui.kit.guide').new({kit=M.kit,link=M.link,settings=M.settings,theme=Ui.THEME,log=log,
         folder=M.folder,
         busy=function()
@@ -42,16 +42,16 @@ if M.settings then
         for _,name in ipairs(names) do if type(M[name])=='table' then list[#list+1]=M[name] end end
         return list
     end
-    -- The modules' TEST TOOLS pages, read at each draw: an off module's stub gives no title, so no row. The co-op menu
+    -- The modules' TEST TOOLS pages, read at each draw: an off module's stub gives no title, so no row. The SBO menu
     -- and the pause menu's Online page (main/input.lua) list the same.
     function M.menu_pages() return exported({'eve_page','devmenu_page','viewer_page'}) end
     -- The SBO menu's actions (ui/kit/menu.lua): a setting written, a row run in place or once the menu closed, a key
-    -- taken. While the online sessions are off, Find a session's open refuses: the log says why.
+    -- taken. While the Coop sessions are off, Find a session's open refuses: the log says why.
     local actions=require('ui.kit.menu').new({kit=M.kit,link=M.link,settings=M.settings,look=M.look,online=M.online,
         puppet=require('main.loader').view(M,'puppet'),run=M.run,log=log,
         chat=require('main.loader').view(M,'box'),code=require('main.loader').view(M,'code_box'),guide=M.guide,
         sessions=setmetatable({open=function(...)
-            if M.off_modules['online.session'] then return false,'online sessions are off until the mod reloads' end
+            if M.off_modules['online.session'] then return false,'Coop sessions are off until the mod reloads' end
             return M.sessions.open(...)
         end},{__index=require('main.loader').view(M,'sessions')})})
     -- The SBO menu's body (ui/kit/hub_view.lua) and its three sets of rows
@@ -188,7 +188,7 @@ if M.settings then
     end}))
     require('main.loader').build(M,'characters','creator',Ui) -- The character creator, under the host's question.
     require('main.loader').build(M,'online.session','create',Ui)
-    -- The title's Online flow, over the title menu; the co-op saves' question over it.
+    -- The title's Online flow, over the title menu; the coop saves' question over it.
     require('main.loader').build(M,'online.entry','flow',Ui)
     require('main.loader').build(M,'online.saves','saves',Ui)
     require('main.loader').build(M,'online.lobby','screens',Ui)

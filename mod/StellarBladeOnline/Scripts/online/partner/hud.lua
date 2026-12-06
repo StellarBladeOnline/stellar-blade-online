@@ -20,7 +20,7 @@ local function cut(text,cols)
     return Chat.wrap(text,cols-1)[1]:gsub('\xE0\xB9[\x80-\x84]$','')..'…'
 end
 -- The status line's words for the strip, for link.summary: each without summary.none's prefix (up to its colon and
--- the spaces after it: 'Co-op: ', '協力プレイ：'), and no paused or lost end, which the strip puts first in words of
+-- the spaces after it: 'Coop: ', '協力プレイ：'), and no paused or lost end, which the strip puts first in words of
 -- its own.
 function P.short(words)
     local w,s=words.summary,{}

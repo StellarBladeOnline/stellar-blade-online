@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo gift: SB's cut in-game mailbox brought back as a co-op gift box, on a co-op save on both sides. A linked friend
+-- sbo gift: SB's cut in-game mailbox brought back as a coop gift box, on a coop save on both sides. A linked friend
 -- sends you consumables from her inventory, they wait in your mailbox, and you take them when you want.
 -- What SB kept of its mailbox: the widgets WB_MailBox_Set, _Detail, _ListSlot and _Toast_GetGift, their textures,
 -- BP_MailBoxItemData, the sound UI_MailBox_GetGift and MailBoxGiftTable's two rows (they enable a mailbox on an actor
@@ -23,7 +23,7 @@
 -- else nothing is sent and the items may be gone; sbo off in that wait leaves them in the file to come back, see
 -- stop()); the gift goes into the file, then its line ("s <id> <alias>
 -- <count>", link/protocol.h's gift line).
--- Her game answers "a <id>" (kept in her mailbox) or "n <id> <why>": slot (not on a co-op save), full (BOX gifts wait
+-- Her game answers "a <id>" (kept in her mailbox) or "n <id> <why>": slot (not on a coop save), full (BOX gifts wait
 -- already), item (not one of ITEMS), store (her file cannot be read or written). A refusal, no answer in WAIT s, a
 -- friend who left the lobby (not one whose link is lost and coming back), or a first line the native part could not
 -- send ("n <id> nolink") gives the items back through the shop's grant (core/items.lua's Shop.add), at the first
@@ -39,7 +39,7 @@
 -- not drone ammo (SaveType None: the game does not keep it as these items); not the cut stimpacks, whose rows only
 -- the shop adds. Their AchievementTable rows (Acquire_Item_Grenade, Ach_Reward_Acquire_Item_ConcussionGrenade and the
 -- two category guides) lead to no trophy (docs/README.md, Achievements: nothing here moves progress).
--- The file, per SteamID and co-op slot like the shop's wallet: sbo-gift-<steamid>-<index>.txt beside the mod, one
+-- The file, per SteamID and coop slot like the shop's wallet: sbo-gift-<steamid>-<index>.txt beside the mod, one
 -- entry a line, written whole through link.write_file:
 --   out <id> <alias> <count> <to> <at> <sent>   sent, waiting for her answer (to: her SteamID, 0 in the loopback; at
 --                                               and sent: os.time() of the first and the last send)
@@ -203,7 +203,7 @@ function Mailbox.new(o)
     end
     local function new_id() seq=(seq+1)%1000; return string.format('%d%03d',now(),seq) end
     local function peer(raw) return ('\n'..(raw or '')):match('\npeer=(%d+) ') end
-    -- This player's file on this co-op save, or nil and a refusal word: slot (no co-op save), store (no SteamID yet).
+    -- This player's file on this coop save, or nil and a refusal word: slot (no coop save), store (no SteamID yet).
     local function where(raw)
         raw='\n'..(raw or '')
         local index=raw:match('\nslot=coop index=(%d+)')
@@ -216,7 +216,7 @@ function Mailbox.new(o)
     -- the newest text when link.write_file removed the file and then failed to rename the .tmp over it.
     local function load(raw)
         local name,word=where(raw or status())
-        if not name then return nil,word,word=='slot' and 'not on a co-op save' or 'the Steam link is not ready yet' end
+        if not name then return nil,word,word=='slot' and 'not on a coop save' or 'the Steam link is not ready yet' end
         local text,e,code=read(name)
         if not text and (code or 2)==2 then text,e,code=read(name..'.tmp') end
         if not text and (code or 2)~=2 then return nil,'store','the gift file was not read: '..tostring(e) end
@@ -414,7 +414,7 @@ function Mailbox.new(o)
         end
         if changed then save(st) else pending=#st.out>0 or #st.back>0 end
     end
-    -- Each 250 ms: the toast's end, a send under way, the file's waiting entries (read again when the co-op slot or the
+    -- Each 250 ms: the toast's end, a send under way, the file's waiting entries (read again when the coop slot or the
     -- SteamID changed, so a gift sent from another slot comes back once that slot is loaded). The first tick takes off
     -- a toast an earlier Lua load left (a reload within TOAST s of a gift).
     function self.tick()
@@ -437,7 +437,7 @@ function Mailbox.new(o)
         if pending and file then settle(raw,t) end
     end
     -- sbo off: the toast goes. A send between its remove and its entry in the file stops here. Its items go into the
-    -- file as a back entry, which settle() gives back at the next game start on this co-op save: nothing ticks after
+    -- file as a back entry, which settle() gives back at the next game start on this coop save: nothing ticks after
     -- sbo off. The remove may also still wait for SB's logic.
     -- ponytail: a send stopped by a Lua reload in that wait (SETTLE s of play at most) loses its items; an entry
     -- written before the remove is the upgrade.

@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- What the runtime and the modules share: notices, words, ask, the co-op save check, the values several files read.
+-- What the runtime and the modules share: notices, words, ask, the coop save check, the values several files read.
 return function(M)
 local print,log=M.print,M.log
 M.notice=require('ui.kit.notice').new()
--- The UI kit (M.kit), the co-op menu, the chat's box and feed, the partner HUD, the co-op saves' question, the code
+-- The UI kit (M.kit), the SBO menu, the chat's box and feed, the partner HUD, the coop saves' question, the code
 -- box, the host's question, the Sessions screen, the Create a session screen and the SBO lobby's screens: with the
 -- Steam link, built by main/ui.lua and the modules' build steps. The SBO lobby itself (M.sbo) and its hall maps' rows
 -- (M.halls) are built by online/lobby/wiring.lua.
@@ -27,9 +27,9 @@ function M.online_ctx()
         values=values,members=link.members(),words=M.words(),online=M.online()}
 end
 -- sbo ui reset and the focus watchdog: the menu, the chat's box, the code box, the Sessions and Create a session
--- screens and the lobby's screens closed, an open host's question denied, the co-op saves' question closed as Decide
+-- screens and the lobby's screens closed, an open host's question denied, the coop saves' question closed as Decide
 -- later, the game's input given back now and the menu's mouse cursor put back; a lobby screen closed in the lobby world
--- gives the view back to EVE with the room's overlay, as Back does. With why (the watchdog's): it is logged. A co-op
+-- gives the view back to EVE with the room's overlay, as Back does. With why (the watchdog's): it is logged. A coop
 -- saves pass under way is kept. Survival Protocol's menu closes too.
 function M.ui_reset(why)
     -- The Equipment page's closet pages and camera mode forgotten first (its hold dropped, SB's list shown), then the
@@ -92,8 +92,8 @@ end
 -- sbo no, sbo recruiter, sbo fight, sbo revive test, the Doro look and probe, sbo lion's, sbo gardener fight's
 -- and sbo tendril fight's words that spawn, show and cam turning the free camera on in sbo leviathan and the other
 -- viewer commands,
--- and a scene of sbo scene run only on a co-op save (D2, N9): the native part's slot=coop, from the start of its own
--- line (a Steam name never starts one), for a co-op copy (saves=coop) or the manual co-op slot that StellarCoopSlot.txt
+-- and a scene of sbo scene run only on a coop save (D2, N9): the native part's slot=coop, from the start of its own
+-- line (a Steam name never starts one), for a coop copy (saves=coop) or the manual coop slot that StellarCoopSlot.txt
 -- names. The ghost, the Steam link and every other command are never locked to it. online true lets the Online save
 -- in too (slot=online: StellarBladeOnln, written again from the SBO server at each connection), for SBO Xion where the
 -- title's Online flow warps: the player's own saves (slot=main) stay out.
@@ -101,8 +101,8 @@ function M.slot_line() return ('\n'..(M.link and M.link.status() or '')):match('
 function M.sbo_slot(what,online)
     local line=M.slot_line()
     if line and (line:find('^slot=coop ') or online and line:find('^slot=online ')) then return true end
-    return false,what..' runs only on a co-op save'..(online and ' or the Online save' or '')
-        ..' (INSTALL.md: Co-op saves); now '..(line or 'no slot status')
+    return false,what..' runs only on a coop save'..(online and ' or the Online save' or '')
+        ..' (INSTALL.md: Coop saves); now '..(line or 'no slot status')
 end
 -- Online, the MMO (her decision of 2026-12-05): the Online save loaded (slot=online) or its name in use (saves=online,
 -- until the game restarts), the title's Online flow open (online.entry's entry_flow) or the realm joined (online.mmo's

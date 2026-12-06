@@ -16,7 +16,7 @@ local print,log=M.print,M.log
 M.wear=require('eve.wear').new({log=function(m) print('[SBO][WR] '..tostring(m)..'\n') end,
     store=M.link and M.link.store('sbo-wear.txt'),paused=function() return M.kit~=nil and M.kit.paused(true) end,
     closet=function() return M.closet.worn() end})
--- sbo glide (eve/glide.lua), logging [GL] lines: EVE's bGlide set while Jump is held in the air, on a co-op save.
+-- sbo glide (eve/glide.lua), logging [GL] lines: EVE's bGlide set while Jump is held in the air, on a coop save.
 M.glide=require('eve.glide').new({log=function(m) print('[SBO][GL] '..tostring(m)..'\n') end,
     slot=function() return M.sbo_slot('sbo glide') end})
 -- sbo emote (eve/emote.lua), logging [EM] lines: one of EVE's clips until she moves, played by the native part
@@ -38,7 +38,7 @@ local chainspin=require('eve.chainspin').new({log=function(m) print('[SBO][CS] '
         if M.off_modules['fight.bosses'] then return false,'sbo lion is not loaded: its rows carry the ChainSpin' end
         return M.lion.rows(done)
     end})
--- The co-op menu's TEST TOOLS page of sbo fly, sbo slowmo and sbo glide (eve/ui/tools.lua): fly and slowmo as the
+-- The SBO menu's TEST TOOLS page of sbo fly, sbo slowmo and sbo glide (eve/ui/tools.lua): fly and slowmo as the
 -- native part last took them in this Lua load (switched), glide as eve/glide.lua has it.
 local switched={}
 M.eve_page=require('eve.ui.tools').new({run=function(...) return M.run(...) end,

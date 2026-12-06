@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- EVE's cut moves' page of the co-op menu's TEST TOOLS (ui/kit/model.lua says a page's shape): Debug flight (sbo
+-- EVE's cut moves' page of the SBO menu's TEST TOOLS (ui/kit/model.lua says a page's shape): Debug flight (sbo
 -- fly), Slow motion (sbo slowmo) and Glide (sbo glide) as switches. Select, left or right asks the other state
--- through the console's own path (run: logged, refused at sbo off and, for on, off a co-op save, as typed); a refusal
+-- through the console's own path (run: logged, refused at sbo off and, for on, off a coop save, as typed); a refusal
 -- shows under the rows. Each shows On while the native part took its last on in this Lua load (fly and slowmo) or
 -- eve/glide.lua has it on (glide).
 local Tools={}

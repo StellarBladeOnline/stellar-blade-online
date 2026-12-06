@@ -181,7 +181,7 @@ def check(owners):
 
 
 # The header's head after the generated line: what the batch holds.
-HEAD = ("The team shop's batch (kTeamshopRecipe), asked by world/teamshop at the title on the co-op save files. "
+HEAD = ("The team shop's batch (kTeamshopRecipe), asked by world/teamshop at the title on the coop save files. "
         'Per team item an ItemTable row named after its alias (a copy of its donor with its own fields) and a '
         f'ShopItemTable row <alias>_Buy (a copy of {SHOPITEM_DONOR}) that sells it for {MONEY}; then the ShopTable '
         f'row {SHOP} (a copy of {SHOP_DONOR} with no tag), which lists every _Buy row and comes last, once every row '

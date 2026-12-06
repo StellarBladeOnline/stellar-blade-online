@@ -372,7 +372,7 @@ function Scene.new(o)
             words[#words+1]=string.format('%s, %s (%d s, %s), in %s within %d m of %s (%s)',name,s.title,s.seconds,
                 s.sound,s.land,FAR,s.place,xyz(s.stage))
         end
-        return 'Scenes: '..table.concat(words,'; ')..'. Co-op save only; sbo where shows where you stand'
+        return 'Scenes: '..table.concat(words,'; ')..'. Coop save only; sbo where shows where you stand'
             ..(cur and '; '..cur.s.title..' is under way' or '')..'.'
     end
     -- s played; talk: a talk's {sequence=, done=, seen=, direct=}, with no map or stage gate.

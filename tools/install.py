@@ -310,7 +310,7 @@ def uninstall(target, dry_run):
     if listed.is_file() and any(line.strip().startswith(NAME)
                                 for line in listed.read_text(encoding='utf-8-sig', errors='replace').splitlines()):
         print(f'mods.txt still names {NAME}: remove that line by hand ({listed})')
-    print('Saves, the co-op copies and StellarCoopSlot.txt are never touched (INSTALL.md: Co-op saves).')
+    print('Saves, the coop copies and StellarCoopSlot.txt are never touched (INSTALL.md: Coop saves).')
 
 
 def subjects():

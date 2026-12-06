@@ -8,7 +8,7 @@ local Group={}
 function Group.new(o)
     local sbo_slot=o.sbo_slot
     local self={}
-    -- test: the revive's solo probe at the death screen, on a co-op save only (online/group/group.lua says why not).
+    -- test: the revive's solo probe at the death screen, on a coop save only (online/group/group.lua says why not).
     function self.revive(sub,extra)
         if sub~='test' or extra~=nil then return false,'Use: sbo revive test' end
         local group=o.group() -- online/group/wiring.lua builds it, with the Steam link only.

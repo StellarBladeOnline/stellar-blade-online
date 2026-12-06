@@ -8,13 +8,13 @@
 
 namespace sbo::pose {
 namespace {
-// sbo on: the co-op saves' copies (decision 9) run for this game run.
+// sbo on: the coop saves' copies (decision 9) run for this game run.
 std::atomic<bool> sbo_copies{false};
 
-// ---- The co-op saves' copies before each of SB's saves (game/rotation.h, decision 9), the game thread's half ----
+// ---- The coop saves' copies before each of SB's saves (game/rotation.h, decision 9), the game thread's half ----
 // Each frame while sbo on asked for them: SB's save manager found as its save call finds it (a pass with any pointer
 // on the way implausible does nothing), its queue's count watched. Once it falls to 0, SB's last write is complete and
-// no other has started, so in that same call: one stat per co-op slot, and for a slot whose .sav changed since the
+// no other has started, so in that same call: one stat per coop slot, and for a slot whose .sav changed since the
 // look before, SB's Backup\StellarBladeCoop0N_Old.sav read whole (the save as it was before that write) and handed to
 // the worker, which writes the copy. Under its own SEH latch: the first fault ends the copies for the run.
 std::atomic<bool> sbo_faulted{false};
@@ -28,7 +28,7 @@ std::atomic<bool> sbo_skip[twins::kSlots];
 std::string sbo_old[twins::kSlots];
 std::atomic<bool> sbo_old_ready[twins::kSlots];
 rotation::QueueWatch sbo_queue;
-twins::Stat sbo_seen[twins::kSlots]; // Each co-op .sav at the last look.
+twins::Stat sbo_seen[twins::kSlots]; // Each coop .sav at the last look.
 bool sbo_looked = false;             // The first look, at the copies' first pass, makes no copy.
 
 // The UTC time as WinFs::backup_dir stamps its folders: YYYYMMDDTHHMMSSZ. Both threads'.
@@ -198,7 +198,7 @@ struct SboGameFs {
     return exists && out.size() <= max;
   }
 };
-// Co-op slot n's .sav read whole with the game's check, in this call (the manager's queue read 0 just before it): why
+// Coop slot n's .sav read whole with the game's check, in this call (the manager's queue read 0 just before it): why
 // not, or empty. The line gives the bytes and the ms the open, read and close took.
 std::string sbo_read_save(int n, const std::string &step, std::string &bytes, twins::Stat &stat) {
   SboGameFs fs{*sbo_folder.load()};

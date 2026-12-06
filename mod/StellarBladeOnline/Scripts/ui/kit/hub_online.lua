@@ -11,10 +11,10 @@
 -- Last, under the closet's header (head.closet), the closet's row (has.closet, as has.lobby serves the lobby module): it runs
 -- o.closet, which closes the menu and opens the pause menu on its Equipment page; its detail line is its description.
 -- The picker's close (friends stop) runs on every way out: back, the tab dropped, the menu closed by a row, the
--- online session ended.
+-- Coop session ended.
 -- Any other row of Model.AWAY closes the menu, then runs through actions.away; Lobby menu closes it,
 -- then opens its own screen; any other row runs in place through actions.act (Leave and Remove ask for
--- a second Select within 3 s, as model.lua's confirm). The status line holds the co-op line's state while a camp phone
+-- a second Select within 3 s, as model.lua's confirm). The status line holds the coop line's state while a camp phone
 -- booth is near; the detail line holds the row's note, else the chat's newest notice, else the link's summary and ping.
 -- Each HOVER s, a slot the mouse moved onto takes the focus; a resting mouse never does. The mouse wheel walks the
 -- picker's friends one a notch, no wrap, the window following, so the mouse reaches the friends past SHOWN (the session
@@ -58,7 +58,7 @@ function HubOnline.list(ctx,has)
     return out
 end
 
--- The co-op line's state: free (no session), open (hosting, no friend linked or her connection lost), linked (her
+-- The coop line's state: free (no session), open (hosting, no friend linked or her connection lost), linked (her
 -- name, else the status line's word for her; on the host with slot 0 free, the first member past the handshake;
 -- plus the count of the other members past it), else nil (before Steam, connecting, a guest's connection lost).
 function HubOnline.line(link,words,mode)

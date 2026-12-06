@@ -23,7 +23,7 @@ Texts lines(const std::string &status, const std::string &head) {
   }
   return out;
 }
-// Link i hosts an online session with these words after host; its lobby id.
+// Link i hosts a Coop session with these words after host; its lobby id.
 uint64_t host(Mesh &m, int i, const std::string &how) {
   m.tick(i, "host " + how);
   m.round();
@@ -39,7 +39,7 @@ void lobby_of(uint64_t id, uint64_t owner, int type, bool full, const std::map<s
     F.members[id].push_back(kStranger);
   F.data[id] = data;
 }
-// The rows of a Public online session hosted by owner, as its game writes them, with her SBO peer proof.
+// The rows of a Public Coop session hosted by owner, as its game writes them, with her SBO peer proof.
 std::map<std::string, std::string> rows(uint64_t owner, const std::string &name = "Host") {
   return {{kLobbyKey, kTag}, {kListKey, "1"}, {kOwnerKey, std::to_string(owner)}, {kHostKey, name},
           {kPlayersKey, "1/2"}, {kProofKey, fake_proof(owner)}};

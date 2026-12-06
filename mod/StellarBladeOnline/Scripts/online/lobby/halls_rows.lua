@@ -4,7 +4,7 @@
 -- The hall lobbies' world, zone and seat rows: the native part's halls batch (online/lobby/halls_rows.h's kHallsRecipe,
 -- added on the game thread), one WorldTable row and one type-5 ZoneTable row for each map of online/lobby/sbo_maps.lua,
 -- so SB's warp reaches the maps of the local lobby pak, then one ZoneEnvSpawnTable row for each of its seats with a
--- row, the row the chair of SB's spawned at that seat binds to by name. Asked at the title on the co-op save files
+-- row, the row the chair of SB's spawned at that seat binds to by name. Asked at the title on the coop save files
 -- (core/enemy.lua's title_batch, from main.lua's 250 ms loop), once a game run, and only once the lobby pak gate
 -- passed: with no pak there is nothing to add, and nothing is said here. ok() tells online/lobby/sbo.lua whether the
 -- hall maps can be used: a refusal (an ID a later SB update took, a row size that changed, a fault, rows that read back
@@ -60,7 +60,7 @@ function Halls.new(o)
     local title,title_stop=e.title_batch(function()
         if version==nil then version=o.gate() or false end
         asking=version~=false
-        return version and 'the co-op save files and lobby pak '..version or nil
+        return version and 'the coop save files and lobby pak '..version or nil
     end,'the next visit of the title',function(fine)
         asking=false
         if fine then verdict=true return end

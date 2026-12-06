@@ -466,7 +466,7 @@ void pilot_in(const uint8_t *data, size_t size) {
 }
 
 // The only way in, for one ghost slot: a table to take_table, a pose or a delta of this protocol to the game thread's
-// inbox, an SBE from slot 0 to the drawn side, anything else counted. Same-place enemies run with the co-op partner
+// inbox, an SBE from slot 0 to the drawn side, anything else counted. Same-place enemies run with the coop partner
 // only, who holds slot 0, so an SBE from another slot is dropped. Show lines are channel 2's text: hers come through
 // pilot_pass, a recording's through replay_receive.
 void wire_receive(size_t slot, const uint8_t *data, size_t size, uint64_t now_us) {

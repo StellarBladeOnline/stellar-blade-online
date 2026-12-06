@@ -212,7 +212,7 @@ __declspec(noinline) void pilot_body() {
     taker.step(g, base, t.gen, fresh ? owned : nullptr, n, t.on, start / 1000);
     taker.refused(pilot_stream.untaken, pilot_stream.untaken_oe, pilot_stream.untaken_count);
     // Where her ghost's main mesh was last drawn in our world, for the host's nearer rule (stage 3b); none before its
-    // first pose (a drawn root's scale is never 0). Hers is slot 0's ghost, the co-op partner's: the one same-place
+    // first pose (a drawn root's scale is never 0). Hers is slot 0's ghost, the coop partner's: the one same-place
     // enemies and the PvP test's stand-in follow (stage 4 gives each proxy its own slot).
     const Drawn *her = session ? session->remotes[0].get() : nullptr;
     pilot_stream.her_ok = her && her->drawn() && !her->ghost_gone && her->draw_root[7] > 0;

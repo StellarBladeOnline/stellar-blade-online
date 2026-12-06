@@ -1,9 +1,9 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The co-op menu's model (UI-DESIGN 4.1 and its Options table), no engine call: the main page's rows by session state,
--- the co-op line's (a camp phone booth's page: the main page's session rows, Co-op menu and Hang up),
--- the Options tree (every co-op setting as a toggle, a choice, a range or a key; Reset all keys too), a cursor that
+-- The SBO menu's model (UI-DESIGN 4.1 and its Options table), no engine call: the main page's rows by session state,
+-- the coop line's (a camp phone booth's page: the main page's session rows, SBO menu and Hang up),
+-- the Options tree (every coop setting as a toggle, a choice, a range or a key; Reset all keys too), a cursor that
 -- skips section headers and wraps, Leave, Remove and Reset all keys only on a second Select of that row within 3 s
 -- (Host a session too on the pause menu's Online page),
 -- values read as the mod reads sbo-settings.txt (link.parse_settings) and each change as the one value to write there
@@ -15,7 +15,7 @@ local M={}
 -- ctx: {mode=link.mode() ('none', 'host', 'guest', nil before Steam), chat=the chat box can open (a session, the SBO
 -- lobby too), code=our join code while we host with one (link.code), stranger=a player we let in who is not our Steam
 -- friend ({id=, name=}, link.stranger), values=the settings' values (M.read), for a row shown by another one's value,
--- members=the online session's other players past the handshake (link.members()'s), for their mute rows,
+-- members=the Coop session's other players past the handshake (link.members()'s), for their mute rows,
 -- modes=the modules' MODES pages and pages=their TEST TOOLS pages (see below), each listed while its title in these
 -- words is not nil, words=the player's words}.
 -- A module's page: {title=function(words) -> its name or nil (off: not listed), rows=function(words) -> its rows, made
@@ -25,7 +25,7 @@ local M={}
 -- console's English refusal, under the rows.
 -- confirm: the row runs on a second Select within 3 s.
 local function none(c) return c.mode=='none' end
--- The rows that need the game world: the co-op menu closes before it runs them (ui/kit/menu.lua's away). The pause
+-- The rows that need the game world: the SBO menu closes before it runs them (ui/kit/menu.lua's away). The pause
 -- menu's Online page keeps its own shorter list (ui/kit/online_page.lua's AWAY): it hosts and invites in place.
 M.AWAY={host=true,invite=true,find=true,join_code=true,chat=true,guide=true}
 M.MAIN={
@@ -50,7 +50,7 @@ M.MAIN={
     {id='close'},
 }
 local function main_row(id) for _,row in ipairs(M.MAIN) do if row.id==id then return row end end end
--- The co-op line: the main page's own session rows (the same tables: the same show and confirm), then Co-op menu (the
+-- The coop line: the main page's own session rows (the same tables: the same show and confirm), then SBO menu (the
 -- main page) and Hang up (closed).
 M.LINE={{head='line'},main_row('host'),main_row('invite'),main_row('copy'),main_row('find'),main_row('join_code'),
     main_row('remove'),main_row('leave'),{id='menu'},{id='hangup'}}
@@ -137,7 +137,7 @@ M.OPTIONS={
     toggle('daynight','on'), -- At once: world/daynight/daynight.lua reads it every 250 ms.
     toggle('weather','on'), -- At once: world/weather/weather.lua reads it every 250 ms (in solo only).
     -- At once: world/daynight/daynight.lua sends it with each cycle ask. It never removes the night or the weather, so
-    -- it counts in an online session too.
+    -- it counts in a Coop session too.
     range('daynight_dark',0,100,10,50),
     {head='chat'},
     toggle('chat','on'),
@@ -231,7 +231,7 @@ function M.rebind(values,key,text)
     return 'set',key,new.name
 end
 -- start: the page it opens on, 'main' (the default) or 'line'. confirm: a set of row ids that also run on a second
--- Select within 3 s on this model only (the pause menu's Online page gives {host=true}); nil for the co-op menu.
+-- Select within 3 s on this model only (the pause menu's Online page gives {host=true}); nil for the SBO menu.
 function M.new(start,confirm)
     local self,page,id,index,asked={},start or 'main',nil,1,nil -- asked: {id=, at=} the first Select of a confirm row.
     local mod=nil -- The module page open (page 'module').
@@ -241,7 +241,7 @@ function M.new(start,confirm)
     function self.page() return page end
     function self.module() return mod end -- The module page open, or nil.
     -- The page's rows shown in this state, headers included. A header with no row under it is left out. Options ends
-    -- with one mute row per other player of the online session, under Chat: {id='mute', member=her SteamID, name=,
+    -- with one mute row per other player of the Coop session, under Chat: {id='mute', member=her SteamID, name=,
     -- muted=}, the same table for her each call (the menu finds the cursor's row by identity).
     local mutes,pages={},{}
     function self.rows(ctx)
@@ -315,7 +315,7 @@ function M.new(start,confirm)
     -- whether she is muted now (the caller mutes or unmutes her); 'confirm_leave',
     -- 'confirm_remove', 'confirm_reset_keys' or, with confirm's host, 'confirm_host' (the row runs on a second Select
     -- of it within 3 s); 'options' or
-    -- 'main' (the page changed: Co-op menu gives 'main'); 'rebind', key; or a setting's next value, as change(). nil
+    -- 'main' (the page changed: SBO menu gives 'main'); 'rebind', key; or a setting's next value, as change(). nil
     -- when a first Select on Leave or Remove is pending (under 3 s old) and that row went (the session ended, the
     -- player left): the press was meant for it, not for its place.
     -- On a module page: 'run' and its row (the caller runs its select). On a module page's row of the main page:

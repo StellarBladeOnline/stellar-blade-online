@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- SBO Xion's commands, arrival, day table and watch (world/maps/sboxion/sboxion.lua) over a fake world: 72 env volumes
 -- (65 in E04_ENV_VOL with the 41 of the day table, 21 of them stored other than the table), 95 streaming levels with
--- the two probe levels, EVE's map and place, the status text and the clock. Covered: sbo xion's refusals (not a co-op
+-- the two probe levels, EVE's map and place, the status text and the clock. Covered: sbo xion's refusals (not a coop
 -- save, in a session, no pak, rows refused, a fault, already inside) and its request for each point, sbo xion leave's
 -- request from any map and the native answer relayed once; at an arrival the 41 writes matched by level and name, a
 -- volume of the same name in another level left alone, the counts 72, 65 and 41, the read-back, the levels line and the
@@ -201,13 +201,13 @@ local rooms_store={save=function(line) rooms_kept=line end,load=function() retur
     clear=function() rooms_kept=nil end}
 local function hidden_rows() local n=0; for _ in pairs(rows_hidden) do n=n+1 end; return n end
 local SB_XION='/game/art/bg/worldmap/level_p/e04'
-local together=false -- An online session holds (o.together).
+local together=false -- A Coop session holds (o.together).
 local function new()
     logs,asked,calls={},{},{}
     return Xion.new({log=function(m) logs[#logs+1]=m end,
         status=function() return 'mod=v\n'..ENGINE..'\n'..rows_line..'\n'..warp_line..'\nlast=x\n' end,
         ask=function(l) asked[#asked+1]=l; return true,'asked the native part: '..l end,paks=PAKS,read=read,
-        slot=function(what) if slot_ok then return true end return false,what..' runs only on a co-op save' end,
+        slot=function(what) if slot_ok then return true end return false,what..' runs only on a coop save' end,
         mode=function() return mode end,me=function() return me end,world=world,rooms_store=rooms_store,
         together=function() return together end})
 end
@@ -225,9 +225,9 @@ me={at={X=0,Y=0,Z=0},map=SB_XION}
 local x=new()
 slot_ok=false
 local ok,why=x.enter('city')
-assert(not ok and why=='sbo xion runs only on a co-op save',why)
+assert(not ok and why=='sbo xion runs only on a coop save',why)
 ok,why=x.leave()
-assert(not ok and why=='sbo xion leave runs only on a co-op save',why)
+assert(not ok and why=='sbo xion leave runs only on a coop save',why)
 slot_ok=true
 ok,why=x.enter('roof')
 assert(not ok and why=='sbo xion: no arrival point roof',why)
@@ -283,9 +283,9 @@ assert(times('sboxion: no answer of the native part in 10 s (sboxionwarp=entered
 x=new()
 slot_ok=false
 ok,why=x.can_enter()
-assert(not ok and why=='sbo xion runs only on a co-op save',why)
+assert(not ok and why=='sbo xion runs only on a coop save',why)
 slot_ok=true
-assert(x.can_enter()==true,'can_enter passes on a co-op save with the pak')
+assert(x.can_enter()==true,'can_enter passes on a coop save with the pak')
 pak(false)
 ok,why=new().can_enter()
 assert(not ok and why:find('sbo xion needs the zSBO_Xion test pak',1,true),why)
@@ -937,7 +937,7 @@ assert(went==2,'The body goes at sbo off')
 world.levels=levels_before
 -- The follow's way in (online/group/travel.lua): ready() gives enter's refusal or nil; enter('host', point) asks the
 -- warp to that point in whole centimetres; the arrival hands it to the recovery as the stay's arrival point and says
--- the pak's version. friend_wait() is the s left of the respawn's wait in an online session, none with the
+-- the pak's version. friend_wait() is the s left of the respawn's wait in a Coop session, none with the
 -- recovery off.
 fresh()
 pak(true)
@@ -945,7 +945,7 @@ rows_line,warp_line='sboxion=rows added=2/2 asks=1 spawns=? char=0/0 skills=0/0 
 me={at={X=0,Y=0,Z=0},map=SB_XION}
 x=new()
 slot_ok=false
-assert(x.ready()=='sbo xion runs only on a co-op save',tostring(x.ready()))
+assert(x.ready()=='sbo xion runs only on a coop save',tostring(x.ready()))
 slot_ok=true
 assert(x.ready()==nil,tostring(x.ready()))
 pak(false)
@@ -960,7 +960,7 @@ pass(x,0.25)
 assert(logged('sboxion: recovery on: floor Z -3275, arrival point host (100, -200, 300)'),logs[2])
 assert(logged('sboxion: pak '),'The pak line at the arrival')
 assert(x.ready()=='sbo xion: EVE is in SBO Xion already; way out: sbo xion leave',tostring(x.ready()))
-assert(x.friend_wait()==nil,'Out of an online session no wait')
+assert(x.friend_wait()==nil,'Out of a Coop session no wait')
 together=true
 assert(x.friend_wait()==D.FRIEND and D.FRIEND==10)
 assert(x.recover('off'))

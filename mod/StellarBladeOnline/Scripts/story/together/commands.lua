@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo scenes (story together, experimental): on and off change it until the mod reloads, whatever shared_story says
--- (the native part then waits for a friend and a co-op save). status answers with the story= line and its counters (the
+-- (the native part then waits for a friend and a coop save). status answers with the story= line and its counters (the
 -- native part's answer follows in the log). story/together/wiring.lua builds it with new(o) at each Lua load and
 -- main/loader.lua merges it into the command table; main/pass.lua asks the native part by itself for shared_story
 -- (story/together/wiring.lua's scenes_asks). o: link, native_tick, ask (a line for the native part) and

@@ -4,39 +4,39 @@
 -- main.lua's console dispatch with UE4SS stubbed (fixture.lua): every sbo command reaches the right handler, bad input
 -- is refused, the ghost's capture and remote table are fed every 250 ms with the world state, the keys only hand their
 -- action to the game thread, sbo no reaches the Night Operation probe and sbo recruiter the recruiter preview on the
--- co-op save slot only (both ticked every frame until sbo off, which despawns the recruiter on any slot even when that
--- raises), sbo nightop reaches Night Operation's run (its shop too, with link.store for the wallets) on the co-op save
+-- coop save slot only (both ticked every frame until sbo off, which despawns the recruiter on any slot even when that
+-- raises), sbo nightop reaches Night Operation's run (its shop too, with link.store for the wallets) on the coop save
 -- slot only, its stop on any slot (ticked every 250 ms until sbo off, which ends it even when that raises), sbo
--- challenge reaches the same run on the co-op save slot only, its stop on any slot, with sbo-records.txt in the mod
+-- challenge reaches the same run on the coop save slot only, its stop on any slot, with sbo-records.txt in the mod
 -- folder (none when the folder is unknown), the friend's revive (online/group/group.lua) is built with the link and
 -- ticked every 250 ms until sbo off (its photo state and cut go into the state), sbo revive test reaches its probe,
 -- the follow (online/group/travel.lua) is built and ticked the same way, sbo look changes what the ghost shows and
 -- builds it again, the photo mode is read every 250 ms with a save loaded and goes into the state while our own veils
 -- the notices, the ghost and its tag as set, sbo freeze checks its arguments, sbo race look and sbo race probe doro
 -- reach the Doro look (restored and ticked every frame, ended by sbo off), sbo race reaches the Doro race
--- (online/modes/race/run.lua: its start on the co-op save slot only; ticked every frame and every 250 ms, its HUD on
+-- (online/modes/race/run.lua: its start on the coop save slot only; ticked every frame and every 250 ms, its HUD on
 -- the kit, race_key's checkpoint on F9, ended by sbo off; sbo nightop start refused while it is armed), sbo
 -- leviathan reaches fight/bosses/leviathan.lua with all six words after it (show and cam turning the camera on, on the
--- co-op save slot only; cam turning it off and cam's speed on any; restored and ticked every frame, ended by sbo off),
+-- coop save slot only; cam turning it off and cam's speed on any; restored and ticked every frame, ended by sbo off),
 -- sbo gardener, sbo tendril, sbo mann, sbo nier, sbo orcal and sbo enya reach it too, each as its own creature's
--- command, sbo lion reaches fight/bosses/lion.lua (the words that spawn on the co-op save slot only; ticked every
--- frame, ended by sbo off), sbo gardener fight reaches fight/bosses/gardener.lua (the words that spawn on the co-op
+-- command, sbo lion reaches fight/bosses/lion.lua (the words that spawn on the coop save slot only; ticked every
+-- frame, ended by sbo off), sbo gardener fight reaches fight/bosses/gardener.lua (the words that spawn on the coop
 -- save slot only, after the viewer's off; ticked every frame, ended by sbo off), sbo tendril fight reaches
--- fight/bosses/tendril.lua the same way, sbo chainspin reaches eve/chainspin.lua on the co-op save slot only (its rows
--- through sbo lion's), sbo mxiii reaches world/maps/matrix13/level/travel.lua on the co-op save slot only (with the
+-- fight/bosses/tendril.lua the same way, sbo chainspin reaches eve/chainspin.lua on the coop save slot only (its rows
+-- through sbo lion's), sbo mxiii reaches world/maps/matrix13/level/travel.lua on the coop save slot only (with the
 -- follow, the Paks folder from the mod folder; ticked every frame, ended by sbo off), sbo wear reaches eve/wear.lua
 -- with all its words on any slot (restored and ticked every frame, waiting while the game is paused, ended by sbo
--- off), sbo scene reaches story/scenes/scene.lua (a scene on the co-op save slot only, the list and stop on any;
+-- off), sbo scene reaches story/scenes/scene.lua (a scene on the coop save slot only, the list and stop on any;
 -- restored and ticked every frame, ended by sbo off), sbo lines reaches story/scenes/lines.lua with all its words on
 -- any slot (its lines into the chat's feed only while the kit's root is up; ticked every frame, ended by sbo off),
--- sbo gift reaches cutmenus/mailbox.lua on the co-op save slot only (her gift lines in sbo-chat.txt to it, ticked
+-- sbo gift reaches cutmenus/mailbox.lua on the coop save slot only (her gift lines in sbo-chat.txt to it, ticked
 -- every 250 ms, paused with the game, photo mode or the friend's, its toast's path in sbo-gift-toast.txt and off at
--- sbo off), sbo fly and sbo slowmo ask the native part (on from the co-op save slot only), sbo shortcut asks it for
--- its list (on any slot), sbo glide reaches eve/glide.lua (on from the co-op save slot only, its own check on that
+-- sbo off), sbo fly and sbo slowmo ask the native part (on from the coop save slot only), sbo shortcut asks it for
+-- its list (on any slot), sbo glide reaches eve/glide.lua (on from the coop save slot only, its own check on that
 -- slot; restored and ticked every frame, ended by sbo off), sbo emote reaches eve/emote.lua with all its words on any
 -- slot (restored and ticked every frame, ended by sbo off), sbo-chat.txt is taken every 250 ms (session or not, sbo
 -- off included; each frame instead while a race is armed, her race lines to the race) and its text never logged, sbo
--- saves reaches the native part, sbo no, sbo recruiter and sbo challenge accept the co-op saves (slot=coop
+-- saves reaches the native part, sbo no, sbo recruiter and sbo challenge accept the coop saves (slot=coop
 -- saves=coop), sbo off holds across a Lua reload, the pose path's commands need the native tick export, an error that
 -- escapes a module's tick is logged once and the modules after it still tick, and the link is optional (no native part,
 -- no Steam link, no keys, no menu).
@@ -82,7 +82,7 @@ assert(logged('keys: F6 is also bound by a mod loaded earlier; both run') and no
 -- and the fifteen navigation keys (E for the tabs of the lobby's settings and of the Sessions screen, F for its
 -- Refresh, G for the closet's favourite on the Equipment page; Esc last of them, after the closet camera's fifteen keys: Shift+U and Shift+O before the plain U and O, P,
 -- Page Up and Page Down, then N, Save preset, last), Delete (the title's Online flow), Tab (the chat box's quick
--- strip), then the left mouse button (the co-op menu, the co-op saves' question) and the right one (the co-op menu).
+-- strip), then the left mouse button (the SBO menu, the coop saves' question) and the right one (the SBO menu).
 assert(#binds==44+2+15+15+1+1+2,#binds)
 assert(binds[1].key=='Key.F1' and binds[1].modifiers[1]==0x10 and binds[2].modifiers[1]==0x11
     and binds[3].modifiers[1]==0x12 and binds[4].key=='Key.F1' and not binds[4].modifiers and binds[44].key=='Key.F12')
@@ -113,10 +113,10 @@ press('RETURN'); assert(executes==executed+5,'Enter is queued: the chat decides 
 press('F7'); flush() -- follow_key: the travel to the host, as sbo travel host.
 assert(tv.presses==1 and logged('key F7: follow') and last()=='[SBO] OK: asked the host for camps\n',last())
 press('F6'); flush()
-assert(#asked==1 and last()=='[SBO] OK: Co-op: not in a session.\n' and logged('key F6: status'),last())
-assert(said[#said]=='Co-op: not in a session.','The summary on screen too')
+assert(#asked==1 and last()=='[SBO] OK: Coop: not in a session.\n' and logged('key F6: status'),last())
+assert(said[#said]=='Coop: not in a session.','The summary on screen too')
 kit_language='fr-FR'; press('F6'); flush()
-assert(last()=='[SBO] OK: Co-op: not in a session.\n' and said[#said]=='Co-op : aucune session en cours.',
+assert(last()=='[SBO] OK: Coop: not in a session.\n' and said[#said]=='Coop : aucune session en cours.',
     "The log in English, the screen in the game's language")
 press('F5'); flush()
 assert(last()=='[SBO] STOP: the SBO menu opens in the game world only\n'
@@ -136,7 +136,7 @@ sbo('join'); assert(asked[5]=='join')
 sbo('join','109775241234567890'); assert(asked[6]=='join 109775241234567890')
 sbo('join','12x')
 assert(#asked==6 and last():find('STOP: a lobby id is digits only, a join code 7 letters and digits',1,true),last())
--- sbo saves: the co-op saves' requests for the native part, which answers in sbo-link.log; anything else is its usage.
+-- sbo saves: the coop saves' requests for the native part, which answers in sbo-link.log; anything else is its usage.
 for _,sub in ipairs({'probe','convert','coop','main'}) do
     sbo('saves',sub)
     assert(asked[#asked]=='saves '..sub and last()=='[SBO] OK: asked the native part: saves '..sub..'\n',last())
@@ -151,7 +151,7 @@ end
 -- sbo saves refresh <0-4>: asked of the native part only when typed twice for the same slot within 10 s; the first
 -- says what it replaces.
 do
-local REFRESH='[SBO] STOP: sbo saves refresh 2 replaces the co-op copy StellarBladeCoop02.sav, played in co-op '
+local REFRESH='[SBO] STOP: sbo saves refresh 2 replaces the coop copy StellarBladeCoop02.sav, played in coop '
     ..'or not, with a new copy of your save StellarBladeSave02.sav (the old copy goes to SBOBackups first): type '
     ..'it again within 10 s to go on\n'
 sbo('saves','refresh','2'); assert(#asked==10 and last()==REFRESH,last())
@@ -166,9 +166,9 @@ end
 -- sbo saves export <0-4> <0-4>: the same, for the same two slots; the first says what it writes over and what the
 -- native part refuses. A refresh typed in between starts over.
 do
-local EXPORT='[SBO] STOP: sbo saves export 0 1 writes your co-op save StellarBladeCoop00.sav over your own '
+local EXPORT='[SBO] STOP: sbo saves export 0 1 writes your coop save StellarBladeCoop00.sav over your own '
     ..'save StellarBladeSave01.sav (your save there, if any, goes to SBOBackups first), to play on without the '
-    ..'mod; it is refused while that co-op save holds the mod\'s items or stands in Matrix XIII, and for a developer '
+    ..'mod; it is refused while that coop save holds the mod\'s items or stands in Matrix XIII, and for a developer '
     ..'save sbo shortcut load wrote: type it again within 10 s to go on\n'
 sbo('saves','export','0','1'); assert(#asked==11 and last()==EXPORT,last())
 sbo('saves','export','1','0'); assert(#asked==11,'Other slots: asked again')
@@ -231,7 +231,7 @@ pa.answer=0; assert(pt.o.asked()==nil)
 pa.answer=9
 assert(ra.steers==2 and ra.steered_at==1,'The driving each frame, before the native tick: the pose has its yaw')
 -- sbo race: its words to online/modes/race/run.lua (record, cp, save, cancel, quit on any slot), its start on the
--- co-op save slot only; race.new got the [DR] logger, the link, the ghost, the Doro look, the notices, Night
+-- coop save slot only; race.new got the [DR] logger, the link, the ghost, the Doro look, the notices, Night
 -- Operation's run, the slot check and the kit's pause.
 do
 for _,args in ipairs({{'record','quest'},{'cp'},{'save','2'},{'cancel'},{'quit'},{},{'start'},{'go','a','b'}}) do
@@ -242,7 +242,7 @@ for _,args in ipairs({{'record','quest'},{'cp'},{'save','2'},{'cancel'},{'quit'}
 end
 local raced=#ra.cmds
 sbo('race','start','quest')
-assert(#ra.cmds==raced and last()=='[SBO] STOP: sbo race start runs only on a co-op save (INSTALL.md: Co-op '
+assert(#ra.cmds==raced and last()=='[SBO] STOP: sbo race start runs only on a coop save (INSTALL.md: Coop '
     ..'saves); now no slot status\n',last())
 assert(ra.o.log==dr.log and ra.o.link==fake_link and ra.o.look.log==dr.log and ra.o.settings.race_key.name=='F9')
 assert(ra.o.store=='store sbo-race-doros.txt','sbo-race-doros.txt through the link')
@@ -264,14 +264,14 @@ status_text='engine=on\n'
 assert(dv.o.held()==nil and dr.o.retick()==nil,'Unread')
 status_text=was_status
 assert(dv.o.riding==ra.o.riding and not ra.o.riding(),'The race and its drive read whether EVE rides')
--- sbo race drive reaches online/modes/race/run.lua on any slot; its probe on a co-op save only.
+-- sbo race drive reaches online/modes/race/run.lua on any slot; its probe on a coop save only.
 sbo('race','drive','top','2600')
 assert(ra.cmds[#ra.cmds][1]=='drive' and ra.cmds[#ra.cmds][2]=='top' and ra.cmds[#ra.cmds][3]=='2600')
 raced=#ra.cmds
 sbo('race','drive','probe')
-assert(#ra.cmds==raced and last()=='[SBO] STOP: sbo race drive runs only on a co-op save (INSTALL.md: '
-    ..'Co-op saves); now no slot status\n',last())
-assert(select(2,ra.o.slot())=='sbo race runs only on a co-op save (INSTALL.md: Co-op saves); now no slot status')
+assert(#ra.cmds==raced and last()=='[SBO] STOP: sbo race drive runs only on a coop save (INSTALL.md: '
+    ..'Coop saves); now no slot status\n',last())
+assert(select(2,ra.o.slot())=='sbo race runs only on a coop save (INSTALL.md: Coop saves); now no slot status')
 assert(ra.o.night()==false and ra.o.paused()==false)
 nr.running=true; assert(ra.o.night()==true); nr.running=nil
 kit_paused=true; assert(ra.o.paused()==true); kit_paused=false
@@ -324,7 +324,7 @@ do
     assert(#nr.chs==chs and last()=='[SBO] STOP: a Doro race is armed: sbo race quit leaves it\n',last())
     ra.armed=false
 end
--- sbo no: the probe gets its subcommand, a [NO] logger, the native request and the status, with the co-op slot loaded.
+-- sbo no: the probe gets its subcommand, a [NO] logger, the native request and the status, with the coop slot loaded.
 status_text=with_slot('slot=coop index=4 marker=4\n')
 sbo('no','rule')
 assert(#probe_runs==1 and probe_runs[1][1]=='rule' and last()=='[SBO] OK: probe rule\n',last())
@@ -333,7 +333,7 @@ probe.log('baseline: x'); assert(last()=='[SBO][NO] baseline: x\n',last())
 local asked_ok,asked_text=probe.ask('nightop')
 assert(asked_ok and asked_text=='asked the native part: nightop' and asked[#asked]=='nightop')
 assert(probe.status()==status_text)
--- sbo nightop: its words, an [NR] logger, the status and the UI kit's pause, with the co-op slot loaded.
+-- sbo nightop: its words, an [NR] logger, the status and the UI kit's pause, with the coop slot loaded.
 sbo('nightop','start','noaggro')
 assert(#nr.runs==1 and nr.runs[1][1]=='start' and nr.runs[1][2]=='noaggro' and nr.runs[1][3]==nil)
 assert(last()=='[SBO] OK: nightop start\n',last())
@@ -350,7 +350,7 @@ assert(nr.hud and nr.hud.kit and nr.hud.kit.paused and nr.hud.theme and nr.hud.t
     and nr.hud.settings.ui_language,'night.hud')
 nr.o.tell(function(w) return w.night.wave_notice:format(2,5) end)
 assert(said[#said]=='Night Operation: wave 2/5.' and said_en[#said]=='Night Operation: wave 2/5.',said[#said])
--- sbo challenge: its words reach the same run, with the co-op slot loaded. The best runs are in sbo-records.txt in
+-- sbo challenge: its words reach the same run, with the coop slot loaded. The best runs are in sbo-records.txt in
 -- the mod folder, read and written through core/link.lua's files.
 sbo('challenge','targets','x')
 assert(#nr.chs==1 and nr.chs[1][1]=='targets' and nr.chs[1][2]=='x' and #nr.runs==3,'Its own words')
@@ -383,11 +383,11 @@ end
 assert(nr.o.send('h 1 42 ask')==true and fake_link.nights[#fake_link.nights]=='h 1 42 ask')
 assert(nr.o.friend()=='Kaanta')
 assert(nr.o.store('sbo-night-7-4.txt')=='store sbo-night-7-4.txt')
--- Its shop words reach it, on the co-op save.
+-- Its shop words reach it, on the coop save.
 sbo('nightop','buy','2','3','4')
 assert(nr.runs[#nr.runs][1]=='buy' and nr.runs[#nr.runs][2]=='2' and nr.runs[#nr.runs][3]=='3'
     and nr.runs[#nr.runs][4]=='4','A fourth word reaches it too')
--- sbo recruiter: its arguments and an [RC] logger, with the co-op slot loaded.
+-- sbo recruiter: its arguments and an [RC] logger, with the coop slot loaded.
 sbo('recruiter','off'); assert(#rc_runs==1 and rc_runs[1][1]=='off' and rc_runs[1][2]==nil,'off reaches it')
 assert(last()=='[SBO] OK: recruiter off\n',last())
 sbo('recruiter','off','x')
@@ -420,7 +420,7 @@ for _,case in ipairs({{with_slot('slot=main index=0 marker=4\n'),'slot=main inde
     sbo('recruiter'); assert(#rc_runs==recruits and last()==RC_STOP..case[2]..'\n',last())
     sbo('recruiter','off'); assert(#rc_runs==recruits and last()==RC_STOP..case[2]..'\n',last())
 end
--- A co-op copy loaded (the save name switched to StellarBladeCoop): the native part's slot=coop, whatever the marker.
+-- A coop copy loaded (the save name switched to StellarBladeCoop): the native part's slot=coop, whatever the marker.
 status_text=with_slot('slot=coop index=2 marker=none saves=coop\n')
 local runs,recruits=#probe_runs,#rc_runs
 sbo('no','rule'); assert(#probe_runs==runs+1 and last()=='[SBO] OK: probe rule\n',last())
@@ -544,11 +544,11 @@ at_title=true; loops[2].f(); assert(states[#states]=='world=title rate=60','The 
 at_title=false
 in_world=true; loops[2].f(); assert(states[#states]=='world=1 rate=60' and #asked==before,'No request written')
 -- Matrix XIII's rows at the title (world/maps/matrix13/level/travel.lua's title): every 250 ms with whether the title
--- shows with no save loaded and whether the game uses the co-op save files (saves=coop).
+-- shows with no save loaded and whether the game uses the coop save files (saves=coop).
 local function titled() local t=mx.titles[#mx.titles]; return t.n==2 and t[1],t[2] end
 local a,b=titled(); assert(a==false and b==false,'A world, saves unread')
 in_world,at_title,saves_info=false,true,{saves='coop'}
-loops[2].f(); a,b=titled(); assert(a==true and b==true,'The title on the co-op save files')
+loops[2].f(); a,b=titled(); assert(a==true and b==true,'The title on the coop save files')
 saves_info={saves='main'}
 loops[2].f(); a,b=titled(); assert(a==true and b==false,'Your own saves')
 in_world,saves_info=true,{saves='coop'}
@@ -611,13 +611,13 @@ end
 kit_opts.log('UI built'); assert(last()=='[SBO][UI] UI built\n',last())
 -- sbo race look on|off and sbo race probe doro: test tools, out of the usage line (USAGE in fixture.lua). The look
 -- and the ghost's Doro mode go on together, the ghost's refusal said after; off ends both, the look on or not, on any
--- save. The look and the probe start on a co-op save only.
+-- save. The look and the probe start on a coop save only.
 assert(dr.store=='store sbo-look.txt' and dr.log,'sbo-look.txt through the link')
 sbo('race','look','on')
-assert(#dr.calls==0 and not dr.ghost and last()=='[SBO] STOP: sbo race look runs only on a co-op save '
-    ..'(INSTALL.md: Co-op saves); now no slot status\n',last())
+assert(#dr.calls==0 and not dr.ghost and last()=='[SBO] STOP: sbo race look runs only on a coop save '
+    ..'(INSTALL.md: Coop saves); now no slot status\n',last())
 sbo('race','probe','doro')
-assert(#dr.calls==0 and last():find('^%[SBO%] STOP: sbo race probe runs only on a co%-op save'),last())
+assert(#dr.calls==0 and last():find('^%[SBO%] STOP: sbo race probe runs only on a coop save'),last())
 sbo('race','look','off')
 assert(dr.calls[1]=='off sbo race look off' and dr.ghost==false and last()=='[SBO] OK: look off\n',last())
 table.remove(dr.calls)
@@ -637,7 +637,7 @@ dr.no_eve=nil
 sbo('race','probe','doro'); assert(dr.calls[#dr.calls]=='probe' and last()=='[SBO] OK: probe on\n',last())
 sbo('race','drive','probe')
 assert(ra.cmds[#ra.cmds][1]=='drive' and ra.cmds[#ra.cmds][2]=='probe' and last()=='[SBO] OK: race drive\n',
-    'On a co-op save: the drive probe')
+    'On a coop save: the drive probe')
 dr.n=#dr.calls
 for _,bad in ipairs({{'look'},{'look','ON'},{'look','on','x'},{'probe'},{'probe','fx'},{'probe','doro','x'}}) do
     sbo('race',table.unpack(bad))
@@ -656,14 +656,14 @@ assert(last()=='[SBO] STOP: Doro look stopped until the mod reloads: x\n',last()
 dr.says=nil
 assert(notice_stops==0)
 -- sbo leviathan: a test tool, out of the usage line. list, play and off reach fight/bosses/leviathan.lua on any save,
--- show on a co-op save only. Each frame its restore (done once, inside it) and its tick, whose message is reported.
+-- show on a coop save only. Each frame its restore (done once, inside it) and its tick, whose message is reported.
 assert(lv.o.store=='store sbo-leviathan.txt' and lv.o.log,'sbo-leviathan.txt through the link')
 lv.o.log('list mesh CH_M_NA_10: missing')
 assert(last()=='[SBO][LV] list mesh CH_M_NA_10: missing\n',last())
 sbo('leviathan')
 assert(#lv.cmds==1 and lv.cmds[1][1]==nil and last()=='[SBO] OK: lv nil\n',last())
 sbo('leviathan','show','b')
-assert(#lv.cmds==1 and last():find('^%[SBO%] STOP: sbo leviathan show runs only on a co%-op save'),last())
+assert(#lv.cmds==1 and last():find('^%[SBO%] STOP: sbo leviathan show runs only on a coop save'),last())
 status_text=COOP
 sbo('leviathan','show','b')
 assert(lv.cmds[2][1]=='show' and lv.cmds[2][2]=='b' and last()=='[SBO] OK: lv show\n',last())
@@ -672,10 +672,10 @@ sbo('leviathan','play','smash')
 assert(lv.cmds[3][1]=='play' and lv.cmds[3][2]=='smash' and last()=='[SBO] OK: lv play\n',last())
 sbo('leviathan','off')
 assert(lv.cmds[4][1]=='off' and lv.cmds[4][2]==nil and last()=='[SBO] OK: lv off\n',last())
--- The free camera: on on a co-op save only, off and its speed anywhere; show takes four words after it, and a fifth
+-- The free camera: on on a coop save only, off and its speed anywhere; show takes four words after it, and a fifth
 -- reaches it to be refused.
 sbo('leviathan','cam')
-assert(#lv.cmds==4 and last():find('^%[SBO%] STOP: sbo leviathan cam runs only on a co%-op save'),last())
+assert(#lv.cmds==4 and last():find('^%[SBO%] STOP: sbo leviathan cam runs only on a coop save'),last())
 sbo('leviathan','cam','20')
 assert(lv.cmds[5][1]=='cam' and lv.cmds[5][2]=='20' and last()=='[SBO] OK: lv cam\n',last())
 status_text=COOP
@@ -692,9 +692,9 @@ lv.filming=nil
 -- sbo gardener and sbo tendril reach the same viewer as their own creature's command, under the same rule.
 assert(lv.cmds[9].who=='leviathan')
 sbo('gardener','show')
-assert(#lv.cmds==9 and last():find('^%[SBO%] STOP: sbo gardener show runs only on a co%-op save'),last())
+assert(#lv.cmds==9 and last():find('^%[SBO%] STOP: sbo gardener show runs only on a coop save'),last())
 sbo('tendril','cam')
-assert(#lv.cmds==9 and last():find('^%[SBO%] STOP: sbo tendril cam runs only on a co%-op save'),last())
+assert(#lv.cmds==9 and last():find('^%[SBO%] STOP: sbo tendril cam runs only on a coop save'),last())
 sbo('tendril','play','whip')
 assert(lv.cmds[10].who=='tendril' and table.concat(lv.cmds[10],' ')=='play whip'
     and last()=='[SBO] OK: lv play\n',last())
@@ -704,7 +704,7 @@ assert(lv.cmds[11].who=='gardener' and table.concat(lv.cmds[11],' ')=='show body
     table.concat(lv.cmds[11],' '))
 status_text=plain
 sbo('nier','show','sphere')
-assert(#lv.cmds==11 and last():find('^%[SBO%] STOP: sbo nier show runs only on a co%-op save'),last())
+assert(#lv.cmds==11 and last():find('^%[SBO%] STOP: sbo nier show runs only on a coop save'),last())
 for k,who in ipairs({'mann','nier','orcal','enya'}) do
     sbo(who,'list')
     assert(lv.cmds[11+k].who==who and lv.cmds[11+k][1]=='list',who)
@@ -716,7 +716,7 @@ assert(lv.restores==lv.r+1 and lv.ticks==lv.t+1,'Both each frame')
 assert(last()=='[SBO] OK: Leviathan b removed: map change.\n',last())
 lv.says=nil
 -- sbo lion: out of the usage line too. The words that spawn (none, intro, control) reach fight/bosses/lion.lua on a
--- co-op save only, rows and brain on any. Its asks are native requests and its status the link's. Each frame its tick,
+-- coop save only, rows and brain on any. Its asks are native requests and its status the link's. Each frame its tick,
 -- whose message is reported.
 li.o.log('tables: 8/8 found'); assert(last()=='[SBO][LI] tables: 8/8 found\n',last())
 assert(li.o.status()==status_text,'The native status, as the link reads it')
@@ -724,14 +724,14 @@ assert(li.o.ask('lion rows SkillTable=0x10000') and asked[#asked]=='lion rows Sk
 for _,words in ipairs({{},{'intro'},{'control'}}) do
     sbo('lion',table.unpack(words))
     assert(#li.cmds==0 and last():find('^%[SBO%] STOP: sbo lion'..(words[1] and ' '..words[1] or '')
-        ..' runs only on a co%-op save'),last())
+        ..' runs only on a coop save'),last())
 end
 sbo('lion','rows'); assert(li.cmds[1][1]=='rows' and last()=='[SBO] OK: li rows\n',last())
 sbo('lion','brain','lurker'); assert(li.cmds[2][1]=='brain' and li.cmds[2][2]=='lurker' and li.cmds[2][3]==nil)
 status_text=COOP
 sbo('lion'); sbo('lion','intro'); sbo('lion','control'); sbo('lion','control','x')
 assert(#li.cmds==6 and li.cmds[3][1]==nil and li.cmds[4][1]=='intro' and li.cmds[5][1]=='control'
-    and li.cmds[6][2]=='x','On a co-op save: each word reaches it, an extra one to be refused there')
+    and li.cmds[6][2]=='x','On a coop save: each word reaches it, an extra one to be refused there')
 status_text=plain
 li.t,li.says=li.ticks,{true,'M_LionC 50020 is here, 9.8 m from EVE: lion 1 in the [LI] lines.'}
 loops[1].f()
@@ -768,7 +768,7 @@ do
         "The race's tick logs its own error after its steer's, both once")
 end
 -- sbo gardener fight: out of the usage line too. The words that spawn (none, intro, half, skulling) reach
--- fight/bosses/gardener.lua on a co-op save only, after the viewer's off (its display and free camera put away); rows
+-- fight/bosses/gardener.lua on a coop save only, after the viewer's off (its display and free camera put away); rows
 -- on any, and any other word reaches it to be refused there. Every other sbo gardener word stays the viewer's. Its
 -- asks are native requests and its status the link's; each frame its tick, whose message is reported.
 gd.o.log('tables: 14/14 found'); assert(last()=='[SBO][GD] tables: 14/14 found\n',last())
@@ -778,14 +778,14 @@ local viewed=#lv.cmds
 for _,words in ipairs({{},{'intro'},{'half'},{'skulling'}}) do
     sbo('gardener','fight',table.unpack(words))
     assert(#gd.cmds==0 and #lv.cmds==viewed and last():find('^%[SBO%] STOP: sbo gardener fight'
-        ..(words[1] and ' '..words[1] or '')..' runs only on a co%-op save'),last())
+        ..(words[1] and ' '..words[1] or '')..' runs only on a coop save'),last())
 end
 sbo('gardener','fight','rows'); assert(gd.cmds[1][1]=='rows' and last()=='[SBO] OK: gd rows\n',last())
 sbo('gardener','fight','half','x'); assert(gd.cmds[2][1]=='half' and gd.cmds[2][2]=='x','Refused there')
 assert(#lv.cmds==viewed,'No spawn word: the viewer untouched')
 status_text=COOP
 sbo('gardener','fight'); sbo('gardener','fight','skulling')
-assert(#gd.cmds==4 and gd.cmds[3].n==2 and gd.cmds[3][1]==nil and gd.cmds[4][1]=='skulling','On a co-op save')
+assert(#gd.cmds==4 and gd.cmds[3].n==2 and gd.cmds[3][1]==nil and gd.cmds[4][1]=='skulling','On a coop save')
 assert(#lv.cmds==viewed+2 and lv.cmds[viewed+1].who=='gardener' and lv.cmds[viewed+1][1]=='off'
     and lv.cmds[viewed+2][1]=='off','The viewer\'s display and camera away before each spawn')
 sbo('gardener','list'); assert(#gd.cmds==4 and lv.cmds[viewed+3][1]=='list','The viewer\'s word')
@@ -802,12 +802,12 @@ assert(td.o.status()==status_text and td.o.ask('tendril rows SkillTable=0x10000'
 viewed=#lv.cmds
 sbo('tendril','fight')
 assert(#td.cmds==0 and #lv.cmds==viewed and last():find('^%[SBO%] STOP: sbo tendril fight runs only on a '
-    ..'co%-op save'),last())
+    ..'coop save'),last())
 sbo('tendril','fight','rows'); assert(td.cmds[1][1]=='rows' and last()=='[SBO] OK: td rows\n',last())
 sbo('tendril','fight','intro'); assert(td.cmds[2][1]=='intro' and #lv.cmds==viewed,'Refused there')
 status_text=COOP
 sbo('tendril','fight')
-assert(#td.cmds==3 and td.cmds[3].n==2 and td.cmds[3][1]==nil,'On a co-op save')
+assert(#td.cmds==3 and td.cmds[3].n==2 and td.cmds[3][1]==nil,'On a coop save')
 assert(#lv.cmds==viewed+1 and lv.cmds[viewed+1].who=='tendril' and lv.cmds[viewed+1][1]=='off',
     'The viewer\'s display and camera away before the spawn')
 sbo('tendril','list'); assert(#td.cmds==3 and lv.cmds[viewed+2][1]=='list','The viewer\'s word')
@@ -817,25 +817,25 @@ loops[1].f()
 assert(td.ticks==td.t+1 and last()=='[SBO] OK: M_TendrilC 50060 is here, 8.1 m from EVE: tendril 1 in the '
     ..'[TD] lines.\n',last())
 td.says=nil
--- sbo chainspin: out of the usage line too, on a co-op save only. Its rows come through sbo lion's Lion.rows, its
+-- sbo chainspin: out of the usage line too, on a coop save only. Its rows come through sbo lion's Lion.rows, its
 -- status is the link's and its lines are [CS] lines.
 cs.o.log('asked'); assert(last()=='[SBO][CS] asked\n',last())
 assert(cs.o.status()==status_text,'The native status, as the link reads it')
 assert(select(2,cs.o.rows(function(ok,m) return ok,m end))=='li rows','sbo lion\'s rows')
 sbo('chainspin')
-assert(#cs.cmds==0 and last():find('^%[SBO%] STOP: sbo chainspin runs only on a co%-op save'),last())
+assert(#cs.cmds==0 and last():find('^%[SBO%] STOP: sbo chainspin runs only on a coop save'),last())
 status_text=COOP
 sbo('chainspin'); sbo('chainspin','x')
 assert(#cs.cmds==2 and cs.cmds[1].n==1 and cs.cmds[1][1]==nil and cs.cmds[2][1]=='x'
-    and last()=='[SBO] OK: cs x\n','On a co-op save: its word reaches it, an extra one to be refused there')
+    and last()=='[SBO] OK: cs x\n','On a coop save: its word reaches it, an extra one to be refused there')
 status_text=plain
--- sbo devmenu: out of the usage line, its lines are [DM] lines and its status is the link's; a row on a co-op save
+-- sbo devmenu: out of the usage line, its lines are [DM] lines and its status is the link's; a row on a coop save
 -- only, the list, an unknown word and an extra word on any (cutmenus/devmenu.lua answers them).
 dm.o.log('asked'); assert(last()=='[SBO][DM] asked\n',last())
 assert(dm.o.status()==status_text,'The native status, as the link reads it')
 assert(dm.o.store=='store sbo-devmenu.txt','sbo-devmenu.txt through the link')
 sbo('devmenu','heal')
-assert(#dm.cmds==0 and last():find('^%[SBO%] STOP: sbo devmenu heal runs only on a co%-op save'),last())
+assert(#dm.cmds==0 and last():find('^%[SBO%] STOP: sbo devmenu heal runs only on a coop save'),last())
 sbo('devmenu'); sbo('devmenu','list'); sbo('devmenu','nope'); sbo('devmenu','heal','x')
 assert(#dm.cmds==4 and dm.cmds[1].n==2 and dm.cmds[1][1]==nil and dm.cmds[2][1]=='list' and dm.cmds[3][1]=='nope'
     and dm.cmds[4][2]=='x','The rest on any save')
@@ -856,7 +856,7 @@ do
         assert(#asked==n and last()=='[SBO] STOP: Use: sbo devinfo quest|player|off\n',last())
     end
 end
--- sbo gift: every word to cutmenus/mailbox.lua on a co-op save only; its lines are [GF] lines, its notices go on
+-- sbo gift: every word to cutmenus/mailbox.lua on a coop save only; its lines are [GF] lines, its notices go on
 -- screen through tell (in the menu's words and in English), its status, requests, files and friend are the link's; her
 -- gift lines in sbo-chat.txt reach it. It ticks every 250 ms.
 gf.o.log('sent 1'); assert(last()=='[SBO][GF] sent 1\n',last())
@@ -877,7 +877,7 @@ assert(gf.o.paused()==true,"While the friend's photo mode pauses our game")
 fake_link.paused=link_paused
 assert(gf.o.store=='store sbo-gift-toast.txt','The toast\'s path through the link')
 sbo('gift')
-assert(#gf.cmds==0 and last():find('^%[SBO%] STOP: sbo gift runs only on a co%-op save'),last())
+assert(#gf.cmds==0 and last():find('^%[SBO%] STOP: sbo gift runs only on a coop save'),last())
 status_text=COOP
 sbo('gift'); sbo('gift','send','3','2'); sbo('gift','take','1')
 assert(#gf.cmds==3 and gf.cmds[1][1]==nil and gf.cmds[2][1]=='send' and gf.cmds[2][2]=='3' and gf.cmds[2][3]=='2'
@@ -892,7 +892,7 @@ assert(gf.received[1]=='s 17 HP_Potion 3' and gf.received[2]=='a 9' and gf.ticks
 chat_lines={{rest='Zone_A',from='2'}}
 loops[2].f()
 assert(#gr.rests==1 and gr.rests[1][1]=='Zone_A' and gr.rests[1][2]=='2','Her rest line to the group module')
--- sbo mxiii: out of the usage line too, on a co-op save only. Its status and requests are the link's, its follow the
+-- sbo mxiii: out of the usage line too, on a coop save only. Its status and requests are the link's, its follow the
 -- one main.lua builds with the link (read at each call), its Paks folder from the mod folder, its file reads
 -- core/link.lua's, its lines [MX] lines; ticked every frame.
 mx.o.log('checks'); assert(last()=='[SBO][MX] checks\n',last())
@@ -902,7 +902,7 @@ assert(mx.folder=='mod/StellarBladeOnline' and mx.o.paks=='mod/StellarBladeOnlin
     and mx.o.read==require('core.link').files.read)
 assert(type(mx.o.travel().probe)=='function','The follow')
 sbo('mxiii')
-assert(#mx.cmds==0 and last():find('^%[SBO%] STOP: sbo mxiii runs only on a co%-op save'),last())
+assert(#mx.cmds==0 and last():find('^%[SBO%] STOP: sbo mxiii runs only on a coop save'),last())
 -- sbo mxiii mila: Mila's pose (world/maps/matrix13/level/mila.lua), on any save, its words never to the travel.
 sbo('mxiii','mila','9')
 assert(#mx.cmds==0 and last():find('^%[SBO%] STOP: Use: sbo mxiii mila '),last())
@@ -912,10 +912,10 @@ status_text=COOP
 sbo('mxiii'); sbo('mxiii','x'); sbo('mxiii','warp','12')
 assert(#mx.cmds==3 and mx.cmds[1].n==2 and mx.cmds[1][1]==nil and mx.cmds[2][1]=='x' and mx.cmds[2][2]==nil
     and mx.cmds[3][1]=='warp' and mx.cmds[3][2]=='12' and last()=='[SBO] OK: mx warp\n',
-    'On a co-op save: its words reach it (sbo mxiii warp <n> with its point), an extra one to be refused there')
+    'On a coop save: its words reach it (sbo mxiii warp <n> with its point), an extra one to be refused there')
 status_text=plain
--- sbo lily signal (world/maps/matrix13/quest/on_time.lua): status on any save, the rest on a co-op save only; its
--- lines [LY] lines, its status and requests the link's, its travel sbo mxiii's command (with that command's co-op save
+-- sbo lily signal (world/maps/matrix13/quest/on_time.lua): status on any save, the rest on a coop save only; its
+-- lines [LY] lines, its status and requests the link's, its travel sbo mxiii's command (with that command's coop save
 -- check), its Paks folder and file reads sbo mxiii's, its talk player world/maps/matrix13/quest/subtitles.lua's, built
 -- with the same log and sbo scene.
 ly.o.log('picked'); assert(last()=='[SBO][LY] picked\n',last())
@@ -927,19 +927,19 @@ local LILY_USE='[SBO] STOP: Use: sbo lily signal [status|quest|travel|next] | ta
 sbo('lily'); sbo('lily','signal','quest','x')
 assert(#ly.cmds==0 and last()==LILY_USE,last())
 sbo('lily','talk','prologue')
-assert(#ly.talks==0 and last():find('^%[SBO%] STOP: sbo lily talk runs only on a co%-op save'),last())
+assert(#ly.talks==0 and last():find('^%[SBO%] STOP: sbo lily talk runs only on a coop save'),last())
 sbo('lily','hold','off'); sbo('lily','hold','maybe')
 assert(#ly.holds==1 and ly.holds[1]==false and last()==LILY_USE,'hold on any save, on or off only')
 sbo('lily','signal','quest')
-assert(#ly.cmds==0 and last():find('^%[SBO%] STOP: sbo lily signal runs only on a co%-op save'),last())
+assert(#ly.cmds==0 and last():find('^%[SBO%] STOP: sbo lily signal runs only on a coop save'),last())
 sbo('lily','signal','status')
 assert(#ly.cmds==1 and ly.cmds[1][1]=='status' and last()=='[SBO] OK: ly status\n',last())
 status_text=COOP
 sbo('lily','signal'); sbo('lily','signal','travel')
-assert(#ly.cmds==3 and ly.cmds[2].n==1 and ly.cmds[2][1]==nil and ly.cmds[3][1]=='travel','On a co-op save')
+assert(#ly.cmds==3 and ly.cmds[2].n==1 and ly.cmds[2][1]==nil and ly.cmds[3][1]=='travel','On a coop save')
 status_text=plain
 sbo('scene','lily')
-assert(#ly.talks==0 and last():find('^%[SBO%] STOP: sbo scene lily runs only on a co%-op save'),last())
+assert(#ly.talks==0 and last():find('^%[SBO%] STOP: sbo scene lily runs only on a coop save'),last())
 status_text=COOP
 sbo('lily','talk','finale','kit'); sbo('scene','lily')
 assert(#ly.talks==2 and ly.talks[1][1]=='finale' and ly.talks[1][2]=='kit' and ly.talks[2][1]=='prologue'
@@ -947,7 +947,7 @@ assert(#ly.talks==2 and ly.talks[1][1]=='finale' and ly.talks[1][2]=='kit' and l
 local travels=#mx.cmds
 assert(select(2,ly.o.travel())=='mx nil' and #mx.cmds==travels+1,'Its travel is sbo mxiii, checked there')
 status_text=plain
-assert(ly.o.travel()==false and #mx.cmds==travels+1,'Off a co-op save, sbo mxiii refuses it')
+assert(ly.o.travel()==false and #mx.cmds==travels+1,'Off a coop save, sbo mxiii refuses it')
 mx.t,mx.says=mx.ticks,{true,'sbo mxiii: the rows are in and the travel to DLC02_00_Camp_00 is asked'}
 loops[1].f()
 assert(mx.ticks==mx.t+1 and last()=='[SBO] OK: sbo mxiii: the rows are in and the travel to DLC02_00_Camp_00 '
@@ -981,14 +981,14 @@ assert(last()=='[SBO] OK: ch put raven\n',last())
 ch.t=ch.ticks
 loops[2].f()
 assert(ch.ticks==ch.t+1,'Its tick in the 250 ms pass')
--- sbo scene: a scene's name on a co-op save only, the list and stop on any (an extra word reaches it, to be refused
+-- sbo scene: a scene's name on a coop save only, the list and stop on any (an extra word reaches it, to be refused
 -- there); each frame its restore (done once, inside it) and its tick, whose message is reported.
 sc.o.log('play: CreateSBZoneEvent(6, LYC02GO_E_Theater_002) called')
 assert(last()=='[SBO][SC] play: CreateSBZoneEvent(6, LYC02GO_E_Theater_002) called\n',last())
 sbo('scene')
 assert(#sc.cmds==1 and sc.cmds[1][1]==nil and last()=='[SBO] OK: sc nil\n',last())
 sbo('scene','emil')
-assert(#sc.cmds==1 and last():find('^%[SBO%] STOP: sbo scene emil runs only on a co%-op save'),last())
+assert(#sc.cmds==1 and last():find('^%[SBO%] STOP: sbo scene emil runs only on a coop save'),last())
 sbo('scene','stop'); sbo('scene','adam')
 assert(sc.cmds[2][1]=='stop' and sc.cmds[3][1]=='adam','stop and an unknown word on any save')
 status_text=COOP
@@ -1013,16 +1013,16 @@ kit_ready=true
 assert(ln.o.ready()==true and ln.o.say('Mann: line')==true and chat_calls[#chat_calls]:find('^system Mann: line'),
     chat_calls[#chat_calls])
 kit_ready=false
-ln.t,ln.says=ln.ticks,{false,'Quinn stopped: the co-op UI\'s feed cannot show its lines.'}
+ln.t,ln.says=ln.ticks,{false,'Quinn stopped: the SBO UI\'s feed cannot show its lines.'}
 loops[1].f()
-assert(ln.ticks==ln.t+1 and last()=='[SBO] STOP: Quinn stopped: the co-op UI\'s feed cannot show its lines.\n',
+assert(ln.ticks==ln.t+1 and last()=='[SBO] STOP: Quinn stopped: the SBO UI\'s feed cannot show its lines.\n',
     last())
 ln.says=nil
--- sbo fly and sbo slowmo: on asked of the native part on a co-op save only, off on any; anything else their usage.
+-- sbo fly and sbo slowmo: on asked of the native part on a coop save only, off on any; anything else their usage.
 for _,name in ipairs({'fly','slowmo'}) do
     local n=#asked
     sbo(name,'on')
-    assert(#asked==n and last():find('^%[SBO%] STOP: sbo '..name..' on runs only on a co%-op save'),last())
+    assert(#asked==n and last():find('^%[SBO%] STOP: sbo '..name..' on runs only on a coop save'),last())
     sbo(name,'off')
     assert(asked[#asked]==name..' off' and last()=='[SBO] OK: asked the native part: '..name..' off\n',last())
     status_text=COOP
@@ -1057,7 +1057,7 @@ do
     local was=ra.o.settings.shortcut_load
     ra.o.settings.shortcut_load=true
     sbo('shortcut','load','F02','1')
-    local confirm='[SBO] STOP: type sbo shortcut load F02 1 again within 10 s to write it as co-op slot 5 '
+    local confirm='[SBO] STOP: type sbo shortcut load F02 1 again within 10 s to write it as coop slot 5 '
         ..'(StellarBladeCoop04.sav, backed up first), without its achievement list; then choose Load Game, slot 5. '
         ..'Steam achievements it unlocks stay unlocked\n'
     assert(#asked==n+1 and last()==confirm,last())
@@ -1074,26 +1074,26 @@ do
     assert(#asked==n+2 and last():find('load B07 2 again',1,true),last())
     ra.o.settings.shortcut_load=was
 end
--- sbo glide: on on a co-op save only, off and anything else on any (its usage is eve/glide.lua's); its own check
+-- sbo glide: on on a coop save only, off and anything else on any (its usage is eve/glide.lua's); its own check
 -- of the slot is main.lua's sbo_slot; restored and ticked every frame, a tick's line reported.
 gl.o.log('glide on'); assert(last()=='[SBO][GL] glide on\n',last())
-assert(gl.o.slot()==false,'Its slot check: not a co-op save here')
+assert(gl.o.slot()==false,'Its slot check: not a coop save here')
 sbo('glide','on')
-assert(#gl.cmds==0 and last():find('^%[SBO%] STOP: sbo glide on runs only on a co%-op save'),last())
+assert(#gl.cmds==0 and last():find('^%[SBO%] STOP: sbo glide on runs only on a coop save'),last())
 sbo('glide','off'); sbo('glide','on','x'); sbo('glide')
 assert(#gl.cmds==3 and gl.cmds[1][1]=='off' and gl.cmds[2][2]=='x' and gl.cmds[3][1]==nil,'off and the rest on any')
 status_text=COOP
 assert(gl.o.slot()==true)
 sbo('glide','on')
 assert(gl.cmds[4][1]=='on' and last()=='[SBO] OK: gl on\n',last())
--- The Online save (slot=online) is no co-op save for sbo glide: sbo_slot lets it in only where asked (SBO Xion).
+-- The Online save (slot=online) is no coop save for sbo glide: sbo_slot lets it in only where asked (SBO Xion).
 status_text=with_slot('slot=online index=0 marker=? saves=online\n')
 assert(gl.o.slot()==false,'sbo glide: not on the Online save')
 sbo('xion','city')
-assert(not last():find('runs only on a co-op save',1,true),'sbo xion: past the save check: '..last())
+assert(not last():find('runs only on a coop save',1,true),'sbo xion: past the save check: '..last())
 status_text=plain
 sbo('xion','city')
-assert(last():find('^%[SBO%] STOP: sbo xion runs only on a co%-op save or the Online save'),last())
+assert(last():find('^%[SBO%] STOP: sbo xion runs only on a coop save or the Online save'),last())
 gl.r,gl.t,gl.says=gl.restores,gl.ticks,{false,'sbo glide stopped: no velocity'}
 loops[1].f()
 assert(gl.restores==gl.r+1 and gl.ticks==gl.t+1 and last()=='[SBO] STOP: sbo glide stopped: no velocity\n',
@@ -1116,14 +1116,14 @@ assert(em.restores==em.r+1 and em.ticks==em.t+1 and last()=='[SBO] STOP: sbo emo
     last())
 em.says=nil
 -- The friend's revive: built with the link, the ghost, the settings and her name; ticked every 250 ms on the chat's
--- clock; sbo revive test is its probe, on a co-op save only, and anything else its usage line.
+-- clock; sbo revive test is its probe, on a coop save only, and anything else its usage line.
 assert(gr.o.link==fake_link and gr.o.settings.revive==false and gr.o.name(require('ui.text').en)=='Kaanta'
     and type(gr.o.tell)=='function' and type(gr.o.log)=='function' and gr.o.puppet.her_map()=='/game/e04')
 gr.o.log('revive waits: friend far'); assert(last()=='[SBO][GR] revive waits: friend far\n',last())
 gr.count=#gr.ticks
 loops[2].f(); assert(#gr.ticks==gr.count+1 and gr.ticks[#gr.ticks]-gr.ticks[#gr.ticks-1]==0.25)
 sbo('revive','test')
-assert(gr.tests==0 and last()=='[SBO] STOP: sbo revive test runs only on a co-op save (INSTALL.md: Co-op '
+assert(gr.tests==0 and last()=='[SBO] STOP: sbo revive test runs only on a coop save (INSTALL.md: Coop '
     ..'saves); now no slot status\n',last())
 gr.status,status_text=status_text,with_slot('slot=coop index=4 marker=4\n')
 sbo('revive','test'); assert(gr.tests==1 and last()=='[SBO] OK: ServerRequest_ActorRespawn asked\n',last())
@@ -1133,7 +1133,7 @@ for _,bad in ipairs({{},{'TEST'},{'test','x'},{'on'}}) do
     assert(gr.tests==1 and last()=='[SBO] STOP: Use: sbo revive test\n',last())
 end
 -- The follow: built on (follow=true) with the link, the ghost, the settings and her name; ticked every 250 ms on the
--- chat's clock; it waits while the game is paused, in photo mode or in the co-op menu, during a Night Operation run
+-- chat's clock; it waits while the game is paused, in photo mode or in the SBO menu, during a Night Operation run
 -- and during a cutscene. sbo travel host is follow_key; sbo travel probe <camp> its solo test; sbo travel spot
 -- [<world>] <x> <y> <z> the spot warp's solo test (three numbers, or a world and three numbers); anything else its usage
 -- line.
@@ -1184,12 +1184,12 @@ assert(logged('roxanne: error (logged once until the mod reloads; the other modu
     and #tv.ticks==follows+1,'Her error skips nothing else')
 rx.tick_raise=nil
 nr.ticked,gr.count,tv.count=nr.ticked+1,gr.count+1,tv.count+1 -- That extra tick, for the counts below.
--- Roxanne's picks go through sbo nightop's own checks (the co-op slot, the race); sbo nightop stop drops a booking.
+-- Roxanne's picks go through sbo nightop's own checks (the coop slot, the race); sbo nightop stop drops a booking.
 do
     local runs=#nr.runs
-    local NOT_COOP='^sbo nightop runs only on a co%-op save'
+    local NOT_COOP='^sbo nightop runs only on a coop save'
     assert(select(2,rx.o.start('hard')):find(NOT_COOP) and #nr.runs==runs,
-        'A booked level starts through sbo nightop start and its co-op save check')
+        'A booked level starts through sbo nightop start and its coop save check')
     assert(select(2,rx.o.shop()):find(NOT_COOP) and #nr.runs==runs,'The supplies open sbo nightop shop, checked too')
     nr.phase='ask'; assert(rx.o.phase()=='ask','Her booking reads the run\'s phase'); nr.phase=nil
     rx.booked='hard'
@@ -1306,7 +1306,7 @@ loops[1].f(); assert(ticks==1,'A peer name never switches the mod off')
 -- The mod folder unknown (no Scripts folder in the chunk's name): no records file is handed over, so no bests.
 load_main(false,true)
 assert(nr.o and nr.o.records==nil,'No mod folder: no records')
--- On a main slot only sbo no refuses: the ghost and the Steam link are never locked to the co-op slot.
+-- On a main slot only sbo no refuses: the ghost and the Steam link are never locked to the coop slot.
 status_text=with_slot('slot=main index=0 marker=4\n')
 load_main(true)
 toggles=0
@@ -1495,8 +1495,8 @@ local refused,refusal=probe.ask('nightop')
 assert(not refused and refusal=='the Steam link needs the native part' and probe.status()==nil and #asked==0)
 loops[1].f(); assert(probe_ticks==1,'The probe still ticks without the native part')
 assert(rt.ticks==1 and rt.o.ready()==false,'The teleport tabs tick and stay off without the link')
-sbo('no','rule'); assert(#probe_runs==0 and last()==STOP..'no slot status\n','No native part, no co-op slot: '..last())
-sbo('ui','reset'); assert(last()=='[SBO] STOP: the co-op UI needs the Steam link\n',last())
+sbo('no','rule'); assert(#probe_runs==0 and last()==STOP..'no slot status\n','No native part, no coop slot: '..last())
+sbo('ui','reset'); assert(last()=='[SBO] STOP: the SBO UI needs the Steam link\n',last())
 sbo('revive','test'); assert(gr.o==nil and last()=='[SBO] STOP: the Steam link needs the native part\n',last())
 sbo('race','match'); assert(last():find('OK: Doro races in matches: race_match=off',1,true),'No settings: '..last())
 -- The crash sentinel (online/partner/sentinel.lua): a marker the last Lua load left full is logged at the next load,

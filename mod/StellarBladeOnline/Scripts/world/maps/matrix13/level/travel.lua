@@ -5,7 +5,7 @@
 -- first zone of the cut Matrix XIII area (WorldTable DLCMatrix13, ID 2800), and a camp there. No pak of the game
 -- holds its map, /Game/Art/BG/WorldMap_DLC_01/Level_P/MXIII_P, and no row of the game leads to its world. The zMXIII_P
 -- test pak, built outside the mod and never shipped with it, adds a map at that path. On the game thread, in order: the
--- checks the travel needs, once a command (the follow's own guards: solo, a co-op save, the native travel there and
+-- checks the travel needs, once a command (the follow's own guards: solo, a coop save, the native travel there and
 -- none under way; then the test pak, v5); the native part's mxiii rows batch (world/maps/matrix13/mxiii_rows.h, written
 -- by tools/mxiii_rows.py from data/mxiii-world.json: the zone 10 camp DLC02_10_Camp_01 with DLC02_10_EnvS_900, which
 -- leads the travel there and is the camp base, and its kit 901 to 906, which SB binds by name to the objects the pak
@@ -19,10 +19,10 @@
 -- the same with the travel to DLC02_30_Camp_01, which reaches the area's upper half without the zone 20 climb (it
 -- runs on Matrix 11 triggers and sequences the test pak leaves out). Both ask nothing on a pak before v5: its two
 -- zone 10 camps would have no kit. Each step logs an [MX] line, the travel's result a [TR] line. A warp into
--- a world the save has never been in may write that world into the save: main.lua lets it run on a co-op save only. The
+-- a world the save has never been in may write that world into the save: main.lua lets it run on a coop save only. The
 -- rows stay for the game run; a second sbo mxiii reads them back and travels again. The same batch goes in on its own
--- at the title, before any save loads, while the game uses the co-op save files and the test pak is there (title()
--- below), so a co-op save that names a mod camp or row (the respawn camp at FSBActor +0x26d0, the save's activated
+-- at the title, before any save loads, while the game uses the coop save files and the test pak is there (title()
+-- below), so a coop save that names a mod camp or row (the respawn camp at FSBActor +0x26d0, the save's activated
 -- camps and last camp rows) loads with them, and sbo mxiii then only reads them back and travels. At the title the
 -- other batches follow it, one after the other (Mxiii.BATCHES: the spawn rows, the loot, the mechanisms of zones 0 to
 -- 2, 3 and 4, then the Lion's and the Gardener's own rows that the boss spawn rows name); sbo mxiii asks no travel
@@ -140,7 +140,7 @@ Mxiii.BATCHES={
     end},
     -- The 25 records (data/mxiii-world.json): their puzzle text rows, unlocks, Data Bank rows and env rows at the map's
     -- spawn points. Waits for game/camp_text.h's words, and loads StringTable_Records once for them: nothing else may
-    -- have loaded it at the title. At the title on the co-op save files only, with the test pak only, like every batch
+    -- have loaded it at the title. At the title on the coop save files only, with the test pak only, like every batch
     -- here. Reading a record is the game's own path: env state CallPuzzle completes the unlock [inference: no row added
     -- at run time has fired an achievement yet]. Its unlocks progress no trophy.
     {word='mxrecords',name='Matrix XIII records',rows=Enemy.rows(Rows.MXRECORDS),optional=true,ready=function(status)
@@ -246,7 +246,7 @@ function Mxiii.new(o)
             return false,command..' needs the zMXIII_P test pak in Paks\\~mods or Paks\\LogicMods ('..said
                 ..'): nothing was asked'
         end
-        log('checks: solo on a co-op save, the native travel idle, '..map..' holds '..table.concat(Mxiii.INDEX,'/')
+        log('checks: solo on a coop save, the native travel idle, '..map..' holds '..table.concat(Mxiii.INDEX,'/')
             ..' beside its .pak and .ucas; test pak '..Mxiii.VERSIONS[said])
         -- The zone 10 camps' 11 kit rows set no EnvBPPath, so SB binds each to the placed actor whose EnvActorName
         -- equals the row's (FUN_141d207c0 calls FUN_142281550). Before v5 no placed actor holds those names: the miss
@@ -264,14 +264,14 @@ function Mxiii.new(o)
             if not b.optional and not (s and s.state=='rows') then
                 log('refused: '..b.word..' rows not in')
                 return false,command..': the '..b.name..' rows are not in ('..(s and s.state or 'no line')
-                    ..'): return to the title with the co-op save files, then run '..command..' again'
+                    ..'): return to the title with the coop save files, then run '..command..' again'
             end
         end
         return e.rows(function(ok,message) return warp(camp,command,ok,message) end)
     end
-    -- The title's batch (core/enemy.lua's title_batch): while the game uses the co-op save files and the test pak is
+    -- The title's batch (core/enemy.lua's title_batch): while the game uses the coop save files and the test pak is
     -- there (looked for once a Lua load; with none there is nothing to add, and nothing is said: most players have
-    -- none). A pak before v5 gets the rows all the same, for a co-op save that names them, and one line says so.
+    -- none). A pak before v5 gets the rows all the same, for a coop save that names them, and one line says so.
     local pak=nil
     local function ready()
         if pak==nil then
@@ -281,7 +281,7 @@ function Mxiii.new(o)
                     ..'camps will have no kit, and sbo mxiii refuses this pak')
             end
         end
-        return type(pak)=='number' and 'the co-op save files and test pak v'..pak or nil
+        return type(pak)=='number' and 'the coop save files and test pak v'..pak or nil
     end
     local title,title_stop=e.title_batch(ready,'sbo mxiii')
     -- The other batches at the title, each once the batch before it has an answer (its line reads rows, or refused:
@@ -383,7 +383,7 @@ function Mxiii.new(o)
     end
     -- SB's black is up over world 2800's setup (world/maps/matrix13/quest/on_time.lua waits while it is).
     function self.held() return black~=nil and black.up end
-    -- sbo mxiii warp [n|name]: the list, or EVE put on that arrival point, under the follow's guards (solo, a co-op
+    -- sbo mxiii warp [n|name]: the list, or EVE put on that arrival point, under the follow's guards (solo, a coop
     -- save, no travel under way) and in world 2800 only.
     function self.warp(point)
         if point==nil then

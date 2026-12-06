@@ -43,7 +43,7 @@ ok,said=row('pay').select()
 assert(ok and f.pays==1 and said=='4 seeds',tostring(said))
 ok,said=row('save').select()
 assert(ok and said==W.tiers.now_off and f.sets[2]==false)
-f.refuse='world tiers run on a co-op save only'
+f.refuse='world tiers run on a coop save only'
 ok,said=row('save').select()
 assert(ok==false and said==f.refuse)
 ok,said=row('pay').select()

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo scene, two cut scenes through the game's theater (story/scenes/scene.lua): a scene's name on a co-op save only
+-- sbo scene, two cut scenes through the game's theater (story/scenes/scene.lua): a scene's name on a coop save only
 -- (lily, Lily's prologue talk, through o.lily()); the list and stop on any. sbo lines (story/scenes/lines.lua).
 -- story/scenes/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the command table.
 -- o: sbo_slot, scene (story/scenes/scene.lua's), lines (story/scenes/lines.lua's) and lily(), Lily's signal

@@ -8,13 +8,13 @@
 -- the animation graph may use for Proto_Glide) and by the movement debug print ("Glide %s"). Nothing writes it, and
 -- nothing reads GlideHoldKeyDurationOnJump (+0x1360, 0.2 in DefaultGame.ini) or RemainGlideKeyHoldDuration (+0x1364):
 -- the code that started and ended a glide was cut, so no setting or cheat can turn it on. This module plays that part:
--- while sbo glide is on, on a co-op save, it sets bGlide (a reflected property) while EVE falls, is past the top of
+-- while sbo glide is on, on a coop save, it sets bGlide (a reflected property) while EVE falls, is past the top of
 -- her jump (velocity Z at or below 0, so a held jump never carries her ten times higher) and the Jump key has been
 -- held for 0.2 s, and clears it at once when any of that ends. Not during the developer flight (sbo fly), whose
 -- gravity bGlide would replace. The keys are the game's default Jump keys (Space, the pad's bottom face button), read
 -- through the player controller's IsInputKeyDown; the time is EVE's world time, which stops in the pause menu. Its
 -- only write is bGlide on the player's own EVE, never saved (a transient property): sbo glide off, sbo off, a save
--- that is not a co-op one (checked once a second) and the next Lua load (restore, at its first tick) put false back.
+-- that is not a coop one (checked once a second) and the next Lua load (restore, at its first tick) put false back.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local valid,value_of,find=U.valid,U.value_of,U.find
@@ -24,7 +24,7 @@ Glide.HOLD=0.2 -- s: the game's GlideHoldKeyDurationOnJump, which nothing reads 
 -- mappings if that matters.
 Glide.KEYS={'SpaceBar','Gamepad_FaceButton_Bottom'}
 local MAX_DT=0.1 -- s: a longer frame (a hitch) counts as this much.
-local SLOT_EVERY=1 -- s between two co-op save checks while on.
+local SLOT_EVERY=1 -- s between two coop save checks while on.
 
 -- The rule, pure: s.held, how long Jump has been held (s), grows by dt while held and drops to 0 at a release. Glide
 -- while she falls past the top of her jump, not in the developer flight, with Jump held HOLD s.
@@ -36,7 +36,7 @@ end
 local her=U.her
 local why_of=U.why
 
--- o: log (the [GL] lines) and slot() (true on a co-op save, else false and why; main.lua's sbo_slot).
+-- o: log (the [GL] lines) and slot() (true on a coop save, else false and why; main.lua's sbo_slot).
 function Glide.new(o)
     local log,slot=o.log,o.slot
     local self={}
@@ -75,7 +75,7 @@ function Glide.new(o)
         if set and set_at~=at then back('her EVE changed',t) end
         if at~=seen then seen,t,s.held=at,nil,0 end -- Another EVE (a map change): her own time, a new hold.
         if not e or not slot_ok then
-            back('not a co-op save',t) -- Without her, ours went back just above.
+            back('not a coop save',t) -- Without her, ours went back just above.
             t,s.held=nil,0
             return
         end
@@ -108,7 +108,7 @@ function Glide.new(o)
         return was and 'glide off' or 'glide off already'
     end
     function self.active() return on end
-    -- sbo glide on|off (eve/commands.lua checks the co-op save before on).
+    -- sbo glide on|off (eve/commands.lua checks the coop save before on).
     function self.command(sub,extra)
         if extra~=nil or (sub~='on' and sub~='off') then return false,'Use: sbo glide on|off' end
         if sub=='off' then return true,self.off('sbo glide off') end

@@ -5,12 +5,12 @@
 -- the left, the page's title and body on the right, Page n of 9 with a dot a page, four rows (Next, Back, Don't show
 -- again and Close) and the game's key hints.
 -- It opens by itself once a Lua load on the title screen while sbo-guide.txt is missing beside sbo-settings.txt (the
--- mod's first run), before the co-op saves' question, which waits while waiting() says so; and at any time from the
--- co-op menu's Guide row and with sbo guide, on the title screen or in the game world (there not while the game is
--- paused or shows a menu); never while another co-op panel is open (busy), whose input it would take and then give to
+-- mod's first run), before the coop saves' question, which waits while waiting() says so; and at any time from the
+-- SBO menu's Guide row and with sbo guide, on the title screen or in the game world (there not while the game is
+-- paused or shows a menu); never while another coop panel is open (busy), whose input it would take and then give to
 -- the game as it closes, so the first run's waits. Don't show again, or a close on the last page, writes sbo-guide.txt
 -- (one line, through the link), and from then on it no longer opens by itself. While it is open the game ignores its
--- keys (the kit's input, with the mouse cursor shown), and main.lua hands it the co-op saves' question's keys through
+-- keys (the kit's input, with the mouse cursor shown), and main.lua hands it the coop saves' question's keys through
 -- front(): up and down move between the rows (past one that cannot run: Back on the first page, Next on the last), left
 -- and right turn the page, Enter, Space or A runs the row (from 1 s after it shows, as the question), Esc or B closes;
 -- the row the mouse moves onto takes the focus, and a left click runs the row under it. The game's input comes back
@@ -27,7 +27,7 @@ local T=require('ui.text')
 local Chat=require('core.line')
 local Parts=require('ui.kit.parts')
 local Guide={}
-local FILE,LINE='sbo-guide.txt','The co-op guide opens by itself on the title screen while this file is missing.\n'
+local FILE,LINE='sbo-guide.txt','The coop guide opens by itself on the title screen while this file is missing.\n'
 local ART,RENDER='\\Assets\\MotherSphere.png','/Script/Engine.Default__KismetRenderingLibrary'
 -- Seconds before the game's input comes back; seconds after it shows before it runs a row; 250 ms ticks with no key
 -- (3 minutes); seconds between two looks at the row under the mouse.
@@ -35,8 +35,8 @@ local BACK,ARM,IDLE,HOVER=0.15,1,720,0.1
 -- The key hints' resource actions in SB's hint widget (as ui/kit/menu.lua): move, select, close.
 local HINT_ACTIONS={{'UI_DPad_Up','UI_DPad_Down'},{'Positive'},{'Negative'}}
 -- Layout units of the kit's 3840 by 2160, scaled from the screen's centre, at most 125 % (Guide.MOST): at any
--- ui_scale the panel stays on a 16:10 screen and under the co-op saves' badge. The art, 821 by 1200 pixels, keeps its
--- ratio; the text column right of it: body rows of WIDE columns (Mideum 34, 18 units a column, as the co-op saves'
+-- ui_scale the panel stays on a 16:10 screen and under the coop saves' badge. The art, 821 by 1200 pixels, keeps its
+-- ratio; the text column right of it: body rows of WIDE columns (Mideum 34, 18 units a column, as the coop saves'
 -- question), the title's TITLE columns (Bold 56, about 32 units a column), a row label's LABEL (Bold 40, about 23).
 Guide.PANEL={x=770,y=430,w=2300,h=1300}
 Guide.ART={x=818,y=478,w=824,h=1204}
@@ -59,7 +59,7 @@ function Guide.rows(body)
     return rows
 end
 -- o: {kit=ui.kit.kit's, link= (read_file, write_file), settings= (main.lua's: ui_language), theme=ui.THEME,
--- log=function(line), folder= the mod folder (main.lua's), busy=function() -> true while another co-op panel is open,
+-- log=function(line), folder= the mod folder (main.lua's), busy=function() -> true while another coop panel is open,
 -- or nil}.
 function Guide.new(o)
     local kit,link,settings,log=o.kit,o.link,o.settings,o.log
@@ -166,7 +166,7 @@ function Guide.new(o)
         log('guide: closed on page '..page..' ('..why..')')
     end
     local function show(why)
-        if o.busy and o.busy() then return false,'the guide does not open while another co-op panel is open' end
+        if o.busy and o.busy() then return false,'the guide does not open while another coop panel is open' end
         local culture=kit.language()
         words,hint=G.pick(culture,settings.ui_language),T.pick(culture,settings.ui_language).hint
         open,place,page,cursor,back_at,idle,hover,ready_at=true,here,1,1,nil,0,false,os.clock()+ARM
@@ -174,7 +174,7 @@ function Guide.new(o)
         kit.input(true,'guide',true)
         if kit.off() then -- The kit turned off as it took the game's input: it would be open unseen.
             open=false
-            return false,'the guide needs the co-op UI, which stopped (see the log)'
+            return false,'the guide needs the SBO UI, which stopped (see the log)'
         end
         kit.sound('open')
         log('guide: open ('..why..')')
@@ -200,27 +200,27 @@ function Guide.new(o)
         for i,r in ipairs(v and v.rows or {}) do if r.hovered() then return i end end
     end
     function self.is_open() return open end
-    -- The first run's guide open or still to open: the co-op saves' question waits meanwhile.
+    -- The first run's guide open or still to open: the coop saves' question waits meanwhile.
     function self.waiting() return open or due() end
-    -- The co-op menu's Guide row and sbo guide: open on its first page, on the title screen or in the game world with
+    -- The SBO menu's Guide row and sbo guide: open on its first page, on the title screen or in the game world with
     -- the kit's root up; true, or false and why.
     function self.open()
         if open then return true,'the guide is open' end
         if stopped then return false,'sbo off is active until the game restarts' end
-        if kit.off() then return false,'the guide needs the co-op UI, which is off (see the log)' end
+        if kit.off() then return false,'the guide needs the SBO UI, which is off (see the log)' end
         if not (here and kit.ready()) then return false,'the guide opens on the title screen or in the game world' end
         if here=='world' and kit.paused() then
             return false,'the guide does not open while the game is paused or shows a menu'
         end
         return show('asked')
     end
-    -- Each 250 ms: whether a save is loaded (world) and whether the title screen shows (title), as the co-op saves'
+    -- Each 250 ms: whether a save is loaded (world) and whether the title screen shows (title), as the coop saves'
     -- question takes them.
     function self.slow(world,title)
         if stopped then return end
         here=world and 'world' or title and 'title' or nil
         if open then
-            if kit.off() or not kit.ready() then close('the co-op UI hid')
+            if kit.off() or not kit.ready() then close('the SBO UI hid')
             elseif here~=place then close('left the '..place)
             elseif here=='world' and kit.paused() then close('the game paused')
             else
@@ -232,7 +232,7 @@ function Guide.new(o)
         if here=='title' and not open and due() then
             if kit.off() then
                 tried=true
-                log('guide: it cannot show (the co-op UI is off)')
+                log('guide: it cannot show (the SBO UI is off)')
             elseif kit.whole() then
                 tried=(show('first run: no sbo-guide.txt')) -- Not over another panel: tried again at the next slow.
             end
@@ -292,7 +292,7 @@ function Guide.new(o)
     function self.close(why) close(why or 'sbo ui reset') end
     -- sbo off: nothing more (kit.stop gives the game its input back).
     function self.stop() stopped,open,back_at=true,false,nil end
-    -- The guide in front of the co-op saves' question (online/saves/saves.lua), for main.lua, which routes that
+    -- The guide in front of the coop saves' question (online/saves/saves.lua), for main.lua, which routes that
     -- question's keys, pad events, left clicks, ticks, slows, closes and stops to the pair: a key to the guide while it
     -- is open, else to the question; each slow the guide's first, so the question sees it open or still to open.
     function self.front(saves)

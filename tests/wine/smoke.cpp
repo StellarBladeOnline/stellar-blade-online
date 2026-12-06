@@ -210,7 +210,7 @@ int wmain(int argc, wchar_t **argv) {
     for (ULONGLONG end = GetTickCount64() + 3000; !switched && GetTickCount64() < end;) {
       Sleep(50);
       switched = read_text(folder + L"sbo-link.log")
-                     .find("co-op saves refused: the save name reads off: build stamp") != std::string::npos;
+                     .find("coop saves refused: the save name reads off: build stamp") != std::string::npos;
     }
   saves = switched;
 

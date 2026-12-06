@@ -86,7 +86,7 @@ assert(Rule.decide({setting=false,solo=false,map=W,match_hour=0})=='sky hour 0 8
 -- SBO's halls (engine rows on type-5 zones) keep the cycle; no zone read changes nothing.
 assert(Rule.decide({setting=true,map=W,zt=5})=='sky off' and select(2,Rule.decide({setting=true,map=W,zt=5}))==
     'Boss Challenge')
-assert(Rule.decide({setting=true,solo=false,map=W,zt=5})=='sky off','In an online session too')
+assert(Rule.decide({setting=true,solo=false,map=W,zt=5})=='sky off','In a Coop session too')
 assert(Rule.decide({setting=true,map='/game/sbo_lobby/lobby_hotel',zt=5})=='sky cycle 8 308','A hall stays on')
 -- SBO Xion's Zone_SBO_Xion is a type-5 zone too (world/maps/sboxion/data.lua's ZoneTable row): it keeps the cycle.
 assert(Rule.decide({setting=true,map='/game/sbo_world/xion_p',zt=5})=='sky cycle 8 205','SBO Xion stays on')
@@ -94,7 +94,7 @@ assert(Rule.decide({setting=true,map=W,zt=2})=='sky off' and select(2,Rule.decid
     'training room')
 assert(Rule.decide({setting=true,map=W,zt=nil})=='sky cycle 8 0' and Rule.decide({setting=true,map=W,zt=1})==
     'sky cycle 8 0')
--- daynight=off and sbo daynight off count in solo only (nil: no link, solo): online sessions, matches and the realm
+-- daynight=off and sbo daynight off count in solo only (nil: no link, solo): Coop sessions, matches and the realm
 -- keep the cycle.
 assert(Rule.decide({setting=false,solo=false,map=W})=='sky cycle 8 0')
 assert(select(2,Rule.decide({setting=false,solo=false,map=W}))=='clock')

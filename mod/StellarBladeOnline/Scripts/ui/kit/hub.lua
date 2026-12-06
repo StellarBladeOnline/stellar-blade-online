@@ -34,7 +34,7 @@ local HUB={combat=true,cutscene=true,photo=true,busy=true,empty=true} -- Words o
 -- or nil, log}.
 function Hub.new(o)
     local kit=o.kit
-    -- The booth hint, at the bottom centre: '<menu key>  Co-op line' in the item style, on a pad too: no pad route
+    -- The booth hint, at the bottom centre: '<menu key>  Coop line' in the item style, on a pad too: no pad route
     -- opens the booth line.
     kit.add('line_hint',{x=(3840-Hub.HINT_W)/2,y=Hub.HINT_Y,w=Hub.HINT_W,h=90,pivot={X=0.5,Y=0.5}},function(b)
         b.panel(0,0,Hub.HINT_W,90)

@@ -8,13 +8,13 @@
 // sbo-link.log (the previous run's is sbo-link.old.log) and writes sbo-report.txt on 'sbo report', all in the mod
 // folder. One worker thread makes every Steam call; the game's Steam callback thread only stores atomics. The worker
 // also carries the shared fight's channel 2 (Phase 11) between the link and the job's mailbox (glue/tick.cpp), the
-// shared quests' lines on the same channel (Phase 12, glue/tick.cpp) with their record beside each co-op slot, the
+// shared quests' lines on the same channel (Phase 12, glue/tick.cpp) with their record beside each coop slot, the
 // synced photo mode between Lua's sbo-state.txt, the link's photo line and the game thread's pause (glue/tick.cpp),
 // the chat and vitals lines between the link, our EVE (glue/tick.cpp) and Lua's two short-lived chat files,
 // Night Operation's line from Lua's sbo-night.txt to the link (hers comes back in the status), our parked bike's line
 // from Lua's sbo-parked.txt to the link (the members' come back in the status), the race lines Lua writes into
 // sbo-race.txt and sbo gift's lines from Lua's gift requests (hers of both reach Lua through sbo-chat.txt). It
-// makes the co-op save copies at the title and switches the game's save name to them on request (game/twins.h), and
+// makes the coop save copies at the title and switches the game's save name to them on request (game/twins.h), and
 // puts our join code on the clipboard on the copy request (glue/clipboard.h). The follow's camps lines go through the
 // link (link/core.h), its travel request to the game thread (glue/tick.cpp).
 // The SBO sign-in for public play (online/auth/, glue/auth.h) runs its HTTPS on a thread of its own; its Web API
@@ -331,14 +331,14 @@ void write_header() {
 }
 
 // The save watcher: every 5 s, the name, size and write time of every file under the save folder (never opened), and
-// this account's co-op marker (the only file there that is read).
+// this account's coop marker (the only file there that is read).
 sbo::SaveWatch save_watch;
 uint64_t next_save_watch = 0;
 int coop_marker = sbo::slot::kNotRead; // StellarCoopSlot.txt's slot, kNone or kBad, once the SteamID is known.
 int slot_index = sbo::slot::kUnread;   // The slot the game entered, every 250 ms (pose::loaded_slot).
 sbo::slot::Saves saves_state = sbo::slot::Saves::unread; // The save files the game uses, with it (pose::saves).
 uint64_t next_slot = 0;
-bool sbo_title_held = false; // C1 holds a co-op slot (pose::sbo_title_pass): the conversion's pass waits.
+bool sbo_title_held = false; // C1 holds a coop slot (pose::sbo_title_pass): the conversion's pass waits.
 bool probed = false; // The save name's probe ran at load.
 // The files under dir, in folders down to deepest levels below it, most of them at most.
 void list_saves(const std::wstring &dir, const std::string &prefix, std::vector<sbo::SaveWatch::Entry> &out, int depth,
@@ -478,9 +478,9 @@ void watch_saves(uint64_t now_ms, uint64_t steam_id) {
   }
 }
 
-// The co-op saves' file functions (game/twins.h): names in this account's save folder, and in a new folder of the
+// The coop saves' file functions (game/twins.h): names in this account's save folder, and in a new folder of the
 // backups' folder. Reads share everything, so the game's own writes are never blocked; writes are flushed before
-// their rename. The SBO lobby's (glue/tick.h's SboFs) add each co-op slot's rotation folder,
+// their rename. The SBO lobby's (glue/tick.h's SboFs) add each coop slot's rotation folder,
 // SBOBackups\autosave\StellarBladeCoop0N\, and its sidecar backups' folder,
 // SBOBackups\sidecar\StellarCoopSBO0N\, each made when first used.
 class WinFs final : public sbo::pose::SboFs {
@@ -596,7 +596,7 @@ private:
     FindClose(h);
     return names;
   }
-  // SBOBackups\<kind>\<name without its extension>\ for co-op slot slot, made when missing; empty when the
+  // SBOBackups\<kind>\<name without its extension>\ for coop slot slot, made when missing; empty when the
   // backups' folder is unknown or there is no such slot.
   std::wstring slot_dir(const wchar_t *kind, const std::string &name, int slot) {
     if (backups_.empty() || slot < 0 || slot >= sbo::twins::kSlots)
@@ -701,11 +701,11 @@ sbo::mmo::Mine bodies_mirror_mine;
 sbo::mmo::Presence bodies_mirror_presence;
 bool bodies_has_mirror_presence = false;
 
-// The co-op saves (game/twins.h): this account's file functions once the SteamID is known, and the requests and
+// The coop saves (game/twins.h): this account's file functions once the SteamID is known, and the requests and
 // passes, against the game as glue/tick.cpp reads it.
 std::unique_ptr<WinFs> account;
 sbo::twins::Switch coop_saves;
-// The shared quests' record beside co-op slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
+// The shared quests' record beside coop slot n (StellarCoopQuests0N.txt), through game/twins.h's name check and put.
 const sbo::pose::QuestFiles quest_files{
     [](int slot, std::string &text, size_t max) {
       text.clear();
@@ -1090,7 +1090,7 @@ void realm_pass(uint64_t now_ms) {
   const int64_t now = time(nullptr);
   const std::string token = login.proof(now).empty() ? std::string() : login.token();
   const sbo::auth::State state = login.state(now, true);
-  // Her group of an online session: a match lobby is no group.
+  // Her group of a Coop session: a match lobby is no group.
   const bool grouped = !link->match();
   const sbo::net::RealmLink::Ask ask = realm_link.pass(
       now_ms, utc_now_ms(), token, login.running(),
@@ -1375,7 +1375,7 @@ bool step() {
       } else if (ask.saves == sbo::SavesAsk::online_off) {
         OnlineView view;
         event(online_request.off(view));
-      } else if (ask.saves == sbo::SavesAsk::online) { // At the title, from the player's saves or the co-op copies.
+      } else if (ask.saves == sbo::SavesAsk::online) { // At the title, from the player's saves or the coop copies.
         OnlineView view;
         event(online_request.ask(view, ask.slot));
       } else {

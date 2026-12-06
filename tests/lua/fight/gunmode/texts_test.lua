@@ -139,7 +139,7 @@ end
 --    shows. It gives the grip's ease with ik.lua's pin_blend. While mode.lua ticks no HUD entry
 --    (fight/gunmode/ui/dpad.lua), neither the page nor ammo.lua's header promises the "rounds | magazines" count. While it ticks one, the page says what the entry shows and names its
 --    icon and the icon's ItemTable row. The page and the docs index row speak of no crouching. Plain prose on the page: no
---    ", and" or ", but", no bold-label bullets, no "co-op session". No ", and" or ", but" either in the comments this
+--    ", and" or ", but", no bold-label bullets, no "Coop session". No ", and" or ", but" either in the comments this
 --    pass rewrote: ammo.lua's header, facts.lua's note on the retired F11.
 do
     local seen={}
@@ -183,7 +183,7 @@ do
     end
     lines({PAGE},function(p,n,l)
         if l:find('^%s*[-*] %*%*[^*]+:%*%*') then fail(('%s:%d: a bold-label bullet'):format(p,n)) end
-        if l:lower():find('co-op session',1,true) then fail(('%s:%d: "co-op session"'):format(p,n)) end
+        if l:lower():find('Coop session',1,true) then fail(('%s:%d: "Coop session"'):format(p,n)) end
     end)
     -- The comments of the files the v4 review and the review of the 2026-11-21 fixes found joins in, a run of comment
     -- lines read as one text. A split join leaves no sentence break inside a parenthesis: "(a drops it. B takes it)"

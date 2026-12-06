@@ -79,7 +79,7 @@ end
 -- SBCharacter's IsRunningInteraction (its exec 0x14268cc20 reads byte +0x3493) at its pass.
 local function resting() return sbo.busy()==true end
 -- Doro races (online/modes/race/run.lua), logging [DR] lines: the look above on EVE and the ghost's Doro mode while one
--- runs, and the driving from GO. Its start and the guest's answer need a co-op save; it never arms during a Night
+-- runs, and the driving from GO. Its start and the guest's answer need a coop save; it never arms during a Night
 -- Operation run.
 -- No race starts while EVE rides the bike; the guest's answer to a track line takes her off it first (dismount).
 -- Its 250 ms pass ticks the match round first; sbo off stops the round after our race.

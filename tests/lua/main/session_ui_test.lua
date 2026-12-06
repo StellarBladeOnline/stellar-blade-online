@@ -5,7 +5,7 @@
 -- on Enter, sends, cancels on Esc, hands its lines to the native part and takes the notices into its feed while the UI
 -- is up; join codes (online/session/join.lua: who_can_join=invitation, the menu's Copy my code, Join with a code and
 -- Remove rows, the code box and the host's question taking the keys); the partner HUD (online/partner/hud.lua); and the
--- co-op saves' question (online/saves/saves.lua), which shows on the title screen and takes the menu's keys while open.
+-- coop saves' question (online/saves/saves.lua), which shows on the title screen and takes the menu's keys while open.
 -- While the chat box, the code box, the host's question or the saves' question is open, sbo leviathan's free camera
 -- reads no key.
 dofile('tests/lua/main/fixture.lua')
@@ -34,7 +34,7 @@ assert(kit_views.chat and feed and #feed.rows==12)
 -- Enter with the box closed: it opens 0.1 s later, unless a sbo command came from the console around that Enter
 -- (UE4SS calls our bind whatever has the keyboard: that Enter was the console's), in either order.
 local function enter() key('RETURN'); clock=clock+0.1; loops[1].f() end
-link_mode='none' -- No online session: the chat holds none.
+link_mode='none' -- No Coop session: the chat holds none.
 local printed_before=#printed
 enter()
 assert(chat_calls[#chat_calls]:find('^system Chat needs a session or the PvP lobby%. ')
@@ -247,7 +247,7 @@ settings_text,in_world,kit_ready='',false,false
 -- panel (online/modes/fishing/ui/board.lua), then the photo hunt's card and result panel
 -- (online/modes/photohunt/ui/board.lua), after the HUDs, under the menu. The wheel, then the character creator's
 -- screen, its name box and the title's two boxes (characters/ui/creator_view.lua), before the host's question, which
--- draws over them. The title's Online flow (online/entry/ui/screen.lua) after them, under the co-op saves' question.
+-- draws over them. The title's Online flow (online/entry/ui/screen.lua) after them, under the coop saves' question.
 settings_text,status_text,link_mode='',plain,'host'
 load_main(true)
 assert(table.concat(kit_order,' ')=='chat feed chat_quick chat_keys card status marker arrow member1 member2 member3 member4 member5 member6 '
@@ -279,7 +279,7 @@ quarter(); clock=clock+0.1; loops[1].f()
 assert(#markers==n and kit_projects==0,'Nothing after sbo off')
 chatting,in_world,kit_ready,link_mode,settings_text=false,false,false,'none',''
 
--- The co-op saves' question (online/saves/saves.lua for real on the fake kit; saves_test tests it). On the title screen
+-- The coop saves' question (online/saves/saves.lua for real on the fake kit; saves_test tests it). On the title screen
 -- the kit's root comes up too (the kit told it is the title); once the question shows, the navigation keys, Enter, Esc
 -- and a left click on a choice are its own (not the chat's, not the menu's); sbo ui reset closes it as Decide later,
 -- sbo off stops it; sbo ui off leaves auto_coop_save=always asking.

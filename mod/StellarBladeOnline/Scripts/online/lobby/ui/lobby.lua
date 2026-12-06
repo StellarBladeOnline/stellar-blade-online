@@ -269,7 +269,7 @@ function Lobby.new(o)
         sync(hints_b,'lobby',hints({{t.hint.back,'Negative'},{t.hint.select,'Positive'},
             {t.hint.move,'UI_DPad_Up','UI_DPad_Down'}}),3)
     end
-    -- C's labels (L12-R1): headers, titles and values of tab match from the lobby table, of tab sbo from the co-op
+    -- C's labels (L12-R1): headers, titles and values of tab match from the lobby table, of tab sbo from the coop
     -- menu's.
     local function head_of(t,h)
         if tab=='match' then return h=='lobby' and t.lobby.head.lobby or t.lobby.mode[h] or h end

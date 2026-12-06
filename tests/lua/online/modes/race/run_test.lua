@@ -8,7 +8,7 @@
 -- everything off at the end); two laps of a circuit; the HUD groups shown and hidden (paused, the panel's line, the
 -- marker and the edge arrow, the results), and notices in their place with the UI off, with the fin flags; a host and a
 -- guest joined by a fake link (a whole race, a false start, a teleport DNF, the host's quit during the race, after his
--- finish and before GO, the session's end, a map change, the guest's map and co-op save refusals, her Night Operation
+-- finish and before GO, the session's end, a map change, the guest's map and coop save refusals, her Night Operation
 -- run); the loopback guest instance; F9 while recording and not, and on another map; sbo off; a first error ends the
 -- race until the mod reloads, its quit line out first; the driving (on at GO with the host's values, off at each way
 -- out, no fast flag meanwhile, its errors, the drive probe with no race); the Doros an earlier Lua load left; and the
@@ -195,7 +195,7 @@ local function side(o)
     s.race=Race.new({log=function(m) s.logs[#s.logs+1]=m end,link=s.link,puppet=s.puppet,look=s.look_api,store=s.store,
         drive=s.drive_api,
         tell=function(build) s.told[#s.told+1]=build(T.en) end,night=function() return s.night end,
-        slot=function() if s.slot_ok then return true end return false,'not a co-op save' end,
+        slot=function() if s.slot_ok then return true end return false,'not a coop save' end,
         paused=function() return s.paused end,settings=s.settings,riding=function() return s.riding end,
         dismount=function(why) s.dismounted,s.riding=why,false end,
         match_lobby=function() return s.match_lobby end,resting=function() return s.resting end,
@@ -730,7 +730,7 @@ G.me={map=MAP}
 H.race.command('quit')
 step({H,G})
 
--- 11. The guest's refusals: another map (her have line says it, and the host races alone), then off a co-op save.
+-- 11. The guest's refusals: another map (her have line says it, and the host races alone), then off a coop save.
 H,G=pair()
 G.me={map='/game/e04'}
 player=H.eve
@@ -746,8 +746,8 @@ G.slot_ok=false
 player=H.eve
 H.race.command('start','quest')
 frames({H,G},4)
-assert(G.wire[1]:find('^have %d+ no save$') and G.told[1]=='Host started a race. Races need a co-op save.')
-assert(has(H.told,'Kaanta is not on a co-op save. You race alone.') and not G.race.armed())
+assert(G.wire[1]:find('^have %d+ no save$') and G.told[1]=='Host started a race. Races need a coop save.')
+assert(has(H.told,'Kaanta is not on a coop save. You race alone.') and not G.race.armed())
 H.race.command('quit')
 step({H,G})
 -- During her Night Operation run she does not answer: no line, no look; the host races alone after 10 s.

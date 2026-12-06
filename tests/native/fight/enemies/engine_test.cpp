@@ -7097,7 +7097,7 @@ int main() {
     Snapshot s;
     Message m;
     uint64_t t = 0;
-    // The solo tools need the co-op save; a hard gate (another build, sbo off) refuses on too.
+    // The solo tools need the coop save; a hard gate (another build, sbo off) refuses on too.
     assert(ask("fight probe 900") == "shared fight off: " + why && ask("fight record") == "shared fight off: " + why);
     why = "sbo off";
     assert(ask("fight on 900") == "shared fight off: sbo off" && !e->on());
@@ -7255,14 +7255,14 @@ int main() {
     assert(!e->on() && io.lines() == "SBF36 off no save loaded\n" &&
            io.said.back() == "shared fight paused: no save loaded");
     assert(mail.exchange(s) && !mail.receive(m));
-    // The save loaded meanwhile is our own: on waits for a co-op save, and she hears why. Back on a co-op save, it
+    // The save loaded meanwhile is our own: on waits for a coop save, and she hears why. Back on a coop save, it
     // starts again within 250 ms, nothing asked.
     loaded = true;
     why = std::string(kNoCoopSave) + " (slot=main index=0 marker=4 saves=main)";
     w.pass(t += 16, true, false, true, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF36 off not on a co-op save\n" && w.status() == " fight=waiting");
+    assert(!e->on() && io.lines() == "SBF36 off not on a coop save\n" && w.status() == " fight=waiting");
     assert(w.detail() == "fight=waiting mode=on her=on spec=0 watch=- up=- upn=0 her_spec=- mem=1 why=not on a "
-                         "co-op save");
+                         "coop save");
     asked = 0;
     for (const uint64_t end = t + 1000; t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
@@ -7279,8 +7279,8 @@ int main() {
     why = std::string(kNoCoopSave) + " (slot=main index=1 marker=none saves=main)";
     for (const uint64_t end = t + 300; e->on() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
-    assert(!e->on() && io.lines() == "SBF36 off not on a co-op save\n" &&
-           io.said.back() == "shared fight paused: not on a co-op save");
+    assert(!e->on() && io.lines() == "SBF36 off not on a coop save\n" &&
+           io.said.back() == "shared fight paused: not on a coop save");
     why.clear();
     for (const uint64_t end = t + 300; !e->on() && t < end;)
       w.pass(t += 16, true, false, true, none, gate, io);
@@ -7312,7 +7312,7 @@ int main() {
     w.pass(t += 16, true, true, true, none, gate, io);
     assert(io.said.empty() && io.lines().empty() && !e->on());
   }
-  { // The PvP test's mode (design 13.2): co-op save and friend, never beside the shared fight, her pvp lines only.
+  { // The PvP test's mode (design 13.2): coop save and friend, never beside the shared fight, her pvp lines only.
     Desk io;
     auto e = engine(false, false);
     Mail mail;
@@ -7369,10 +7369,10 @@ int main() {
     w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(e->on() && e->session() == session + 1);
     assert(ask("fight pvp off") == "shared fight off: sbo pvp off" && !e->on() && !e->pvp());
-    // Not on a co-op save: it waits, as sbo fight on does.
+    // Not on a coop save: it waits, as sbo fight on does.
     why = std::string(kNoCoopSave) + " (slot=main index=0 marker=4 saves=main)";
-    assert(ask("fight pvp").rfind("shared fight pvp: waiting for a co-op save", 0) == 0);
-    why.clear(); // Back on a co-op save, it starts within 250 ms, nothing asked.
+    assert(ask("fight pvp").rfind("shared fight pvp: waiting for a coop save", 0) == 0);
+    why.clear(); // Back on a coop save, it starts within 250 ms, nothing asked.
     for (const uint64_t end = t + 300; !e->on() && t < end;)
       w.pass(t += 16, true, false, true, {}, gate, io, false, sbo::Life::unknown, false, kHer);
     assert(e->on() && e->pvp());
@@ -7723,8 +7723,8 @@ int main() {
     w.pass(t += 200, true, false, true, none, gate, io);
     assert(io.lines() == "SBF36 off shared enemies off\n");
     const std::vector<std::pair<std::string, std::string>> hers = {
-        {"SBF36 off not on a co-op save", "own-save"},
-        {"SBF36 off not on the co-op save (slot=main index=1 marker=none)", "own-save"}, // An older build's gate.
+        {"SBF36 off not on a coop save", "own-save"},
+        {"SBF36 off not on the coop save (slot=main index=1 marker=none)", "own-save"}, // An older build's gate.
         {"SBF36 off shared enemies off", "off"},
         {"SBF36 off sbo fight off", "off"},
         {"SBF36 off stopped for this run (fault)", "stopped"},
@@ -7738,7 +7738,7 @@ int main() {
       w.pass(t += 16, true, false, true, {line}, gate, io);
       assert(w.detail() == "fight=off her=" + state);
     }
-    assert((io.said == std::vector<std::string>{"fight: her shared fight off: not on a co-op save",
+    assert((io.said == std::vector<std::string>{"fight: her shared fight off: not on a coop save",
                                                 "fight: her shared fight off: shared enemies off",
                                                 "fight: her shared fight off: stopped for this run (fault)",
                                                 "fight: her shared fight off: photo mode",

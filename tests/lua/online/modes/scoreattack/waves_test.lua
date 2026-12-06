@@ -7,7 +7,7 @@
 -- run's states over a fake clock. The run tests read NIGHT, a definition planted here with Night Operation's five
 -- scheduled waves (the copy has no level of its own). Then a run read from another definition: waves that wait for a
 -- clear, its own limit, heals and bonus, and its own spots. Dropped with the copy's code: the levels, the night line's
--- codecs, the co-op merge and the guest's run.
+-- codecs, the coop merge and the guest's run.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.scoreattack.waves')
 local NIGHT={id='night',waves={

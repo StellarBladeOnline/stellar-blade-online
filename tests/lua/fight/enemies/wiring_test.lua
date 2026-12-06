@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo fight (the shared enemies, experimental) through main.lua (fixture.lua): its arguments, the co-op slot, and its
+-- sbo fight (the shared enemies, experimental) through main.lua (fixture.lua): its arguments, the coop slot, and its
 -- settings as words of its requests (fight_chars, guest_kills, kill_credit, the host's scaling, same_place, aggro,
 -- same_spawns, enemy_extra, spawn_filter, bosses and boss_hp_scale); its start once a load with shared_enemies=on; the
 -- reload asks of shared_enemies=off and same_place=off; sbo fight pilot (same-place enemies) and sbo fight spawn
@@ -23,7 +23,7 @@ in_world=true -- In a world, as the settings tests left it when all of this was 
 local FIGHT_USE='[SBO] STOP: Use: sbo fight on | off | status | probe | test hp|sh|st <change> | test kill | '
     ..'record | replay | pilot status|probe|on|off | pilot test freeze|cmc|drive|replay|target|exec | '
     ..'pilot test bstart|phase|finish|summon | spawn probe\n'
-local FIGHT_STOP='[SBO] STOP: sbo fight runs only on a co-op save (INSTALL.md: Co-op saves); now '
+local FIGHT_STOP='[SBO] STOP: sbo fight runs only on a coop save (INSTALL.md: Coop saves); now '
 settings_text='shared_enemies=off\n'
 load_main(true)
 status_text=COOP
@@ -59,7 +59,7 @@ sbo('fight','status')
 assert(asked[#asked]=='fight status' and last()=='[SBO] OK: '..fight_text..'\n',last())
 fight_text=nil
 sbo('fight','status'); assert(last()=='[SBO] OK: no shared fight status yet\n' and #asked==before_status+2)
--- Off the co-op slot the solo tools say the slot line and ask nothing (D2, N9); off and status run.
+-- Off the coop slot the solo tools say the slot line and ask nothing (D2, N9); off and status run.
 for _,case in ipairs({{with_slot('slot=main index=0 marker=4\n'),'slot=main index=0 marker=4'},
         {with_slot('slot=none index=4 marker=4\n'),'slot=none index=4 marker=4'},
         {with_slot('slot=unknown index=? marker=4\n'),'slot=unknown index=? marker=4'},
@@ -75,7 +75,7 @@ for _,case in ipairs({{with_slot('slot=main index=0 marker=4\n'),'slot=main inde
     sbo('fight','status'); assert(asked[#asked]=='fight status')
 end
 status_text=with_slot('slot=coop index=2 marker=none saves=coop\n')
-sbo('fight','probe'); assert(asked[#asked]=='fight probe','The co-op saves pass too')
+sbo('fight','probe'); assert(asked[#asked]=='fight probe','The coop saves pass too')
 -- sbo fight pilot (same-place enemies, stages 3a to 3c), on any slot: status asks the native part (which logs its
 -- stats lines at once) and answers with the pilot= line; probe, on, off and test (target, exec and the boss tests
 -- too) go as typed.
@@ -110,7 +110,7 @@ assert(asked[#asked]=='fight pilot status'
 pilot_text=nil
 sbo('fight','pilot','status')
 assert(asked[#asked]=='fight pilot status' and last()=='[SBO] OK: no same-place status yet\n',last())
--- sbo fight spawn probe (same spawns, stage 4): the probe with "spawns", on a co-op save only, as the probe; anything
+-- sbo fight spawn probe (same spawns, stage 4): the probe with "spawns", on a coop save only, as the probe; anything
 -- else is the usage line. Its status is the fight= line's spawns= (sbo fight status).
 for _,bad in ipairs({{'spawn'},{'spawn','status'},{'spawn','Probe'},{'spawn','probe','x'},{'spawns','probe'},
         {'spawn','on'}}) do
@@ -128,7 +128,7 @@ sbo('fight','spawn','probe')
 assert(asked[#asked]=='fight probe spawns' and last()=='[SBO] OK: asked the native part: fight probe spawns\n',
     last())
 -- shared_enemies=on with fight_chars: every mode but test carries them. sbo fight on runs on any save: the native
--- part waits for a co-op save, and says what it waits for. It starts by itself once a load, as soon as the native part
+-- part waits for a coop save, and says what it waits for. It starts by itself once a load, as soon as the native part
 -- judged the slot (coop, main, or none at the title), not before (no slot line, unknown), never again.
 settings_text='shared_enemies=on\nfight_chars=15011001 2\n'
 status_text=plain
@@ -365,7 +365,7 @@ loops[2].f(); assert(#asked==0)
 settings_text='shared_enemies=off\nsame_place=on\n'
 local ON_LINE='fight=on mode=on role=host enemies=3 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2\n'
 for _,case in ipairs({{with_slot(ON_LINE),true},{with_slot('fight=waiting mode=on why=no friend linked\n'),true},
-        {with_slot('fight=waiting mode=on her=off why=not on a co-op save\n'),true},
+        {with_slot('fight=waiting mode=on her=off why=not on a coop save\n'),true},
         {with_slot('fight=on mode=record role=host enemies=1 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 '
             ..'threads=1/1/2\n'),false},
         {with_slot('fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 '
@@ -387,7 +387,7 @@ settings_text=''
 -- fight on while the link hosts, or record. Never as guest or unlinked for on, never for a probe or replay, nor after
 -- sbo off; same_place=on leaves it.
 local function hosted(line) return (with_slot(line):gsub('\nlink=none lobby=0\n','\nlink=host lobby=7\n')) end
-for _,case in ipairs({{hosted(ON_LINE),true},{hosted('fight=waiting mode=on her=off why=not on a co-op save\n'),true},
+for _,case in ipairs({{hosted(ON_LINE),true},{hosted('fight=waiting mode=on her=off why=not on a coop save\n'),true},
         {with_slot('fight=on mode=record role=host enemies=1 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 '
             ..'threads=1/1/2\n'),true},
         {with_slot('fight=waiting mode=record why=no save loaded\n'),true},
@@ -570,7 +570,7 @@ end
 settings_text=''
 -- spectate (each player's own, on by default; fight/enemies/spectate.lua). The native part starts with it on: once a
 -- load, once the native part judged the slot, the loop asks spectate on or off only where the engine line's spectate=
--- word disagrees with the setting (no word reads as on; faulted takes no ask). The co-op menu's row asks at once.
+-- word disagrees with the setting (no word reads as on; faulted takes no ask). The SBO menu's row asks at once.
 local function spectate_asks()
     local out={}
     for _,line in ipairs(asked) do if line:find('^spectate') then out[#out+1]=line end end
@@ -596,7 +596,7 @@ load_main(true)
 quarter(); assert(#spectate_asks()==0,'No slot judged yet: it waits')
 sbo('spectate','on'); status_text=engine(nil); quarter(); quarter()
 assert(table.concat(spectate_asks(),'|')=='spectate on','Only the command: '..table.concat(spectate_asks(),'|'))
--- The co-op menu's row: off asks spectate off once, back on asks spectate on.
+-- The SBO menu's row: off asks spectate off once, back on asks spectate on.
 settings_text,status_text='shared_enemies=off\n',engine(nil)
 load_main(true)
 in_world,kit_ready=true,true; quarter(); quarter()
@@ -611,7 +611,7 @@ assert(table.concat(spectate_asks(),'|')=='spectate off|spectate on',table.conca
 key('ESCAPE'); key('ESCAPE')
 in_world,kit_ready=true,false
 -- sbo spectate: strict arguments; on and off ask the native part; status asks it and answers with the Lua side's
--- line; test runs on a co-op save only.
+-- line; test runs on a coop save only.
 local SPECTATE_USE='[SBO] STOP: Use: sbo spectate on | off | status | test\n'
 settings_text,status_text='shared_enemies=off\n',plain
 load_main(true)
@@ -624,7 +624,7 @@ assert(asked[1]=='spectate off' and last()=='[SBO] OK: asked the native part: sp
 sbo('spectate','status')
 assert(asked[2]=='spectate status' and last()=='[SBO] OK: spectate: native on\n',last())
 sbo('spectate','test')
-assert(last()=='[SBO] STOP: sbo spectate test runs only on a co-op save (INSTALL.md: Co-op saves); now '
+assert(last()=='[SBO] STOP: sbo spectate test runs only on a coop save (INSTALL.md: Coop saves); now '
     ..'no slot status\n' and #asked==2,last())
 status_text=COOP
 sbo('spectate','test'); assert(last()=='[SBO] OK: spectate test asked\n',last())

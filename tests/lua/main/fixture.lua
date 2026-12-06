@@ -149,7 +149,7 @@ said_lines,say_refusal={},nil -- Our lines link.say wrote into sbo-say.txt; why 
 saves_info={} -- link.saves(): the slot line's verdict and saves=, the convert= line, the Steam ID.
 -- Our own files beside sbo-settings.txt (link.read_file, link.write_file): sbo-guide.txt there unless a test removes
 -- it, so the guide does not open by itself at the title.
-link_files={['sbo-guide.txt']='The co-op guide opens by itself on the title screen while this file is missing.\n'}
+link_files={['sbo-guide.txt']='The coop guide opens by itself on the title screen while this file is missing.\n'}
 -- link.code() (our join code, the players refused), link.pending(), link.stranger(), link.lobby().
 link_code,link_refused,link_pending,link_stranger,link_lobby,link_wait=nil,nil,nil,nil,'0',nil
 link_notices=nil -- link.notices() when set; nil: a friend's join and lost connection every pass.
@@ -197,7 +197,7 @@ fake_link={
         return true
     end,
     notices=function() return link_notices or {'Kaanta joined.','Kaanta: connection lost.'} end,
-    summary=function(words) return words and words.summary.none or 'Co-op: not in a session.' end,
+    summary=function(words) return words and words.summary.none or 'Coop: not in a session.' end,
     paused=function() return false end,
     valid_lobby=function(text) return text:match('^%d+$')~=nil end,
     join_code=Link.join_code,
@@ -279,7 +279,7 @@ fake_link.score=function(text) fake_link.scores[#fake_link.scores+1]=text; retur
 fake_link.drs={}
 fake_link.take_dr=function() return {} end
 fake_link.dr=function(text) fake_link.drs[#fake_link.drs+1]=text; return true end
--- link.take_mode(word), the lines of a mode of online sessions waiting (none in these tests), and
+-- link.take_mode(word), the lines of a mode of Coop sessions waiting (none in these tests), and
 -- link.mode_line(word, text), each sent in fake_link.modes as '<word> <text>'.
 fake_link.modes={}
 fake_link.take_mode=function() return {} end
@@ -1436,12 +1436,12 @@ function last() return printed[#printed] end
 function sbo(...) assert(handler(nil,{...})==true); flush() end
 function logged(text) return table.concat(printed,'|'):find('[SBO] '..text..'\n',1,true)~=nil end
 
--- Shared by the test files: the status text with no slot line (plain), with one (with_slot) and on a co-op save (COOP);
--- the refusals off a co-op save; the notices said over some 250 ms passes; the co-op menu's keys and rows.
+-- Shared by the test files: the status text with no slot line (plain), with one (with_slot) and on a coop save (COOP);
+-- the refusals off a coop save; the notices said over some 250 ms passes; the SBO menu's keys and rows.
 plain=status_text
 function with_slot(line) return 'mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=on\n'..line..'last=#1 ready\n' end
-STOP='[SBO] STOP: sbo no runs only on a co-op save (INSTALL.md: Co-op saves); now '
-RC_STOP='[SBO] STOP: sbo recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now '
+STOP='[SBO] STOP: sbo no runs only on a coop save (INSTALL.md: Coop saves); now '
+RC_STOP='[SBO] STOP: sbo recruiter runs only on a coop save (INSTALL.md: Coop saves); now '
 COOP=with_slot('slot=coop index=4 marker=4\n')
 function fight_notices_since(n)
     local out={}

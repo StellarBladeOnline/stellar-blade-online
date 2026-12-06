@@ -166,7 +166,7 @@ struct Asks {
     asked |= bit;
     pending[g] = ++count;
   }
-  // The gates the game thread sets: the asks while on a co-op save, slow motion only with no friend linked (its time
+  // The gates the game thread sets: the asks while on a coop save, slow motion only with no friend linked (its time
   // dilation is this game's alone).
   uint8_t want(bool coop_save, bool linked) const {
     return coop_save ? uint8_t((asked & 1) | (linked ? 0 : asked & 2)) : 0;

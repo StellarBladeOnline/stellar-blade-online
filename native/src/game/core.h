@@ -48,7 +48,7 @@ struct Part {
 };
 
 // One ghost slot per other member of a match lobby, 0 to kMaxRemote - 1 (link/peer.h's Peer::slot). Each has its own
-// files in the mod folder: slot 0 keeps the co-op names (sbo-remote.txt), slot k from 1 adds -<k> (sbo-remote-3.txt).
+// files in the mod folder: slot 0 keeps the coop names (sbo-remote.txt), slot k from 1 adds -<k> (sbo-remote-3.txt).
 using sbo::kMaxRemote;
 inline std::string slot_file(std::string_view stem, size_t slot) {
   return std::string(stem) + (slot ? "-" + std::to_string(slot) : std::string()) + ".txt";

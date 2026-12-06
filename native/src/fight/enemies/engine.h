@@ -140,7 +140,7 @@ public:
   // on, so a boss start test there shows SetBattleMode's own path; the session that turned it on keeps the mirror, so
   // its other tests run as the guest's side would. On from a bstart test until sbo fight on (the glue's calm(false)).
   void calm(bool on) { calm_ = on; }
-  // Any thread. on: the user's fight on with every gate open (the link handshaken, both on the co-op slot); each on
+  // Any thread. on: the user's fight on with every gate open (the link handshaken, both on the coop slot); each on
   // starts a new session of the side (host: the lobby owner), or of the probe, so nothing carries over. off ends the
   // job at its next turn; the worker sends our on and off lines, and the job says on again at the session's first turn
   // (simulate). A test not run yet (sbo fight test, sbo fight pilot test exec) goes either way. pvp: a session of the

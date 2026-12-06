@@ -1,16 +1,16 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The co-op save slot (Phase 7, D2): the slot the game entered, read through a read function like the Night Operation
+// The coop save slot (Phase 7, D2): the slot the game entered, read through a read function like the Night Operation
 // probe's (ReadProcessMemory on the worker, which fails rather than faults; a fake image in
 // tests/native/game/slot_test.cpp), the slot StellarCoopSlot.txt names beside the saves (tools/save_guard.py writes
 // it), and the slot= status line made from both. sbo no runs only on slot=coop. Nothing here writes a save or a file.
 // No Windows types.
 //
-// The co-op saves (AUTO-COOP-SAVE): every slot file name starts with the GameSaveFileName string of SB's constant
+// The coop saves (AUTO-COOP-SAVE): every slot file name starts with the GameSaveFileName string of SB's constant
 // table, which the name builder (0x141cf9520) copies at each call. find() walks the table the builder's way to that
 // string through the same read function; its last four characters, "Save", "Coop" or "Onln", say which files the game
-// uses: StellarBladeSave00-04.sav (the player's own), StellarBladeCoop00-04.sav (the co-op copies, game/twins.h) or
+// uses: StellarBladeSave00-04.sav (the player's own), StellarBladeCoop00-04.sav (the coop copies, game/twins.h) or
 // StellarBladeOnln00.sav (the Online save, online/saves/shell.h, which only the title's Online entry switches to). Names
 // keeps what was found and latches when the entry moves.
 #pragma once
@@ -66,7 +66,7 @@ constexpr int32_t kNameChars = 17;          // "StellarBladeSave" and its NUL, a
 // The name's last four characters as one little-endian word at its characters + 24: L"Save", L"Coop" and L"Onln".
 constexpr uint64_t kSave = 0x0065007600610053, kCoop = 0x0070006f006f0043, kOnln = 0x006e006c006e004f;
 
-// Which save files the game uses: not read yet (or no table yet), the player's own, the co-op copies, none of ours
+// Which save files the game uses: not read yet (or no table yet), the player's own, the coop copies, none of ours
 // (another build, sbo off, or a check failed), or the Online save.
 enum class Saves { unread, main, coop, off, online };
 inline const char *saves_name(Saves s) {
@@ -197,7 +197,7 @@ public:
     }
     return {};
   }
-  // The Online entry's switch (online/saves/): from the player's own saves or the co-op copies to StellarBladeOnln,
+  // The Online entry's switch (online/saves/): from the player's own saves or the coop copies to StellarBladeOnln,
   // the same compare-and-swap and read-back. There is no switch back: the title caches its slot list, so leaving
   // Online needs a game restart (her decision of 2026-12-05). Empty once the name reads Onln; else why not.
   template <class Read, class Cas> std::string swap_online(uint64_t base, Read &&read, Cas &&cas) {
@@ -324,11 +324,11 @@ inline int marker(const std::string &text) {
 }
 
 // "slot=<coop|main|online|none|unknown> index=<n|?> marker=<n|none|bad|?> saves=<coop|main|online|off|?>", no '\n'.
-// The first rule that applies: unknown while the name, the index or (unless the name is the co-op or Online one) the
+// The first rule that applies: unknown while the name, the index or (unless the name is the coop or Online one) the
 // marker is unread; none without a loaded save (the title, a map load); unknown for an index outside 0-4 (before it is
-// compared, so -1 never equals kNone); online on the Online save, never coop, so nothing keyed to a co-op slot (its
-// quests record, its SBO record) writes beside co-op slot 0 then; coop on the co-op saves, the marker then ignored;
-// coop when the marker names the entered slot (the legacy slot, on the player's own saves or with co-op saves off);
+// compared, so -1 never equals kNone); online on the Online save, never coop, so nothing keyed to a coop slot (its
+// quests record, its SBO record) writes beside coop slot 0 then; coop on the coop saves, the marker then ignored;
+// coop when the marker names the entered slot (the legacy slot, on the player's own saves or with coop saves off);
 // main otherwise.
 inline std::string line(int index, int marker, bool world, Saves saves) {
   const bool named = saves == Saves::coop, online = saves == Saves::online;

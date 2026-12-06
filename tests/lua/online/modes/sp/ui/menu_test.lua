@@ -18,7 +18,7 @@
 --   status='Status', not_hosting='Not hosting', hosting='Hosting', joined='Joined',
 --   no_online='Online play is not available', online_why='The Steam link is not up yet.', music='Music volume',
 --   sounds='SP sounds', quieter='Quieter', normal='Normal', louder='Louder', change='Change',
---   refused_off='The Survival Protocol menu needs the co-op UI, which is off (see UE4SS.log).',
+--   refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
 --   refused_world='The Survival Protocol menu opens in the game world only.',
 --   refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
 --   refused_photo='The Survival Protocol menu does not open in photo mode.',
@@ -37,7 +37,7 @@ local NEW={title='SURVIVAL PROTOCOL',subtitle='Combat simulation',tab_protocol='
     status='Status',not_hosting='Not hosting',hosting='Hosting',joined='Joined',
     no_online='Online play is not available',online_why='The Steam link is not up yet.',music='Music volume',
     sounds='SP sounds',quieter='Quieter',normal='Normal',louder='Louder',change='Change',
-    refused_off='The Survival Protocol menu needs the co-op UI, which is off (see UE4SS.log).',
+    refused_off='The Survival Protocol menu needs the SBO UI, which is off (see UE4SS.log).',
     refused_world='The Survival Protocol menu opens in the game world only.',
     refused_paused='The Survival Protocol menu does not open while the game is paused or shows a menu.',
     refused_photo='The Survival Protocol menu does not open in photo mode.',
@@ -331,11 +331,11 @@ end
 nav(f,'down','select'); assert(f.s.status.text==S.no_scripts and focused(f).label=='Play')
 
 -- No catalogue: one row that says why, no left list.
-f=fake(); f.nolist='not on a co-op save'; ready(f)
+f=fake(); f.nolist='not on a coop save'; ready(f)
 assert(labels(f)=='Survival Protocol is unavailable' and f.s.list_at==nil and f.s.focus=='rows' and f.s.wallet==nil)
-nav(f,'select'); assert(f.s.status.text=='not on a co-op save')
+nav(f,'select'); assert(f.s.status.text=='not on a coop save')
 local n=0
-for _,m in ipairs(f.logs) do if m=='sp menu: unavailable: not on a co-op save' then n=n+1 end end
+for _,m in ipairs(f.logs) do if m=='sp menu: unavailable: not on a coop save' then n=n+1 end end
 assert(n==1,'the reason is logged once: '..n)
 nav(f,'tab_right'); assert(labels(f)=='Survival Protocol is unavailable')
 -- The catalogue comes in under the focused unavailable row: Select does not run the row that took its place
@@ -426,7 +426,7 @@ assert(f.runs[4]=='sp start 1' and not f.menu.is_open())
 -- No view (it failed at the first tick): open refuses and never takes the game's input.
 f=fake({noview=true})
 local ok_nv,why_nv=f.menu.open()
-assert(not ok_nv and why_nv:find('co%-op UI') and #f.inputs==0 and not f.menu.is_open(),'open without a view')
+assert(not ok_nv and why_nv:find('SBO UI') and #f.inputs==0 and not f.menu.is_open(),'open without a view')
 
 -- An offer owned in a locked tier: its art lit (not dimmed to the silhouette); one not owned there stays dim.
 f=fake(); ready(f,'rewards',2); nav(f,'right')

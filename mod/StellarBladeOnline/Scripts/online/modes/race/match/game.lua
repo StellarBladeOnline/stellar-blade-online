@@ -5,7 +5,7 @@
 -- (online/modes/race/run.lua's match role). Once the round's track is known our race starts on our grid slot, then the
 -- ready line goes; each split and our end go to the round as cp and done; a finish faster than our best on that track
 -- is written to sbo-records.txt. A player who cannot race sits out the round with one log line and one notice and
--- sends nothing: race_match=off, EVE on the bike, a Night Operation run on, not a co-op save, EVE not in the lobby
+-- sends nothing: race_match=off, EVE on the bike, a Night Operation run on, not a coop save, EVE not in the lobby
 -- room, the track on another map or outside the room's fence, or the race's own start refuses (a track being
 -- recorded, the drive probe on, no EVE, the teleport refused). EVE gets up from the mod's own hall seat first. A
 -- player that SB's own hall chair seats sits out too: the lobby's stand cannot end SB's interaction, so a teleport
@@ -15,7 +15,7 @@
 local Mm=require('online.modes.race.match.model')
 local G={}
 -- o: run (run.lua's), round (round.lua's), log(text), on() (race_match=on), riding(), night() (a Night Operation run
--- is on), slot() (a co-op save: true, or false and why), target() (the lobby room EVE stands in, as
+-- is on), slot() (a coop save: true, or false and why), target() (the lobby room EVE stands in, as
 -- online/lobby/sbo.lua gives it, or nil), map() (EVE's map as core/unreal.lua's U.map_of gives it, or nil), resting()
 -- (SB's own interaction runs on EVE: a hall chair of SB seats her), seated() (the mod's seat), stand(), me() (our
 -- SteamID), ghost(id) (a round player's ghost, or nil), name(id) (a member's name), tell(key) (a notice: off, bike,
@@ -52,7 +52,7 @@ function G.new(o)
         if o.riding() then return sit('bike','EVE rides the bike') end
         if o.night() then return sit('night','a Night Operation run is on') end
         local saved,save_why=o.slot()
-        if not saved then return sit('save',save_why or 'not a co-op save') end
+        if not saved then return sit('save',save_why or 'not a coop save') end
         local room,map=o.target(),o.map()
         if not room then return sit('room','EVE is not in the lobby room') end
         if t.map~=map then return sit('map','the track is on '..t.map..'; EVE is on '..tostring(map)) end

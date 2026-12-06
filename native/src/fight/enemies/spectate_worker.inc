@@ -130,7 +130,7 @@ std::string ask_spectate(const sbo::Request &request) {
       return std::string("spectate test refused: ") +
              (blocked ? "sbo off" : spectate_faulted ? "spectate stopped for this run (a fault)" : engine_reason);
     if (spectate_paired)
-      return "spectate test refused: the online session's pair is there (the test runs alone)";
+      return "spectate test refused: the Coop session's pair is there (the test runs alone)";
     spectate_test_asked = true;
     return "spectate test: at life 3 the death screen stays hidden from the next frame until our EVE is up, 14 s at "
            "most";

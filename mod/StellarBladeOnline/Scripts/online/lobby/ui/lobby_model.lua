@@ -11,7 +11,7 @@
 local Join=require('core.line')
 local Maps=require('online.lobby.sbo_maps')
 local M={}
--- FFA's lobby size (N11's 8); an online session's while its max_players is not known (a guest before the host's let
+-- FFA's lobby size (N11's 8); a Coop session's while its max_players is not known (a guest before the host's let
 -- line: the most one holds); seconds the copied word stays.
 local LIMIT,COOP,COPIED=8,4,3
 -- The mode rows (four at most, so B's top block keeps one layout), then the action rows of each state.
@@ -52,7 +52,7 @@ local function others(o)
     return out
 end
 -- idle: no Steam lobby; public: searching, or in a match lobby found by Search; code: in a match lobby made or
--- joined by code, or in a lobby that is not a match lobby (a co-op lobby). After a Lua reload (last nil) a match lobby
+-- joined by code, or in a lobby that is not a match lobby (a coop lobby). After a Lua reload (last nil) a match lobby
 -- is ours by code when we hold a code.
 local function state_of(o)
     local m=o.match
@@ -67,7 +67,7 @@ local function mark(m)
     return 'ok'
 end
 -- o: {match=link.match(), members=link.members(), role=link.mode() or 'none', limit=link.cap() (the players at most of
--- the online session we are in, its host's max_players; nil otherwise), code=our code while we host with one,
+-- the Coop session we are in, its host's max_players; nil otherwise), code=our code while we host with one,
 -- me={id=our SteamID, name=link.me()}, owner=link.owner(), last=our last request ('search', 'create', 'join' or nil),
 -- copied_at=, now= (seconds), version=, proto= (mod= and proto=), pick= (the mode picked on B: 'ffa', 'scoreattack',
 -- 'race' or nil), sa= (score attack while it can play: online.modes.scoreattack on and scoreattack=on, {pick=the host's

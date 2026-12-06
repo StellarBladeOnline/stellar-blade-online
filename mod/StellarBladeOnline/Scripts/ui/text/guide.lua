@@ -24,11 +24,11 @@ G.en={
             ..'and the session rules, then Start. Find a session lists the open sessions you can join.\nWith '
             ..'Invitation, send the 7-character code from Copy my code. A player who is not on your Steam friends '
             ..'list waits until you accept them.\nF6: status\nF8: leave the session\nEnter: chat (on a controller, hold LB and press D-pad Left, or pick '
-            ..'Chat in the function wheel)\nAt a camp phone booth, F5 opens the co-op line on the Online tab.'},
-        {title='Co-op saves',
-         body='Shared enemies, shared quests, Night Operation, Doro races and Leviathan run on co-op saves. These '
+            ..'Chat in the function wheel)\nAt a camp phone booth, F5 opens the coop line on the Online tab.'},
+        {title='Coop saves',
+         body='Shared enemies, shared quests, Night Operation, Doro races and Leviathan run on coop saves. These '
             ..'are copies of your saves made by the mod. It never writes to your own save files and backs them up '
-            ..'before the first copy.\nOn the title screen you pick co-op (the copies) or solo (your own saves).'},
+            ..'before the first copy.\nOn the title screen you pick coop (the copies) or solo (your own saves).'},
         {title='A shared world',
          body="On the same map, common enemies have one HP bar for both of you and die on both screens at once. They "
             .."stand in the same spot in both games and go after whoever hit them last. Bosses share their HP and "
@@ -38,22 +38,22 @@ G.en={
         {title='Night Operation',
          body='Night Operation is a wave survival mode that Shift Up cut before release. A run has five timed '
             ..'waves. When the host starts it during a session, you share the timer and the score. Points from a '
-            ..'run buy items.\nType these in the console (F10 or ~) on a co-op save:\nsbo nightop start: start a '
+            ..'run buy items.\nType these in the console (F10 or ~) on a coop save:\nsbo nightop start: start a '
             ..'run\nsbo nightop shop: open the shop screen\n'
             ..'sbo nightop buy: list the items\nsbo nightop buy <n>: buy item n\nsbo challenge: graded '
             ..'challenges'},
         {title='Doro races',
          body='In a Doro race both EVEs turn into Doro. Record a track first, then race on it:\nsbo race record '
             ..'<name>: start recording\nF9: add a checkpoint where you stand\nsbo race save: save the track\nsbo '
-            ..'race start <name>: start the race (co-op save)\nThe race starts after a countdown. After GO, Doro '
+            ..'race start <name>: start the race (coop save)\nThe race starts after a countdown. After GO, Doro '
             ..'handles like a car and speeds up over time. R2 or the B key drifts. Steering hard at speed drifts '
             ..'too. The ranking shows at the end.'},
         {title='Leviathan and the free camera',
-         body='Leviathan is a Naytiba cut from the game. On a co-op save, sbo leviathan show places it in front '
+         body='Leviathan is a Naytiba cut from the game. On a coop save, sbo leviathan show places it in front '
             ..'of you and starts a free camera for filming. sbo leviathan off removes both.\nW A S D or Z Q S D: '
             ..'fly\nSpace or E: up\nCtrl or C: down\nShift: faster\nMouse: look around'},
         {title='Settings',
-         body="The Settings tab of the SBO menu sets the keys, the partner HUD, who can join, the co-op saves, the "
+         body="The Settings tab of the SBO menu sets the keys, the partner HUD, who can join, the coop saves, the "
             .."combat rules, the menu's size and its sounds. The values are stored in sbo-settings.txt.\nSet Menu "
             .."language to English to read the mod in English."},
         {title='Help',
@@ -77,12 +77,12 @@ G.fr={
             ..'liste les sessions ouvertes que vous pouvez rejoindre.\nAvec Sur invitation, envoyez le code de 7 '
             .."caractères donné par Copier mon code. Une personne absente de votre liste d'amis Steam attend que "
             .."vous l'acceptiez.\nF6 : état\nF8 : quitter la session\nEntrée : discussion (manette : LB + D-pad Left, ou la roue des fonctions)"
-            .."\nPrès d'une cabine téléphonique de camp, F5 ouvre la ligne co-op dans l'onglet En ligne."},
-        {title='Sauvegardes co-op',
+            .."\nPrès d'une cabine téléphonique de camp, F5 ouvre la ligne coop dans l'onglet En ligne."},
+        {title='Sauvegardes coop',
          body="Les ennemis partagés, les quêtes partagées, l'opération nocturne, les courses de Doro et Leviathan "
-            ..'fonctionnent sur des sauvegardes co-op. Ce sont des copies de vos sauvegardes faites par le mod. Il '
+            ..'fonctionnent sur des sauvegardes coop. Ce sont des copies de vos sauvegardes faites par le mod. Il '
             .."n'écrit jamais dans vos propres fichiers de sauvegarde et en fait une copie de secours avant la "
-            .."première conversion.\nÀ l'écran titre, vous choisissez le co-op (les copies) ou le solo (vos propres "
+            .."première conversion.\nÀ l'écran titre, vous choisissez le coop (les copies) ou le solo (vos propres "
             ..'sauvegardes).'},
         {title='Un monde partagé',
          body="Sur la même carte, les ennemis communs ont une seule barre de PV pour vous deux et meurent en même "
@@ -95,7 +95,7 @@ G.fr={
          body="L'opération nocturne est un mode de survie par vagues que Shift Up a retiré avant la sortie. Une "
             .."opération compte cinq vagues chronométrées. Quand l'hôte la lance pendant une session, vous partagez "
             .."le chrono et le score. Les points d'une opération servent à acheter des objets.\nTapez ces commandes "
-            ..'dans la console (F10 ou ~) sur une sauvegarde co-op :\nsbo nightop start : lancer une '
+            ..'dans la console (F10 ou ~) sur une sauvegarde coop :\nsbo nightop start : lancer une '
             .."opération\nsbo nightop shop : ouvrir l'écran de la boutique\n"
             .."sbo nightop buy : lister les objets\nsbo nightop buy <n> : acheter l'objet n\nsbo "
             ..'challenge : défis notés'},
@@ -103,16 +103,16 @@ G.fr={
          body="Dans une course de Doro, les deux EVE se changent en Doro. Enregistrez d'abord un circuit, puis "
             .."faites la course dessus :\nsbo race record <name> : lancer l'enregistrement\nF9 : poser un point de "
             ..'contrôle là où vous êtes\nsbo race save : enregistrer le circuit\nsbo race start <name> : lancer la '
-            ..'course (sauvegarde co-op)\nLa course part après un compte à rebours. Ensuite, Doro se conduit comme '
+            ..'course (sauvegarde coop)\nLa course part après un compte à rebours. Ensuite, Doro se conduit comme '
             ..'une voiture et prend de la vitesse avec le temps. R2 ou la touche B fait déraper. Braquer fort à '
             .."grande vitesse fait aussi déraper. Le classement s'affiche à la fin."},
         {title='Leviathan et la caméra libre',
-         body='Leviathan est un Naytiba retiré du jeu. Sur une sauvegarde co-op, sbo leviathan show le place devant '
+         body='Leviathan est un Naytiba retiré du jeu. Sur une sauvegarde coop, sbo leviathan show le place devant '
             ..'vous et lance une caméra libre pour filmer. sbo leviathan off retire les deux.\nW A S D ou Z Q S D : '
             ..'voler\nSpace ou E : monter\nCtrl ou C : descendre\nMaj : plus vite\nSouris : regarder autour'},
         {title='Réglages',
          body="L'onglet Réglages du menu SBO règle les touches, l'affichage du partenaire, qui peut rejoindre, les "
-            .."sauvegardes co-op, les règles de combat, la taille du menu et ses sons. Les valeurs sont enregistrées "
+            .."sauvegardes coop, les règles de combat, la taille du menu et ses sons. Les valeurs sont enregistrées "
             .."dans sbo-settings.txt.\nRéglez Langue du menu sur Anglais pour lire le mod en anglais."},
         {title='Aide',
          body='Posez vos questions ou trouvez un partenaire de jeu en ligne sur le Discord : discord.gg/tvFApEEVfj\nPour '
@@ -186,11 +186,11 @@ G.da={
             ..'din Steam-venneliste, venter, til du accepterer vedkommende.\nF6: status\nF8: forlad '
             ..'sessionen\nEnter: chat (på en controller: hold LB nede og tryk på D-pad Left, eller vælg Chat i '
             ..'funktionshjulet)\nVed en lejrs telefonboks åbner F5 '
-            ..'co-op-linjen på fanen Online.'},
-        {title='Gemte co-op-spil',
-         body='Delte fjender, delte quests, Natmission, Doro-løb og Leviathan kører på gemte co-op-spil. Det er '
+            ..'coop-linjen på fanen Online.'},
+        {title='Gemte coop-spil',
+         body='Delte fjender, delte quests, Natmission, Doro-løb og Leviathan kører på gemte coop-spil. Det er '
             ..'kopier af dine gemte spil, som modden laver. Den skriver aldrig til dine egne gemte spil og tager en '
-            ..'sikkerhedskopi af dem før den første kopi.\nI hovedmenuen vælger du co-op (kopierne) eller solo (dine '
+            ..'sikkerhedskopi af dem før den første kopi.\nI hovedmenuen vælger du coop (kopierne) eller solo (dine '
             ..'egne gemte spil).'},
         {title='En delt verden',
          body='I samme område har almindelige fjender én HP-bjælke for jer begge og dør på begge skærme på samme tid. '
@@ -202,22 +202,22 @@ G.da={
          body='Natmission er en overlevelsestilstand med bølger, som Shift Up fjernede før udgivelsen. En mission '
             ..'har fem bølger på tid. Når værten starter den under en session, deler I tiden og pointene. Pointene '
             ..'fra en mission bruges til at købe genstande.\nSkriv disse i konsollen (F10 eller ~) på et gemt '
-            ..'co-op-spil:\nsbo nightop start: start en mission\nsbo nightop shop: åbn butiksskærmen\n'
+            ..'coop-spil:\nsbo nightop start: start en mission\nsbo nightop shop: åbn butiksskærmen\n'
             ..'sbo nightop buy: vis genstandene\nsbo nightop '
             ..'buy <n>: køb genstand n\nsbo challenge: udfordringer med bedømmelse'},
         {title='Doro-løb',
          body='I et Doro-løb bliver begge spilleres EVE til Doro. Optag først en rute, og kør derefter løbet på '
             ..'den:\nsbo race record <name>: start optagelsen\nF9: sæt et checkpoint, hvor du står\nsbo race save: '
-            ..'gem ruten\nsbo race start <name>: start løbet (gemt co-op-spil)\nLøbet starter efter en nedtælling. '
+            ..'gem ruten\nsbo race start <name>: start løbet (gemt coop-spil)\nLøbet starter efter en nedtælling. '
             ..'Efter AF STED! styrer Doro som en bil og bliver hurtigere med tiden. R2 eller B-tasten får Doro til '
             ..'at drifte. Skarp styring i høj fart giver også drift. Placeringerne vises til sidst.'},
         {title='Leviathan og det frie kamera',
-         body='Leviathan er en Naytiba, der blev fjernet fra spillet. På et gemt co-op-spil placerer sbo leviathan '
+         body='Leviathan er en Naytiba, der blev fjernet fra spillet. På et gemt coop-spil placerer sbo leviathan '
             ..'show den foran dig og starter et frit kamera til optagelser. sbo leviathan off fjerner begge.\nW A S '
             ..'D eller Z Q S D: flyv\nSpace eller E: op\nCtrl eller C: ned\nShift: hurtigere\nMus: se dig omkring'},
         {title='Indstillinger',
          body="Fanen Indstillinger i SBO-menuen styrer tasterne, partner-HUD'en, hvem der kan deltage, de gemte "
-            .."co-op-spil, kampreglerne samt menuens størrelse og lyde. Værdierne gemmes i sbo-settings.txt.\nSæt "
+            .."coop-spil, kampreglerne samt menuens størrelse og lyde. Værdierne gemmes i sbo-settings.txt.\nSæt "
             .."Menusprog til Engelsk for at læse modden på engelsk."},
         {title='Hjælp',
          body='Stil spørgsmål eller find en partner til onlinespil på Discord: discord.gg/tvFApEEVfj\nLuk spillet for at '
@@ -299,12 +299,12 @@ G.es={
             ..'Copiar mi código. Quien no esté en tu lista de amigos de Steam espera a que lo aceptes.\nF6: '
             ..'estado\nF8: salir de la sesión\nIntro: chat (en el mando, mantén LB y pulsa D-pad Left, o elige Chat en la '
             ..'rueda de funciones)\nEn una cabina telefónica '
-            ..'de campamento, F5 abre la línea co-op en la pestaña En línea.'},
-        {title='Partidas co-op',
+            ..'de campamento, F5 abre la línea coop en la pestaña En línea.'},
+        {title='Partidas coop',
          body='Los enemigos compartidos, las misiones compartidas, la operación nocturna, las carreras de Doro y '
-            ..'Leviathan usan partidas co-op. Son copias de tus partidas que crea el mod. Nunca escribe en tus '
+            ..'Leviathan usan partidas coop. Son copias de tus partidas que crea el mod. Nunca escribe en tus '
             ..'propios archivos de guardado y hace una copia de seguridad de ellos antes de la primera '
-            ..'conversión.\nEn el menú principal eliges co-op (las copias) o solo (tus propias partidas).'},
+            ..'conversión.\nEn el menú principal eliges coop (las copias) o solo (tus propias partidas).'},
         {title='Un mundo compartido',
          body='En el mismo mapa, los enemigos comunes tienen una sola barra de PS para los dos y mueren a la vez en '
             ..'ambas pantallas. Están en el mismo sitio en las dos partidas y atacan a quien los golpeó por última '
@@ -316,24 +316,24 @@ G.es={
          body='La operación nocturna es un modo de supervivencia por oleadas que Shift Up eliminó antes del '
             ..'lanzamiento. Una operación tiene cinco oleadas con tiempo límite. Si el anfitrión la inicia durante '
             ..'una sesión, compartís el tiempo y la puntuación. Los puntos de una operación sirven para comprar '
-            ..'objetos.\nEscribe esto en la consola (F10 o ~) en una partida co-op:\nsbo nightop start: iniciar una '
+            ..'objetos.\nEscribe esto en la consola (F10 o ~) en una partida coop:\nsbo nightop start: iniciar una '
             ..'operación\nsbo nightop shop: abrir la pantalla de la tienda\n'
             ..'sbo nightop buy: ver los objetos\nsbo nightop buy <n>: comprar el objeto n\nsbo '
             ..'challenge: desafíos con nota'},
         {title='Carreras de Doro',
          body='En una carrera de Doro, las dos EVE se convierten en Doro. Primero graba un circuito y luego corre en '
             ..'él:\nsbo race record <name>: empezar a grabar\nF9: poner un punto de control donde estás\nsbo race '
-            ..'save: guardar el circuito\nsbo race start <name>: iniciar la carrera (partida co-op)\nLa carrera '
+            ..'save: guardar el circuito\nsbo race start <name>: iniciar la carrera (partida coop)\nLa carrera '
             ..'empieza tras una cuenta atrás. Luego, Doro se conduce como un coche y acelera con el tiempo. R2 o la '
             ..'tecla B sirven para derrapar. Girar bruscamente a gran velocidad también hace derrapar. La '
             ..'clasificación aparece al final.'},
         {title='Leviathan y la cámara libre',
-         body='Leviathan es un Naytiba eliminado del juego. En una partida co-op, sbo leviathan show lo coloca '
+         body='Leviathan es un Naytiba eliminado del juego. En una partida coop, sbo leviathan show lo coloca '
             ..'delante de ti y activa una cámara libre para grabar. sbo leviathan off quita las dos cosas.\nW A S D '
             ..'o Z Q S D: volar\nSpace o E: subir\nCtrl o C: bajar\nMayús: más rápido\nRatón: mirar alrededor'},
         {title='Ajustes',
          body='La pestaña Ajustes del menú SBO ajusta las teclas, el HUD del compañero, quién puede unirse, las '
-            ..'partidas co-op, las reglas de combate, el tamaño del menú y sus sonidos. Los valores se guardan en '
+            ..'partidas coop, las reglas de combate, el tamaño del menú y sus sonidos. Los valores se guardan en '
             ..'sbo-settings.txt.\nPon Idioma del menú en Inglés para ver el mod en inglés.'},
         {title='Ayuda',
          body='Haz preguntas o busca compañero para jugar en línea en el Discord: discord.gg/tvFApEEVfj\nPara informar de un '
@@ -356,12 +356,12 @@ G['es-MX']={
             ..'7 caracteres. Quien no esté en tu lista de amigos de Steam espera a que aceptes la solicitud.\nF6: '
             ..'estado\nF8: salir de la sesión\nEnter: chat (en un control, LB + D-pad Left o la rueda de funciones)'
             ..'\nEn la cabina telefónica '
-            ..'de un campamento, F5 abre la línea co-op en la pestaña En línea.'},
-        {title='Partidas co-op',
+            ..'de un campamento, F5 abre la línea coop en la pestaña En línea.'},
+        {title='Partidas coop',
          body='Los enemigos compartidos, las misiones compartidas, la operación nocturna, las carreras de Doro y '
-            ..'Leviathan funcionan con partidas co-op. Son copias de tus partidas guardadas que hace el mod. El mod '
+            ..'Leviathan funcionan con partidas coop. Son copias de tus partidas guardadas que hace el mod. El mod '
             ..'nunca escribe en tus propios archivos de guardado y los respalda antes de la primera copia.\nEn el menú '
-            ..'principal eliges jugar en co-op (las copias) o en solitario (tus propias partidas).'},
+            ..'principal eliges jugar en coop (las copias) o en solitario (tus propias partidas).'},
         {title='Un mundo compartido',
          body='En el mismo mapa, los enemigos comunes tienen una sola barra de salud para los dos y mueren en ambas '
             ..'pantallas a la vez. Están en el mismo lugar en ambas partidas y van tras quien los golpeó por última '
@@ -373,7 +373,7 @@ G['es-MX']={
          body='La operación nocturna es un modo de supervivencia por oleadas que Shift Up quitó antes del lanzamiento. '
             ..'Cada operación tiene cinco oleadas con tiempo límite. Si el anfitrión la inicia durante una sesión, '
             ..'comparten el tiempo y los puntos. Con los puntos de una operación compras objetos.\nEscribe esto en la '
-            ..'consola (F10 o ~) con una partida co-op:\nsbo nightop start: iniciar una operación\n'
+            ..'consola (F10 o ~) con una partida coop:\nsbo nightop start: iniciar una operación\n'
             ..'sbo nightop shop: abrir la pantalla de la tienda\n'
             ..'sbo nightop buy: '
             ..'ver los objetos\nsbo nightop buy <n>: comprar el objeto n\nsbo challenge: desafíos con '
@@ -381,17 +381,17 @@ G['es-MX']={
         {title='Carreras de Doro',
          body='En una carrera de Doro, las dos EVE se convierten en Doro. Primero graba un circuito y luego compite en '
             ..'él:\nsbo race record <name>: empezar a grabar\nF9: poner un punto de control donde estás\nsbo race '
-            ..'save: guardar el circuito\nsbo race start <name>: iniciar la carrera (partida co-op)\nLa carrera '
+            ..'save: guardar el circuito\nsbo race start <name>: iniciar la carrera (partida coop)\nLa carrera '
             ..'empieza tras una cuenta regresiva. Después de ¡ARRANCA!, Doro se maneja como un auto y acelera con el '
             ..'tiempo. Con R2 o la tecla B derrapas. Girar fuerte a alta velocidad también te hace derrapar. Al final '
             ..'se muestra la clasificación.'},
         {title='Leviathan y la cámara libre',
-         body='Leviathan es un Naytiba que se quitó del juego. En una partida co-op, sbo leviathan show lo coloca '
+         body='Leviathan es un Naytiba que se quitó del juego. En una partida coop, sbo leviathan show lo coloca '
             ..'frente a ti y activa una cámara libre para grabar. sbo leviathan off quita ambos.\nW A S D o Z Q S D: '
             ..'volar\nSpace o E: subir\nCtrl o C: bajar\nShift: más rápido\nMouse: mirar alrededor'},
         {title='Configuración',
          body='La pestaña Configuración del menú SBO ajusta las teclas, el HUD del compañero, quién puede unirse, las '
-            ..'partidas co-op, las reglas de combate, y el tamaño y los sonidos del menú. Los valores se guardan en '
+            ..'partidas coop, las reglas de combate, y el tamaño y los sonidos del menú. Los valores se guardan en '
             ..'sbo-settings.txt.\nPon Idioma del menú en Inglés para leer el mod en inglés.'},
         {title='Ayuda',
          body='Haz preguntas o busca un compañero para jugar en línea en el Discord: discord.gg/tvFApEEVfj\nPara reportar un '
@@ -414,11 +414,11 @@ G.fi={
             ..'koodini. Pelaaja, joka ei ole Steam-kaverilistallasi, odottaa, kunnes hyväksyt hänet.\nF6: tila\nF8: '
             ..'poistu istunnosta\nEnter: keskustelu (ohjaimella pidä LB pohjassa ja paina D-pad Left, tai '
             ..'valitse Keskustelu toimintoympyrästä)\nLeirin puhelinkopilla F5 avaa '
-            ..'co-op-linjan Online-välilehdelle.'},
-        {title='Co-op-tallennukset',
+            ..'coop-linjan Online-välilehdelle.'},
+        {title='Coop-tallennukset',
          body='Jaetut viholliset, jaetut tehtävät, Yöoperaatio, Doro-kilvat ja Leviathan toimivat '
-            ..'co-op-tallennuksilla. Ne ovat modin tekemiä kopioita tallennuksistasi. Modi ei koskaan kirjoita omiin '
-            ..'tallennuksiisi ja varmuuskopioi ne ennen ensimmäistä kopiota.\nPäävalikossa valitset co-opin (kopiot) '
+            ..'coop-tallennuksilla. Ne ovat modin tekemiä kopioita tallennuksistasi. Modi ei koskaan kirjoita omiin '
+            ..'tallennuksiisi ja varmuuskopioi ne ennen ensimmäistä kopiota.\nPäävalikossa valitset coopin (kopiot) '
             ..'tai yksinpelin (omat tallennuksesi).'},
         {title='Jaettu maailma',
          body='Samalla kartalla tavallisilla vihollisilla on teille yksi yhteinen HP-palkki, ja ne kuolevat '
@@ -431,23 +431,23 @@ G.fi={
          body='Yöoperaatio on aaltoihin perustuva selviytymistila, jonka Shift Up poisti ennen julkaisua. '
             ..'Operaatiossa on viisi ajastettua aaltoa. Kun isäntä aloittaa sen istunnon aikana, jaatte ajastimen ja '
             ..'pisteet. Operaatioiden pisteillä ostetaan tavaroita.\nKirjoita nämä konsoliin (F10 tai ~) '
-            ..'co-op-tallennuksella:\nsbo nightop start: aloita operaatio\nsbo nightop shop: avaa kaupan näkymä\n'
+            ..'coop-tallennuksella:\nsbo nightop start: aloita operaatio\nsbo nightop shop: avaa kaupan näkymä\n'
             ..'sbo nightop buy: näytä tavarat\nsbo '
             ..'nightop buy <n>: osta tavara n\nsbo challenge: arvosteltuja haasteita'},
         {title='Doro-kilvat',
          body='Doro-kilvassa kummankin pelaajan EVE muuttuu Doroksi. Tallenna ensin rata ja kilpaile sitten '
             ..'sillä:\nsbo race record <name>: aloita tallennus\nF9: lisää rastipiste kohtaan, jossa seisot\nsbo '
-            ..'race save: tallenna rata\nsbo race start <name>: aloita kilpa (co-op-tallennus)\nKilpa alkaa '
+            ..'race save: tallenna rata\nsbo race start <name>: aloita kilpa (coop-tallennus)\nKilpa alkaa '
             ..'lähtölaskennan jälkeen. MENE!-merkin jälkeen Doro ohjautuu kuin auto ja kiihtyy ajan myötä. R2 tai '
             ..'B-näppäin saa Doron driftaamaan. Jyrkkä ohjaus kovassa vauhdissa saa sen myös driftaamaan. '
             ..'Sijoitukset näkyvät lopussa.'},
         {title='Leviathan ja vapaa kamera',
-         body='Leviathan on pelistä poistettu Naytiba. Co-op-tallennuksella sbo leviathan show tuo sen eteesi ja '
+         body='Leviathan on pelistä poistettu Naytiba. Coop-tallennuksella sbo leviathan show tuo sen eteesi ja '
             ..'käynnistää vapaan kameran kuvaamista varten. sbo leviathan off poistaa molemmat.\nW A S D tai Z Q S '
             ..'D: lennä\nSpace tai E: ylös\nCtrl tai C: alas\nShift: nopeammin\nHiiri: katsele ympärillesi'},
         {title='Asetukset',
          body='SBO-valikon Asetukset-välilehdellä säädetään näppäimet, kumppanin HUD, kuka voi liittyä, '
-            ..'co-op-tallennukset, taistelusäännöt sekä valikon koko ja äänet. Arvot tallentuvat tiedostoon '
+            ..'coop-tallennukset, taistelusäännöt sekä valikon koko ja äänet. Arvot tallentuvat tiedostoon '
             ..'sbo-settings.txt.\nValitse kohtaan Valikon kieli arvo Englanti, niin modi näkyy englanniksi.'},
         {title='Ohje',
          body='Kysy kysymyksiä tai etsi kumppani verkkopeliin Discordista: discord.gg/tvFApEEVfj\nIlmoita virheestä '
@@ -470,11 +470,11 @@ G.it={
             ..'«Copia il mio codice». Chi non è tra i tuoi amici di Steam aspetta che tu lo accetti.\nF6: stato\nF8: '
             ..'lascia la sessione\nInvio: chat (sul controller tieni premuto LB e premi D-pad Left, oppure '
             ..'scegli «Chat» nella ruota delle funzioni)\nVicino alla cabina telefonica di '
-            ..'un accampamento, F5 apre la linea co-op nella scheda «Online».'},
-        {title='Salvataggi co-op',
+            ..'un accampamento, F5 apre la linea coop nella scheda «Online».'},
+        {title='Salvataggi coop',
          body="Nemici condivisi, missioni condivise, l'operazione notturna, gare di Doro e Leviathan richiedono i "
-            ..'salvataggi co-op. Sono copie dei tuoi salvataggi create dalla mod. La mod non scrive mai sui tuoi '
-            ..'file di salvataggio e ne fa un backup prima della prima copia.\nNel menu principale scegli co-op (le '
+            ..'salvataggi coop. Sono copie dei tuoi salvataggi create dalla mod. La mod non scrive mai sui tuoi '
+            ..'file di salvataggio e ne fa un backup prima della prima copia.\nNel menu principale scegli coop (le '
             ..'copie) o da solo (i tuoi salvataggi).'},
         {title='Un mondo condiviso',
          body="Sulla stessa mappa i nemici comuni hanno una sola barra dei PS per entrambi e muoiono su tutti e due "
@@ -487,7 +487,7 @@ G.it={
          body="L'operazione notturna è una modalità di sopravvivenza a ondate che Shift Up ha tagliato prima "
             .."dell'uscita. Un'operazione ha cinque ondate a tempo. Se l'host la avvia durante una sessione, "
             ..'condividete timer e punteggio. Con i punti delle operazioni compri oggetti.\nScrivi nella console '
-            .."(F10 o ~) su un salvataggio co-op:\nsbo nightop start: avvia un'operazione\n"
+            .."(F10 o ~) su un salvataggio coop:\nsbo nightop start: avvia un'operazione\n"
             .."sbo nightop shop: apri la schermata del negozio\n"
             .."sbo nightop buy: "
             .."elenca gli oggetti\nsbo nightop buy <n>: compra l'oggetto n\nsbo challenge: sfide con "
@@ -495,17 +495,17 @@ G.it={
         {title='Gare di Doro',
          body='In una gara di Doro entrambe le EVE diventano Doro. Prima registra un percorso, poi gareggiaci '
             ..'sopra:\nsbo race record <name>: avvia la registrazione\nF9: piazza un checkpoint dove ti trovi\nsbo '
-            ..'race save: salva il percorso\nsbo race start <name>: avvia la gara (salvataggio co-op)\nLa gara '
+            ..'race save: salva il percorso\nsbo race start <name>: avvia la gara (salvataggio coop)\nLa gara '
             .."parte dopo un conto alla rovescia. Dopo il VIA!, Doro si guida come un'auto e accelera col tempo. R2 "
             ..'o il tasto B fanno derapare. Anche sterzare forte ad alta velocità fa derapare. Alla fine compare la '
             ..'classifica.'},
         {title='Leviathan e la telecamera libera',
-         body='Leviathan è un Naytiba tagliato dal gioco. Su un salvataggio co-op, sbo leviathan show lo piazza '
+         body='Leviathan è un Naytiba tagliato dal gioco. Su un salvataggio coop, sbo leviathan show lo piazza '
             ..'davanti a te e avvia una telecamera libera per le riprese. sbo leviathan off li rimuove entrambi.\nW '
             ..'A S D o Z Q S D: vola\nSpazio o E: su\nCtrl o C: giù\nMaiusc: più veloce\nMouse: guardati intorno'},
         {title='Impostazioni',
          body="La scheda «Impostazioni» del menu SBO imposta i tasti, l'HUD del partner, chi può unirsi, i salvataggi "
-            .."co-op, le regole di combattimento, la dimensione e i suoni del menu. I valori sono salvati in "
+            .."coop, le regole di combattimento, la dimensione e i suoni del menu. I valori sono salvati in "
             .."sbo-settings.txt.\nImposta «Lingua del menu» su «Inglese» per leggere la mod in inglese."},
         {title='Aiuto',
          body='Fai domande o trova un partner per il gioco online sul Discord: discord.gg/tvFApEEVfj\nPer segnalare un bug, '
@@ -621,12 +621,12 @@ G.nl={
             ..'niet in je Steam-vriendenlijst staat, wacht tot je die speler accepteert.\nF6: status\nF8: sessie '
             ..'verlaten\nEnter: chat (houd op een controller LB ingedrukt en druk op D-pad Left, of kies Chat '
             ..'in het functiewiel)\nBij een telefooncel in een kamp opent F5 '
-            ..'de co-oplijn op het tabblad Online.'},
-        {title='Opgeslagen co-opgames',
+            ..'de cooplijn op het tabblad Online.'},
+        {title='Opgeslagen coopgames',
          body='Gedeelde vijanden, gedeelde quests, de nachtelijke missie, Dororaces en Leviathan werken op '
-            ..'opgeslagen co-opgames. Dat zijn kopieën van je opgeslagen games die de mod maakt. De mod schrijft '
+            ..'opgeslagen coopgames. Dat zijn kopieën van je opgeslagen games die de mod maakt. De mod schrijft '
             ..'nooit naar je eigen opgeslagen games en maakt er een back-up van vóór de eerste kopie.\nIn het '
-            ..'hoofdmenu kies je co-op (de kopieën) of solo (je eigen opgeslagen games).'},
+            ..'hoofdmenu kies je coop (de kopieën) of solo (je eigen opgeslagen games).'},
         {title='Een gedeelde wereld',
          body='In hetzelfde gebied hebben gewone vijanden één HP-balk voor jullie allebei en sterven ze tegelijk op '
             ..'beide schermen. Ze staan in beide games op dezelfde plek en gaan achter degene aan die ze het laatst '
@@ -638,23 +638,23 @@ G.nl={
          body='De nachtelijke missie is een survivalmodus met golven die Shift Up vóór de release heeft geschrapt. '
             ..'Een missie heeft vijf golven op tijd. Als de host er een start tijdens een sessie, delen jullie de '
             ..'timer en de score. Met de punten uit een missie koop je items.\nTyp deze in de console (F10 of ~) op '
-            ..'een opgeslagen co-opgame:\nsbo nightop start: een missie starten\n'
+            ..'een opgeslagen coopgame:\nsbo nightop start: een missie starten\n'
             ..'sbo nightop shop: het winkelscherm openen\n'
             ..'sbo nightop buy: de items '
             ..'tonen\nsbo nightop buy <n>: item n kopen\nsbo challenge: uitdagingen met beoordeling'},
         {title='Dororaces',
          body="In een Dororace veranderen beide EVE's in Doro. Neem eerst een route op en race daar dan op:\nsbo "
             ..'race record <name>: opname starten\nF9: checkpoint plaatsen waar je staat\nsbo race save: route '
-            ..'opslaan\nsbo race start <name>: race starten (opgeslagen co-opgame)\nDe race start na een aftelling. '
+            ..'opslaan\nsbo race start <name>: race starten (opgeslagen coopgame)\nDe race start na een aftelling. '
             ..'Na GA! stuurt Doro als een auto en gaat hij steeds sneller. R2 of de B-toets laat hem driften. Hard '
             ..'sturen op hoge snelheid laat hem ook driften. De uitslag verschijnt aan het eind.'},
         {title='Leviathan en de vrije camera',
-         body='Leviathan is een Naytiba die uit de game is geschrapt. Op een opgeslagen co-opgame zet sbo leviathan '
+         body='Leviathan is een Naytiba die uit de game is geschrapt. Op een opgeslagen coopgame zet sbo leviathan '
             ..'show hem voor je neer en start een vrije camera om te filmen. sbo leviathan off haalt beide weg.\nW '
             ..'A S D of Z Q S D: vliegen\nSpace of E: omhoog\nCtrl of C: omlaag\nShift: sneller\nMuis: rondkijken'},
         {title='Instellingen',
          body='Op het tabblad Instellingen van het SBO-menu stel je de toetsen in, de partner-HUD, wie mag meedoen, '
-            ..'de opgeslagen co-opgames, de vechtregels en het formaat en de geluiden van het menu. De waarden staan '
+            ..'de opgeslagen coopgames, de vechtregels en het formaat en de geluiden van het menu. De waarden staan '
             ..'in sbo-settings.txt.\nZet Taal menu op Engels om de mod in het Engels te lezen.'},
         {title='Hulp',
          body='Stel vragen of zoek een partner voor online spelen op de Discord: discord.gg/tvFApEEVfj\nSluit de game om een bug '
@@ -676,12 +676,12 @@ G.no={
             ..'med i.\nMed «Invitasjon» sender du koden på 7 tegn fra «Kopier koden min». En som ikke står på '
             ..'Steam-vennelisten din, venter til du godtar forespørselen.\nF6: status\nF8: forlat økten\nEnter: chat'
             ..' (på en kontroller: hold inne LB og trykk på D-pad Left, eller velg «Chat» i funksjonshjulet)'
-            ..'\nVed telefonkiosken i en leir åpner F5 co-op-linjen på '
+            ..'\nVed telefonkiosken i en leir åpner F5 coop-linjen på '
             ..'fanen «Online».'},
-        {title='Co-op-lagringer',
-         body='Delte fiender, delte oppdrag, nattoperasjonen, Doro-løp og Leviathan krever co-op-lagringer. Det er '
+        {title='Coop-lagringer',
+         body='Delte fiender, delte oppdrag, nattoperasjonen, Doro-løp og Leviathan krever coop-lagringer. Det er '
             ..'kopier av lagringene dine som modden lager. Modden skriver aldri til dine egne lagringsfiler og tar '
-            ..'sikkerhetskopi av dem før den første kopien.\nI hovedmenyen velger du co-op (kopiene) eller solo '
+            ..'sikkerhetskopi av dem før den første kopien.\nI hovedmenyen velger du coop (kopiene) eller solo '
             ..'(dine egne lagringer).'},
         {title='En delt verden',
          body='I samme område har vanlige fiender én HP-måler for dere begge og dør på begge skjermene samtidig. De '
@@ -693,22 +693,22 @@ G.no={
          body='Nattoperasjon er en overlevelsesmodus i bølger som Shift Up kuttet før lansering. En operasjon har '
             ..'fem bølger på tid. Når verten starter den under en økt, deler dere tiden og poengene. For poengene '
             ..'fra en operasjon kjøper du gjenstander.\nSkriv dette i konsollen (F10 eller ~) på en '
-            ..'co-op-lagring:\nsbo nightop start: start en operasjon\nsbo nightop shop: åpne butikkskjermen\n'
+            ..'coop-lagring:\nsbo nightop start: start en operasjon\nsbo nightop shop: åpne butikkskjermen\n'
             ..'sbo nightop buy: vis gjenstandene\nsbo '
             ..'nightop buy <n>: kjøp gjenstand n\nsbo challenge: utfordringer med karakter'},
         {title='Doro-løp',
          body='I et Doro-løp blir begge EVE-ene til Doro. Ta først opp en løype, og løp den etterpå:\nsbo race '
             ..'record <name>: start opptaket\nF9: sett et sjekkpunkt der du står\nsbo race save: lagre løypa\nsbo '
-            ..'race start <name>: start løpet (co-op-lagring)\nLøpet starter etter en nedtelling. Etter LØP! styres '
+            ..'race start <name>: start løpet (coop-lagring)\nLøpet starter etter en nedtelling. Etter LØP! styres '
             ..'Doro som en bil og blir raskere over tid. R2 eller B-tasten gir drift. Krapp styring i høy fart gir '
             ..'også drift. Til slutt vises rangeringen.'},
         {title='Leviathan og frikameraet',
-         body='Leviathan er en Naytiba som ble kuttet fra spillet. På en co-op-lagring setter sbo leviathan show '
+         body='Leviathan er en Naytiba som ble kuttet fra spillet. På en coop-lagring setter sbo leviathan show '
             ..'den foran deg og starter et frikamera for filming. sbo leviathan off fjerner begge.\nW A S D eller Z '
             ..'Q S D: fly\nMellomrom eller E: opp\nCtrl eller C: ned\nShift: raskere\nMus: se deg rundt'},
         {title='Innstillinger',
          body='Fanen «Innstillinger» i SBO-menyen stiller inn tastene, partner-HUD-en, hvem som kan bli med, '
-            ..'co-op-lagringene, kampreglene og menyens størrelse og lyder. Verdiene lagres i sbo-settings.txt.\n'
+            ..'coop-lagringene, kampreglene og menyens størrelse og lyder. Verdiene lagres i sbo-settings.txt.\n'
             ..'Sett «Menyspråk» til «Engelsk» for å lese modden på engelsk.'},
         {title='Hjelp',
          body='Still spørsmål eller finn en partner til nettspill på Discord: discord.gg/tvFApEEVfj\nFor å melde en feil, '
@@ -731,11 +731,11 @@ G.pl={
             ..'Osoba spoza twojej listy znajomych Steam czeka, aż ją przyjmiesz.\nF6: status\nF8: opuść '
             ..'sesję\nEnter: czat (na padzie przytrzymaj LB i naciśnij D-pad Left albo wybierz '
             ..'„Czat” w kole funkcji)\nPrzy budce telefonicznej w obozie F5 otwiera linię '
-            ..'co-op na karcie „Online”.'},
-        {title='Zapisy co-op',
+            ..'coop na karcie „Online”.'},
+        {title='Zapisy coop',
          body='Wspólni wrogowie, wspólne zadania, nocna operacja, wyścigi Doro i Leviathan działają na zapisach '
-            ..'co-op. To kopie twoich zapisów zrobione przez moda. Mod nigdy nie zapisuje niczego w twoich plikach '
-            ..'zapisu i przed pierwszą konwersją robi ich kopię zapasową.\nW menu głównym wybierasz co-op (kopie) '
+            ..'coop. To kopie twoich zapisów zrobione przez moda. Mod nigdy nie zapisuje niczego w twoich plikach '
+            ..'zapisu i przed pierwszą konwersją robi ich kopię zapasową.\nW menu głównym wybierasz coop (kopie) '
             ..'albo solo (własne zapisy).'},
         {title='Wspólny świat',
          body='Na tej samej mapie zwykli wrogowie mają jeden pasek PŻ dla was obojga i giną jednocześnie na obu '
@@ -746,23 +746,23 @@ G.pl={
         {title='Nocna operacja',
          body='Nocna operacja to tryb przetrwania z falami wrogów, który Shift Up wyciął przed premierą. Operacja to '
             ..'pięć fal na czas. Gdy host rozpocznie ją podczas sesji, dzielicie licznik czasu i punkty. Za punkty z '
-            ..'operacji kupujesz przedmioty.\nWpisz te komendy w konsoli (F10 lub ~) na zapisie co-op:\nsbo nightop '
+            ..'operacji kupujesz przedmioty.\nWpisz te komendy w konsoli (F10 lub ~) na zapisie coop:\nsbo nightop '
             ..'start: rozpocznij operację\nsbo nightop shop: otwórz ekran sklepu\n'
             ..'sbo nightop buy: lista przedmiotów\nsbo nightop buy <n>: kup przedmiot '
             ..'n\nsbo challenge: oceniane wyzwania'},
         {title='Wyścigi Doro',
          body='W wyścigu Doro obie EVE zmieniają się w Doro. Najpierw nagraj trasę, potem ścigaj się na niej:\nsbo '
             ..'race record <name>: zacznij nagrywanie\nF9: dodaj punkt kontrolny tam, gdzie stoisz\nsbo race save: '
-            ..'zapisz trasę\nsbo race start <name>: rozpocznij wyścig (zapis co-op)\nWyścig rusza po odliczaniu. Po '
+            ..'zapisz trasę\nsbo race start <name>: rozpocznij wyścig (zapis coop)\nWyścig rusza po odliczaniu. Po '
             ..'sygnale START! Doro prowadzi się jak samochód i z czasem przyspiesza. R2 lub klawisz B włącza drift. '
             ..'Ostry skręt przy dużej prędkości też powoduje drift. Na koniec pojawia się klasyfikacja.'},
         {title='Leviathan i wolna kamera',
-         body='Leviathan to Naytiba. Został wycięty z gry. Na zapisie co-op komenda sbo leviathan show stawia go '
+         body='Leviathan to Naytiba. Został wycięty z gry. Na zapisie coop komenda sbo leviathan show stawia go '
             ..'przed tobą i włącza wolną kamerę do filmowania. sbo leviathan off usuwa jedno i drugie.\nW A S D lub '
             ..'Z Q S D: lot\nSpace lub E: w górę\nCtrl lub C: w dół\nShift: szybciej\nMysz: rozglądanie się'},
         {title='Ustawienia',
          body='Na karcie „Ustawienia” w menu SBO ustawisz klawisze, HUD partnera, to, kto może dołączyć, zapisy '
-            ..'co-op, zasady walki oraz rozmiar i dźwięki menu. Wartości trafiają do sbo-settings.txt.\nUstaw „Język '
+            ..'coop, zasady walki oraz rozmiar i dźwięki menu. Wartości trafiają do sbo-settings.txt.\nUstaw „Język '
             ..'menu” na „English”, aby czytać moda po angielsku.'},
         {title='Pomoc',
          body='Zadawaj pytania lub znajdź partnera do gry online na Discordzie: discord.gg/tvFApEEVfj\nAby zgłosić błąd, '
@@ -784,13 +784,13 @@ G.pt={
             ..'podes entrar.\nCom Convite, usa Copiar o meu código e envia o código de 7 caracteres. Quem não '
             ..'estiver na tua lista de amigos Steam espera até o aceitares.\nF6: estado\nF8: sair da sessão\nEnter: '
             ..'chat (num comando, mantém LB premido e prime D-pad Left, ou escolhe Chat na roda de funções)'
-            ..'\nNa cabine telefónica de um acampamento, F5 abre a linha co-op '
+            ..'\nNa cabine telefónica de um acampamento, F5 abre a linha coop '
             ..'no separador Online.'},
-        {title='Dados guardados co-op',
+        {title='Dados guardados coop',
          body='Os inimigos partilhados, as missões partilhadas, a operação noturna, as corridas de Doro e Leviathan '
-            ..'funcionam com dados guardados co-op. São cópias dos teus dados guardados feitas pelo mod. O mod nunca '
+            ..'funcionam com dados guardados coop. São cópias dos teus dados guardados feitas pelo mod. O mod nunca '
             ..'escreve nos teus ficheiros de dados guardados e faz uma cópia de segurança deles antes da primeira '
-            ..'cópia.\nNo menu principal escolhes jogar em co-op (as cópias) ou a solo (os teus dados guardados).'},
+            ..'cópia.\nNo menu principal escolhes jogar em coop (as cópias) ou a solo (os teus dados guardados).'},
         {title='Um mundo partilhado',
          body='No mesmo mapa, os inimigos comuns têm uma só barra de PV para os dois e morrem nos dois ecrãs ao mesmo '
             ..'tempo. Ficam no mesmo sítio nos dois jogos e vão atrás de quem lhes acertou por último. Os bosses '
@@ -802,24 +802,24 @@ G.pt={
          body='A operação noturna é um modo de sobrevivência por vagas que a Shift Up cortou antes do lançamento. Cada '
             ..'operação tem cinco vagas cronometradas. Se o anfitrião a iniciar durante uma sessão, partilham o '
             ..'cronómetro e a pontuação. Com os pontos de uma operação compras objetos.\nEscreve isto na consola (F10 '
-            ..'ou ~) com dados guardados co-op:\nsbo nightop start: iniciar uma operação\n'
+            ..'ou ~) com dados guardados coop:\nsbo nightop start: iniciar uma operação\n'
             ..'sbo nightop shop: abrir o ecrã da loja\n'
             ..'sbo nightop buy: ver os '
             ..'objetos\nsbo nightop buy <n>: comprar o objeto n\nsbo challenge: desafios com classificação'},
         {title='Corridas de Doro',
          body='Numa corrida de Doro, as duas EVE transformam-se em Doro. Primeiro grava um percurso e depois corre '
             ..'nele:\nsbo race record <name>: começar a gravar\nF9: colocar um ponto de controlo onde estás\nsbo '
-            ..'race save: guardar o percurso\nsbo race start <name>: iniciar a corrida (dados guardados co-op)\nA '
+            ..'race save: guardar o percurso\nsbo race start <name>: iniciar a corrida (dados guardados coop)\nA '
             ..'corrida começa após uma contagem decrescente. Depois do JÁ!, o Doro comporta-se como um carro e acelera '
             ..'com o tempo. R2 ou a tecla B fazem derrapar. Virar com força a alta velocidade também faz derrapar. A '
             ..'classificação aparece no fim.'},
         {title='Leviathan e a câmara livre',
-         body='Leviathan é um Naytiba cortado do jogo. Com dados guardados co-op, sbo leviathan show coloca-o à tua '
+         body='Leviathan é um Naytiba cortado do jogo. Com dados guardados coop, sbo leviathan show coloca-o à tua '
             ..'frente e liga uma câmara livre para filmar. sbo leviathan off remove os dois.\nW A S D ou Z Q S D: '
             ..'voar\nSpace ou E: subir\nCtrl ou C: descer\nShift: mais rápido\nRato: olhar em volta'},
         {title='Definições',
          body='O separador Definições do menu SBO define as teclas, o HUD do parceiro, quem pode entrar, os dados '
-            ..'guardados co-op, as regras de combate e o tamanho e os sons do menu. Os valores ficam guardados em '
+            ..'guardados coop, as regras de combate e o tamanho e os sons do menu. Os valores ficam guardados em '
             ..'sbo-settings.txt.\nMuda Idioma do menu para Inglês para ler o mod em inglês.'},
         {title='Ajuda',
          body='Faz perguntas ou encontra um parceiro para jogar online no Discord: discord.gg/tvFApEEVfj\nPara comunicar um '
@@ -841,13 +841,13 @@ G['pt-BR']={
             ..'você pode entrar.\nCom Convite, envie o código de 7 caracteres de Copiar meu código. Quem não está na '
             ..'sua lista de amigos do Steam espera até você aceitar.\nF6: status\nF8: sair da sessão\nEnter: chat'
             ..' (no controle, segure LB e aperte D-pad Left, ou escolha Chat na roda de funções)'
-            ..'\nNa cabine telefônica de um acampamento, F5 abre a linha co-op na '
+            ..'\nNa cabine telefônica de um acampamento, F5 abre a linha coop na '
             ..'aba Online.'},
-        {title='Jogos salvos co-op',
+        {title='Jogos salvos coop',
          body='Inimigos compartilhados, missões compartilhadas, Operação Noturna, corridas de Doro e Leviathan usam '
-            ..'jogos salvos co-op. São cópias dos seus jogos salvos feitas pelo mod. Ele nunca grava nos seus '
+            ..'jogos salvos coop. São cópias dos seus jogos salvos feitas pelo mod. Ele nunca grava nos seus '
             ..'próprios jogos salvos e faz um backup deles antes da primeira cópia.\nNo Menu Principal, você escolhe '
-            ..'co-op (as cópias) ou solo (seus próprios jogos salvos).'},
+            ..'coop (as cópias) ou solo (seus próprios jogos salvos).'},
         {title='Um mundo compartilhado',
          body='No mesmo mapa, inimigos comuns têm uma barra de PV para vocês dois e morrem nas duas telas ao mesmo '
             ..'tempo. Eles ficam no mesmo lugar nos dois jogos e vão atrás de quem os atingiu por último. Chefes '
@@ -859,25 +859,25 @@ G['pt-BR']={
          body='A Operação Noturna é um modo de sobrevivência em ondas que a Shift Up cortou antes do lançamento. Uma '
             ..'operação tem cinco ondas cronometradas. Quando o anfitrião inicia uma durante a sessão, vocês dividem '
             ..'o cronômetro e a pontuação. Os pontos de uma operação servem para comprar itens.\nDigite estes '
-            ..'comandos no console (F10 ou ~) em um jogo salvo co-op:\nsbo nightop start: iniciar uma '
+            ..'comandos no console (F10 ou ~) em um jogo salvo coop:\nsbo nightop start: iniciar uma '
             ..'operação\nsbo nightop shop: abrir a tela da loja\n'
             ..'sbo nightop buy: listar os itens\nsbo nightop buy <n>: comprar o item n\nsbo challenge: '
             ..'desafios com nota'},
         {title='Corridas de Doro',
          body='Na corrida de Doro, as duas EVEs viram Doro. Grave um percurso primeiro e depois corra nele:\nsbo '
             ..'race record <name>: começar a gravar\nF9: colocar um checkpoint onde você está\nsbo race save: '
-            ..'salvar o percurso\nsbo race start <name>: começar a corrida (jogo salvo co-op)\nA corrida começa '
+            ..'salvar o percurso\nsbo race start <name>: começar a corrida (jogo salvo coop)\nA corrida começa '
             ..'após uma contagem regressiva. Depois do VAI!, o Doro se controla como um carro e acelera com o tempo. '
             ..'R2 ou a tecla B faz drift. Virar forte em alta velocidade também faz drift. A classificação aparece '
             ..'no final.'},
         {title='Leviathan e a câmera livre',
-         body='Leviathan é um Naytiba cortado do jogo. Em um jogo salvo co-op, sbo leviathan show coloca o '
+         body='Leviathan é um Naytiba cortado do jogo. Em um jogo salvo coop, sbo leviathan show coloca o '
             ..'Leviathan na sua frente e inicia uma câmera livre para filmar. sbo leviathan off remove os dois.\nW '
             ..'A S D ou Z Q S D: voar\nSpace ou E: subir\nCtrl ou C: descer\nShift: mais rápido\nMouse: olhar em '
             ..'volta'},
         {title='Configurações',
          body='A aba Configurações do menu SBO define as teclas, o HUD do parceiro, quem pode entrar, os jogos salvos '
-            ..'co-op, as regras de combate e o tamanho e os sons do menu. Os valores ficam em sbo-settings.txt.\n'
+            ..'coop, as regras de combate e o tamanho e os sons do menu. Os valores ficam em sbo-settings.txt.\n'
             ..'Mude Idioma do menu para Inglês para ler o mod em inglês.'},
         {title='Ajuda',
          body='Tire dúvidas ou encontre um parceiro para jogar online no Discord: discord.gg/tvFApEEVfj\nPara relatar um bug, '
@@ -956,11 +956,11 @@ G.sv={
             ..'bland dina Steam-vänner väntar tills du accepterar personen.\nF6: status\nF8: lämna sessionen\nEnter: '
             ..'chatt (håll in LB och tryck på D-pad Left på handkontrollen, eller välj Chatt i funktionshjulet)'
             ..'\nVid en telefonkiosk i ett läger öppnar F5 '
-            ..'co-op-linjen på fliken Online.'},
-        {title='Sparfiler för co-op',
-         body='Delade fiender, delade uppdrag, nattinsatsen, Dorolopp och Leviathan körs på co-op-sparfiler. Det är '
+            ..'coop-linjen på fliken Online.'},
+        {title='Sparfiler för coop',
+         body='Delade fiender, delade uppdrag, nattinsatsen, Dorolopp och Leviathan körs på coop-sparfiler. Det är '
             ..'kopior av dina sparfiler som modden gör. Modden skriver aldrig till dina egna sparfiler och '
-            ..'säkerhetskopierar dem före den första konverteringen.\nI huvudmenyn väljer du co-op (kopiorna) eller '
+            ..'säkerhetskopierar dem före den första konverteringen.\nI huvudmenyn väljer du coop (kopiorna) eller '
             ..'solo (dina egna sparfiler).'},
         {title='En delad värld',
          body='På samma karta har vanliga fiender en gemensam hälsomätare för er båda och dör på båda skärmarna '
@@ -972,22 +972,22 @@ G.sv={
          body='Nattinsatsen är ett överlevnadsläge med vågor som Shift Up tog bort före lanseringen. En insats har '
             ..'fem tidsbegränsade vågor. När värden startar den under en session delar ni tiden och poängen. För '
             ..'poängen från en insats kan du köpa föremål.\nSkriv detta i konsolen (F10 eller ~) på en '
-            ..'co-op-sparfil:\nsbo nightop start: starta en insats\nsbo nightop shop: öppna butiksskärmen\n'
+            ..'coop-sparfil:\nsbo nightop start: starta en insats\nsbo nightop shop: öppna butiksskärmen\n'
             ..'sbo nightop buy: visa föremålen\nsbo nightop '
             ..'buy <n>: köp föremål n\nsbo challenge: betygsatta utmaningar'},
         {title='Dorolopp',
          body='I ett Dorolopp förvandlas båda EVE till Doro. Spela först in en bana och kör sedan på den:\nsbo race '
             ..'record <name>: börja spela in\nF9: sätt en checkpoint där du står\nsbo race save: spara banan\nsbo '
-            ..'race start <name>: starta loppet (co-op-sparfil)\nLoppet startar efter en nedräkning. Efter KÖR! '
+            ..'race start <name>: starta loppet (coop-sparfil)\nLoppet startar efter en nedräkning. Efter KÖR! '
             ..'styrs Doro som en bil och blir snabbare med tiden. R2 eller tangenten B ger drift. Att svänga hårt i '
             ..'hög fart ger också drift. Placeringarna visas i slutet.'},
         {title='Leviathan och den fria kameran',
-         body='Leviathan är en Naytiba som togs bort ur spelet. På en co-op-sparfil placerar sbo leviathan show den '
+         body='Leviathan är en Naytiba som togs bort ur spelet. På en coop-sparfil placerar sbo leviathan show den '
             ..'framför dig och startar en fri kamera för filmning. sbo leviathan off tar bort båda.\nW A S D eller '
             ..'Z Q S D: flyg\nSpace eller E: upp\nCtrl eller C: ner\nSkift: snabbare\nMus: se dig omkring'},
         {title='Inställningar',
          body='Fliken Inställningar i SBO-menyn ställer in tangenterna, medspelarens HUD, vem som kan gå med, '
-            ..'co-op-sparfilerna, stridsreglerna, menyns storlek och dess ljud. Värdena sparas i sbo-settings.txt.\n'
+            ..'coop-sparfilerna, stridsreglerna, menyns storlek och dess ljud. Värdena sparas i sbo-settings.txt.\n'
             ..'Sätt Menyspråk till Engelska för att läsa modden på engelska.'},
         {title='Hjälp',
          body='Ställ frågor eller hitta en medspelare för onlinespel på Discord: discord.gg/tvFApEEVfj\nStäng spelet om '
@@ -1010,9 +1010,9 @@ G.th={
             ..'ตัวให้อีกฝ่าย คนที่ไม่ใช่เพื่อน Steam ของคุณจะรอจนกว่าคุณจะกดรับ\nF6: สถานะ\nF8: ออกจากเซสชัน\nEnter: '
             ..'แชท (บนคอนโทรลเลอร์ให้กด LB ค้างไว้แล้วกด D-pad Left หรือเลือก [แชท] ในวงล้อฟังก์ชัน)'
             ..'\nที่ตู้โทรศัพท์ในแคมป์ F5 จะเปิดสายโคออปในแท็บ [ออนไลน์]'},
-        {title='เซฟ co-op',
-         body='ศัตรูร่วม แชร์เควสต์ ปฏิบัติการกลางคืน โดโรเรซ และ Leviathan ทำงานบนเซฟ co-op ซึ่งเป็นสำเนาเซฟของคุณที่ม็อดสร้างขึ้น '
-            ..'ม็อดไม่เขียนลงไฟล์เซฟของคุณเองเลย และสำรองไฟล์เหล่านั้นไว้ก่อนคัดลอกครั้งแรก\nที่เมนูหลัก ให้เลือกเล่น co-op (สำเนา) '
+        {title='เซฟ coop',
+         body='ศัตรูร่วม แชร์เควสต์ ปฏิบัติการกลางคืน โดโรเรซ และ Leviathan ทำงานบนเซฟ coop ซึ่งเป็นสำเนาเซฟของคุณที่ม็อดสร้างขึ้น '
+            ..'ม็อดไม่เขียนลงไฟล์เซฟของคุณเองเลย และสำรองไฟล์เหล่านั้นไว้ก่อนคัดลอกครั้งแรก\nที่เมนูหลัก ให้เลือกเล่น coop (สำเนา) '
             ..'หรือเล่นคนเดียว (เซฟของคุณเอง)'},
         {title='โลกร่วมกัน',
          body='ในแผนที่เดียวกัน ศัตรูทั่วไปมีแถบ HP เดียวสำหรับทั้งสองคน และตายบนทั้งสองจอพร้อมกัน '
@@ -1023,20 +1023,20 @@ G.th={
         {title='ปฏิบัติการกลางคืน',
          body='ปฏิบัติการกลางคืนคือโหมดเอาชีวิตรอดแบบเป็นคลื่นที่ Shift Up ตัดออกก่อนวางจำหน่าย หนึ่งรอบมี 5 คลื่นแบบจับเวลา '
             ..'เมื่อโฮสต์เริ่มระหว่างเซสชัน คุณทั้งสองจะใช้ตัวจับเวลาและคะแนนร่วมกัน แต้มจากแต่ละรอบใช้ซื้อไอเท็ม\nพิมพ์คำสั่งเหล่านี้ในคอนโซล '
-            ..'(F10 หรือ ~) บนเซฟ co-op:\nsbo nightop start: เริ่มรอบ\nsbo nightop shop: เปิดหน้าจอร้านค้า\n'
+            ..'(F10 หรือ ~) บนเซฟ coop:\nsbo nightop start: เริ่มรอบ\nsbo nightop shop: เปิดหน้าจอร้านค้า\n'
             ..'sbo nightop buy: ดูรายการไอเท็ม\nsbo nightop buy '
             ..'<n>: ซื้อไอเท็มลำดับ n\nsbo challenge: ชาเลนจ์ที่ให้เกรด'},
         {title='โดโรเรซ',
          body='ในโดโรเรซ EVE ทั้งสองคนจะกลายเป็นโดโร บันทึกเส้นทางก่อน แล้วแข่งบนเส้นทางนั้น:\nsbo race record <name>: '
             ..'เริ่มบันทึก\nF9: เพิ่มเช็กพอยต์ตรงที่คุณยืน\nsbo race save: บันทึกเส้นทาง\nsbo race start <name>: เริ่มการแข่ง (เซฟ '
-            ..'co-op)\nการแข่งเริ่มหลังนับถอยหลัง หลังขึ้น "ไป!" โดโรจะบังคับเหมือนรถและเร็วขึ้นเรื่อยๆ กด R2 หรือปุ่ม B เพื่อดริฟต์ '
+            ..'coop)\nการแข่งเริ่มหลังนับถอยหลัง หลังขึ้น "ไป!" โดโรจะบังคับเหมือนรถและเร็วขึ้นเรื่อยๆ กด R2 หรือปุ่ม B เพื่อดริฟต์ '
             ..'เลี้ยวแรงตอนเร็วก็ดริฟต์ได้เหมือนกัน อันดับจะแสดงตอนจบ'},
         {title='Leviathan และกล้องอิสระ',
-         body='Leviathan คือ Naytiba ที่ถูกตัดออกจากเกม บนเซฟ co-op คำสั่ง sbo leviathan show '
+         body='Leviathan คือ Naytiba ที่ถูกตัดออกจากเกม บนเซฟ coop คำสั่ง sbo leviathan show '
             ..'จะวางมันไว้ตรงหน้าคุณและเปิดกล้องอิสระสำหรับถ่ายวิดีโอ คำสั่ง sbo leviathan off จะเอาทั้งสองอย่างออก\nW A S D หรือ Z Q '
             ..'S D: บิน\nSpace หรือ E: ขึ้น\nCtrl หรือ C: ลง\nShift: เร็วขึ้น\nเมาส์: มองรอบๆ'},
         {title='ตั้งค่า',
-         body='แท็บ [ตั้งค่า] ของเมนู SBO ใช้ตั้งปุ่ม HUD ของคู่หู ใครเข้าร่วมได้ เซฟ co-op กฎการต่อสู้ ขนาดเมนู '
+         body='แท็บ [ตั้งค่า] ของเมนู SBO ใช้ตั้งปุ่ม HUD ของคู่หู ใครเข้าร่วมได้ เซฟ coop กฎการต่อสู้ ขนาดเมนู '
             ..'และเสียงเมนู ค่าต่างๆ เก็บไว้ใน sbo-settings.txt\nตั้ง [ภาษาเมนู] เป็น [English] '
             ..'เพื่ออ่านม็อดเป็นภาษาอังกฤษ'},
         {title='ช่วยเหลือ',
@@ -1058,12 +1058,12 @@ G.tr={
             ..'oturumları listeler.\nDavet seçiliyse Kodumu kopyala ile aldığın 7 karakterlik kodu gönder. Steam '
             ..'arkadaşın olmayan biri, sen kabul edene kadar bekler.\nF6: durum\nF8: oturumdan ayrıl\nEnter: sohbet'
             .." (kumandada LB'yi basılı tutup D-pad Left'e bas ya da fonksiyon çarkında Sohbet'i seç)"
-            .."\nBir kampın telefon kulübesinde F5, co-op hattını Çevrimiçi "
+            .."\nBir kampın telefon kulübesinde F5, coop hattını Çevrimiçi "
             ..'sekmesinde açar.'},
-        {title='Co-op kayıtları',
-         body='Ortak düşmanlar, ortak görevler, Gece Operasyonu, Doro yarışları ve Leviathan co-op kayıtlarında '
+        {title='Coop kayıtları',
+         body='Ortak düşmanlar, ortak görevler, Gece Operasyonu, Doro yarışları ve Leviathan coop kayıtlarında '
             ..'çalışır. Bunlar, modun senin kayıtlarından aldığı kopyalardır. Mod senin kayıt dosyalarına asla '
-            ..'yazmaz ve ilk kopyadan önce onları yedekler.\nAna menüde co-op (kopyalar) ile tek başına (kendi '
+            ..'yazmaz ve ilk kopyadan önce onları yedekler.\nAna menüde coop (kopyalar) ile tek başına (kendi '
             ..'kayıtların) arasında seçim yaparsın.'},
         {title='Ortak bir dünya',
          body='Aynı haritada sıradan düşmanların ikiniz için tek bir can çubuğu vardır ve iki ekranda aynı anda '
@@ -1075,22 +1075,22 @@ G.tr={
         {title='Gece Operasyonu',
          body="Gece Operasyonu, Shift Up'ın oyun çıkmadan önce kaldırdığı, dalgalara karşı hayatta kalma modudur. "
             ..'Bir operasyonda süreli beş dalga vardır. Ev sahibi oturum sırasında başlatınca süreyi ve puanı '
-            ..'paylaşırsınız. Operasyondan kazanılan puanlarla eşya alınır.\nBunları bir co-op kaydındayken konsola '
+            ..'paylaşırsınız. Operasyondan kazanılan puanlarla eşya alınır.\nBunları bir coop kaydındayken konsola '
             ..'(F10 ya da ~) yaz:\nsbo nightop start: operasyon başlat\nsbo nightop shop: mağaza ekranını aç\n'
             ..'sbo nightop buy: eşyaları listele\nsbo '
             ..'nightop buy <n>: n numaralı eşyayı al\nsbo challenge: puanlanan meydan okumalar'},
         {title='Doro yarışları',
          body="Doro yarışında iki oyuncunun EVE'si de Doro'ya dönüşür. Önce bir parkur kaydet, sonra o parkurda "
             ..'yarış:\nsbo race record <name>: kaydı başlat\nF9: durduğun yere kontrol noktası koy\nsbo race save: '
-            ..'parkuru kaydet\nsbo race start <name>: yarışı başlat (co-op kaydı)\nYarış bir geri sayımdan sonra '
+            ..'parkuru kaydet\nsbo race start <name>: yarışı başlat (coop kaydı)\nYarış bir geri sayımdan sonra '
             ..'başlar. BAŞLA! yazısından sonra Doro araba gibi sürülür ve zamanla hızlanır. R2 ya da B tuşu drift '
             ..'yaptırır. Hızlıyken sert dönmek de drift yaptırır. Sıralama sonda görünür.'},
         {title='Leviathan ve serbest kamera',
-         body="Leviathan, oyundan çıkarılmış bir Naytiba'dır. Bir co-op kaydında sbo leviathan show onu önüne "
+         body="Leviathan, oyundan çıkarılmış bir Naytiba'dır. Bir coop kaydında sbo leviathan show onu önüne "
             ..'yerleştirir ve çekim için serbest kamerayı başlatır. sbo leviathan off ikisini de kaldırır.\nW A S D '
             ..'ya da Z Q S D: uç\nSpace ya da E: yukarı\nCtrl ya da C: aşağı\nShift: daha hızlı\nFare: etrafa bak'},
         {title='Ayarlar',
-         body="SBO menüsünün Ayarlar sekmesi tuşları, takım arkadaşı HUD'unu, kimlerin katılabileceğini, co-op "
+         body="SBO menüsünün Ayarlar sekmesi tuşları, takım arkadaşı HUD'unu, kimlerin katılabileceğini, coop "
             .."kayıtlarını, çatışma kurallarını, menünün boyutunu ve seslerini ayarlar. Değerler sbo-settings.txt "
             .."dosyasında saklanır.\nModu İngilizce okumak için Menü dili ayarını English yap."},
         {title='Yardım',

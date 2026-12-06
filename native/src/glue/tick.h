@@ -94,12 +94,12 @@ int load_mode(bool after_off = false);
 // Worker thread: SB's own reload under way (client +0x2f9c's byte, game/slot.h's not_title), or slot::kUnread on
 // another build, after sbo off (unless after_off, as load_mode), or when it cannot be read.
 int reloading(bool after_off = false);
-// Worker thread: switches the save name to the co-op copies' (coop) or back (game/slot.h's Names::swap: one 8-byte
+// Worker thread: switches the save name to the coop copies' (coop) or back (game/slot.h's Names::swap: one 8-byte
 // compare-and-swap in the game's heap, under SEH). Empty once switched, else why not. On the pinned build, before sbo
 // off only; the caller checks the title first.
 std::string saves_switch(bool coop);
 // Worker thread, the Online save (online/saves/shell.h): switches the save name to StellarBladeOnln from the player's
-// own saves or the co-op copies (game/slot.h's Names::swap_online, the same compare-and-swap). Empty once switched,
+// own saves or the coop copies (game/slot.h's Names::swap_online, the same compare-and-swap). Empty once switched,
 // else why not. On the pinned build, before sbo off only; the caller checks the title first.
 std::string saves_online();
 // Worker thread: holds SB's newest-slot pick on the Online save (online/saves/pick_game.inc's detour) from now on, or
@@ -112,14 +112,14 @@ std::vector<std::string> online_pick_pass();
 // Worker thread, Phase 11's shared fight (fight/enemies/engine.h's Worker). A sbo fight request (Command::fight): on,
 // probe, record or replay with the charIds it shares (fight_chars; none: every Monster), off, status or a probe's test;
 // marker: the slot StellarCoopSlot.txt names. A mode starts only on the pinned build and before sbo off, else is
-// refused with why; probe, record and replay also need a co-op save (slot=coop) then. It runs while a save is loaded
-// and our player is not in SB's photo mode (and, for on, a friend is linked and the save is a co-op one). record and
+// refused with why; probe, record and replay also need a coop save (slot=coop) then. It runs while a save is loaded
+// and our player is not in SB's photo mode (and, for on, a friend is linked and the save is a coop one). record and
 // replay use sbo-fight-record.txt in the mod folder. Returns the line for the log.
 std::string ask_fight(const sbo::Request &request, int marker);
 // Worker, every pass after the link's tick. lines: her channel-2 lines; send: ours to her (hp unreliable, false when
 // not queued); hosting: we own the lobby. Hands her lines to the job and its lines to send (or to the recording), logs
 // its events, its probe census, a fault and a stats line each second its counts move; starts, pauses or stops it for
-// the gates (on waits for a co-op save; the solo tools stop off one), tells her our state while we do not share, and
+// the gates (on waits for a coop save; the solo tools stop off one), tells her our state while we do not share, and
 // leaves it off until asked again once it latched. mate: her life (Link::mate_life()), for the job's group rules.
 // partner: her SteamID (Link::partner(), 0 while not linked), which the PvP test's lines carry. qte_ended: the spawns
 // whose boss QTE scene ended in our game (phase 3; story together's, through the hub), a miss for the host's job;
@@ -134,7 +134,7 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
 std::vector<sbo::boss_rows::Owner> fight_qte_owners();
 // Worker: sbo-status.txt's fight line (fight/enemies/engine.h's Worker::detail).
 std::string fight_status();
-// The shared quests' record beside each co-op slot, in this account's save folder (glue/steam.cpp's, through
+// The shared quests' record beside each coop slot, in this account's save folder (glue/steam.cpp's, through
 // game/twins.h's name check and put): load gives "" when there is none and false when it cannot be read; save writes
 // the whole file.
 struct QuestFiles {
@@ -147,7 +147,7 @@ std::string ask_quests(const sbo::Request &request);
 // Worker, every pass after the link's tick and before fight_pass: takes the SBQ lines out of lines (a partner's go to
 // the engine; the rest are the shared fight's, world's and story's), hands the game thread the save-slot line its gate
 // reads, starts and stops the side for the asks and the gates. It sends, logs and writes what the game thread's passes
-// made (sbo-quests.log, the record beside the co-op slot through files, sbo-quests-record.txt in the mod folder).
+// made (sbo-quests.log, the record beside the coop slot through files, sbo-quests-record.txt in the mod folder).
 // hosting: we own the lobby; partners: on the host, every guest linked past the handshake (one quest::Host each); on a
 // guest, the host; none while nobody is linked; pair: Link::partner(), whose step lines the host takes (on a guest:
 // none sent while 0); send: a line to that member on channel 2, reliable (false when it cannot go); marker: the slot
@@ -163,7 +163,7 @@ std::string ask_world(const sbo::Request &request);
 // Worker, every pass after quest_pass and before fight_pass: takes her SBW lines out of lines and hands them to the
 // game thread with the gates (shared_world, partner: her SteamID while she is linked, else 0; host: true on the
 // session's host within the pair, so its values win a catch-up conflict; match: a match lobby, the SBO lobby's session
-// counts too; a co-op save, from the save-slot line quest_pass read), swaps the hooks in once those gates first open,
+// counts too; a coop save, from the save-slot line quest_pass read), swaps the hooks in once those gates first open,
 // and sends and logs what the game thread's passes made. send: a line to her on channel 2, reliable (false when it
 // cannot go: the line then waits for the next pass, game/objects/sync.h's Outbox). After the first fault: off to her
 // once, the hooks out, nothing more.
@@ -187,7 +187,7 @@ bool fight_spectating();
 // Worker, every pass after world_pass and before fight_pass, story together (game/story/sync.h, game/story/engine.h):
 // takes her SBS lines out of lines and hands them to the game thread with the gates (shared_story, on while Lua sets
 // nothing; partner: her SteamID while she is linked, else 0; host: we own the lobby and lead; match: a match lobby, the
-// SBO lobby's session counts too; a co-op save, from the save-slot line quest_pass read; the hooks in, for our on
+// SBO lobby's session counts too; a coop save, from the save-slot line quest_pass read; the hooks in, for our on
 // line).
 // It swaps hooks 1 to 3 in once those gates first open, then sends and logs what the game thread's passes made. send:
 // a line to her on channel 2, reliable (false when it cannot go: the line then waits for the next pass). After the
@@ -203,7 +203,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
 // story=stopped after a fault.
 std::string story_status();
 // Worker: story together runs on both sides (phase 3, for the shared fight's QTE owner through the hub): our gates
-// ready (shared_story on, a partner, no match lobby, a co-op save) and her on line heard, as of the game thread's last
+// ready (shared_story on, a partner, no match lobby, a coop save) and her on line heard, as of the game thread's last
 // pass; false off the pinned build, after sbo off and after a fault.
 bool story_together();
 // Worker thread, the follow's travel (game/travel.h): Lua's travel request, the camp's FName for the game thread's next
@@ -280,7 +280,7 @@ std::string ask_teamshop();
 // the log; sboxion_pass logs the game thread's answer.
 std::string ask_sboxion(const sbo::Request &request);
 // Worker thread, SP's run (online/modes/sp/run.h): Lua's sprun list, sprun start <tier> <stage word> (SB's save, then
-// SB's stage entry) or sprun back (SB's reload of the co-op slot), at the game thread's next frame. Refused off the
+// SB's stage entry) or sprun back (SB's reload of the coop slot), at the game thread's next frame. Refused off the
 // pinned build, after sbo off and after its latch's fault. Returns the line for the log; sprun_pass logs the game
 // thread's answer.
 std::string ask_sprun(const sbo::Request &request);
@@ -299,11 +299,11 @@ std::string ask_raid(const sbo::Request &request);
 std::string quest_status();
 // Worker thread, the mod's own quests (story/quests/own.h): Lua's signal watch (the reads start; none before any signal
 // request) or one of its asks (acquire, complete, prologue, talked, zone4, tell, next), at the game thread's next 250 ms
-// pass, on a co-op save only. Refused off
+// pass, on a coop save only. Refused off
 // the pinned build, after sbo off and after its latch's fault. Returns the line for the log; quest_pass logs the game
 // thread's answer.
 std::string ask_signal(const sbo::Request &request);
-// Worker thread, the SBO lobby (game/sbo.h): Lua's sbo request. on starts the co-op saves' copies for this game run;
+// Worker thread, the SBO lobby (game/sbo.h): Lua's sbo request. on starts the coop saves' copies for this game run;
 // arm swaps the ZoneEvent action's slot to the hook that counts the Join with that alias (once a run; a second arm
 // changes the alias only), refused when the slot holds anything but the game's function. enter starts the entry (E1 to
 // E7) and warp the URL warp (E9), each on the game thread's next frame, one at a time (busy while one runs); abort
@@ -312,16 +312,16 @@ std::string ask_signal(const sbo::Request &request);
 // SB's own reload during a session reads sb running, then sb done or a why. Returns the line for the log.
 std::string ask_sbo(const sbo::Request &request);
 // Worker thread, every 250 ms: C1, the SBO session records left open (design-lobby 12.8). title: Lua says the title is
-// shown and game/slot.h's not_title is empty. Whatever sbo_lobby and saves say. True while a co-op slot's record waits
-// for C1 or its check runs, so the co-op saves' conversion pass waits.
+// shown and game/slot.h's not_title is empty. Whatever sbo_lobby and saves say. True while a coop slot's record waits
+// for C1 or its check runs, so the coop saves' conversion pass waits.
 bool sbo_title_pass(bool title);
 // Worker: sbo-status.txt's sbo line (game/sbo.h's status_line), on every build: sbo=off with zeros until an ask.
 std::string sbo_status();
 // The SBO lobby's files, this account's (glue/steam.cpp's WinFs), for game/sbo_record.h's and game/rotation.h's work on
 // the worker. stat, read, write, rename and remove are game/twins.h's, in the account's folder; the rotation calls take
-// a name game/rotation.h's rotation_name accepts, in co-op slot slot's rotation folder, and refuse any other;
+// a name game/rotation.h's rotation_name accepts, in coop slot slot's rotation folder, and refuse any other;
 // sidecar_backup writes slot slot's sidecar backup <UTC>.bin (with -1, -2... on a clash). folder() is the account's
-// folder with its trailing backslash, which the game thread reads the co-op saves and SB's Backup folder in.
+// folder with its trailing backslash, which the game thread reads the coop saves and SB's Backup folder in.
 struct SboFs {
   virtual ~SboFs() = default;
   virtual twins::Stat stat(const std::string &name) = 0;
@@ -364,7 +364,7 @@ std::string ask_gate(const sbo::Request &request);
 // the pinned build and after the panels' fault, and after sbo off unless it is off. Returns the line for the log;
 // debug_pass logs the game thread's answer.
 std::string ask_devinfo(const sbo::Request &request);
-// Every pass after the link's tick: hands the game thread the gates to set (the asks, on a co-op save, slow motion with
+// Every pass after the link's tick: hands the game thread the gates to set (the asks, on a coop save, slow motion with
 // no friend linked; marker: the slot StellarCoopSlot.txt names), logs what its passes did (and sbo devinfo's answers)
 // and returns a line for the player's screen (a refusal, a fault), or empty.
 std::string debug_pass(bool linked, int marker, uint64_t now_ms);
@@ -525,6 +525,6 @@ uint64_t realm_clock_us();
 // A complete file: written beside it, then renamed over it (glue/steam.cpp).
 bool write_text(const std::wstring &path, const std::string &bytes);
 // At most about max bytes of a file, shared for delete; exists says whether it opened (glue/tick.cpp). Shared with
-// glue/steam.cpp: the co-op marker.
+// glue/steam.cpp: the coop marker.
 std::string read_file(const std::wstring &path, bool &exists, size_t max);
 } // namespace sbo::pose

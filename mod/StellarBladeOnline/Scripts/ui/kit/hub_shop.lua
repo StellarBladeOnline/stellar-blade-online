@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The SBO menu's Shop tab: SB's shop screens of the team shop and Night Operation, opened from rows.
 -- Select on a row closes the menu. Its shop's open() runs at the first tick after the menu gave the game's input back:
--- SB's shop screen never opens under the menu's input mode. A refusal is said on screen. Outside a co-op save the
+-- SB's shop screen never opens under the menu's input mode. A refusal is said on screen. Outside a coop save the
 -- rows carry the lock word and Select only shows it. Sounds as hub_online.lua: move, select, back.
 -- o: {rows=ui/kit/rows.lua's, words=function() -> ui/text words, shops=function() -> {{id='team'|'night',
 -- open=function() -> ok,msg}}, sbo_slot=function(what) -> ok,why, sound=function(name) or nil,

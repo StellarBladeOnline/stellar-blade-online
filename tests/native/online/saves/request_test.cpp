@@ -110,7 +110,7 @@ int main() {
   refused(g, "save name reads online");
   g = G();
   g.is_busy = true;
-  refused(g, "co-op saves pass");
+  refused(g, "coop saves pass");
   g = G();
   g.exists = false;
   refused(g, "sbo-online.txt is missing");

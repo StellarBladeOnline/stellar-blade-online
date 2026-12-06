@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 import install  # noqa: E402
 
 install.running_game = lambda: False  # The real check would fail this test while Stellar Blade runs.
-SAVES_LINE = 'Saves, the co-op copies and StellarCoopSlot.txt are never touched (INSTALL.md: Co-op saves).\n'
+SAVES_LINE = 'Saves, the coop copies and StellarCoopSlot.txt are never touched (INSTALL.md: Coop saves).\n'
 CLOSE = 'Close Stellar Blade first: its mods must not change under it.'
 
 

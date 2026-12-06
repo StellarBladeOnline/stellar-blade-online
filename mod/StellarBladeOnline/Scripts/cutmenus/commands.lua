@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The cut menus' console commands. sbo devmenu, the developer menu's rows that still work (left out of the usage
--- line): its list on any save, a row on a co-op save only. sbo devinfo, two read-only panels of the game's developer
--- UI (left out too), on any save. sbo gift, the cut mailbox as a co-op gift box (cutmenus/mailbox.lua, o.mailbox,
--- built with the Steam link only), runs on a co-op save only: every word of it. cutmenus/wiring.lua builds it with
+-- line): its list on any save, a row on a coop save only. sbo devinfo, two read-only panels of the game's developer
+-- UI (left out too), on any save. sbo gift, the cut mailbox as a coop gift box (cutmenus/mailbox.lua, o.mailbox,
+-- built with the Steam link only), runs on a coop save only: every word of it. cutmenus/wiring.lua builds it with
 -- new(o) at each Lua load and main/loader.lua merges it into the command table. o: sbo_slot, ask (a native request;
 -- sbo devinfo), devmenu (cutmenus/devmenu.lua's), mailbox and panel(which) (told each devinfo the native part took:
 -- the TEST TOOLS page shows it, cutmenus/ui/devmenu.lua).

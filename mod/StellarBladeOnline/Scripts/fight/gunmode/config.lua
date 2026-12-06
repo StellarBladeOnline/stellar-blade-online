@@ -84,7 +84,7 @@ Config.DEFAULTS={
     native_speed=1.4, -- In the game's aim: its stance's walk and run speeds times this (CharacterStanceTable).
     -- Hidden from the player's own camera while the rifle is out (Luke's stance shows a posed copy of EVE's body
     -- there): her other mesh components wearing her body's own mesh (Ultra Violence's blood layer, outfit overlays)
-    -- and any whose mesh name has one of these (the sword). Co-op partners still see them.
+    -- and any whose mesh name has one of these (the sword). Coop partners still see them.
     hide_names={'Sword','CH_W_'},
     -- Head parts copied with the posed body: none. They follow her body through its leader pose and hold no pose of
     -- their own, and copying a pose from one crashed the game.

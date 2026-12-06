@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a Doro race round (online/modes/race/match/game.lua) on fakes of our race, the round, the lobby and
 -- the records file: each sit-out with its notice and nothing sent (race_match=off, the bike, a Night Operation run,
--- not a co-op save, out of the lobby room, the track on another map, the track outside the room's fence, SB's own
+-- not a coop save, out of the lobby room, the track on another map, the track outside the room's fence, SB's own
 -- hall chair seating her, our race's own refusal); EVE up from the mod's hall seat first; the other players' ghosts
 -- by SteamID; ready after our race started; our splits and end to the round; the late rule's first finish and the
 -- host's ranking with names, as our race reads them; for the HUD the players still racing, each other racer's place
@@ -35,7 +35,7 @@ local round={round=function() return {ids=f.ids,board=f.board,list=f.list} end,r
     cp=function(lap,i,ms) f.cps[#f.cps+1]={lap,i,ms} end,done=function(l) f.dones[#f.dones+1]=l end}
 local game=G.new({run=run,round=round,log=function(m) f.logs[#f.logs+1]=m end,on=function() return f.on end,
     riding=function() return f.riding end,night=function() return f.night end,
-    slot=function() if f.saved then return true end return false,'not a co-op save' end,
+    slot=function() if f.saved then return true end return false,'not a coop save' end,
     target=function() return f.room end,map=function() return f.map end,resting=function() return f.resting end,
     seated=function() return f.seated end,stand=function() f.stands=f.stands+1 end,me=function() return '1001' end,
     ghost=function(id) return f.ghosts[id] end,
@@ -49,7 +49,7 @@ local function told() return table.concat(f.told,',') end
 
 -- Each sit-out: one log line, one notice, nothing asked of our race, no ready.
 for _,c in ipairs({{'off','on',false,'race_match=off'},{'bike','riding',true,'EVE rides the bike'},
-    {'night','night',true,'a Night Operation run is on'},{'save','saved',false,'not a co-op save'},
+    {'night','night',true,'a Night Operation run is on'},{'save','saved',false,'not a coop save'},
     {'room','room',false,'EVE is not in the lobby room'}}) do
     reset()
     f[c[2]]=c[3]

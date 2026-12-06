@@ -4,7 +4,7 @@
 -- The pause menu's Shop page arrangement (tab 10), no engine call: one Shop category with one row a shop of
 -- main/ui.lua's M.shops (the team shop, Night Operation's shop; an off module's left out). ui/kit/online_page.lua draws
 -- it as it draws the Online page. Select on a row answers 'shop_team' or 'shop_night': the page answers 'away' (AWAY),
--- ui/kit/pause_tab.lua closes the pause menu, then main/input.lua opens that shop once the game runs. Off a co-op save
+-- ui/kit/pause_tab.lua closes the pause menu, then main/input.lua opens that shop once the game runs. Off a coop save
 -- each row shows the lock word and select answers 'locked', which the page's o.act refuses with that word.
 -- tests/lua/ui/kit/shop_model_test.lua covers it.
 local M={}

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo quests (the shared quests, experimental) through main.lua (fixture.lua): its arguments, the co-op slot and its
+-- sbo quests (the shared quests, experimental) through main.lua (fixture.lua): its arguments, the coop slot and its
 -- settings, quest_deny carried, force asked of the native part only when typed twice, its start once a load with
 -- shared_quests=on, its end at a reload with shared_quests=off, and its notices on screen in the menu's words.
 dofile('tests/lua/main/fixture.lua')
@@ -19,7 +19,7 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','now'},{'status','1'}
     sbo('quests',table.unpack(bad))
     assert(last()==USE and #asked==0,table.concat(bad,' ')..': '..last())
 end
--- shared_quests=off: on refuses; probe, record and replay run on a co-op save; off and status on any.
+-- shared_quests=off: on refuses; probe, record and replay run on a coop save; off and status on any.
 sbo('quests','on')
 assert(last()=='[SBO] STOP: shared quests are off in sbo-settings.txt (shared_quests=off)\n' and #asked==0)
 for _,sub in ipairs({'probe','record','replay','off'}) do
@@ -35,12 +35,12 @@ assert(asked[#asked]=='quests status' and last()=='[SBO] OK: quests=on mode=prob
 Q.Q.line=nil
 sbo('quests','status')
 assert(last():find('OK: no shared quests status yet',1,true),last())
--- Off a co-op save the solo tools say the slot line and ask nothing; off and status still go.
+-- Off a coop save the solo tools say the slot line and ask nothing; off and status still go.
 status_text=with_slot('slot=main index=0 marker=4\n')
 local before=#asked
 for _,sub in ipairs({'probe','record','replay'}) do
     sbo('quests',sub)
-    assert(#asked==before and last()=='[SBO] STOP: sbo quests runs only on a co-op save (INSTALL.md: Co-op '
+    assert(#asked==before and last()=='[SBO] STOP: sbo quests runs only on a coop save (INSTALL.md: Coop '
         ..'saves); now slot=main index=0 marker=4\n',last())
 end
 sbo('quests','off'); assert(asked[#asked]=='quests off')
@@ -89,7 +89,7 @@ for _,case in ipairs({{'quests=on mode=on role=host partner=on\n',true},{'quests
     assert(#asked==(case[2] and 1 or 0) and (not case[2] or asked[1]=='quests off'),case[1])
     assert(not case[2] or logged('OK: shared_quests=off: asked the native part: quests off'),table.concat(printed,'|'))
 end
--- The notices, every 250 ms: on with her each time both sides come on, her side off, a wait for a co-op save (sbo
+-- The notices, every 250 ms: on with her each time both sides come on, her side off, a wait for a coop save (sbo
 -- quests on, a friend linked) and stopped for the run, each once as it starts; each note once, in the menu's words.
 -- A Request not on her board yet and a step no zone can place say nothing.
 settings_text,status_text,fight_text,pilot_text,paks_v='shared_enemies=off\n',COOP,nil,nil,nil
@@ -105,12 +105,12 @@ local function step(line,notes)
 end
 local function note(kind,id,alias,zone) return {kind=kind,id=id,alias=alias,zone=zone} end
 local ON='quests=on mode=on role=guest partner=on'
--- The co-op save one only once a main save is loaded: not at the title or during a load (case[4]: the status).
+-- The coop save one only once a main save is loaded: not at the title or during a load (case[4]: the status).
 for _,case in ipairs({{nil,''},{'quests=waiting mode=on why=friend',''},
         {'quests=waiting mode=on why=save','',nil,with_slot('slot=none index=? marker=none\n')},
         {'quests=waiting mode=on why=save','',nil,with_slot('slot=unknown index=? marker=?\n')},
         {'quests=waiting mode=on why=save',
-            'Shared quests need a co-op save, not your own. They start once you load one.',nil,
+            'Shared quests need a coop save, not your own. They start once you load one.',nil,
             with_slot('slot=main index=1 marker=2\n')},
         {'quests=waiting mode=on why=save','',nil,with_slot('slot=main index=1 marker=2\n')},
         {'quests=waiting mode=on why=game',''},

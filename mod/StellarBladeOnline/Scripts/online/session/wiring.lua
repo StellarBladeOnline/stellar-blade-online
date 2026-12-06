@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The online session's wiring (online/session/): the chat, the phone booths, the session notices, the session screens.
+-- The Coop session's wiring (online/session/): the chat, the phone booths, the session notices, the session screens.
 return {
 uses={'online.partner','online.lobby'},
 exports={'chat','booth','paks_notice','dlcs_notice','cycle_notice','box','code_box','sessions','create','approval',
@@ -15,7 +15,7 @@ local print,log=M.print,M.log
 -- Its clock is main/base.lua's chat_clock. online/session/chat.lua's view shows and sends the lines (box, its build
 -- step).
 M.chat=require('online.session.chat').new(nil,M.settings and M.settings.chat)
--- The camp phone booths near EVE (online/session/booth.lua): the menu key opens the co-op line at one.
+-- The camp phone booths near EVE (online/session/booth.lua): the menu key opens the coop line at one.
 M.booth=require('online.session.booth').new(log)
 -- The chat entry (main/functions.lua's wheel and main/input.lua's LB + D-pad Left run it): the box read at the run,
 -- built after this.

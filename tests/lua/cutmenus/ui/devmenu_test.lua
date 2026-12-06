@@ -22,7 +22,7 @@ local dm=D.new({log=function() end,status=function() return status_text end})
 local slot,devinfo_refused=true,nil
 local panel='off'
 local asked={}
-local cmds=Menus.new({sbo_slot=function(what) if slot then return true end return false,what..': not a co-op save' end,
+local cmds=Menus.new({sbo_slot=function(what) if slot then return true end return false,what..': not a coop save' end,
     ask=function(line)
         return function() asked[#asked+1]=line; if devinfo_refused then return false,devinfo_refused end return true end
     end,devmenu=dm,panel=function(which) panel=which end})
@@ -58,12 +58,12 @@ assert(row('enemyclear').select()==true and value('enemyimmortal')=='Off' and va
 local ok,note=row('attack30').select()
 assert(ok and note=='Asked of the game.' and value('attack30')=='' and not row('attack30').step
     and ran[#ran]=='devmenu attack30')
--- Off a co-op save: refused, nothing read On.
+-- Off a coop save: refused, nothing read On.
 slot=false
 ok,note=row('gauges').select()
-assert(not ok and note=='sbo devmenu gauges: not a co-op save' and value('gauges')=='Off')
+assert(not ok and note=='sbo devmenu gauges: not a coop save' and value('gauges')=='Off')
 ok,note=row('heal').select()
-assert(not ok and note=='sbo devmenu heal: not a co-op save')
+assert(not ok and note=='sbo devmenu heal: not a coop save')
 slot=true
 -- The panel: Off, Quests, Player info, Off; left goes back; a refusal keeps it.
 assert(value('devinfo')=='Off' and row('devinfo').select()==true and asked[#asked]=='devinfo quest'

@@ -65,7 +65,7 @@ local why_of=U.why
 -- o: log (the [DR] lines), link (nil without the native part: no race), puppet (anchor, her_map, me, doro, emote,
 -- drive), look (online/modes/race/doro.lua's Doro.new: on, off, emote, drive, log), drive
 -- (online/modes/race/drive.lua's Drive.new), tell(build) (main.lua's notices: build(words) puts one together), night()
--- (a Night Operation run is on), slot() (true on a co-op save, else false and why), paused() (the game paused or on one
+-- (a Night Operation run is on), slot() (true on a coop save, else false and why), paused() (the game paused or on one
 -- of its screens, read every 250 ms), settings (main.lua's: race_key, ui_language), store (sbo-race-doros.txt
 -- through link.store; nil without the native part) and dismount(why) (vehicles/bike/ride.lua's stop: EVE off the bike,
 -- which also ends its drive), riding() (whether EVE rides the bike, which drives with its own copy of
@@ -533,7 +533,7 @@ function Race.new(o)
     end
     -- A race line of hers (link.take_chat's {race=}): to the race armed here (the loopback guest's while it runs), or,
     -- with none, a track line arms the guest's side. Never on the session's host (only a host sends a track). During
-    -- a Night Operation run the guest does not answer (the host races alone after 10 s); off a co-op save she answers
+    -- a Night Operation run the guest does not answer (the host races alone after 10 s); off a coop save she answers
     -- "no save" and stays out.
     function self.receive(text)
         if failed then return end
@@ -545,7 +545,7 @@ function Race.new(o)
         if o.night() then return log('race '..l.id..' from the host not answered: Night Operation is running') end
         if not o.slot() then
             link.race(('have %d no save'):format(l.id))
-            log('race '..l.id..' from the host refused: not a co-op save')
+            log('race '..l.id..' from the host refused: not a coop save')
             return tell(function(w) return w.race.declined.save:format(her_name(w)) end)
         end
         -- Her movement whole until GO: off the bike, or the probe off and the look out of its driving.

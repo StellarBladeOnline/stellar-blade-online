@@ -244,7 +244,7 @@ function View.new(o)
     -- stage entered: true, or false and why (English, for the log and the console).
     function self.open(tab,at)
         if open then return false,'the character creator is open' end
-        if kit.off() or not kit.ready() then return false,'the character creator needs the co-op UI' end
+        if kit.off() or not kit.ready() then return false,'the character creator needs the SBO UI' end
         local ok,why=model.open(tab,at or o.stored())
         if not ok then return false,why end
         local ran,entered,refused=pcall(o.enter)

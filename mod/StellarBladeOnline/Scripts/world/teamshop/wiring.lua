@@ -8,7 +8,7 @@ exports={'teamshop'},
 new=function(M)
 local print=M.print
 -- The team shop (world/teamshop/shop.lua), logging [TS] lines, with the Steam link only (the native part adds the
--- rows and opens the screen): its rows asked at the title on the co-op save files (main/pass.lua: teamshop.title),
+-- rows and opens the screen): its rows asked at the title on the coop save files (main/pass.lua: teamshop.title),
 -- their read-back and the open's answer at each pass (teamshop.tick), SB's shop screen on its row for sbo teamshop.
 M.teamshop=M.link and require('world.teamshop.shop').new({
     log=function(m) print('[SBO][TS] '..tostring(m)..'\n') end,

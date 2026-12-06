@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The challenge list without the game: the five definitions and the rules they keep (a co-op one's waves within the
+-- The challenge list without the game: the five definitions and the rules they keep (a coop one's waves within the
 -- night line's masks and bounds), the lookup by name or number, the console list line, and the best runs in
 -- sbo-records.txt (read, compared, rewritten).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -67,7 +67,7 @@ for i,a in ipairs(range.spots) do
 end
 
 -- The rules the runs rely on: each wave holds 1 to W.CAP rows of W.POOL, and a definition with spots has one for each
--- body of its biggest wave, each within 40 m of EVE (online/modes/nightop/run.lua's census radius). A co-op one has at
+-- body of its biggest wave, each within 40 m of EVE (online/modes/nightop/run.lua's census radius). A coop one has at
 -- most #W.SCHEDULE waves, each key of which the night line's masks carry (W.mask, then W.unmask, gives it back), and
 -- its best score and wave counts pass W.decode_host under its id.
 for _,def in ipairs(C.LIST) do

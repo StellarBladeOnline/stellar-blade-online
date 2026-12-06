@@ -7,7 +7,7 @@
 -- (eve/chainspin.lua's), glide (eve/glide.lua's), ask (a native request; sbo fly and sbo slowmo), switched(name,
 -- on) (told each fly or slowmo the native part took: the TEST TOOLS page shows it, eve/ui/tools.lua) and riding
 -- (main/base.lua's riding, read at each call: EVE rides the bike). sbo chainspin, EVE's cut Tachy Mode ChainSpin (a
--- test tool, left out of the usage line), runs on a co-op save only. sbo emote, one of EVE's clips (eve/emote.lua,
+-- test tool, left out of the usage line), runs on a coop save only. sbo emote, one of EVE's clips (eve/emote.lua,
 -- o.emote), runs on any save.
 local Eve={}
 function Eve.new(o)
@@ -18,7 +18,7 @@ function Eve.new(o)
     -- sbo emote (eve/emote.lua, o.emote): every word to it, on any save, as nothing of it is saved.
     function self.emote(...) return o.emote.command(...) end
     -- sbo fly and sbo slowmo (the native part's eve/debug_keys.h, test tools left out of the usage line): SB's
-    -- developer flight and slow motion. on is asked on a co-op save only, off anywhere; sbo off and the next Lua load
+    -- developer flight and slow motion. on is asked on a coop save only, off anywhere; sbo off and the next Lua load
     -- end both in the native part. sbo fly on is refused while EVE rides the bike: its R2 is the bike's drift key.
     local RIDING='EVE rides the bike: sbo bike gets her off first'
     for _,name in ipairs({'fly','slowmo'}) do
@@ -37,7 +37,7 @@ function Eve.new(o)
         end
     end
     -- sbo glide (eve/glide.lua, o.glide, a test tool left out of the usage line): EVE's cut glide, on asked on a
-    -- co-op save only, off anywhere (eve/glide.lua checks the save again once a second while on). on is refused
+    -- coop save only, off anywhere (eve/glide.lua checks the save again once a second while on). on is refused
     -- while EVE rides the bike: Jump stays SB's in the saddle.
     function self.glide(sub,extra)
         if sub=='on' and extra==nil then

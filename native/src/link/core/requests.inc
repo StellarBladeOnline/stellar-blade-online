@@ -40,7 +40,7 @@ private:
       } else {
         leave("hosting instead");
         drop_search("host");
-        relay_only(false); // Before a co-op lobby's first session opens (guard() asks again for a stranger).
+        relay_only(false); // Before a coop lobby's first session opens (guard() asks again for a stranger).
         hosting_ = r.who;
         ask_ = r.on;
         max_players_ = r.players;
@@ -291,7 +291,7 @@ private:
     case Command::friends:
       ask_pals(r);
       break;
-    case Command::where: // The rows' place, written at once while we host an online session, else at the next host.
+    case Command::where: // The rows' place, written at once while we host a Coop session, else at the next host.
       zone_ = r.zone, camp_ = r.camp;
       if (rows_)
         put(kZoneKey, zone_), put(kCampKey, camp_);

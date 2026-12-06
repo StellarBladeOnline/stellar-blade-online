@@ -17,7 +17,7 @@
 -- (proxy_in_cook=false) and spawns alone. The spawns are spread over ticks on a time budget (BUDGET). An entry logs its
 -- own [MXBREAK] line only when it did not spawn as listed (not spawned, another alias read back, or no proxy in the
 -- cook); after the last entry come one line per class, the spread and the total; a spread cut short gives one line of
--- what it spawned so far. Co-op: each PC spawns its own; a box broken on one PC stays whole on the other.
+-- what it spawned so far. Coop: each PC spawns its own; a box broken on one PC stays whole on the other.
 -- [inference] Whether a ZoneEventActor spawned after its level loaded registers with its row and breaks is untested.
 local U=require('core.unreal')
 local Keep=require('core.keep')

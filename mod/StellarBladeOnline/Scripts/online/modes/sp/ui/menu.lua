@@ -59,7 +59,7 @@ Menu.GIVE_UP=3 -- Seconds the win screen waits on a refusal other than a pause o
 Menu.SUBS={'Survive the Swarmers','Face the Rushers','Break the Brutes','Shatter the Splitters','Fear the Juggernauts',
     'Revenants, faster foes, more hazards'}
 -- open's refusals: the log's English and the key of the player's words in w.spmenu.
-local WHY={off={'the Survival Protocol menu needs the co-op UI, which is off (see the log)','refused_off'},
+local WHY={off={'the Survival Protocol menu needs the SBO UI, which is off (see the log)','refused_off'},
     world={'the Survival Protocol menu opens in the game world only','refused_world'},
     paused={'the Survival Protocol menu does not open while the game is paused or shows a menu','refused_paused'},
     photo={'the Survival Protocol menu does not open in photo mode','refused_photo'},

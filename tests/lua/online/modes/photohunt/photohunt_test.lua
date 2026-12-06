@@ -30,7 +30,7 @@ end
 ok,line=Cmd.photohunt('stop')
 assert(not ok and line=='No photo hunt is on.',line)
 for why,words in pairs({off="Photo hunt is off in the SBO menu's Settings.",
-        slot='Load a co-op save to play the photo hunt.',
+        slot='Load a coop save to play the photo hunt.',
         checks='Photo checks are off in this game.'}) do
     refused=why
     ok,line=Cmd.photohunt('start')
@@ -45,17 +45,17 @@ assert(not ok and line=='This map has fewer than 3 photo targets. Try Xion, the 
 offered={'Cat1','Cat2','MemoryOfXion'}
 members[1].linked=false
 ok,line=Cmd.photohunt('start')
-assert(not ok and line=='Nobody else is in the online session yet.',line)
+assert(not ok and line=='Nobody else is in the Coop session yet.',line)
 members[1].linked=true
 session={id='2002'}
 ok,line=Cmd.photohunt('start')
 assert(not ok and line=='Only the host starts a photo hunt.',line)
 session=nil
 ok,line=Cmd.photohunt('start')
-assert(not ok and line=='A photo hunt runs in an online session.',line)
+assert(not ok and line=='A photo hunt runs in a Coop session.',line)
 session,match={id='1001'},{state='open'}
 ok,line=Cmd.photohunt('start')
-assert(not ok and line=='A photo hunt runs in an online session.',line)
+assert(not ok and line=='A photo hunt runs in a Coop session.',line)
 match=nil
 assert(#sent==0)
 ok,line=Cmd.photohunt('start','2')

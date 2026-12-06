@@ -8,7 +8,7 @@
 -- the round, its game side (the book asked once a second from GO) and its screens (online/modes/fishing/ui/board.lua,
 -- built on the kit's hud step: the round's start notice in the menu's words, the corner board each pass, hidden on the
 -- title screen); sbo off ends the tournament with no line and no ask after it and hides the board; the pass line is
--- guarded; fishing=off and a save that is not a co-op one refuse the host's start.
+-- guarded; fishing=off and a save that is not a coop one refuse the host's start.
 dofile('tests/lua/main/fixture.lua')
 local Round=require('online.modes.fishing.round')
 local new,o=Round.new,nil
@@ -84,7 +84,7 @@ end
 loops[2].f() -- In the countdown: the round's first board, no ask.
 assert(fake_link.modes[#fake_link.modes]:find('^fish board %d+ 1001:0:0$') and books()==0)
 assert(kit_shown.fishing==true and not kit_shown.fishing_result,'The pass ticks the screens: the corner board')
-Where.world=function() return false,true end -- The title screen: the co-op saves' badge takes the corner's place.
+Where.world=function() return false,true end -- The title screen: the coop saves' badge takes the corner's place.
 loops[2].f()
 assert(kit_shown.fishing==false,'Hidden on the title screen')
 Where.world=function() return true,false end
@@ -115,14 +115,14 @@ local errors=0
 local ERROR='fishing: error (logged once until the mod reloads; the other modules go on): boom'
 for _,l in ipairs(printed) do if l:find(ERROR,1,true) then errors=errors+1 end end
 assert(errors==1,'Logged once')
--- The fishing setting and the co-op save check reach the round through main.lua: each refuses the host's start.
+-- The fishing setting and the coop save check reach the round through main.lua: each refuses the host's start.
 settings_text='fishing=off\n'
 load_main(true)
 assert(select(2,round.start('1'))=='off','fishing=off from the settings')
 settings_text=''
 load_main(true)
 status_text=status_text:gsub('slot=coop ','slot=normal ')
-assert(select(2,round.start('1'))=='slot','Off a co-op save')
+assert(select(2,round.start('1'))=='slot','Off a coop save')
 status_text=status_text:gsub('slot=normal ','slot=coop ')
 assert(round.start('1'),'Both hold: it starts')
 Where.world,Where.me,os.time=world,me,time

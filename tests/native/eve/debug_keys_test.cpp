@@ -9,7 +9,7 @@
 // element for the key, a value byte that is no bool) writes nothing; a pass sets a wanted gate, keeps its value from
 // before, writes nothing more while it holds, sets it again after the game built the map again, puts the old value
 // back once unwanted, and reads nothing for a gate neither wanted nor ours. The worker's side (Asks): the gates are
-// wanted only on a co-op save, slow motion only with no friend linked; an off, a Lua load and a refusal clear the ask;
+// wanted only on a coop save, slow motion only with no friend linked; an off, a Lua load and a refusal clear the ask;
 // a state from before the ask is never logged nor taken for a refusal (a pass that has not read the ask yet, its
 // writes already out included); the first pass that read it is logged even when its state is the same, so a re-ask
 // after a refusal is refused again from that pass only; a map built again with no other change says the gates were set
@@ -248,7 +248,7 @@ int main() {
   gates.step(m, kBase, {false, false});
   assert(!gates.ours[kFly] && m.u8(map.value(kHashes[kFly])) == 0);
 
-  // The worker's side. The want: nothing off a co-op save, slow motion only with no friend linked.
+  // The worker's side. The want: nothing off a coop save, slow motion only with no friend linked.
   {
     Asks asks;
     asks.ask(kFly, true), asks.ask(kSlowmo, true);
@@ -289,10 +289,10 @@ int main() {
     t.pass();
     seen = t.see();
     assert(seen.log == 0 && seen.again && t.writes == 2 && !t.see().again);
-    // Off a co-op save: the gate goes back and its change is logged; nothing more is read.
+    // Off a coop save: the gate goes back and its change is logged; nothing more is read.
     t.hand(false, false), t.pass();
     assert(t.see().log == 1 && t.state == 0 && t.m.writes == 3 && !t.gates.holding());
-    // Back on a co-op save with slow motion asked while a friend is linked: fly set again; slow motion's state from the
+    // Back on a coop save with slow motion asked while a friend is linked: fly set again; slow motion's state from the
     // pass that read its ask, off, logged; then on once the link ends.
     t.asks.ask(kSlowmo, true);
     t.hand(true, true), t.pass();

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Join codes on screen (UI-DESIGN 4.6, FEATURE-PARITY C5, C6 and Q7) on the Uplink kit (ui/kit/kit.lua). The join
--- popups on SB's own WB_Common_Popup (ui/kit/parts.lua). The code box: the co-op menu's Join with a code row closes the
+-- popups on SB's own WB_Common_Popup (ui/kit/parts.lua). The code box: the SBO menu's Join with a code row closes the
 -- menu and opens it. It is a text box like the chat's: Slate types the characters, the game's input goes to the box
 -- (focused again 50 ms later) and comes back 150 ms after a close. Enter joins with the text when it is a join code
 -- (link.join_code: either case, with or without the dash) and closes; other text gets a line saying what a code looks
@@ -17,7 +17,7 @@
 -- (link.wait): SB's popup with one Close button says "Waiting for <host>'s answer" and the seconds left; Close leaves
 -- the host's lobby. Either opens
 -- in a world only, not while the game is paused or shows the mouse cursor nor while the chat box is open (it waits,
--- hidden), closes the co-op menu, plays SB's popup cues (the game's alert when a player first asks) and holds the
+-- hidden), closes the SBO menu, plays SB's popup cues (the game's alert when a player first asks) and holds the
 -- game's input with the mouse cursor while open, as SB's popup asks (bUseShowMouseCursor). Up, down, left and right
 -- move (the arrows, a pad's D-pad or left stick); select answers with the focused button (Enter, a pad's A); back
 -- declines or closes (Esc, a pad's B, a right click); a left click on a button answers with it. It opens on its own,

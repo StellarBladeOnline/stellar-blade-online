@@ -105,7 +105,7 @@ end
 -- private match's pinned minute, nil for none)}. First match wins. A Boss Challenge zone (zt 5) on a map with SB's env
 -- settings and the training room (zt 2) keep SB's light. SBO's own maps (the halls, SBO Xion) are type-5 zones too:
 -- they keep the cycle. The setting and sbo daynight off count in solo
--- only (solo nil: no link, solo): an online session, a match and the realm keep the cycle. SB's screens, talks and cutscenes are no input: the
+-- only (solo nil: no link, solo): a Coop session, a match and the realm keep the cycle. SB's screens, talks and cutscenes are no input: the
 -- world stays in view behind them (SB's menu studio has no sun and no fog). Photo mode holds the hour, so does frozen:
 -- our pause tag held for another player's photo mode, the host's cutscene or sbo freeze (the status's photo line,
 -- frozen=1).

@@ -83,7 +83,7 @@ end
 -- key never reaches the game.
 -- The box closes and empties by itself when the session ends (the history goes with it), chat turns off (her lines
 -- hide too), the game pauses or shows the mouse cursor (UI-DESIGN 7.4: a game screen keeps its keys; the friend's
--- photo pause too), our HUD hides or the kit turns off. While the co-op menu covers the feed, the menu shows the newest
+-- photo pause too), our HUD hides or the kit turns off. While the SBO menu covers the feed, the menu shows the newest
 -- notice (notice()). No engine call here, and nothing to log with: the text goes to the model and the screen only.
 -- The pad (spec 6.9, 6.10): open_pad opens the box (the function wheel's Chat: open_pad('keys'); open_pad() with no
 -- start: the strip, no menu row calls it and the keyboard's Replies key shows the strip too); while the box is open the

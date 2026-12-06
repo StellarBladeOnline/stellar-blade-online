@@ -69,7 +69,7 @@ if M.link then
         if not M.off then M.guarded('sboxion',M.sboxion.tick) end
         -- The Xion lift's ends, its cabin near EVE and its arrivals after a map change: likewise.
         if not M.off and M.lift then M.guarded('lift',M.lift.tick) end
-        -- Gun mode's rounds: their rows asked once a co-op save has loaded (never at the title), their wait and
+        -- Gun mode's rounds: their rows asked once a coop save has loaded (never at the title), their wait and
         -- read-back, then the inventory reads: likewise. None with gun_mode=off.
         if not M.off and M.gunrounds then M.guarded('gun rounds',M.gunrounds.tick) end
         if not M.off then M.guarded('recruiter',M.recruiter.auto) end -- The recruiter at each Xion load, on any save.
@@ -159,7 +159,7 @@ if M.link then
             local own=photo~='0' -- Our photo or selfie mode: nothing of ours in the shot unless the settings say so.
             M.guarded('notice',M.notice.veil,own)
             M.guarded('ghost',M.puppet.photo,own and not M.settings.photo_ghost,own and not M.settings.photo_name_tag)
-            -- The solid partner, as the co-op menu last set it; never in an SBO session (design-lobby 12.7). The
+            -- The solid partner, as the SBO menu last set it; never in an SBO session (design-lobby 12.7). The
             -- native part pushes enemies out of a ghost under the same rule (collide=0 in the state when false).
             local solid=M.settings.collide and not M.guarded('sbo',M.sbo.active)
             M.guarded('ghost',M.puppet.collide,solid)
@@ -171,7 +171,7 @@ if M.link then
             if line then log('state: '..line) end
             local shown=world~=nil and world~=false and not own -- Our HUD: in a world, out of our own photos.
             M.hud_shown=shown
-            -- The root on the title screen too: the co-op saves' question, and the feed for its notices.
+            -- The root on the title screen too: the coop saves' question, and the feed for its notices.
             local ok,message=M.peaked('slow','kit',M.kit.slow,shown or title==true,title==true)
             if message then M.report(ok,message) end
             -- UE4SS-settings.ini's notices, the crash sentinel's and one for each module that failed to load
@@ -190,7 +190,7 @@ if M.link then
             -- The focus watchdog fired: as sbo ui reset, nothing said on screen.
             local dropped,who=M.guarded('kit',M.kit.lost)
             if dropped then
-                M.ui_reset('focus watchdog: '..who..' lost the focus for 1 s: co-op UI closed, the game has its input '
+                M.ui_reset('focus watchdog: '..who..' lost the focus for 1 s: SBO UI closed, the game has its input '
                     ..'back')
             end
             M.guarded('menu',M.menu.slow,shown,not (M.guarded('chat',M.box.is_open)
@@ -215,14 +215,14 @@ if M.link then
             M.guarded('join',M.approval.slow,shown) -- After the chat's: it waits while the box is open.
             M.guarded('hud',M.hud.slow)
             M.guarded('saves',M.saves_ui.slow,world==true,title==true)
-            -- Matrix XIII's rows at the title with the co-op save files, so a co-op save that names its camp loads
+            -- Matrix XIII's rows at the title with the coop save files, so a coop save that names its camp loads
             -- with them (world/maps/matrix13/level/travel.lua: once a game run, with the test pak only).
             M.guarded('mxiii',M.mxiii.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
-            -- Lily's signal's rows likewise (test pak only), so a co-op save that holds the quest keeps it.
+            -- Lily's signal's rows likewise (test pak only), so a coop save that holds the quest keeps it.
             M.guarded('lily',M.lily.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- The hall lobby maps' rows likewise (lobby pak only), so an SBO lobby can warp to them.
             M.guarded('halls',M.halls.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
-            -- The team shop's rows likewise, so sbo teamshop on a co-op save finds its ShopTable row.
+            -- The team shop's rows likewise, so sbo teamshop on a coop save finds its ShopTable row.
             M.guarded('teamshop',M.teamshop.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')
             -- SBO Xion's rows likewise (its test pak only), so sbo xion's warp finds its zone.
             M.guarded('sboxion',M.sboxion.title,title==true and world~=true,(M.link.saves() or {}).saves=='coop')

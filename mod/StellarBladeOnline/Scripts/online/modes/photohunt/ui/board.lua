@@ -9,7 +9,7 @@
 -- points, a note, then one row per ranked player with the time of her last point). The panel closes SHOW seconds after
 -- the ranking or after the note that none came. Both are hidden while the game is paused or shows one of its screens;
 -- the kit's root is hidden in our photo and selfie modes (main/pass.lua). The card is hidden on the title screen too,
--- where the co-op saves' badge (online/saves/saves.lua) takes the same place. The round's notices (the start with the
+-- where the coop saves' badge (online/saves/saves.lua) takes the same place. The round's notices (the start with the
 -- Camera's, a sit-out, a reloaded game, photo checks that stopped), each target taken and why a photo hunt ends with no
 -- ranking come as notices whatever the kit shows. A shot's words for a drawn target (game.lua's feedback) wait in a
 -- queue until our selfie mode closes, one a target a selfie session: counts over taken over yours over close. With the

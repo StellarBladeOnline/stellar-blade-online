@@ -8,22 +8,22 @@ exports={'fight_notices','pilot_notices','fight_asks','spectate'},
 new=function(M)
 local print,log=M.print,M.log
 -- shared_enemies=on: sbo fight on asked once a load, as soon as the native part judged the slot (coop, main, or none
--- at the title: its build is pinned then); it then waits there for a friend, a co-op save and a loaded save. sbo
--- fight off before then cancels the ask. The co-op menu's row changes shared_enemies while the mod runs: on asks again
+-- at the title: its build is pinned then); it then waits there for a friend, a coop save and a loaded save. sbo
+-- fight off before then cancels the ask. The SBO menu's row changes shared_enemies while the mod runs: on asks again
 -- the same way, off asks sbo fight off at once when sbo fight on waits or runs (fight_wanted: the value last acted
 -- on); a probe, record or replay goes on, as at a reload below.
 local fight_auto=M.settings~=nil and M.settings.shared_enemies
 local fight_wanted=fight_auto
--- The co-op menu's same_place row while a mode that pairs (on, record, replay) waits or runs: off asks sbo fight
+-- The SBO menu's same_place row while a mode that pairs (on, record, replay) waits or runs: off asks sbo fight
 -- pilot off at once, on sbo fight pilot on (place_wanted: the value last acted on). With none asked, the next sbo
 -- fight on carries the setting.
 local place_wanted=M.settings~=nil and M.settings.same_place
--- The co-op menu's hit_reactions and stagger_resist rows the same way: a change of either asks sbo fight stagger with
+-- The SBO menu's hit_reactions and stagger_resist rows the same way: a change of either asks sbo fight stagger with
 -- both (stagger_wanted: the values last acted on).
 local stagger_wanted={M.settings~=nil and M.settings.hit_reactions,M.settings~=nil and M.settings.stagger_resist}
 -- spectate: the native part starts with it on. Once a load, as soon as the native part judged the slot, the loop asks
 -- spectate on or off only where the engine line's spectate= word disagrees with the setting (no word reads as on).
--- sbo spectate on or off before then cancels that ask. The co-op menu's row asks spectate on or off at once;
+-- sbo spectate on or off before then cancels that ask. The SBO menu's row asks spectate on or off at once;
 -- spectate_wanted: the value last acted on.
 local spectate_auto=M.settings~=nil
 local spectate_wanted=M.settings~=nil and M.settings.spectate
@@ -67,7 +67,7 @@ if M.link then
     -- ran or waited, in any mode, unless our own player ended it (sbo fight off, the menu's row, sbo off);
     -- and while sbo fight on waits or runs, one notice for what keeps it from sharing, said again only when that
     -- changes, and FIGHT_HOLD seconds after the last at the soonest (her lines set her state, so a friend flipping it
-    -- cannot flood them): your save or hers not a co-op one, her shared enemies off or stopped for the run, or the two
+    -- cannot flood them): your save or hers not a coop one, her shared enemies off or stopped for the run, or the two
     -- of you on different maps. Waits that end by themselves (no friend yet, a load, photo mode) say nothing. Sharing
     -- with her on the same map, or the session's end, forgets what was said. Sharing as the guest, two more: once
     -- until it stops or the friend leaves, when the host has enemies we cannot pair for their MaxHP (the line's
@@ -187,7 +187,7 @@ if M.link then
         fight_was=now
         if mode~='on' or (state~='on' and state~='waiting') then return end
         local missing
-        if state=='waiting' and (why or ''):find('^not on a co%-op save') then missing='you'
+        if state=='waiting' and (why or ''):find('^not on a coop save') then missing='you'
         elseif her=='own-save' then missing='her_save'
         elseif her=='off' then missing='her_off'
         elseif her=='stopped' then missing='her_stopped'
@@ -198,7 +198,7 @@ if M.link then
         end
         if not missing or missing==fight_told or M.chat_clock<fight_hold then return end
         fight_told,fight_hold=missing,M.chat_clock+FIGHT_HOLD
-        if missing=='you' then -- How to switch, or the manual slot when the co-op copies are off.
+        if missing=='you' then -- How to switch, or the manual slot when the coop copies are off.
             local info=M.link.saves() or {}
             local manual=M.settings.auto_coop_save=='off' or info.saves~='main'
             M.tell(function(w) return manual and w.fight.you_manual or w.fight.you end)
@@ -233,10 +233,10 @@ if M.link then
         end
         pilot_was=state
     end
-    -- The co-op menu's shared_enemies, same_place, hit_reactions, stagger_resist and spectate rows, then sbo fight on
+    -- The SBO menu's shared_enemies, same_place, hit_reactions, stagger_resist and spectate rows, then sbo fight on
     -- and the spectate ask once a load (main/pass.lua calls this).
     function M.fight_asks()
-        if M.settings.shared_enemies~=fight_wanted and not M.off then -- The co-op menu's row.
+        if M.settings.shared_enemies~=fight_wanted and not M.off then -- The SBO menu's row.
             fight_wanted=M.settings.shared_enemies
             fight_auto=fight_wanted
             if not fight_wanted and (M.link.fight() or ''):find('^fight=%a+ mode=on ') then
@@ -244,7 +244,7 @@ if M.link then
                 M.report(ok,'shared_enemies=off: '..tostring(message))
             end
         end
-        if M.settings.same_place~=place_wanted and not M.off then -- The co-op menu's row.
+        if M.settings.same_place~=place_wanted and not M.off then -- The SBO menu's row.
             place_wanted=M.settings.same_place
             local mode=(M.link.fight() or ''):match('^fight=%a+ mode=(%a+)')
             if mode and mode~='probe' then
@@ -253,7 +253,7 @@ if M.link then
             end
         end
         local reactions,resist=M.settings.hit_reactions,M.settings.stagger_resist
-        if (reactions~=stagger_wanted[1] or resist~=stagger_wanted[2]) and not M.off then -- The co-op menu's rows.
+        if (reactions~=stagger_wanted[1] or resist~=stagger_wanted[2]) and not M.off then -- The SBO menu's rows.
             stagger_wanted={reactions,resist}
             local mode=(M.link.fight() or ''):match('^fight=%a+ mode=(%a+)')
             if mode and mode~='probe' then
@@ -261,7 +261,7 @@ if M.link then
                 M.report(ok,'stagger: '..tostring(message))
             end
         end
-        if M.settings.spectate~=spectate_wanted and not M.off then -- The co-op menu's row.
+        if M.settings.spectate~=spectate_wanted and not M.off then -- The SBO menu's row.
             spectate_wanted=M.settings.spectate
             local word=spectate_wanted and 'on' or 'off'
             local ok,message=M.ask('spectate '..word)()

@@ -154,7 +154,7 @@ public:
     ++(ok ? dr_out_ : dr_dropped_);
     return ok;
   }
-  // A line of a mode of online sessions from Lua (a mode request, "<word> <text>", online/modes/fishing/round.lua's),
+  // A line of a mode of Coop sessions from Lua (a mode request, "<word> <text>", online/modes/fishing/round.lua's),
   // as it is, reliable to every member past the handshake: the host and each guest. False when it cannot go: in a
   // match lobby or with nobody linked, or, counted as dropped, a text mode_line() would not carry, past kModePerSecond
   // (logged once a 60 s line), or Steam refused it.

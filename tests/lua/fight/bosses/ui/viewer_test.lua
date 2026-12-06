@@ -59,7 +59,7 @@ assert(value('part')=='body' and row('skin').select()==true and #ran==n,'Gardene
 assert(value('cam')=='Off' and row('cam').select() and ran[#ran]=='gardener cam' and value('cam')=='On')
 assert(row('remove').select() and ran[#ran]=='gardener off' and value('show')=='Nothing shown' and value('cam')=='Off')
 -- A refusal comes back.
-refuse='sbo gardener show runs only on a co-op save'
+refuse='sbo gardener show runs only on a coop save'
 local ok,why=row('show').select()
 assert(not ok and why==refuse and value('show')=='Nothing shown')
 refuse=nil

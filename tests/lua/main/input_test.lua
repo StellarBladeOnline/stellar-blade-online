@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- An XInput pad (the native part's sbo_pad) and the mouse in the co-op UI, through main.lua on fixture.lua's fake kit;
+-- An XInput pad (the native part's sbo_pad) and the mouse in the SBO UI, through main.lua on fixture.lua's fake kit;
 -- the focus watchdog; sbo ui reset and sbo ui off; the Lua frame time, logged once a minute with the UI up; and the
 -- gap lines.
 dofile('tests/lua/main/fixture.lua')
@@ -10,7 +10,7 @@ local CAT=require('ui.text').en.online_page.cat
 -- route theirs. With nothing open in a world, View held does nothing (quietly nothing while the game is paused) and the
 -- D-pad Left tap (14) opens nothing and says nothing; F5 opens the SBO menu; the menu takes the
 -- six navigation words, LB and RB change its tab, B closes it, View held on its Online tab closes it and asks for
--- nothing else; the co-op saves' question takes up, down, select and back; Y is taken and does nothing, as nothing here
+-- nothing else; the coop saves' question takes up, down, select and back; Y is taken and does nothing, as nothing here
 -- has a Refresh; the Online tab's event (12) goes to the pause tab only. The host's question takes the D-pad, A and B
 -- from 1 s after it shows (a left or right click too), never View held. Nothing while the menu waits for a key (B still
 -- stops the wait, A puts back its default), at the title with nothing open, or after sbo off; the code box takes only
@@ -51,12 +51,12 @@ local CAT=require('ui.text').en.online_page.cat
     pad(12)
     assert(kit_shown.sbo_menu and focus()=='Host a session' and #pt.events==1
         and not table.concat(printed,'|'):find('pad: error',1,true),
-        'The Online tab event changes nothing in the open co-op menu')
+        'The Online tab event changes nothing in the open SBO menu')
     -- 13 (wheel, D-pad Left held 0.3 s) never reaches a screen's nav either.
     local moved=#kit_sounds
     pad(13)
     assert(kit_shown.sbo_menu and focus()=='Host a session' and #kit_sounds==moved and not logged('pad: error'),
-        'The wheel event changes nothing in the open co-op menu')
+        'The wheel event changes nothing in the open SBO menu')
     pad(6)
     -- The tab's close: the native part's sbo_pause_close, its answer read from how many of three arguments come back.
     pc.answer=1; assert(pt.o.close()==true and pc.calls==1,'1: SB closed it')
@@ -154,7 +154,7 @@ local CAT=require('ui.text').en.online_page.cat
     sbo('off'); calls=pd.calls
     pad(7); assert(pd.calls==calls and not kit_shown.sbo_menu,'Off: the pad is not read')
     pd.q={}
-    -- The co-op saves' question at the title: up, down, select and back; View held, left and right do nothing.
+    -- The coop saves' question at the title: up, down, select and back; View held, left and right do nothing.
     in_world,at_title=false,true
     saves_info={saves='main',convert='idle',slot='none',steamid='76561198000000001'}
     load_main(true)
@@ -178,7 +178,7 @@ local CAT=require('ui.text').en.online_page.cat
     load_main(true)
     local lines=0
     for _,line in ipairs(printed) do if line:find('Native pad unavailable',1,true) then lines=lines+1 end end
-    assert(lines==1 and logged('Native pad unavailable (no controller in the co-op menu): not exported'),
+    assert(lines==1 and logged('Native pad unavailable (no controller in the SBO menu): not exported'),
         table.concat(printed,'|'))
     -- One without sbo_pause_close: the Online tab's close can never work.
     pc.missing=true
@@ -271,7 +271,7 @@ end)()
 end)()
 
 -- Spectate (fight/enemies/spectate.lua) while our EVE is down in a shared boss fight: the pad's left and right that
--- nothing else took switch the member it watches; the co-op menu open takes them first. The left and right arrows the
+-- nothing else took switch the member it watches; the SBO menu open takes them first. The left and right arrows the
 -- same way, never A, Q or D, nor while the code box or the chat box is open; nothing while it does not watch.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -327,7 +327,7 @@ end)()
     kit_lost='menu'; quarter()
     assert(not kit_shown.sbo_menu and kit_said('reset nil')>kit_said('slow true') and kit_said('slow true')>calls,
         'Closed after the kit\'s slow, the input given back now')
-    assert(logged('focus watchdog: menu lost the focus for 1 s: co-op UI closed, the game has its input back'),
+    assert(logged('focus watchdog: menu lost the focus for 1 s: SBO UI closed, the game has its input back'),
         'Logged')
     for i=feed+1,#chat_calls do assert(not chat_calls[i]:find('focus',1,true),'Nothing in the feed') end
     for i=lines+1,#said do assert(not said[i]:find('focus',1,true),'Nothing on the line above EVE') end
@@ -342,7 +342,7 @@ end)()
     assert(clicks==2 and kit_shown.ask and #asked==asks,'Our focus back, nothing answered')
     kit_lost='ask'; quarter()
     assert(asked[#asked]=='deny 76561198000000004' and not kit_shown.ask
-        and logged('focus watchdog: ask lost the focus for 1 s: co-op UI closed, the game has its input back'))
+        and logged('focus watchdog: ask lost the focus for 1 s: SBO UI closed, the game has its input back'))
     link_mode,link_pending,in_world,kit_ready='none',nil,false,false
 end)()
 
@@ -400,11 +400,11 @@ clock=clock+60; loops[1].f()
 assert(printed[lines+1]=='[SBO] gap 60000 ms before this frame; no pass in it\n',printed[lines+1])
 key('F5'); assert(kit_shown.sbo_menu and kit_input)
 sbo('ui','reset')
-assert(not kit_shown.sbo_menu and kit_calls[#kit_calls]=='reset nil' and last()=='[SBO] OK: co-op UI reset: menu '
+assert(not kit_shown.sbo_menu and kit_calls[#kit_calls]=='reset nil' and last()=='[SBO] OK: SBO UI reset: menu '
     ..'and chat closed, the game has its input back\n',last())
 key('F5'); assert(kit_shown.sbo_menu)
 sbo('ui','off')
-assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: co-op UI off until the mod reloads',1,true),last())
+assert(kit_calls[#kit_calls]=='stop nil' and last():find('OK: SBO UI off until the mod reloads',1,true),last())
 in_world=false
 
 -- The emote wheel (eve/ui/wheel.lua on ui/kit/wheel.lua): emote_key (F2) opens it in a world with nothing open; while
@@ -494,7 +494,7 @@ in_world=false
         ..'sbo_fkey') and fed()=='The emote wheel needs the native part of this version.')
     wh.missing=false
     -- A wheel that does not build (ui/kit/wheel.lua raises): off until the mod reloads, one log line. The load goes
-    -- on, F2 gets the wheel's refusal and the co-op menu opens on its key.
+    -- on, F2 gets the wheel's refusal and the SBO menu opens on its key.
     local real=package.loaded['ui.kit.wheel']
     package.loaded['ui.kit.wheel']={new=function() error('no wheel today') end}
     local loaded,why=pcall(load_main,true)
@@ -506,7 +506,7 @@ in_world=false
     key('F2')
     assert(not kit_shown.wheel and em_logged('wheel: not opened: the wheel did not build')
         and fed()=='The emote wheel is off (the UI stopped): use sbo emote.')
-    key('F5'); assert(kit_shown.sbo_menu,'The co-op menu opens without the wheel')
+    key('F5'); assert(kit_shown.sbo_menu,'The SBO menu opens without the wheel')
     -- sbo off: F2 refused as a command is.
     load_main(true)
     kit_ready=true; quarter()
@@ -550,7 +550,7 @@ end)()
     M.shops=real_shops
     -- The give-up notice: the shop's own words after a shop step, the SBO menu's after the others.
     pt.o.notice('shop_team'); assert(fed()==require('ui.text').en.pause_tab.shop_stuck,fed())
-    pt.o.notice('the co-op menu'); assert(fed()==require('ui.text').en.pause_tab.stuck,fed())
+    pt.o.notice('the SBO menu'); assert(fed()==require('ui.text').en.pause_tab.stuck,fed())
     -- The path before the page: the SBO menu on its Shop tab for tab 10, on its Online tab otherwise.
     local real_open,menus=M.menu.open,{}
     M.menu.open=function(id) menus[#menus+1]=id; return true end
@@ -632,12 +632,12 @@ end)()
     assert(table.concat(printed,'|'):find('[SBO][PT] online page: off until the mod reloads: ',1,true)
         and table.concat(printed,'|'):find('no page today',1,true) and pt.o.page==nil and pt.o.enter)
     kit_ready=true; quarter()
-    key('F5'); assert(kit_shown.sbo_menu,'The co-op menu opens without the page')
+    key('F5'); assert(kit_shown.sbo_menu,'The SBO menu opens without the page')
     key('ESCAPE'); in_world,kit_ready=false,false
 end)()
 
--- The Online page's rows run through the co-op menu's own act and bind (ui/kit/menu.lua), which read the words and
--- the file again at each call: a value written as the menu writes it; a confirm in the player's words while the co-op
+-- The Online page's rows run through the SBO menu's own act and bind (ui/kit/menu.lua), which read the words and
+-- the file again at each call: a value written as the menu writes it; a confirm in the player's words while the coop
 -- menu never opened; a key refused with the clash note as the file holds it now, the file unchanged; a free key taken
 -- (the first menu_key written turns host_key off); pause_tab=off in effect at once; Host a session and Invite run.
 ;(function()
@@ -685,9 +685,9 @@ end)()
     in_world,kit_ready=false,false
 end)()
 
--- A row of the Online page that needs the game world, once the pause tab closed the pause menu (its away): the co-op
+-- A row of the Online page that needs the game world, once the pause tab closed the pause menu (its away): the coop
 -- menu's own run. Find a session opens the Sessions screen, Host a session runs sbo host as the menu's row does (the
--- Create a session screen), Write a bug report asks report and puts the co-op menu's words for it on the notice line.
+-- Create a session screen), Write a bug report asks report and puts the SBO menu's words for it on the notice line.
 ;(function()
     settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',true,false
     load_main(true)
@@ -698,7 +698,7 @@ end)()
     cr.o.kit.input(false); cr.open=false
     pt.o.away('report')
     assert(asked[#asked]=='report' and fed()=='The bug report goes to sbo-report.txt in the mod folder.',fed())
-    -- A block row's function (its press's third value): called, nothing asked of the co-op menu; one that raises
+    -- A block row's function (its press's third value): called, nothing asked of the SBO menu; one that raises
     -- gives one log line.
     local n,ran=#asked,0
     pt.o.away(function() ran=ran+1 end)
@@ -1073,7 +1073,7 @@ end)()
     local cw=M.chat_wheel
     M.chat_wheel={run=function() end}
     pad(15)
-    assert(logged('pad: chat: the online sessions are off'))
+    assert(logged('pad: chat: the Coop sessions are off'))
     M.chat_wheel=cw
     -- sbo off (the frame then takes no pad event: pad_event called as a late frame would).
     M.off=true

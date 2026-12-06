@@ -8,17 +8,17 @@ uses={'fight.bosses','online.group','online.partner','online.modes.race'},
 exports={'nightop','night','seeds','recruiter','roxanne','guard_text','nightop_shop'},
 new=function(M)
 local print,log=M.print,M.log
--- Its one entry, commands.no, runs only on a co-op save (sbo_slot).
+-- Its one entry, commands.no, runs only on a coop save (sbo_slot).
 M.nightop=require('online.modes.nightop.probe').new(function(m) print('[SBO][NO] '..tostring(m)..'\n') end,
     function(line) return M.ask(line)() end,function() return M.link and M.link.status() end)
--- Night Operation's run: commands.nightop starts it on a co-op save only; stop and sbo off end it anywhere. It
+-- Night Operation's run: commands.nightop starts it on a coop save only; stop and sbo off end it anywhere. It
 -- ticks every 250 ms and logs [NR] lines; the game's pause is read even with the UI kit off. Its card and result panel
 -- go on the kit (night.hud, below); with the kit off, what they show comes as notices (tell). Linked, its night line
 -- goes out through link.night and the partner's name comes from link.friend. The shop's wallets are link.store files.
 -- commands.challenge starts the challenges on the same run. Their best runs go in sbo-records.txt in the mod folder
 -- (none when it is unknown). No such file is no best yet; a file that cannot be opened raises, so nothing is written
 -- over it. It is written through a temporary file: a write that fails before the old file is deleted leaves it as it
--- was, one that fails after leaves the new text in sbo-records.txt.tmp. In a co-op run, a downed player's revive
+-- was, one that fails after leaves the new text in sbo-records.txt.tmp. In a coop run, a downed player's revive
 -- (with her revive setting on) goes through the friend's revive (group), and the partner's ghost feet come from the
 -- puppet.
 M.night=require('online.modes.nightop.run').new({log=function(m) print('[SBO][NR] '..tostring(m)..'\n') end,
@@ -50,9 +50,9 @@ M.night=require('online.modes.nightop.run').new({log=function(m) print('[SBO][NR
             -- The rename refused once the old file went (a virus scanner holding the .tmp): written in place.
             return fs.rename(p..'.tmp',p)==true or not fs.read(p) and fs.write(p,text)
         end} or nil})
--- The Beta Seeds wallet of this co-op save, for other modules (online.modes.sp): points() and change(delta).
+-- The Beta Seeds wallet of this coop save, for other modules (online.modes.sp): points() and change(delta).
 M.seeds=M.night.seeds()
--- commands.recruiter runs only on a co-op save; sbo off despawns on any slot (cleanup). Once he is asked for (or found
+-- commands.recruiter runs only on a coop save; sbo off despawns on any slot (cleanup). Once he is asked for (or found
 -- there already), his Join is armed, with sbo_lobby=on only: arming swaps a slot in the game's image, and a player who has not turned the lobby
 -- on gets no swap (his Join then does what the game's does). The native part counts each Join on the sbo line
 -- (online/lobby/sbo.lua turns it into an entry, or a notice of what is missing).
@@ -62,7 +62,7 @@ M.recruiter=Recruiter.new(function(m) print('[SBO][RC] '..tostring(m)..'\n') end
         M.link.request('sbo arm '..Recruiter.index_of(Recruiter.find_name(Recruiter.JOIN))..' 0')
     end
 end)
--- Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua), logging [NR] lines: on a co-op save, once EVE
+-- Roxanne's Night Operation choices (online/modes/nightop/roxanne.lua), logging [NR] lines: on a coop save, once EVE
 -- is in Xion; a level picked is booked and started through sbo nightop start, the supplies open sbo nightop shop.
 -- Ticked in the 250 ms loop of main/pass.lua (with the Steam link only), after sbo off too: sbo off puts her two
 -- choices back.

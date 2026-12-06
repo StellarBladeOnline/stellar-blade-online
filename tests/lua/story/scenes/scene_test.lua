@@ -225,7 +225,7 @@ end
 local ok,why=sc.command()
 assert(ok and why=="Scenes: emil, Emil's farewell (48 s, silent, its lines as subtitles), in the Wasteland within 50 m "
     .."of Emil's spot (11348 22974 418); orcal, Orcal's monologue from the 2022 trailer (39 s, Korean voice and "
-    .."subtitle), in Xion within 50 m of Orcal's room (34095 -1075 -34663). Co-op save only; sbo where shows where "
+    .."subtitle), in Xion within 50 m of Orcal's room (34095 -1075 -34663). Coop save only; sbo where shows where "
     .."you stand.",why)
 ok,why=sc.command('stop'); assert(ok and why=='No scene plays.')
 

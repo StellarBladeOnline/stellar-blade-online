@@ -46,7 +46,7 @@ function Gardener.new(o)
             ..'gardener fight intro plays Mon_Gardener_C_Appear on a display copy before the spawn'})
     local self={}
     -- The words after sbo gardener fight (fight/bosses/commands.lua hands them over): none, intro, half or skulling
-    -- spawn one (the co-op save check is fight/bosses/commands.lua's), rows asks and reads back the rows only.
+    -- spawn one (the coop save check is fight/bosses/commands.lua's), rows asks and reads back the rows only.
     function self.command(sub,extra)
         if extra~=nil or not (sub==nil or sub=='intro' or sub=='rows' or IDS[sub]) then return false,USE end
         local busy=e.busy()

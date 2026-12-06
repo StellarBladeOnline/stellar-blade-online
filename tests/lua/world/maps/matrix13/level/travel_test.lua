@@ -19,7 +19,7 @@
 -- probe for the camp EVE respawned at when sbo mxiii asked its travel, else the one she respawns at, else the first
 -- travel camp the read lists as activated. sbo mxiii 30: on v1 to v4 nothing asked; on v5 the same rows, then the
 -- probe for DLC02_30_Camp_01; leave from there still takes the camp of before sbo mxiii. The title's batch: the same
--- rows with no EVE, only at the title on the co-op save files with the test pak (before v5 too, said once a Lua load),
+-- rows with no EVE, only at the title on the coop save files with the test pak (before v5 too, said once a Lua load),
 -- once a game run, asked again after a shut gate (at most 4 times a visit of the title) or a sbo off during the
 -- wait, never after another refusal; its end
 -- says whether the title closed during the wait. The optional mxrecords batch: only with recordtext=ready. The optional
@@ -372,7 +372,7 @@ others=(OTHERS:gsub('mxspawn=rows[^\n]*','mxspawn=waiting added=0/51 asks=1 spaw
 mxiii_status('off')
 ok,why=mx.command()
 assert(ok==false and why=='sbo mxiii: the Matrix XIII Naytiba rows are not in (waiting): return to the title with the '
-    ..'co-op save files, then run sbo mxiii again' and #asked==0 and #probes==0,tostring(why))
+    ..'coop save files, then run sbo mxiii again' and #asked==0 and #probes==0,tostring(why))
 assert(last()=='refused: mxspawn rows not in',last())
 others=(OTHERS:gsub('gardener=[^\n]*\n',''))
 mxiii_status('off')
@@ -381,7 +381,7 @@ ok,why=mx.command('30')
 assert(ok==false and why:find('^sbo mxiii 30 needs the v5 zMXIII_P test pak'),'The pak checks first: '..tostring(why))
 put5(LOGIC)
 ok,why=mx.command('30')
-assert(ok==false and why=='sbo mxiii 30: the Gardener rows are not in (no line): return to the title with the co-op '
+assert(ok==false and why=='sbo mxiii 30: the Gardener rows are not in (no line): return to the title with the coop '
     ..'save files, then run sbo mxiii 30 again' and #asked==0 and #probes==0,tostring(why))
 others=OTHERS
 mxiii_status('off')
@@ -392,7 +392,7 @@ clock=100
 ok,why=mx.command()
 assert(ok and why=='Matrix XIII rows asked of the native part: the read-back follows once they are in ([MX] lines).'
     and #asked==1 and asked[1]==REQUEST,tostring(why))
-assert(#reads==4 and logged('checks: solo on a co-op save, the native travel idle, '..LOGIC..' holds '
+assert(#reads==4 and logged('checks: solo on a coop save, the native travel idle, '..LOGIC..' holds '
     ..'WorldMap_DLC_01/Level_P/MXIII_P.umap beside its .pak and .ucas; test pak v5 (MXIII_Camps_A.umap in its .utoc: '
     ..'v4, and the zone 10 camp kits are placed objects of MXIII_Camps_A)'))
 assert(logged('tables: 6/6 found: '..REQUEST:sub(12)),'R1 with every address')
@@ -635,7 +635,7 @@ mx.title(false,true); mx.title(true,false); mx.title(nil,nil)
 assert(title_asks()==0 and #reads==0 and #lines==said,'Off the title, or on your own saves: nothing')
 mx.title(true,true)
 assert(title_asks()==1 and #reads==4,'The rows asked, the pak read once')
-assert(lines[said+1]=='title: the co-op save files and test pak v5: the rows asked before any save loads (try 1 of 4)',
+assert(lines[said+1]=='title: the coop save files and test pak v5: the rows asked before any save loads (try 1 of 4)',
     lines[said+1])
 assert(logged('rows asked of the native part (mxiii=off)'))
 mx.title(true,true); mx.title(true,true)
@@ -738,14 +738,14 @@ mx.stop()
 assert(last()=='sbo off: the wait for the Matrix XIII rows ended',last())
 mark=#lines
 mx.title(true,true); asks=asks+1
-assert(title_asks()==asks and lines[mark+1]=='title: the co-op save files and test pak v5: the rows asked before any '
+assert(title_asks()==asks and lines[mark+1]=='title: the coop save files and test pak v5: the rows asked before any '
     ..'save loads (try 3 of 4)',lines[mark+1])
 mxiii_status(ROWS_IN:format(asks))
 clock=clock+0.25
 assert(mx.tick()==nil and last()=='title: the rows are in, before any save loads',last())
 mx.title(false,true); mx.title(true,true)
 assert(title_asks()==asks,'In: never asked again')
--- A pak before v5: the rows asked all the same (a co-op save may name them), and one line, once a Lua load however
+-- A pak before v5: the rows asked all the same (a coop save may name them), and one line, once a Lua load however
 -- many tries, says the two zone 10 camps will have no kit and sbo mxiii refuses the pak.
 put(LOGIC,nil,UCAS4)
 mx=new(PAKS)
@@ -759,7 +759,7 @@ local old=0
 for k=mark+1,#lines do old=old+(lines[k]:find('^title: test pak v4 has no ') and 1 or 0) end
 assert(title_asks()==asks and old==1 and lines[mark+1]=='title: test pak v4 has no MXIII_Camps_A.umap: the rows go in, '
     ..'but the two zone 10 camps will have no kit, and sbo mxiii refuses this pak'
-    and lines[mark+2]=='title: the co-op save files and test pak v4: the rows asked before any save loads (try 1 of 4)',
+    and lines[mark+2]=='title: the coop save files and test pak v4: the rows asked before any save loads (try 1 of 4)',
     lines[mark+1])
 mx.stop()
 put5(LOGIC)

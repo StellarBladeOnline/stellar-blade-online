@@ -4,10 +4,10 @@
 -- The Online page's arrangement (the pause menu's Online tab in the layout of SB's Settings page: a left list of
 -- categories, section headers, rows), no engine call. It places ui/kit/model.lua's own rows: their ids, values,
 -- defaults and show functions stay there. Ids only: ui_text gives the words. ui/kit/online_page.lua draws it in the
--- pause menu; the co-op menu still draws model.lua's pages (tests/lua/ui/kit/online_model_test.lua checks it).
+-- pause menu; the SBO menu still draws model.lua's pages (tests/lua/ui/kit/online_model_test.lua checks it).
 local Model=require('ui.kit.model')
 local M={}
--- The state a category names in states: 'session' while we host or join an online session, else 'solo' (no session,
+-- The state a category names in states: 'session' while we host or join a Coop session, else 'solo' (no session,
 -- or before Steam). A plain value, so a later state is one more name.
 function M.state(ctx) return (ctx.mode=='host' or ctx.mode=='guest') and 'session' or 'solo' end
 local BOTH,SESSION={solo=true,session=true},{session=true}
@@ -23,7 +23,7 @@ for _,row in ipairs(Model.OPTIONS) do
 end
 local function main(id) return (assert(MAIN[id],id)) end -- In brackets: assert gives its message too.
 local function opt(id) return (assert(OPT[id],id)) end
--- The place of the mute rows (model.lua's, one per other player of the online session past the handshake).
+-- The place of the mute rows (model.lua's, one per other player of the Coop session past the handshake).
 M.MUTES={mutes=true}
 -- The page's own rows: no model.lua row (online_page.lua runs them).
 M.LOBBY={id='lobby_menu',show=function(c) return c.lobby==true end}
@@ -39,8 +39,8 @@ M.CATEGORIES={
         -- Chat shows with no session too: the loopback, the SBO lobby.
         section('current',main('invite'),main('copy'),main('chat'),main('leave')),
         section('hosting',opt('who_can_join'),opt('friends_ask'),opt('max_players'))),
-    -- No blocked section: no row blocks a player today. Players only in an online session: its rows are the
-    -- session's players. Shared world, Combat and Game modes show in solo too, as the co-op menu's Options page shows
+    -- No blocked section: no row blocks a player today. Players only in a Coop session: its rows are the
+    -- session's players. Shared world, Combat and Game modes show in solo too, as the SBO menu's Options page shows
     -- them: a host sets her rules before she hosts.
     category('players',SESSION,section('members',M.MUTES,main('remove'))),
     category('world',BOTH,
@@ -89,14 +89,14 @@ M.LEFT_OUT={
     [main('options')]='The page holds every option: no Options page to open.',
     [main('close')]='Esc and the key hints close the page.',
     [main('modes')]='Survival Protocol, World tiers and Raid bosses open on the SBO menu\'s Modes tab.',
-    [main('pages')]='Test tools stay in the co-op menu (F5), the menu for admins and debugging.',
+    [main('pages')]='Test tools stay in the SBO menu (F5), the menu for admins and debugging.',
 }
 -- The page's categories now: {{id=, sections={{id=, rows={row, ...}}, ...}}, ...}. A section with no row shown and a
 -- category with no section left are dropped. ctx: model.lua's (mode, chat, code, stranger, values, members), lobby
 -- (true in the SBO lobby's world), version (our version, or nil) and online (true in Online: M.ONLINE above).
 function M.new()
     -- model.lua's Options page makes the mute rows, the same table for each at every call. The page asks twice for
-    -- Host a session, as for Leave (the user's decision of stage 3). The co-op menu's model hosts at once.
+    -- Host a session, as for Leave (the user's decision of stage 3). The SBO menu's model hosts at once.
     local self,main_page,options_page={},Model.new(nil,{host=true}),Model.new('options')
     function self.categories(ctx)
         local state,out,made=M.state(ctx),{},{[M.MUTES]={}}
@@ -118,14 +118,14 @@ function M.new()
         end
         return out
     end
-    -- The model.lua page whose change, select and confirm window a row runs through (the co-op menu's own logic): the
+    -- The model.lua page whose change, select and confirm window a row runs through (the SBO menu's own logic): the
     -- Options page for its rows and the mute rows, the main page for its rows; nil for any other row.
     function self.owner(row)
         if row.member or OPT[row.key or row.id]==row then return options_page end
         if row.id and MAIN[row.id]==row then return main_page end
     end
     -- The cursor left its row: a first Select of Leave, Remove, Reset all keys or Host a session is forgotten, as the
-    -- co-op menu's move forgets it.
+    -- SBO menu's move forgets it.
     function self.forget() main_page.close(); options_page.close() end
     return self
 end

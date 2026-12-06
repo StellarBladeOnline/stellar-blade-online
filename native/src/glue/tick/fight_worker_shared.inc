@@ -5,8 +5,8 @@
 // tick.cpp includes this file right before it.
 namespace sbo::pose {
 namespace {
-// Why the shared fight may not run now, or empty: the pinned build, before sbo off, on a co-op save (a save loaded
-// from the co-op copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a co-op
+// Why the shared fight may not run now, or empty: the pinned build, before sbo off, on a coop save (a save loaded
+// from the coop copies, or the slot the game entered is the one StellarCoopSlot.txt names: slot=coop). Off a coop
 // save the reason starts with fight::kNoCoopSave, which sbo fight on waits out.
 std::string fight_gate(int marker) {
   if (!pinned)

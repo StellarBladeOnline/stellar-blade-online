@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The co-op saves' console commands: sbo saves and sbo shortcut. online/saves/wiring.lua builds them with new(o) at
+-- The coop saves' console commands: sbo saves and sbo shortcut. online/saves/wiring.lua builds them with new(o) at
 -- each Lua load and main/loader.lua merges them into the command table. o: ask (a line for the native part),
 -- settings and write (a file of ours beside sbo-settings.txt, through core/link.lua's write_file).
 local Save={}
@@ -19,10 +19,10 @@ function Save.new(o)
     local self={}
     local twice=nil -- sbo saves refresh, export and online: the request typed and when ({line=, at=}), until typed again.
     local SHORTCUT_MAPS_ONLINE={B07=true,F02=true,G03=true,Matrix_XI=true} -- game/shortcut.h's maps.
-    -- The co-op saves by hand (the question at the title asks for them): probe logs what the native part reads and the
+    -- The coop saves by hand (the question at the title asks for them): probe logs what the native part reads and the
     -- next copy pass's plan; convert makes the copies; coop makes them and switches the save name; main switches back;
-    -- refresh <0-4> replaces that slot's co-op copy, played or not, with a new copy of the player's save (the native
-    -- part backs the old one up first); export <0-4> <0-4> writes that co-op slot's copy over that save of the player's
+    -- refresh <0-4> replaces that slot's coop copy, played or not, with a new copy of the player's save (the native
+    -- part backs the old one up first); export <0-4> <0-4> writes that coop slot's copy over that save of the player's
     -- (backed up first), to play on without the mod, and the native part refuses a copy that holds the mod's items or
     -- stands in Matrix XIII, or a developer save sbo shortcut load wrote. Each is asked once typed twice the same
     -- within 10 s. The native part refuses all but probe off the title screen, and says why in sbo-link.log.
@@ -39,17 +39,17 @@ function Save.new(o)
         local function slot(word) return type(word)=='string' and word:match('^[0-4]$')~=nil end
         if sub=='refresh' and more==nil and slot(extra) then
             if not confirmed('saves refresh '..extra) then
-                return false,'sbo saves refresh '..extra..' replaces the co-op copy StellarBladeCoop0'..extra..'.sav, '
-                    ..'played in co-op or not, with a new copy of your save StellarBladeSave0'..extra..'.sav (the old '
+                return false,'sbo saves refresh '..extra..' replaces the coop copy StellarBladeCoop0'..extra..'.sav, '
+                    ..'played in coop or not, with a new copy of your save StellarBladeSave0'..extra..'.sav (the old '
                     ..'copy goes to SBOBackups first): type it again within 10 s to go on'
             end
             return ask('saves refresh '..extra)()
         end
         if sub=='export' and rest==nil and slot(extra) and slot(more) then
             if not confirmed('saves export '..extra..' '..more) then
-                return false,'sbo saves export '..extra..' '..more..' writes your co-op save StellarBladeCoop0'..extra
+                return false,'sbo saves export '..extra..' '..more..' writes your coop save StellarBladeCoop0'..extra
                     ..'.sav over your own save StellarBladeSave0'..more..'.sav (your save there, if any, goes to '
-                    ..'SBOBackups first), to play on without the mod; it is refused while that co-op save '
+                    ..'SBOBackups first), to play on without the mod; it is refused while that coop save '
                     ..'holds the mod\'s items or stands in Matrix XIII, and for a developer save sbo shortcut load '
                     ..'wrote: type it again within 10 s to go on'
             end
@@ -90,10 +90,10 @@ function Save.new(o)
     end
     -- sbo shortcut (the native part's game/shortcut.h, left out of the usage line): the cut Load Shortcut menu's
     -- saves, read from the game's paks and listed in sbo-link.log, on any save, as nothing is written. sbo shortcut
-    -- load <map> <1-4> (game/shortcut_load.h): one of them, without its achievement data, written as co-op slot 5's
+    -- load <map> <1-4> (game/shortcut_load.h): one of them, without its achievement data, written as coop slot 5's
     -- copy for the game's own Load Game. Refused unless sbo-settings.txt has shortcut_load=on (developer saves with
     -- boss achievements done: docs/README.md), and asked of the native part only when the same words come
-    -- twice within 10 s; the first says what it does. The native part checks the rest (the title, co-op saves on, the
+    -- twice within 10 s; the first says what it does. The native part checks the rest (the title, coop saves on, the
     -- file).
     local SHORTCUT_MAPS=SHORTCUT_MAPS_ONLINE
     local load_at,load_what=nil,nil -- The first of the two: when (os.clock) and which file.
@@ -113,7 +113,7 @@ function Save.new(o)
         local what,now=map..' '..n,os.clock()
         if load_what~=what or now-load_at>10 then
             load_at,load_what=now,what
-            return false,'type sbo shortcut load '..what..' again within 10 s to write it as co-op slot 5 '
+            return false,'type sbo shortcut load '..what..' again within 10 s to write it as coop slot 5 '
                 ..'(StellarBladeCoop04.sav, backed up first), without its achievement list; then choose Load Game, slot '
                 ..'5. Steam achievements it unlocks stay unlocked'
         end

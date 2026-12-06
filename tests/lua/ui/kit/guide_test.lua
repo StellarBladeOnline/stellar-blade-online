@@ -6,12 +6,12 @@
 -- commands, keys, names and placeholders (English for what one lacks), every page within its rows and columns in every
 -- language; the panel on screen at every ui_scale; the key hints and a dot a page, the current one lit; at the title
 -- once a Lua load while sbo-guide.txt is missing, once the kit has its whole look (waiting() meanwhile, which the
--- co-op saves' question reads), never in a world by itself; the keys (rows, pages, select from 1 s, Esc), the mouse
+-- coop saves' question reads), never in a world by itself; the keys (rows, pages, select from 1 s, Esc), the mouse
 -- (hover every 100 ms, a click on the row under it) and the game's input given back 150 ms after a close; Don't show
 -- again and a close on the last page writing sbo-guide.txt; open() from the menu and sbo guide and its refusals; its
 -- own closes (the place left, the kit hidden or off, the game paused, 3 minutes with no key); the art imported once
 -- with ImportFileAsTexture2D, set again on a new root, imported again once freed, a failure logged once with the guide
--- shown without it; sbo off; and front(), the pair main.lua routes the co-op saves' question's keys and loops through.
+-- shown without it; sbo off; and front(), the pair main.lua routes the coop saves' question's keys and loops through.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local G=require('ui.text.guide')
 local T=require('ui.text')
@@ -310,7 +310,7 @@ local function logged(text) for _,l in ipairs(logs) do if l:find(text,1,true) th
 -- shade larger than any screen at ui_scale 75; the art at its own ratio, the text column right of it, the rows and the
 -- key hints inside the panel; nine page dots in a row at the right end of the page line, dim, after the longest page
 -- line (Mideum 30, about 16 units a column); at every ui_scale the panel on a 16:10 screen (3456 by 2160) 48 units from
--- its edges, and under the co-op saves' badge (96 units high from y=96, scaled from its top: uncapped, 240 at 150 %).
+-- its edges, and under the coop saves' badge (96 units high from y=96, scaled from its top: uncapped, 240 at 150 %).
 new()
 local place,b=built.guide.place,built.guide.b
 assert(place.hit and not place.shown and place.pivot.X==0.5 and place.pivot.Y==0.5 and place.w==3840
@@ -346,7 +346,7 @@ for pct=75,150,5 do
     assert(x0>=48 and x1<=3456-48 and y0>=96+96*pct/100 and y1<=2160-48,'ui_scale '..pct)
 end
 
--- 3. The first run: at the title only, once the kit has its whole look; waiting() until then (the co-op saves'
+-- 3. The first run: at the title only, once the kit has its whole look; waiting() until then (the coop saves'
 -- question waits). Its input with the mouse cursor, page 1 with Next focused and Back unusable, the art imported from
 -- the mod folder through the player controller and set on its image.
 files={}
@@ -468,7 +468,7 @@ state.paused=false
 state.ready=false
 assert(select(2,guide.open())=='the guide opens on the title screen or in the game world','Root hidden')
 state.ready,state.off=true,true
-assert(select(2,guide.open())=='the guide needs the co-op UI, which is off (see the log)')
+assert(select(2,guide.open())=='the guide needs the SBO UI, which is off (see the log)')
 state.off=false
 assert(guide.open()==true and guide.is_open() and v~=view() and view().page.s=='Page 1 of 9')
 assert(logged('guide: open (asked)') and select(2,guide.open())=='the guide is open')
@@ -480,8 +480,8 @@ quarter(true,false); assert(guide.is_open(),'Stays open in the world')
 -- 9. Its own closes: the place it opened in left, the root hidden, the kit off, the game paused in the world, 3
 -- minutes with no key (a key or a mouse move starts them over); the game's input still given back once due.
 for _,case in ipairs({{'left the world',function() quarter(false,false) end},
-        {'the co-op UI hid',function() state.ready=false; quarter(true,false); state.ready=true end},
-        {'the co-op UI hid',function() state.off=true; quarter(true,false); state.off=false end},
+        {'the SBO UI hid',function() state.ready=false; quarter(true,false); state.ready=true end},
+        {'the SBO UI hid',function() state.off=true; quarter(true,false); state.off=false end},
         {'the game paused',function() state.paused=true; quarter(true,false); state.paused=false end}}) do
     quarter(true,false)
     assert(guide.open()==true)
@@ -555,7 +555,7 @@ assert(not guide.is_open() and not guide.waiting())
 key('right'); title(); quarter(true,false); guide.tick(clock+1)
 assert(#calls==n and select(2,guide.open())=='sbo off is active until the game restarts')
 
--- 13. front(): main.lua's pair for the co-op saves' question. A key to the guide while it is open, else to the
+-- 13. front(): main.lua's pair for the coop saves' question. A key to the guide while it is open, else to the
 -- question; open while either is; each slow and tick the guide's first (the question sees it open or still to open);
 -- a close and a stop reach both, the question's keep passed on.
 files={}

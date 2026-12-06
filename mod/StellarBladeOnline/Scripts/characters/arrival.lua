@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The character creator at the first Online arrival. Each CHECK s it reads four entries: an online session (the
+-- The character creator at the first Online arrival. Each CHECK s it reads four entries: a Coop session (the
 -- link's mode host or guest), the SBO lobby (in_lobby() with no black hold of its arrival), the realm (joined, or a
 -- join closed by 428 name_required) and the SBO sign-in (auth= ok). An entry that turns on is an arrival. At an arrival
 -- with no character stored the creator opens on its Identity tab, at the first check whose guards all pass. Once open,

@@ -199,7 +199,7 @@ int main() {
   {
     // Every kind round-trips exactly as the wire shows it.
     for (const char *text :
-         {"SBF36 on", "SBF36 off not on the co-op save", "SBF36 world 3", "SBF36 up 3 77 50110 2 15011001 1600",
+         {"SBF36 on", "SBF36 off not on the coop save", "SBF36 world 3", "SBF36 up 3 77 50110 2 15011001 1600",
           "SBF36 up 4294967295 4294967295 4294967295 255 4294967295 10000000", "SBF36 down 3 77", "SBF36 dead 3 77",
           "SBF36 hp 3 1 0 77:1600:100:200", "SBF36 hp 3 2 9 77:0:0:0 78:5:6:7", "SBF36 hit 3 1 77 120 5 30 400 0",
           "SBF36 hit 3 4294967295 77 400 0 0 400 1", "SBF36 hit 3 2 77 0 0 0 0 0", "SBF36 cc 3 77 9900001 1 0",

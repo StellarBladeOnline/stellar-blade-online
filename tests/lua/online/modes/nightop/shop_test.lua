@@ -6,7 +6,7 @@
 -- recorded or raising, and Lion.rows (in at once, refused, or waiting with its answer later). Covered: only the seven
 -- catalogue aliases, a GUID and a count of 1-10 reach the grant call, with its nine arguments; the list;
 -- each refusal of a buy, in order, with no call and no point taken; points taken and written only after a call that
--- returned, and kept when the call raises; a signed GUID read; one wallet per SteamID and co-op slot, read from its .tmp
+-- returned, and kept when the call raises; a signed GUID read; one wallet per SteamID and coop slot, read from its .tmp
 -- when a failed rename left only that, and refused with nothing written when it cannot be opened; the credit, its
 -- cap and each level's percent; a cut item granted only once its rows are in (at once or after the wait, with every
 -- check again then), refused with no point taken when they cannot be added, and not asked for before the buy's own
@@ -20,7 +20,7 @@
 -- no removal; sbo off, also before the added seeds read; the seeds taken back
 -- through EVE's controller read again; no console buy and no run while it runs; a screen an earlier Lua load left,
 -- taken over and its seeds left after a close taken out with the wallet kept. The seeds export (points and change):
--- the wallet read and changed, with one log line; refused below 0, while the screen runs, during a run, off a co-op
+-- the wallet read and changed, with one log line; refused below 0, while the screen runs, during a run, off a coop
 -- save and when the write fails, with nothing written.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local W=require('online.modes.nightop.waves')
@@ -108,18 +108,18 @@ got,total=shop.credit(730,W.LEVEL.normal); assert(got==29 and total==328)
 assert(lines[#lines]=='credit +29 = 328 (score 730, '..FILE..')',lines[#lines])
 got,total=shop.credit(-50,W.LEVEL.nightmare); assert(got==0 and total==328)
 files[FILE]='113\n' -- The total the checks below start from.
--- One wallet per SteamID and co-op slot.
+-- One wallet per SteamID and coop slot.
 status_with('slot=coop index=3 marker=3',A)
 got,total=shop.credit(250); assert(got==10 and total==10 and files['sbo-night-'..A..'-3.txt']=='10\n')
 status_with('slot=coop index=4 marker=4',B)
 got,total=shop.credit(50); assert(got==2 and total==2 and files['sbo-night-'..B..'-4.txt']=='2\n')
 status_with('slot=coop index=4 marker=4',A)
 got,total=shop.credit(0); assert(got==0 and total==113,'The first wallet kept its own')
--- No wallet: not on a co-op slot with its index, no SteamID (one in a Steam name does not count), a failed write.
+-- No wallet: not on a coop slot with its index, no SteamID (one in a Steam name does not count), a failed write.
 local before=#lines
-for _,case in ipairs({{'slot=main index=0 marker=4',A,'the shop opens on a co-op save only'},
-        {'slot=coop index=? marker=?',A,'the shop opens on a co-op save only'},
-        {'slot=none index=4 marker=4',A,'the shop opens on a co-op save only'},
+for _,case in ipairs({{'slot=main index=0 marker=4',A,'the shop opens on a coop save only'},
+        {'slot=coop index=? marker=?',A,'the shop opens on a coop save only'},
+        {'slot=none index=4 marker=4',A,'the shop opens on a coop save only'},
         {'slot=coop index=4 marker=4',nil,'the Steam link is not ready yet: try again in a moment'},
         {'slot=coop index=4 marker=4','0','the Steam link is not ready yet: try again in a moment'}}) do
     status_with(case[1],case[2])
@@ -174,7 +174,7 @@ end
 status_with('slot=main index=0 marker=4',A)
 busy,paused,her,controller,eve.BroadcastSpawnInfo.ActorGuid=true,true,nil,nil,0
 files[FILE]='113\n'
-refused('9','99','the shop opens on a co-op save only')
+refused('9','99','the shop opens on a coop save only')
 status_with('slot=coop index=4 marker=4',nil)
 refused('9','99','the Steam link is not ready yet: try again in a moment')
 status_with('slot=coop index=4 marker=4',A)
@@ -354,7 +354,7 @@ local function nightshop_is(state,seeds,asks,last) nightshop=string.format('nigh
     state,seeds,asks,last) end
 -- Refusals, in order, with nothing asked.
 status_with('slot=main index=0 marker=4',A)
-ok,text=screen.open(); assert(not ok and text=='the shop opens on a co-op save only',text)
+ok,text=screen.open(); assert(not ok and text=='the shop opens on a coop save only',text)
 status_with('slot=coop index=4 marker=4',A)
 busy=true
 ok,text=screen.open(); assert(not ok and text=='a Night Operation run is on: open the shop once it ends',text)
@@ -435,7 +435,7 @@ world='World /Game/Art/BG/WorldMap/Level_P/F01.F01'
 assert(#calls==0 and #removes==0 and #said_to==1 and told==told_before+2 and not screen.busy())
 assert(lines[#lines]=='STOP: shop: the map changed while its rows were asked: no Beta Seeds added',lines[#lines])
 -- Another save loaded while the rows were asked (the main one, on the same map): no seeds. After the fill: no open and
--- no removal, the seeds staying in the co-op save's bucket.
+-- no removal, the seeds staying in the coop save's bucket.
 local coop_status=status_text
 local main_status=coop_status:gsub('slot=coop index=4 marker=4','slot=main index=0 marker=4')
 said_to,done_of={},{}
@@ -444,7 +444,7 @@ status_text=main_status
 done_of.shop(true,'in'); done_of.lion(true,'in'); done_of.bolt(true,'in')
 screen.tick()
 assert(#calls==0 and #removes==0 and #said_to==1 and told==told_before+3 and not screen.busy())
-assert(lines[#lines]=='STOP: shop: the co-op save of '..FILE..' is no longer the one loaded: no Beta Seeds added',
+assert(lines[#lines]=='STOP: shop: the coop save of '..FILE..' is no longer the one loaded: no Beta Seeds added',
     lines[#lines])
 status_text=coop_status
 said_to,done_of={},{}
@@ -456,7 +456,7 @@ assert(#calls==1 and calls[1][4]==88,'Filled')
 status_text=main_status
 screen.tick()
 assert(#calls==1 and #removes==0 and #said_to==1 and told==told_before+4 and not screen.busy())
-assert(lines[#lines]=='STOP: shop: the co-op save of '..FILE..' is no longer the one loaded: the Beta Seeds added '
+assert(lines[#lines]=='STOP: shop: the coop save of '..FILE..' is no longer the one loaded: the Beta Seeds added '
     ..'stay in its inventory for the next sbo nightop shop',lines[#lines])
 status_text=coop_status
 told=told_before
@@ -647,14 +647,14 @@ assert(screen.busy())
 got,text=screen.change(1)
 assert(got==nil and text=='the Night Operation shop screen is open' and files[FILE]=='45\n',tostring(text))
 screen.stop()
--- During a run and off a co-op save: refused.
+-- During a run and off a coop save: refused.
 busy=true
 got,text=shop.change(1)
 assert(got==nil and text=='a Night Operation run is on' and files[FILE]=='45\n',tostring(text))
 busy=false
 status_with('slot=main index=0 marker=4',A)
-got,text=shop.points(); assert(got==nil and text=='the shop opens on a co-op save only',tostring(text))
-got,text=shop.change(1); assert(got==nil and text=='the shop opens on a co-op save only',tostring(text))
+got,text=shop.points(); assert(got==nil and text=='the shop opens on a coop save only',tostring(text))
+got,text=shop.change(1); assert(got==nil and text=='the shop opens on a coop save only',tostring(text))
 status_with('slot=coop index=4 marker=4',A)
 assert(files[FILE]=='45\n')
 -- The grant and EVE's GUID live in core/items.lua: these names are its functions, with its limit.

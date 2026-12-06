@@ -178,8 +178,8 @@ HEAD = [
      "mxspawn, mxenv, mxupper, mxmiddle, mxlower, mxlily (Lily's menu in this world: three IsInWorld "
      'conditions and three groups of her Tetrapod graph, shipped rows patched in place) and mxnames (the '
      "camps' display keys, patched last in place on the mxiii batch's own rows, and only once "
-     "game/camp_text.h's entries exist). They go in at the title on the co-op save files with the zMXIII_P"
-     ' pak there (world/maps/matrix13/level/travel.lua), so a co-op save that names one of their rows '
+     "game/camp_text.h's entries exist). They go in at the title on the coop save files with the zMXIII_P"
+     ' pak there (world/maps/matrix13/level/travel.lua), so a coop save that names one of their rows '
      'loads with it. Each row copies a shipped row of its table; a row whose donor is itself is that '
      'shipped row patched in place.'),
     ('mxiii: the camps and what they need. Zone_DLC02_10 (ZoneTable 2800, world DLCMatrix13) has no camp, '

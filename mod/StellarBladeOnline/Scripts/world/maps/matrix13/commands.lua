@@ -4,11 +4,11 @@
 -- sbo mxiii, the camp travel into the cut Matrix XIII area (world/maps/matrix13/level/travel.lua, o.mxiii; a test
 -- tool left out of the usage line, needing the zMXIII_P test pak), sbo mxiii 30, the same to its third zone's camp,
 -- and sbo mxiii leave, its way out, and sbo mxiii boss, the key-0 Lion or Gardener of the arena EVE stands in
--- (world/maps/matrix13/level/boss.lua), run on a co-op save only. sbo mxiii mila, Mila's pose and scale
+-- (world/maps/matrix13/level/boss.lua), run on a coop save only. sbo mxiii mila, Mila's pose and scale
 -- (world/maps/matrix13/level/mila.lua, o.mila), runs on any save: a display only, nothing of it is saved. Lily's signal
 -- by hand: sbo lily signal [status|quest|travel|next], sbo lily talk prologue|arrival|finale [kit] and sbo lily hold
 -- on|off (world/maps/matrix13/quest/on_time.lua, experimental). world/maps/matrix13/wiring.lua builds it with new(o) at
--- each Lua load and main/loader.lua merges it into the command table. o: sbo_slot (its co-op save check), mxiii, mila
+-- each Lua load and main/loader.lua merges it into the command table. o: sbo_slot (its coop save check), mxiii, mila
 -- and lily (Lily's signal).
 local USE='Use: sbo lily signal [status|quest|travel|next] | talk prologue|arrival|finale [kit] | hold on|off'
 local Matrix13={}
@@ -16,14 +16,14 @@ function Matrix13.new(o)
     local sbo_slot=o.sbo_slot
     local self={}
     -- sbo mxiii (world/maps/matrix13/level/travel.lua, o.mxiii): a camp travel into a world the save has never been
-    -- in, which the game may write into the save, so on a co-op save only; sbo mxiii leave too, as sbo travel probe.
+    -- in, which the game may write into the save, so on a coop save only; sbo mxiii leave too, as sbo travel probe.
     function self.mxiii(extra,point,more)
         if extra=='mila' then return o.mila.command(point,more) end
         local ok,why=sbo_slot('sbo mxiii')
         if not ok then return false,why end
         return o.mxiii.command(extra,point)
     end
-    -- The quests and the camp travel may go into the save, so on a co-op save only, and a talk too, as a quest step;
+    -- The quests and the camp travel may go into the save, so on a coop save only, and a talk too, as a quest step;
     -- status and hold (Lua memory only) anywhere.
     function self.lily(sub,what,extra)
         if not o.lily then return false,USE end

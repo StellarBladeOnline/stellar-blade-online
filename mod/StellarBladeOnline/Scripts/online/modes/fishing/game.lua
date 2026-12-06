@@ -4,10 +4,10 @@
 -- The game side of a fishing tournament, between the round on the link (online/modes/fishing/round.lua) and SB's
 -- fishing log book, which the module's native part reads (native/src/online/modes/fishing/fishing.h: its fishbook
 -- request, answered in the engine line's fish=). It gives the round our fish table, or why we sit out (fishing=off,
--- off a co-op save, a table that cannot be read). From our GO to our end it asks for the book once a second, plus one
+-- off a coop save, a table that cannot be read). From our GO to our end it asks for the book once a second, plus one
 -- last ask at the end. Each catch of model.lua's book diff goes to the round. The baseline is taken again at the
 -- first good answer after a none answer other than unread, a pass with no loaded world, a map change or the slot
--- verdict leaving coop. Neither writes game memory nor calls the game: the fish goes to the co-op save through SB's own
+-- verdict leaving coop. Neither writes game memory nor calls the game: the fish goes to the coop save through SB's own
 -- catch. tests/lua/online/modes/fishing/game_test.lua covers it on fakes.
 local Fm=require('online.modes.fishing.model')
 local Rows=require('online.modes.fishing.rows')

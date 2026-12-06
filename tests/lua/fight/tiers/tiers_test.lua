@@ -142,14 +142,14 @@ local function off_by(set,unset,why)
 end
 off_by(function() s.installed=false end,function() s.installed=nil end,'Survival Protocol is not installed')
 off_by(function() s.lines=false end,function() s.lines=nil end,'no world lines')
-off_by(function() s.mode='host' end,function() s.mode='none' end,'an online session is on')
-off_by(function() s.mode=nil end,function() s.mode='none' end,'an online session is on')
+off_by(function() s.mode='host' end,function() s.mode='none' end,'a Coop session is on')
+off_by(function() s.mode=nil end,function() s.mode='none' end,'a Coop session is on')
 off_by(function() s.busy='trip' end,function() s.busy=nil end,'trip')
 off_by(function() s.run='a run' end,function() s.run=nil end,'a run')
 off_by(function() assert(s.tiers.set(false)) end,function() assert(s.tiers.set(true)) end,'off on this save')
 local status=s.status
 off_by(function() s.status='slot=main index=0\nmod=x steamid=42\n'..status:match('tiers=[^\n]*\n') end,
-    function() s.status=status end,'not a co-op save')
+    function() s.status=status end,'not a coop save')
 
 -- sbo off: nothing more is sent, the setting is refused
 s.off=true
@@ -159,10 +159,10 @@ local ok,why=s.tiers.set(false)
 assert(not ok and why:find('sbo off'),why)
 s.off=false
 
--- the setting is refused off a co-op save and without SP's world lines; the file stays as it was
+-- the setting is refused off a coop save and without SP's world lines; the file stays as it was
 s.status='slot=main index=0\nmod=x steamid=42\n'..status:match('tiers=[^\n]*\n')
 ok,why=s.tiers.set(false)
-assert(not ok and why:find('co%-op save'),why)
+assert(not ok and why:find('coop save'),why)
 s.status=status
 s.lines=false
 ok,why=s.tiers.set(false)

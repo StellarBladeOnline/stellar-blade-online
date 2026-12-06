@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world.xionlift's copy of vehicles/bike/park.lua's key, number and read: the bike owns its own; a fix here does not
 -- reach it.
--- The lift's record per Steam account and co-op save, no engine call: sbo-lift-<steamid>-<saves><index>.txt beside
+-- The lift's record per Steam account and coop save, no engine call: sbo-lift-<steamid>-<saves><index>.txt beside
 -- sbo-settings.txt. It holds the two ends of the lift, one line each, version 1, tab-separated:
 --   1  top|bottom  <map>  X  Y  Z  Yaw  Half
 -- X Y Z: where EVE's actor stood when she placed that end, Yaw: where she looked, Half: her capsule's half height then

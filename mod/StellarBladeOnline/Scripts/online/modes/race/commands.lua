@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Doro races' console command, sbo race: look on|off and probe doro here (online/modes/race/doro.lua), the co-op
+-- The Doro races' console command, sbo race: look on|off and probe doro here (online/modes/race/doro.lua), the coop
 -- save check of start and drive probe, match (alone or with status: race_match, the count of official tracks in
 -- online/modes/race/match/tracks.lua and the round's state line; pick: the host's pick for the next round by word,
 -- random, a track's name or the number of a track the room offers, as the lobby menu's Track row will), and the rest
@@ -17,7 +17,7 @@ function Race.new(o)
     local puppet,doro,sbo_slot,race=o.puppet,o.doro,o.sbo_slot,o.race
     local self={}
     -- The look and the ghost's Doro mode go on together; off ends both, whether the look is on or not, on any save.
-    -- The look and the probe start on a co-op save only: the look writes to the player actor. The look does not start
+    -- The look and the probe start on a coop save only: the look writes to the player actor. The look does not start
     -- while EVE rides the bike: it would hide the bike with her.
     function self.race(sub,a,extra)
         if sub=='look' and (a=='on' or a=='off') and extra==nil then

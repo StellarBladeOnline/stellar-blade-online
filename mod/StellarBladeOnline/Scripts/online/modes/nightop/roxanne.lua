@@ -1,28 +1,28 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Roxanne's Night Operation choices: on a co-op save, once EVE is in Xion, Roxanne's dialogue offers Night Operation
+-- Roxanne's Night Operation choices: on a coop save, once EVE is in Xion, Roxanne's dialogue offers Night Operation
 -- (Easy), (Normal) and (Hard) and its supplies above her own Shop and End Conversation. The game ships no such dialogue
 -- (her one dormant Night Operation branch only greets a customer who paid in Beta Seeds, and nothing reaches it), so
 -- four of the game's test choice rows that no story graph lists carry ours (ROWS): in memory for the game run, each is
 -- edited in place through online/modes/nightop/recruiter.lua's checked edit (InteractionGraphExec Success2, her End
 -- Conversation's, so the graph plays one of her goodbyes and ends; NextTaskTagName None; DisplayText our label in the
 -- game's language read each time they are armed, from online/modes/nightop/roxanne_text.lua: at a Lua load, or back on
--- a co-op save after an off).
+-- a coop save after an off).
 -- No text key is registered: this UE4SS build cannot pass the 23 languages as a map inside PolyglotDataToText's struct
 -- parameter. Then the native part points her choice list's entry in SB's select cache at those four and her two
 -- (online/modes/nightop/roxanne.h: roxanne on). A pick is read from the select widgets
 -- (SBSequencerInteractionSelectWidget, looked for at each tick through the widget library's class lookup, never by
 -- walking every object each tick): a SelectIndex turning from -1 to a line, that line's text matched against our
 -- labels. A level is booked and starts on its own once EVE is out of Xion with no one within 40 m (Night Operation
--- never starts in Xion: its people and quests stay out of a fight); in an online session only the host's pick books.
+-- never starts in Xion: its people and quests stay out of a fight); in a Coop session only the host's pick books.
 -- The booking holds until the partner joins (an ask the partner could not join is asked again later). The supplies open
 -- the Night Operation shop's screen once her goodbye is over. Everything goes back on sbo off and on a save that is
--- not a co-op save: roxanne off (asked again every 10 s while the native part reads on), then the rows' shipped values
+-- not a coop save: roxanne off (asked again every 10 s while the native part reads on), then the rows' shipped values
 -- once it reads her list off or absent (while it reads on, or after a fault, the rows stay ours: their exec only plays
 -- her goodbye). A load (the title, a map: leaving Xion is one) reads slot=none or unknown for a while: her choices hold
 -- through it, a booking through a map load, a supplies pick its SHOP_WAIT at most. sbo nightop stop drops a booking,
--- and the title screen or another co-op save (its index) drops it and a supplies pick. No quest, item, achievement,
+-- and the title screen or another coop save (its index) drops it and a supplies pick. No quest, item, achievement,
 -- save or story state is touched here: talking to her still runs her own graph as without the mod.
 local U=require('core.unreal')
 local N=require('online.modes.nightop.probe')
@@ -46,7 +46,7 @@ Roxanne.EXEC='Success2'
 -- s: after a supplies pick, before the screen opens (her goodbye first; ponytail: a starting value, tune in game); how
 -- long a pick waits for the game to play; between two tries at a booked start; between two looks for the widget
 -- through FindAllOf (the class lookup looks at each tick); between two roxanne on asks while the native part reads
--- off; after a co-op ask the partner could not join, before the next (each one's refusal is a notice).
+-- off; after a coop ask the partner could not join, before the next (each one's refusal is a notice).
 Roxanne.SHOP_AFTER,Roxanne.SHOP_WAIT,Roxanne.BOOK_EVERY,Roxanne.FIND_EVERY,Roxanne.ASK_EVERY=5,30,5,2,10
 Roxanne.JOIN_AGAIN=30
 local why=U.why
@@ -65,7 +65,7 @@ Roxanne.watcher=require('core.picks').watcher
 -- log(text) writes an [NR] line; status() the native part's status text; ask(line) its request; paused() whether the
 -- game is paused or shows one of its screens (the UI kit's); title() whether the title screen is shown (main.lua's
 -- last puppet.world, optional); tell(build) a notice; start(level) sbo nightop start <level> and shop() sbo nightop
--- shop, through online/modes/nightop/commands.lua (its co-op save and race checks; an error they raise is their refusal
+-- shop, through online/modes/nightop/commands.lua (its coop save and race checks; an error they raise is their refusal
 -- here); phase() the phase of online/modes/nightop/run.lua's run, nil when none ('ask' while a host's run waits for the
 -- partner).
 function Roxanne.new(o)
@@ -76,7 +76,7 @@ function Roxanne.new(o)
     local restore=false -- Off asked: the rows go back to their shipped values once her list reads off or absent.
     local asked_at=-math.huge
     local booked,shop_at=nil,nil -- {level, next, said}; the time the screen opens after a supplies pick.
-    local save=nil -- The co-op save's index the last co-op status read.
+    local save=nil -- The coop save's index the last coop status read.
     local watcher=Roxanne.watcher({log=log,paused=paused}) -- The select widgets.
     local function one(...) return R.one(...) end
     local function index(text) return R.index_of(R.find_name(text)) end
@@ -105,7 +105,7 @@ function Roxanne.new(o)
     -- Whether her list may still show the rows (line: the roxanne= status), as after a Ctrl+R while it reads on: the
     -- rows then stay ours, since their exec only plays her goodbye, until off() and settle() put them back.
     local function listed(line) return (line or ''):find('^on ')~=nil end
-    -- On, at a Lua load or back on a co-op save after an off: the game's language, the rows, then the native part's
+    -- On, at a Lua load or back on a coop save after an off: the game's language, the rows, then the native part's
     -- swap. A step that fails puts back what it changed (unless her list reads on) and stops trying until the next Lua
     -- load.
     local function arm(line)
@@ -155,7 +155,7 @@ function Roxanne.new(o)
             return
         end
         if raw:match('\nlink=(%a+)')=='guest' then
-            log('roxanne: '..r.level..' picked as a guest: the host starts a co-op run')
+            log('roxanne: '..r.level..' picked as a guest: the host starts a coop run')
             if tell then tell(function(w) return w.night.host_only end) end
             return
         end
@@ -198,7 +198,7 @@ function Roxanne.new(o)
         end
         if stopped or slot~='coop' then
             if armed or (line or ''):find('^on ') and now-asked_at>=Roxanne.ASK_EVERY then
-                off(stopped and 'sbo off' or 'not a co-op save')
+                off(stopped and 'sbo off' or 'not a coop save')
             end
             settle(line)
             booked=nil
@@ -206,7 +206,7 @@ function Roxanne.new(o)
         end
         local at=raw:match('\nslot=coop index=(%d+)')
         if at~=save then
-            if save then drop('another co-op save (index '..tostring(at)..')') end
+            if save then drop('another coop save (index '..tostring(at)..')') end
             save=at
         end
         local eve=N.her()

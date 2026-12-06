@@ -23,7 +23,7 @@ M.native_pad=nil
 if loaded then
     local f,pad_why=package.loadlib(DLL,'sbo_pad')
     if type(f)=='function' then M.native_pad=f
-    else log('Native pad unavailable (no controller in the co-op menu): '..tostring(pad_why)) end
+    else log('Native pad unavailable (no controller in the SBO menu): '..tostring(pad_why)) end
 end
 -- The DLL links no Lua: its event (0 for none) is how many of these fifteen arguments it hands back.
 function M.pad() return select('#',M.native_pad(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0)) end
@@ -75,7 +75,7 @@ end
 -- game thread (ui/pause_tab.h). sbo_pause_enter (tab 9) and sbo_pause_enter_shop (tab 10) run the shown SB page's
 -- deactivate and make SBO's page the open tab: how many of five arguments they hand back is the answer.
 -- sbo_pause_page reads the open menu's tab the same way out of thirteen, sbo_pause_asked the tab the last RB or LB
--- asked for out of ten. An older DLL without one: nil and why. The Online tab then opens the co-op menu as before.
+-- asked for out of ten. An older DLL without one: nil and why. The Online tab then opens the SBO menu as before.
 local ENTER,TAB={'entered','shown','none','locked','off'},{[11]='other',[12]='none',[13]='off'}
 local native_enter,enter_why,native_page,page_why=nil,why,nil,why
 local native_shop,shop_why,native_asked,asked_why=nil,why,nil,why

@@ -8,7 +8,7 @@
 // (pick.h). "saves online off" drops a write not done yet and asks the pick's release.
 //
 // G is the worker's view: not_title() (game/slot.h's not_title() on the worker's reads), account() (the Steam account
-// is known), saves() (the save name), busy() (a co-op saves pass under way), read(text) (sbo-online.txt, false when
+// is known), saves() (the save name), busy() (a coop saves pass under way), read(text) (sbo-online.txt, false when
 // missing), ask_load(file) (the shortcut load's ask line), put(shell) (shell.h's put on the account's folder),
 // swap() (the switch to Onln: empty or why not) and hold(on) (the pick's line).
 #pragma once
@@ -32,7 +32,7 @@ public:
     if (why.empty() && wanted_)
       why = "a shell is being written";
     if (why.empty() && g.busy())
-      why = "a co-op saves pass is under way";
+      why = "a coop saves pass is under way";
     std::string text;
     if (why.empty() && !g.read(text))
       why = std::string(kInput) + " is missing";
@@ -62,7 +62,7 @@ public:
     if (why.empty() && !g.account())
       why = "the Steam account is not known yet";
     if (why.empty() && g.busy())
-      why = "a co-op saves pass is under way";
+      why = "a coop saves pass is under way";
     if (why.empty())
       why = g.put(shell);
     std::vector<std::string> lines;

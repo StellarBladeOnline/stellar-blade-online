@@ -13,7 +13,7 @@ local Fm=require('online.modes.fishing.model')
 local HOST,P2,P3='1001','2002','4003'
 local POINTS={[9220]=138,[9201]=30,[9230]=0}
 local t=1000
--- A fake link: our SteamID, the online session's host (nil for none), whether the status says a chat session holds,
+-- A fake link: our SteamID, the Coop session's host (nil for none), whether the status says a chat session holds,
 -- the members, a match lobby, the fish lines waiting and the ones we sent. status: the status text, which holds the
 -- native part's notices. unread: a pass whose status was not read (core/link.lua's changes() then has no host, no
 -- SteamID of ours and chatting() nil).
@@ -69,7 +69,7 @@ local function said(o,line)
 end
 local function last(list) return list[#list] end
 
--- sbo fish start's refusals: the minutes, a match lobby or no online session, a guest, nobody else past the
+-- sbo fish start's refusals: the minutes, a match lobby or no Coop session, a guest, nobody else past the
 -- handshake (a member still in her handshake or lost does not count), the game side's why. Nothing goes.
 local L=fake(HOST)
 local r,o=make(L)
@@ -173,7 +173,7 @@ L.chat=false
 n=#L.sent
 r.tick()
 assert(r.round().why=='left' and last(o.stopped)=='left' and #L.sent==n)
--- We are in another host's online session: ours ends the same way.
+-- We are in another host's Coop session: ours ends the same way.
 L.session,L.chat={id=HOST},true
 assert(r.start('1'))
 n=#L.sent
@@ -279,7 +279,7 @@ r.tick()
 -- A rank of ours that does not name us (lost at the rank): the ranking, no record.
 assert(r.round().phase=='ranked' and r.round().list[1].id==HOST and #o.records==1)
 
--- A guest whose game sits out (off a co-op save): the notice with the why, no ready, the tournament over for her.
+-- A guest whose game sits out (off a coop save): the notice with the why, no ready, the tournament over for her.
 L=fake(P3)
 r,o=make(L,false)
 L.from(HOST,'go 20 10 1001,2002,4003'); r.tick()

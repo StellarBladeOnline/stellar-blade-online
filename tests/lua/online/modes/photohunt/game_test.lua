@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The game side of a photo hunt (online/modes/photohunt/game.lua) on a fake round, status, clock, map and SB's three
 -- tables: the targets walk (a row of the map, of another map, with no ZoneEnvSpawnTable row, with two zones, fewer
--- than three rows, a read error, no world loaded); check()'s refusals (photohunt=off, off a co-op save, the checks
+-- than three rows, a read error, no world loaded); check()'s refusals (photohunt=off, off a coop save, the checks
 -- stopped); the ask at GO only, never with the number the engine line shows, again after a lost answer (another ask's
 -- answer brings nothing); M.fname nil
 -- for one row (left out of the ask) and for all (no ask, one notice); the answer's v rising (a claim), a jump of 2, a

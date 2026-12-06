@@ -145,8 +145,8 @@ assert(label.text==string.rep('?',40)..'\n'..string.rep('?',5),'Past Latin-1 wit
 -- The shared fight's notices (main.lua): the short ones on one line, the longest reason (the slot line) on two.
 clock=clock+4; n.say('Shared fight on: 12 enemies linked'); n.tick()
 assert(label.text=='Shared fight on: 12 enemies linked',label.text)
-clock=clock+4; n.say('Shared fight off: not on the co-op save (slot=main index=0 marker=4)'); n.tick()
-assert(label.text=='Shared fight off: not on the co-op save\n(slot=main index=0 marker=4)',label.text)
+clock=clock+4; n.say('Shared fight off: not on the coop save (slot=main index=0 marker=4)'); n.tick()
+assert(label.text=='Shared fight off: not on the coop save\n(slot=main index=0 marker=4)',label.text)
 
 
 -- The default font draws Latin-1 only. Words past it (Japanese, Polish, Turkish...): the English line given with them.

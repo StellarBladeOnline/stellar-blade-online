@@ -583,7 +583,7 @@ for _,teleport in ipairs({false,true}) do
 end
 -- The live order: a finisher who left after it stays ahead of a racer.
 assert(R.place({track=LINE,me={passed=2},her={joined=true,ms=50000,why='quit',passed=4},pos=R.slot(LINE,1)})==2)
--- Her save is not a co-op one (online/modes/race/run.lua answers for her): the host races alone and says why.
+-- Her save is not a coop one (online/modes/race/run.lua answers for her): the host races alone and says why.
 do
     local m=R.host(LINE,7,0)
     local _,ev=R.tick(m,{lines={'have 7 no save'},pos=R.slot(LINE,0)},100)

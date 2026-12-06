@@ -390,7 +390,7 @@ function Sbo.new(o)
     end
     -- In lobby t, a guest of a match lobby goes where it waits (link.room()): a warp there when it is another lobby
     -- an entry here draws from, else, when it names a map we lack or another pak version (link.hall(); a join by code
-    -- skips the search's filter), its line, the notice and a leave. A host's lobby names the map she stood on, a co-op
+    -- skips the search's filter), its line, the notice and a leave. A host's lobby names the map she stood on, a coop
     -- lobby none. Once per arrival and joined lobby: a refused warp waits for the next arrival or a new join.
     local followed=nil
     local function follow(s,t)
@@ -763,7 +763,7 @@ function Sbo.new(o)
             if t.seats then watch(t) end
         end
     end
-    -- sbo on once a Lua load with sbo_lobby=on: the co-op saves' copies for this game run.
+    -- sbo on once a Lua load with sbo_lobby=on: the coop saves' copies for this game run.
     function self.on_load()
         if not settings.sbo_lobby or turned_on then return end
         turned_on=true

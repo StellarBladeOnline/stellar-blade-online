@@ -119,7 +119,7 @@ std::string ask_world(const sbo::Request &request) {
   if (request.world == sbo::WorldAsk::status)
     return "world status: " + world_status();
   world_setting = request.world == sbo::WorldAsk::on;
-  return world_setting ? "world on: the shared world runs while a friend is linked and both play a co-op save"
+  return world_setting ? "world on: the shared world runs while a friend is linked and both play a coop save"
                        : "world off: neither our changes nor hers are shared until world on";
 }
 

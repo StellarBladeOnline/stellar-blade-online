@@ -9,7 +9,7 @@ local her=U.her
 local Where={}
 -- Whether a save is loaded: EVE on any map but the title screen's. The link holds an accepted invite until then.
 -- Second: whether the title screen is shown, a pawn of any class on its map (never during a loading screen, which
--- has no pawn); the native part changes the co-op saves only then. The same read keeps where she stands and her
+-- has no pawn); the native part changes the coop saves only then. The same read keeps where she stands and her
 -- map for the partner HUD (me()).
 local me=nil
 local TITLE='/game/lobby/lobby'

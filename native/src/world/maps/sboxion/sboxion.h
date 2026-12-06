@@ -57,7 +57,7 @@ inline const char *verb_word(Verb v) {
 }
 
 // Why a request did nothing. off: sbo off. build: not the pinned build. fault: this part's latch. client: the
-// client, the world, the tables or the names are not made yet. coop: the game is on neither the co-op save files nor
+// client, the world, the tables or the names are not made yet. coop: the game is on neither the coop save files nor
 // the Online save (save_files). slot:
 // no entered slot. flow, phase: not in game, not playing. warp, camp, reload: a warp is written, the death screen's
 // camp request waits, SB's reload runs. nosave: client +0x100 is not 0. logic: our EVE is not in the world's actor
@@ -97,9 +97,9 @@ struct Target {
   uint8_t zone_type = 0;
 };
 
-// The save files SBO Xion takes: the co-op ones or the Online save (StellarBladeOnln, online/saves/shell.h). Never
+// The save files SBO Xion takes: the coop ones or the Online save (StellarBladeOnln, online/saves/shell.h). Never
 // the player's own saves: the way out reloads the entered slot's file. The Online save is written again from the SBO
-// server at each connection. A co-op save is SBO's own copy.
+// server at each connection. A coop save is SBO's own copy.
 inline bool save_files(slot::Saves s) { return s == slot::Saves::coop || s == slot::Saves::online; }
 
 // The first guard of sbo xion that fails, or Why::none. sboxion_test.cpp holds one case for each guard.

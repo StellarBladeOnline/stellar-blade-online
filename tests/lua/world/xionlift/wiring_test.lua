@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's lines in the runtime, with world/xionlift/lift.lua stubbed (lift_test tests it): the 250 ms pass
 -- ticks it and shows its hint (menu_key's name, then Operate) while EVE stands in its cabin; menu_key and View held
--- 1 s press it there instead of opening the co-op menu, its answer logged; the frame loop runs its ride; sbo off
--- stops it. Away from the cabin menu_key opens the co-op menu as before.
+-- 1 s press it there instead of opening the SBO menu, its answer logged; the frame loop runs its ride; sbo off
+-- stops it. Away from the cabin menu_key opens the SBO menu as before.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
 local lift={ticks=0,frames=0,presses=0,stops=0,near_now=false}

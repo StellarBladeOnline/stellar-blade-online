@@ -7,8 +7,8 @@
 -- pass: the native part refuses an exposure older than 1.5 s (world/weather/toxic/toxic.lua). One log line per
 -- change. sbo off asks none once, then nothing. When solo ends it asks weather clear once. weather=off and
 -- daynight=off count in solo only: when an
--- online session, a match or the realm starts with one of them off, one log line and one notice say both stay on. o: log, ask(line) -> ok and why, status() -> the native status text, settings (weather), her() -> EVE or
--- nil, address(eve), map_of(eve), solo() (no online session, match or realm), why() (day/night's reason or nil),
+-- Coop session, a match or the realm starts with one of them off, one log line and one notice say both stay on. o: log, ask(line) -> ok and why, status() -> the native status text, settings (weather), her() -> EVE or
+-- nil, address(eve), map_of(eve), solo() (no Coop session, match or realm), why() (day/night's reason or nil),
 -- tell(build) (a notice in the menu's language), parts (the drawn parts, world/weather/rain/, storm/ and air/:
 -- pass(s) each pass with s={amount (rain's, a storm's off a dry map), snow, sand, toxic (each its amount), wind,
 -- clouds (the amount of rain, a storm, snow or sand), covered, photo, held, bolt (the wx= line's), hurts (a toxic
@@ -30,7 +30,7 @@ local DRAWN={on=true,held=true,still=true}
 local CLOUDY={rain=true,storm=true,snow=true,sand=true} -- The kinds that thicken a SkyCreator's clouds.
 -- Copy of native/src/game/worldclock.h's kRegionTable aurora column: the regions where the calendar gives an aurora.
 local AURORA={wasteland=true,desert=true,eidos7=true,eidos9=true,xion=true,matrix11=true,spire4=true}
-local REFUSED='refused outside solo: the weather stays on in an online session, a match and the realm'
+local REFUSED='refused outside solo: the weather stays on in a Coop session, a match and the realm'
 
 function Weather.new(o)
     local self={}
@@ -105,7 +105,7 @@ function Weather.new(o)
         if (off and not solo)~=locked then
             locked=not locked
             if locked then
-                o.log('weather: weather=off or daynight=off stays on outside solo (online session, match or realm)')
+                o.log('weather: weather=off or daynight=off stays on outside solo (Coop session, match or realm)')
                 o.tell(function(w) return w.weather.lock end)
             else
                 o.log('weather: the settings count again')

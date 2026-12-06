@@ -100,7 +100,7 @@ end
 -- strip and the on-screen keyboard. The code box takes only back, which closes it as Esc does: nothing is typed.
 -- The open SBO menu, the Sessions screen and the Create a session screen take the six navigation words, LB and RB
 -- (tab_left, tab_right) and Y (refresh); an open lobby screen takes the six, LB and RB on C's settings. While the menu
--- waits for a key only back acts: it stops the wait (menu.nav). The co-op saves' question takes up, down, select and
+-- waits for a key only back acts: it stops the wait (menu.nav). The coop saves' question takes up, down, select and
 -- back. A pad alone is never stuck anywhere.
 -- closet (D-pad Left tapped, the native part's event 14, after its left) opens nothing: SB binds CrossKey_Left to that
 -- button and main/pass.lua asks closet off, so it should not come. One that still comes is logged only. With the chat
@@ -216,7 +216,7 @@ function M.pad_event(what)
         if M.off then return M.report(false,M.OFF) end
         local ran,ok,message,shown=pcall(function() return M.chat_wheel.run('pad') end)
         if not ran then ok,message,shown=false,ok,nil end
-        if message==nil then return log('pad: chat: the online sessions are off') end -- Their stub answers nothing.
+        if message==nil then return log('pad: chat: the Coop sessions are off') end -- Their stub answers nothing.
         log(tostring(message))
         if shown then M.say(shown,message) elseif shown==nil and not ok then M.say(tostring(message),message) end
         return
@@ -269,14 +269,14 @@ end
 -- main/keys.lua's LEFT_MOUSE_BUTTON bind, the page's keys through main/keys.lua's binds and pad_event.
 local function pt_log(m) print('[SBO][PT] '..tostring(m)..'\n') end
 -- The Online page (ui/kit/online_page.lua), made behind its own guard: a page that does not load or build is off until
--- the mod reloads, with one line. The Online tab then opens the co-op menu as before; the kit, the co-op menu and the
--- keys go on. Its words are the co-op menu's. Its ctx (the fields online_model.lua reads) is read at each call: the
+-- the mod reloads, with one line. The Online tab then opens the SBO menu as before; the kit, the SBO menu and the
+-- keys go on. Its words are the SBO menu's. Its ctx (the fields online_model.lua reads) is read at each call: the
 -- link's state, the chat box and the values of sbo-settings.txt. Its mouse is the kit's pointer.
--- Its rows change a value, take a key, host, invite and write the bug report through the co-op menu's own act and bind
--- (ui/kit/menu.lua); a row that still needs the game world runs through the co-op menu's away once the pause tab closed
+-- Its rows change a value, take a key, host, invite and write the bug report through the SBO menu's own act and bind
+-- (ui/kit/menu.lua); a row that still needs the game world runs through the SBO menu's away once the pause tab closed
 -- the pause menu. Find a session shows in its rows through the Sessions screen's own tab, searches and joins
 -- (online/session/ui/sessions.lua), Join with a code through the code box's own check and join
--- (online/session/join.lua): each nil while the online sessions are off. Lobby menu and our version in its ctx. Invite
+-- (online/session/join.lua): each nil while the Coop sessions are off. Lobby menu and our version in its ctx. Invite
 -- a friend lists the online Steam friends through the link.
 -- The weather forecast's section comes from world/weather's forecast export, nil while the weather is off.
 local page_built,page=pcall(function()
@@ -315,7 +315,7 @@ if not page_built then
 end
 -- The Shop page (tab 10): the same page over ui/kit/shop_model.lua, behind its own guard. A row a shop of M.shops (an
 -- off module's left out: with both off it shows empty); select answers 'away' and the shop opens once the pause menu
--- closed (away below). Off a co-op save each row shows the lock word and its act refuses with it.
+-- closed (away below). Off a coop save each row shows the lock word and its act refuses with it.
 local shop_built,shop_page=pcall(function()
     local Shop=require('ui.kit.shop_model')
     return require('ui.kit.online_page').new({log=pt_log,words=M.words,
@@ -348,8 +348,8 @@ M.pause_tab=require('ui.kit.pause_tab').new({log=pt_log,page=page,shop=shop_page
         end
         M.say(M.words().pause_tab.stuck,T.en.pause_tab.stuck)
     end,
-    -- A row of the Online page that needs the game world, once SB closed the pause menu: the co-op menu's own run of
-    -- it. The bug report's words go on the notice line, where the co-op menu shows them under its rows. A shop of the
+    -- A row of the Online page that needs the game world, once SB closed the pause menu: the SBO menu's own run of
+    -- it. The bug report's words go on the notice line, where the SBO menu shows them under its rows. A shop of the
     -- Shop page: its open from M.shops, as the F5 Shop tab opens it; a refusal said on screen.
     -- A block row's function (ui/kit/online_page.lua's act) is called here, in pcall: the pause tab's own log line
     -- names a string.

@@ -58,12 +58,12 @@ function Economy.new(o)
         files.remove(p) -- rename never replaces on Windows.
         return files.rename(p..'.tmp',p)==true
     end
-    -- This player's SteamID and co-op slot index from the status text, as Night Operation's wallet reads them.
+    -- This player's SteamID and coop slot index from the status text, as Night Operation's wallet reads them.
     function self.ids()
         if not o.folder then return nil,'the mod cannot write its files' end
         local raw='\n'..(o.status() or '')
         local index=raw:match('\nslot=coop index=(%d+)')
-        if not index then return nil,'Beta Seeds are paid and spent on a co-op save only' end
+        if not index then return nil,'Beta Seeds are paid and spent on a coop save only' end
         local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
         if not id then return nil,'the Steam link is not ready yet: try again in a moment' end
         -- SP reads the SteamID there to find this player's bought list. Written again only when it changes.
@@ -191,7 +191,7 @@ function Economy.new(o)
         if o.trip and o.trip() then return 'a Survival Protocol trip is on' end
         return busy()
     end
-    -- A world tier batch (fight.tiers): one ledger pay line of amount seeds under key wt-<n>, paid once on this co-op
+    -- A world tier batch (fight.tiers): one ledger pay line of amount seeds under key wt-<n>, paid once on this coop
     -- save. The new total, or nil or false and why (Ledger.UNWRITTEN third as pay, true third on a file error).
     self.world_pay=guard(function(key,amount)
         if type(key)~='string' or not key:match('^wt%-[1-9]%d*$') then return nil,'the key is wt-<n>' end
@@ -202,7 +202,7 @@ function Economy.new(o)
         if not id then return nil,index end
         return ledger(id,index).pay(key,amount)
     end)
-    -- world.raids' wallet (sp_raid's points): this co-op save's Beta Seeds, or nil and why.
+    -- world.raids' wallet (sp_raid's points): this coop save's Beta Seeds, or nil and why.
     function self.points()
         local id,why=self.ids()
         if not id then return nil,why end
@@ -276,7 +276,7 @@ function Economy.new(o)
         if not id then return false,why end
         local n,pw=points()
         if not n then return false,pw end
-        return true,string.format('Survival Protocol: %d Beta Seeds on this co-op save.',n)
+        return true,string.format('Survival Protocol: %d Beta Seeds on this coop save.',n)
     end
     -- SP's sbo-catalogue.txt (economy/contract.lua's table), read at most every EVERY seconds, or nil and why.
     local cat=nil -- The last read: {at=clock, c=the table, why}.
@@ -435,7 +435,7 @@ function Economy.new(o)
         -- The run's save, made while the lobby's record is not closed, is put back at the title (game/sbo.h
         -- title_action).
         if o.lobby() then
-            return false,'an SBO lobby session is still open: quit to the title to restore the co-op save'
+            return false,'an SBO lobby session is still open: quit to the title to restore the coop save'
         end
         local id,index=self.ids()
         if not id then return false,index end

@@ -9,11 +9,11 @@ local print,log=M.print,M.log
 -- ui/kit/commands.lua's sbo guide and sbo keys join them; each module's words are in M.commands already.
 for _,list in ipairs({{
     -- reset, the escape hatch (UI-DESIGN 7.5): the menu and the chat's box closed, the game's input back now; off
-    -- (7.6): the co-op UI gone until the mod reloads, the notice line above EVE and the ghost's name tag back (the
-    -- co-op saves' question with it; auto_coop_save=always still asks at the title).
+    -- (7.6): the SBO UI gone until the mod reloads, the notice line above EVE and the ghost's name tag back (the
+    -- coop saves' question with it; auto_coop_save=always still asks at the title).
     ui=function(sub,arg)
         if (sub=='reset' or sub=='off') and arg==nil then
-            if not M.kit then return false,'the co-op UI needs the Steam link' end
+            if not M.kit then return false,'the SBO UI needs the Steam link' end
             if sub=='off' then -- The host's question waits for its 30 s: no answer from a UI that is gone.
                 -- The Equipment page's closet pages are forgotten as sbo ui reset forgets them. The character
                 -- creator closes with nothing saved. So does the title's Online flow (a load before Continue is
@@ -21,10 +21,10 @@ for _,list in ipairs({{
                 M.closet_equip.forget()
                 M.menu.stop(); M.box.stop(); M.code_box.stop(); M.wheel.stop()
                 M.character_creator.close(); M.entry_flow.close(); M.kit.stop()
-                return true,'co-op UI off until the mod reloads: notices on the line above EVE'
+                return true,'SBO UI off until the mod reloads: notices on the line above EVE'
             end
             M.ui_reset()
-            return true,'co-op UI reset: menu and chat closed, the game has its input back'
+            return true,'SBO UI reset: menu and chat closed, the game has its input back'
         end
         return false,'Use: sbo ui reset | off'
     end,

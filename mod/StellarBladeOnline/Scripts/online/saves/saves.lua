@@ -1,29 +1,29 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The co-op saves at the title (AUTO-COOP-SAVE §6), on the Uplink kit (ui/kit/kit.lua). UE4SS is not known yet to hold
+-- The coop saves at the title (AUTO-COOP-SAVE §6), on the Uplink kit (ui/kit/kit.lua). UE4SS is not known yet to hold
 -- the game's Continue and Load Game presses, so the question comes when the title screen shows, before any press; it
 -- takes a choice (Enter, Space, A on a pad, a click) only 1 s after it shows, so a press meant for the title does not
 -- answer it. With auto_coop_save=ask it shows once a visit of the title, while the game uses your own saves (the slot
 -- line's saves=main), the Steam ID is known and no copy pass runs, once the kit has its whole look: Convert and play
--- co-op (Play co-op once a co-op copy exists in this account's save folder), Play solo normally, Decide later (Esc or B
+-- coop (Play coop once a coop copy exists in this account's save folder), Play solo normally, Decide later (Esc or B
 -- on a pad, or 60 s with no key: a pad the native part cannot read cannot answer) and Don't ask again, which writes
--- auto_coop_save=always as one line of sbo-settings.txt, then plays co-op. Co-op asks the native part for "saves coop"
+-- auto_coop_save=always as one line of sbo-settings.txt, then plays coop. Coop asks the native part for "saves coop"
 -- (it makes or refreshes the copies, then switches the save name, at the title only) and shows the pass's steps until
 -- saves=coop; a pass that ends without the switch, or a request with no answer in 2 s, shows why, with only the solo
 -- choices left. An unread status is no answer. A solo choice after a request asks "saves main", which withdraws a
 -- switch still to come. The title left or the focus watchdog closes it as Decide later; a pass under way is followed
 -- on, its result said as a notice. With always, no question: "saves coop" once a visit, its result a notice. With off,
--- nothing: the manual co-op slot that StellarCoopSlot.txt names is the only co-op save (main.lua's shared enemies
+-- nothing: the manual coop slot that StellarCoopSlot.txt names is the only coop save (main.lua's shared enemies
 -- notice says how to switch in a session on your own save). While the question is open the game ignores its keys (the
 -- kit's input; main.lua's binds hand it up, down, select, back and a left click, and an XInput pad's D-pad, left stick,
 -- A and B through the native part), a shade over the whole screen takes the mouse so no click reaches the title menu
--- under it, and the game's input comes back 150 ms after it closes. While the game uses the co-op copies (saves=coop),
--- a CO-OP SAVES badge shows at the top right of the title screen, whatever auto_coop_save says. On another game build
--- (a game update) the co-op saves are off: with ask or always, a notice says so once a Lua load at the title. A
+-- under it, and the game's input comes back 150 ms after it closes. While the game uses the coop copies (saves=coop),
+-- a COOP SAVES badge shows at the top right of the title screen, whatever auto_coop_save says. On another game build
+-- (a game update) the coop saves are off: with ask or always, a notice says so once a Lua load at the title. A
 -- friend's invite accepted at the title waits for a save (the link's held invite): the question's first line says so,
--- and once a visit it asks again when such an invite comes after an answer without co-op. With a manual co-op slot
--- (StellarCoopSlot.txt) once the game uses the co-op copies, a notice says once a Lua load which files co-op no longer
+-- and once a visit it asks again when such an invite comes after an answer without coop. With a manual coop slot
+-- (StellarCoopSlot.txt) once the game uses the coop copies, a notice says once a Lua load which files coop no longer
 -- needs; nothing is moved. The question waits while the first-launch guide (ui/kit/guide.lua) is open or still to open.
 -- No engine call here: the kit makes them.
 local T=require('ui.text')
@@ -63,7 +63,7 @@ function Saves.new(o)
     local badged=false -- The badge is shown.
     local told=false -- Another game build said (once a Lua load).
     local invited,reasked=false,false -- An invite waits for a save; the question shown with one this visit.
-    local manual=nil -- The manual co-op slot's digit to say, then false once said (once a Lua load).
+    local manual=nil -- The manual coop slot's digit to say, then false once said (once a Lua load).
     -- At the top right, scaled from that corner; wide enough for the French title. Added first: the question draws over.
     kit.add('badge',{x=3024,y=96,w=720,h=96,pivot={X=1,Y=0}},function(b)
         b.panel(0,0,720,96)
@@ -117,7 +117,7 @@ function Saves.new(o)
         kit.sound('close')
         back_at=os.clock()+BACK
     end
-    -- Whether a co-op copy of any slot is in this account's save folder (LOCALAPPDATA and the status's Steam ID, as the
+    -- Whether a coop copy of any slot is in this account's save folder (LOCALAPPDATA and the status's Steam ID, as the
     -- native part finds the folder): only opened and closed, never read. Unknown (no Steam ID yet, or a path the C
     -- runtime cannot open) counts as none: the first choice then says Convert, and does the same.
     local function any_copy(info)
@@ -133,21 +133,21 @@ function Saves.new(o)
         if why=='' then why=nil end
         if not why and not open and settings.auto_coop_save=='always' and tries<RETRY then
             tries,visit,phase,asked=tries+1,false,nil,false
-            log('co-op saves: no answer to the switch; asked again ('..tries..' of '..RETRY..')')
+            log('coop saves: no answer to the switch; asked again ('..tries..' of '..RETRY..')')
             return
         end
-        log('co-op saves stay off: '..(why or 'no switch (sbo-link.log says why)'))
+        log('coop saves stay off: '..(why or 'no switch (sbo-link.log says why)'))
         if open then phase,cursor,idle='error',1,0 else phase,queued=nil,{'off',why} end
     end
     -- "saves coop", then the pass followed: on the question while it is open, else for a notice.
     local function switch(info)
         local ok,message=link.request('saves coop')
-        log('co-op saves: '..tostring(message))
+        log('coop saves: '..tostring(message))
         visit=true
         if not ok then return failed(message) end
         asked,phase,before,waited,quiet,progress,why=true,'wait',info.convert,0,0,nil,nil
     end
-    -- A choice: co-op (always: written first), or your own saves (solo, later; a request out is withdrawn).
+    -- A choice: coop (always: written first), or your own saves (solo, later; a request out is withdrawn).
     local function answer(id)
         if id=='coop' or id=='always' then
             if id=='always' then
@@ -156,18 +156,18 @@ function Saves.new(o)
                 local saved=new~=nil
                 if saved then saved,why_not=link.write_settings(new) end
                 if saved then settings.auto_coop_save='always' end
-                log('co-op saves: auto_coop_save=always '..(saved and 'saved in sbo-settings.txt'
+                log('coop saves: auto_coop_save=always '..(saved and 'saved in sbo-settings.txt'
                     or 'not saved: '..tostring(why_not)))
             end
             switch(link.saves() or {})
             return draw()
         end
         if id~='solo' and id~='later' then return end
-        log('co-op saves: '..(id=='solo' and 'Play solo normally' or 'Decide later')..': your own saves')
+        log('coop saves: '..(id=='solo' and 'Play solo normally' or 'Decide later')..': your own saves')
         if asked then
             asked=false
             local _,message=link.request('saves main')
-            log('co-op saves: '..tostring(message))
+            log('coop saves: '..tostring(message))
         end
         phase=nil
         close()
@@ -177,7 +177,7 @@ function Saves.new(o)
     -- answer) switches after all: the copies are on.
     local function follow(info)
         if info.saves=='coop' then
-            log('co-op saves on')
+            log('coop saves on')
             phase,asked,queued=nil,false,{'on'}
             return close()
         end
@@ -218,16 +218,16 @@ function Saves.new(o)
         if open and phase~='wait' then
             idle=idle+1
             if idle>=IDLE then
-                log('co-op saves: no key in 60 s')
+                log('coop saves: no key in 60 s')
                 answer('later')
             end
         end
         if title and not world then
             if info.build and info.saves=='off' and want~='off' and not told then
                 told,queued=true,{'build'}
-                log('co-op saves: off on this game build (sbo-link.log: engine off): your own saves')
+                log('coop saves: off on this game build (sbo-link.log: engine off): your own saves')
             end
-            local again=invited and visit and not reasked and want=='ask' -- An invite after an answer without co-op.
+            local again=invited and visit and not reasked and want=='ask' -- An invite after an answer without coop.
             if (not visit or again) and not phase and want~='off' and info.saves=='main' and info.steamid
                 and not (info.convert or ''):find('^busy') then
                 -- always asks at once, so it waits for the native part to judge the title too (slot=none): it reads
@@ -235,7 +235,7 @@ function Saves.new(o)
                 if want=='always' then if info.slot=='none' then switch(info) end
                 elseif kit.off() then
                     visit,reasked=true,reasked or invited
-                    log('co-op saves: the question cannot show (the co-op UI is off): your own saves')
+                    log('coop saves: the question cannot show (the SBO UI is off): your own saves')
                 elseif kit.whole() and not (o.wait and o.wait()) then
                     visit,reasked,copies,phase,cursor,back_at,idle=true,reasked or invited,any_copy(info),'ask',1,nil,0
                     pick()

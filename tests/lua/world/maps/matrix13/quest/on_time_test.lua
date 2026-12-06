@@ -11,13 +11,13 @@
 -- rows against signal_rows.h's kSignalRecipe and kSignalPatches (names, templates, IDs, each patched field's kind and
 -- value, no field more, the quest rows last of their rows and the choice row patched in place last); the words in
 -- each of the game's 23 cultures (every line, a culture with a region or script read as its own, English with no
--- language, no culture's L2 equal to any L); nothing off a co-op save; no
+-- language, no culture's L2 equal to any L); nothing off a coop save; no
 -- test pak: no rows at the title or in game, no quest unit read; with it, the title's batch with only the 5 tables its
 -- rows use; the words written once the rows read back (no PolyglotDataToText call), a row that is not the one known
 -- stopping them and her choice for the Lua load; the words written again on a change of the game's language, at the
 -- title and at M06 (her label L2 in the new culture), none on the same language or a failed read; the rows asked once
 -- in game when they are not in, also after a title batch refused by a shut gate at all 4 tries; signal watch once the
--- cheap gates hold (co-op save, solo, the test pak, the rows read back) and never before; the prologue's gate
+-- cheap gates hold (coop save, solo, the test pak, the rows read back) and never before; the prologue's gate
 -- (Quest_Epic_11 at M04 in progress, neither quest held, 20 s with no screen, no theater of the game playing) and its
 -- acquire once a Lua load, never on a save that holds On Time;
 -- lily on only while every gate holds and the prologue is at its task (label 1) or On Time at M06's (label 2, written
@@ -271,14 +271,14 @@ local SIGNAL_REQUEST=string.format('signal rows QuestTable=0x%x QuestTaskGroupTa
     tables.TheaterSelectDataTable:GetAddress())
 local function label(name) return tables.TheaterSelectDataTable.rows[name].DisplayText:ToString() end
 
--- Off a co-op save: nothing asked, nothing written.
+-- Off a coop save: nothing asked, nothing written.
 local ly=new()
 lines.slot='slot=main index=0'
 her=nil
 ly.tick()
 lines.slot='slot=coop index=4'
 ly.tick() -- No EVE: no rows asked in game.
-assert(#asked==0,'Nothing off a co-op save or with no EVE')
+assert(#asked==0,'Nothing off a coop save or with no EVE')
 -- No test pak: no rows at the title (nothing said either) nor in game, no quest unit read, her choice off.
 lines.slot='slot=none index=4'
 ly.title(true,true)
@@ -287,7 +287,7 @@ lines.slot='slot=coop index=4'
 her=eve
 ly.tick()
 assert(#asked==0 and last():find('^her choice stays off: no zMXIII_P test pak %('),last())
--- The test pak (looked for once a Lua load, so a reload sees it): the title's batch on the co-op save files only, with
+-- The test pak (looked for once a Lua load, so a reload sees it): the title's batch on the coop save files only, with
 -- the 5 tables its rows go into, then read back.
 pak_in()
 her=nil
@@ -298,7 +298,7 @@ ly.title(true,false)
 assert(#asked==0,'Not on your own saves')
 ly.title(true,true)
 assert(#asked==1 and asked[1]==SIGNAL_REQUEST,asked[1])
-assert(logged('title: the co-op save files and test pak v2: the rows asked before any save loads (try 1 of 4)'))
+assert(logged('title: the coop save files and test pak v2: the rows asked before any save loads (try 1 of 4)'))
 lines.signal=ROWS_IN:format(1)
 clock=clock+0.5
 ly.tick() -- The rows flow's wait ends: the read-back, then the words in the game's language.
@@ -614,7 +614,7 @@ assert(last():find('her choice stays off: Quest_Epic_12 is held',1,true),last())
 lines.quest=quest_line({held='held',state=1,group=2,task=1,asks=10})
 for _=1,120 do clock=clock+0.25; ly.tick() end
 assert(count('signal prologue')==1,'On Time held: no prologue')
--- Off a solo co-op save, in a load, and at sbo off the zone talks leave.
+-- Off a solo coop save, in a load, and at sbo off the zone talks leave.
 zone_calls={}
 lines.slot='slot=none index=4'
 clock=clock+0.25; ly.tick()
@@ -622,7 +622,7 @@ assert(zone_called('leave a load'),'A load')
 lines.slot='slot=coop index=4'
 mode='host'
 clock=clock+0.25; ly.tick()
-assert(zone_called('leave not solo on a co-op save'),'A session')
+assert(zone_called('leave not solo on a coop save'),'A session')
 mode='none'
 clock=clock+0.25; ly.tick()
 -- sbo off: lily off while her list reads on, asked again after 10 s; the talk dropped; nothing else.
@@ -667,7 +667,7 @@ assert(logged('STOP: text: TS_GoToTest_2 read back differs at DisplayText'),last
 clock=clock+1; ly.tick()
 assert(count('lily on')==0 and last()=='her choice stays off: the words did not write (a STOP: text line says why)',
     last())
--- A title batch that a shut gate refused at each of its 4 tries (why=busy): the ask in game, once the co-op save is
+-- A title batch that a shut gate refused at each of its 4 tries (why=busy): the ask in game, once the coop save is
 -- in, still asks the rows, once a Lua load.
 build_tables()
 lines.signal,lines.slot='signal=off','slot=none index=4'
@@ -684,7 +684,7 @@ end
 ly.title(true,true)
 assert(#asked==4 and last()=="title: The native part refused the Lily's signal rows (why=busy, table=-, row=-): "
     ..'sbo-link.log says why; asking again skips the rows already in. (no more tries this visit of the title: the '
-    ..'next visit of the title (or the ask on a co-op save in game once a Lua load, too late for a save that holds a '
+    ..'next visit of the title (or the ask on a coop save in game once a Lua load, too late for a save that holds a '
     ..'quest) adds them)',last())
 lines.slot='slot=coop index=4'
 her=eve

@@ -16,7 +16,7 @@
 -- While we host, the read also gives our join code and the joiners who wait for our answer, in the order the native
 -- part asks about them (online/session/join.lua asks the host about the first). It keeps who waited in this lobby (the
 -- menu's Remove row); as a joiner, the seconds left of the host's answer (wait()); the session list's rows (list());
--- in an online session, its host and pair (host()) and each member's vitals (vitals()). Lua tells the native part the
+-- in a Coop session, its host and pair (host()) and each member's vitals (vitals()). Lua tells the native part the
 -- host's place and rules for the list's rows with where() and rules(), each sent only when it changed.
 -- sbo-settings.txt's shared_enemies, fight_chars, guest_kills, enemy_hp_scale, enemy_balance_scale, kill_credit,
 -- same_place, aggro, same_spawns, enemy_extra, spawn_filter, bosses, boss_hp_scale, boss_finish, hit_reactions and
@@ -26,7 +26,7 @@
 -- (Link.PLAY_RULES): main/rules.lua puts in the settings the file's in solo, the host's on a guest of a Coop session
 -- and the SBO server's in Online (the file's then ignored);
 -- its photo_sync, photo_freeze_max, photo_ghost and photo_name_tag the synced photo mode's (main.lua, and the native
--- part through sbo-state.txt), photo_pause main.lua's own; its auto_coop_save the co-op saves'
+-- part through sbo-state.txt), photo_pause main.lua's own; its auto_coop_save the coop saves'
 -- (online/saves/saves.lua), which also read saves() here; its shared_quests and quest_deny story/quests/commands.lua's
 -- sbo quests (Phase 12, experimental); main.lua's loop, which asks it on or off, reads quests() and quest_notes()
 -- here; its shared_world world/objects/commands.lua's sbo world (main.lua's loop asks it on or off and reads world()
@@ -41,14 +41,14 @@
 -- off); its sbo_lobby online/lobby/sbo.lua's (the SBO lobby in Xion, on by default, no menu row), which also reads
 -- sbo() here; its bike, bike_pose and bike_key vehicles/bike/ride.lua's and main.lua's (the bike); its gun_mode,
 -- gun_key and gun_ test lines fight/gunmode/mode.lua's (gun mode, which checks the test lines itself); its spectate
--- fight/enemies/wiring.lua's (it asks the native part spectate on or off). The co-op menu
+-- fight/enemies/wiring.lua's (it asks the native part spectate on or off). The SBO menu
 -- (ui/kit/menu.lua) changes the file, one line at a time (D-UI4).
 local K=require('core.keybind')
 local SF=require('core.settings_file')
 local T=require('ui.text')
 local clean=require('core.line').clean
 local Link={}
--- sbo-settings.txt is the user's (N5): written with these defaults when absent, changed by the co-op menu one line at a
+-- sbo-settings.txt is the user's (N5): written with these defaults when absent, changed by the SBO menu one line at a
 -- time (write_settings) and once for the old default send rate (Link.migrate_rate), never shipped (an update would
 -- replace it). F-key codes do not depend on the keyboard layout, and Stellar Blade binds none of them.
 Link.DEFAULT=[[
@@ -92,16 +92,16 @@ bike_pose=rig
 gun_mode=on
 # Who can join a session you host: public (any player of your version, from Find a session), friends (your Steam
 # friends, from their friends list or the Friends tab of Find a session), invitation (the friends you invite or anyone
-# you give your join code to; the co-op menu shows and copies it) or closed (nobody; Private in the co-op menu). A
+# you give your join code to; the SBO menu shows and copies it) or closed (nobody; Private in the SBO menu). A
 # player who is not your Steam friend waits until you accept or deny them. friends_ask, with public or invitation: off
 # (your Steam friends join at once) or on (they wait for your answer too). max_players: 2 to 4, the players a session
 # you host holds, you included. Only you and your first guest share enemies, the world and the story.
 who_can_join=public
 friends_ask=off
 max_players=4
-# Co-op saves, the co-op copies of your saves (StellarBladeCoop00.sav to 04.sav): ask (a question on the title
-# screen), always (the copies at every title, no question) or off (no copies; the manual co-op slot that
-# StellarCoopSlot.txt names is then the only co-op save).
+# Coop saves, the coop copies of your saves (StellarBladeCoop00.sav to 04.sav): ask (a question on the title
+# screen), always (the copies at every title, no question) or off (no copies; the manual coop slot that
+# StellarCoopSlot.txt names is then the only coop save).
 auto_coop_save=ask
 # Your friend's Steam name above her ghost: on or off.
 name_tag=on
@@ -113,7 +113,7 @@ send_rate=60
 # sending yours when off.
 # For example: dyes=off
 # Shared enemies, experimental: on or off. On, the enemies you and your friend both fight share one HP bar and one
-# death, while both of you play a co-op save. fight_chars: auto (every common enemy, and with bosses=on the bosses
+# death, while both of you play a coop save. fight_chars: auto (every common enemy, and with bosses=on the bosses
 # and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (sbo fight probe logs them),
 # for example fight_chars=15011001.
 shared_enemies=on
@@ -132,7 +132,7 @@ enemy_balance_scale=1.15
 enemy_damage_scale=1.0
 kill_credit=together
 # Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
-# co-op menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
+# SBO menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
 # shared enemy stands in the same place on both screens. aggro, the host's too: game (an enemy fights whoever hit it
 # last, or else the nearer player) or host (enemies fight the host only).
 same_place=on
@@ -170,7 +170,7 @@ boss_finish=first
 # making it flinch for a short time. That time grows by 1.5 s for each extra player, 6 s at most.
 hit_reactions=on
 stagger_resist=on
-# Shared quests, experimental: on or off, on by default. On, while you and your friend both play a co-op save, a
+# Shared quests, experimental: on or off, on by default. On, while you and your friend both play a coop save, a
 # quest step the host makes while you stand in the same zone, with that quest at the same point in your game, is made
 # in your game too (Epic, Sub and Request quests). A step made without you is never given to you. As the guest, a
 # step you make first in the host's zone, with that quest where his stands, is made in his game too (not a kill, item
@@ -180,14 +180,14 @@ stagger_resist=on
 shared_quests=on
 quest_deny=
 # Shared world, experimental: on or off, on by default, not tested in game yet. On, while you and your friend both
-# play a co-op save and both have it on, a door, lever, switch, crane, lift or shortcut that one of you works through
+# play a coop save and both have it on, a door, lever, switch, crane, lift or shortcut that one of you works through
 # the game changes in the other's game too, at once or, for most of them, when that zone next loads. Chests, supply
 # boxes, collectibles and anything that gives an item stay each player's own, and the doors the main story opens move
 # with quest steps only. A camp rest also brings the enemies of its area back in each other player's game there.
 # Off, your changes and rests are not sent and other players' are not made in your game.
 shared_world=on
 # Story together, experimental: on or off, on by default, not tested in game yet. On, while you and your friend both
-# play a co-op save and both have it on, a story scene the host plays (a cutscene or a talk) plays in the guest's game
+# play a coop save and both have it on, a story scene the host plays (a cutscene or a talk) plays in the guest's game
 # too, with the host's choices, QTE results and skips. A story trip the host starts, such as Lily's warp, takes the
 # guest along. A scene the guest's game cannot play keeps the cutscene wait. Off, the host's scenes are not sent and
 # none plays in your game.
@@ -195,7 +195,7 @@ shared_story=on
 # Revive, experimental: on or off, on by default. The host's for both games of a Coop session: on, while you are on
 # the death screen and your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with
 # full health and your recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on,
-# on a co-op save). It never happens during a boss fight on your side. In a co-op Night Operation run, on also turns
+# on a coop save). It never happens during a boss fight on your side. In a coop Night Operation run, on also turns
 # your death into a 30 s down: your friend revives you by holding the interact key next to your EVE, or you type
 # sbo nightop revive.
 revive=on
@@ -215,7 +215,7 @@ photo_pause=full
 # Cutscene wait: on or off. Yours, as the guest: on, your game pauses while a cutscene plays in the host's game and you
 # are both on one map, with the same pause as photo sync and for at most photo_freeze_max.
 cutscene_wait=on
-# Follow the host, as the guest, on a co-op save: ask, always or off. When the host is on another map, or more than
+# Follow the host, as the guest, on a coop save: ask, always or off. When the host is on another map, or more than
 # 150 m from you on yours, ask shows a notice once. follow_key then takes you to where the host last stood on solid
 # ground: at once on his map, from another map through the game's own fast travel to the camp nearest him first (one
 # of the camps you have found). always starts that travel by itself 5 s later unless you press follow_key; off does
@@ -227,7 +227,7 @@ follow_host=ask
 # apart in height, after 2 s of contact (until you are 50 cm apart) and while your friend is down. A dodge into it
 # stops at it. Enemies, NPCs and the camera pass through it.
 collide=on
-# The co-op menu: ui_scale 75 to 150 (%), ui_sounds on or off, ui_language game (the game's language) or english.
+# The SBO menu: ui_scale 75 to 150 (%), ui_sounds on or off, ui_language game (the game's language) or english.
 ui_scale=100
 ui_sounds=on
 ui_language=game
@@ -250,24 +250,24 @@ card_details=on
 status_overlay=compact
 # Day and night: on or off, on by default. On, the sky follows one clock shared by every player: one real hour is one
 # game day, with the night from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own light in
-# solo only: in an online session, a match or the realm the cycle stays on.
+# solo only: in a Coop session, a match or the realm the cycle stays on.
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
-# player. Off keeps the sky clear in solo only: in an online session, a match or the realm the weather stays on.
+# player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
 # Shortcut saves, a test tool: on or off, on by default. On, sbo shortcut load <map> <1-4> writes one of the game's
-# cut developer saves as your co-op slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
+# cut developer saves as your coop slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
 shortcut_load=on
 # PvP test, a test tool: on or off, on by default. On, sbo pvp on starts it while you and your friend both play a
-# co-op save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
+# coop save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
 # take HP from your friend's EVE in their game, down to 1 HP.
 pvp_spike=on
-# SBO lobby: on or off, on by default. On, the recruiter's Join saves the co-op game and opens the PvP lobby in Xion,
-# and each co-op save is copied before the game rewrites it (the 10 newest kept per slot).
+# SBO lobby: on or off, on by default. On, the recruiter's Join saves the coop game and opens the PvP lobby in Xion,
+# and each coop save is copied before the game rewrites it (the 10 newest kept per slot).
 sbo_lobby=on
 # Online tab: on or off, on by default. On, the pause menu gets an Online tab after Settings. RB on Settings (E on
 # the keyboard) or a click on the tab opens the Online page inside the pause menu.
@@ -279,14 +279,14 @@ hide_popups=on
 # Score attack: on or off, on by default. On, you play each round of a score attack match in the SBO lobby. Off, you
 # sit out its rounds.
 scoreattack=on
-# Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your online session starts
+# Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your Coop session starts
 # with sbo fish start. Off, you sit out its tournaments. As the host you cannot start one.
 fishing=on
 # Doro races in matches: on or off, on by default. On, you race each round of a Doro race match in the SBO lobby.
-# Off, you sit out its rounds. Doro races in an online session do not read it.
+# Off, you sit out its rounds. Doro races in a Coop session do not read it.
 race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
-# online session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
+# Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
 ]]
 -- The looks are comments only in the file above: an old file and a new one both follow the code's default here. A file
@@ -798,7 +798,7 @@ function Link.new(folder,fs)
     -- peer=,frozen=}; mate: her vitals; life: our life state and HP (life()); ping: the RTT in ms of the member the
     -- status line names (ping());
     -- loopback: sbo loopback runs; rejoined: a rejoin got her lobby back and waits for the handshake (kept across
-    -- changes() until she is linked or we are no longer a guest); saves: the co-op saves' state (saves()); paks: her
+    -- changes() until she is linked or we are no longer a guest); saves: the coop saves' state (saves()); paks: her
     -- .pak mods against ours (paks()); mods: her mod containers against ours by name (mods()); dlcs: her installed
     -- DLCs against ours (dlcs()); cns: our CNS packs (cns()); quests: the shared quests' line; noted: their notes
     -- listed; noted_shown: the last note number handed out; sbo: the SBO lobby's line (sbo()); cycle, cycles: our
@@ -820,7 +820,7 @@ function Link.new(folder,fs)
     -- As of the last changes() too: lobby, the link line's; code, our join code while we host with one; refused, the
     -- players refused in this lobby; pending, the joiners waiting for our answer in the status's order ({id=, name=}
     -- each); members, the lobby members' SteamIDs (peer lines); roster, the member lines (members()); session, the
-    -- online session's host and pair ({id=, pair=}, host()); vits, each member's vitals by SteamID (vitals()).
+    -- Coop session's host and pair ({id=, pair=}, host()); vits, each member's vitals by SteamID (vitals()).
     -- strangers: each joiner seen waiting in the lobby strangers_in names (SteamID to her last name), none a Steam
     -- friend.
     -- ponytail: Lua memory only: a Lua reload forgets them, and the Remove row with them (sbo remove still works); a
@@ -873,7 +873,7 @@ function Link.new(folder,fs)
     -- at every pass and sends to every member. An untaken one is replaced: the newest state wins.
     function self.bike(payload) return put('sbo-parked.txt',payload..'\n') end
     -- sbo-state.txt: whether a save is loaded (held invites wait for one) or else the title screen is shown
-    -- (world=title: the only time the native part changes the co-op saves), the poses sent a second, and the synced
+    -- (world=title: the only time the native part changes the coop saves), the poses sent a second, and the synced
     -- photo mode's: ours ('0', '1' or 's'; 'c' while the host's cutscene plays, online/group/group.lua's), photo_sync
     -- and photo_freeze_max; then cut=1 while the guest asks for the pause during the host's cutscene (cut), and names=0
     -- with mod_names=off (names false: the native part then sends no pak line), sounds=0 with the sounds look off
@@ -1020,8 +1020,8 @@ function Link.new(folder,fs)
         drs={}
         return out
     end
-    -- Lines of the modes of online sessions (online/modes/fishing/round.lua's), keyed by the mode's word: mode_line()
-    -- asks the native part to send one to every member of the online session (a mode request, so it waits in the
+    -- Lines of the modes of Coop sessions (online/modes/fishing/round.lua's), keyed by the mode's word: mode_line()
+    -- asks the native part to send one to every member of the Coop session (a mode request, so it waits in the
     -- request queue above). Each member's comes in sbo-chat.txt as "mode <her SteamID> <word> <text>". take_chat()
     -- keeps it here under its word. take_mode(word) hands over that word's lines only, {from=, text=} each, oldest
     -- first. The name is not mode(), which says our role.
@@ -1383,7 +1383,7 @@ function Link.new(folder,fs)
     -- The SBO lobby's line (the native part's game/sbo.h status_line), from the start of its own line: {state='off',
     -- 'on' or 'armed', join=the Joins counted, record=the session record's state, slot=its save slot (nil for none),
     -- arrivals=the type-5 arrivals seen, zone='<index>:<number>' of the last, loader=SB's loader state, copy=the last
-    -- co-op save copy's name (nil for none), last={n=the requests answered, verb=, result=} (nil for none)}, or nil.
+    -- coop save copy's name (nil for none), last={n=the requests answered, verb=, result=} (nil for none)}, or nil.
     function self.sbo() return sbo end
     -- Their notes numbered above the last one handed out, oldest first, each {kind=, id=, alias=, zone=, from=} (kind:
     -- ahead, behind, zone, board, locked, kill, unseen, forced, forced_warp or not_forced; id the quest's number as
@@ -1413,7 +1413,7 @@ function Link.new(folder,fs)
         return tonumber(engine:match(' zonetype=(%d+)')) or 0,area~='none' and area or nil
     end
     -- The slot-0 member: her Steam name, linked (hello accepted, compatible), lost; nil without one. On a guest of an
-    -- online session that is the host; on the host, the pair (the guest who shares the fight, world and story).
+    -- Coop session that is the host; on the host, the pair (the guest who shares the fight, world and story).
     function self.friend() if friend then return friend[1],friend[2],friend[3] end end
     -- The lobby members as of the last changes(), in the status's order: each {id=her SteamID (digits), slot=her ghost
     -- slot (0 to 6), linked=, lost=, muted=, rtt=her round trip in ms (-1 before the first pong), name=her Steam name
@@ -1430,14 +1430,14 @@ function Link.new(folder,fs)
     end
     -- The other players as Link.crowd() counts them: others(), or the host's count when more.
     function self.crowd() return math.max(self.others(),(players or 0)-1) end
-    -- In an online session (not a match lobby): {id=the host's SteamID (ours while we host), pair=the pair's SteamID
+    -- In a Coop session (not a match lobby): {id=the host's SteamID (ours while we host), pair=the pair's SteamID
     -- (ours when we are the pair), nil for none, max=the players it holds at most, nil before a guest heard it}; nil
     -- outside one. On a guest, the host's member line is member(host().id).
     function self.host() return session end
     -- A member's vitals by her SteamID (digits), as mate() gives them, while her last line is under 3 s old; nil
     -- otherwise.
     function self.vitals(id) return vits[id] end
-    -- The players the online session holds at most (the host's max_players, from the status's host= line), or nil.
+    -- The players the Coop session holds at most (the host's max_players, from the status's host= line), or nil.
     function self.cap() return session and session.max end
     -- The match line ({state='searching'|'open'|'countdown'|'playing', mode=, members= (past the handshake, us
     -- included), limit=, left= (whole seconds of the countdown)}; members and limit nil while searching, left nil
@@ -1514,7 +1514,7 @@ function Link.new(folder,fs)
     -- The online Steam friends ({id=, state= EPersonaState 1 to 6, name=}, Steam's order), or nil before a pals= line.
     function self.pals() return pals end
     -- The rows' place and rules words for the native part (link/core.h writes them as lobby data while we host a
-    -- Public or Friends only online session; it keeps them for the next one): where <map segment> [<camp alias>] and
+    -- Public or Friends only Coop session; it keeps them for the next one): where <map segment> [<camp alias>] and
     -- rules <word>, each asked only when it changed since the last one asked. A word is letters, digits and _, 32
     -- bytes at most, a camp alias 24 (link/protocol.h's kMaxPlace, kMaxCamp and kMaxRules). nil when unchanged, else as
     -- request(), or false and why for a word the native part would refuse.
@@ -1544,11 +1544,11 @@ function Link.new(folder,fs)
             if strangers[id] and not waiting then return {id=id,name=strangers[id]} end
         end
     end
-    -- The co-op saves' state as of the last changes(), each from its own line: {slot=the verdict ('coop', 'main',
+    -- The coop saves' state as of the last changes(), each from its own line: {slot=the verdict ('coop', 'main',
     -- 'none', 'unknown'), saves=the save files the game uses ('main', 'coop', 'off', '?'), convert=the last copy pass
     -- ('idle', 'busy <done>/<jobs>', 'done', 'error:<why>'), steamid=ours (digits), build=true when the engine is off
     -- on another game build, held=true while an invite waits for a save (the link line's held=), marker=the slot digit
-    -- StellarCoopSlot.txt names (the manual co-op slot)}; a field unread is nil.
+    -- StellarCoopSlot.txt names (the manual coop slot)}; a field unread is nil.
     function self.saves() return saves end
     -- The status key's line, in words (ui/text.lua's T.en or T.fr; English when not given). Her name is an argument
     -- to the words' formats, never one itself, and cleaned as a chat line: a stranger waiting for the host's answer

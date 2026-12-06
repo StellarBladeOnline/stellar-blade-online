@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Night Operation's console commands: sbo no (the T6 probe), sbo nightop, sbo challenge and sbo recruiter, all on a
--- co-op save only but sbo nightop stop and sbo challenge stop. online/modes/nightop/wiring.lua builds them with
+-- coop save only but sbo nightop stop and sbo challenge stop. online/modes/nightop/wiring.lua builds them with
 -- new(o) at each Lua load and main/loader.lua merges them into the command table. o: sbo_slot, nightop
 -- (online/modes/nightop/probe.lua's), night (online/modes/nightop/run.lua's), race (its armed(),
 -- online/modes/race/run.lua's read at each call: no run starts while a Doro race is armed), recruiter, and roxanne

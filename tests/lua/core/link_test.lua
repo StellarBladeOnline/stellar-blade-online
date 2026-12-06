@@ -105,23 +105,23 @@ files[STATUS]='mod=v\nengine=on remote=5 2 peer\nlast=#7 peer linked: poses and 
 link.changes()
 g,n,source=link.remote()
 assert(g==5 and n==2 and source=='peer','A linked friend\'s table')
--- The co-op saves' state (online/saves/saves.lua), each from the start of its own line as of the last changes(): the
+-- The coop saves' state (online/saves/saves.lua), each from the start of its own line as of the last changes(): the
 -- slot line's verdict and saves=, the convert= line and our Steam ID; nothing from a peer's line, all nil once the
 -- status is gone.
 assert(next(link.saves())==nil,'None in these statuses')
 files[STATUS]='mod=v proto=8 steam=ready steamid=76561198000000001 appid=3489700 build=24463856\nengine=on\n'
-    ..'slot=coop index=2 marker=none saves=coop\nconvert=busy 2/6\nlast=#9 co-op saves: slot 1 copied\n'
+    ..'slot=coop index=2 marker=none saves=coop\nconvert=busy 2/6\nlast=#9 coop saves: slot 1 copied\n'
 link.changes()
 local sv=link.saves()
 assert(sv.slot=='coop' and sv.saves=='coop' and sv.convert=='busy 2/6' and sv.steamid=='76561198000000001')
-assert(sv.marker==nil,'marker=none: no manual co-op slot')
+assert(sv.marker==nil,'marker=none: no manual coop slot')
 files[STATUS]='mod=v proto=8 steam=waiting\nfriend=1 0 x\nslot=main index=0 marker=4 saves=main\n'
     ..'convert=error:the manifest could not be written\n'
 link.changes()
 sv=link.saves()
 assert(sv.slot=='main' and sv.saves=='main' and sv.convert=='error:the manifest could not be written'
     and sv.steamid==nil,'No Steam ID before Steam')
-assert(sv.marker=='4','The manual co-op slot StellarCoopSlot.txt names')
+assert(sv.marker=='4','The manual coop slot StellarCoopSlot.txt names')
 files[STATUS]='mod=v proto=8 steam=ready steamid=7 appid=1\nfriend=1 0 x slot=coop index=1 marker=1 saves=coop\n'
     ..'peer=2 name=y convert=done\n'
 link.changes()
@@ -157,7 +157,7 @@ files[STATUS]='mod=v proto=8 steam=ready\nlink=none lobby=0\nfriend=1 0 x held=7
 link.changes()
 assert(link.saves().held==nil,'Only the link line says so')
 -- Another game build (a game update): the pose path's line says why the engine is off, so the title can say why the
--- co-op saves are off. sbo off and a fault are not another build; a peer's line never counts.
+-- coop saves are off. sbo off and a fault are not another build; a peer's line never counts.
 for status,build in pairs({['engine=off reason=build stamp 6512abcd size 0a1b2c3d\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=code bytes differ\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=sbo_off\nslot=none index=? marker=none saves=off\n']=false,
@@ -189,9 +189,9 @@ files[STATUS]='mod=v\npeer=2 name=x fight=on mode=on hello=1\nengine=on fight=on
     ..'fight=on mode=on role=host enemies=3 claims=0\nlast=#8 x\n'
 link.changes()
 assert(link.fight()=='fight=on mode=on role=host enemies=3 claims=0',tostring(link.fight()))
-files[STATUS]='mod=v\r\nfight=off why=not on the co-op save (slot=main index=0 marker=4)\r\nlast=#9 x\r\n'
+files[STATUS]='mod=v\r\nfight=off why=not on the coop save (slot=main index=0 marker=4)\r\nlast=#9 x\r\n'
 link.changes()
-assert(link.fight()=='fight=off why=not on the co-op save (slot=main index=0 marker=4)','CRLF')
+assert(link.fight()=='fight=off why=not on the coop save (slot=main index=0 marker=4)','CRLF')
 files[STATUS]='mod=v\npeer=2 name=x fight=off\nlast=fight=on mode=on\n'
 link.changes()
 assert(link.fight()==nil,'Not from a peer line nor from the last line')
@@ -628,11 +628,11 @@ for _,word in ipairs({'public','friends','invitation','closed'}) do
 end
 s,notes=Link.parse_settings('Who_Can_Join=PRIVATE\n'); assert(#notes==0 and s.who_can_join=='invitation','private')
 s,notes=Link.parse_settings('who_can_join=Code\n'); assert(#notes==0 and s.who_can_join=='invitation','code')
-assert(Link.DEFAULT:find(' or closed (nobody; Private in the co-op menu)',1,true),'A new file explains closed')
+assert(Link.DEFAULT:find(' or closed (nobody; Private in the SBO menu)',1,true),'A new file explains closed')
 assert(Link.parse_settings('').friends_ask==false)
 s,notes=Link.parse_settings('friends_ask=ON\n'); assert(#notes==0 and s.friends_ask==true)
 s,notes=Link.parse_settings('friends_ask=off\n'); assert(#notes==0 and s.friends_ask==false)
--- The co-op saves (online/saves/saves.lua): ask (the default, and an old file's), always or off; a new file names it.
+-- The coop saves (online/saves/saves.lua): ask (the default, and an old file's), always or off; a new file names it.
 assert(Link.parse_settings('').auto_coop_save=='ask' and Link.DEFAULT:find('\nauto_coop_save=ask\n',1,true))
 s,notes=Link.parse_settings('Auto_Coop_Save=ALWAYS\n'); assert(#notes==0 and s.auto_coop_save=='always')
 s,notes=Link.parse_settings('auto_coop_save=off\n'); assert(#notes==0 and s.auto_coop_save=='off')
@@ -731,7 +731,7 @@ assert(#notes==1 and notes[1]=="settings: line 1: 'yes' is not allowed for short
 -- file after shortcut_load, with its comment (which still names shared_enemies=off); a bad value keeps on, with a line.
 assert(Link.parse_settings('').pvp_spike==true and Link.parse_settings(Link.DEFAULT).pvp_spike==true)
 assert(Link.DEFAULT:find('\nshortcut_load=on\n# PvP test, a test tool: on or off, on by default.',1,true)
-    and Link.DEFAULT:find('co-op save with shared_enemies=off.',1,true) and Link.DEFAULT:find('\npvp_spike=on\n'))
+    and Link.DEFAULT:find('coop save with shared_enemies=off.',1,true) and Link.DEFAULT:find('\npvp_spike=on\n'))
 assert(Link.parse_settings('pvp_spike=OFF').pvp_spike==false)
 s,notes=Link.parse_settings('pvp_spike=yes')
 assert(#notes==1 and notes[1]=="settings: line 1: 'yes' is not allowed for pvp_spike (use on or off); "
@@ -1460,69 +1460,69 @@ do
 end
 -- The status key's line, from the link line and the friend line.
 local function summary(status) files[STATUS]=status; fresh.changes(); return fresh.summary() end
-assert(summary(nil)=='Co-op: waiting for Steam.')
-assert(summary('mod=v proto=4 steam=waiting\nengine=off\nlast=started\n')=='Co-op: waiting for Steam.')
-assert(summary('mod=v steam=ready\nlink=none lobby=0\nlast=x\n')=='Co-op: not in a session.')
-assert(summary('mod=v steam=ready\nlink=none lobby=0 pending=1\n')=='Co-op: not in a session.')
-assert(summary('mod=v steam=ready\nlink=none lobby=0 held=7000\n')=='Co-op: invite held until your save has loaded.')
+assert(summary(nil)=='Coop: waiting for Steam.')
+assert(summary('mod=v proto=4 steam=waiting\nengine=off\nlast=started\n')=='Coop: waiting for Steam.')
+assert(summary('mod=v steam=ready\nlink=none lobby=0\nlast=x\n')=='Coop: not in a session.')
+assert(summary('mod=v steam=ready\nlink=none lobby=0 pending=1\n')=='Coop: not in a session.')
+assert(summary('mod=v steam=ready\nlink=none lobby=0 held=7000\n')=='Coop: invite held until your save has loaded.')
 assert(summary('mod=v steam=ready\nlink=guest lobby=7 pending=1 held=7000\nfriend=1 0 Kaanta\n')
-    =='Co-op: invite held until your save has loaded.')
-assert(summary('mod=v steam=ready\nlink=none lobby=0\nfriend=1 0 x held=7\nlast=held=7\n')=='Co-op: not in a session.',
+    =='Coop: invite held until your save has loaded.')
+assert(summary('mod=v steam=ready\nlink=none lobby=0\nfriend=1 0 x held=7\nlast=held=7\n')=='Coop: not in a session.',
     'Only the link line says so')
-assert(summary('mod=v steam=ready\nlink=none lobby=0 rejoin=0/3\n')=="Co-op: rejoining your friend's game (try 0/3).")
-assert(summary('mod=v steam=ready\nlink=none lobby=0 pending=1 rejoin=2/3\n')=="Co-op: rejoining your friend's game (try 2/3).")
-assert(summary('mod=v steam=ready\nlink=none lobby=0\nfriend=1 0 x rejoin=1/3\nlast=rejoin=1/3\n')=='Co-op: not in a session.',
+assert(summary('mod=v steam=ready\nlink=none lobby=0 rejoin=0/3\n')=="Coop: rejoining your friend's game (try 0/3).")
+assert(summary('mod=v steam=ready\nlink=none lobby=0 pending=1 rejoin=2/3\n')=="Coop: rejoining your friend's game (try 2/3).")
+assert(summary('mod=v steam=ready\nlink=none lobby=0\nfriend=1 0 x rejoin=1/3\nlast=rejoin=1/3\n')=='Coop: not in a session.',
     'Only the link line says so')
-assert(summary('mod=v steam=ready\nlink=host lobby=7\nlast=link=guest\n')=='Co-op: hosting, no friend yet.')
+assert(summary('mod=v steam=ready\nlink=host lobby=7\nlast=link=guest\n')=='Coop: hosting, no friend yet.')
 assert(fresh.mode()=='host')
-assert(summary(HEAD..'friend=0 0 Kaanta\n')=='Co-op: Kaanta is connecting.')
-assert(summary(HEAD..'friend=1 0 Kaanta\n')=='Co-op: hosting Kaanta.')
-assert(summary(HEAD..'friend=1 1 Kaanta\n')=='Co-op: hosting Kaanta. Connection lost.')
+assert(summary(HEAD..'friend=0 0 Kaanta\n')=='Coop: Kaanta is connecting.')
+assert(summary(HEAD..'friend=1 0 Kaanta\n')=='Coop: hosting Kaanta.')
+assert(summary(HEAD..'friend=1 1 Kaanta\n')=='Coop: hosting Kaanta. Connection lost.')
 local GUEST='mod=v steam=ready\nlink=guest lobby=7000\n'
-assert(summary(GUEST..'friend=1 0 Ka anta\n')=="Co-op: in Ka anta's game.")
-assert(summary(GUEST..'friend=1 1 Kaanta\n')=="Co-op: in Kaanta's game. Connection lost.")
-assert(summary(GUEST..'friend=0 1 Kaanta\n')=='Co-op: Kaanta is connecting. Connection lost.')
-assert(summary(GUEST)=='Co-op: your friend is connecting.')
+assert(summary(GUEST..'friend=1 0 Ka anta\n')=="Coop: in Ka anta's game.")
+assert(summary(GUEST..'friend=1 1 Kaanta\n')=="Coop: in Kaanta's game. Connection lost.")
+assert(summary(GUEST..'friend=0 1 Kaanta\n')=='Coop: Kaanta is connecting. Connection lost.')
+assert(summary(GUEST)=='Coop: your friend is connecting.')
 -- A worker stopped for good: a fault, or another Steamworks build.
-assert(summary('stopped=fault 0xc0000005\n')=='Co-op: the Steam link stopped; sbo status says why.')
-assert(summary('missing=SteamAPI_ISteamMatchmaking_JoinLobby\n')=='Co-op: the Steam link stopped; sbo status says why.')
-assert(summary(GUEST)=='Co-op: your friend is connecting.','Only as long as the status says so')
+assert(summary('stopped=fault 0xc0000005\n')=='Coop: the Steam link stopped; sbo status says why.')
+assert(summary('missing=SteamAPI_ISteamMatchmaking_JoinLobby\n')=='Coop: the Steam link stopped; sbo status says why.')
+assert(summary(GUEST)=='Coop: your friend is connecting.','Only as long as the status says so')
 -- Paused by her photo mode (the photo line's frozen=1 with peer_photo=1): said after the session part; not for a
 -- sbo freeze alone, nor from a line that does not start the status line. paused() says it alone (the status strip).
 local PHOTO='photo=0 peer_photo=1 frozen=1 sync=both\n'
-assert(summary(GUEST..'friend=1 0 Kaanta\n'..PHOTO)=="Co-op: in Kaanta's game. Paused by Kaanta." and fresh.paused())
-assert(summary(GUEST..'friend=0 0 Kaanta\n'..PHOTO)=='Co-op: Kaanta is connecting.' and fresh.paused()==false,
+assert(summary(GUEST..'friend=1 0 Kaanta\n'..PHOTO)=="Coop: in Kaanta's game. Paused by Kaanta." and fresh.paused())
+assert(summary(GUEST..'friend=0 0 Kaanta\n'..PHOTO)=='Coop: Kaanta is connecting.' and fresh.paused()==false,
     'Not linked: not hers')
-assert(summary(HEAD..'friend=1 0 Kaanta\n'..PHOTO)=='Co-op: hosting Kaanta. Paused by Kaanta.')
-assert(summary(HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=0 frozen=1 sync=both\n')=='Co-op: hosting Kaanta.'
+assert(summary(HEAD..'friend=1 0 Kaanta\n'..PHOTO)=='Coop: hosting Kaanta. Paused by Kaanta.')
+assert(summary(HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=0 frozen=1 sync=both\n')=='Coop: hosting Kaanta.'
     and fresh.paused()==false)
-assert(summary(HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=1 frozen=0 sync=both\n')=='Co-op: hosting Kaanta.')
-assert(summary(HEAD..'friend=1 0 photo=0 peer_photo=1 frozen=1 sync=both\n')=='Co-op: hosting photo=0 peer_photo=1 '
+assert(summary(HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=1 frozen=0 sync=both\n')=='Coop: hosting Kaanta.')
+assert(summary(HEAD..'friend=1 0 photo=0 peer_photo=1 frozen=1 sync=both\n')=='Coop: hosting photo=0 peer_photo=1 '
     ..'frozen=1 sync=both.','A name is no photo line')
-assert(summary(HEAD..'friend=1 0 Kaanta\n')=='Co-op: hosting Kaanta.' and fresh.paused()==false,'Gone with the line')
+assert(summary(HEAD..'friend=1 0 Kaanta\n')=='Coop: hosting Kaanta.' and fresh.paused()==false,'Gone with the line')
 -- The same line in the menu's words (ui/text.lua's, French when the game is), every state; her name as it came, a '%'
 -- in it never read as a format; English without words.
 local Words=require('ui.text')
 local function french(status) files[STATUS]=status; fresh.changes(); return fresh.summary(Words.fr) end
-assert(french(nil)=='Co-op : en attente de Steam.')
-assert(french('stopped=fault 0xc0000005\n')=="Co-op : le lien Steam s'est arrêté ; sbo status dit pourquoi.")
+assert(french(nil)=='Coop : en attente de Steam.')
+assert(french('stopped=fault 0xc0000005\n')=="Coop : le lien Steam s'est arrêté ; sbo status dit pourquoi.")
 assert(french('mod=v steam=ready\nlink=none lobby=0 held=7000\n')
-    =='Co-op : invitation en attente du chargement de votre sauvegarde.')
+    =='Coop : invitation en attente du chargement de votre sauvegarde.')
 assert(french('mod=v steam=ready\nlink=none lobby=0 rejoin=2/3\n')
-    =='Co-op : reconnexion à la partie de votre partenaire (essai 2/3).')
-assert(french('mod=v steam=ready\nlink=none lobby=0\n')=='Co-op : aucune session en cours.')
-assert(french('mod=v steam=ready\nlink=host lobby=7\n')=="Co-op : vous hébergez, personne n'a encore rejoint.")
-assert(french(GUEST)=='Co-op : votre partenaire se connecte.')
-assert(french(HEAD..'friend=0 1 K%s%d\n')=='Co-op : K%s%d se connecte. Connexion perdue.')
-assert(french(HEAD..'friend=1 0 Kaanta\n'..PHOTO)=='Co-op : vous hébergez Kaanta. Jeu mis en pause par Kaanta.')
-assert(french(GUEST..'friend=1 1 Kaanta\n')=='Co-op : dans la partie de Kaanta. Connexion perdue.')
-assert(fresh.summary(Words.en)==fresh.summary() and fresh.summary()=="Co-op: in Kaanta's game. Connection lost.")
-assert(summary(HEAD..'friend=0 0 K%s%d\n')=='Co-op: K%s%d is connecting.')
+    =='Coop : reconnexion à la partie de votre partenaire (essai 2/3).')
+assert(french('mod=v steam=ready\nlink=none lobby=0\n')=='Coop : aucune session en cours.')
+assert(french('mod=v steam=ready\nlink=host lobby=7\n')=="Coop : vous hébergez, personne n'a encore rejoint.")
+assert(french(GUEST)=='Coop : votre partenaire se connecte.')
+assert(french(HEAD..'friend=0 1 K%s%d\n')=='Coop : K%s%d se connecte. Connexion perdue.')
+assert(french(HEAD..'friend=1 0 Kaanta\n'..PHOTO)=='Coop : vous hébergez Kaanta. Jeu mis en pause par Kaanta.')
+assert(french(GUEST..'friend=1 1 Kaanta\n')=='Coop : dans la partie de Kaanta. Connexion perdue.')
+assert(fresh.summary(Words.en)==fresh.summary() and fresh.summary()=="Coop: in Kaanta's game. Connection lost.")
+assert(summary(HEAD..'friend=0 0 K%s%d\n')=='Coop: K%s%d is connecting.')
 -- A stranger's name (a join code, the host's answer pending) cleaned as a chat line: no line separator, bidi override
 -- or zero-width character reaches the status line; nothing left reads as your friend.
-assert(summary(HEAD..'friend=0 0 x\u{2028}Co-op: hosting Kaanta.\n')=='Co-op: xCo-op: hosting Kaanta. is connecting.')
-assert(summary(HEAD..'friend=1 0 \u{202E}atnaaK\u{200B}\n')=='Co-op: hosting atnaaK.')
-assert(summary(GUEST..'friend=1 0 \u{2066} \n')=="Co-op: in your friend's game.")
+assert(summary(HEAD..'friend=0 0 x\u{2028}Coop: hosting Kaanta.\n')=='Coop: xCoop: hosting Kaanta. is connecting.')
+assert(summary(HEAD..'friend=1 0 \u{202E}atnaaK\u{200B}\n')=='Coop: hosting atnaaK.')
+assert(summary(GUEST..'friend=1 0 \u{2066} \n')=="Coop: in your friend's game.")
 for _,group in ipairs({'summary','refused','ghost','fight'}) do -- Both languages complete.
     for k in pairs(Words.en[group]) do assert(Words.fr[group][k],group..'.'..k) end
     for k in pairs(Words.fr[group]) do assert(Words.en[group][k],group..'.'..k) end
@@ -1537,7 +1537,7 @@ assert(seen.mine=='0' and seen.peer=='1' and seen.frozen==true)
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=c frozen=1 sync=both\n'
 fresh.changes()
 assert(fresh.photo().peer=='c' and fresh.photo().frozen==true)
-assert(summary(HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=c frozen=1 sync=both\n')=='Co-op: hosting Kaanta.',
+assert(summary(HEAD..'friend=1 0 Kaanta\nphoto=0 peer_photo=c frozen=1 sync=both\n')=='Coop: hosting Kaanta.',
     'A cutscene pause is no photo pause')
 files[STATUS]=HEAD..'friend=1 0 Kaanta\n'
 fresh.changes()
@@ -1961,7 +1961,7 @@ assert(door.pending().id=='12' and #door.pendings()==2 and door.stranger().id=='
 files[STATUS]='mod=v steam=ready\nlink=host lobby=7002\n'
 door.changes()
 assert(door.pending()==nil and #door.pendings()==0)
--- An online session of more than 2 players: its host and pair (host=, from the start of its own line), each member's
+-- A Coop session of more than 2 players: its host and pair (host=, from the start of its own line), each member's
 -- vitals (vit=, out of the log as mate= is), how many are past the handshake, the status line with ' +<n>'.
 local V12='1 2 3 4 5 6 7 8 9 10 11 '
 local CROWD='mod=v steam=ready\nlink=host lobby=7003\nhost=1 pair=21 max=4\nmember=21 0 1 0 0 40 Kaanta\n'
@@ -1979,19 +1979,19 @@ assert(door.vitals('22').zone==6 and door.vitals('22').party==77 and door.vitals
 files[STATUS]=CROWD
 door.changes()
 assert(door.slot(1).mate().life==4 and door.slot(2).mate()==nil and door.slot(1).friend()=='Lucas')
-assert(door.summary()=='Co-op: hosting Kaanta +1.' and door.ping()==40 and door.cap()==4)
+assert(door.summary()=='Coop: hosting Kaanta +1.' and door.ping()==40 and door.cap()==4)
 files[STATUS]=CROWD:gsub('friend=1 0 Kaanta\n',''):gsub('member=21 0 1','member=21 0 0'):gsub('pair=21','pair=0')
 door.changes()
-assert(door.host().pair==nil and door.others()==1 and door.summary()=='Co-op: hosting Lucas.' and door.chatting()
+assert(door.host().pair==nil and door.others()==1 and door.summary()=='Coop: hosting Lucas.' and door.chatting()
     and door.ping()==50,'No pair: the first member past the handshake, her ping too; the session holds')
 files[STATUS]='mod=v steam=ready\nlink=guest lobby=7003\nhost=1 pair=0 max=3\nmember=1 0 1 0 0 40 Host\n'
     ..'member=22 1 1 0 0 50 Lucas\nfriend=1 0 Host\n'
 door.changes()
-assert(door.host().id=='1' and door.host().pair==nil and door.summary()=="Co-op: in Host +1's game.")
+assert(door.host().id=='1' and door.host().pair==nil and door.summary()=="Coop: in Host +1's game.")
 assert(door.host().max==3 and door.cap()==3 and door.ping()==40,'The host\'s max_players and ping on a guest')
 files[STATUS]=files[STATUS]..PHOTO
 door.changes()
-assert(door.summary()=="Co-op: in Host +1's game. Paused by Host." and door.paused(),'Only the host pauses a guest')
+assert(door.summary()=="Coop: in Host +1's game. Paused by Host." and door.paused(),'Only the host pauses a guest')
 -- The pair's count of the session (crowd()): a member the host let in whose link with us is not made yet counts, from
 -- the host's players= line; others() keeps the members past the handshake with us.
 files[STATUS]='mod=v steam=ready\nlink=guest lobby=7003\nhost=1 pair=21 max=4\nplayers=3\n'
@@ -1999,7 +1999,7 @@ files[STATUS]='mod=v steam=ready\nlink=guest lobby=7003\nhost=1 pair=21 max=4\np
 door.changes()
 assert(door.others()==1 and door.crowd()==2 and require('core.link').crowd(files[STATUS])==2)
 assert(require('core.link').crowd((files[STATUS]:gsub('players=3','players=0')))==1
-    and door.summary()=="Co-op: in Host's game.")
+    and door.summary()=="Coop: in Host's game.")
 files[STATUS]='mod=v steam=ready\nlink=guest lobby=7003\nhost=1 pair=0 max=0\nmember=1 0 1 0 0 40 Host\n'
 door.changes()
 assert(door.host().id=='1' and door.cap()==nil,'max=0: the let line has not come yet')

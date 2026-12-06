@@ -49,7 +49,7 @@
 //                                            guest: one SB step of hers past the host's line of seq, which her quest
 //                                            held before it: her quest's whole state after it, as a q line has it,
 //                                            then the zone alias she made it in
-// The record file next to each co-op slot (record_text()) keeps the host's marks per partner (h lines) and the
+// The record file next to each coop slot (record_text()) keeps the host's marks per partner (h lines) and the
 // host's last line per quest on the guest's side (g lines), in the same fields with zone aliases in place of indices.
 #pragma once
 
@@ -1232,7 +1232,7 @@ inline Message parse(const char *data, size_t size) {
 
 // ---- The record file ----
 
-// StellarCoopQuests0N.txt beside co-op slot N: h lines, a host's marks for each partner; g lines, the last line of a
+// StellarCoopQuests0N.txt beside coop slot N: h lines, a host's marks for each partner; g lines, the last line of a
 // step a guest made with each host. A bad line only loses that quest's marks and origin; the live quests always decide.
 constexpr size_t kMaxRecord = size_t(1) << 20, kMaxRecordLines = 4096;
 struct Record {
@@ -1269,7 +1269,7 @@ inline std::string record_text(const Record &r, unsigned slot) {
            : a->partner != b->partner ? a->partner < b->partner
                                       : a->e.id < b->e.id;
   });
-  std::string out = "# SBO shared quests for co-op slot " + std::to_string(slot) +
+  std::string out = "# SBO shared quests for coop slot " + std::to_string(slot) +
                     ". h = shared steps this player made as host, g = steps taken as guest.\n"
                     "# role, partner SteamID, quest ID, sequence, state, acquire mark, finished groups, active-group "
                     "tasks, completion mark.\n";
@@ -1333,7 +1333,7 @@ class Host {
 public:
   Host(Record record, uint64_t partner, Deny deny)
       : Host(std::make_shared<Record>(std::move(record)), partner, deny) {}
-  // One Host per guest of an online session, all on the record their engine holds: each keeps its partner's h lines.
+  // One Host per guest of a Coop session, all on the record their engine holds: each keeps its partner's h lines.
   // The zones are one list for all.
   Host(std::shared_ptr<Record> record, uint64_t partner, Deny deny)
       : record_(std::move(record)), partner_(partner), deny_(deny) {}

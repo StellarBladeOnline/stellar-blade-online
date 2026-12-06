@@ -3,13 +3,13 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- sbo leviathan, sbo gardener, sbo tendril, sbo mann, sbo nier, sbo orcal and sbo enya, a read and a display of
 -- cut models with a free camera to film them (fight/bosses/leviathan.lua; test tools, left out of the usage line): show
--- and cam turning the camera on (not off, not its speed) on a co-op save only, as sbo race probe doro. sbo lion, the
+-- and cam turning the camera on (not off, not its speed) on a coop save only, as sbo race probe doro. sbo lion, the
 -- cut Lion spawned as an enemy to fight (fight/bosses/lion.lua, left out of the usage line too): the words that spawn
--- (none, intro, control) on a co-op save only; rows and brain on any. sbo gardener fight, the cut Gardener spawned as
+-- (none, intro, control) on a coop save only; rows and brain on any. sbo gardener fight, the cut Gardener spawned as
 -- an enemy (fight/bosses/gardener.lua; every other sbo gardener word is the viewer's): the words that spawn (none,
--- intro, half, skulling) on a co-op save only, after the viewer's display and free camera are put away, so the two
+-- intro, half, skulling) on a coop save only, after the viewer's display and free camera are put away, so the two
 -- models never stand in the same place; rows on any. sbo tendril fight, the cut Tendril spawned as an enemy
--- (fight/bosses/tendril.lua; every other sbo tendril word is the viewer's), the same way: the spawn on a co-op save
+-- (fight/bosses/tendril.lua; every other sbo tendril word is the viewer's), the same way: the spawn on a coop save
 -- only, rows on any. fight/bosses/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into
 -- the command table. o: sbo_slot, leviathan (fight/bosses/leviathan.lua's, one command a creature), lion
 -- (fight/bosses/lion.lua's), gardener (fight/bosses/gardener.lua's) and tendril (fight/bosses/tendril.lua's).

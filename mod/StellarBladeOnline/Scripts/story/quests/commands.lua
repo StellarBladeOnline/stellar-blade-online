@@ -6,9 +6,9 @@
 -- itself for shared_quests=on (story/quests/wiring.lua's quests_asks). o: link, settings, native_tick, ask (a line for
 -- the native part), sbo_slot and quests_auto_off() (sbo quests off cancels that ask).
 local Quest={}
--- sbo quests (Phase 12, experimental): on (needs shared_quests=on; the native part waits for a friend and a co-op
+-- sbo quests (Phase 12, experimental): on (needs shared_quests=on; the native part waits for a friend and a coop
 -- save), off, status (the quests= line, while the native part's whole answer follows in the log as quests_status
--- lines), probe, record and replay (the solo tools, on a co-op save only), and force <number>: the step that quest
+-- lines), probe, record and replay (the solo tools, on a coop save only), and force <number>: the step that quest
 -- holds for your own kill, or for a place the host's game could not read, made where you stand, once typed twice for
 -- the same quest within 10 s (it can unlock that quest's trophies). on, probe and record carry quest_deny.
 local QUESTS_USE='Use: sbo quests on | off | status | probe | record | replay | force <quest number>'

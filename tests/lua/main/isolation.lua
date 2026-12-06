@@ -9,7 +9,7 @@
 -- no raised error and no "error (logged once" line; each key bind and each hook, called once, raise nothing; sbo ui
 -- reset and sbo off raise nothing; sbo off still asks the native part off; no line reads "OK: nil" or
 -- "STOP: nil"; a pass with the kit ready says the notice with the module's English name; unless session (the booths'
--- module) is off, a camp phone booth 2.5 m from EVE gives the menu its hint in the session and menu_key opens the co-op
+-- module) is off, a camp phone booth 2.5 m from EVE gives the menu its hint in the session and menu_key opens the coop
 -- line there (the runtime reads her place from core/where.lua, not from partner); each late read with a guard
 -- in its reader's wiring.lua (the menu's in main/ui.lua, the bike press's in main/input.lua) gives a refusal while the
 -- module it reads is off; sbo status runs. The same run with every module on comes first, with the same checks and no
@@ -25,7 +25,7 @@ local M -- main.lua's state table, as main.lua hands it to the loader.
 local run=Loader.run
 Loader.run=function(state,list) M=state; return run(state,list) end
 local MODULES -- main.lua's list.
-local menu -- The co-op menu's options, as main/ui.lua builds it (ui/kit/menu.lua).
+local menu -- The SBO menu's options, as main/ui.lua builds it (ui/kit/menu.lua).
 local Menu=require('ui.kit.menu')
 local menu_new=Menu.new
 Menu.new=function(o) menu=o; return menu_new(o) end
@@ -101,8 +101,8 @@ local function case(name,how)
         assert(kit_shown.line_hint,at..': no booth hint 2.5 m from a booth')
         step('menu_key at a booth',function() key('F5') end)
         assert(logged('line: booth Xion_10_EnvS_016 (Env_Camp_TeleportMachine_C) at 2.5 m'),
-            at..': menu_key at a booth did not open the co-op line')
-        step('Esc on the co-op line',function() key('ESCAPE') end)
+            at..': menu_key at a booth did not open the coop line')
+        step('Esc on the coop line',function() key('ESCAPE') end)
     end
     for _,f in ipairs(name and GUARDED[name] or {}) do
         local refused,why=f()

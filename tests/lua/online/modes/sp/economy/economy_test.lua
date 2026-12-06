@@ -102,14 +102,14 @@ f.now=14 f.e.tick()
 assert(parsed>first and f.wallet==115,f.wallet)
 Contract.ledger=parse
 
--- another SteamID's run or another co-op slot's is not paid here
+-- another SteamID's run or another coop slot's is not paid here
 for _,other in ipairs({{steamid='1111'},{slot='3'}}) do
     f=fake()
     f.files[R]=result(other)
     f.e.tick()
     assert(f.wallet==50 and #f.told==0 and f.files[L]==nil)
 end
--- the other slot's run stays for its own save: loading co-op slot 3 pays it there
+-- the other slot's run stays for its own save: loading coop slot 3 pays it there
 f.status='mod=x steamid=7656\nslot=coop index=3\n'
 f.now=2 f.e.tick()
 assert(f.wallet==90 and f.files['F\\sbo-sp-ledger-7656-3.txt']=='pay r1 40 50 done\n',f.wallet)
@@ -153,7 +153,7 @@ assert(ok and f.wallet==90 and said:find('40'),said)
 -- seeds: the count, or Night Operation is off
 f=fake()
 ok,said=f.e.seeds()
-assert(ok and said=='Survival Protocol: 50 Beta Seeds on this co-op save.',said)
+assert(ok and said=='Survival Protocol: 50 Beta Seeds on this coop save.',said)
 f.export=nil
 ok,said=f.e.seeds()
 assert(not ok and said:find('Night Operation is off'),said)
@@ -228,7 +228,7 @@ end
 for _,role in ipairs({'solo','host','guest'}) do assert(f.e.request(6,role)) end
 assert(f.e.request(1,'solo'))
 
--- not on a co-op save: nothing read, nothing paid
+-- not on a coop save: nothing read, nothing paid
 f=fake()
 f.status='mod=x steamid=7656\n'
 f.files[R]=result()
@@ -417,12 +417,12 @@ f.files[C]=CATALOGUE..TIERS
 f.export=nil
 ok,l=f.e.list()
 assert(ok and l.points==nil and l.why:find('Night Operation is off',1,true) and #l.offers==3 and #l.tiers==2)
--- not on a co-op save, no catalogue, or a bought list that cannot be opened: false and why
+-- not on a coop save, no catalogue, or a bought list that cannot be opened: false and why
 f=fake()
 f.files[C]=CATALOGUE..TIERS
 f.status='mod=x steamid=7656\n'
 ok,l=f.e.list()
-assert(ok==false and l=='Beta Seeds are paid and spent on a co-op save only',l)
+assert(ok==false and l=='Beta Seeds are paid and spent on a coop save only',l)
 f=fake()
 f.files[C]=nil
 ok,l=f.e.list()
@@ -454,7 +454,7 @@ assert(f.wallet==90 and f.files[L]=='pay r1 40 50 done\n',f.wallet)
 f=fake()
 f.lobby=true
 ok,said=f.e.request(1,'solo')
-assert(ok==false and said=='an SBO lobby session is still open: quit to the title to restore the co-op save'
+assert(ok==false and said=='an SBO lobby session is still open: quit to the title to restore the coop save'
     and f.files[Q]==nil,said)
 f.lobby=false
 assert(f.e.request(1,'solo'))
@@ -476,7 +476,7 @@ assert(ok==false and said:find('SBO lobby session',1,true),said)
 f.lobby=false
 f.status='mod=x steamid=7656\n'
 ok,said=f.e.check(1,'solo')
-assert(ok==false and said=='Beta Seeds are paid and spent on a co-op save only',said)
+assert(ok==false and said=='Beta Seeds are paid and spent on a coop save only',said)
 f.status='mod=x steamid=7656\nslot=coop index=2\n'
 f.files[R]=result()
 ok,said=f.e.check(1,'solo')
@@ -549,7 +549,7 @@ for _,bad in ipairs({{'r1',1},{'wt-',1},{'wt-x',1},{'wt-1 2',1},{'wt-0',1},{'wt-
     ok,said=f.e.world_pay(bad[1],bad[2])
     assert(not ok and type(said)=='string' and f.files[L]==nil and f.wallet==50,tostring(said))
 end
--- refused while Night Operation is busy, while an SP trip is on and off a co-op save
+-- refused while Night Operation is busy, while an SP trip is on and off a coop save
 f=fake()
 f.busy='a Night Operation run is on'
 ok,said=f.e.world_pay('wt-1',3)
@@ -561,7 +561,7 @@ assert(not ok and said=='a Survival Protocol trip is on' and f.files[L]==nil,sai
 f.trip=nil
 f.status='mod=x steamid=7656\n'
 ok,said=f.e.world_pay('wt-1',3)
-assert(not ok and said=='Beta Seeds are paid and spent on a co-op save only',said)
+assert(not ok and said=='Beta Seeds are paid and spent on a coop save only',said)
 f.status='mod=x steamid=7656\nslot=coop index=2\n'
 -- a ledger that cannot be opened: false and why, the wallet unchanged
 f.locked={[L]=true}
@@ -604,7 +604,7 @@ for _,bad in ipairs({'boss',1}) do
 end
 f.status='mod=x steamid=7656\n'
 local none,nw=f.e.run_id()
-assert(none==nil and nw=='Beta Seeds are paid and spent on a co-op save only',nw)
+assert(none==nil and nw=='Beta Seeds are paid and spent on a coop save only',nw)
 
 -- raids: SP's raid lines from an SP with its SBO mode, read at most every 2 s; an empty list without raid lines
 f=fake()
@@ -626,7 +626,7 @@ f.now=6
 rs,why=f.e.raids()
 assert(rs==nil and why==NO_SBO,why)
 -- world.raids' view (sp_raid): points() this save's wallet; raid_pay and raid_spend through the one ledger, a key
--- already done counts as done (the wallet total and the ledger's why); refused while busy or off a co-op save
+-- already done counts as done (the wallet total and the ledger's why); refused while busy or off a coop save
 f=fake()
 assert(f.e.points()==50)
 assert(f.e.raid_spend('raidwarp2#100',10)==40 and f.wallet==40)
@@ -670,9 +670,9 @@ assert(not ok and said=='a Survival Protocol trip is on' and f.wallet==100,said)
 f.trip=nil
 f.status='mod=x steamid=7656\n'
 ok,said=f.e.raid_pay('raid1#1',5)
-assert(not ok and said=='Beta Seeds are paid and spent on a co-op save only',said)
+assert(not ok and said=='Beta Seeds are paid and spent on a coop save only',said)
 n,nw=f.e.points()
-assert(n==nil and nw=='Beta Seeds are paid and spent on a co-op save only',nw)
+assert(n==nil and nw=='Beta Seeds are paid and spent on a coop save only',nw)
 f.status='mod=x steamid=7656\nslot=coop index=2\n'
 f.export=nil
 n,nw=f.e.points()

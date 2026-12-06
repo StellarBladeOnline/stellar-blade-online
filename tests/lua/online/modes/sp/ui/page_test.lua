@@ -156,14 +156,14 @@ assert(ids(f.page.rows(W)):find('head:Shop\nhead:One',1,true))
 ok,note=row(f,'buy a_one').select()
 assert(ok==true and note==W.spmenu.confirm:format(15))
 
--- Not on a co-op save (or no catalogue): one row that says why, under the online rows; never all headings.
+-- Not on a coop save (or no catalogue): one row that says why, under the online rows; never all headings.
 f=fake()
-f.nolist='not on a co-op save'
+f.nolist='not on a coop save'
 rows=f.page.rows(W)
 assert(ids(rows)=='head:Runs\nnone|Not available now|\nhead:Online\nhost|Host a session|\njoin|Join a friend|',
     ids(rows))
 ok,note=row(f,'none').select()
-assert(ok==false and note=='not on a co-op save')
+assert(ok==false and note=='not on a coop save')
 f.mode=nil
 rows=f.page.rows(W)
 assert(usable(rows) and ids(rows)=='head:Runs\nnone|Not available now|',ids(rows))

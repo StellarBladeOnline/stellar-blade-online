@@ -47,7 +47,7 @@
 -- notices, the same dummies on the same spots, one score, no points, no best written and each panel's Best row read
 -- from its own PC's records; a host ask that names a solo
 -- challenge (targets, swarm) refused, with no join.
--- The co-op down and revive, with each side's life read and revive=on: a death is a down on both lines and both cards
+-- The coop down and revive, with each side's life read and revive=on: a death is a down on both lines and both cards
 -- (the cut mode's words, the game's when its table reads, its English with ui_language=english), with each side's
 -- notice; the friend's interact key held next to the ghost fills the revive in 3 s (key alone, near alone, too high, a
 -- release: none), and her game asks once; up again goes on, with his revived notice; the self revive and its count by
@@ -356,11 +356,11 @@ local function refused(text)
     assert(#lines==0,'Nothing logged')
 end
 link_line='link=host lobby=7' -- Hosting, no partner past the handshake yet.
-refused('no partner linked yet: a co-op run starts once they are')
+refused('no partner linked yet: a coop run starts once they are')
 link_line='link=host lobby=7\nfriend=0 0 Kaanta'
-refused('no partner linked yet: a co-op run starts once they are')
+refused('no partner linked yet: a coop run starts once they are')
 link_line='link=guest lobby=7\nfriend=1 0 Kaanta'
-refused('the host starts a co-op run')
+refused('the host starts a coop run')
 link_line='link=host lobby=7\nfriend=1 0 Kaanta\nmember=2 0 1 0 0 40 Kaanta\nmember=3 1 1 0 0 50 Lucas'
 refused('Night Operation runs with 2 players at most; this session has 3')
 link_line='steam=waiting'
@@ -1113,7 +1113,7 @@ do
     ok,message=ch.challenge('targets')
     assert(not ok and message=='Target Practice is solo for now: leave the Steam session first (sbo leave)',message)
     ok,message=ch.challenge('range') -- Not solo: the host starts it for both once the partner is linked.
-    assert(not ok and message=='no partner linked yet: a co-op run starts once they are',message)
+    assert(not ok and message=='no partner linked yet: a coop run starts once they are',message)
     link_line='link=none lobby=0'
     assert(#calls==0 and #lines==0 and writes==0,'Refusals call nothing')
     -- The list: the five with their bests (none but the stored Skull Squad one), then Night Operation.
@@ -1680,7 +1680,7 @@ local byte1=run
 assert(text==string.format('Night Operation: waiting for Kaanta to join (run 0x%02X)',run),text)
 local ok2
 ok2,text=on(Gs,function() return Gs.run.command('start') end)
-assert(not ok2 and text=='the host starts a co-op run')
+assert(not ok2 and text=='the host starts a coop run')
 round()
 local seed=W.seed(T,run)
 assert(Hs.sent[1]==string.format('h 1 %d %d ask 0 -5000 0 0 0 0 0 0 1000 30 /game/art/bg/worldmap/level_p/f02 - '
@@ -2112,7 +2112,7 @@ local function refused_with(text_want,setup)
     assert(Hs.told[#Hs.told]==text_want,tostring(Hs.told[#Hs.told]))
     assert(not state(Hs) and not find(Hs.lines,'^result: '),'Dropped, no result')
 end
-refused_with('Kaanta cannot join the run: not on a co-op save.',function()
+refused_with('Kaanta cannot join the run: not on a coop save.',function()
     Gs.slot='slot=main index=0 marker=0'
     Gs.map='/Game/Art/BG/WorldMap/Level_P/F03.F03' -- The slot is checked first.
 end)
@@ -2255,8 +2255,8 @@ for _,w in ipairs({Hs,Gs}) do
     assert(files[w.wallet]==points..'\n',w.wallet)
     assert(has(w.lines,string.format('credit +%d = %d (score %d, %s)',points,points,score,w.wallet)))
     assert(w.told[#w.told]==string.format('Night Operation: +%d points, %d in all.',points,points),w.told[#w.told])
-    -- The bests are solo runs: a co-op success writes none, on either side.
-    assert(has(w.lines,'record: not kept (a co-op run)') and w.writes==nil,w.lines[#w.lines])
+    -- The bests are solo runs: a coop success writes none, on either side.
+    assert(has(w.lines,'record: not kept (a coop run)') and w.writes==nil,w.lines[#w.lines])
 end
 assert(#violations==0,violations[1])
 -- A credit that fails is a notice, and his end line still goes: his wallet's save raises, hers is not written.
@@ -2327,7 +2327,7 @@ do
     Hs.records,Gs.records='best_range=1250 37\n','best_range=1100 45\n'
     spawn_ai,calls=false,{} -- The dummies come with no controller.
     local ok3,text3=on(Gs,function() return Gs.run.challenge('range') end)
-    assert(not ok3 and text3=='the host starts a co-op run',text3)
+    assert(not ok3 and text3=='the host starts a coop run',text3)
     ok3,text3=on(Hs,function() return Hs.run.challenge('range') end)
     local byte=tonumber(text3:match('run 0x(%x+)'),16)
     assert(ok3 and text3==string.format('Shooting Range: waiting for Kaanta to join (run 0x%02X)',byte),text3)
@@ -2376,7 +2376,7 @@ do
     assert(gr and gr:match('^(.- time=%S+)')==hr:match('^(.- time=%S+)') and gr:find(' best=1100/45 kept$'),gr)
     assert(tonumber(hr:match(' score=(%d+) '))>480,'12 dummies and the time left')
     for _,w in ipairs({Hs,Gs}) do
-        assert(has(w.lines,'record: not kept (a co-op run)') and w.writes==nil,w.lines[#w.lines])
+        assert(has(w.lines,'record: not kept (a coop run)') and w.writes==nil,w.lines[#w.lines])
         assert(files[w.wallet]==points..'\n' and not find(w.lines,'^credit ') and not find(w.lines,'^no points'),
             w.wallet)
         assert(has(w.told,'Shooting Range: wave 3 cleared.'),w.told[#w.told])

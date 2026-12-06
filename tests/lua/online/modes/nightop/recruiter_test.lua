@@ -10,7 +10,7 @@
 -- path's exact writes, zone event and lines, on_ready right after the spawn line and at "already here" (never on a
 -- STOP before the spawn), its +3 s check and the looks every 3 s until +30 s (a guard who comes late, one who never
 -- comes, one off the point); a rerun with someone at the point; the condition, spawn-row and filter faults; off and stop (also after Ctrl+R); one follow-up at
--- a time; idle ticks; the auto spawn at each Xion load (no save or session is asked: any save, solo or co-op); the
+-- a time; idle ticks; the auto spawn at each Xion load (no save or session is asked: any save, solo or coop); the
 -- guard; no text step on either path: no line about his text, and no call to a text, string or language library or to
 -- FText at any time (the text library's PolyglotDataToText raises as UE4SS does on a plain Lua-table map).
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path

@@ -5,14 +5,14 @@
 -- /Game/SBO_World/Xion_P streams sublevels of SB's Xion from the player's own game files: the look-only ones. With
 -- the full test pak of 2026-11-24 it streams the level-design ones too, as SB ships them. The level is in the
 -- zSBO_Xion test pak, built outside the mod and never shipped with it. SB's world row Xion, its zones and its
--- sublevels are not touched: story mode and online sessions keep SB's Xion.
+-- sublevels are not touched: story mode and Coop sessions keep SB's Xion.
 -- The pak gate (core/pak_gate.lua), once a Lua load: the container's .utoc must name SBO_World and Xion_P.umap, with
 -- its .pak and .ucas beside it. With no pak nothing is asked and nothing is said: most players have none.
 -- The rows (native/src/world/maps/sboxion/sboxion_rows.h's sboxion batch, world/maps/sboxion/data.lua): one world row
--- and one type-5 zone row, asked at the title while the game uses the co-op save files (core/enemy.lua's title_batch,
+-- and one type-5 zone row, asked at the title while the game uses the coop save files (core/enemy.lua's title_batch,
 -- from main/pass.lua), then read back. On the Online save sbo xion asks them in the world. A refusal is logged once
 -- a Lua load.
--- sbo xion [city|gate]: on a co-op save or the Online save, solo or in an online session (each player warps alone,
+-- sbo xion [city|gate]: on a coop save or the Online save, solo or in a Coop session (each player warps alone,
 -- the ghosts meet there), with the pak and the rows in, the request "sboxion enter <zone FName index> <x> <y> <z>
 -- <yaw>" for the native part (native/src/world/maps/sboxion/sboxion.h), which runs its guards and SB's URL warp in
 -- one frame and puts EVE at one of data.lua's two points. The zone is of type 5 (Boss Challenge): SB
@@ -39,12 +39,12 @@
 -- once a Lua load for each room's level beside Xion_P. Each arrival hides the pieces of SB in the doorway of each room
 -- the pak holds once the room's levels are loaded and visible, all rows of a room or none. A map change, sbo off and
 -- sbo xion rooms off put them back. The pak of 2026-11-23 holds no room: one log line an arrival and nothing else.
--- The follow of an online session (online/group/travel.lua) asks ready() first, then enter('host', point): the same
+-- The follow of a Coop session (online/group/travel.lua) asks ready() first, then enter('host', point): the same
 -- request with the host's last ground point in place of one of data.lua's points. That point is the stay's arrival
 -- point for the recovery. Each arrival logs the pak's version, so two players can compare theirs. While another member
 -- stands in SBO Xion the death respawn waits data.lua's FRIEND s for a friend's revive (friend_wait()).
 -- sbo xion leave: the request "sboxion leave <zone FName index>". The native part compares the zone with the
--- client's and calls SB's reload of the co-op save only from SBO Xion, so the request is sent from any map.
+-- client's and calls SB's reload of the coop save only from SBO Xion, so the request is sent from any map.
 -- sbo xion status: the pak, the rows, the native part's last answer, EVE's place, the nearest waypoint, the
 -- recovery's state, the rooms' state, the NPCs' state and the last look.
 -- sbo xion recover [on|death|off], inside SBO Xion: the recovery's mode until the next arrival, which sets it to on.
@@ -83,7 +83,7 @@ local function place(at) return string.format('(%.0f, %.0f, %.0f)',at.X,at.Y,at.
 local function round(v) return math.floor(v+0.5) end
 
 -- o: log(m), status() the native status text, ask(line) its request (ok, why), paks (SB/Content/Paks, or nil) and
--- read (core/link.lua's files.read) for the pak gate; slot(command) the co-op or Online save check (ok, why), me()
+-- read (core/link.lua's files.read) for the pak gate; slot(command) the coop or Online save check (ok, why), me()
 -- our EVE as core/where.lua last read her ({at=, map=}, or nil), photo() main/base.lua's photo_state (optional),
 -- together() true while another member stands in SBO Xion (optional), world, the
 -- engine reads (world/maps/sboxion/engine.lua; a fake in the tests),
@@ -142,7 +142,7 @@ function Xion.new(o)
         elseif s and (s.state=='fault' or s.state=='refused' and not SHUT[s.why]) then refused(s.line) end
     end
     local title,title_stop=e.title_batch(function()
-        return self.gate() and 'the co-op save files and test pak '..pak or nil
+        return self.gate() and 'the coop save files and test pak '..pak or nil
     end,'sbo xion',decided)
     -- title(at_title, coop): at each 250 ms pass while the title shows (main/pass.lua).
     self.title=title
@@ -400,7 +400,7 @@ function Xion.new(o)
                 ..'): sbo-link.log says why')
         end
     end
-    -- Why sbo xion cannot ask now, or nil: the co-op save, the pak, the rows, already inside, busy.
+    -- Why sbo xion cannot ask now, or nil: the coop save, the pak, the rows, already inside, busy.
     function self.ready()
         local ok,why=o.slot('sbo xion')
         if not ok then return why end
@@ -448,7 +448,7 @@ function Xion.new(o)
                 ..'way out: sbo xion leave'
         end)
     end
-    -- sbo xion leave: the native part reloads the co-op save only from SBO Xion and refuses with zone elsewhere.
+    -- sbo xion leave: the native part reloads the coop save only from SBO Xion and refuses with zone elsewhere.
     function self.leave()
         local ok,why=o.slot('sbo xion leave')
         if not ok then return false,why end
@@ -459,7 +459,7 @@ function Xion.new(o)
         end
         local asked,said=request('sboxion leave '..index,os.clock())
         if not asked then return false,'sbo xion leave: '..said end
-        return true,'sbo xion leave: SB\'s reload of the co-op save is asked; the native part refuses it outside SBO '
+        return true,'sbo xion leave: SB\'s reload of the coop save is asked; the native part refuses it outside SBO '
             ..'Xion ([SX] lines follow)'
     end
     -- The last look as one part of sbo xion status: its age, the characters with the nearest one, the levels, then the

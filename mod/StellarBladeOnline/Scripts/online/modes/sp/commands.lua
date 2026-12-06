@@ -27,7 +27,7 @@ function Commands.new(o)
             local word=who=='friends' and 'host' or 'host '..who
             local ok,line=o.sp.request(word)
             if not ok then return false,line end
-            return true,'Survival Protocol: the online session opens ('..tostring(line)..')'
+            return true,'Survival Protocol: the Coop session opens ('..tostring(line)..')'
         end
         if sub=='join' or sub=='leave' or sub=='invite' then
             if extra~=nil then return false,USE end

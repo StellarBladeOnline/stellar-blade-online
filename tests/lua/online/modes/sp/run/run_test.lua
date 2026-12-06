@@ -77,7 +77,7 @@ local function fake()
         end,
         slot=function(what)
             if f.slot then return true end
-            return false,what..' runs only on a co-op save'
+            return false,what..' runs only on a coop save'
         end,
         mode=function() return f.mode end,off=function() return f.off end,me=function() return f.me end,
         tables=function() return f.notables end,
@@ -111,11 +111,11 @@ refused('RoguelikeMode_P is not installed (RoguelikeMode_P.pak, RoguelikeMode_P.
 refused('no run or raid starts without it',1,nil,'raid')
 assert(f.logs[#f.logs]:find('RoguelikeMode_P is not installed',1,true),'the refusal is logged')
 f.notables=nil
-f.slot=false refused('runs only on a co-op save',1) f.slot=true
+f.slot=false refused('runs only on a coop save',1) f.slot=true
 f.mode=nil refused('Steam link is not ready',1)
 f.mode='host' refused('solo only',1)
-f.mode='none' refused('host of an online session',1,'host')
-refused('guest of an online session',1,'guest')
+f.mode='none' refused('host of a Coop session',1,'host')
+refused('guest of a Coop session',1,'guest')
 refused('the role is solo, host or guest',1,'boss')
 f.notiers='this Survival Protocol has no SBO mode: update it' refused('no SBO mode',1) f.notiers=nil
 refused('no tier 4',4)
@@ -123,7 +123,7 @@ refused('tier 3 (Three) is locked',3)
 f.status=SLOT refused('no sprun line',1)
 f.status=SLOT..'sprun=fault asks=3 where=run_game x\n' refused('stopped by a fault',1)
 f.status=SLOT..'sprun=off\n'
-f.refuse='an SBO lobby session is still open: quit to the title to restore the co-op save'
+f.refuse='an SBO lobby session is still open: quit to the title to restore the coop save'
 refused('SBO lobby session',1)
 f.me=XION refused('SBO lobby session',1) f.me=nil -- before EVE leaves SBO Xion
 f.refuse=nil
@@ -136,7 +136,7 @@ ok,why=f.run.start(3,'guest')
 assert(ok,why)
 events(f,'request 3 guest','ask sprun start 3 Stage_c')
 
--- a start from the co-op world: the request, then sprun start; the economy waits while the trip is on
+-- a start from the coop world: the request, then sprun start; the economy waits while the trip is on
 f=fake()
 f.run.tick()
 assert(f.ticks==1)
@@ -177,7 +177,7 @@ f.run.tick()
 f.now=100 f.run.tick()
 assert(phase(f)=='back' and f.ticks==1)
 f.status=st({asks=3,verb='back',why='none',start='1',arrived='1',back='1',returned='1'})
-f.run.tick() -- EVE is back on the co-op save: the economy pays now
+f.run.tick() -- EVE is back on the coop save: the economy pays now
 assert(phase(f)=='idle' and f.run.state().why==nil and f.ticks==2,f.ticks)
 assert(#f.events==5)
 
@@ -268,9 +268,9 @@ assert(phase(f)=='back')
 -- the reload ends on the title
 f.status=st({asks=2,verb='back',start='1',back='1',left='1'})
 f.run.tick()
-assert(phase(f)=='idle' and f.run.state().why:find('load the co-op save',1,true))
+assert(phase(f)=='idle' and f.run.state().why:find('load the coop save',1,true))
 
--- from SBO Xion: the way out first, then the request and sprun start once EVE is back on the co-op save
+-- from SBO Xion: the way out first, then the request and sprun start once EVE is back on the coop save
 f=fake()
 f.me=XION
 f.run.tick()
@@ -285,7 +285,7 @@ events(f,'ask sprun back')
 f.status=st({asks=1,verb='back',back='1',returned='1'})
 f.me=nil
 f.run.tick()
--- Back on the co-op save: the start waits Run.SETTLE s for SB's arrival (a start on the arrival's frame crashed SB).
+-- Back on the coop save: the start waits Run.SETTLE s for SB's arrival (a start on the arrival's frame crashed SB).
 events(f,'ask sprun back')
 f.now=20+Run.SETTLE-0.25 f.run.tick()
 events(f,'ask sprun back')
@@ -378,7 +378,7 @@ assert(ok and id=='run1' and f.request==nil and f.run.state().run=='run1',tostri
 f.status=st({asks=1,verb='back',back='1',returned='1'})
 f.me=nil
 f.run.tick() -- the answer to sprun back
-f.run.tick() -- back on the co-op save: the start waits Run.SETTLE s
+f.run.tick() -- back on the coop save: the start waits Run.SETTLE s
 assert(f.request==nil)
 f.now=Run.SETTLE f.run.tick()
 events(f,'ask sprun back','request 1 solo raid','ask sprun start 1 Stage_a')
@@ -391,8 +391,8 @@ assert(ok and id=='run1' and f.request.kind==nil)
 f=fake()
 f.run.tick()
 refused('the kind is raid or none',1,'solo','boss')
-f.noid='Beta Seeds are paid and spent on a co-op save only'
-refused('co-op save only',1,'solo','raid')
+f.noid='Beta Seeds are paid and spent on a coop save only'
+refused('coop save only',1,'solo','raid')
 -- leave (world.raids' way out of SBO Xion): sprun back, no request, no start; left() true only Run.SETTLE s after
 -- returned=1. Outside SBO Xion nothing is asked and left() is true at once.
 f=fake()
@@ -422,7 +422,7 @@ ok,why=f.run.leave()
 assert(not ok and why:find('SBO is off',1,true) and not f.run.left(),why)
 f.off=false f.slot=false
 ok,why=f.run.leave()
-assert(not ok and why:find('co-op save',1,true),why)
+assert(not ok and why:find('coop save',1,true),why)
 f.slot=true f.status=SLOT
 ok,why=f.run.leave()
 assert(not ok and why:find('no sprun line',1,true),why)

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo nightop shop and sbo nightop buy: Night Operation's reward shop, on a co-op save only. A run that ends in
+-- sbo nightop shop and sbo nightop buy: Night Operation's reward shop, on a coop save only. A run that ends in
 -- success or time up credits points to this player's wallet (online/modes/nightop/run.lua credits only a run of ours
 -- that went from its countdown to that end); the shop sells seven items for them. sbo nightop shop opens SB's own shop
 -- screen, the vending machine's, on the Night Operation shop's rows (the shop rows batch,
@@ -16,7 +16,7 @@
 -- one asks for its rows first, waits for them when they are not in yet, and grants only once they are (the answer then
 -- comes from sbo lion's tick); rows that cannot be added cost no point. The Shock Bolt also needs the status's shock
 -- line to read in (once its rows are in, the native part grew EVE's gun stances and the ammo list, rows/shock.h): ammo
--- the gun cannot fire costs no point either. The wallet is one file per SteamID and co-op slot beside the mod,
+-- the gun cannot fire costs no point either. The wallet is one file per SteamID and coop slot beside the mod,
 -- sbo-night-<steamid>-<index>.txt, one line: the points. The game never reads it; a save restore does not take points
 -- back.
 -- The screen (open() and tick()): the wallet stays the record. Before the open, the bucket gets as many Beta Seeds as
@@ -97,14 +97,14 @@ end
 function Shop.new(o)
     local log,status,store=o.log,o.status,o.store or function() return nil end
     local paused,busy,rows,ask,tell=o.paused,o.busy,o.rows,o.ask,o.tell
-    -- This player's wallet on this co-op save, or nil and why: no co-op save with its index, no SteamID (ours, on the
+    -- This player's wallet on this coop save, or nil and why: no coop save with its index, no SteamID (ours, on the
     -- status's first line), no file store, or a file that cannot be opened (nothing is written over it). A file that
     -- holds no whole number reads 0. With no file, its .tmp: the newest total when core/link.lua's put removed the file
     -- and then failed to rename the .tmp over it.
     local function wallet()
         local raw='\n'..(status() or '')
         local index=raw:match('\nslot=coop index=(%d+)')
-        if not index then return nil,'the shop opens on a co-op save only' end
+        if not index then return nil,'the shop opens on a coop save only' end
         local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
         if not id then return nil,'the Steam link is not ready yet: try again in a moment' end
         local name='sbo-night-'..id..'-'..index..'.txt'
@@ -307,10 +307,10 @@ function Shop.new(o)
             log('shop: rows in (Shock Bolt '..(ui.bolt and 'in' or 'not sold: shock='..tostring(shock))..')')
             ui.phase,ui.at='fill',now
         end
-        -- Still the wallet's co-op save: a save loaded meanwhile, or a load that reads none for now, gets no seeds, no
-        -- open and no removal (seeds already added stay in the co-op save's bucket: the next screen takes them).
+        -- Still the wallet's coop save: a save loaded meanwhile, or a load that reads none for now, gets no seeds, no
+        -- open and no removal (seeds already added stay in the coop save's bucket: the next screen takes them).
         if ui.phase~='open' and ('\n'..tostring(status() or '')):match('\nslot=coop index=(%d+)')~=ui.w.index then
-            return finish(false,'the co-op save of '..ui.w.name..' is no longer the one loaded: '
+            return finish(false,'the coop save of '..ui.w.name..' is no longer the one loaded: '
                 ..(ui.phase=='fill' and 'no Beta Seeds added'
                     or 'the Beta Seeds added stay in its inventory for the next sbo nightop shop'))
         end

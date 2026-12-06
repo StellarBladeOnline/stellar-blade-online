@@ -73,7 +73,7 @@ hear('7','0 enemy_hp_scale=1.5;revive=off;aggro=host;kill_credit=together')
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and settings.revive==false and settings.aggro=='host'
     and settings.kill_credit=='together' and settings.fight_chars[1]==nil)
-assert(has('rules: Coop: the host of the online session, version 0: ')==1,table.concat(logs,'\n'))
+assert(has('rules: Coop: the host of the Coop session, version 0: ')==1,table.concat(logs,'\n'))
 settings.enemy_hp_scale=4
 r.tick()
 assert(settings.enemy_hp_scale==1.5 and #L._sent==3,'A guest sends no rules')

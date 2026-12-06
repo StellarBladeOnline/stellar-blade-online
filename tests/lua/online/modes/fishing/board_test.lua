@@ -111,7 +111,7 @@ assert(kit.shown.fishing and not kit.shown.fishing_result and corner.title.text=
 assert(corner.title.c=='warn' and corner.rows[1].label.text=='1  Ann' and corner.rows[2].label.c=='teal')
 assert(corner.rows[3].label.text=='1  ABCDEFGHIJKLMNOP...' and corner.rows[3].back.on and not corner.rows[4].back.on)
 assert(corner.rows[4].label.text=='' and corner.rows[2].value.text=='0' and corner.rows[1].value.c=='text')
--- The title screen: the co-op saves' badge takes the corner's place.
+-- The title screen: the coop saves' badge takes the corner's place.
 title_screen=true; board.tick()
 assert(not kit.shown.fishing,'Hidden on the title screen')
 title_screen=false; board.tick()
@@ -190,7 +190,7 @@ board.notice('starts','ABCDEFGHIJKLMNOPQRS',10)
 board.notice('out','off'); board.notice('out','slot'); board.notice('out','table')
 board.notice('reloaded')
 assert(told[3]=='ABCDEFGHIJKLMNOP... starts a fishing tournament: 10 min.',told[3])
-assert(told[4]=="Fishing tournament is off in the SBO menu's Settings." and told[5]=='Load a co-op save to fish in the tournament.')
+assert(told[4]=="Fishing tournament is off in the SBO menu's Settings." and told[5]=='Load a coop save to fish in the tournament.')
 assert(told[6]=='Could not read the fish table.' and told[7]==en.fishing.reloaded and #told==7)
 -- With the kit off: GO, each change of our place or points, our end, the first three, our place and a new personal
 -- best, each once.

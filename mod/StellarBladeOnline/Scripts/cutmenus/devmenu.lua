@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- sbo devmenu: the rows of SB's developer cheat menu that still work in the shipping build, on a co-op save only. SB
+-- sbo devmenu: the rows of SB's developer cheat menu that still work in the shipping build, on a coop save only. SB
 -- ships the menu (WB_DebugCommand_Master, its tab and slot widgets, the DebugCommand UI definition) and its data
 -- (CheatCommandTable, 7,139 rows over 18 tabs), but no UI logic for it: ESBUILogicType_DebugCommand (191) is not in
 -- the game's logic registry, so the widget would open empty. Each row is a console command for USBCheatManager, and
@@ -12,7 +12,7 @@
 -- (no item, skill, quest step or trophy) and whose lasting effects a clear row ends, under names of its own, and sends
 -- each through core/effect.lua's one call (ChainSpin.apply, after ChainSpin.target's checks), as the menu's own
 -- rows would have. Kills made with the help of the attack, gauge or enemy rows are still EVE's own: they count toward
--- the kill trophies (Trophy_CharKill_Beta, _Burst and _TachySkill among them) in the co-op save, as any kill does.
+-- the kill trophies (Trophy_CharKill_Beta, _Burst and _TachySkill among them) in the coop save, as any kill does.
 -- Left out, with why: the enemy kills and HP cuts (Test_EnemyKill, Test_EnemyKillToBoss, Test_EnemyHP1ToBoss, the
 -- thirteen Test_EnemyHpDamage rows: our EVE would be the killer, with the kill's rewards, counters and boss trophies),
 -- the ranged mode unlock (Eve_ModeOpen_TPS_Eff), the consumable stacks (T_StackConsumable1 to 7), FishingGod, the skill

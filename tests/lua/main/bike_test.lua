@@ -116,7 +116,7 @@ assert(capture_pose_source(0x48)==nil and bk.pose_source_at==0x48)
 bk.pose_source='the rig'
 assert(capture_pose_source(0x48)=='the rig')
 bk.pose_source=nil
--- sbo fly on and sbo glide on are refused while she rides (on a co-op save, where both would start); off is not.
+-- sbo fly on and sbo glide on are refused while she rides (on a coop save, where both would start); off is not.
 status_text=COOP
 local n_asked,n_glide=#asked,#gl.cmds
 sbo('fly','on')
@@ -174,7 +174,7 @@ quarter()
 assert(logged('STOP: Off the bike: a cutscene holds EVE') and said[#said]==bk.slow_says[2] and bo.slows==2)
 bk.slow_says=nil
 
--- Our screens: the co-op menu, the lobby's screens, the guide in front of the co-op saves' question.
+-- Our screens: the SBO menu, the lobby's screens, the guide in front of the coop saves' question.
 kit_ready=true; quarter()
 local SCREEN='an SBO menu or the chat is open'
 key('F5'); assert(kit_shown.sbo_menu and o.busy()==SCREEN,tostring(o.busy()))
@@ -208,7 +208,7 @@ clock=clock+1; pad() -- The game's input back.
 key('F5'); assert(kit_shown.sbo_menu)
 pad(10)
 assert(#bk.toggles==n and kit_shown.sbo_menu and logged('pad: function wheel ignored: one of our screens is open'),
-    'The co-op menu open: nothing')
+    'The SBO menu open: nothing')
 key('F5')
 kit_paused=true
 pad(10)

@@ -57,7 +57,7 @@ private:
                ? "not let in by the host yet"
                : "not in our lobby";
   }
-  // On a guest of an online session: a member other than the host whom the host's let line does not name. We neither
+  // On a guest of a Coop session: a member other than the host whom the host's let line does not name. We neither
   // greet her nor read her, as the host has not let her in (she may wait for its answer, or have been refused).
   bool held(uint64_t id) const { return lobby_ && !host_ && !match() && id != host_id_ && !let_.count(id); }
   // A member who is not in the session yet: she waits for our answer as host, or for the host's let line as a guest.
@@ -66,7 +66,7 @@ private:
   // Whether the block list keeps her out of the lobby we host. A guest's list applies only in a Public match lobby,
   // which quick match chose for her (poll_members() leaves it); any other game she chose.
   bool barred(uint64_t id) const { return host_ && blocked_.count(block_hash(id)); }
-  // We host a Private online session (who_can_join=closed): Steam refuses every join; we refuse any member it lets in.
+  // We host a Private Coop session (who_can_join=closed): Steam refuses every join; we refuse any member it lets in.
   bool closed() const { return host_ && lobby_ && !match() && hosting_ == Who::closed; }
   // Whether the list changed.
   bool block(uint64_t id, bool on) {

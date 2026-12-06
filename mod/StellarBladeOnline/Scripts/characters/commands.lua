@@ -48,7 +48,7 @@ function Commands.new(o)
         local creator=o.creator and o.creator()
         local ok,why
         if creator then ok,why=creator.open(2) end
-        if ok==nil then return false,'sbo character pick needs the Steam link and the co-op UI' end
+        if ok==nil then return false,'sbo character pick needs the Steam link and the SBO UI' end
         return ok,why
     end
     return self

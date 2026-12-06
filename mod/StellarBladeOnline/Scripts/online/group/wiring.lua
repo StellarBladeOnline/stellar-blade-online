@@ -16,7 +16,7 @@ if M.link then
     -- SBO Xion's object (world/maps/sboxion), nil while that module is off: the follow's ways in and out of it and
     -- its respawn's wait for a friend.
     local xion=require('main.loader').get(M,'world.maps.sboxion','sboxion')
-    -- The game paused, in photo mode or in the co-op menu: the follow and the return's warp wait.
+    -- The game paused, in photo mode or in the SBO menu: the follow and the return's warp wait.
     local function paused() return M.kit.paused(true) or M.menu.is_open() or M.photo_state()~='0' end
     -- The friend's revive and the return after death (online/group/group.lua) and the follow (online/group/travel.lua),
     -- with the Steam link only. Each reaches the other through a late closure (the return's warp is travel's go(id);
@@ -31,7 +31,7 @@ if M.link then
         -- Survival Protocol's party view (online/modes/sp's sp_party): revive, bleed-out, next wave and all-down in
         -- its runs. nil while that module is off.
         sp=require('main.loader').get(M,'online.modes.sp','sp_party')})
-    -- The follow waits while the game is paused, in photo mode or in the co-op menu, during a Night Operation run and
+    -- The follow waits while the game is paused, in photo mode or in the SBO menu, during a Night Operation run and
     -- during a cutscene in our game. follow=true: on since 2026-11-12 with every other mode, not yet tested in game.
     -- Its tick also gives the native part the host's place and rules words for the session list's row.
     M.travel=require('online.group.travel').new({link=M.link,puppet=require('main.loader').view(M,'puppet'),

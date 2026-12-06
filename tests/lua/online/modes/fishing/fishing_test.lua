@@ -27,7 +27,7 @@ end
 ok,line=Cmd.fish('stop')
 assert(not ok and line=='No fishing tournament is on.',line)
 for why,words in pairs({off="Fishing tournament is off in the SBO menu's Settings.",
-        slot='Load a co-op save to fish in the tournament.',
+        slot='Load a coop save to fish in the tournament.',
         table='Could not read the fish table.'}) do
     fish=why
     ok,line=Cmd.fish('start')
@@ -36,14 +36,14 @@ end
 fish=nil
 members[1].linked=false
 ok,line=Cmd.fish('start')
-assert(not ok and line=='Nobody else is in the online session yet.',line)
+assert(not ok and line=='Nobody else is in the Coop session yet.',line)
 members[1].linked=true
 session={id='2002'}
 ok,line=Cmd.fish('start')
 assert(not ok and line=='Only the host starts a fishing tournament.',line)
 session=nil
 ok,line=Cmd.fish('start')
-assert(not ok and line=='A fishing tournament runs in an online session.',line)
+assert(not ok and line=='A fishing tournament runs in a Coop session.',line)
 session={id='1001'}
 assert(#sent==0)
 ok,line=Cmd.fish('start','2')

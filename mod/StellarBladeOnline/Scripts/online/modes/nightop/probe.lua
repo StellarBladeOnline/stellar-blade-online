@@ -8,7 +8,7 @@
 -- loaded spawn point (G8); one M_Antlion through ServerRequest_CreateActor (G7). The last two are followed by read-only
 -- lines a few seconds later. Every SB call goes through the choke points below and no console argument reaches one;
 -- nothing calls EnterZone, SetRemainTime, RemoveRow, EmptyTable or a save, equip, inventory or quest function. A probe
--- rule ends only with the game: T6 kills it, on the co-op slot or a throwaway save with a save_guard backup.
+-- rule ends only with the game: T6 kills it, on the coop slot or a throwaway save with a save_guard backup.
 local U=require('core.unreal')
 local UE=require('UEHelpers')
 local Player=require('core.player')

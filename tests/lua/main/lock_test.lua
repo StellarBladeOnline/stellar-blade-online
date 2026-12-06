@@ -118,7 +118,7 @@ assert(#asked==n,since(n))
 status_text=ONLINE
 quarter()
 
--- Back to the co-op save (a game restart in the game, a status change here): solo again, the file's values back.
+-- Back to the coop save (a game restart in the game, a status change here): solo again, the file's values back.
 status_text=SOLO
 quarter()
 assert(ruled('enemy_hp_scale=2.0','revive=off','kill_credit=fought'),table.concat(printed,'|'))

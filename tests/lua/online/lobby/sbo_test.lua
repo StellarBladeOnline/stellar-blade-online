@@ -798,13 +798,13 @@ assert(logged('lobby Station, fence on (3971 cm), EVE left where she stands'),li
 eve.at={X=3685,Y=0,Z=110}; tick(S(1,'arrived','2 warp done',STATION,4))
 assert(list(eve.went)==hall_spot(1),list(eve.went))
 -- The match lobby's map and pak version (link.room(), link.hall()), followed by a guest only: a host's lobby names the
--- map she stood on, and a co-op lobby names none. member_on_other_hall_warps_once: a guest of a lobby in Hotel,
+-- map she stood on, and a coop lobby names none. member_on_other_hall_warps_once: a guest of a lobby in Hotel,
 -- standing in Station, warps there once in that arrival, even when the native part refuses the warp; in Hotel, nothing.
 landed(STATION)
 asked={}
 mode,steam='guest',{lobby='5'}
 tick(IN_STATION)
-assert(#asked==0,'A co-op lobby')
+assert(#asked==0,'A coop lobby')
 mode,steam='host',{lobby='7',owner=ME,room='hotel',hall=VERSION}
 tick(IN_STATION)
 assert(#asked==0,'Our own lobby')

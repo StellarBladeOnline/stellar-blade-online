@@ -8,7 +8,7 @@
 -- direction from the screen's centre, past DEAD units, once it moved) or the right stick (the native part's sector)
 -- points at a slot. The slot stays lit until another one is pointed at. The release of the key or the button that
 -- opened it, a left click or A plays the slot pointed at; Q and E (A and E on an AZERTY keyboard), a right click,
--- LB and RB change the page; Esc and B cancel. It takes the game's input as the co-op menu does, with no mouse cursor:
+-- LB and RB change the page; Esc and B cancel. It takes the game's input as the SBO menu does, with no mouse cursor:
 -- the camera stays still and the game runs on. The game's input comes back BACK s after any close, so the key that
 -- closed it never reaches the game. It closes with nothing played when the module's guard gives a reason (each
 -- frame), when the game's window is no longer in front, when our HUD hides or the game pauses (each 250 ms), at sbo

@@ -18,7 +18,7 @@ Fm.BITE=2
 -- More catches than this in one book read is a rebuild the other checks missed: a read comes once a second.
 Fm.JUMP=2
 -- Minutes: sbo fish start's length when none is typed, then the longest it takes. Players: the most a go line
--- names, the link's kMatchMembers (an online session holds 4 today).
+-- names, the link's kMatchMembers (a Coop session holds 4 today).
 Fm.MINUTES,Fm.LONGEST,Fm.PLAYERS=10,60,8
 local SEED,BIG=0x7FFFFFFF,0xFFFFFFFF
 
@@ -114,7 +114,7 @@ function Fm.decode(text)
     end
     return l
 end
--- Whether a game takes a text of word from sender: go, board, rank and void from the online session's host only;
+-- Whether a game takes a text of word from sender: go, board, rank and void from the Coop session's host only;
 -- ready and catch from the go line's players only (ids, SteamIDs as digits).
 function Fm.trusted(word,sender,host,ids)
     if word=='go' or word=='board' or word=='rank' or word=='void' then return sender~=nil and sender==host end

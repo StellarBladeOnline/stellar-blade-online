@@ -6,7 +6,7 @@
 -- with the rows as the native part writes them, the clock, the pause and a request log. Covered:
 -- world/teamshop/rows.lua (every row in one of the three tables, the ShopTable row last); on your own save, open()
 -- refuses and asks nothing;
--- the title on your own saves asks nothing; on the co-op save files one request with the three tables in the native
+-- the title on your own saves asks nothing; on the coop save files one request with the three tables in the native
 -- part's order, then the read-back; open() before the read-back refuses; a refusal, a fault or rows that read back
 -- other than written keep the shop shut with the reason (said once), also after a Lua reload; a shut gate's refusal
 -- decides nothing; no teamshopui line, its fault, the pause and an open under way refuse; the open's answer is logged
@@ -90,21 +90,21 @@ local function opens() local n=0; for _,l in ipairs(asked) do if l=='teamshop op
 slot='slot=main index=2 marker=none saves=main'
 local s=new()
 local ok,msg=s.open()
-assert(not ok and msg:find('co%-op save only') and #asked==0,msg)
+assert(not ok and msg:find('coop save only') and #asked==0,msg)
 slot='slot=none index=? marker=? saves=?'
 ok,msg=s.open()
-assert(not ok and msg:find('co%-op save only') and #asked==0,msg)
+assert(not ok and msg:find('coop save only') and #asked==0,msg)
 -- Title on own saves: nothing asked.
 for _=1,4 do s.title(true,false) end
 assert(#asked==0 and #logs==0,'Not on your own saves')
 
--- Title on the co-op save files: one request, its three tables only, in the native part's order (kLionTables).
+-- Title on the coop save files: one request, its three tables only, in the native part's order (kLionTables).
 slot=COOP
 s=new()
 s.title(true,true)
 assert(#asked==1 and asked[1]==REQUEST,asked[1])
 assert(asked[1]:match('^teamshop rows ItemTable=0x%x+ ShopTable=0x%x+ ShopItemTable=0x%x+$'))
-assert(logged('title: the co-op save files: the rows asked before any save loads (try 1 of 4)'),logs[#logs])
+assert(logged('title: the coop save files: the rows asked before any save loads (try 1 of 4)'),logs[#logs])
 s.title(true,true)
 assert(#asked==1,'Asked once')
 -- The rows in, not read back yet: the shop stays shut.

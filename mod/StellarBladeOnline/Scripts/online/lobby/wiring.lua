@@ -46,7 +46,7 @@ if M.link then
     if not hooked then
         sbo_log('arrival: no hold at the lobby arrivals: ClientRestart not hooked: '..tostring(unhooked))
     end
-    -- The hall lobby maps' world, zone and seat rows (online/lobby/halls_rows.lua), asked at the title on the co-op
+    -- The hall lobby maps' world, zone and seat rows (online/lobby/halls_rows.lua), asked at the title on the coop
     -- save files (main/pass.lua: halls.title) once the lobby pak gate passed (the SBO lobby's, built next).
     M.halls=require('online.lobby.halls_rows').new({log=sbo_log,status=function() return M.link.status() end,
         ask=function(line) return M.ask(line)() end,gate=function() return M.sbo.gate() end})
@@ -276,7 +276,7 @@ screens=function(M,Ui)
             M.report(ok,why)
             local word=a.request:match('^match %a+') or a.request:match('^join')
             if ok and LAST[word or ''] then last=LAST[word] end
-        elseif a.open=='join' then -- As the co-op menu's row opens the code box.
+        elseif a.open=='join' then -- As the SBO menu's row opens the code box.
             M.lobby_room()
             M.code_box.open()
         elseif a.open=='settings' then M.lobby.open('settings')
