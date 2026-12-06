@@ -243,6 +243,23 @@ local tests = {
         eq(new.SkeletalMesh.path, AXE, 'the new pawn sword worn')
         eq(#old.sets, 1, 'not the old pawn sword')
     end,
+    an_id_with_spaces_round_trips_through_the_store = function()
+        local id = 'AiK  Weapon_CyberSwordX_12018' -- A real pack's UniqueFitID, two spaces.
+        local cat = {[id] = {UniqueFitID = id, Slot = 'Weapon', CharacterID = 'EVE', DisplayName = 'Cyber Sword',
+            Variants = {{Mesh = AXE}, {Mesh = SPEAR_CL}}}}
+        local r = rig({catalogue = cat})
+        ok(r.w.pick('weapon:' .. id .. ':2'))
+        same(r.saved, {'weapon ' .. id .. ' 2'})
+        local again = rig({catalogue = cat, line = r.line})
+        again.w.restore()
+        eq(again.w.worn(), 'weapon:' .. id .. ':2', 'restored')
+        same(again.saved, {}, 'not called gone')
+    end,
+    an_empty_outfit_name_is_the_display_name_alone = function()
+        local r = rig({catalogue = {x = {UniqueFitID = 'x', Slot = 'Weapon', DisplayName = 'Cyber Sword',
+            Variants = {{Mesh = AXE, Name = ''}}}}})
+        eq(r.w.rows()[2].text, 'Cyber Sword')
+    end,
     an_unknown_row_is_refused = function()
         local r = rig()
         local done = r.w.pick('weapon:nope:1')
