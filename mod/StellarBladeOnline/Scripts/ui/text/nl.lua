@@ -583,7 +583,7 @@ return {
                 ..'en in vriendenlijsten.',
             outfit='Outfit',slot_row='Plaats',
             identity='Identiteit',character='Personage',confirm='Bevestigen',user='Gebruikersnaam: %s',
-            name='Gebruikersnaam',head='Personages',outfits_note='%d outfits',base='Standaardoutfit',size='Lengte',
+            name='Gebruikersnaam',head='Personages',base='Standaardoutfit',size='Lengte',
             height='%d,%02d m',yes='Ja',no='Nee',outfits='Outfits',online='Online',
             note='Andere spelers zien je met dit personage. Je kunt het later wijzigen op de Online-pagina van het pauzemenu.',
             hint='Je SBO-naam',steam='Steam-naam: %s',signin='Je SBO-naam komt met de SBO-aanmelding.',

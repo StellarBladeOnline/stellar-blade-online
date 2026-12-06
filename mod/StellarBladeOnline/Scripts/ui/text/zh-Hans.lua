@@ -465,7 +465,7 @@ return {
             id_label='SBO ID（仅一次，永久）',id_warn='只能选择一次，之后无法更改。',id_free='此 ID 可用，之后无法更改。',name_label='角色名',
             name_note='自由：其他玩家可以使用相同的名字。',sbo_id='SBO ID',char_name='名字',
             title_note='其他玩家会在你头顶看到角色名。SBO ID 显示在你的资料和好友列表中。',outfit='服装',slot_row='栏位',
-            identity='身份',character='角色',confirm='确认',user='用户名：%s',name='用户名',head='角色',outfits_note='%d套服装',
+            identity='身份',character='角色',confirm='确认',user='用户名：%s',name='用户名',head='角色',
             base='基础服装',size='身高',height='%d.%02d m',yes='是',no='否',outfits='服装',online='在线',
             note='其他玩家会看到你使用这个角色。之后可以在暂停菜单的Online页面更改。',hint='你的SBO名字',
             steam='Steam名字：%s',signin='登录SBO后才有SBO名字。',checking='正在检查名字...',keep='保留这个选择？',

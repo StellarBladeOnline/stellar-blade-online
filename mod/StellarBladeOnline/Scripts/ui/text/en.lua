@@ -714,7 +714,7 @@ return {
                 ..'in friends lists.',
             outfit='Outfit',slot_row='Slot',
             identity='Identity',character='Character',confirm='Confirm',user='Username: %s',name='Username',
-            head='Characters',outfits_note='%d outfits',base='Default outfit',size='Size',height='%d.%02d m',yes='Yes',
+            head='Characters',base='Default outfit',size='Size',height='%d.%02d m',yes='Yes',
             no='No',outfits='Outfits',online='Online',
             note='Other players see you with this character. You can change it later from the Online page of the pause menu.',
             hint='Your SBO name',steam='Steam name: %s',signin='Your SBO name comes with the SBO sign-in.',

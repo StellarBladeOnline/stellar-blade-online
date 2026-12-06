@@ -587,7 +587,7 @@ return {
                 ..'kaverilistoissa.',
             outfit='Asu',slot_row='Paikka',
             identity='Identiteetti',character='Hahmo',confirm='Vahvista',user='Käyttäjänimi: %s',
-            name='Käyttäjänimi',head='Hahmot',outfits_note='%d asua',base='Perusasu',size='Pituus',height='%d,%02d m',
+            name='Käyttäjänimi',head='Hahmot',base='Perusasu',size='Pituus',height='%d,%02d m',
             yes='Kyllä',no='Ei',outfits='Asut',online='Verkossa',
             note='Muut pelaajat näkevät sinut tällä hahmolla. Voit vaihtaa sen myöhemmin taukovalikon Online-sivulta.',
             hint='SBO-nimesi',steam='Steam-nimi: %s',signin='SBO-nimesi tulee SBO-kirjautumisen mukana.',

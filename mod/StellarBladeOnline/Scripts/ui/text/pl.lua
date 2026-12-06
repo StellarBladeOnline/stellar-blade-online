@@ -578,7 +578,7 @@ return {
                 ..'znajomych.',
             outfit='Strój',slot_row='Miejsce',
             identity='Tożsamość',character='Postać',confirm='Potwierdź',user='Nazwa użytkownika: %s',
-            name='Nazwa użytkownika',head='Postacie',outfits_note='Stroje: %d',base='Strój podstawowy',size='Wzrost',
+            name='Nazwa użytkownika',head='Postacie',base='Strój podstawowy',size='Wzrost',
             height='%d,%02d m',yes='Tak',no='Nie',outfits='Stroje',online='Online',
             note='Inni gracze widzą cię z tą postacią. Możesz ją zmienić później na stronie Online w menu pauzy.',
             hint='Twoja nazwa SBO',steam='Nazwa Steam: %s',signin='Nazwa SBO pojawi się po zalogowaniu do SBO.',

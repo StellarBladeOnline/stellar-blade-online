@@ -600,7 +600,7 @@ return {
                 ..'und in Freundeslisten.',
             outfit='Outfit',slot_row='Platz',
             identity='Identität',character='Figur',confirm='Bestätigen',user='Benutzername: %s',
-            name='Benutzername',head='Figuren',outfits_note='%d Outfits',base='Standard-Outfit',size='Größe',
+            name='Benutzername',head='Figuren',base='Standard-Outfit',size='Größe',
             height='%d,%02d m',yes='Ja',no='Nein',outfits='Outfits',online='Online',
             note='Andere Spieler sehen dich mit dieser Figur. Du kannst sie später auf der Online-Seite des Pausenmenüs ändern.',
             hint='Dein SBO-Name',steam='Steam-Name: %s',signin='Dein SBO-Name kommt mit der SBO-Anmeldung.',

@@ -465,7 +465,7 @@ return {
             name_note='自由：其他玩家可以使用相同的名稱。',sbo_id='SBO ID',char_name='名稱',
             title_note='其他玩家會在你頭頂看到角色名稱。SBO ID 顯示在你的個人資料和好友清單中。',outfit='服裝',slot_row='欄位',
             identity='身分',character='角色',confirm='確認',user='使用者名稱：%s',name='使用者名稱',head='角色',
-            outfits_note='%d套服裝',base='基礎服裝',size='身高',height='%d.%02d m',yes='是',no='否',outfits='服裝',online='線上',
+            base='基礎服裝',size='身高',height='%d.%02d m',yes='是',no='否',outfits='服裝',online='線上',
             note='其他玩家會看到你使用這個角色。之後可以在暫停選單的Online頁面變更。',
             hint='你的SBO名稱',steam='Steam名稱：%s',signin='登入SBO後才有SBO名稱。',checking='正在檢查名稱...',keep='保留這個選擇？',
             change='暫停選單關閉後，在角色分頁開啟角色建立器。',

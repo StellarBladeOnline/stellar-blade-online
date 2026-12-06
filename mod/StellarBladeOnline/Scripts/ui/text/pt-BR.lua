@@ -589,7 +589,7 @@ return {
                 ..'perfil e nas listas de amigos.',
             outfit='Roupa',slot_row='Espaço',
             identity='Identidade',character='Personagem',confirm='Confirmar',user='Nome de usuário: %s',
-            name='Nome de usuário',head='Personagens',outfits_note='%d trajes',base='Traje base',size='Altura',
+            name='Nome de usuário',head='Personagens',base='Traje base',size='Altura',
             height='%d,%02d m',yes='Sim',no='Não',outfits='Trajes',online='Online',
             note='Os outros jogadores veem você com esta personagem. Você pode trocá-la depois na página Online do menu de pausa.',
             hint='Seu nome SBO',steam='Nome Steam: %s',signin='Seu nome SBO vem com o login do SBO.',
