@@ -31,6 +31,7 @@ local function rig(opts)
     opts = opts or {}
     local r = {log = {}, saved = {}, line = opts.line, bad = opts.bad or {}, loads = {}, now = 0, scans = 0, reads = 0}
     r.sword = component(BLOOD)
+    r.sword.name = 'Sword'
     r.comps = {component('/Game/Other.Other'), r.sword}
     r.catalogue = opts.catalogue or CATALOGUE
     r.pawn = {}
@@ -51,6 +52,7 @@ local function rig(opts)
         ready = opts.ready, clock = function() return r.now end,
         save = function(line) r.saved[#r.saved + 1] = line or 'nil'; r.line = line end,
         log = function(m) r.log[#r.log + 1] = m end,
+        name = function(x) return x.name or '?' end, quiet = opts.quiet, missed = opts.missed,
         words = function() return {closet = {equip = {blood_edge = 'Blood Edge'}}} end,
     })
     return r
@@ -335,6 +337,43 @@ local tests = {
         local r = rig()
         ok(r.w.stop())
         same(r.sword.sets, {}, 'untouched') eq(r.scans, 0, 'no scan')
+    end,
+    -- Task 4 diagnostics: each mesh put on a component says so once (a new pick, a new component after SB replaced it),
+    -- never at a repeat tick, nor when SB resets the mesh and the same pick goes back on the same component.
+    a_wear_says_what_it_put_on_once_a_change = function()
+        local r = rig()
+        ok(r.w.pick('weapon:spear:2'))
+        same(r.log, {'weapon: weapon:spear:2 worn: ' .. SPEAR_OP .. ' on Sword'}, 'the wear said')
+        r.w.tick(); r.w.tick()
+        eq(#r.log, 1, 'not at a repeat tick')
+        r.sword.SkeletalMesh = mesh(BLOOD) -- SB reset it.
+        r.w.tick()
+        eq(#r.sword.sets, 2, 'worn again') eq(#r.log, 1, 'the same wear on the same component: no new line')
+        local new = component(BLOOD)
+        new.name = 'Sword2'
+        r.sword.alive = false
+        r.comps = {new}
+        r.w.tick()
+        eq(r.log[2], 'weapon: weapon:spear:2 worn: ' .. SPEAR_OP .. ' on Sword2', 'a new component said')
+        ok(r.w.pick('weapon:stock'))
+        eq(r.log[3], 'weapon: Blood Edge given back on Sword2') eq(#r.log, 3)
+        r.w.tick()
+        eq(#r.log, 3, 'once')
+    end,
+    -- Task 4 diagnostics: a sword not found hands the pawn and its components to o.missed at each look; o.quiet (no world
+    -- yet: the title screen) keeps the 'no sword' line back, said once a world shows.
+    a_missed_sword_is_described_and_quiet_holds_the_line = function()
+        local seen, quiet = {}, true
+        local r = rig({quiet = function() return quiet end,
+            missed = function(pawn, list) seen[#seen + 1] = #list end})
+        r.comps = {component('/Game/Other.Other')}
+        ok(r.w.pick('weapon:axe:1'))
+        same(r.log, {}, 'no line before a world')
+        same(seen, {1}, 'missed told what was read')
+        quiet = false
+        r.now = r.now + 1
+        r.w.tick()
+        eq(#r.log, 1, 'said in a world') ok(r.log[1]:find('no sword', 1, true), r.log[1])
     end,
 }
 run('closet/weapon', tests)

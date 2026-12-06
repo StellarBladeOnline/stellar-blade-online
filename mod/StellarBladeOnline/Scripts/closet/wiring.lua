@@ -875,6 +875,8 @@ local weapon=require('closet.weapon').new({
     end,
     mesh_path=function(c) local m=require('core.unreal').valid(c.SkeletalMesh); return m and Dress.path_of(m) end,
     valid=require('core.unreal').valid,
+    name=function(x) return require('core.unreal').text(x:GetFullName()) end,
+    quiet=function() return not in_world() end, -- The title screen's EVE has no sword: no 'no sword' line there.
     store=function() return weapon_store and weapon_store.load() end,
     save=function(line)
         if not weapon_store then return end
@@ -884,7 +886,9 @@ local weapon=require('closet.weapon').new({
 equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua's o.weapon).
 -- The studio EVE's sword (spec Goal 2): the studio actor's Mesh_Weapon (BP_Studio_GameMenu's SBSkeletalMeshComponent
 -- [V UE4SS_ObjectDump: BP_Studio_GameMenu_C:Mesh_Weapon]) under its own weapon, no store: the page hands it the
--- player's pick and ticks it while it shows (closet/equip/page.lua's pace.wield).
+-- player's pick and ticks it while it shows (closet/equip/page.lua's pace.wield). A sword not found: what its
+-- Mesh_Weapon holds said once a studio actor (a world makes its own), each read under a pcall (Task 4 diagnostics).
+local studio_told
 equip.studio_weapon=require('closet.weapon').new({
     items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
     pawn=function() return equip.studio.actor() end,
@@ -894,6 +898,20 @@ equip.studio_weapon=require('closet.weapon').new({
     end,
     mesh_path=function(c) local m=require('core.unreal').valid(c.SkeletalMesh); return m and Dress.path_of(m) end,
     valid=require('core.unreal').valid,store=function() return nil end,save=function() end,
+    name=function(x) return require('core.unreal').text(x:GetFullName()) end,
+    missed=function(a)
+        local key=address_of(a) or a
+        if key==studio_told then return end
+        studio_told=key
+        local U=require('core.unreal')
+        local function read(f) local fine,v=pcall(f); return fine and tostring(v) or 'unreadable' end
+        local _,c=pcall(function() return U.valid(a.Mesh_Weapon) end)
+        if not c then log('studio weapon: Mesh_Weapon not readable on the studio actor'); return end
+        log(('studio weapon: Mesh_Weapon holds %s, visible %s, hidden in game %s, owner class %s'):format(
+            read(function() local m=U.valid(c.SkeletalMesh); return m and Dress.path_of(m) end),
+            read(function() return c:IsVisible() end),read(function() return c.bHiddenInGame end),
+            read(function() return U.text(c:GetOwner():GetClass():GetFullName()) end)))
+    end,
     log=function(m) log('studio '..m) end,words=all_words})
 local weapon_restored=false
 local dress_tick,dress_stop,dress_restore=M.closet.tick,M.closet.stop,M.closet.restore
