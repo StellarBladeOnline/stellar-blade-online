@@ -152,13 +152,21 @@ local tests = {
                 {colour = 2, name = 'Lining colour', depth = 2, of = 'Long boots'}, table.unpack(tail)},
                 'open: its slot, then its follower\'s; Boot colour is Custom; each row its depth, a control its piece')
             -- Map rank 7: worn as pieces (body slots named), Dress.plan puts no toggle on the fit. No toggle rows:
-            -- every colour, finish and number is a row of Other, the shape keys stay.
+            -- the colours, finishes and numbers of the worn pieces' materials are rows of Other, the shape keys stay.
+            -- Game check of b4548f6d6: Glow (material 50, no piece's) is not the boots' control.
             local loose = {{header = 'Ocean Maid'}, {section = 'Other', toggles = {}},
                 {colour = 1, name = 'Boot colour', desc = 'Leather', depth = 1}, {number = 1, name = 'Shine', depth = 1},
                 {finish = 1, name = 'Finish', depth = 1}, {colour = 2, name = 'Lining colour', depth = 1},
-                {colour = 4, name = 'Glow', depth = 1}, table.unpack(tail, 3)}
-            same(new().options(CH27, nil, nil, {'Shoes'}), loose, 'worn as pieces: no toggle rows')
+                table.unpack(tail, 3)}
+            same(new().options(CH27, nil, nil, {'Shoes'}), loose, 'worn as pieces: only their controls')
             same(new().options(CH27, 35, nil, {'Shoes', 'Gloves'}), loose, 'an open toggle opens nothing')
+            local every = {{header = 'Ocean Maid'}, {section = 'Other', toggles = {}},
+                {colour = 1, name = 'Boot colour', desc = 'Leather', depth = 1}, {number = 1, name = 'Shine', depth = 1},
+                {finish = 1, name = 'Finish', depth = 1}, {colour = 2, name = 'Lining colour', depth = 1},
+                {colour = 4, name = 'Glow', depth = 1}, table.unpack(tail, 3)}
+            same(new().options(CH27, nil, nil, {'Gloves'}), {{header = 'Ocean Maid'}, table.unpack(tail, 3)},
+                "the cuffs (17, 24, 25): none of these controls, the shape keys stay")
+            same(new().options(CH27, nil, nil, {'Hood'}), every, 'no worn piece with materials: every control')
             same(new().options(CH27, nil, nil, nil), {{header = 'Ocean Maid'}, {section = 'Shoes', toggles = {35}},
                 boots, table.unpack(tail)}, 'worn whole: the toggles stay')
             item.UserConfigs.VectorControls, item.UserConfigs.ScalarControls = nil, nil

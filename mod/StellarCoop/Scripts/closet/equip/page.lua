@@ -1539,7 +1539,10 @@ function EquipPage.new(o)
             if kit then pcall(kit.show,false) end
             local top=stack[#stack]
             -- The row that opened the page selected again (game check of 28aab25a: back came to row 1).
-            region.open(top.region,top.rows or region_rows(top.region,top.sort,top.sub),menu(),sb_view(),e.from,
+            -- Game check of b4548f6d6: back from the Shape page (opened by X, no row) came to No base body, whose
+            -- hover took her base body off the studio: a Body page with no row goes back on its worn row.
+            local rows=top.rows or region_rows(top.region,top.sort,top.sub)
+            region.open(top.region,rows,menu(),sb_view(),e.from or top.tile=='mix' and pace.worn_at(rows) or nil,
                 region_label(top),top.sub,top.tile=='mix' or nil)
             -- S3 (sweep of c972e17c): back from a Custom row's Colour & options page was followed by a second back
             -- that closed the Custom list (the screen read as SB's Default list). Once a Lua load: what shows then.
@@ -1569,6 +1572,8 @@ function EquipPage.new(o)
             local e=table.remove(stack)
             popped(e,'the online page turned off')
             if e.region then region.close() end
+            -- Review of b4548f6d6: the framing from before the page, as back and drop give it.
+            if (e.region=='head' or e.mix) and cam.frame then pcall(cam.frame,false) end
             put_back(e)
         end
         ended(root)
@@ -2618,10 +2623,27 @@ function EquipPage.new(o)
         for k,x in ipairs(list) do if x==(tab and e.region or e.sub) then i=k end end
         if i==0 and dir<0 then i=1 end -- Gone from the list: the step lands on its first or last.
         local to=list[(i-1+dir)%#list+1]
+        local to_sub=nil -- A region step's category (nil: its first).
+        -- Review of b4548f6d6: under the Favorites sort a step landed on empty lists (the regions and categories
+        -- count every row). It goes on to the next one with a favourite; none: back to the Default sort.
+        if e.sort=='fav' then
+            local found=false
+            for n=1,#list do
+                local cand=list[(i-1+dir*n)%#list+1]
+                if tab then
+                    local subs=pm.subs(cand)
+                    for _,x in ipairs(#subs>0 and subs or {false}) do
+                        if not found and #region_rows(cand,'fav',x or nil)>0 then found,to,to_sub=true,cand,x or nil end
+                    end
+                elseif #region_rows(e.region,'fav',cand)>0 then found,to=true,cand end
+                if found then break end
+            end
+            if not found then e.sort,e.sort_at=nil,nil end
+        end
         if tab then
             if cam.frame then cam.frame(to) end
             e.region,e.subs=to,pm.subs(to)
-            e.sub=e.subs[1]
+            e.sub=to_sub or e.subs[1]
         else e.sub=to end
         pace.mix_last={region=e.region,sub=e.sub}
         log('equip: Mix and Match on '..e.region..' / '..tostring(e.sub or '-'))
@@ -2650,7 +2672,8 @@ function EquipPage.new(o)
         end
         if pace.mix_view() then -- The arrows the category, X the Colour key (the pad's are read in the tick).
             if not pad and (word=='left' or word=='right') then pace.mix_step('cat_'..word) end
-            if word=='colour' then pace.mix_colour() end
+            -- Review of b4548f6d6: X in the camera mode opened Colour and dropped the mode; the pad's Square is guarded.
+            if word=='colour' and not cam_on then pace.mix_colour() end
             return true
         end
         if word=='right' and not pad and on_shape() then return open(function() pm.open_shape() end) end
@@ -3250,8 +3273,9 @@ function EquipPage.new(o)
                 if r~='custom' and (e.remounts or 0)<EquipPage.REMOUNT then
                     e.remounts=(e.remounts or 0)+1
                     local row=region.selected()
-                    local fine,err=pcall(region.open,r,e.rows or region_rows(r,e.sort),menu(),sb_view(),
-                        row and row.id or nil,region_label(e))
+                    -- Review of b4548f6d6: the Mix and Match page's category and title kept (its sub, its mix).
+                    local fine,err=pcall(region.open,r,e.rows or region_rows(r,e.sort,e.sub),menu(),sb_view(),
+                        row and row.id or nil,region_label(e),e.sub,e.tile=='mix' or nil)
                     log(("equip: our list put in again over SB's list under the %s page (%d): %s"):format(r,
                         e.remounts,fine and (region.info and region.info() or 'no info') or tostring(err)))
                 end
@@ -3591,7 +3615,9 @@ function EquipPage.new(o)
                     if me.tile=='mix' and pad then
                         put(pace.hint('tab',h.tab,'UI_LeftTrigger','tab',nil,nil,nil,nil,'UI_RightTrigger'))
                     elseif me.tile=='mix' then
-                        put(pace.hint('tab',h.tab,'None','tab','Z',nil,nil,nil,nil,'C'))
+                        -- Review of b4548f6d6: main/keys.lua binds W for Z on AZERTY; the hint names that key.
+                        local z=o.azerty and o.azerty() and 'W' or 'Z'
+                        put(pace.hint('tab',h.tab,'None','tab',z,nil,nil,nil,nil,'C'))
                     end
                     if #me.subs>0 and pad then
                         put(pace.hint('sub',h.sub,'UI_DPad_Left','sub',nil,nil,nil,nil,'UI_DPad_Right'))
@@ -3683,7 +3709,11 @@ function EquipPage.new(o)
                 -- The Mix and Match page outside the camera mode: D-pad Left and Right step the category, Square
                 -- (pad_bits 1) is the Colour key.
                 if not cam_on and pace.mix_view() then
-                    if edge then pace.mix_step('cat_right')
+                    -- Review of b4548f6d6: a step that opened the Shape page drops the press's late word too.
+                    if edge then
+                        local n=#stack
+                        pace.mix_step('cat_right')
+                        if #stack>n then dropped_at=clock()+EquipPage.DROP end
                     elseif h==1 and dpad~=nil and dpad~=1 then pace.mix_step('cat_left') end
                     if bits%2==1 and pace.x_bit==0 then pace.mix_colour() end
                 elseif edge and cam_on then cam.word('light_next')

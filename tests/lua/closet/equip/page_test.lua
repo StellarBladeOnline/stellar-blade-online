@@ -400,6 +400,7 @@ local function make(w, real, opts)
         lap = opts and opts.lap,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
+        azerty = function() return s.azerty end,
         -- The Earring list's custom rows: s.ear_ids (the CNS earrings installed), none by default.
         custom_rows = function(kind)
             if kind ~= 'earring' then return {row('custom:x'), row('custom:y')} end
@@ -1394,6 +1395,9 @@ return run('page', {
             return tostring(x.key) .. ' ' .. tostring(x.key2) .. '=' .. x[1]
         end
         eq(keyed('tab'), 'Z C=Region') eq(keyed('sub'), 'Left Right=Category')
+        -- Review of b4548f6d6: main/keys.lua binds W for Z on AZERTY; the hint names the bound key.
+        s.azerty = true; s.now = s.now + 1; p.tick() eq(keyed('tab'), 'W C=Region', 'AZERTY')
+        s.azerty = nil; s.now = s.now + 1; p.tick() eq(keyed('tab'), 'Z C=Region')
         local preload = {}
         for _, k in ipairs(require('closet.equip.hints').KEYS) do preload[k] = true end
         for _, k in ipairs({'Z', 'C', 'Left', 'Right'}) do ok(preload[k], k .. ' preloaded') end
@@ -1515,6 +1519,32 @@ return run('page', {
         B.focus_id = 'mix'; p.tick()
         p.pad('select') eq(R.opens[#R.opens], 'base', 'Base Body, not Head')
     end,
+    -- Review of b4548f6d6: under the Favorites sort a region step went on to empty lists. It goes to the next region
+    -- and category with a favourite; with none, back to the Default sort.
+    favourites_steps_skip_empty_lists = function()
+        local p, s, _, _, _, _, R = on_button({}, 'mix')
+        s.pm.regions = function() return {'head', 'base', 'torso', 'legs'} end
+        s.pm.subs = function(id) return id == 'torso' and {'clothing', 'piercings'} or {} end
+        local rows = s.pm.region_rows
+        s.pm.region_rows = function(id, sub)
+            local out = {{id = 'none:Chest', none = true, slot = 'Chest', text = 'None'}}
+            if id == 'torso' and sub == 'piercings' then
+                out[2] = {id = 'NipplePiercing:f', fit = 'f', slot = 'NipplePiercing', text = 'P'}
+            end
+            if id == 'base' then out[2] = {id = 'BaseBody:g', fit = 'g', slot = 'BaseBody', text = 'G'} end
+            return out
+        end
+        s.favs.f = true
+        p.pad('select') eq(R.opens[#R.opens], 'base')
+        p.key('refresh') -- F: the Favorites sort.
+        p.pad('sub_right') eq(R.opens[#R.opens], 'torso', 'the next region with a favourite')
+        eq(R.sub, 'piercings', 'on its category with one') eq(#R.rows, 1, 'the favourite alone')
+        p.pad('sub_right') eq(R.opens[#R.opens], 'torso', 'none elsewhere: the same one again')
+        s.favs.f = nil
+        p.pad('sub_right') eq(R.opens[#R.opens], 'legs', 'no favourite: the plain step')
+        eq(#R.rows, 1, 'the Default sort: every row (its None)')
+        s.pm.region_rows = rows
+    end,
     -- Review of task 9b: on Base Body a base body row opens the Shape page (the base body's Skin and Shape) by Square,
     -- X, D-pad Right, the Right arrow and a click on the Shape hint (Base Body has no category to step); the Shape
     -- hint shows in place of Colour & options.
@@ -1533,6 +1563,10 @@ return run('page', {
                 elseif how == 'key' then eq(p.key('right'), true)
                 else s.hint_hover = 'shape'; eq(p.click('left'), true); s.hint_hover = nil end
                 eq(opened(s) and opened(s)[1], 'open_shape', how) eq(R.up, false, how .. ': the region list hidden')
+                -- Game check of b4548f6d6: back came to row 1 (No base body). Back lands on the worn row (here
+                -- nothing worn: the None row) when no row opened the page.
+                eq(p.pad('back'), true) eq(R.up, true, how .. ': the list again')
+                ok(R.at ~= nil, how .. ': back on a row, not on row 1 by default')
             end
         end)
     end,
@@ -5221,6 +5255,23 @@ return run('page', {
         s.mouse = {2400, 1000}; p.click('left')
         s.now = s.now + 0.02; s.hint_hover = 'camera'; p.tick(); p.tick(); s.hint_hover = nil
         eq(c.toggles, 1, 'pointer still: acts once')
+    end,
+    -- Review of b4548f6d6: X in the camera mode on the Mix and Match page opened the Shape (or Colour) page and
+    -- dropped the camera mode; the pad's Square was already guarded.
+    the_colour_key_in_the_camera_mode_opens_nothing = function()
+        with_more(function()
+            local c = fake_cam()
+            local p, s, _, _, _, _, R = on_button({}, 'mix', {cam = c})
+            p.pad('select') eq(R.opens[#R.opens], 'base')
+            R.sel = {id = 'SkinSuit:sk', slot = 'SkinSuit', fit = 'sk'}; s.now = s.now + 1; p.tick()
+            -- C is the region key here: the camera mode by its hint (or L3).
+            s.now = s.now + 1; s.hint_hover = 'camera'; p.click('left'); s.hint_hover = nil
+            eq(c.on, true, 'the camera mode by its hint')
+            eq(p.key('colour'), true) eq(opened(s), nil, 'no page in the camera mode') eq(c.on, true)
+            s.now = s.now + 1; s.hint_hover = 'leave'; p.click('left'); s.hint_hover = nil
+            eq(c.on, false, 'left by its Leave hint')
+            eq(p.key('colour'), true) eq(opened(s)[1], 'open_shape', 'out of it: the Shape page')
+        end)
     end,
     camera_mode_light_keys_and_dpad = function()
         local c = fake_cam()

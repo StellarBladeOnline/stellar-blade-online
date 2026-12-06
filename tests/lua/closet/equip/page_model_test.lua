@@ -255,7 +255,8 @@ return run('page_model', {
             local pf, h = row_of(rows, 'family:peakform'), row_of(rows, 'family:horsen')
             eq(pf.text, T.en.closet.equip.parts:format('Peak Form', 3), 'its family name: Crown is a head piece')
             eq(h.text, T.en.closet.equip.parts:format('Horsen', 2), "the skirt only on Ayane counts")
-            eq(pf.fit, 'pf', 'no Primary: the first by pack') eq(h.fit, 'h1', 'the Primary')
+            -- Review of b4548f6d6: the worn family's row is the worn base body (its hover keeps her body).
+            eq(pf.fit, 'pf', 'no Primary: the first by pack') eq(h.fit, 'h0', 'its family worn: Ayane, the worn one')
             eq(pf.slot, 'BaseBody') eq(h.family, 'horsen') eq(h.bodies, 2) eq(pf.icon, '/Game/I/Peak Form')
             eq(h.worn, true, 'Ayane worn: its family') eq(pf.worn, nil)
             local list = pm.region_rows('base', 'horsen')
@@ -264,6 +265,7 @@ return run('page_model', {
             eq(list[2].text, T.en.closet.equip.part:format('Horsen nude', 1)) eq(list[2].slot, 'BaseBody')
             worn = {{fit = 'top'}}
             eq(row_of(pm.region_rows('base'), 'family:horsen').worn, nil, 'no base body')
+            eq(row_of(pm.region_rows('base'), 'family:horsen').fit, 'h1', 'not worn: the Primary')
             eq(row_of(pm.region_rows('base'), 'none:BaseBody').worn, true, 'No base body marked')
             same(pm.regions(), {'head', 'base', 'torso', 'legs'}, 'the Crown under Head, the heels under Legs')
         end)
@@ -321,6 +323,63 @@ return run('page_model', {
             local rows = whole.region_rows('torso')
             eq(row_of(rows, 'Chest:bq').unavailable, nil) eq(row_of(rows, 'Chest:top').unavailable, 'eve')
         end)
+    end,
+    -- Game check of b4548f6d6: two rows both named 'Pubic hair' from two packs, and the detail line named the pack's
+    -- folder (Top: StageFighter). Pieces of one name get their outfit's name; the line names the outfit.
+    pieces_of_one_name_name_their_outfit = function()
+        with_parts(function(pm)
+            Fits.PACKS.bq2 = {Outfit = 'Ruby Set', Pack = 'RubyFolder', Origin = 'custom', Slot = 'FullOutfit',
+                Mesh = '/Game/R', Whole = true, Body = 'peakform', Role = 'parts',
+                Pieces = {{Slot = 'Chest', Name = 'BQ top'}}}
+            local rows = pm.region_rows('torso')
+            eq(row_of(rows, 'Chest:bq').text, 'BQ top · Battle Queen')
+            eq(row_of(rows, 'Chest:bq2').text, 'BQ top · Ruby Set')
+            eq(row_of(rows, 'Chest:bq2').line, T.en.closet.slots.Chest .. ': Ruby Set', 'the outfit, not its folder')
+            eq(row_of(rows, 'Cape.cloth:bq').text, 'Cape (cloth)', 'a name of its own: as it is')
+        end)
+    end,
+    -- Game check of b4548f6d6: a body family with no name of ours showed its sidecar Body id (Haley_Bunny) and the
+    -- line its folder (Body: FitBase). The family row names its main base body's outfit, the line the outfit.
+    a_family_without_a_name_shows_its_outfit = function()
+        with_parts(function(pm)
+            Fits.PACKS.hb = {Outfit = 'Haley Bunny', Pack = 'Haley_Folder', Origin = 'custom', Slot = 'FullOutfit',
+                Mesh = '/Game/H', Whole = true, Body = 'Haley_Bunny', Role = 'body', Skin = {[0] = {'TorsoUpper'}},
+                Pieces = {}}
+            local rows = pm.region_rows('base')
+            local hb, pf = row_of(rows, 'family:Haley_Bunny'), row_of(rows, 'family:peakform')
+            ok(hb and hb.text:find('^Haley Bunny'), hb and hb.text)
+            eq(hb.line, T.en.closet.slots.BaseBody .. ': Haley Bunny')
+            ok(pf.text:find('^' .. T.en.closet.families.peakform), 'a family of ours keeps its name: ' .. pf.text)
+        end)
+    end,
+    -- Review of b4548f6d6: after a body family switch an old family's piece stays in the choices, off her. Its Needs
+    -- body row is not marked worn; the slot's None is.
+    a_piece_off_her_marks_its_none_not_its_row = function()
+        local by_id, packs = Fits.BY_ID, Fits.PACKS
+        Fits.BY_ID = {}
+        Fits.PACKS = {
+            pf = {Outfit = 'Peak Form', Pack = 'Pk', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/P',
+                Whole = true, Body = 'peakform', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}},
+            hz = {Outfit = 'Horsen', Pack = 'Hz', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/H',
+                Whole = true, Body = 'horsen', Role = 'body', Skin = {[0] = {'TorsoUpper'}}, Pieces = {}},
+            bq = {Outfit = 'Battle Queen', Pack = 'Bq', Origin = 'custom', Slot = 'FullOutfit', Mesh = '/Game/B',
+                Whole = true, Body = 'peakform', Role = 'parts', Pieces = {{Slot = 'Chest', Name = 'BQ top'}}}}
+        local good, why = pcall(function()
+            local worn = {{fit = 'hz', slots = {'BaseBody'}}, {fit = 'bq', slots = {'Chest'}}}
+            local model = Model.new({slots = Slots, fits = Fits, installed = function() return true end})
+            local pm = PageModel.new({model = model, words = function() return T.en end,
+                dress = {choices = function() return worn end}, studio = {show = function() return true end},
+                presets = {list = function() return {} end}})
+            local rows = pm.region_rows('torso')
+            local bq, none = row_of(rows, 'Chest:bq'), row_of(rows, 'none:Chest')
+            eq(bq.unavailable, 'peakform') eq(bq.worn, nil, 'off her: not Equipped')
+            eq(none.worn, true, 'the None row is')
+            worn[1] = {fit = 'pf', slots = {'BaseBody'}}
+            rows = pm.region_rows('torso')
+            eq(row_of(rows, 'Chest:bq').worn, true, 'on her body: Equipped') eq(row_of(rows, 'none:Chest').worn, nil)
+        end)
+        Fits.BY_ID, Fits.PACKS = by_id, packs
+        ok(good, why)
     end,
     an_unavailable_row_shows_its_reason = function()
         with_parts(function(pm)
