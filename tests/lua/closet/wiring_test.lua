@@ -609,6 +609,67 @@ local tests = {
         package.loaded['closet.head.stock'], package.loaded['closet.equip.studio'] = stock, studio
         if not good then error(why, 0) end
     end,
+    -- Game check (6 Dec 2026: a CNS face in Dress.LATE since +1.4 s asked again at +17 s, the look worn 21 ms later
+    -- without it): a path in Dress.LATE asked again is waited for again, not judged late at its first poll.
+    the_look_preload_waits_again_for_a_late_path = function()
+        local U = require('core.unreal')
+        package.loaded['closet.head.stock'] = nil
+        local Real = require('closet.head.stock')
+        local saved = {U.controller, U.object_at, StaticFindObject, LoadAsset}
+        local stock, studio = package.loaded['closet.head.stock'], package.loaded['closet.equip.studio']
+        local pawn = {type = function() return 'UObject' end, IsValid = function() return true end}
+        local pc = {K2_GetPawn = function() return pawn end}
+        local polls, lates = 0, {}
+        U.controller = function() return pc end
+        U.object_at = function(p, ctx)
+            if ctx ~= pc then return end
+            if p == '/Game/A.A' then
+                polls = polls + 1
+                return polls > 3 and {} or nil, true -- In at its fourth find (the probe's, then the polls).
+            end
+            return nil, true
+        end
+        StaticFindObject = function() end
+        LoadAsset = function() end
+        package.loaded['closet.head.stock'] = {loc_key = function() end, env = function() return {} end,
+            steps = function() return function() return true, {} end, {steps = 1, units = 1, slowest = 0} end,
+            preload = Real.preload}
+        package.loaded['closet.equip.studio'] = {done_loading = function() return true end,
+            load_async = function() end,
+            late = function(p, _, find) lates[#lates + 1] = p; return find(p) == nil end,
+            new = function()
+                local function none() end
+                return {tick = none, stop = none, show = function() return true end, forget = none, lily_worn = none,
+                    comrade_worn = function(k) return k .. '.fit' end}
+            end}
+        local Dress = require('closet.dress')
+        local good, why = pcall(function()
+            local _, _, logged, given = wire({}, {['closet.head.stock'] = true, ['closet.equip.studio'] = true})
+            Dress = require('closet.dress') -- The wiring's.
+            Dress.LATE['/Game/A.A'] = true -- Not in after an earlier wait.
+            local step = given.dress.preload({'/Game/A.A'}, nil, true) -- The restore's ask again.
+            eq(type(step), 'function', 'EVE: an async preload')
+            local ended = false
+            for _ = 1, 20 do if step() then ended = true; break end end
+            ok(ended, 'ended') same(lates, {}, 'never judged late: it came in within its wait')
+            -- Another preload (mix again, the head part's, the key icons) goes past it at once, as before.
+            polls = -1000 -- Never in.
+            step = given.dress.preload({'/Game/A.A'}, 'closet mix again')
+            ended = false
+            for _ = 1, 5 do if step() then ended = true; break end end
+            ok(ended, 'ended at once') same(lates, {'/Game/A.A'}, 'judged late at its first poll')
+            local said = 0
+            for _, l in ipairs(given.printed or {}) do
+                if l:find('closet restore: 1 path(s) in after ', 1, true) then said = said + 1 end
+            end
+            eq(said, 1, 'in')
+            same(logged, {}, 'no part raised')
+        end)
+        Dress.LATE['/Game/A.A'] = nil
+        U.controller, U.object_at, StaticFindObject, LoadAsset = table.unpack(saved)
+        package.loaded['closet.head.stock'], package.loaded['closet.equip.studio'] = stock, studio
+        if not good then error(why, 0) end
+    end,
     -- Review of 083f44eb (tests/lua/main/idle_test.lua: 10 StaticFindObject calls at the title, one a key icon, each
     -- with a LoadAsset on a miss): the hints' key icons load in a world once the catalogue is in, asked async with EVE
     -- as world context, then held one a pass, each found through object_at's soft path (the Image class too). Nothing

@@ -97,7 +97,7 @@ local head=require('closet.head.wear').new({log=log,
     toggles=function() return M.closet_options.toggles() end,
     tell=function(build) if M.tell then M.tell(build) end end})
 M.closet=require('closet.dress').new({
-    preload=function(paths,what) if look_preload then return look_preload(paths,what) end end,
+    preload=function(paths,what,again) if look_preload then return look_preload(paths,what,again) end end,
     frame=function() return frames end,world=in_world,
     log=log,
     store=M.link and M.link.store('sbo-closet.txt'),paused=paused,
@@ -661,7 +661,7 @@ local RESTORE_WAIT,RESTORE_UUID=5,1000000
 -- The dress's mix again asks through it too (what: 'closet mix again'). Each ask of the Lua load takes
 -- a UUID of its own: an action of an earlier call may still wait in a paused world.
 local uuid=RESTORE_UUID
-function look_preload(paths,what)
+function look_preload(paths,what,again)
     if not (Stock.preload and Studio.load_async and Studio.done_loading) then return nil end
     local U=require('core.unreal')
     local pc=U.controller()
@@ -682,7 +682,13 @@ function look_preload(paths,what)
         ask=ask,loaded=loaded,
         -- Review: a path not in after its wait goes to Dress.LATE (Studio.late); the poll goes past it and
         -- the wear never loads it on the game thread.
-        late=Studio.late and function(p,took) return Studio.late(p,took,find) end,
+        -- Measured in game (6 Dec 2026: the restore asked a CNS face again at +17 s, a path in Dress.LATE since +1.4 s,
+        -- and wore the look 21 ms later without it): again (the restore's asks): a path asked again is waited for
+        -- again. Review: the others (mix again, the head part's, the key icons) go past it at once, as before.
+        late=Studio.late and function(p,took)
+            if again and took<RESTORE_WAIT and require('closet.dress').LATE[p] then return false end
+            return Studio.late(p,took,find)
+        end,
         clock=os.clock,budget=STOCK_BUDGET,wait=RESTORE_WAIT,log=log})
 end
 local ready=false -- The catalogue was merged into Fits at least once this Lua load.

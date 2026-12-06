@@ -1142,7 +1142,6 @@ function Head.new(o)
             end
         end
         if #off==0 then
-            if not named then return end -- Not in the catalogue yet: a cut stays until it is.
             if own_cut then
                 local cc=Doro.same(own_cut.c,own_cut.path)
                 if cc then cut(cc,0,{}) end

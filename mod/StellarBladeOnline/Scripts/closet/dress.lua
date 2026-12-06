@@ -627,6 +627,11 @@ function Dress.new(o)
     local pending,tries,retry_at=nil,0,0 -- The kept line's fields once read; restore's failed wears; its next try.
     -- early: the restore's last try went in before the stock (its tries not counted); early_said: said once.
     local early,early_said=false,false
+    -- soon: the restore's last try left out stock pieces the stock's read brings (the file keeps them); later: once
+    -- that read is in, the kept look is worn whole (the tick's restart).
+    -- heads_wait: some of soon's pieces are head pieces still loading (later.heads: worn again each second).
+    local soon,later,heads_wait=false,false,false
+    local preload_said=false -- The restore's first preload said (a failed try asks the look again).
     local bare,left_out=false,{} -- Restore wears without head pieces (after RETRIES head refusals); the ones said.
     local mode='auto' -- Dress.plan's body rule for this Lua load (body_mode).
     local fights={} -- The clock of each mix again since the last wear (an outside fight, Dress.FIGHT).
@@ -1037,6 +1042,7 @@ function Dress.new(o)
     end
     -- sbo closet wear: the plan for choices, put on now.
     function self.wear(choices)
+        later=false -- Review: a look worn since the restore is not worn over by its restart.
         local busy=held()
         if busy then return false,busy end
         self.restore()
@@ -1159,6 +1165,7 @@ function Dress.new(o)
     end
     -- sbo closet off and sbo off: her own look back, the added meshes gone, the file cleared.
     function self.off()
+        later=false
         if not state and not restored then -- A kept look not worn again yet: dropped, its leftovers off EVE.
             local f=kept_fields()
             local found,eve=pcall(her)
@@ -1217,6 +1224,7 @@ function Dress.new(o)
     end
     local function done(clear,line)
         restored,pending=true,{}
+        later=soon and not clear and {at=clock()+1,heads=heads_wait}
         if clear then clear_file() end
         log('restore from sbo-closet.txt: '..line)
     end
@@ -1247,10 +1255,10 @@ function Dress.new(o)
         end
         return out
     end
-    -- Whether the kept words name a stock piece (an SB. id), which only the stock's read brings into the catalogue.
-    local function needs_stock(kept)
+    -- Whether the kept words name a pack piece (an id not SB.'s: a stock id comes with the stock's read only).
+    local function has_pack(kept)
         for x in (kept or ''):gmatch('%S+') do
-            if x:sub(1,3)=='SB.' then return true end
+            if x:sub(1,3)~='SB.' then return true end
         end
         return false
     end
@@ -1292,9 +1300,10 @@ function Dress.new(o)
         if now<retry_at then return end
         -- The pack catalogue read first: a pack suit on her body is a closet mesh, the kept words may name one.
         -- Measured in game (a first world: EVE at 46.4 s, the look worn at 62.0 s, 12 s of it the stock's read): a kept
-        -- look with no stock piece (no SB. id: closet/suits.lua's and closet/head/stock.lua's) waits for the packs alone.
+        -- look with a pack piece waits for the packs alone; its stock pieces (SB. ids: closet/suits.lua's and
+        -- closet/head/stock.lua's) go on after the stock's read (soon, later). A look of stock pieces alone waits for it.
         if o.packs then
-            local only=not needs_stock(f[5])
+            local only=has_pack(f[5])
             if o.packs(true,only)==false then return end
             early=only and o.packs(true)==false -- Gone through before the stock.
         end
@@ -1304,10 +1313,13 @@ function Dress.new(o)
         -- its wait: the wear then loads what is missing). No route: worn at once, as before.
         if pre~=true and o.preload and (f[5] or '')~='' then
             if pre==nil then
-                local fine,step=pcall(o.preload,look_paths(f[5]))
+                local fine,step=pcall(o.preload,look_paths(f[5]),nil,true)
                 pre=fine and step or true
-                log(type(pre)=='function' and 'restore: the kept look asked async before it is worn'
-                    or 'restore: no async preload of the kept look: '..tostring(fine and 'no route' or step))
+                if not preload_said then
+                    preload_said=true
+                    log(type(pre)=='function' and 'restore: the kept look asked async before it is worn'
+                        or 'restore: no async preload of the kept look: '..tostring(fine and 'no route' or step))
+                end
             end
             if type(pre)=='function' then
                 local fine,ended=pcall(pre)
@@ -1326,6 +1338,10 @@ function Dress.new(o)
             stage_at=o.frame and o.frame() -- The paint layers wait for the next frame (self.held).
             if ran and worn then return done(false,'worn again: '..kept..body_notes(plan)) end
             undone=false -- The next try takes her leftovers off again.
+            -- Measured in game (6 Dec 2026: the Mai Biker body, a CNS face and a hair asked async at +0.4 s of a first
+            -- world, none in 16 s later; asked after the stock's read before, in after 50 ms): the next try asks them
+            -- again (a path in Dress.LATE is asked again by a new preload).
+            if pre==true then pre=nil end
             if head_on and not state then pcall(head.give_back) end -- No look on her: none of its head pieces either.
             head_on=false
             tries=tries+1
@@ -1374,6 +1390,7 @@ function Dress.new(o)
         if choices then
             local rest,heads,missing={},false,false
             local unread=o.unread and o.unread()>0
+            soon,heads_wait=false,false -- This try's.
             for _,c in ipairs(choices) do
                 local fit=fits.get(c.fit)
                 local slots=c.slots or {fit and fit.Slot}
@@ -1381,19 +1398,39 @@ function Dress.new(o)
                 for _,slot in ipairs(slots) do head=head and Slots.group(Fits.base(slot))=='head' end
                 heads=heads or head
                 local gone=fit==nil -- No pack or stock read has it: its pack was removed.
-                missing=missing or gone
-                if gone or head and (bare or not self.installed(c.fit)) then
-                    if not left_out[c.fit] then
-                        left_out[c.fit]=true
-                        log('restore: '..c.fit..(gone and unread and ' is in no pack read, kept in the file'
-                            or gone and ' is in no installed pack, left out'
-                            or bare and ' left out' or ' is not installed, left out'))
+                -- Before the stock's read a stock piece is not gone: it goes on after it.
+                local waits=gone and early and c.fit:sub(1,3)=='SB.'
+                -- Measured in game (6 Dec 2026: a CNS face and a hair asked async at +0.4 s of a first world, not in
+                -- at the body's wear at +3.9 s, then left out of the file): before the stock's read a head piece
+                -- still loading is kept in the file too, and the look is worn again each second until it is in.
+                local installed=gone or self.installed(c.fit)
+                local loading=not gone and head and early and not bare and not installed
+                soon,heads_wait=soon or waits or loading,heads_wait or loading
+                missing=missing or gone and not waits
+                if gone or head and (bare or not installed) then
+                    local why=waits and ' waits for the stock read, kept in the file'
+                        or loading and ' is not in yet, kept in the file'
+                        or gone and unread and ' is in no pack read, kept in the file'
+                        or gone and ' is in no installed pack, left out'
+                        or bare and ' left out' or ' is not installed, left out'
+                    if not left_out[c.fit..why] then
+                        left_out[c.fit..why]=true
+                        log('restore: '..c.fit..why)
                     end
                 else rest[#rest+1]=c end
             end
             -- Only gone pieces: the file stays for a later Lua load (their pack back).
-            if (heads or missing) and #rest==0 then return done(false,'nothing of '..kept..' can be worn now') end
-            if not (missing and unread) then all=nil end
+            if (heads or missing) and #rest==0 then
+                -- Review: before the stock's read pieces that wait or still load are tried again each second (their
+                -- loads asked again), not given up with nothing worn.
+                if soon then
+                    retry_at,stage_at=now+1,nil
+                    if pre==true then pre=nil end
+                    return
+                end
+                return done(false,'nothing of '..kept..' can be worn now')
+            end
+            if not (missing and unread or soon) then all=nil end
             choices,bare=guard(rest),bare or not heads -- bare: a later refusal is not a head's.
             plan,why=Dress.plan(choices,fits,mode,toggles(),character)
         end
@@ -1464,6 +1501,19 @@ function Dress.new(o)
     -- Once a second at most (each frame for Dress.FRESH s after a new world), on the game thread: the watchdog.
     function self.tick()
         local fresh=fresh_tick()
+        -- The stock's read in after a restore that left its stock pieces out: the kept look (the file's line, read
+        -- again) worn whole over the one on her, no leftovers taken off first.
+        if later and restored and state then
+            local stock=not o.packs or o.packs(true)~=false
+            if stock or later.heads and clock()>=later.at then
+                restored,pending,later,soon,heads_wait,early=false,nil,false,false,false,false
+                undone,head_on,head_read,pre,stage_at,body_due=true,false,false,nil,nil,nil
+                tries,retry_at,bare=0,0,false
+                if stock then left_out={} end
+                log(stock and 'restore: the stock read: the kept look worn whole'
+                    or 'restore: the kept look worn again for its pieces still loading')
+            end
+        end
         if not restored then self.restore() end
         if body_due then return end -- The restore's body comes at the next frame, then the watchdog.
         -- No plan: nothing mixed. Stopped: an outside fight over the body (below).
