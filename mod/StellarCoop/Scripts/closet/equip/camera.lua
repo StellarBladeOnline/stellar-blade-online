@@ -666,17 +666,15 @@ function Cam.new(o)
                     local dy,dz=base and 0 or pan,base and 0 or height
                     if U.valid(r.c) then r.c:K2_SetRelativeLocation({X=b.X,Y=b.Y+dy,Z=b.Z+dz},false,{},false) end
                 end
-                -- Review of the Head framing's height (game check of 6d682fc76): a write with a zoom or turn step of its
-                -- own takes no nudge (the step re-poses); a nudge then hid SB's writes of the progress from the hold
-                -- for Cam.NUDGE_T.
-                if Cam.NUDGE and not base and (zero or dzoom==0 and dyaw==0) then
+                -- Game check of 27d982dcf: a write with its own zoom step and no nudge left SB's Exospine studio
+                -- sequence turning the camera to her side on the Head page; the nudge re-poses over it (its 0.1 s hides
+                -- SB's progress writes from the hold, which puts them back when it ends).
+                if Cam.NUDGE and not base then
                     -- On and off on each write of a run (the first one on): SB re-poses only on a progress change.
                     flip=not (nudged and flip)
                     saved=tsp
                     a.TargetSplineProgress=flip and tsp+(tsp+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY) or tsp
                     nudged,nudge_t=true,Cam.NUDGE_T
-                elseif nudged and not base then
-                    nudged,saved=false,nil -- The step wrote the progress: an earlier nudge ends (its saved is old).
                 end
             elseif nudged and nudge_t>0 and not base then
                 if tsp~=saved then -- A zoom step while nudged: the nudge from the new progress.
