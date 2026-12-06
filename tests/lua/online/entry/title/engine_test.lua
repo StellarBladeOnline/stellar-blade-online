@@ -4,7 +4,8 @@
 -- online/entry/title/engine.lua over fake UE4SS objects: SB's black with its arguments and its GUID read; the lines put
 -- only on live loading widgets in the viewport; the title's live widgets collapsed and given back as they were, never
 -- on another object at a kept address; the title menu's widgets collapsed, the movie left; the loaded-through check;
--- an actor destroyed only while it is the one made.
+-- an actor destroyed only while it is the one made; SB's light setting applied with its data, taken off, its holder
+-- spawned with the data; the world rendering read with the controller.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayerController=function() return nil end}
 local function obj(full,more)
@@ -16,8 +17,16 @@ local function obj(full,more)
     return o
 end
 local guid,args={A=0,B=0,C=7,D=0},nil
-local lib=obj('Default__SBBlueprintLibrary',{LoadingScreenFadeAuto=function(_,...) args={...}; return guid end})
-local objects={['/Script/SB.Default__SBBlueprintLibrary']=lib}
+local env_calls={}
+local lib=obj('Default__SBBlueprintLibrary',{LoadingScreenFadeAuto=function(_,...) args={...}; return guid end,
+    ApplySBEnvSettingDataToScene=function(_,data) env_calls[#env_calls+1]='apply '..data.full end,
+    UnApplySBEnvSettingDataToScene=function(_,...) env_calls[#env_calls+1]='unapply '..select('#',...) end})
+local rendering=true
+local statics=obj('Default__GameplayStatics',{GetEnableWorldRendering=function(_,ctx)
+    env_calls[#env_calls+1]='rendering '..ctx.full
+    return rendering
+end})
+local objects={['/Script/SB.Default__SBBlueprintLibrary']=lib,['/Script/Engine.Default__GameplayStatics']=statics}
 StaticFindObject=function(path) return objects[path] end
 local lists={}
 FindAllOf=function(class) return lists[class] end
@@ -97,4 +106,28 @@ assert(destroyed==1)
 actor.valid=false
 E.destroy(actor,actor.full)
 assert(destroyed==1)
+
+-- SB's light setting: applied with the data, taken off with no argument; its holder spawned at the place with the data.
+local data=obj('SBEnvSettingData /Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV')
+E.apply_env(data)
+E.unapply_env()
+assert(table.concat(env_calls,', ')=='apply '..data.full..', unapply 0',table.concat(env_calls,', '))
+local pc_class=obj('Class /Script/Engine.PlayerController')
+objects['/Script/Engine.PlayerController']=pc_class
+local spawned
+local world={SpawnActor=function(_,class,at,turn)
+    spawned=obj('SBEnvControlVolume /Game/Lobby/Lobby.Lobby:PersistentLevel.SBEnvControlVolume_0',{class=class,at=at})
+    return spawned
+end}
+local pc=obj('BP_SBPlayerController_C /Game/Lobby/Lobby.Lobby:PersistentLevel.PC_0',{
+    IsA=function(_,c) return c==pc_class end,GetWorld=function() return world end})
+package.loaded.UEHelpers.GetPlayerController=function() return pc end
+local volume_class=obj('Class /Script/SB.SBEnvControlVolume')
+objects['/Script/SB.SBEnvControlVolume']=volume_class
+local a,full=E.env(data,{X=0,Y=0,Z=0})
+assert(a==spawned and full==spawned.full and a.class==volume_class and a.EnvSettingData==data and a.at.Z==0)
+env_calls={}
+assert(E.world_rendering()==true and env_calls[1]=='rendering '..pc.full)
+rendering=false
+assert(E.world_rendering()==false)
 print('online_entry_title_engine_test ok')

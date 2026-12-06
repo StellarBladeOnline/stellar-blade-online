@@ -14,12 +14,24 @@
 -- - The stage: BP_Studio_GameMenu_C (/Game/GameDesign/Level/Studio/BP_Studio_GameMenu). Its light volume in the maps
 --   that place it: an SBEnvControlVolume whose EnvSettingData is /Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV
 --   (AbyssLab_P: the volume at the studio root + (-2.6, -4.4, 245.1), scale 15.7, Priority 1000, VolumeRadius 5000).
+--   A volume spawned by Lua never joins SB's light blend: SBEnvControlVolume's register step (vtable +0x518,
+--   0x142618fe0) runs inside SpawnActor and skips a volume whose EnvSettingData (+0x318) is still empty.
+-- - SB's forced light setting: USBBlueprintLibrary::ApplySBEnvSettingDataToScene(data) (exec 0x142660980, in
+--   SBBlueprintLibrary's native table 0x145d68680) sets, in the WorldSettings of every UWorld, +0x2f0 = 1 and
+--   +0x2f8 = data + 0x90. UnApplySBEnvSettingDataToScene() (exec 0x142660870, same table) sets both back to 0 in every
+--   UWorld. The blend (0x1446b00a0) takes that one setting at weight 1 and skips the volume list while both are set.
+--   +0x2f8 is no UPROPERTY (SBWorldSettings' properties jump from WorldEnvControlSettings +0x2e0 to +0x320): it does
+--   not keep the data alive. The spawned volume holds it through its EnvSettingData property until unapply ran.
+-- - World rendering: UGameplayStatics::GetEnableWorldRendering(WorldContextObject) (exec 0x14476e430, in
+--   GameplayStatics' native table 0x14655a210) reads bit 2 (4 = off) of the world context's GameViewport (+0x210)
+--   +0x6c.
 -- - SB's async load: UKismetSystemLibrary::LoadAsset (exec 0x14482ba40) makes a latent action whose constructor
 --   0x1442bfcb0 calls RequestAsyncLoad 0x1445c5440 ("RequestAsyncLoad SingleDelegate"): the load starts in the call.
 local U=require('core.unreal')
 local E={}
 E.LIBRARY='/Script/SB.Default__SBBlueprintLibrary'
 E.KISMET='/Script/Engine.Default__KismetSystemLibrary'
+E.STATICS='/Script/Engine.Default__GameplayStatics'
 E.LOADING='WB_Loading_Basic_C'
 E.LOBBY={'WB_Lobby_C','WB_Lobby_Background_C'}
 E.MENU={'WB_Lobby_Menu_Set','Image_Eve_NewLogo','TextBlock_version','WB_Common_Indicator'}
@@ -107,12 +119,20 @@ function E.spawn(class,at)
     local a=assert(U.valid(pc:GetWorld():SpawnActor(class,at,{Pitch=0,Yaw=0,Roll=0})),'SpawnActor gave nothing')
     return a,U.text(a:GetFullName())
 end
--- The light volume beside the stage: an SBEnvControlVolume with env's settings.
-function E.env(env,at,scale,priority,radius)
+-- The holder of the light setting: an SBEnvControlVolume at at whose EnvSettingData keeps env loaded while it is
+-- applied (it never joins the blend: see the head of this file).
+function E.env(env,at)
     local a,full=E.spawn(U.find(E.ENV_CLASS),at)
-    a.EnvSettingData,a.Priority,a.VolumeRadius=env,priority,radius
-    a:SetActorScale3D({X=scale,Y=scale,Z=scale})
+    a.EnvSettingData=env
     return a,full
+end
+-- SB's forced light setting env on every world, and taken off every world.
+function E.apply_env(env) U.find(E.LIBRARY):ApplySBEnvSettingDataToScene(env) end
+function E.unapply_env() U.find(E.LIBRARY):UnApplySBEnvSettingDataToScene() end
+-- true when the controller's world is rendered, false when SB turned its rendering off.
+function E.world_rendering()
+    local pc=assert(U.controller(),'no player controller')
+    return U.find(E.STATICS):GetEnableWorldRendering(pc)==true
 end
 -- The actor spawned as full, destroyed while it is still that object.
 function E.destroy(a,full)

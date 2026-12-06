@@ -4,15 +4,15 @@
 -- The title stage (online/entry/title/stage.lua) over a fake engine, native part and creator: the loading screen's
 -- lines (two lines in one rich text, put on again until a widget took them), its tips stopped and lifted; the stage
 -- package asked once, ready once both are loaded through (asked again once freed), its time and memory said; the
--- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
--- widgets collapsed, its native asks routed to sbo_title_studio_*; the stage removed once the native part answers idle
--- after the creator closed, or when the title is left, or at sbo off (kept while the native part still holds it); the
--- release handed back each time; the title menu collapsed and given back.
+-- creator refused before the load and off the title, then opened on a spawned stage with its light setting applied
+-- (held by a volume), the world rendering said, the title's widgets collapsed, its native asks routed to sbo_title_studio_*; the stage removed once the native part answers idle
+-- after the creator closed, or when the title is left, or at sbo off (kept while the native part still holds it), the
+-- light setting taken off first each time; the release handed back each time; the title menu collapsed and given back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Title=require('online.entry.title.stage')
 
 local function world()
-    local w={log={},calls={},native_calls={},answer={},tips=0,black=true,loaded={},at_title=true,t=0}
+    local w={log={},calls={},native_calls={},answer={},tips=0,black=true,loaded={},at_title=true,t=0,rendering=true}
     local function rec(s) w.calls[#w.calls+1]=s end
     w.game={
         black=function(hold,fade) rec('black '..hold..' '..fade); return w.black end,
@@ -23,10 +23,10 @@ local function world()
         load_async=function(path) rec('load '..path:match('[^/.]+$')) end,
         loaded=function(path) return w.loaded[path] and {path=path} or nil end,
         spawn=function(class,at) rec('spawn '..class.path:match('[^/.]+$')..' '..at.Z); return 'studio','S' end,
-        env=function(env,at,scale,priority,radius)
-            rec(('env %s %.1f %.1f %d %d'):format(env.path:match('[^/.]+$'),at.Z,scale,priority,radius))
-            return 'volume','V'
-        end,
+        env=function(env,at) rec('env '..env.path:match('[^/.]+$')..' '..at.Z); return 'volume','V' end,
+        apply_env=function(env) rec('apply '..env.path:match('[^/.]+$')) end,
+        unapply_env=function() rec('unapply') end,
+        world_rendering=function() return w.rendering end,
         destroy=function(_,full) rec('destroy '..full) end}
     w.creator={
         open=function(o)
@@ -122,8 +122,9 @@ w.calls,w.native_calls={},{}
 local result='none'
 ok=w.title.stage.open_creator(2,true,function(r) result=r end)
 assert(ok)
-assert(joined(w.calls)=='spawn BP_Studio_GameMenu_C 0, env UIStudio_NEW_ENV 245.1 15.7 1000 5000, hide lobby, '
+assert(joined(w.calls)=='spawn BP_Studio_GameMenu_C 0, env UIStudio_NEW_ENV 0, apply UIStudio_NEW_ENV, hide lobby, '
     ..'creator open 2 true',joined(w.calls))
+assert(said(w,'title: light setting applied (UIStudio_NEW_ENV)') and said(w,'title: world rendering on'))
 assert(joined(w.native_calls)=='memory, studio_enter',joined(w.native_calls))
 ok,why=w.title.stage.open_creator(3,false,function() end)
 assert(not ok and why=='the creator is open')
@@ -136,7 +137,8 @@ w.title.tick()
 assert(#w.calls==0 and joined(w.native_calls)=='studio_state')
 w.answer.studio_state=8 -- idle
 w.title.tick()
-assert(joined(w.calls)=='destroy S, destroy V, show lobby kept, release',joined(w.calls))
+assert(joined(w.calls)=='unapply, destroy S, destroy V, show lobby kept, release',joined(w.calls))
+assert(said(w,'title: light setting taken off'))
 w.calls={}
 w.title.tick()
 assert(#w.calls==0,'Removed once')
@@ -146,7 +148,8 @@ w.refuse='the character creator is open'
 w.calls={}
 ok,why=w.title.stage.open_creator(1,false,function() end)
 assert(not ok and why=='the character creator is open')
-assert(joined(w.calls):find('destroy S, destroy V, show lobby kept, release',1,true),joined(w.calls))
+assert(joined(w.calls):find('apply UIStudio_NEW_ENV, hide lobby, creator open 1 false, unapply, destroy S, destroy V, '
+    ..'show lobby kept, release',1,true),joined(w.calls))
 w.refuse=nil
 
 -- The title left with the creator open: the creator closed (nil to done), nothing destroyed (the map took it).
@@ -157,7 +160,7 @@ assert(w.title.stage.open_creator(1,false,function(r) result=r end))
 w.calls={}
 w.at_title=false
 w.title.tick()
-assert(result==nil and joined(w.calls)=='creator close, release',joined(w.calls))
+assert(result==nil and joined(w.calls)=='creator close, unapply, release',joined(w.calls))
 w.at_title=true
 
 -- sbo off with the creator open and the native part idle: closed, lifted, removed.
@@ -166,7 +169,7 @@ assert(w.title.stage.open_creator(1,false,function() end))
 assert(w.title.loading.show('a','b'))
 w.calls,w.native_calls={},{}
 w.title.stop()
-assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
+assert(joined(w.calls)=='creator close, unapply, destroy S, destroy V, show lobby kept, release',joined(w.calls))
 assert(joined(w.native_calls)=='loading_lift, studio_state',joined(w.native_calls))
 -- sbo off while the native part still holds the stage (entering, on, leaving): the title's widgets back, the studio
 -- kept for SB's exit and its finalizer; dropped at the first tick that reads idle (after the next coop on).
@@ -187,7 +190,7 @@ for _,held in ipairs({2,1,6}) do
     assert(not ok and why=='the creator is open',why)
     w.answer.studio_state=8
     w.title.tick()
-    assert(joined(w.calls)=='destroy S, destroy V, release',joined(w.calls))
+    assert(joined(w.calls)=='unapply, destroy S, destroy V, release',joined(w.calls))
 end
 -- Kept at sbo off, then the title left: nothing destroyed (the map took it), released.
 assert(w.title.stage.open_creator(1,false,function() end))
@@ -196,13 +199,34 @@ w.title.stop()
 w.calls={}
 w.at_title=false
 w.title.tick()
-assert(joined(w.calls)=='release',joined(w.calls))
+assert(joined(w.calls)=='unapply, release',joined(w.calls))
 w.at_title,w.answer.studio_state=true,8
 -- stage.close() with the creator open: the creator closes; the stage goes at the native idle.
 w.calls={}
 assert(w.title.stage.open_creator(1,false,function() end))
 w.calls={}
 w.answer.studio_state=8
+assert(w.title.stage.close())
+w.title.tick()
+assert(joined(w.calls)=='creator close, unapply, destroy S, destroy V, show lobby kept, release',joined(w.calls))
+-- No holder: the setting is not applied (nothing would keep it loaded), nothing taken off; the world rendering said.
+w.game.env=function() error('SpawnActor gave nothing') end
+w.calls,w.log,w.rendering={},{},false
+assert(w.title.stage.open_creator(1,false,function() end))
+assert(not joined(w.calls):find('apply',1,true),joined(w.calls))
+assert(said(w,'title: no light holder, light setting not applied') and said(w,'title: world rendering off'))
+w.calls={}
+assert(w.title.stage.close())
+w.title.tick()
+assert(joined(w.calls)=='creator close, destroy S, show lobby kept, release',joined(w.calls))
+-- Apply refused by UE4SS: logged, nothing taken off.
+w.game.env=function() return 'volume','V' end
+w.game.apply_env=function() error('no such function') end
+w.game.world_rendering=function() error('no player controller') end
+w.calls,w.log={},{}
+assert(w.title.stage.open_creator(1,false,function() end))
+assert(said(w,'title: light setting not applied: ') and said(w,'title: world rendering not read: '))
+w.calls={}
 assert(w.title.stage.close())
 w.title.tick()
 assert(joined(w.calls)=='creator close, destroy S, destroy V, show lobby kept, release',joined(w.calls))
