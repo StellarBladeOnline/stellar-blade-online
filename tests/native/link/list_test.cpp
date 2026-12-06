@@ -76,7 +76,7 @@ int main() {
     assert(ops_with("search " + id(kPlayer[2])) == 0 && m[2].lobby() == L);
     F.ping_ms["sbo2"] = 40;
     m.tick(3, "list public");
-    assert(lines(m.status(3), "list=") == Texts{"list=public searching 0"} && saw("P4: searching for public online"));
+    assert(lines(m.status(3), "list=") == Texts{"list=public searching 0"} && saw("P4: searching for public Coop sessions"));
     m.round();
     const Client &c = F.client[3];
     const Filters asked = {{kLobbyKey, kTag, kLobbyEqual}, {kListKey, "1", kLobbyEqual}};
