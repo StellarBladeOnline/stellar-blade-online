@@ -3401,8 +3401,9 @@ function EquipPage.new(o)
                 if view and not cam_on and pace.mix_view() then view='turn' end
                 -- Measured in game (f_cam 0.5-0.6 KB a pass idle on a region page): off_list is handed, not read: the
                 -- camera reads the pointer only for a left press or a wheel notch (closet/equip/camera.lua's tick).
+                -- SB's list shown: its camera is SB's (no hold of ours puts the view back, camera.lua's listing).
                 cam.tick(cam_at and t-cam_at or 0,framing~=nil or #stack==0 and not sb_list_shown() or view and off_list,
-                    view)
+                    view,#stack==0 and sb_list_shown()==true)
                 if view and not pace.top_said then
                     pace.top_said=true
                     log('equip: a region page reads the pointer for the camera at a left press or a wheel notch only')

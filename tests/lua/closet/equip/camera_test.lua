@@ -1044,6 +1044,41 @@ return run('camera', {
         for _, l in ipairs(s.logs) do if l:find('SB moved its camera off our head framing', 1, true) then n = n + 1 end end
         eq(n, 1, 'one line')
     end,
+    -- Schizo 6 Dec 2026 (a screen recording): the top view held from our Presets tile into SB's suit list; SB's list
+    -- moved its camera and the hold put it back, so the view swapped each frame. While SB's list shows (tick's 4th
+    -- argument) no hold re-poses; after it the hold reads the camera afresh.
+    no_hold_while_sb_list_shows = function()
+        local cam, s = make()
+        local a = s.actor
+        a.camera.RelativeLocation = {X = -294, Y = 24, Z = 581}
+        a.camera.RelativeRotation = {Pitch = 0, Yaw = 0, Roll = 0}
+        cam.top_view()
+        a.LastSplineProgress = Cam.TOP cam.tick(0.016, true) cam.tick(0.016, true) -- Reached and read.
+        for i = 1, 6 do -- SB's list camera moving each frame, then still.
+            a.camera.RelativeLocation = {X = -150 + (i < 4 and i or 4), Y = 24, Z = 600}
+            cam.tick(0.016, false, nil, true)
+            near(a.LastSplineProgress, Cam.TOP, 'no re-pose in the list, frame ' .. i)
+        end
+        -- The list closed, the camera where SB's list left it: read afresh, no re-pose for the list's own move.
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        near(a.LastSplineProgress, Cam.TOP, 'no re-pose for what the list did')
+        a.camera.RelativeLocation = {X = -294, Y = 24, Z = 581} -- SB's mover after the list: the hold again.
+        cam.tick(0.016, true) cam.tick(0.016, true)
+        near(a.LastSplineProgress, Cam.TOP + Cam.NUDGE_BY, 'the hold after the list')
+    end,
+    -- A game log of 6 Dec 2026: the Legs framing held 'back on Spline_Lily at 0.100' each 0.2 s after a Comrades
+    -- list named Lily's spline. A framing names Spline_Eve whatever SB named; SB's 'Spline_EVE' is the same name.
+    a_framing_goes_on_eve_spline_after_lily_list = function()
+        local cam, s = make()
+        local a = s.actor
+        a.TargetSplineProgress, a.LastSplineProgress, a.LastSplineComponentTag = 0, 0, 'Spline_Lily'
+        cam.frame('legs')
+        eq(a.LastSplineComponentTag, Cam.SPLINE, "Lily's spline left")
+        local cam2, s2 = make()
+        s2.actor.TargetSplineProgress, s2.actor.LastSplineProgress, s2.actor.LastSplineComponentTag = 0, 0, 'Spline_EVE'
+        cam2.frame('legs')
+        eq(s2.actor.LastSplineComponentTag, 'Spline_EVE', "SB's own name of her spline kept")
+    end,
     top_view_goes_back_after_sb_moves_the_camera = function()
         local cam, s = make()
         local a = s.actor
