@@ -33,6 +33,7 @@ local function rig(opts)
     r.sword = component(BLOOD)
     r.comps = {component('/Game/Other.Other'), r.sword}
     r.catalogue = opts.catalogue or CATALOGUE
+    r.pawn = {}
     package.loaded['closet.weapon'] = nil
     r.Weapon = require('closet.weapon')
     r.w = r.Weapon.new({
@@ -42,7 +43,7 @@ local function rig(opts)
             if r.bad[path] then return nil, path .. ' not found' end
             return mesh(path)
         end,
-        pawn = function() return {} end,
+        pawn = function() return r.pawn end,
         components = function() return r.comps end,
         mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
         valid = function(x) return x ~= nil and x.alive ~= false end,
@@ -190,6 +191,57 @@ local tests = {
         r.comps = {r.sword}
         r.w.tick()
         eq(r.sword.SkeletalMesh.path, AXE, 'worn once it shows')
+    end,
+    restore_waits_for_the_catalogue = function()
+        local r = rig({line = 'weapon spear 2', catalogue = {}})
+        r.w.restore()
+        same(r.saved, {}, 'the line kept')
+        same(r.log, {}, 'not called gone')
+        r.w.tick()
+        same(r.saved, {}, 'still kept while the catalogue is empty')
+        r.catalogue = CATALOGUE -- The first read ends.
+        r.w.tick()
+        eq(r.w.worn(), 'weapon:spear:2', 'restored on a later tick')
+        eq(r.sword.SkeletalMesh.path, SPEAR_OP, 'and worn')
+        same(r.saved, {}, 'never cleared')
+    end,
+    a_pick_before_the_catalogue_is_read_wins = function()
+        local r = rig({line = 'weapon spear 2', catalogue = {}})
+        r.w.restore()
+        r.catalogue = CATALOGUE
+        r.w.pick('weapon:axe:1')
+        r.w.tick()
+        eq(r.w.worn(), 'weapon:axe:1')
+    end,
+    another_writers_mesh_is_left_alone = function()
+        local r = rig()
+        r.sword.SkeletalMesh = mesh(BLOOD)
+        r.w.tick() -- Found and cached with Blood Edge on.
+        r.sword.SkeletalMesh = mesh('/Game/OtherMod/Katana.Katana')
+        r.w.tick(); r.w.tick()
+        same(r.sword.sets, {}, 'no pick, nothing of ours on: untouched')
+        r.w.pick('weapon:stock')
+        same(r.sword.sets, {}, 'Blood Edge picked: still untouched')
+    end,
+    a_reload_with_our_mesh_on_takes_it_as_ours = function()
+        local r = rig({line = 'weapon spear 1'})
+        r.sword.SkeletalMesh = mesh(SPEAR_CL) -- An earlier Lua load put it on.
+        r.w.restore()
+        r.w.tick()
+        same(r.sword.sets, {}, 'already on')
+        r.w.pick('weapon:stock')
+        eq(r.sword.SkeletalMesh.path, BLOOD, 'taken off: it was ours')
+    end,
+    a_new_pawn_finds_the_sword_again = function()
+        local r = rig()
+        r.w.pick('weapon:axe:1')
+        local old = r.sword -- Still valid until GC.
+        r.pawn = {} -- A world load: a new EVE.
+        local new = component(BLOOD)
+        r.comps = {new}
+        r.w.tick()
+        eq(new.SkeletalMesh.path, AXE, 'the new pawn sword worn')
+        eq(#old.sets, 1, 'not the old pawn sword')
     end,
     an_unknown_row_is_refused = function()
         local r = rig()
