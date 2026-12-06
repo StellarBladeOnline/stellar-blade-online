@@ -523,6 +523,8 @@ return {
             bodies='%s · %d corpos',
             body='%s · %d corpo',
             no_base='Sem corpo base',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Armas',blood_edge='Blood Edge',
             tiles={title='Guarda-roupa',presets='Guarda e carrega o visual completo de EVE.',head='Muda o rosto, os olhos, os piercings e os acessórios de EVE em qualquer corpo.',weapons='A personalização de armas chega numa versão futura.',mix='Combina peças soltas de roupas diferentes. Em beta.'},
             hints={tab='Região',sub='Categoria',colour='Cor e opções',colour_short='Personalizar',camera='Câmara/Iluminação',pan='Mover/Altura',light='Luz',bright='Brilho',reset='Repor',leave='Sair',sort='Ordem: %s',
                 zoom='Zoom',rotate='Rodar',bright_hold='Manter + gatilhos: Brilho',move='Mover luz',

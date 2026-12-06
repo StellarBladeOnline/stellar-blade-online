@@ -513,6 +513,8 @@ return {
             bodies='%s · тел: %d',
             body='%s · тел: %d',
             no_base='Без базового тела',
+            -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
+            weapons_title='Оружие',blood_edge='Blood Edge',
             tiles={title='Гардероб',presets='Сохраняйте и загружайте весь облик EVE.',head='Меняйте лицо, глаза, пирсинг и аксессуары EVE на любом теле.',weapons='Настройка оружия появится в одной из следующих версий.',mix='Носите отдельные вещи из разных костюмов вместе. В бете.'},
             hints={tab='Область',sub='Категория',colour='Цвет и параметры',colour_short='Настроить',camera='Камера/Освещение',pan='Сдвиг/Высота',light='Свет',bright='Яркость',reset='Сброс',leave='Выход',sort='Сортировка: %s',
                 zoom='Масштаб',rotate='Поворот',bright_hold='Удерживать + триггеры: Яркость',move='Сдвинуть свет',

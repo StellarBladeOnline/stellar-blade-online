@@ -397,6 +397,7 @@ local function make(w, real, opts)
         clock = function() return s.now end, page_model = pm, online_page = online_page,
         room = function() return s.room ~= false end, -- The closet pass so far left room (s.room false: none).
         buttons = B, region_list = region, controller = function() return PC end, cam = opts and opts.cam,
+        weapon = opts and opts.weapon, studio_weapon = opts and opts.studio_weapon,
         lap = opts and opts.lap,
         hints = ps_read(s, opts and opts.hints or {show = function(l) s.hint_line = l end, stop = NOOP,
             hovered = function() return s.hint_hover end}), pad_device = function() return s.pad_dev end,
@@ -553,6 +554,18 @@ local function with_bodies(f)
     Fits.PACKS = packs
     if not good then error(why, 0) end
 end
+
+-- The Weapons tab's module (closet/weapon.lua) faked: Blood Edge, then extra rows; W.picks its picks, each worn.
+local function weapons(extra)
+    local W = {picks = {}, at = 'weapon:stock', list = {{id = 'weapon:stock', text = 'Blood Edge', stock = true}}}
+    for _, r in ipairs(extra) do W.list[#W.list + 1] = r end
+    function W.rows() return W.list end
+    function W.worn() return W.at end
+    function W.pick(id) W.picks[#W.picks + 1] = id; W.at = id; return true end
+    return W
+end
+local SPEAR = {id = 'weapon:spear:1', fit = 'spear', v = 1, text = 'Spear - Dia Elias · Closed',
+    icon = '/Game/Mods/Dia/T_Spear'}
 
 -- A page on the Exterior grid (no list kind) with our button id focused.
 local function on_button(w, id, opts)
@@ -1680,19 +1693,113 @@ return run('page', {
         B.focus_id = 'mix'; p.tick()
         p.pad('select') eq(R.opens[#R.opens], 'base', 'again on the body list')
     end,
-    -- Schizo 5 Dec 2026 ("Add a placeholder weapons icon just so we can make sure everything looks right"): the Weapons
-    -- tile opens nothing (weapon customization comes in a later version). Its select is ours, so SB's Confirm does not
-    -- open its Nano Suit list on our copy; its detail line says it is coming.
-    the_weapons_tile_opens_nothing = function()
+    -- A page with no weapon module (o.weapon) opens nothing on the Weapons tile: its select is still ours, so SB's
+    -- Confirm does not open its Nano Suit list on our copy; one log line.
+    the_weapons_tile_with_no_weapon_module_opens_nothing = function()
         local p, s, _, _, _, B, R = on_button({}, 'weapons')
         eq(p.pad('select'), true, 'select is ours')
         same(R.opens, {}, 'no page') eq(R.up, false)
         eq(p.pad('select'), true, 'again: no error')
-        ok(table.concat(s.logs, '|'):find('weapon customization comes in a later version', 1, true), 'logged')
+        ok(table.concat(s.logs, '|'):find('equip: Weapons tile: no weapon module', 1, true), 'logged')
         eq(p.key('select'), true, 'the key too') same(R.opens, {})
         s.now = 2
         B.focus_id, B.hover_id = nil, 'weapons'; p.tick()
         eq(p.click('left'), true, 'a click is ours') same(R.opens, {}, 'a click opens nothing')
+    end,
+    -- The Weapons tile (docs/superpowers/specs/2026-12-06-weapons-tab-design.md Goal 1): its page lists Blood Edge, then
+    -- each installed CNS weapon variant (closet/weapon.lua's rows), on the worn row, Blood Edge's the weapon glyph and a
+    -- weapon's its pack picture; no sort, no outfit fit (no studio outfit wear, no Colour & options).
+    the_weapons_tile_lists_blood_edge_and_each_weapon = function()
+        local W = weapons({SPEAR})
+        local p, s, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        eq(p.pad('select'), true)
+        same(R.opens, {'weapons'}, 'the Weapons page') eq(held(s), 1) eq(R.up, true)
+        same(ids_of(R.rows), {'weapon:stock', 'weapon:spear:1'}, 'Blood Edge, then the spear')
+        eq(R.rows[1].text, 'Blood Edge') eq(R.rows[2].text, 'Spear - Dia Elias · Closed')
+        eq(R.rows[1].worn, true, 'Blood Edge worn') eq(R.rows[2].worn, nil) eq(R.at, 'weapon:stock', 'on the worn row')
+        eq(R.rows[1].glyph, 'weapon', "Blood Edge: the weapon glyph") eq(R.rows[2].icon, '/Game/Mods/Dia/T_Spear')
+        eq(R.rows[2].display, true, 'its picture as a display row draws it') eq(R.rows[2].glyph, nil)
+        eq(R.rows[2].fit, nil, 'no outfit fit') eq(R.label, nil, 'no sort')
+    end,
+    -- Select (pad, key, click) on a weapon row wears it (weapon.pick) and marks it worn; no closet look worn.
+    select_on_a_weapon_wears_it_and_marks_it_worn = function()
+        local W = weapons({SPEAR})
+        local p, s, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        p.pad('select')
+        R.sel = R.rows[2]
+        eq(p.pad('select'), true)
+        same(W.picks, {'weapon:spear:1'}, 'picked')
+        eq(R.rows[2].worn, true, 'the spear marked worn') eq(R.rows[1].worn, nil, 'Blood Edge not')
+        eq(R.at, 'weapon:spear:1', 'on the spear') eq(R.up, true, 'the page stays')
+        same(s.wears, {}, 'no closet look worn') eq(s.offs, 0)
+        R.sel = R.rows[1]
+        eq(p.key('select'), true)
+        same(W.picks, {'weapon:spear:1', 'weapon:stock'}, 'the key: Blood Edge') eq(R.rows[1].worn, true)
+    end,
+    -- A refused pick (a mesh that fails usable) marks nothing new and says why in one line.
+    a_refused_weapon_pick_marks_nothing = function()
+        local W = weapons({SPEAR})
+        function W.pick(id) W.picks[#W.picks + 1] = id; return false, 'no skeleton' end
+        local p, s, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        p.pad('select')
+        R.sel = R.rows[2]
+        p.pad('select')
+        eq(R.rows[1].worn, true, 'Blood Edge still worn') eq(R.rows[2].worn, nil)
+        eq(count(s.logs, 'equip: weapon:spear:1 not worn: no skeleton'), 1)
+    end,
+    -- Back closes the Weapons page and focuses the tile again.
+    back_closes_the_weapons_page_on_its_tile = function()
+        local p, _, _, _, _, B, R = on_button({}, 'weapons', {weapon = weapons({SPEAR})})
+        p.pad('select')
+        eq(p.pad('back'), true) eq(R.up, false, 'closed') same(B.focuses, {'weapons'}, 'the focus on the Weapons tile')
+    end,
+    -- Review Focus 5: with no CNS weapon installed the page has one row, Blood Edge; Select on it is no crash.
+    with_no_cns_weapon_the_page_lists_blood_edge_alone = function()
+        local W = weapons({})
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        eq(p.pad('select'), true)
+        same(ids_of(R.rows), {'weapon:stock'}, 'one row') eq(R.rows[1].text, 'Blood Edge') eq(R.rows[1].worn, true)
+        R.sel = R.rows[1]
+        eq(p.pad('select'), true) same(W.picks, {'weapon:stock'})
+        p.tick()
+    end,
+    -- Spec Goal 2: the pick shows on the studio EVE too. The studio's own closet/weapon.lua (no store) takes the
+    -- player's pick while the page shows and wears it on the studio's sword (its Mesh_Weapon), through usable; a pick
+    -- is handed to it once.
+    the_pick_shows_on_the_studio_sword = function()
+        local BLOOD = require('closet.weapon').BLOOD_EDGE
+        local function mesh(path) return {path = path, Skeleton = {}} end
+        local sword = {SkeletalMesh = mesh(BLOOD), sets = {}}
+        function sword:SetSkeletalMesh(m) self.sets[#self.sets + 1] = m.path; self.SkeletalMesh = m end
+        local actor = {Mesh_Weapon = sword}
+        local usables = {}
+        local SW = require('closet.weapon').new({
+            items = function() return {spear = {UniqueFitID = 'spear', Slot = 'Weapon', DisplayName = 'Spear',
+                Variants = {{Mesh = '/Game/Spear.Spear', Name = 'Closed'}}}} end,
+            usable = function(path) usables[#usables + 1] = path; return mesh(path) end,
+            pawn = function() return actor end, components = function(a) return {a.Mesh_Weapon} end,
+            mesh_path = function(c) return c.SkeletalMesh and c.SkeletalMesh.path end,
+            valid = function(x) return x ~= nil end, store = function() return nil end,
+            save = function() end, log = function() end,
+            words = function() return T.en end})
+        local W = weapons({SPEAR})
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W, studio_weapon = SW})
+        p.pad('select')
+        R.sel = R.rows[2]
+        p.pad('select')
+        p.tick()
+        same(sword.sets, {'/Game/Spear.Spear'}, 'the spear on the studio sword')
+        same(usables, {'/Game/Spear.Spear', '/Game/Spear.Spear'}, 'its mesh through usable (pick, then the wear)')
+        p.tick(); p.tick()
+        eq(#sword.sets, 1, 'worn once') eq(#usables, 2, 'the pick handed once')
+        sword.SkeletalMesh = mesh(BLOOD) -- SB dressed the studio again.
+        p.tick()
+        same(sword.sets, {'/Game/Spear.Spear', '/Game/Spear.Spear'}, 'worn again')
+        R.sel = R.rows[1]
+        p.pad('select')
+        p.tick()
+        eq(sword.SkeletalMesh.path, BLOOD, 'Blood Edge back on the studio')
+        eq(SW.worn(), 'weapon:stock')
     end,
     -- Review of task 2 and Review Focus 2: no base body with anything to mix drops Base Body from page_model.regions;
     -- the Body tile still opens the body list (No base body is always listed). With no part region a body's Select

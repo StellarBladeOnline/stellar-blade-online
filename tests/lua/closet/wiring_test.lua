@@ -1489,6 +1489,16 @@ local tests = {
             same(sets, {'/Game/A.A'}, 'and worn')
             ok(page.weapon.pick('weapon:stock'))
             eq(lines['sbo-closet-weapon.txt'], nil, 'Blood Edge: no line')
+            -- The studio EVE's sword (spec Goal 2): its own weapon on the studio actor's Mesh_Weapon, no store.
+            local studio_sword = obj({SkeletalMesh = edge})
+            studio_sword.SetSkeletalMesh = function(self, m) sets[#sets + 1] = 'studio ' .. m.path; self.SkeletalMesh = obj(m) end
+            page.studio.actor = function() return obj({Mesh_Weapon = studio_sword}) end
+            sets, writes = {}, {}
+            ok(page.studio_weapon.pick('weapon:X:2'))
+            same(sets, {'studio /Game/B.B'}, 'the studio sword wears the pick')
+            same(writes, {}, 'the studio weapon keeps no line')
+            page.studio.actor = function() return obj({}) end -- A studio with no Mesh_Weapon: nothing, no error.
+            page.studio_weapon.tick()
             same(logged, {}, 'no part raised')
         end)
         U.controller, U.object_at, package.loaded['closet.equip.page'] = saved[1], saved[2], saved[3]

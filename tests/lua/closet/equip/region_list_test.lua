@@ -51,6 +51,9 @@ return run('region_list', {
         eq(RegionList.title(w, 'arms'), 'Arms')
         eq(RegionList.title(w, 'head', 'face'), 'Head · Face & Makeup')
         eq(RegionList.title(w, 'base', 'horsen'), 'Base Body · Horsen', "Base Body's family")
+        eq(RegionList.title({tabs = {weapons = 'Tab'}, equip = {weapons_title = 'Page'}}, 'weapons'), 'Page',
+            "the Weapons page: closet.equip.weapons_title")
+        eq(RegionList.title(w, 'weapons'), w.equip.weapons_title)
         local long = RegionList.title({tabs = {x = ('Ä'):rep(RegionList.TITLE_CHARS + 5)}}, 'x')
         eq(utf8.len(long), RegionList.TITLE_CHARS, 'cut to RegionList.TITLE_CHARS characters') eq(long:sub(-3), '...')
         eq(utf8.len(RegionList.title({tabs = {x = ('Ä'):rep(RegionList.TITLE_CHARS)}}, 'x')), RegionList.TITLE_CHARS, 'kept whole')
