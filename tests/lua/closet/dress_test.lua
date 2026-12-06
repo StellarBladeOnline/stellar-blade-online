@@ -2017,16 +2017,67 @@ local tests = {
         w2.d.tick()
         eq(asked[1], true, 'packs only') eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn before the stock')
         local w3 = world()
-        w3.file = w.file:gsub('(AiK_CH46_xSH_14462)', '%1 SB.Hair_01:Hair')
+        w3.file = w.file:gsub('(AiK_CH46_xSH_14462)', 'SB.Hair_01:Hair')
         asked = {}
         w3.packs = function(wait, packs_only)
             if wait then asked[#asked + 1] = packs_only == true end -- The restore's wait (a wear asks too).
             return packs_only == true
         end
         w3.d.tick()
-        eq(asked[1], false, 'a stock piece: the whole catalogue')
-        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, 'not worn before the stock') eq(w3.file, w.file:gsub('(AiK_CH46_xSH_14462)',
-            '%1 SB.Hair_01:Hair'), 'file kept')
+        eq(asked[1], false, 'stock pieces alone: the whole catalogue')
+        eq(w3.eve.Mesh.SkeletalMesh.path, OWN, 'not worn before the stock')
+    end,
+    -- Game check (Schizo, 6 Dec 2026: the kept look, with SB's own eyes, came 16 s after the world). Before the stock's
+    -- read a look's pack pieces go on and its stock pieces wait, kept in the file; once the read is in the look is worn
+    -- whole. SB.Test stands for a stock piece: the stock's read brings it.
+    a_failed_restore_try_asks_its_meshes_again = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH46_xSH_14462'}}))
+        local w2 = world()
+        w2.file = w.file
+        local kept = w2.assets[KS]
+        w2.assets[KS] = nil
+        w2.Dress.late(KS, 1) -- Its first async ask lost.
+        local asks = {}
+        local d = w2.Dress.new({log = function(m) w2.log[#w2.log + 1] = m end, store = w2.store,
+            clock = function() return w2.now end, paused = function() return false end,
+            world = function() return true end,
+            preload = function(paths)
+                asks[#asks + 1] = table.concat(paths, ' ')
+                return function() return true end
+            end})
+        for _ = 1, 6 do d.tick(); w2.now = w2.now + 1.01 end
+        ok(#asks >= 2, 'asked again: ' .. #asks) ok(asks[2]:find(KS, 1, true), 'its body again')
+        eq(count_of(w2, 'restore: the kept look asked async before it is worn'), 1, 'said once')
+        w2.assets[KS] = kept -- The ask again came in.
+        for _ = 1, 4 do d.tick(); w2.now = w2.now + 1.01 end
+        eq(w2.eve.Mesh.SkeletalMesh.path, KS, 'worn')
+    end,
+    a_look_with_stock_pieces_wears_its_packs_first = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        local whole = #w.eve.comps
+        local Fits = require('closet.fits')
+        local w2 = world()
+        w2.file = w.file:gsub('AiK_CH27_14595', 'SB.Test')
+        local kept = w2.file
+        local stock = false
+        w2.packs = function(wait, packs_only) return packs_only == true or stock end
+        w2.d.tick()
+        ok(logged(w2, 'restore: SB.Test waits for the stock read, kept in the file'))
+        ok(logged(w2, 'worn again'), 'the packs worn') eq(w2.eve.Mesh.SkeletalMesh.path, KS)
+        ok(#w2.eve.comps < whole, 'not its stock piece')
+        ok(w2.file:find('SB.Test', 1, true), 'the stock piece kept in the file')
+        w2.now = w2.now + 1 w2.d.tick()
+        ok(not logged(w2, 'worn whole'), 'waits for the stock')
+        Fits.PACKS['SB.Test'] = Fits.get('AiK_CH27_14595') -- The stock's read in.
+        stock = true
+        for _ = 1, 3 do w2.now = w2.now + 1 w2.d.tick() end
+        Fits.PACKS['SB.Test'] = nil
+        eq(count_of(w2, 'restore: the stock read: the kept look worn whole'), 1)
+        eq(#w2.eve.comps, whole, 'its stock piece on') eq(w2.eve.Mesh.SkeletalMesh.path, KS)
+        eq(w2.file, kept, 'the file as it was')
     end,
     -- Game check (6 Dec 2026: FitBase's body asked async at +0.45 s of a first world, not in after Dress.RETRIES
     -- tries): before the stock a packs-only look is tried each second, its tries not counted, until it is worn.
@@ -2407,6 +2458,83 @@ local tests = {
             assert(d.off())
             ok(hair.alive, 'SBHair stays') eq(#w.eve.comps, 2, 'her body and SBHair')
         end)
+    end,
+    -- Game check (6 Dec 2026: kayaHair and a CNS face not in at the body's wear at +3.9 s, left out of the file):
+    -- before the stock's read a head piece still loading stays in the file, the rest is worn, and the look is worn
+    -- again each second until it is in.
+    a_head_piece_still_loading_before_the_stock_is_worn_once_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear({{fit = 'p.suit'}, {fit = 'h.hair'}}))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1) -- Asked async, not in yet.
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0 -- Its mesh checked again at each wear (os.clock's Dress.RETRY s in game).
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function(_, packs_only) return packs_only == true end}) -- The stock never read here.
+            w.eve.Mesh:SetSkeletalMesh(w.assets[OWN_MESH] or w.eve.Mesh.SkeletalMesh)
+            d2.tick()
+            ok(logged(w, 'restore: h.hair is not in yet, kept in the file'))
+            eq(w.eve.Mesh.SkeletalMesh.path, PV1, 'the suit worn') same(h2.worn, {{}}, 'no hair yet')
+            eq(w.file, line, 'the file keeps the hair')
+            w.now = w.now + 0.5 d2.tick()
+            eq(#h2.worn, 1, 'not again within a second')
+            w.assets[HAIR] = hair -- Its load came in.
+            for _ = 1, 6 do w.now = w.now + 1 d2.tick() end
+            ok(logged(w, 'restore: the kept look worn again for its pieces still loading'))
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn')
+            eq(w.file, line)
+            local n = #h2.worn
+            for _ = 1, 3 do w.now = w.now + 1 d2.tick() end
+            eq(#h2.worn, n, 'in: not worn again')
+            w.Dress.RETRY = retry
+        end)
+    end,
+    -- Review: a look whose every piece still loads (or waits for the stock) is tried again each second before the
+    -- stock's read, not given up with nothing worn.
+    a_look_of_pieces_still_loading_is_tried_until_they_are_in = function()
+        with_head(function(w, h, d)
+            assert(d.wear(HAIR_ONLY))
+            local line = w.file
+            local hair = w.assets[HAIR]
+            w.assets[HAIR] = nil
+            w.Dress.late(HAIR, 1)
+            local retry = w.Dress.RETRY
+            w.Dress.RETRY = 0
+            local h2 = fake_head()
+            local d2 = w.Dress.new({log = function(m) w.log[#w.log + 1] = m end, store = w.store,
+                clock = function() return w.now end, head = h2,
+                packs = function(_, packs_only) return packs_only == true end})
+            for _ = 1, 3 do d2.tick(); w.now = w.now + 1 end
+            ok(not logged(w, 'can be worn now'), 'not given up') eq(#h2.worn, 0) eq(w.file, line)
+            w.assets[HAIR] = hair
+            for _ = 1, 4 do d2.tick(); w.now = w.now + 1 end
+            w.Dress.RETRY = retry
+            same(h2.worn[#h2.worn], {{fit = 'h.hair', slot = 'Hair'}}, 'the hair worn once in')
+        end)
+    end,
+    -- Review: a look worn after the restore's early wear is not worn over by the restore's restart.
+    a_look_worn_since_the_restore_ends_its_restart = function()
+        local w = world()
+        assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
+            slots = {'Shoes'}}}))
+        local Fits = require('closet.fits')
+        local w2 = world()
+        w2.file = w.file:gsub('AiK_CH27_14595', 'SB.Test')
+        local stock = false
+        w2.packs = function(wait, packs_only) return packs_only == true or stock end
+        w2.d.tick()
+        ok(logged(w2, 'worn again'), 'the packs worn')
+        assert(w2.d.wear({{fit = 'AiK_CH46_xSH_14462'}})) -- Her own choice.
+        Fits.PACKS['SB.Test'] = Fits.get('AiK_CH27_14595')
+        stock = true
+        for _ = 1, 3 do w2.now = w2.now + 1 w2.d.tick() end
+        Fits.PACKS['SB.Test'] = nil
+        ok(not logged(w2, 'worn whole'), 'no restart')
+        eq(fields(w2.file)[5], 'AiK_CH46_xSH_14462', 'her choice kept')
     end,
     field_six_keeps_the_head = function()
         with_head(function(w, h, d)

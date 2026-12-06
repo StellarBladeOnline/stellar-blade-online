@@ -557,6 +557,13 @@ local tests = {
         eq(w.kept, nil, 'the kept cut forgotten')
         h = later(unread, {})
         tick(h) same(w.eve.hair.cut, {}, 'none kept: none cut')
+        -- Review: a kept cut is not held on another hair the catalogue does not name: it shows whole again.
+        w.kept = hr01.at_path .. '|0'
+        h = later(unread, {})
+        tick(h) same(w.eve.hair.cut, {[0] = true})
+        local other = mesh('00_HR/EVE_HR_02/CH_P_EVE_Hair02', {material('00_HR/EVE_HR_02/MI_HR02')})
+        w.eve.hair.SkeletalMesh = other -- SB's salon: a hair no catalogue row names.
+        tick(h) same(w.eve.hair.cut, {}, 'shown whole again')
     end,
     -- Game check of 68a56f21 (Schizo, 3 Dec 2026: the ponytail stayed after it was turned off). A closet hair taken off
     -- by a wear that keeps another piece on (the file's line reads SB's look back at once), SB's salon's own hair with
