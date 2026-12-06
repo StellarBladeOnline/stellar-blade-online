@@ -2,7 +2,9 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The online entry's wiring (online/entry/): with the Steam link only, the Online entry on SB's title menu and its
--- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; sbo entry. main/pass.lua ticks
+-- probe lines (online/entry/entry.lua over online/entry/engine.lua), logging [EN] lines; sbo entry. A left click on
+-- the shown entry accepts it as Enter does: the clicks come from the closet's left_clicks export (the game window's
+-- left button presses, nil while the closet module is off or with an older DLL). main/pass.lua ticks
 -- it each 250 ms while coop is on; main/commands.lua stops it at sbo off. Its hooks stay registered while the module is
 -- off: each callback returns at once then.
 -- Its build step flow (main/ui.lua) builds the Online flow (online/entry/flow.lua, its server calls through
@@ -20,7 +22,7 @@
 -- async load and the character creator on SB's menu stage on the title, through the characters module's
 -- character_title (read at call time). M.entry's tick ticks it; its stop stops it.
 return {
-uses={'characters','online.mmo','world.maps.sboxion'},
+uses={'characters','closet','online.mmo','world.maps.sboxion'},
 exports={'entry','entry_flow','entry_title','entry_rules'},
 new=function(M)
 local log=function(m) M.print('[SBO][EN] '..tostring(m)..'\n') end
@@ -40,7 +42,9 @@ M.entry=M.link and require('online.entry.entry').new({log=log,engine=require('on
     status=function() return M.link.status() end,
     text=function() return M.words().entry.online end,
     later=function() M.tell(function(w) return w.entry.later end) end,
-    accept=function() return type(M.entry_flow)=='table' and M.entry_flow.open()==true end})
+    accept=function() return type(M.entry_flow)=='table' and M.entry_flow.open()==true end,
+    busy=function() return type(M.entry_flow)=='table' and M.entry_flow.is_open()==true end,
+    clicks=function() return M.left_clicks and M.left_clicks() end})
 M.entry_title=M.link and require('online.entry.title.stage').new({game=require('online.entry.title.engine'),
     log=log,title=function() return M.at_title==true end,creator=function() return M.character_title end,
     native=M.folder and function(name) return package.loadlib(M.folder..'\\StellarBladeOnline.dll',name) end})

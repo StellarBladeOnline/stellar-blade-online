@@ -78,6 +78,13 @@ function E.show(w,text)
     w['Set Text'](w,FText(text))
 end
 function E.hide(w) w:SetVisibility(COLLAPSED) end
+-- Whether the mouse is on the slot: UWidget::IsHovered on the slot, else on its child Button_Action (the child of
+-- each lobby slot whose click SB binds in 0x141ef3420), read only when the slot has it as a property.
+function E.hovered(w)
+    if w:IsHovered()==true then return true end
+    local b=U.valid(w.Button_Action)
+    return b~=nil and b:IsHovered()==true
+end
 function E.gamepad() return U.find('/Script/SB.Default__SBBlueprintLibrary'):IsLastInputDeviceGamepad()==true end
 -- The class paths of the player controller, the pawn and the game mode (nil for one that is missing) and whether the
 -- controller is an SBPlayerController.
