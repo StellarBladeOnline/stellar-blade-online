@@ -14,10 +14,13 @@
 local Weapon={}
 Weapon.BLOOD_EDGE='/Game/Art/Character/Weapon/Sword/CH_W_Sword_01/CH_W_Sword_01.CH_W_Sword_01'
 Weapon.STOCK='weapon:stock'
+Weapon.RESCAN=1 -- s between two looks for a sword that was not found on the same pawn (a scan reads each component).
 
 -- o: items (fn -> catalogue {[UniqueFitID]=item}), usable (Dress.usable), pawn (fn -> EVE or nil), components (fn(pawn)
 -- -> her SkeletalMeshComponents), mesh_path (fn(component) -> its mesh's path or nil), valid (fn(obj) -> bool), store
--- (fn -> the kept line or nil), save (fn(line or nil)), log, words (fn -> ui/text's words).
+-- (fn -> the kept line or nil), save (fn(line or nil)), log, words (fn -> ui/text's words). components may give nil:
+-- not readable yet (no line said). ready (fn -> true once the catalogue was read; default: it is not empty), clock
+-- (default os.clock).
 function Weapon.new(o)
     local self={}
     local pick -- {fit=, v=}, or nil for Blood Edge.
@@ -26,6 +29,10 @@ function Weapon.new(o)
     local original -- SB's own Blood Edge mesh object, read off the sword before our first swap.
     local ours -- The path we last put on.
     local said={} -- Log lines said once (a failed path, no sword).
+    local kept -- The store's line, read once at restore(), while it waits for the catalogue.
+    local miss_at,miss_pawn -- The last look that found no sword: when, and on which pawn.
+    local clock=o.clock or os.clock
+    local ready=o.ready or function() return next(o.items())~=nil end
 
     local function once(key,line)
         if not said[key] then said[key]=true; o.log('weapon: '..line) end
@@ -70,13 +77,17 @@ function Weapon.new(o)
         if not pawn then return nil end
         if sword and not (o.valid(sword) and sword_pawn==pawn) then sword=nil end
         if sword then return sword end
+        if miss_pawn==pawn and clock()-miss_at<Weapon.RESCAN then return nil end
+        local list=o.components(pawn)
+        if not list then return nil end
+        miss_at,miss_pawn=clock(),pawn
         local want=wanted()
-        for _,c in ipairs(o.components(pawn) or {}) do
+        for _,c in ipairs(list) do
             local path=o.valid(c) and o.mesh_path(c)
             if path and (path==Weapon.BLOOD_EDGE or path==ours or path==want) then
                 if path==Weapon.BLOOD_EDGE and not original then original=c.SkeletalMesh end
                 if path~=Weapon.BLOOD_EDGE and path==want then ours=path end
-                sword,sword_pawn=c,pawn
+                sword,sword_pawn,miss_pawn=c,pawn,nil
                 said.none=nil -- A later world with no sword says it again.
                 return c
             end
@@ -85,25 +96,28 @@ function Weapon.new(o)
         return nil
     end
 
+    -- SB's own mesh back on the sword c (ours on). true, or false and why.
+    local function give_back(c)
+        local m=original
+        -- A mesh object SB dropped after our swap may be gone: then Blood Edge by its path.
+        local read,skeleton=pcall(function() return m and o.valid(m) and o.valid(m.Skeleton) end)
+        if not (read and skeleton) then m=nil end
+        local why
+        if not m then m,why=o.usable(Weapon.BLOOD_EDGE) end
+        if not m then once(Weapon.BLOOD_EDGE,why); return false,why end
+        c:SetSkeletalMesh(m,true)
+        ours=nil
+        return true
+    end
+
     -- Wears the pick (Blood Edge when none) on the sword when its mesh differs. true, or false and why.
     local function apply()
+        local path=wanted()
+        -- Nothing to wear, nothing of ours on: no look for the sword (SB's or another weapon mod's, left alone).
+        if not path and not ours then return true end
         local c=find()
         if not c then return true end -- Kept for when the sword shows.
-        local path=wanted()
-        if not path then
-            -- Nothing of ours on: the sword is SB's or another writer's (another weapon mod), left alone.
-            if not ours then return true end
-            local m=original
-            -- A mesh object SB dropped after our swap may be gone: then Blood Edge by its path.
-            local read,skeleton=pcall(function() return m and o.valid(m) and o.valid(m.Skeleton) end)
-            if not (read and skeleton) then m=nil end
-            local why
-            if not m then m,why=o.usable(Weapon.BLOOD_EDGE) end
-            if not m then once(Weapon.BLOOD_EDGE,why); return false,why end
-            c:SetSkeletalMesh(m,true)
-            ours=nil
-            return true
-        end
+        if not path then return give_back(c) end
         if o.mesh_path(c)==path then return true end
         local m,why=o.usable(path)
         if not m then once(path,why); return false,why end
@@ -112,9 +126,23 @@ function Weapon.new(o)
         return true
     end
 
+    -- The kept line, once settled: the pick, or Blood Edge with one line (and the line cleared) when its pack is gone.
+    local function settle()
+        if not ready() then pending=true; return end
+        pending=false
+        local line=kept
+        kept=nil
+        local fit,v=line:match('^weapon (.+) (%d+)$')
+        v=tonumber(v)
+        if fit and variant(fit,v) then pick={fit=fit,v=v}; return end
+        pick=nil
+        o.log('weapon: the kept pick ('..line..') is gone: Blood Edge')
+        o.save(nil)
+    end
+
     function self.pick(id)
         if id==Weapon.STOCK then
-            pick=nil
+            pick,pending,kept=nil,false,nil -- A pick wins over a kept line not settled yet.
             o.save(nil)
             return apply()
         end
@@ -123,30 +151,29 @@ function Weapon.new(o)
         if not (fit and variant(fit,v)) then return false,'no weapon '..tostring(id) end
         local m,why=o.usable(variant(fit,v).Mesh)
         if not m then once(variant(fit,v).Mesh,why); return false,why end
-        pick={fit=fit,v=v}
+        pick,pending,kept={fit=fit,v=v},false,nil
         o.save(('weapon %s %d'):format(fit,v))
         return apply()
     end
 
     function self.tick()
-        if pending then self.restore() end
+        if pending then settle() end
         apply()
     end
 
-    -- At load: the kept pick, or Blood Edge with one line (and the line cleared) when its pack is gone. An empty
-    -- catalogue is not read yet (closet/packs.lua: {} until its first read ends, over several frames): the line is
-    -- kept and tick tries again.
+    -- sbo off: SB's own sword back when ours is on. The pick and its line are kept: sbo on and the next load wear it.
+    function self.stop()
+        local c=ours and find()
+        if c then return give_back(c) end
+        return true
+    end
+
+    -- At load: the store's line, read once. A catalogue not read yet (closet/packs.lua: {} until its first read ends,
+    -- over several frames) keeps it, and tick settles it once read; a read catalogue without it means its pack is gone.
     function self.restore()
         pending=false
-        local line=o.store()
-        if not line then return end
-        if next(o.items())==nil then pending=true; return end
-        local fit,v=line:match('^weapon (.+) (%d+)$')
-        v=tonumber(v)
-        if fit and variant(fit,v) then pick={fit=fit,v=v}; return end
-        pick=nil
-        o.log('weapon: the kept pick ('..line..') is gone: Blood Edge')
-        o.save(nil)
+        kept=o.store()
+        if kept then settle() end
     end
     return self
 end
