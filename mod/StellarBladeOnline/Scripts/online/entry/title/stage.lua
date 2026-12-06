@@ -23,6 +23,8 @@
 -- and open): WB_Lobby_Background_C is a full-screen black (Border_Background, 000000). PROBE s after the open, one set
 -- of probe lines names what the player sees (the creator's black on the title, 2026-12-06): the widgets in the
 -- viewport, the view, the world, the stage's lights and the camera fades (sbo_title_fade, in the worker's next line).
+-- menu(hide): the title menu's widgets (online/entry/title/engine.lua's hide_menu) collapsed while the flow's list
+-- shows, given back when it goes and at sbo off.
 local Title={}
 Title.STUDIO='/Game/GameDesign/Level/Studio/BP_Studio_GameMenu.BP_Studio_GameMenu_C'
 Title.ENV='/Game/Art/BG/Common/LightingPreset/UIStudio_NEW_ENV.UIStudio_NEW_ENV'
