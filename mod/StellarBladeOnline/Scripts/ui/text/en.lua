@@ -634,10 +634,10 @@ return {
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Weapons',blood_edge='Blood Edge',
             -- Our four tiles (Presets, Head, Body, Weapons) on the Equipment grid in SB's detail panel (closet/equip/
-            -- page.lua): the line under each tile (mix: the Body tile's, the Mix and Match page; weapons: the placeholder
-            -- Weapons tile's, Schizo 5 Dec 2026); title a section title above them (closet/equip/buttons.lua), shown by
+            -- page.lua): the line under each tile (mix: the Body tile's, the Mix and Match page; weapons: the Weapons
+            -- tile's, its page of Blood Edge and the installed weapon mods); title a section title above them (closet/equip/buttons.lua), shown by
             -- no layout today (Schizo 5 Dec 2026: no Wardrobe title).
-            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",weapons='Weapon customization is coming in a later version.',mix='Wear single pieces of different outfits together. In beta.'},
+            tiles={title='Wardrobe',presets="Save and load EVE's whole look.",head="Change EVE's face, eyes, piercings and accessories on any body.",weapons="Choose EVE's sword: Blood Edge or an installed weapon mod.",mix='Wear single pieces of different outfits together. In beta.'},
             -- The hint line of the studio camera (closet/equip/page.lua over closet/equip/hints.lua): a key's word after
             -- its glyph (the pad) or its key name (the keyboard); sort: the closet's sort shown (%s its name); colour:
             -- the D-pad Right or Right arrow hint on a highlighted suit row or salon tile (its Colour and options page);

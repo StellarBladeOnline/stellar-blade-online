@@ -530,7 +530,7 @@ return {
             no_base='Aucun corps de base',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Armes',blood_edge='Blood Edge',
-            tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",head="Change le visage, les yeux, les piercings et les accessoires d'EVE sur n'importe quel corps.",weapons='La personnalisation des armes arrivera dans une version ultérieure.',mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
+            tiles={title='Garde-robe',presets="Enregistre et charge toute l'apparence d'EVE.",head="Change le visage, les yeux, les piercings et les accessoires d'EVE sur n'importe quel corps.",weapons="Choisis l'épée d'EVE : Blood Edge ou un mod d'arme installé.",mix='Porte ensemble des pièces de tenues différentes. En bêta.'},
             hints={tab='Zone',sub='Catégorie',colour='Couleur et options',colour_short='Personnaliser',camera='Caméra/Éclairage',pan='Bouger/Hauteur',light='Lumière',bright='Luminosité',reset='Réinitialiser',leave='Quitter',sort='Tri : %s',
                 zoom='Zoom',rotate='Pivoter',bright_hold='Maintenir + gâchettes : Luminosité',move='Déplacer la lumière',
                 save_preset='Enregistrer un préréglage',preset_saved='%s enregistré',

@@ -67,6 +67,8 @@ function Weapon.new(o)
         return rows
     end
 
+    self.items=o.items -- The catalogue read: a new table once a read ends (the Weapons page reads its rows again).
+
     function self.worn() return pick and ('weapon:%s:%d'):format(pick.fit,pick.v) or Weapon.STOCK end
 
     -- The sword component: the kept one while valid and on the same pawn (after a world load the old one lingers

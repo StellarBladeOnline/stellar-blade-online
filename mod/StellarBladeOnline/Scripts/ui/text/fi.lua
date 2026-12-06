@@ -525,7 +525,7 @@ return {
             no_base='Ei perusvartaloa',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Aseet',blood_edge='Blood Edge',
-            tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',head='Vaihda EVEn kasvot, silmät, lävistykset ja asusteet millä tahansa vartalolla.',weapons='Aseiden muokkaus tulee myöhemmässä versiossa.',mix='Yhdistä osia eri asuista. Betassa.'},
+            tiles={title='Vaatekaappi',presets='Tallenna ja lataa EVEn koko ulkoasu.',head='Vaihda EVEn kasvot, silmät, lävistykset ja asusteet millä tahansa vartalolla.',weapons='Valitse EVEn miekka: Blood Edge tai asennettu asemodi.',mix='Yhdistä osia eri asuista. Betassa.'},
             hints={tab='Alue',sub='Luokka',colour='Väri ja asetukset',colour_short='Mukauta',camera='Kamera/Valaistus',pan='Siirto/Korkeus',light='Valo',bright='Kirkkaus',reset='Nollaa',leave='Poistu',sort='Järjestys: %s',
                 zoom='Zoomaus',rotate='Kierto',bright_hold='Pidä + liipaisimet: Kirkkaus',move='Siirrä valoa',
                 save_preset='Tallenna esiasetus',preset_saved='%s tallennettu',

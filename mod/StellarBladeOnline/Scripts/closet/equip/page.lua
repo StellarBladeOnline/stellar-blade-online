@@ -1631,6 +1631,7 @@ function EquipPage.new(o)
     -- (its pack picture, a display row's), the worn one marked. No fit: no studio outfit wear, no Colour & options.
     function pace.weapon_rows()
         local worn_id,out=o.weapon.worn(),{}
+        pace.weapon_items=o.weapon.items and o.weapon.items()
         for i,r in ipairs(o.weapon.rows()) do
             out[i]={id=r.id,text=r.text,icon=r.icon,display=r.icon and true or nil,glyph=not r.icon and 'weapon' or nil,
                 weapon=true,worn=r.id==worn_id or nil}
@@ -3163,9 +3164,11 @@ function EquipPage.new(o)
             elseif on_region() then -- A region page: its row under the cursor on the studio.
                 if on_region()=='custom' then sort_read(kind) end
                 -- Task 9e: a fit changed in place (Fits.REV: a sidecar closet/dress.lua's guard dropped, a variant):
-                -- the page's rows read again on the row under the cursor, so a dropped base body leaves its list.
+                -- the page's rows read again on the row under the cursor, so a dropped base body leaves its list. The
+                -- Weapons page's too when the catalogue read ended after its open (a new table).
                 local e=region_view() and stack[1]
-                if e and pace.rev~=Fits.REV then
+                if e and (pace.rev~=Fits.REV or e.region=='weapons' and o.weapon.items
+                    and o.weapon.items()~=pace.weapon_items) then
                     local at=region.selected()
                     region.open(e.region,region_rows(e.region,e.sort,e.sub),menu(),sb_view(),at and at.id,
                         region_label(e),e.sub,e.tile=='mix' or nil)
