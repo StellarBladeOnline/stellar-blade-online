@@ -1334,6 +1334,25 @@ return run('camera', {
         cam.frame('legs') cam.frame('nowhere') cam.tick(0.2, false) cam.tick(0.2, false)
         near(zoom(s), Cam.TOP, 'the top view') near(height(s), 0, 'the height from before')
     end,
+    -- Review of b4548f6d6: the Body page opened on Base Body (a whole-body region) framed nothing, so its close lost
+    -- the zoom from before; a pan from the grid kept her head at the frame's edge. The zoom, height and pan from
+    -- before the first framing come back at the close; each region framing is centred.
+    a_whole_body_region_keeps_the_zoom_from_before = function()
+        local cam, s = make()
+        s.actor.TargetSplineProgress = 0.3
+        s.keys = 4 + 64; cam.tick(0.1); s.keys = 0; cam.tick(0.1) -- Shift + L: a pan from the grid.
+        local p0 = pan(s)
+        ok(p0 > 0, 'panned')
+        cam.frame('base') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.TOP, 'the top view')
+        cam.frame('head') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), Cam.REGIONS.head[1], 'the head') near(pan(s), 0, 'centred')
+        cam.frame('base') cam.frame('torso') cam.tick(0.2, false) cam.tick(0.2, false)
+        near(pan(s), 0, 'still centred')
+        cam.frame(false) cam.tick(0.2, false) cam.tick(0.2, false)
+        near(zoom(s), 0.3, 'the zoom from before the page') near(pan(s), p0, 'the pan from before')
+        near(height(s), 0, 'the height from before')
+    end,
     -- Game check of a8ce90d99: Backspace on the Body page's Head region gave her whole body. A reset while a region
     -- frames goes back to that region's framing; its close still gives the zoom from before.
     a_reset_while_framed_goes_back_to_the_region = function()

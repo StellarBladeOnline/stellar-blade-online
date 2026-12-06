@@ -296,6 +296,9 @@ function Cam.new(o)
     local framed=nil -- The zoom before the Head page framed her head (frame), or nil.
     local framed_h=0 -- The carrier height before the framing.
     local framed_at=nil -- The region framed now (frame's argument), for a reset while framed.
+    -- Review of b4548f6d6: {zoom, height, pan} before the page's first framing, a whole-body region's too (it
+    -- framed nothing, so the zoom from before was lost); frame(false) puts them back. Each framing centres the pan.
+    local before=nil
     -- While framed: {tsp, yaw} the last apply left. A change no input of ours made is put back (game check of
     -- 8ed5d184: the Head page's 'Face: None' row moved the framing). shortcut: who writes it is not read in Ghidra;
     -- the one-shot line names the values.
@@ -959,8 +962,17 @@ function Cam.new(o)
         -- Game check of d549c84bf: Base Body framed at 0 kept SB's slot close-up (SB's own mover, Cam.TOP_HOLD's
         -- note): a whole-body region takes the top view and its hold, the framing before it put back.
         local g=head and head~=true and (Cam.REGIONS[head] or {Cam.TOP,0})
-        if g and g[1]==Cam.TOP and g[2]==0 then self.frame(false); return self.top_view() end
         local s=studio()
+        if head and before==nil and s then
+            local ok,live=pcall(function() return nudged and saved or s.a.TargetSplineProgress end)
+            if ok and type(live)=='number' then before={zoom=live,height=height,pan=pan} end
+        end
+        if g and g[1]==Cam.TOP and g[2]==0 then
+            -- A whole-body region: the region framing off (its height and pan back to before's), the top view.
+            framed,framed_at,hold,want=nil,head,nil,nil
+            if before then move(before.pan-pan,before.height-height) end
+            return self.top_view()
+        end
         if not s then return end
         local ran,why=pcall(function()
             local live=nudged and saved or s.a.TargetSplineProgress
@@ -970,7 +982,9 @@ function Cam.new(o)
                 if framed==nil then framed,framed_h=live,height end
                 framed_at=head
                 dzoom=g[1]-live
-                move(0,g[2]-height) -- Each region's own height, not the one the player left (Head framed her chest).
+                -- Each region's own height, not the one the player left (Head framed her chest), centred (a pan from
+                -- the grid put her head at the frame's edge).
+                move(-pan,g[2]-height)
                 -- Game check of 3921093b6: Base Body at 0 with SB's progress at 0 counted as reached and SB's slot
                 -- close-up stayed (SB re-poses only on a progress gap, by a named spline): as top_view, the spline
                 -- named and LastSplineProgress a nudge off the goal.
@@ -980,6 +994,11 @@ function Cam.new(o)
                 end
                 local tag=a.LastSplineComponentTag and U.text(a.LastSplineComponentTag)
                 if tag==nil or tag=='' or tag=='None' then a.LastSplineComponentTag=FName(Cam.SPLINE) end
+            elseif before~=nil then
+                top_hold,top_at,top_moved=false,nil,false -- A whole-body region's top hold ends with the page.
+                dzoom,framed,framed_at=before.zoom-live,nil,nil
+                move(before.pan-pan,before.height-height)
+                before=nil
             elseif framed~=nil then
                 dzoom,framed,framed_at=framed-live,nil,nil
                 move(0,framed_h-height)
@@ -1088,7 +1107,7 @@ function Cam.new(o)
         if at then carrier,lit=true,true; apply(true); unrig(at) end
         pan,height=0,0
         carrier,nudged,saved=false,false,nil
-        framed,framed_at,hold,want,kept=nil,nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
+        framed,framed_at,hold,want,kept,before=nil,nil,nil,nil,nil,nil -- No Head page framing or kept yaw over SB's views after the page stops.
         carrier_said,probe_t=false,nil
         top_hold,top_at,top_moved=false,nil,false
         at=nil -- Read again next time: SB's values are back.
