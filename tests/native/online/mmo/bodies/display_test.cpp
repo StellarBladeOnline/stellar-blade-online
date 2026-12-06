@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// online/mmo/bodies/display.h: each line of coop-realm-display.txt read; a malformed text keeps the last good Display.
+// online/mmo/bodies/display.h: each line of sbo-realm-display.txt read; a malformed text keeps the last good Display.
 // The realm AnimBP's lines: vars (offsets, bool masks), fn (the two UFunctions), slot (the two slot FNames) and a
 // body's a word.
 #include "online/mmo/bodies/display.h"

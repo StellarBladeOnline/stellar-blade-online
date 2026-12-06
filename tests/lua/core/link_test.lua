@@ -22,7 +22,7 @@ local fs={
     end,
 }
 local link=require('core.link').new('C:\\Mod',fs)
-local REQUEST,STATUS='C:\\Mod\\coop-request.txt','C:\\Mod\\coop-status.txt'
+local REQUEST,STATUS='C:\\Mod\\sbo-request.txt','C:\\Mod\\sbo-status.txt'
 
 local ok,message=link.request('host')
 assert(ok and files[REQUEST]=='host\n' and not files[REQUEST..'.tmp'] and renames==1,message)
@@ -70,12 +70,12 @@ assert(#lines==2 and lines[1]=='role=host lobby=7' and lines[2]=='last=#3 Bob is
 assert(link.status():find('peer=2 name=Bob',1,true) and link.status():find('\nfight=on ',1,true),
     'coop status still shows them')
 
-assert(link.session('42-7') and files['C:\\Mod\\coop-session.txt']=='42-7\n')
-assert(link.components('generation 1\n') and files['C:\\Mod\\coop-components.txt']=='generation 1\n')
-assert(link.components('generation 2\n') and files['C:\\Mod\\coop-components.txt']=='generation 2\n','Replaced, not refused')
-assert(link.components(nil) and files['C:\\Mod\\coop-components.txt']==nil,'Withdrawn with the ghost')
+assert(link.session('42-7') and files['C:\\Mod\\sbo-session.txt']=='42-7\n')
+assert(link.components('generation 1\n') and files['C:\\Mod\\sbo-components.txt']=='generation 1\n')
+assert(link.components('generation 2\n') and files['C:\\Mod\\sbo-components.txt']=='generation 2\n','Replaced, not refused')
+assert(link.components(nil) and files['C:\\Mod\\sbo-components.txt']==nil,'Withdrawn with the ghost')
 -- The display file goes the same way; the remote table is the native part's, only read.
-local DISPLAY,REMOTE='C:\\Mod\\coop-display.txt','C:\\Mod\\coop-remote.txt'
+local DISPLAY,REMOTE='C:\\Mod\\sbo-display.txt','C:\\Mod\\sbo-remote.txt'
 assert(link.display('display 7\n') and files[DISPLAY]=='display 7\n' and not files[DISPLAY..'.tmp'])
 assert(link.display('display 8\n') and files[DISPLAY]=='display 8\n')
 assert(link.display(nil) and files[DISPLAY]==nil)
@@ -83,7 +83,7 @@ assert(link.remote_table()==nil)
 files[REMOTE]='SBT 9\ngeneration 7\n'
 assert(link.remote_table()=='SBT 9\ngeneration 7\n' and files[REMOTE],'Read, never removed')
 -- Her drone as the native part found it: the actor's address text, or nil.
-local DRONE='C:\\Mod\\coop-drone.txt'
+local DRONE='C:\\Mod\\sbo-drone.txt'
 assert(link.drone()==nil,'No file yet')
 files[DRONE]='drone 0x1f2e3d4c5b60\n'; assert(link.drone()=='0x1f2e3d4c5b60')
 files[DRONE]='drone none\n'; assert(link.drone()==nil)
@@ -135,7 +135,7 @@ assert(#link.changes()==0 and refuse==0 and link.saves().steamid=='7','Tried aga
 refuse=2
 local said=link.changes()
 assert(link.saves().steamid=='7','Refused twice: the last state stays')
-assert(said[1]:find('^coop%-status%.txt read refused for a moment %(Permission denied, code 13%)'),tostring(said[1]))
+assert(said[1]:find('^sbo%-status%.txt read refused for a moment %(Permission denied, code 13%)'),tostring(said[1]))
 refuse=14
 for _=1,7 do assert(#link.changes()==0) end
 assert(link.saves().steamid=='7' and refuse==0,'8 refused passes in a row still keep it')
@@ -310,8 +310,8 @@ assert(link.cns()=='CNS detected (9 packs, 242 outfits)')
 files[STATUS]='mod=v\npeer=2 name=x cns=1 1\ncns=1\ncns=x 2\n'
 link.changes()
 assert(link.cns()==nil,'Not from a peer line, nor a line of another shape')
--- The assets they declare (coop-cns.txt): none until the native part wrote the file, then read once, path to outfit.
-local CNS='C:\\Mod\\coop-cns.txt'
+-- The assets they declare (sbo-cns.txt): none until the native part wrote the file, then read once, path to outfit.
+local CNS='C:\\Mod\\sbo-cns.txt'
 assert(next(link.cns_assets())==nil,'No file yet: none, and read again next time')
 files[CNS]='/Game/OutfitMods/Foo/SK_Foo.SK_Foo Foo_Suit\n/Game/Mods/DekCNS_P/T/T_A.T_A -\nbad line here\n'
 local declared=link.cns_assets()
@@ -320,9 +320,9 @@ assert(declared.bad==nil and declared['line']==nil,'A line of three words is non
 files[CNS]='/Game/X/X.X X\n'
 assert(link.cns_assets()==declared and link.cns_assets()['/Game/X/X.X']==nil,'Read once a Lua load')
 files[CNS]=nil
--- The assets of mods both players have (coop-shared-assets.txt): {} at version 0, read again at each new shared=
+-- The assets of mods both players have (sbo-shared-assets.txt): {} at version 0, read again at each new shared=
 -- version, a line of another shape none; mod_assets() merges them under the CNS ones.
-local SHARED='C:\\Mod\\coop-shared-assets.txt'
+local SHARED='C:\\Mod\\sbo-shared-assets.txt'
 files[SHARED]='/Game/Mods/Queen/NS_Q.NS_Q ~mods/queen_p\n'
 assert(next(link.shared_assets())==nil and link.shared_version()==0,'Version 0: none, the file not read')
 files[STATUS]='mod=v\nshared=1 2\n'
@@ -387,7 +387,7 @@ assert(link.story()==nil,'No status: none')
 assert(link.valid_lobby('109775241234567890') and not link.valid_lobby('12x') and not link.valid_lobby('0'))
 -- A join code as typed (the code box, coop join <code>): either case, the dash after the third character, a space there
 -- or none, spaces around; given back as the native part takes it, 'XXX-XXXX' in capitals. Its letters and its check
--- are the native part's (it answers a wrong one). Nothing else passes, so no typed text reaches coop-request.txt.
+-- are the native part's (it answers a wrong one). Nothing else passes, so no typed text reaches sbo-request.txt.
 for _,typed in ipairs({'0CS-CBMH','0cs-cbmh','0csCBMH','0CS CBMH','  0cs-cbmh\t'}) do
     assert(link.join_code(typed)=='0CS-CBMH',typed)
 end
@@ -401,7 +401,7 @@ assert(link.join_code('o3n-qk8v')=='03N-QK8V' and link.join_code('lio-0IL1')=='1
 assert(require('core.mask')('OK: asked the native part: join '..link.join_code('o3n-qk8v'))
     =='OK: asked the native part: join 03N-****')
 
--- coop-settings.txt (N5): free keys, never F10 or ~ (the console on AZERTY); a bad value keeps its default, with a line.
+-- sbo-settings.txt (N5): free keys, never F10 or ~ (the console on AZERTY); a bad value keeps its default, with a line.
 local Link=require('core.link')
 local s,notes=Link.parse_settings('')
 assert(s.menu_key.key=='F5' and s.menu_key.mod==nil and s.status_key.key=='F6' and s.leave_key.key=='F8' and #notes==0)
@@ -1184,11 +1184,11 @@ assert(#notes==0 and s.photo_sync=='both' and s.photo_freeze_max==600 and s.shar
 
 -- The file is the user's: written with the defaults when absent, never written again (but for the old send rate:
 -- below).
-local SETTINGS,writes='C:\\Mod\\coop-settings.txt',0
+local SETTINGS,writes='C:\\Mod\\sbo-settings.txt',0
 fs.write=function(path,text) writes=writes+1; return write(path,text) end
 s,notes=link.settings()
 assert(files[SETTINGS]==Link.DEFAULT and not files[SETTINGS..'.tmp'] and s.leave_key.key=='F8')
-assert(#notes==1 and notes[1]=='settings: coop-settings.txt written with the defaults',notes[1])
+assert(#notes==1 and notes[1]=='settings: sbo-settings.txt written with the defaults',notes[1])
 files[SETTINGS],writes='send_rate=30\n',0
 s,notes=link.settings()
 assert(writes==0 and files[SETTINGS]=='send_rate=30\n' and s.send_rate==30 and #notes==0,'An existing file is never written')
@@ -1196,10 +1196,10 @@ local read=fs.read
 fs.read=function(path) if path==SETTINGS then return nil end return read(path) end -- There but unreadable.
 s,notes=link.settings()
 assert(files[SETTINGS]=='send_rate=30\n' and s.send_rate==60,'Not replaced either')
-assert(notes[1]=='settings: cannot write coop-settings.txt (cannot write coop-settings.txt: exists): defaults used',notes[1])
+assert(notes[1]=='settings: cannot write sbo-settings.txt (cannot write sbo-settings.txt: exists): defaults used',notes[1])
 fs.read,fs.write=read,write
 -- The menu's changes (D-UI4): the text as it is, and the whole file written back through a temporary one; before the
--- first change of a Lua load, the file as it was then is kept as coop-settings.old.txt (never again in that load).
+-- first change of a Lua load, the file as it was then is kept as sbo-settings.old.txt (never again in that load).
 local OLD_FILE=SETTINGS:gsub('%.txt$','.old.txt')
 files[SETTINGS]='# mine\nsend_rate=30\n'
 assert(link.settings_text()=='# mine\nsend_rate=30\n')
@@ -1222,14 +1222,14 @@ files[SETTINGS],files[OLD_FILE]=nil,nil
 assert(link.settings_text()==nil)
 -- send_rate=20, the default up to 30 poses a second: read as 60, and the file rewritten once through settings_file.set,
 -- its old comment turned into the new one (or the new one added at the end), the file as it was kept as
--- coop-settings.old.txt. A file with the new comment keeps 20 (picked in the menu), and any other rate stays.
+-- sbo-settings.old.txt. A file with the new comment keeps 20 (picked in the menu), and any other rate stays.
 local NOTE,OLD_NOTE='# Poses sent to your friend a second: 10 to 60.','# Poses sent to your friend a second: 10 to 30.'
 local old_template=Link.DEFAULT:gsub(NOTE:gsub('%p','%%%0'),OLD_NOTE):gsub('send_rate=60','send_rate=20')
 assert(old_template~=Link.DEFAULT and old_template:find(OLD_NOTE,1,true) and old_template:find('\nsend_rate=20\n'))
 files[SETTINGS]=old_template
 s,notes=require('core.link').new('C:\\Mod',fs).settings()
 assert(s.send_rate==60 and files[SETTINGS]==Link.DEFAULT and files[OLD_FILE]==old_template,files[SETTINGS])
-assert(#notes==1 and notes[1]=='settings: send_rate=20, the old default, is now 60 in coop-settings.txt',notes[1])
+assert(#notes==1 and notes[1]=='settings: send_rate=20, the old default, is now 60 in sbo-settings.txt',notes[1])
 writes=0
 fs.write=function(path,text) writes=writes+1; return write(path,text) end
 s,notes=require('core.link').new('C:\\Mod',fs).settings()
@@ -1250,12 +1250,12 @@ fs.write=function() return false end
 files[SETTINGS]='send_rate=20\n'
 s,notes=require('core.link').new('C:\\Mod',fs).settings()
 assert(s.send_rate==60 and files[SETTINGS]=='send_rate=20\n' and notes[1]:find('^settings: send_rate=20, the old default, '
-    ..'read as 60 %(coop%-settings%.txt not rewritten: '),notes[1])
+    ..'read as 60 %(sbo%-settings%.txt not rewritten: '),notes[1])
 fs.write=write
 files[SETTINGS],files[OLD_FILE]=nil,nil
 
--- coop-state.txt: written once per change; a failed write is not remembered, so the next call writes it.
-local STATE_FILE,state_writes='C:\\Mod\\coop-state.txt',0
+-- sbo-state.txt: written once per change; a failed write is not remembered, so the next call writes it.
+local STATE_FILE,state_writes='C:\\Mod\\sbo-state.txt',0
 local function counted(path,text) if path==STATE_FILE..'.tmp' then state_writes=state_writes+1 end return write(path,text) end
 fs.write=counted
 local A,B='world=1 rate=25 photo=0 sync=both max=600','world=0 rate=25 photo=0 sync=both max=600'
@@ -1401,15 +1401,15 @@ end
 -- remote<k>=.
 do
     local s=link.slot(3)
-    assert(s.display('x') and files['C:\\Mod\\coop-display-3.txt']=='x' and not files['C:\\Mod\\coop-display.txt'])
-    assert(s.display(nil) and files['C:\\Mod\\coop-display-3.txt']==nil)
-    files['C:\\Mod\\coop-remote-3.txt']='SBT 9\ngeneration 9\n'
+    assert(s.display('x') and files['C:\\Mod\\sbo-display-3.txt']=='x' and not files['C:\\Mod\\sbo-display.txt'])
+    assert(s.display(nil) and files['C:\\Mod\\sbo-display-3.txt']==nil)
+    files['C:\\Mod\\sbo-remote-3.txt']='SBT 9\ngeneration 9\n'
     assert(s.remote_table()=='SBT 9\ngeneration 9\n')
-    files['C:\\Mod\\coop-remote-3.txt']=nil
-    assert(s.store().save('/Game/A.A') and files['C:\\Mod\\coop-puppet-3.txt']=='/Game/A.A\n'
+    files['C:\\Mod\\sbo-remote-3.txt']=nil
+    assert(s.store().save('/Game/A.A') and files['C:\\Mod\\sbo-puppet-3.txt']=='/Game/A.A\n'
         and s.store().load()=='/Game/A.A')
     s.store().clear()
-    assert(files['C:\\Mod\\coop-puppet-3.txt']==nil)
+    assert(files['C:\\Mod\\sbo-puppet-3.txt']==nil)
     assert(s.mod_assets()==link.mod_assets())
     files[STATUS]=HEAD..'member=4003 1 1 0 0 40 P 3\nmember=4004 3 1 0 0 40 P4\nengine=on remote=5 2 peer remote3=9 1\n'
     link.changes()
@@ -1421,10 +1421,10 @@ do
     g,n,source=link.remote(0)
     assert(g==5 and n==2 and source=='peer')
     assert(select('#',link.remote(2))==0 or link.remote(2)==nil,'No table in slot 2')
-    -- Her asset names (coop-names-<k>.txt, the native part appends): read from an offset, only whole lines; false
-    -- once the file is shorter than the offset, gone or has a new head line (the slot was reset). Our loaded objects (coop-loaded-<k>.txt):
+    -- Her asset names (sbo-names-<k>.txt, the native part appends): read from an offset, only whole lines; false
+    -- once the file is shorter than the offset, gone or has a new head line (the slot was reset). Our loaded objects (sbo-loaded-<k>.txt):
     -- appended a line at a time; nil removes the file.
-    local NAMES,LOADED='C:\\Mod\\coop-names-2.txt','C:\\Mod\\coop-loaded-2.txt'
+    local NAMES,LOADED='C:\\Mod\\sbo-names-2.txt','C:\\Mod\\sbo-loaded-2.txt'
     files[NAMES]='name 1 sound /Game/Sound/A.A - - -\n'
     local text,at=link.slot(2).names(0)
     assert(text=='name 1 sound /Game/Sound/A.A - - -\n' and at==#text and link.names(0)==nil)
@@ -1449,7 +1449,7 @@ do
     assert(link.slot(2).loaded('loaded 1 0x10 0x20 0x0 0x0') and link.slot(2).loaded('loaded 2 0x11 0x20 0x0 0x0'))
     assert(files[LOADED]=='loaded 1 0x10 0x20 0x0 0x0\nloaded 2 0x11 0x20 0x0 0x0\n','appended')
     assert(link.slot(2).loaded(nil) and files[LOADED]==nil,'nil removes the file')
-    local MINE='C:\\Mod\\coop-loaded.txt'
+    local MINE='C:\\Mod\\sbo-loaded.txt'
     assert(link.loaded('loaded 1 0x10 0x20 0x0 0x0') and files[MINE]=='loaded 1 0x10 0x20 0x0 0x0\n')
     assert(link.loaded(nil) and files[MINE]==nil,'nil removes the file')
     files[STATUS]=HEAD..'engine=on remote3=9 1\n'
@@ -1544,9 +1544,9 @@ fresh.changes()
 assert(fresh.photo()==nil)
 files[STATUS]=nil
 
--- Night Operation's line: coop-night.txt, written whole (beside, then renamed), the newest replacing one the native
+-- Night Operation's line: sbo-night.txt, written whole (beside, then renamed), the newest replacing one the native
 -- part has not taken; her line in the status (night=) stays out of the log, as online/modes/nightop/run.lua logs it.
-local NIGHT='C:\\Mod\\coop-night.txt'
+local NIGHT='C:\\Mod\\sbo-night.txt'
 assert(link.night('h 1 42 ask') and files[NIGHT]=='h 1 42 ask\n' and not files[NIGHT..'.tmp'])
 assert(link.night('h 2 42 count') and files[NIGHT]=='h 2 42 count\n','The newest wins')
 files[NIGHT]=nil
@@ -1555,9 +1555,9 @@ for _,line in ipairs(fresh.changes()) do assert(not line:find('^night='),'night=
 -- Story together's line: its counts move with each position of a scene.
 files[STATUS]=HEAD..'friend=1 0 Kaanta\nstory=on scene=shared sent=0 received=41 hooks=1\n'
 for _,line in ipairs(fresh.changes()) do assert(not line:find('^story='),'story= stays out of the log') end
--- The parked bike's line: coop-parked.txt, the newest replacing one the native part has not taken; each member's
+-- The parked bike's line: sbo-parked.txt, the newest replacing one the native part has not taken; each member's
 -- bike_of= line stays out of the log and reads into bikes() by her SteamID, gone with her line.
-local PARKED='C:\\Mod\\coop-parked.txt'
+local PARKED='C:\\Mod\\sbo-parked.txt'
 assert(link.bike('park /a 1 2 3 4 5 6') and files[PARKED]=='park /a 1 2 3 4 5 6\n')
 assert(link.bike('none') and files[PARKED]=='none\n','The newest wins')
 files[PARKED]=nil
@@ -1604,10 +1604,10 @@ for _,line in ipairs(fresh.changes()) do
 end
 files[STATUS]=nil
 
--- Chat (UI-DESIGN 4.2, 5.2): coop-say.txt, a typed line, is written only while the last one is gone, whole (beside,
--- then renamed), and never left as a temporary; no returned message carries its text. coop-chat.txt is taken and
+-- Chat (UI-DESIGN 4.2, 5.2): sbo-say.txt, a typed line, is written only while the last one is gone, whole (beside,
+-- then renamed), and never left as a temporary; no returned message carries its text. sbo-chat.txt is taken and
 -- deleted at once: "in <SteamID> <text>" is a member's line, "fail" says ours could not go, anything else is ignored.
-local SAY,CHAT='C:\\Mod\\coop-say.txt','C:\\Mod\\coop-chat.txt'
+local SAY,CHAT='C:\\Mod\\sbo-say.txt','C:\\Mod\\sbo-chat.txt'
 ok,message=link.say('Salut é à tous')
 assert(ok and files[SAY]=='Salut é à tous\n' and not files[SAY..'.tmp'],message)
 ok,message=link.say('the second')
@@ -1640,19 +1640,19 @@ chat=link.take_chat()
 assert(#chat==1 and chat[1].text=='once' and files[CHAT]==nil and #link.take_chat()==0)
 
 -- A race track: read whole, written whole through a temporary file.
-local TRACK='C:\\Mod\\coop-track-quest.txt'
-assert(link.read_file('coop-track-quest.txt')==nil)
-assert(link.write_file('coop-track-quest.txt','SBR 1\n') and files[TRACK]=='SBR 1\n' and not files[TRACK..'.tmp'])
-assert(link.write_file('coop-track-quest.txt','SBR 1\nmap /x\n') and files[TRACK]=='SBR 1\nmap /x\n','Replaced')
-assert(link.read_file('coop-track-quest.txt')=='SBR 1\nmap /x\n')
+local TRACK='C:\\Mod\\sbo-track-quest.txt'
+assert(link.read_file('sbo-track-quest.txt')==nil)
+assert(link.write_file('sbo-track-quest.txt','SBR 1\n') and files[TRACK]=='SBR 1\n' and not files[TRACK..'.tmp'])
+assert(link.write_file('sbo-track-quest.txt','SBR 1\nmap /x\n') and files[TRACK]=='SBR 1\nmap /x\n','Replaced')
+assert(link.read_file('sbo-track-quest.txt')=='SBR 1\nmap /x\n')
 fs.write=function() return false end
-ok,message=link.write_file('coop-track-quest.txt','x')
+ok,message=link.write_file('sbo-track-quest.txt','x')
 assert(not ok and message:find('cannot write',1,true) and files[TRACK]=='SBR 1\nmap /x\n',message)
 fs.write=write
 -- Race lines: race() queues each one, race_flush() (from changes() too) writes every pending line into one new
--- coop-race.txt, whole and in order, once the native part took the last; nothing is dropped below 512 waiting. Her
--- race lines come in coop-chat.txt as "race <text>", kept apart from the chat's, in order.
-local RACE='C:\\Mod\\coop-race.txt'
+-- sbo-race.txt, whole and in order, once the native part took the last; nothing is dropped below 512 waiting. Her
+-- race lines come in sbo-chat.txt as "race <text>", kept apart from the chat's, in order.
+local RACE='C:\\Mod\\sbo-race.txt'
 link.race('cp 7 1 3 41000')
 link.race_flush()
 assert(files[RACE]=='cp 7 1 3 41000\n' and not files[RACE..'.tmp'])
@@ -1847,7 +1847,7 @@ do
     t,area=fresh.zone()
     asked,answer=fresh.spots()
     assert(t==0 and area==nil and asked==nil and answer==nil)
-    -- A rest line in coop-chat.txt: the zone and the resting member's SteamID; a line without digits is ignored.
+    -- A rest line in sbo-chat.txt: the zone and the resting member's SteamID; a line without digits is ignored.
     files[CHAT]='rest Zone_Xion_10 2002\nrest Zone_Xion_10 Kaanta\n'
     lines=fresh.take_chat()
     assert(#lines==1 and lines[1].rest=='Zone_Xion_10' and lines[1].from=='2002')
@@ -2019,17 +2019,17 @@ assert(reloaded.cap()==3 and door.cap()==3,'A Lua reload reads it again')
 files[STATUS]='mod=v steam=ready\nlink=none lobby=0\n'
 door.changes()
 assert(door.cap()==nil,'Not hosting')
--- An object path kept across Lua loads: the ghost's in coop-puppet.txt, the UI root's in a file of its own.
-local ghost,ui=link.store(),link.store('coop-ui.txt')
+-- An object path kept across Lua loads: the ghost's in sbo-puppet.txt, the UI root's in a file of its own.
+local ghost,ui=link.store(),link.store('sbo-ui.txt')
 assert(ghost.save('/Game/Maps/E04.Actor_1') and ui.save('/Engine/Transient.UserWidget_7'))
-assert(files['C:\\Mod\\coop-puppet.txt']=='/Game/Maps/E04.Actor_1\n' and ui.load()=='/Engine/Transient.UserWidget_7')
+assert(files['C:\\Mod\\sbo-puppet.txt']=='/Game/Maps/E04.Actor_1\n' and ui.load()=='/Engine/Transient.UserWidget_7')
 ui.clear()
 assert(ui.load()==nil and ghost.load()=='/Game/Maps/E04.Actor_1')
 -- A file that cannot be opened: io.open's message and errno, so a caller tells it from no file.
 local plain=fs.read
 fs.read=function(path) return nil,path..': Permission denied',13 end
 local text,e,code=ghost.load()
-assert(text==nil and e=='C:\\Mod\\coop-puppet.txt: Permission denied' and code==13,tostring(e))
+assert(text==nil and e=='C:\\Mod\\sbo-puppet.txt: Permission denied' and code==13,tostring(e))
 fs.read=plain
 ghost.clear()
 -- The real file helper: a write the disk refused (/dev/full takes the open, then fails the flush) is false, so put()
@@ -2046,7 +2046,7 @@ if full then
     assert(real.write('/dev/full','menu_key=F5\n')==false,'A full disk was reported as written')
 end
 
--- The header names each coop-settings.txt line Enemy scaling reads (fight/scaling/scaling.lua's four settings).
+-- The header names each sbo-settings.txt line Enemy scaling reads (fight/scaling/scaling.lua's four settings).
 do
     local f=assert(io.open('mod/StellarBladeOnline/Scripts/core/link.lua','r'))
     local head=f:read('a'):match('^(.-)\nlocal ')
@@ -2097,7 +2097,7 @@ do
     assert(Link.play_rules({quest_deny='x',aggro='host;bosses=off'}).text:find(';aggro=game;',1,true),
         'A ; in a value is refused: the rules line splits on it')
 end
--- restore_rules: coop-settings.txt as a build that left the play rules to the SBO server alone wrote it (that build's
+-- restore_rules: sbo-settings.txt as a build that left the play rules to the SBO server alone wrote it (that build's
 -- own output for the version before it, kept in tests/lua/core/settings_stripped.txt: every rule line gone, a note in
 -- their place) gets Link.DEFAULT's rule lines and their comments back where the note was, the player's other lines
 -- kept as they are, CRLF kept. A rule written there by hand keeps its line. A file without the note is left alone.
@@ -2133,11 +2133,11 @@ do
     files[SETTINGS]=STRIPPED
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(files[SETTINGS]==Link.restore_rules(STRIPPED) and s.shared_enemies==true and #notes==1
-        and notes[1]:find('^settings: the play rules are set in coop%-settings%.txt again for solo and Coop: '
+        and notes[1]:find('^settings: the play rules are set in sbo%-settings%.txt again for solo and Coop: '
             ..'shared_enemies, fight_chars, ') and notes[1]:find(' at their defaults, written back$'),notes[1])
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(#notes==0,'Once only')
-    files[SETTINGS],files['C:\\Mod\\coop-settings.old.txt']=nil,nil
+    files[SETTINGS],files['C:\\Mod\\sbo-settings.old.txt']=nil,nil
 end
 print('link_test ok')
 
@@ -2179,11 +2179,11 @@ do
     local crlf=old:gsub('\n','\r\n')
     assert(Link.migrate_credit(crlf)==Link.DEFAULT:gsub('\n','\r\n'),'CRLF kept')
     -- Through settings(): the file rewritten once, the old one kept, one log line.
-    local OLD_FILE='C:\\Mod\\coop-settings.old.txt'
+    local OLD_FILE='C:\\Mod\\sbo-settings.old.txt'
     files[SETTINGS]=old
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(s.kill_credit=='together' and files[SETTINGS]==Link.DEFAULT and files[OLD_FILE]==old)
-    assert(#notes==1 and notes[1]=='settings: kill_credit=all is gone: coop-settings.txt now says kill_credit=together '
+    assert(#notes==1 and notes[1]=='settings: kill_credit=all is gone: sbo-settings.txt now says kill_credit=together '
         ..'(a shared enemy dies in your game only if you took part in its fight)',notes[1])
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(s.kill_credit=='together' and #notes==0,'Once only')
@@ -2233,13 +2233,13 @@ do
     assert(Link.migrate_off(one)=='# Revive, experimental: on or off, on by default.\nrevive=on\ncollide=off\n',
         'its own settings only')
     -- Through settings(): the file rewritten once, the old one kept, one log line.
-    local OLD_FILE='C:\\Mod\\coop-settings.old.txt'
+    local OLD_FILE='C:\\Mod\\sbo-settings.old.txt'
     files[SETTINGS]=old
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(s.revive and s.shared_quests and s.status_overlay=='compact' and files[SETTINGS]==Link.DEFAULT
         and files[OLD_FILE]==old)
     assert(#notes==1 and notes[1]=='settings: spawn_filter, photo_name_tag, shared_quests, revive, collide, '
-        ..'shortcut_load and pvp_spike are now on and status_overlay compact in coop-settings.txt, where they said off',
+        ..'shortcut_load and pvp_spike are now on and status_overlay compact in sbo-settings.txt, where they said off',
         notes[1])
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(s.revive and #notes==0,'Once only')
@@ -2247,17 +2247,17 @@ do
     files[SETTINGS],files[OLD_FILE]=swap(Link.DEFAULT,NEW_GHOST,OLD_GHOST)..'faces=off\n',nil
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
     assert(files[SETTINGS]==Link.DEFAULT..'faces=off\n' and s.faces==false and #notes==1
-        and notes[1]=='settings: the comments in coop-settings.txt now read as this version writes them; no setting '
+        and notes[1]=='settings: the comments in sbo-settings.txt now read as this version writes them; no setting '
         ..'changed',notes[1])
     fs.write=function() return false end
     files[SETTINGS],files[OLD_FILE]=swap(Link.DEFAULT,NEW_GHOST,OLD_GHOST),nil
     s,notes=require('core.link').new('C:\\Mod',fs).settings()
-    assert(#notes==1 and notes[1]:find('^settings: the comments in coop%-settings%.txt kept as they were %(not '
+    assert(#notes==1 and notes[1]:find('^settings: the comments in sbo%-settings%.txt kept as they were %(not '
         ..'rewritten: '),notes[1])
     fs.write=write
     files[SETTINGS],files[OLD_FILE]=nil,nil
 end
--- The real read: no such file gives nil with errno 2 (coop-records.txt tells it from a file it cannot open).
+-- The real read: no such file gives nil with errno 2 (sbo-records.txt tells it from a file it cannot open).
 do
     local text,e,code=require('core.link').files.read('tests/no such file.txt')
     assert(text==nil and type(e)=='string' and code==2,tostring(code))
@@ -2274,11 +2274,11 @@ do
         and read(path,4,20)=='')
     os.remove(path)
 end
--- One read of coop-status.txt a 250 ms pass: status() serves the text changes() read until settle() or a request(),
+-- One read of sbo-status.txt a 250 ms pass: status() serves the text changes() read until settle() or a request(),
 -- which the next status() reads from the disk.
 do
     local files,reads={},0
-    local STATUS='C:\\Mod\\coop-status.txt'
+    local STATUS='C:\\Mod\\sbo-status.txt'
     local fs={
         read=function(path) if path==STATUS then reads=reads+1 end return files[path] end,
         write=function(path,text) files[path]=text; return true end,

@@ -10,7 +10,7 @@
 -- VisibilityBasedAnimTickOption is 0, so her pose, notifies and root-motion moves still run while she is not drawn.
 -- The tick option is the native part's to keep, set and put back (online/modes/race/hold.h, on the game thread behind
 -- its fault guard): the look asks race tick on and race tick off. Both are restored when it goes off (coop race look
--- off, coop off, a map change, its first error); the parts by the next Lua load from coop-look.txt when this one could
+-- off, coop off, a map change, its first error); the parts by the next Lua load from sbo-look.txt when this one could
 -- not (Ctrl+R, a dead Lua state), the tick option by the native part at that load. Never a pawn spawned or possessed.
 -- The look also hides the drone that follows EVE (an SB character of the game's: bHiddenInGame on its main mesh only,
 -- when it does not have it) and shows it again on the same ways out; it writes nothing else on it.
@@ -179,7 +179,7 @@ local PROBE={{name='turn_90l',asset='turn',loop=true,rate=1},{name='meet_01',ass
     {name='hold_0.75',asset='evade',loop=false,rate=0,at=0.75},{name='exhaust',asset='exhaust',loop=true,rate=1},
     {name='meet_03',asset='meet3',loop=false,rate=1,seconds=9.4}}
 
--- o: log (the [DR] lines), store (coop-look.txt through link.store; nil without the native part: no restore), ask(text)
+-- o: log (the [DR] lines), store (sbo-look.txt through link.store; nil without the native part: no restore), ask(text)
 -- (a request to the native part, core/link.lua's request: true, or false and why; nil without the native part: no look)
 -- and retick() (the status line's race_retick: how often the native part set the tick option back this run; nil when
 -- unread).
@@ -191,7 +191,7 @@ function Doro.new(o)
     local failed -- Why the look stopped on an error: off for this Lua load.
     local restored,yaw_said=false,false
     local probe -- While the probe runs.
-    -- coop-look.txt's line: EVE's path, a dash (the old tick option once, which the native part keeps now), the Doro's
+    -- sbo-look.txt's line: EVE's path, a dash (the old tick option once, which the native part keeps now), the Doro's
     -- path, the hidden parts' names, then the drone's path once the look hides it (from the fourth field on, the one
     -- that starts with '/'), tab-separated.
     local function line(l)
@@ -238,7 +238,7 @@ function Doro.new(o)
         end)
         if not ok then errors[#errors+1]=tostring(why) end
         store.clear()
-        log(string.format('look restored %d parts%s from coop-look.txt%s',shown,also,
+        log(string.format('look restored %d parts%s from sbo-look.txt%s',shown,also,
             #errors>0 and ' ('..table.concat(errors,'; ')..')' or ''))
     end
     function self.active() return look~=nil end
@@ -285,7 +285,7 @@ function Doro.new(o)
     -- The drone that follows EVE hidden while the look is on. drone_near looks for it at look on, and once more each
     -- time the one held goes; none found, it is not looked for again this look (said once). The one held, shown or not,
     -- is checked at look on and every second: when the game shows its main mesh, the look hides it with
-    -- SetHiddenInGame, as it does EVE's parts, after its path went into coop-look.txt the first time; a later hide is
+    -- SetHiddenInGame, as it does EVE's parts, after its path went into sbo-look.txt the first time; a later hide is
     -- counted with the parts. Only that mesh: the drone's spot light (EVE's light in the dark) and its effects hang on
     -- other components and keep working. A mesh the game hid is left alone until the game shows it.
     local function drone(l)

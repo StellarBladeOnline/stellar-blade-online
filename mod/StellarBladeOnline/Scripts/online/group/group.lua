@@ -21,7 +21,7 @@
 -- it holds. A death screen that still plays once our life state reads 1 or 6 is hidden (visibility Hidden, as
 -- Survival Protocol hides its parts) and shown again as it was at the next death, once our life is no longer read
 -- (no session), once the revive is off for the run, or at coop off (stop()). Its visibility before and its address
--- stay in coop-death-screen.txt while it is hidden. The first tick of the next Lua load (Ctrl+R) takes the screen
+-- stay in sbo-death-screen.txt while it is hidden. The first tick of the next Lua load (Ctrl+R) takes the screen
 -- over from it while SB's death screen has that address and reads Hidden, then shows it at the same moments. A Lua
 -- error turns the revive off for the run.
 -- Notices: the wait (the friend can revive us) once per death, once everything but the distance holds; the revived line
@@ -150,7 +150,7 @@ function G.new(o)
     end
     local self,now,off={},0,{}
     local screen,look_at,hidden=nil,-math.huge,nil -- hidden: {widget=, was=} while we hide the death screen.
-    local store=link.store('coop-death-screen.txt') -- hidden's was and the widget's address, for the next Lua load.
+    local store=link.store('sbo-death-screen.txt') -- hidden's was and the widget's address, for the next Lua load.
     -- This death of ours: {at=, since=, waited=, said=, call=, before=, fallback=, probe=, night=, offered= ('shown' or
     -- 'quiet'), due= (always's call), back= (back()'s call: the target's name)}.
     local d=nil
@@ -376,7 +376,7 @@ function G.new(o)
             s:SetVisibility(HIDDEN)
             screen_now='hidden'
             local saved,e=store.save(tostring(hidden.was)..' '..U.address(s))
-            if not saved then log('revive: coop-death-screen.txt not written: '..tostring(e)) end
+            if not saved then log('revive: sbo-death-screen.txt not written: '..tostring(e)) end
         end
         log(string.format('revive result (%s): life %s/%s%s, hp %s/%s, death screen %s/%s, recovery items not read, '
             ..'EVE pawn %s',who(),b.life,a.life,d.moved and not up and ' (up in between)' or '',b.hp,a.hp,b.screen,
@@ -853,7 +853,7 @@ function G.new(o)
     end
     -- A cutscene plays in our game (read once a second while linked): the travel's guards read it too.
     function self.cutscene_playing() return scene.playing end
-    -- Our photo state for coop-state.txt: own ('0', '1' or 's'), or 'c' on the host while its cutscene plays and own is
+    -- Our photo state for sbo-state.txt: own ('0', '1' or 's'), or 'c' on the host while its cutscene plays and own is
     -- '0'. Our own photo veils keep reading own.
     function self.photo(own)
         if own=='0' and scene.playing and link.mode()=='host' then return 'c' end

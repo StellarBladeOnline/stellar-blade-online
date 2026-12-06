@@ -54,7 +54,7 @@ Each answer shows as a notice on screen. `coop character <id>`, `off`, `status` 
 `coop character stage on` needs the native part. Without it `coop character stage off` only gives the stage EVE her
 look back.
 
-The worn character is kept in `coop-character.txt`. It goes on again at the next game start, once EVE is in the
+The worn character is kept in `sbo-character.txt`. It goes on again at the next game start, once EVE is in the
 world. A cutscene gives EVE's look back while it plays. A body the game puts on (a suit from SB's menu, `coop wear`)
 sets the character aside until the next `coop character <id>`. EVE's own body back, at the end of Tachy Mode, brings
 the character back. A row that keeps the character's own size changes how EVE's clips scale her bones while it is
@@ -143,7 +143,7 @@ lowest foot vertex in the body's bind pose, hair left out.
 Select on Confirm does these steps in order:
 
 1. Sets the checked name on the SBO server, when signed in and a new name was checked free.
-2. Writes the pick to `coop-creator.txt` and to `coop-creator-unsent.txt`, the mark of a pick the server has not
+2. Writes the pick to `sbo-creator.txt` and to `sbo-creator-unsent.txt`, the mark of a pick the server has not
    taken yet.
 3. Sends the pick to the SBO server, when signed in.
 4. Puts the pick on EVE through `coop character <id>`, or `coop character off` for EVE.
@@ -168,7 +168,7 @@ the creator.
 
 ## Where the choice goes
 
-`coop-creator.txt` holds the pick: `eve` or a roster id. It is a separate file from `coop-character.txt`, which holds
+`sbo-creator.txt` holds the pick: `eve` or a roster id. It is a separate file from `sbo-character.txt`, which holds
 the row worn now. The two differ after a `coop character <id>` typed in the console.
 
 Signed in to SBO, the game asks the server for the stored character once per sign-in (`GET /v1/me/character`). It
@@ -177,7 +177,7 @@ waits up to 10 checks for the answer before it trusts the file alone.
 - The server holds none and the file holds a pick: the game sends the file's pick (`PUT /v1/me/character`).
 - The server holds another id: the server wins. The file takes the server's id. EVE wears it once, at the next check
   where every guard passes, unless a new pick changed the file in between.
-- The server holds another id while `coop-creator-unsent.txt` holds the file's pick: the pick wins. The game sends it
+- The server holds another id while `sbo-creator-unsent.txt` holds the file's pick: the pick wins. The game sends it
   again. This covers a pick whose `PUT` failed: the server unreachable, a 429, or a character request still running.
 - No answer, an older server without the route, or any refusal: the file decides.
 
@@ -197,10 +197,10 @@ The pick reaches other players in two ways:
 | File | What it holds |
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/characters/roster.lua` | The 18 rows: meshes, face, hair, size, look number, Lily's group |
-| `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `coop-character.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/wear.lua` | A row on EVE's own components, kept in `sbo-character.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/size.lua` | The character's own size while a row with it is worn: a claim on the shared `core/skeleton_size.lua` |
 | `mod/StellarBladeOnline/Scripts/characters/front.lua` | `coop character`'s notices, the Stellar Closet look set aside first |
-| `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `coop-character-closet.txt` |
+| `mod/StellarBladeOnline/Scripts/characters/aside.lua` | The Stellar Closet look set aside, kept in `sbo-character-closet.txt` |
 | `mod/StellarBladeOnline/Scripts/characters/commands.lua` | The console words |
 | `mod/StellarBladeOnline/Scripts/characters/stage.lua` | A row on the stage EVE's components, the post-hook on SB's rebuild of her (`NotifyBP_SetupTarget`), the menu shows, the native part's calls |
 | `mod/StellarBladeOnline/Scripts/characters/ui/creator.lua` | The creator's model: entries, tabs, counts, Select and Back, the guards' run |
@@ -231,12 +231,12 @@ Log lines in `UE4SS.log` start with `[StellarCoop][CH]`:
 - `creator: waits: <reason>`, once for each new reason
 - `creator: open on tab <n> with <id>`
 - `creator: the server holds no character: filled with <id>`
-- `creator: the server holds <id>: coop-creator.txt takes it`
+- `creator: the server holds <id>: sbo-creator.txt takes it`
 - `creator: the server holds <id>: <pick> was not sent yet, sent again`
 - `creator: not opened from the Online page: <reason>`
 - `stage: entered (<answer>)`, `stage: left`
 - `stage eve: not dressed again: <answer>`
 - `stage: the native part stopped while the stage was entered: open and close the game menu to leave it`
 
-`coop-link.log` gets `menu stage: left with SB's leave and SB.HLOD back to 1 after a map change (<n> this run)` for
+`sbo-link.log` gets `menu stage: left with SB's leave and SB.HLOD back to 1 after a map change (<n> this run)` for
 each repair. A fault writes one `menu stage fault` line.

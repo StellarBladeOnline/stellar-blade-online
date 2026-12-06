@@ -75,7 +75,7 @@ function Tiers.new(o)
     local function journal()
         local id,index=ids()
         if not id then return nil,index end
-        local name='coop-tiers-'..id..'-'..index..'.txt'
+        local name='sbo-tiers-'..id..'-'..index..'.txt'
         if name~=pay_name then
             local p=path(name)
             local new=Pay.new({

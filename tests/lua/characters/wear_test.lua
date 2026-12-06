@@ -220,7 +220,7 @@ assert(w.file==nil and w.eve.Mesh.sets==0)
 -- A file that cannot be written: nothing changes.
 w.store.save=function() return false,'disk full' end
 ok,line=w.c.put('tachy')
-assert(not ok and line=='coop-character.txt not written (disk full)',line)
+assert(not ok and line=='sbo-character.txt not written (disk full)',line)
 own_look(w)
 
 -- Review focus 1: a map load builds a new EVE. The tick waits while none is in the world, then puts Tachy on the new
@@ -414,7 +414,7 @@ tick(w)
 w.eve_new()
 tick(w)
 wears(w,RAVEN)
-assert(count(w,'coop-character.txt: raven goes on again once EVE is in the world')==1)
+assert(count(w,'sbo-character.txt: raven goes on again once EVE is in the world')==1)
 -- A Lua reload with Raven still on EVE: the look kept in the file is what off gives back.
 local file=w.file
 local eve=w.eve
@@ -435,7 +435,7 @@ own_look(w)
 w=world()
 w.file='nobody\tx\ty\t\t000'
 tick(w)
-assert(w.file==nil and count(w,'coop-character.txt: unknown character nobody, dropped')==1)
+assert(w.file==nil and count(w,'sbo-character.txt: unknown character nobody, dropped')==1)
 own_look(w)
 
 -- Real size (characters/size.lua) for Kaya, the roster's row with resize=true. Her body is on EVE's skeleton; the slots
@@ -568,7 +568,7 @@ assert(unscaled(w) and w.file==nil and w.eve.Mesh.sets==0)
 w=sized_world()
 w.store.save=function() return false,'disk full' end
 ok,line=w.c.put('kaya')
-assert(not ok and line=='coop-character.txt not written (disk full)',line)
+assert(not ok and line=='sbo-character.txt not written (disk full)',line)
 assert(unscaled(w))
 -- The file not written while a resized character is worn: she stays worn with her size, for a resized row
 -- (the size already on) and for a row without resize (the size taken off before the save goes back on).
@@ -577,7 +577,7 @@ for _,id in ipairs({'lily','tachy'}) do
     assert(w.c.put('kaya'))
     w.store.save=function() return false,'disk full' end
     ok,line=w.c.put(id)
-    assert(not ok and line=='coop-character.txt not written (disk full)',line)
+    assert(not ok and line=='sbo-character.txt not written (disk full)',line)
     wears(w,KAYA)
     assert(scaled(w),'Kaya keeps her size after a refused '..id)
     assert(w.c.worn()=='kaya')
@@ -713,7 +713,7 @@ local M={print=function() end,closet={worn=function() return mix end},wear={worn
     link={store=function(name) return 'store '..name end,status=function() return 'theater=none' end},
     tell=function() end}
 local cmd=require('characters.wiring').new(M)
-assert(made.store=='store coop-character.txt' and made.status()=='theater=none')
+assert(made.store=='store sbo-character.txt' and made.status()=='theater=none')
 assert(made.closet_worn()=='mix' and made.wear_worn()=='suit')
 mix=nil -- No closet look from here: the front sets none aside (characters/front_test tests that).
 ok,line=cmd.character('tachy')

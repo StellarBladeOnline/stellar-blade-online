@@ -6,7 +6,7 @@
 -- input, the two loops and the key binds. Each module's <module>/wiring.lua holds its part of the startup: what it
 -- builds, what it reads later of other modules and the fields of M it sets.
 -- Every line of ours in UE4SS.log goes through this print, with SteamIDs and join codes masked (core/mask.lua): players
--- post that log in public. coop-status.txt keeps them whole.
+-- post that log in public. sbo-status.txt keeps them whole.
 local mask=require('core.mask')
 local print=function(text) _G.print(mask(text)) end
 local function log(message) print('[StellarCoop] '..tostring(message)..'\n') end

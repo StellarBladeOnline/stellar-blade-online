@@ -9,7 +9,7 @@
 -- creator already open (from the Online page) spends it too. A refused open is logged and given to o.waits once per
 -- reason. The sign-in counts again only after a sign-out (auth= off, banned or none): a renewal of the proof (auth=
 -- signing, expired or unreachable, then ok) is no arrival and asks the server nothing new.
--- Stored: coop-creator.txt holds an id. Signed in, the server's row is asked once per sign-in (GET) and the creator
+-- Stored: sbo-creator.txt holds an id. Signed in, the server's row is asked once per sign-in (GET) and the creator
 -- waits for its answer (at most WAIT checks). A null row with a local pick is filled once from the file (PUT). A row
 -- that differs from the file wins: the file takes the server's id, which is worn once at the next check whose guards
 -- pass (o.put for a roster id, o.off for eve), unless a new pick changed the file before. A pick the server has not
@@ -20,7 +20,7 @@
 -- selected character's model. The server's row is asked again, as the GET of this sign-in was sent before the select.
 -- o: now(), guards (the creator's, each answering ok, why), creator() (the creator's screen or nil), mode() (the
 -- link's), lobby() (online.lobby's sbo or nil), realm() (online.mmo's realm or nil), status() (the native status
--- text), signed(), store (coop-creator.txt), unsent (coop-creator-unsent.txt), put(id), off(), waits(why), log(line),
+-- text), signed(), store (sbo-creator.txt), unsent (sbo-creator-unsent.txt), put(id), off(), waits(why), log(line),
 -- known(id) (eve or a roster id: a row a newer mod stored is not taken).
 -- An off module reads nil: its entry never fires.
 local Arrival={}
@@ -71,9 +71,9 @@ function Arrival.new(o)
                 o.log('creator: the server holds '..s.id..': '..pick..' was not sent yet, sent again')
                 realm.character(pick)
             elseif s.id~=pick and not o.known(s.id) then
-                o.log('creator: the server holds '..s.id..', which this mod does not know: coop-creator.txt kept')
+                o.log('creator: the server holds '..s.id..', which this mod does not know: sbo-creator.txt kept')
             elseif s.id~=pick then
-                o.log('creator: the server holds '..s.id..': coop-creator.txt takes it')
+                o.log('creator: the server holds '..s.id..': sbo-creator.txt takes it')
                 o.store.save(s.id)
                 due=s.id
             end
@@ -85,7 +85,7 @@ function Arrival.new(o)
         o.unsent.clear()
         o.store.save(id)
         due,asked,wait=id,false,0
-        o.log('creator: the slot played is '..id..': coop-creator.txt takes it and the server\'s row is asked again')
+        o.log('creator: the slot played is '..id..': sbo-creator.txt takes it and the server\'s row is asked again')
         return true
     end
     function self.tick()

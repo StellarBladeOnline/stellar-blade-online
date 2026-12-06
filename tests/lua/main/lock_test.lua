@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online lock (main/lock.lua, main/base.lua's M.online, her decision of 2026-12-05) through main.lua: in solo and
 -- Coop the settings words, coop bike tune and the SBO menu's Settings tab work as before and the play rules are
--- coop-settings.txt's; in Online (the Online save, its name in use, the title's Online flow, the realm) each word that
+-- sbo-settings.txt's; in Online (the Online save, its name in use, the title's Online flow, the realm) each word that
 -- changes play, a setting or a rule is refused with a log line, the reads stay open, the Settings and Help tabs are
 -- gone, a menu write is refused and the play rules are the fixed defaults (no SBO server here), whatever the file says.
 -- A developer test word of a staff member (the stf claim of the gm= line) goes to the SBO server first: it runs only

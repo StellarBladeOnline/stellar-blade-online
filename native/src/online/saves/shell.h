@@ -4,7 +4,7 @@
 // The Online save (the shell slot): StellarBladeOnln00.sav, rewritten from the SBO server's data at each connection.
 // The game never uploads it: the server is the source of truth and the next connection writes it again.
 //
-// The input: coop-online.txt beside coop-request.txt, which Lua writes from the server's GET /v1/me/online answer.
+// The input: sbo-online.txt beside sbo-request.txt, which Lua writes from the server's GET /v1/me/online answer.
 // Its format is defined here and nowhere else (parse()). One record a line, words split on spaces, '#' lines and blank
 // lines skipped, '\r' dropped:
 //   sbo-online 1                       the first line, always
@@ -60,7 +60,7 @@ namespace coop::online_shell {
 
 using shortcut::Tag;
 
-constexpr char kInput[] = "coop-online.txt"; // Beside coop-request.txt.
+constexpr char kInput[] = "sbo-online.txt"; // Beside sbo-request.txt.
 constexpr char kVersion[] = "sbo-online 1";
 constexpr size_t kMaxInput = 256 << 10, kMaxNames = 64, kMaxItems = 4096;
 constexpr int32_t kMaxCount = 999999999, kMaxType = 63, kMaxIndex = 15;
@@ -110,7 +110,7 @@ inline bool float_ok(const std::string &s, float limit, float &out) {
   return end == s.c_str() + s.size() && std::isfinite(out) && std::fabs(out) <= limit;
 }
 
-// coop-online.txt's records into out: empty, or why the file is refused (out then holds what was read so far).
+// sbo-online.txt's records into out: empty, or why the file is refused (out then holds what was read so far).
 inline std::string parse(const std::string &text, Data &out) {
   out = Data();
   if (text.size() > kMaxInput)

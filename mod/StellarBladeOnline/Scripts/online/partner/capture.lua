@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- EVE's capture: what a ghost of her is made of, published for the native part as coop-components.txt (the grammar of
+-- EVE's capture: what a ghost of her is made of, published for the native part as sbo-components.txt (the grammar of
 -- native/src/game/table.h, with read lines naming her leaders' memory). The native part sends it on as the wire table
 -- and, while the loopback runs or a recording is made, her pose in its layout.
 -- It runs while the ghost is on (coop puppet) and EVE has been in the world 2 s. Per generation (a new EVE, or a new
@@ -9,7 +9,7 @@
 -- (as indexes), its placement there, whether it is shown, a leader's bone names, and the map she is on. Once a second
 -- it looks again: a new mesh is a new generation; a part hung elsewhere (a blade drawn) or shown or hidden is published
 -- again under the same generation. Placement alone never is: a part placed relative to her main mesh moves with every
--- animation. With dyes on (dyes=on in coop-settings.txt, or coop look), each part's overridden materials go too (her
+-- animation. With dyes on (dyes=on in sbo-settings.txt, or coop look), each part's overridden materials go too (her
 -- hair colour): a dynamic instance as the asset it was made from, so only a dye change is a new generation, with the
 -- values set on it (value lines: the colours CNS sets); and each part's material slots hidden at LOD 0 (hide lines:
 -- CNS's toggles and hidden slots, read from the component, never from CNS). A look reads one part's values, a new
@@ -36,7 +36,7 @@
 -- line, its bone count and its bone names are the rig's, which the native part reads. A part that copies the rig
 -- follows her main mesh.
 -- With the drone look on, her drone's meshes come after hers (and the bike's): the SBCharacter at the address the
--- native part found (drone(), coop-drone.txt). Its main mesh is a free part (table.h's free line), placed by the pose's
+-- native part found (drone(), sbo-drone.txt). Its main mesh is a free part (table.h's free line), placed by the pose's
 -- free block, with a light line naming its SpotLight for the native read. Its leader is the last, so it goes first when
 -- the pose is too big. Another drone actor has other component addresses, so it is a new generation.
 -- Read-only: nothing here changes EVE or any of her components.

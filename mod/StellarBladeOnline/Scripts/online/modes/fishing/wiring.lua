@@ -5,7 +5,7 @@
 -- without the link) with its game side (game.lua: the fish table read from SB's tables at the first go of a Lua load,
 -- fishing=on, a co-op save, then SB's fishing log book read through the native part once a second from GO to our end),
 -- logging [FT] lines, with coop fish as its console word. main/pass.lua ticks M.fishing every 250 ms after the inbox;
--- coop off stops it (main/commands.lua). Our best tournament of each length goes in coop-records.txt in the mod
+-- coop off stops it (main/commands.lua). Our best tournament of each length goes in sbo-records.txt in the mod
 -- folder, written as score attack's wiring writes its records (a copy: .tmp, then a rename). Its screens
 -- (ui/board.lua, M.fishing_board): the corner board and the result panel, drawn after each pass; the round's notices
 -- come in the menu's words (M.tell).
@@ -30,7 +30,7 @@ if M.link then
         end,
         tell=function(...) board.notice(...) end,
         record=M.folder and function(minutes,points,catches)
-            local fs,p=require('core.link').files,M.folder..'\\coop-records.txt'
+            local fs,p=require('core.link').files,M.folder..'\\sbo-records.txt'
             local text,e,code=fs.read(p)
             if text==nil and code~=2 then error(e) end -- 2: ENOENT, no such file.
             local old_points,old_catches=Rec.best(text,minutes)

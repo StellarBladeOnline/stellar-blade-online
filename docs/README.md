@@ -14,7 +14,7 @@ start with `coop`.
 | [Features and test status](features.md) | The features with their test status, the dated two-PC tests and which versions link together |
 | [Playing with a friend](players/playing-with-a-friend.md) | Hosting and joining, join codes, following the host, the revive, co-op saves, synced photo mode, shared quests |
 | [Interface](players/interface.md) | The co-op menu, the session chat, the partner HUD, the guide, the teleport screen, notices |
-| [Settings](players/settings.md) | `coop-settings.txt` as the mod writes it, the files in the mod folder |
+| [Settings](players/settings.md) | `sbo-settings.txt` as the mod writes it, the files in the mod folder |
 | [Keys and commands](usage.md) | Every key and `coop` console command, the F6 and `coop status` lines, and the new place of each section that moved |
 | [Saves](players/saves.md) | What the mod reads and writes, backups, Steam Cloud, the co-op saves, recovery |
 | [Troubleshooting](players/troubleshooting.md) | Where to look, problems grouped by topic, the 60 s link lines, which logs to send |

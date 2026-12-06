@@ -23,7 +23,7 @@
 -- paused or shows a screen, EVE is not in the world, in a cutscene or in combat; a run refuses to start then, or while
 -- one runs. The Equipment page's Make preview pictures row (closet/equip/page_model.lua) starts one. The rig goes, its
 -- target released, at the end, at coop off (stop) and with its world (a
--- map change). Its path is kept in coop-closet-thumbs.txt (link.store): the next Lua load's first tick removes a rig a
+-- map change). Its path is kept in sbo-closet-thumbs.txt (link.store): the next Lua load's first tick removes a rig a
 -- reload left.
 -- o: {log=, folder=M.folder, installed=function(fit id) (dress.installed), store=link.store(Thumbs.FILE),
 -- world=function() M.hud_shown, paused=function() the game paused or showing a screen, menu_open=function(),
@@ -68,7 +68,7 @@ local Debug=require('closet.debug')
 local Thumbs={}
 Thumbs.DIR='closet-thumbs'
 Thumbs.FULL='full' -- The whole outfit's picture: full.png.
-Thumbs.FILE='coop-closet-thumbs.txt'
+Thumbs.FILE='sbo-closet-thumbs.txt'
 Thumbs.SIZE=256 -- px: the hair salon grid slot's icon size (its Image_Icon brush, widget JSON).
 -- Square 256x256 copies under closet-thumbs/framed-alpha (note 32). The folder changed with the blend mode: every
 -- PNG in framed and framed-inset has alpha 0 on every pixel (read from the files after the game check of 8ed5d184:

@@ -119,7 +119,7 @@ actor move (`+0x2470`), at least 3 s in the pool and 0.5 s since the last flight
 she lands (the count back to 0 or 1), and `coop fly off` drops it. With `bFlyingAction` at 1 and the flight flag at 0,
 the hook writes 1, so she flies level. The press that armed the start is no press in the flight, even if it is still
 down. The next press stops the writes until the flight ends, so the space bar drops her, and the count starts over at
-0. Once a second, when a count changed, `coop-link.log` gets a line such as `fly hold: 5400 steps, 7 presses, 1 armed,
+0. Once a second, when a count changed, `sbo-link.log` gets a line such as `fly hold: 5400 steps, 7 presses, 1 armed,
 12 armed writes, 1 takeoffs`: the hook's runs, the space bar presses it saw, the starts it armed, the frames it wrote
 the flag outside a flight and the flights it saw start. While `coop fly` is on, `eve/flight.lua` writes R2
 over Z (and over any third slot) in `DefinedFlyActionKeyLists` (`+0xC0`), so Z and S, which walk forward and back on an

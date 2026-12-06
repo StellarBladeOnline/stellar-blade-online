@@ -7,7 +7,7 @@
 -- changes, removed when its line says none, names another map or is gone (she left the lobby). None for our own
 -- SteamID, none with bike=off (that setting frees the bike's files) or while the mesh is not ready. A new EVE drops
 -- them all (the level took them). Hidden while a level sequence holds our EVE; while shown, solid against her once she
--- is clear of it. The copies' actor paths go to coop-bike-copies.txt, tab-separated: the next Lua load's first tick
+-- is clear of it. The copies' actor paths go to sbo-bike-copies.txt, tab-separated: the next Lua load's first tick
 -- sweeps them (Ctrl+R).
 -- tests/lua/vehicles/bike/others_test.lua covers it.
 local U=require('core.unreal')
@@ -22,7 +22,7 @@ local function whole(v) return math.floor(v+0.5) end
 
 -- o: log (the [BK] lines); bikes() (link.bikes: SteamID to bike line); members() (link.members, for names); me() (our
 -- SteamID, nil before Steam); eve() (our EVE, or nil); status() (the native status text); settings (main.lua's: bike,
--- false for off); store (coop-bike-copies.txt through link.store).
+-- false for off); store (sbo-bike-copies.txt through link.store).
 function Others.new(o)
     local log,store=o.log,o.store
     local self={}

@@ -33,7 +33,7 @@
 -- keeps the row's frame. The dry spots are chosen in game: none is filled yet. Each arrival starts at home.
 -- A body that cannot be made says so once and is not tried again until the next arrival or a pick. An error in a pass
 -- turns the part off with one log line until the next arrival. Each body's actor path is kept in the store
--- (coop-xion-npcs.txt), so the next Lua load (Ctrl+R) removes the bodies this one left.
+-- (sbo-xion-npcs.txt), so the next Lua load (Ctrl+R) removes the bodies this one left.
 -- tests/lua/world/maps/sboxion/npcs/npcs_test.lua covers it.
 local U=require('core.unreal')
 local Keep=require('core.keep')

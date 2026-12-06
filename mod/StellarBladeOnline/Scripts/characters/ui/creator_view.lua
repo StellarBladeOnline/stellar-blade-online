@@ -18,7 +18,7 @@
 -- text box has the keys), else as GROUP. The game is not paused. The input comes back BACK s after a close. Select
 -- does nothing for ARM s after the open: the console's Enter that typed coop character pick reaches the Enter bind too.
 -- o: kit, model (Creator.new's), words() (ui/text's table), log(line), enter() (SB's menu stage entered: ok, why),
--- signed() (signed in to SBO), steam() (the Steam name), stored() (coop-creator.txt's id or nil), now() (os.clock).
+-- signed() (signed in to SBO), steam() (the Steam name), stored() (sbo-creator.txt's id or nil), now() (os.clock).
 local Creator=require('characters.ui.creator')
 local Roster=require('characters.roster')
 local THEME=require('ui.kit.kit').THEME
@@ -240,7 +240,7 @@ function View.new(o)
     function self.is_open() return open end
     -- Typing in the text box: the letters, Space, Q and E are the box's (main/keys.lua sends it the arrows only).
     function self.typing() return open and (held==View.NAME or held==View.TITLE_ID or held==View.TITLE_NAME) end
-    -- tab: 1 to 3; at: the id shown first (coop-creator.txt's when nil). The model's guards first, then SB's menu
+    -- tab: 1 to 3; at: the id shown first (sbo-creator.txt's when nil). The model's guards first, then SB's menu
     -- stage entered: true, or false and why (English, for the log and the console).
     function self.open(tab,at)
         if open then return false,'the character creator is open' end

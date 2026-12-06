@@ -34,7 +34,7 @@ capture is live (`online/partner/drone_game.inc`). It asks Stellar Blade's own c
 (`CharID_N_Drone`, `FUN_141aafe60(0x11)`), then that CharID's FSBActors (`FUN_141aae2f0`) and each one's character
 through the character map. It asks only in game, outside loading and SB's logic thread, while both globals the lookup
 reads (`0x147037400` and `0x1470373b0`) are set and the world's actor manager and character map exist. Of the
-characters found, it keeps the one nearest her main mesh within 30 m. The worker writes `coop-drone.txt` (`drone
+characters found, it keeps the one nearest her main mesh within 30 m. The worker writes `sbo-drone.txt` (`drone
 0x<actor>` or `drone none`) when that changes. `core/link.lua`'s `drone()` reads it. A fault in the lookup sets `drone
 none` for the run with one `drone off: fault ...` line. The capture takes the
 SBCharacter at that address whose class is `CH_Drone_BP_C` and adds its meshes after hers and the bike's. Its main mesh
@@ -43,7 +43,7 @@ SpotLight for the native read. Another drone actor has other component addresses
 drone the capture cannot read is left out with one `Capture: drone not read: ...` line. Her own parts go on.
 
 A mesh outside the game's own folders (`/Game/[DLC_<n>/]Art/Character/`) comes from a mod. Such a part gets a tag: the
-`UniqueFitID` that your CNS packs give its path (from `coop-cns.txt`), else the first two folders of the path
+`UniqueFitID` that your CNS packs give its path (from `sbo-cns.txt`), else the first two folders of the path
 (`OutfitMods/FooSuit`). It also names its overridden materials and hidden slots with the dyes look off,
 since CNS sets them when it puts the outfit on. With `mod_names=off`, no path outside the game's folders goes: such a
 mesh goes as `-`, with no tag, and such a material or collision asset is left out.
@@ -155,8 +155,8 @@ A bone's rotation, translation or scale counts as changed only when it is more t
 keyframe, in the codec's own steps: 2 steps on each rotation component (0.035° at most), 1 step of translation (1/32 cm)
 and 1 step of scale (1/4096). Until it moves further, the receiver keeps the keyframe's value, for 250 ms at most. This
 drops the fields that only flip their last step from float noise, and needs no change on the receiving side. The test
-build `build/host/online_partner_delta_gain_test` reads a `coop-record.bin` and prints the stream's keyframes, deltas
-and KiB/s with and without the tolerance: `build/host/online_partner_delta_gain_test coop-record.bin`. A recording holds
+build `build/host/online_partner_delta_gain_test` reads a `sbo-record.bin` and prints the stream's keyframes, deltas
+and KiB/s with and without the tolerance: `build/host/online_partner_delta_gain_test sbo-record.bin`. A recording holds
 the stream you sent. The tool reads only a recording of its own protocol (26): a recording from an older protocol fails
 its check (`protocol`). Every build since protocol 14 has the tolerance, so its recording already holds the keyframe's
 values for those fields and both lines show the same KiB/s, the stream's rate with the tolerance. With no file the tool
@@ -183,7 +183,7 @@ Poses that belong to no table, or to a table the ghost is not built on yet, are 
 
 ## 5. The ghost, built from the table
 
-When a remote table arrives, the native part checks it and hands it to Lua as `coop-remote.txt`.
+When a remote table arrives, the native part checks it and hands it to Lua as `sbo-remote.txt`.
 `online/partner/puppet.lua` builds the ghost from it:
 
 - The ghost is a plain actor with one PoseableMeshComponent per part and no collision (the
@@ -196,8 +196,8 @@ When a remote table arrives, the native part checks it and hands it to Lua as `c
   `/Game/DLC_<n>/Art/Character/...`, names of letters, digits and `_`) and a mod's (`/Game/<folders>/<asset>.<asset>`,
   names of letters, digits, `_` and `-`, 255 bytes at most). A path is always a package's own asset, so never a
   Blueprint class or a sub-object. The rule checks the text only. Before any lookup or load, `online/partner/puppet.lua`
-  lets a mod's path through only when one of your own CNS packs declares that exact path (`coop-cns.txt`) or a mod you
-  both have in one version holds it (`coop-shared-assets.txt`), so a friend's table cannot make your game load anything
+  lets a mod's path through only when one of your own CNS packs declares that exact path (`sbo-cns.txt`) or a mod you
+  both have in one version holds it (`sbo-shared-assets.txt`), so a friend's table cannot make your game load anything
   your installed outfits and mods do not name. Such a path is loaded as a mod's asset even when it lies in the game's
   folders, as replacer-style mods put new assets there. After a load, the asset must be of the expected class (a
   skeletal mesh, a material, a physics asset) or it is not used.
@@ -220,7 +220,7 @@ When a remote table arrives, the native part checks it and hands it to Lua as `c
   a new ghost. The `Ghost ... built` log line gives the parts, the meshes loaded and their time, those on the base suit
   (with how many of its bones follow) and those left out.
 
-Lua then names what it built in `coop-display.txt`. Each frame, `coop_tick` writes the leaders' bones into the ghost
+Lua then names what it built in `sbo-display.txt`. Each frame, `coop_tick` writes the leaders' bones into the ghost
 behind the engine's own CopyPose write gate, and writes the main mesh's world transform into a mailbox: a scene
 component that nothing else moves. Right after the native tick, Lua places the ghost's root from the mailbox. A write
 that the engine's gate refuses is logged once each time the native part takes a new ghost or a new capture generation
@@ -401,7 +401,7 @@ At `coop off` and after a fault they go back for the run. A fault in a hook or i
 `sounds off: fault ...` line. The ghost goes on. Her world effects go on without the marks: only a start owned by her
 or hung on her parts is recorded.
 
-`coop status` shows `sounds=on`, `off`, `refused` or `fault`. Every 60 s `coop-link.log` has `sounds, last 60 s:
+`coop status` shows `sounds=on`, `off`, `refused` or `fault`. Every 60 s `sbo-link.log` has `sounds, last 60 s:
 captured <n> (mark <n>, owner <n>, attach <n>, other thread <n>), sent <n>, <n> events dropped waiting for a slot, <n>
 paths refused, <n> params left out, <n> over 4096 keys, <n> events lost to a full ring`. Sounds and world effects share
 the rings and the pose's event slots, so the two counts of events cover both. Not tested in game yet.
@@ -412,12 +412,12 @@ The viewer's side is `online/partner/assets.lua` in Lua and `online/partner/play
 the gate and the wait in `game/events.h`.
 
 One loader serves every ghost slot. A ghost built with the sounds look on (or the effects look, for effect kinds)
-has its slot watched. Each 0.25 s at most, the loader reads the new lines of the slot's `coop-names[-k].txt`. It loads
+has its slot watched. Each 0.25 s at most, the loader reads the new lines of the slot's `sbo-names[-k].txt`. It loads
 one path each 0.25 s for all the slots together with `LoadAsset`. A path two slots name loads once. Each object must be
 of its kind's class: a sound's asset a SoundBase, its class a SoundClass, its attenuation a SoundAttenuation. A path
 outside the game's own `Sound` and `Art` folders is a mod's and loads only when you both have that mod, under the crash
 sentinel. A failed load is logged once and not tried again. Once every path of a key is in, the loader appends
-`loaded <k> 0x<object> 0x<class> 0x<a|0> 0x<b|0>` to the slot's `coop-loaded[-k].txt`. `LoadAsset` keeps nothing
+`loaded <k> 0x<object> 0x<class> 0x<a|0> 0x<b|0>` to the slot's `sbo-loaded[-k].txt`. `LoadAsset` keeps nothing
 loaded: the game may collect an object and give its address to another one, even one of the same class. So the loader
 checks one cached object a frame: it must still be valid and still have the full name it had at its load. A collected
 one is loaded again at the same pace. Each key naming it then gets a new line. Each object is
@@ -456,7 +456,7 @@ ghost's main mesh. These calls run only while
 `game_calls_ok()` holds. While they run, the sink of [Her sounds, sent](#her-sounds-sent) records nothing. With the
 sounds look off, nothing plays. A fault turns her sounds off on both sides with the `sounds off: fault ...` line.
 
-Every 60 s with any of it, `coop-link.log` has `sounds played, last 60 s: <n> played, <n> far, <n> over a ghost's 8, <n>
+Every 60 s with any of it, `sbo-link.log` has `sounds played, last 60 s: <n> played, <n> far, <n> over a ghost's 8, <n>
 over all 32, <n> in a scene, <n> from a hidden ghost, <n> without a name, <n> not loaded, <n> looping`. Not tested in
 game yet.
 
@@ -500,7 +500,7 @@ nothing.
 The world-effect set swaps apart from the sound sets. A refusal logs `world effects refused: 0x<slot> holds <value>;
 nothing of that set swapped, the ghost goes on without world effects (world effect starts)`. A fault in a sink, in the
 naming or in a play turns world effects off on both sides with one `world effects off: fault ...` line. Her sounds go
-on. `coop status` shows `world_effects=on`, `off`, `refused` or `fault`. Every 60 s with any of it, `coop-link.log` has
+on. `coop status` shows `world_effects=on`, `off`, `refused` or `fault`. Every 60 s with any of it, `sbo-link.log` has
 `world effects, last 60 s: captured <n> (mark <n>, owner <n>, attach <n>, other thread <n>), sent <n>, <n> attached
 skipped, <n> paths refused, <n> over 4096 keys; played <n>, <n> not spawned, <n> from a hidden ghost, <n> in a scene,
 <n> without a name, <n> not loaded`. "Not spawned" counts a spawn call that gave no component and an effect past 128 in
@@ -519,7 +519,7 @@ the build's three tries. The link, the shared enemies and the shared quests run 
 
 A `pcall` catches Lua errors only. An access violation inside the engine closes the game: a CNS mesh with no skeleton
 did it on 2026-10-31. The crash sentinel (`online/partner/sentinel.lua`) deals with that case at the next load. Before
-each engine call with an asset your CNS packs declare, Lua writes `coop-cns-call.txt` with the asset's path and outfit,
+each engine call with an asset your CNS packs declare, Lua writes `sbo-cns-call.txt` with the asset's path and outfit,
 and empties the file once the call returns or raises. The calls covered are:
 
 - the asset's lookup and load (`StaticFindObject`, `LoadAsset`, `AssetRegistryHelpers:GetAsset`), with the class and
@@ -535,14 +535,14 @@ asset writes nothing, and none of these calls runs each frame. A crash outside e
 nothing aside.
 
 When the next Lua load finds the file not empty, the game died during that call. The asset goes on the set-aside list,
-`coop-cns-aside.txt`, and the marker is emptied. The log says `Crash sentinel: the game crashed during a call with the
+`sbo-cns-aside.txt`, and the marker is emptied. The log says `Crash sentinel: the game crashed during a call with the
 mod asset <path> (outfit <outfit>). ...`, and one notice names the asset once the co-op UI is up or a save is loaded.
 From then on the ghost treats that asset as missing. A mesh falls back like any part your PC cannot load, with `<path>
 set aside after a crash (coop cns reset)` in the build line. A material leaves the slot on the mesh's own, and a texture
 is skipped. The list's first line is the mod version (`version v0.7.5`), and a load of another version drops the list.
 `coop cns reset` empties it and turns the CNS part on again.
 
-The assets of a mod both players have (`coop-shared-assets.txt`) go through the same span, the guard and the
+The assets of a mod both players have (`sbo-shared-assets.txt`) go through the same span, the guard and the
 set-aside list, with the container's name in place of the outfit.
 
 Not covered: the native part's bone writes each frame and the render thread's use of a mod's mesh. A crash there leaves
@@ -604,27 +604,27 @@ All four are in the mod folder.
 
 | File | Written by | Read by | Holds |
 | --- | --- | --- | --- |
-| `coop-bench.txt` | Lua, at the 250 ms pass after a change (`bench off` at once) | the worker, at each 250 ms pass when the text changed | `bench off`, or `bench <table generation>` then one block per ghost: `ghost <dx cm> <dy cm> <stride>` and that ghost's display lines |
-| `coop-bench-table.txt` | the worker, while the bench runs, each time her capture's wire text changes | each bench ghost, as its remote table | her capture table, as it would go to a friend |
-| `coop-bench-out.txt` | the worker, once a second while the bench runs | Lua, every 250 ms | the last second (below) |
-| `coop-bench-ghosts.txt` | Lua, as each bench ghost's actor is built, and at a 250 ms pass when one went | Lua, at the first tick of the next load | the bench actors' object paths, one a line |
+| `sbo-bench.txt` | Lua, at the 250 ms pass after a change (`bench off` at once) | the worker, at each 250 ms pass when the text changed | `bench off`, or `bench <table generation>` then one block per ghost: `ghost <dx cm> <dy cm> <stride>` and that ghost's display lines |
+| `sbo-bench-table.txt` | the worker, while the bench runs, each time her capture's wire text changes | each bench ghost, as its remote table | her capture table, as it would go to a friend |
+| `sbo-bench-out.txt` | the worker, once a second while the bench runs | Lua, every 250 ms | the last second (below) |
+| `sbo-bench-ghosts.txt` | Lua, as each bench ghost's actor is built, and at a 250 ms pass when one went | Lua, at the first tick of the next load | the bench actors' object paths, one a line |
 
-The worker removes `coop-bench-out.txt` and `coop-bench-table.txt` at `bench off`. It reads `coop-bench.txt` (64 blocks
+The worker removes `sbo-bench-out.txt` and `sbo-bench-table.txt` at `bench off`. It reads `sbo-bench.txt` (64 blocks
 and 4 MiB at most) against her capture table. A head that names another generation is stale: nothing is written until
 Lua sends a list built on the new table. A block whose display does not parse on that table is left out. It counts in
 the file's blocks, not in those taken. A stride other than 1, 2 or 4, an offset past 30000 cm (300 m), a 65th block or
 a bad head makes the whole file malformed. The writes then stop until a good file, with `bench file refused: malformed`
-in `coop-link.log`. Lua writes a file by removing the old one before it renames the new one in. A missing file during a
+in `sbo-link.log`. Lua writes a file by removing the old one before it renames the new one in. A missing file during a
 run is therefore no change. Before a run it reads as off. Under Wine a removed file keeps its name while the worker has
 it open, so a write that lands during the worker's read fails and leaves no file. Lua writes it again at its next pass,
-`bench off` included. A new Lua load that finds no `coop-bench.txt` while `coop-bench-out.txt` or
-`coop-bench-table.txt` is there writes `bench off`.
+`bench off` included. A new Lua load that finds no `sbo-bench.txt` while `sbo-bench-out.txt` or
+`sbo-bench-table.txt` is there writes `bench off`.
 
 ### Each frame
 
 `game_tick` (`online/partner/pose_game.inc`) runs the bench after the members' ghosts, behind the partner's fault
 guard. A fault there turns the members' ghosts and the bench off together, with `engine off: fault ... at part <i>` in
-`coop-link.log`.
+`sbo-link.log`.
 
 For the first 240 frames of a run (4 s at 60 fps) the game thread reads her pose once a frame, as the capture does, and
 keeps it. After that it plays the 240 frames in a loop. Her root is recorded too, so a walk or a turn in those 4 s
@@ -637,7 +637,7 @@ the writes and of the engine's work on them, with no decode: decoding runs once 
 frame, every 2nd or every 4th by its stride, counted on the bench's own frames. A tier's ghosts are spread over those
 frames by their order. A ghost whose root part is no longer live (a set replaced, a map change) is skipped until the
 next list. It does not count as refused. The first refused write of a list logs `bench: write refused: part
-<i>|mailbox <reason> (table <generation>)` in `coop-link.log`.
+<i>|mailbox <reason> (table <generation>)` in `sbo-link.log`.
 
 ### Tiers
 
@@ -660,7 +660,7 @@ not turned off`.
 
 ### The line a second
 
-Once a second the worker writes the window to `coop-bench-out.txt`, on one line:
+Once a second the worker writes the window to `sbo-bench-out.txt`, on one line:
 
 ```
 bench <seq> ghosts <blocks> taken <taken> frames <f> gap <mean µs> <max µs> tick <mean µs> <max µs>
@@ -674,7 +674,7 @@ written <w> refused <r> table <generation> <count> [memory <working set MB> <pri
   and maximum.
 - `tick`: the native tick's own time, its mean over the same frames and its maximum. The members' ghosts are in it.
 - `written` and `refused`: the ghosts written whole, the ghosts with a refused write.
-- `table`: the generation of the table in `coop-bench-table.txt` (0 for none) and how many times one was written.
+- `table`: the generation of the table in `sbo-bench-table.txt` (0 for none) and how many times one was written.
 - `memory`: the process working set and private bytes (`K32GetProcessMemoryInfo`'s WorkingSetSize and PrivateUsage),
   on the first line of a run then every 10 s; `0 0` when the call fails.
 
@@ -701,7 +701,7 @@ shadow passes (not read in this build), so a ghost seen only through its shadow 
 
 - A map change: each bench ghost goes and is built again on her new table, as any ghost is. The native part records
   her loop again on the new capture.
-- A Lua reload ends the bench. The next load's first tick or pass destroys the actors `coop-bench-ghosts.txt` lists that
+- A Lua reload ends the bench. The next load's first tick or pass destroys the actors `sbo-bench-ghosts.txt` lists that
   still have a PoseableMeshComponent root, then writes `bench off`. It logs `Bench: <n> ghosts of an earlier Lua
   load removed.` when it destroyed any.
 - `coop off` removes the bench ghosts and writes `bench off` (`online/partner/wiring.lua`'s `M.ghosts_off`). The worker
@@ -715,7 +715,7 @@ shadow passes (not read in this build), so a ghost seen only through its shadow 
   `noshadow` does not fit. A seventh word is dropped without a refusal.
 - While the bench runs, `stray_parts=` in `coop status` counts the bench ghosts' parts.
 - 64 ghosts read the same table at once and build one step a frame each. The first lines of a set show that build.
-- After a set is replaced, `coop-bench.txt` keeps the old blocks until the next 250 ms pass. Their actors are already
+- After a set is replaced, `sbo-bench.txt` keeps the old blocks until the next 250 ms pass. Their actors are already
   destroyed, so those ghosts are skipped as gone.
 - Each new list allocates a loop on the worker (240 frames of 40 bytes plus her leader bones). It is dropped when the
   capture is the same.

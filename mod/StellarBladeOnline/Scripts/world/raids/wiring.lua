@@ -40,7 +40,7 @@ M.raid=require('world.raids.raid').new({
     blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,
     path=function()
         local id,index=ids()
-        return M.folder and id and index and M.folder..'\\coop-raid-'..id..'-'..index..'.txt' or nil
+        return M.folder and id and index and M.folder..'\\sbo-raid-'..id..'-'..index..'.txt' or nil
     end,
     files=require('core.link').files,
     tell=tell,

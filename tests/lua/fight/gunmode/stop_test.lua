@@ -4,7 +4,7 @@
 -- Gun mode put back over a fake UE4SS (fake.lua), on the rifle layer's path: a start that fails gives back what it
 -- took; stop (coop off) gives back the input mask, SB's rows, the rifle, her body's own post-process class and the FOV
 -- lock, then nothing more runs; a new controller drops the old pawn's state and its deferred reset gives back the rest.
--- The cases are stop_test's of 5492c007 fitted to luke's gun mode. Its coop-gun.txt cases are left out: no
+-- The cases are stop_test's of 5492c007 fitted to luke's gun mode. Its sbo-gun.txt cases are left out: no
 -- journal is kept.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
@@ -13,7 +13,7 @@ package.loaded['fight.gunmode.laser']=function() return function() end,function(
 local GunMode=require('fight.gunmode.mode')
 local clock=100
 os.clock=function() return clock end
--- settings: coop-settings.txt's text, read through env.read_all. fail: a log line that raises once when it starts with
+-- settings: sbo-settings.txt's text, read through env.read_all. fail: a log line that raises once when it starts with
 -- this text (an unexpected raise inside a start).
 local function new(settings,fail)
     local logs={}

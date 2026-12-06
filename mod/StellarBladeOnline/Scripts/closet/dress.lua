@@ -10,7 +10,7 @@
 --     chosen pieces only. The body is the one picked (<fit>:BaseBody), else the body rule's (Dress.plan): by default
 --     the outfit that supplies the shoes (its feet are the ones its shoes were shaped around), else the first, unless
 --     its skin cannot hide a region another outfit's piece covers; then the look's outfit whose skin hides the most.
---     The switch is computed at each wear: coop-closet.txt keeps the picks only.
+--     The switch is computed at each wear: sbo-closet.txt keeps the picks only.
 --   - Each other outfit goes on one added SkeletalMeshComponent, attached to the body and following its pose
 --     (SetMasterPoseComponent), with no collision. It shows its chosen pieces only. So the friend's ghost pays one
 --     part per extra outfit, however many of its pieces are worn.
@@ -22,7 +22,7 @@
 --     The options layer's toggles (closet/options.lua, o.toggles) go over the pack's at each plan; its variant's
 --     Materials and Parameters go on the mesh (wear_variant). reshow shows a toggle change on the same meshes, again
 --     puts a new variant on.
--- Before the first change, her own body mesh and overridden materials go into coop-closet.txt (link.store), with the
+-- Before the first change, her own body mesh and overridden materials go into sbo-closet.txt (link.store), with the
 -- worn choices as console words, so coop closet off, coop off and the next Lua load (at its first tick) give her look
 -- back and remove the added meshes.
 -- Once a second (tick), unless the game is paused or shows one of its screens: a body mesh in GAME_LOOKS (Tachy Mode's
@@ -33,7 +33,7 @@
 -- watched until the next wear. An outside fight (FIGHT: something undoes every mix) ends. When the look holds the
 -- outside body's outfit and no body is picked, that outfit is worn as the body. Otherwise the mix stops until the next
 -- wear, with its added meshes hidden. Her body is never removed.
--- state.kept (nil: the worn choices): the words coop-closet.txt keeps in place of the worn ones (the restore's while a
+-- state.kept (nil: the worn choices): the words sbo-closet.txt keeps in place of the worn ones (the restore's while a
 -- pack did not open), until the next wear.
 -- wear refuses while o.busy() names SBO's own state that holds EVE's body (closet/wiring.lua: the bike
 -- ride, the Doro look, the rifle out, an emote, a coop wear suit): its key, then the words for the line.
@@ -668,7 +668,7 @@ function Dress.new(o)
         end
     end
 
-    -- Measured in game (apply's 'head' lap of 14-15 ms held two writes of coop-closet.txt): the line the file holds
+    -- Measured in game (apply's 'head' lap of 14-15 ms held two writes of sbo-closet.txt): the line the file holds
     -- as last written by this dress, nil after a clear. The same line is not written again.
     local written=nil
     local function clear_file() written=nil; return store.clear() end
@@ -718,7 +718,7 @@ function Dress.new(o)
     -- slot in dynamic (current_materials') gets a new dynamic instance of its parent with her values: the one she wore
     -- went with the first mix. The engine may have freed it since.
     -- shortcut: the values live in memory only, so after a Lua reload her dynamic slots come back as their parents;
-    -- write them into coop-closet.txt if a pack or the game is seen to need them.
+    -- write them into sbo-closet.txt if a pack or the game is seen to need them.
     local function give_back(eve,own,materials,added_paths,dynamic)
         local body=valid(body_of(eve))
         local removed=sweep(eve,added_paths)
@@ -815,7 +815,7 @@ function Dress.new(o)
         if saved==false then
             state=was
             if was then keep() end
-            return nil,'coop-closet.txt not written: '..tostring(e)
+            return nil,'sbo-closet.txt not written: '..tostring(e)
         end
         lap('keep')
         -- The head first: a head piece that does not load changes nothing. The file goes back to the old look (restore
@@ -1127,7 +1127,7 @@ function Dress.new(o)
     local function done(clear,line)
         restored,pending=true,{}
         if clear then clear_file() end
-        log('restore from coop-closet.txt: '..line)
+        log('restore from sbo-closet.txt: '..line)
     end
     -- What an earlier Lua load or game left: its leftovers off EVE (undo_kept), then the kept choices worn again (the
     -- file rewritten), or the file goes when there are none or they cannot be worn. It waits, the file untouched,
@@ -1175,7 +1175,7 @@ function Dress.new(o)
         end
         -- Measured in game ('restore 14.0' with the world tint and the world Lily in a 21 ms pass at the
         -- first world frame, no restore line said: its call read the kept line, found EVE and waited for the
-        -- catalogue): with o.frame the kept line's read (coop-closet.txt opened from disk) is a pass of its own.
+        -- catalogue): with o.frame the kept line's read (sbo-closet.txt opened from disk) is a pass of its own.
         if pending==nil and o.frame then
             local t0=clock()
             local f=kept_fields()

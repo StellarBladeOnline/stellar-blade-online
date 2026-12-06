@@ -187,7 +187,7 @@ template <class Game> bool disarm(Game &g, uint64_t base, const List &l, Swap &s
   return true;
 }
 
-// coop-status.txt's roxanne and lily lines (online/modes/nightop/roxanne.lua and world/maps/matrix13/quest/on_time.lua
+// sbo-status.txt's roxanne and lily lines (online/modes/nightop/roxanne.lua and world/maps/matrix13/quest/on_time.lua
 // read them), <word> the list's:
 //   <word>=<unread|absent|on|off|other> asks=<a> want=<on|off> why=<word>
 //   <word>=fault asks=<a> where=<text, maybe with spaces>

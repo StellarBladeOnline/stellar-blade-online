@@ -7,7 +7,7 @@
 -- standalone, no nightop=rule, revive=on), once per death, ServerRequest_ActorRevival only when our life state did not
 -- move 2 s after the respawn and every condition holds again, the result line, the death screen hidden when it stays up
 -- after a revive and shown again at the next death, with no session, at coop off and once the revive is off (after a
--- Lua reload too, through coop-death-screen.txt), a Lua error turning the revive off for the run. Together only: no
+-- Lua reload too, through sbo-death-screen.txt), a Lua error turning the revive off for the run. Together only: no
 -- call while the friend is farther than 2 m, down or missing, a dropped link starting the 3 s again, and no fallback
 -- call for a death that came after the revive took. The
 -- notices on both sides: the wait once per death, the revived line after a revive, her down once per death of hers on
@@ -144,9 +144,9 @@ local function world(change,reload)
     -- (W.vits by SteamID), the session's host (W.host).
     function link.members() return W.members or {{id='2',slot=0,linked=W.linked,name='Kaanta'}} end
     function link.vitals(id) return W.vits and W.vits[id] end
-    -- coop-death-screen.txt: its first line in W.file (nil: no file), which a Lua reload keeps.
+    -- sbo-death-screen.txt: its first line in W.file (nil: no file), which a Lua reload keeps.
     function link.store(name)
-        assert(name=='coop-death-screen.txt',name)
+        assert(name=='sbo-death-screen.txt',name)
         return {save=function(text)
                 if W.unsaved then return false,W.unsaved end
                 W.file=text
@@ -395,7 +395,7 @@ for _,case in ipairs({
         ..table.concat(W.logs,'|'))
 end
 -- A Lua reload (Ctrl+R) while the screen is hidden: its visibility before (0 here, Visible) and its address are in
--- coop-death-screen.txt. The new load's first tick looks the screen up once and takes it over while it has that address
+-- sbo-death-screen.txt. The new load's first tick looks the screen up once and takes it over while it has that address
 -- and reads Hidden; a second reload does the same. It is shown again as it was at the next death, with no session or at
 -- coop off. The file goes then.
 local KEPT='0 '..U.address(dead)
@@ -450,7 +450,7 @@ end
 -- A file that cannot be written: one line, the screen hidden all the same.
 g=world(function(w) w.respawn,w.unsaved=function() w.life={state=1,hp=1600} end,'cannot write x.tmp' end)
 run(g,5.25)
-assert(W.vis==2 and logged('revive: coop-death-screen.txt not written: cannot write x.tmp'),table.concat(W.logs,'|'))
+assert(W.vis==2 and logged('revive: sbo-death-screen.txt not written: cannot write x.tmp'),table.concat(W.logs,'|'))
 
 -- Why it waits, in the log: a boss of ours in battle, or no shared fight at all (no boss= on the fight line).
 for _,case in ipairs({{GUEST..'1','boss fight'},{nil,'no shared fight'},{'fight=waiting why=x','no shared fight'}}) do

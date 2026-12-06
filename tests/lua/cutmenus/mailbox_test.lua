@@ -119,7 +119,7 @@ end
 local friend_name='Kaanta'
 local linked,lost,loop,paused,clock,now=true,false,false,false,100,5000
 local toast_fails,no_controller=nil,false
-local stored,swept=nil,{} -- coop-gift-toast.txt, and the paths swept.
+local stored,swept=nil,{} -- sbo-gift-toast.txt, and the paths swept.
 local names={}
 for i,alias in ipairs(M.ITEMS) do names[alias]={index=4000+i,number=0} end
 local opts={log=function(t) logs[#logs+1]=t end,tell=tell,status=status,
@@ -136,7 +136,7 @@ local opts={log=function(t) logs[#logs+1]=t end,tell=tell,status=status,
     store={save=function(path) stored=path end,load=function() return stored end,clear=function() stored=nil end},
     sweep=function(path) swept[#swept+1]=path; return true end}
 local mail=M.new(opts)
-local FILE='coop-gift-'..ME..'-4.txt'
+local FILE='sbo-gift-'..ME..'-4.txt'
 local function with_items(ask,answer) engine='engine=on warp=idle me=81 items='..ask..' '..answer end
 local function tick(seconds) clock=clock+(seconds or 0.25); now=now+math.floor(seconds or 0); mail.tick() end
 
@@ -554,21 +554,21 @@ assert(ok and why=='took 1 HealGrenade from Kaanta, 1 HealGrenade from Kaanta' a
 ok,why=mail.command('take'); assert(not ok and why=='your mailbox is empty')
 
 -- 10. A gift sent from another co-op slot comes back once that slot loads.
-files['coop-gift-'..ME..'-2.txt']='back 77 ConcussionGrenade 2\n'
+files['sbo-gift-'..ME..'-2.txt']='back 77 ConcussionGrenade 2\n'
 n=#adds
 tick()
 assert(#adds==n,'Slot 4 loaded: not yet')
 slot='slot=coop index=2 marker=2'
 tick()
-assert(#adds==n+1 and adds[#adds][3]:ToString()=='ConcussionGrenade' and files['coop-gift-'..ME..'-2.txt']=='')
+assert(#adds==n+1 and adds[#adds][3]:ToString()=='ConcussionGrenade' and files['sbo-gift-'..ME..'-2.txt']=='')
 -- The .tmp a failed rename left is read when the file is missing.
-files['coop-gift-'..ME..'-2.txt']=nil
-files['coop-gift-'..ME..'-2.txt.tmp']='box 1 HP_Potion 1 9 1 Kaanta\n'
+files['sbo-gift-'..ME..'-2.txt']=nil
+files['sbo-gift-'..ME..'-2.txt.tmp']='box 1 HP_Potion 1 9 1 Kaanta\n'
 list_ok,list=mail.command()
 assert(list_ok and list:find('^Mailbox: 1 HP_Potion x1 from Kaanta'),list)
 -- A save whose rename failed: written once the file itself is gone (load() then reads the .tmp), not while the old
 -- file stands.
-local FILE2='coop-gift-'..ME..'-2.txt'
+local FILE2='sbo-gift-'..ME..'-2.txt'
 files[FILE2],files[FILE2..'.tmp']='box 1 HP_Potion 1 9 1 Kaanta\n',nil
 write_beside='kept'
 mail.receive('s 908 HP_Potion 1')

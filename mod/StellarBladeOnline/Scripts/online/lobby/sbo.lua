@@ -22,7 +22,7 @@ local U=require('core.unreal')
 local PakGate=require('core.pak_gate')
 local Maps=require('online.lobby.sbo_maps')
 local Sbo={}
-Sbo.OFF='the SBO lobby is off in coop-settings.txt (sbo_lobby=off)'
+Sbo.OFF='the SBO lobby is off in sbo-settings.txt (sbo_lobby=off)'
 -- Xion's lobby: world row, zone, start point, the room actor and its region, the ring centre, the spots' Z (SB's arrow
 -- plus 50 cm, so EVE drops onto the floor), the fence and the menu camera at the Agit. sequence: none yet.
 Sbo.LOBBY={world='Xion',zone='Zone_Xion_Boss_Mann',point='Xion_Boss_Mann',room='BP_TrainningRoom_Common_C',
@@ -200,7 +200,7 @@ local CHECK=1
 -- files.read) and halls (the hall rows' online/lobby/halls_rows.lua, its ok()), and the hall seats' emote
 -- (eve/emote.lua's sit(kind), active(), stop(why) and preload(kind)), riding() (vehicles/bike/ride.lua's: EVE rides the
 -- bike; nil when there is none) and the arrival's hold (online/lobby/arrival.lua's arm(), disarm(why) and held(); none
--- when nil). link.store ('coop-sbo.txt') keeps the menu camera's path across Lua loads. Each console method returns ok
+-- when nil). link.store ('sbo-sbo.txt') keeps the menu camera's path across Lua loads. Each console method returns ok
 -- and its text.
 local NO_HOLD={arm=function() end,disarm=function() end,held=function() return false end}
 function Sbo.new(o)
@@ -219,9 +219,9 @@ function Sbo.new(o)
     local placed=nil -- The spot of the last teleport the game took: where EVE stands is logged on the next pass.
     -- The menu camera (design-lobby 2.6): ue.camera's, nil before the first; viewing: to_menu has the view and the
     -- move input; framed: the views coop sbo view set kept, by lobby key ({X=, Y=, Z=, Pitch=, Yaw=, FOV=}, until the
-    -- mod reloads); left: coop-sbo.txt's path from an earlier Lua load, swept at the first pass on the game thread.
+    -- mod reloads); left: sbo-sbo.txt's path from an earlier Lua load, swept at the first pass on the game thread.
     local cam,viewing,framed=nil,false,{}
-    local store=link.store('coop-sbo.txt')
+    local store=link.store('sbo-sbo.txt')
     local left=store.load()
     local arrived_in=nil -- The lobby of the last lobby arrival, where coop sbo back returns from an arena.
     local creating=nil -- A Private match asked on another lobby, {request=, to=, minute=}: its warp runs.
@@ -821,7 +821,7 @@ function Sbo.new(o)
                 local fov=t.FOV or U.value_of(pc.PlayerCameraManager:GetFOVAngle())
                 cam=ue.camera({X=t.X,Y=t.Y,Z=t.Z},{Pitch=t.Pitch,Yaw=t.Yaw,Roll=0})
                 local saved,save_why=store.save(cam.path)
-                if saved==false then log('lobby camera: coop-sbo.txt not written: '..tostring(save_why)) end
+                if saved==false then log('lobby camera: sbo-sbo.txt not written: '..tostring(save_why)) end
                 cam.mesh:SetFieldOfView(fov)
                 log(string.format('lobby camera: made at %.0f %.0f %.0f pitch %.1f yaw %.1f, FOV %.1f',t.X,t.Y,t.Z,
                     t.Pitch,t.Yaw,fov))

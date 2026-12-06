@@ -13,7 +13,7 @@
 //   nikke: fight/gunmode/nikke_rows.h
 //   sboxion: world/maps/sboxion/sboxion_rows.h
 // A Batch names its rows, its patches and the word its status line, log lines and request start with ("lion",
-// "gardener", "tendril", "bolt", "mxiii", "shop", "signal", "halls", "teamshop", "nikke", "sboxion": coop-status.txt's
+// "gardener", "tendril", "bolt", "mxiii", "shop", "signal", "halls", "teamshop", "nikke", "sboxion": sbo-status.txt's
 // shock line is rows/shock.h's); every batch shares the table checks, the block and the rules below, and each keeps its
 // own Builder.
 //
@@ -525,7 +525,7 @@ private:
   uint32_t count_ = 0;
 };
 
-// coop-status.txt's line for a batch (fight/bosses/lion.lua reads lion=, bolt= and shop=, fight/bosses/gardener.lua
+// sbo-status.txt's line for a batch (fight/bosses/lion.lua reads lion=, bolt= and shop=, fight/bosses/gardener.lua
 // gardener=, fight/bosses/tendril.lua tendril=, world/maps/matrix13/level/travel.lua mxiii=, mxspawn=, mxenv=,
 // mxupper=, mxmiddle= and mxlower=, world/maps/matrix13/quest/on_time.lua signal=), from its answer word, its
 // read-back, the frames its ask waited, the spawn manager's counter and, after the latch, where the fault was:
@@ -573,7 +573,7 @@ inline std::string status_line(const Batch &b, const Status &s) {
     line += " where=" + s.fault;
   return line;
 }
-// The log line for a batch's answer (coop-link.log), as the test campaign's R2 reads it.
+// The log line for a batch's answer (sbo-link.log), as the test campaign's R2 reads it.
 inline std::string describe(const Batch &b, const Answer &a) {
   const std::string added = std::to_string(a.added) + "/" + std::to_string(b.count);
   size_t shipped = 0;

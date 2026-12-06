@@ -79,8 +79,8 @@ return {
     capture='Drücke F1 bis F12, nach Wunsch mit Shift, Strg oder Alt. Esc bricht ab.',
     clash='Diese Taste ist schon belegt: %s.',f10='F10 öffnet die Konsole.',
     keys='Nutze F1 bis F12 mit höchstens einer der Tasten Shift, Strg, Alt.',
-    unreadable='Nicht gespeichert: coop-settings.txt ist nicht lesbar.',not_saved='Nicht gespeichert: %s',
-    report='Der Fehlerbericht wird in coop-report.txt im Mod-Ordner gespeichert.',
+    unreadable='Nicht gespeichert: sbo-settings.txt ist nicht lesbar.',not_saved='Nicht gespeichert: %s',
+    report='Der Fehlerbericht wird in sbo-report.txt im Mod-Ordner gespeichert.',
     chat={you='Du',partner='Partner',said='%s: ',hint='Nachricht · Enter: senden · Tab: Antworten · Esc: schließen',
         no_session='Der Chat ist nur in einer Sitzung oder in der PvP-Lobby verfügbar.',
         alone='Noch ist kein anderer Spieler verbunden: Deine Nachrichten siehst nur du.',
@@ -124,7 +124,7 @@ return {
         switching='Wechsel zu den Koop-Speicherständen.',copying='Koop-Kopien werden erstellt: Schritt %d von %d.',
         failed='Die Koop-Speicherstände konnten nicht aktiviert werden. Deine eigenen Speicherstände wurden nicht '
             ..'verändert.',
-        see_log='coop-link.log nennt den Grund',
+        see_log='sbo-link.log nennt den Grund',
         on='Koop-Speicherstände an: Du spielst auf Koop-Kopien deiner Speicherstände. Deine eigenen bleiben '
             ..'unverändert.',
         off='Koop-Speicherstände für diesen Ladevorgang aus: %s. Du spielst deine eigenen Speicherstände.',
@@ -176,8 +176,8 @@ return {
         ['online.entry']='Online-Zugang'},
     fight={on='Gemeinsame Gegner aktiv: %d Gegner verbunden.',one='Gemeinsame Gegner aktiv: 1 Gegner verbunden.',
         scale='LP der Gegner %d %%, Gleichgewicht %d %% (Einstellung des Hosts).',
-        off='Gemeinsame Gegner aus. Der Grund steht in coop-link.log.',
-        stopped='Gemeinsame Gegner bis zum Neustart des Spiels gestoppt. Der Grund steht in coop-link.log.',
+        off='Gemeinsame Gegner aus. Der Grund steht in sbo-link.log.',
+        stopped='Gemeinsame Gegner bis zum Neustart des Spiels gestoppt. Der Grund steht in sbo-link.log.',
         friend='dein Partner',
         you='Gemeinsame Gegner brauchen einen Koop-Speicherstand, nicht deinen eigenen. Wähle im Hauptmenü '
             ..'Konvertieren und Koop spielen (oder Koop spielen), dann Fortfahren oder lade denselben Speicherplatz.',
@@ -187,7 +187,7 @@ return {
             ..'Konvertieren und Koop spielen (oder Koop spielen).',
         her_off='Gemeinsame Gegner warten: %s hat sie ausgeschaltet (SBO-Menü, Einstellungen, Kampf).',
         her_stopped='Gemeinsame Gegner im anderen Spiel (%s) bis zum Neustart gestoppt. Den Grund nennt '
-            ..'coop-link.log auf dem anderen PC.',
+            ..'sbo-link.log auf dem anderen PC.',
         map='Gemeinsame Gegner warten, bis du und %s im selben Gebiet seid.',
         maxhp='Gemeinsame Gegner: %s hat bei manchen Gegnern andere max. LP (andere Schwierigkeitsstufe oder Neues '
             ..'Spiel +). Diese werden nicht geteilt.',
@@ -209,15 +209,15 @@ return {
         normal='Normal',story='Story',hard='Schwer'},
     pilot={on='Gleiche Position: %d Gegner gesteuert.',one='Gleiche Position: 1 Gegner gesteuert.',
         off='Gleiche Position aus: %s',host='im Spiel des Hosts (%s) ausgeschaltet.',
-        stopped='durch einen Fehler bis zum Neustart des Spiels gestoppt. Der Grund steht in coop-link.log.'},
+        stopped='durch einen Fehler bis zum Neustart des Spiels gestoppt. Der Grund steht in sbo-link.log.'},
     spawns={host='Gleiche Spawns an: Wo du und %s in einer Zone höchstens 100 m voneinander entfernt seid, hat das '
             ..'andere Spiel dieselben normalen Gegner wie deins.',
         guest='Gleiche Spawns an: Wo du und %s in einer Zone höchstens 100 m voneinander entfernt seid, hat dein '
             ..'Spiel dieselben normalen Gegner wie das andere.',
         stopped='Gleiche Spawns durch einen Fehler bis zum Neustart des Spiels gestoppt. Der Grund steht in '
-            ..'coop-link.log.',
+            ..'sbo-link.log.',
         differ='Gleiche Spawns: Du und %s habt teils andere Gegner (andere .pak-Mods oder fight_chars). Sie bleiben, '
-            ..'wie sie sind; coop-link.log nennt sie.'},
+            ..'wie sie sind; sbo-link.log nennt sie.'},
     group={rest='Die Gegner sind zurück: Das Gebiet wurde im Spiel von %s zurückgesetzt.',
         rest_guest='Gemeinsames Gebiet: Die Gegner hier kehren nur zurück, wenn %s an einem Lager rastet.',
         down='%s ist am Boden. Stell dich 3 s daneben, um sie wiederzubeleben.',
@@ -309,7 +309,7 @@ return {
     quests={on='Gemeinsame Quests mit %s aktiv.',
         save='Gemeinsame Quests brauchen einen Koop-Speicherstand, nicht deinen eigenen. Sie starten, sobald du '
             ..'einen lädst.',
-        stopped='Gemeinsame Quests bis zum Neustart des Spiels gestoppt. Der Grund steht in coop-quests.log.',
+        stopped='Gemeinsame Quests bis zum Neustart des Spiels gestoppt. Der Grund steht in sbo-quests.log.',
         partner_off='%s teilt keine Quests mehr.',
         ahead_host='%s ist dir bei %s voraus. Nichts wird zurückgesetzt; der Schritt bleibt dort gespeichert.',
         ahead_guest='Du bist %s bei %s voraus. Nichts wird zurückgesetzt; der Schritt bleibt in deinem Speicherstand.',
@@ -321,9 +321,9 @@ return {
         forced_warp='%s: Der zurückgehaltene Schritt wurde angewendet, und das Spiel versetzt dich dafür.',
         not_forced='%s: Nichts zu erzwingen. coop quests status zeigt, worauf jede Quest wartet.'},
     world={on='Gemeinsame Welt mit %s aktiv.',
-        stopped='Gemeinsame Welt bis zum Neustart des Spiels gestoppt. Der Grund steht in coop-link.log.'},
+        stopped='Gemeinsame Welt bis zum Neustart des Spiels gestoppt. Der Grund steht in sbo-link.log.'},
     story={on='Gemeinsame Story mit %s aktiv.',
-        stopped='Gemeinsame Story bis zum Neustart des Spiels gestoppt. Der Grund steht in coop-link.log.'},
+        stopped='Gemeinsame Story bis zum Neustart des Spiels gestoppt. Der Grund steht in sbo-link.log.'},
     race={title='DORO-RENNEN',cp='CP %d/%d',lap='RUNDE %d/%d',pos='POS %d/%d',go='LOS!',wrong_way='FALSCHE RICHTUNG',
         missed='CHECKPOINT %d VERPASST',finished='IM ZIEL',dnf='AUSGESCHIEDEN',slot='Dein Start',
         waiting='Warte auf %s',results='ERGEBNISSE',fast='hohes Tempo',pause='pausiert',
@@ -362,7 +362,7 @@ return {
             host_left='Der Host ist gegangen. Diese Runde hat keine Wertung.',cancelled='Die Runde wurde abgebrochen.'}},
     sbo={saving='Das Koop-Spiel wird gespeichert. Wenn du die Lobby verlässt, kommst du hierher zurück.',
         no={coop='Die PvP-Lobby braucht Koop-Speicherstände (saves=coop).',
-            lobby='Die PvP-Lobby ist aus (sbo_lobby=off in coop-settings.txt).',steam='Steam ist nicht bereit.',
+            lobby='Die PvP-Lobby ist aus (sbo_lobby=off in sbo-settings.txt).',steam='Steam ist nicht bereit.',
             partner='Beende zuerst die Online-Sitzung.',fight='Nicht während eines Kampfes.',
             nightop='Nicht während eines nächtlichen Einsatzes.',
             busy='Gerade nicht: Das Spiel lädt oder eine Reise läuft.',save='Das Spiel kann hier nicht speichern.',
@@ -416,7 +416,7 @@ return {
         version='Protokoll %s, Spiel-Build %s',
         footer='Deine Version: Protokoll %s, Spiel-Build %s. Sitzungen anderer Versionen werden nicht aufgeführt.'},
     create={title='Sitzung erstellen',rules='SITZUNGSREGELN',start='Starten',
-        locked='coop-settings.txt ist nicht lesbar: Diese Einstellung lässt sich gerade nicht ändern.',
+        locked='sbo-settings.txt ist nicht lesbar: Diese Einstellung lässt sich gerade nicht ändern.',
         who={public='In Sitzung finden für Spieler deiner Version aufgeführt. Spieler, die nicht deine Steam-Freunde '
             ..'sind, fragen den Beitritt an.',
             friends='Nur deine Steam-Freunde können beitreten. Sie finden die Sitzung über Sitzung finden oder in '
@@ -583,7 +583,7 @@ return {
     -- The Xion lift (world/xionlift/lift.lua): its notices.
     characters={on='%s ist aktiv. coop character off bringt EVE zurück.',
         off='%s ist aus. EVE trägt wieder ihren eigenen Look.',none='Keine Figur aktiv.',list='Figuren: %s.',
-        wear_on='Zieh zuerst den coop-wear-Anzug aus: coop wear off suit.',
+        wear_on='Zieh zuerst den sbo-wear-Anzug aus: coop wear off suit.',
         cutscene='Warte, bis die Zwischensequenz endet. Versuch es dann erneut.',
         no_eve='EVE ist noch nicht in der Welt.',missing='%s fehlt auf diesem PC.',
         failed='EVE konnte nicht als %s spielen.',no_link='coop character braucht die Steam-Verbindung.',
@@ -627,7 +627,7 @@ return {
         update='Diese SBO-Version ist für den Server zu alt. Aktualisiere SBO.',
         server_error='Der SBO-Server hatte einen Fehler. Versuche es später erneut.',
         local_only='Online braucht die SBO-Anmeldung. Vorerst hat nur die Testversion sie.',
-        failed='Online konnte deinen Charakter nicht laden. UE4SS.log und coop-link.log nennen den Grund.',
+        failed='Online konnte deinen Charakter nicht laden. UE4SS.log und sbo-link.log nennen den Grund.',
         loading='Lade %s...',retry='Erneut versuchen',back='Zurück',play='Spielen',
         delete='Löschen',restore='Wiederherstellen',create='Erstellen',character='Charakter',
         id_taken='Ein anderer Spieler hat diese ID schon.',id_bad='Diese ID ist nicht erlaubt.',

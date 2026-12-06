@@ -26,7 +26,7 @@
 -- which lockswitch removes). Their own flag lists (TestEffect, and Groggy for clear) most likely act on EVE, the
 -- effect's owner, as the game's P_Eve_Stance_GunTutorial_End does (it targets the drone and removes EVE's stances), so
 -- enemyclear probably ends EVE's lasting rows too. coop off runs clear and lockswitch once more (stop, below), even
--- after a Lua reload (coop-devmenu.txt).
+-- after a Lua reload (sbo-devmenu.txt).
 local U=require('core.unreal')
 local ChainSpin=require('core.effect')
 local DevMenu={}
@@ -81,7 +81,7 @@ function DevMenu.list()
     for _,r in ipairs(DevMenu.ROWS) do out[#out+1]=r[1]..': '..r[3] end
     return table.concat(out,'; ')
 end
--- o: log(text) writes a [DM] line; status() is the native part's status text; store (coop-devmenu.txt through
+-- o: log(text) writes a [DM] line; status() is the native part's status text; store (sbo-devmenu.txt through
 -- link.store; nil without the native part) keeps across Lua loads that a row reached the game. coop devmenu's slot
 -- check is cutmenus/commands.lua's.
 function DevMenu.new(o)

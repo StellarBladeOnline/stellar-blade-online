@@ -11,7 +11,7 @@
 -- FUN_14203bb10 -> FUN_14203bca0, by the component's FName "ACC_HairPin"). A socket, bone or transform that does not
 -- read leaves the pin as it is, said once.
 -- shortcut: a Lua reload while the pin sits on the bone forgets its own place: it is taken as zero (identity) on the
--- socket, said once. Read it with probe 10 and keep it in coop-closet.txt if her own place is not zero.
+-- socket, said once. Read it with probe 10 and keep it in sbo-closet.txt if her own place is not zero.
 --
 -- The game's parts (SB-Win64-Shipping.exe, build 26123051, read 27 Nov 2026):
 --   USceneComponent.DoesSocketExist(InSocketName): native entry 0x14664b910 (name 0x146648b28), exec 0x14490b540

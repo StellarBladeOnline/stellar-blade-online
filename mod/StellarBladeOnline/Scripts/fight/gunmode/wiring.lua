@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Gun mode's wiring (fight/gunmode/): the NIKKE rifle in EVE's hands, logging [GM] lines; coop gun [status].
--- Gun mode reads its own gun_ lines of coop-settings.txt. main/frame.lua ticks it each frame. coop off stops it
+-- Gun mode reads its own gun_ lines of sbo-settings.txt. main/frame.lua ticks it each frame. coop off stops it
 -- (main/commands.lua). Its notices and its reticle words come in the menu's words (ui/text.lua's gun). The bike asks
 -- out() before it starts. gunshot() -> the count of her shots and reloads, the last one's clip name: online.mmo replays
 -- them on her realm body.

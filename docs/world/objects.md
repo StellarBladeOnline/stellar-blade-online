@@ -74,7 +74,7 @@ guest in ghost slot 0 on the host; when she leaves, the guest who got in first o
 keeps her own world, with a notice when she comes in.
 
 Your friend's changes that arrive while your game loads wait, up to 256 of them. They are made once you are back in the world. A change your game cannot make (an object it does not have, or one already in that state) is skipped.
-`coop-link.log` names that object once.
+`sbo-link.log` names that object once.
 
 The two games also catch up zone by zone. 2 s after the link, after each zone you enter and after each load, your
 game asks your friend's for the doors, levers and switches she changed in the zone you stand in. They come in then. A
@@ -86,15 +86,15 @@ new state.
 
 ## The setting
 
-Options > Session > Shared world (experimental) in the co-op menu turns it on or off at once. So does `shared_world=on` or `off` in [coop-settings.txt](../players/settings.md#coop-settingstxt). Each player has their own: off, your
+Options > Session > Shared world (experimental) in the co-op menu turns it on or off at once. So does `shared_world=on` or `off` in [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own: off, your
 changes are not sent and your friend's are not made in your game. With the setting on, the mod turns it on by itself
 once a load.
 
 `coop world on` and `coop world off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
-says. `coop world status` answers with the `world=` line of [coop status](../usage.md#coop-status).
+says. `coop world status` answers with the `world=` line of [coop status](../usage.md#sbo-status).
 
 Two notices come in the feed: `Shared world on with <name>.` each time both sides come on, `Shared world stopped
-until the game restarts. coop-link.log says why.` after an error. The ghost, the link and the other shared features go
+until the game restarts. sbo-link.log says why.` after an error. The ghost, the link and the other shared features go
 on after such an error.
 
 ## Status line

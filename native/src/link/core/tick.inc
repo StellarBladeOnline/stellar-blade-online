@@ -42,7 +42,7 @@ public:
     return Ready::now;
   }
 
-  // Whether Lua sees a save loaded (coop-state.txt), set before each ready() and tick(). Held invites wait for it; its
+  // Whether Lua sees a save loaded (sbo-state.txt), set before each ready() and tick(). Held invites wait for it; its
   // going away never leaves a lobby.
   void world(bool loaded) { world_ = loaded; }
 

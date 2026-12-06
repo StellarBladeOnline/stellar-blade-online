@@ -6,7 +6,7 @@
 -- tables at each start, then SB's photo check of the three targets through the native part at each selfie photo from
 -- GO to our end), logging [PH] lines, with coop photohunt as its console word. main/pass.lua ticks M.photohunt every
 -- 250 ms after the inbox; coop off stops it (main/commands.lua). Our best photo hunt of each world goes in
--- coop-records.txt in the mod folder, written as the fishing tournament's wiring writes its records (a copy: .tmp,
+-- sbo-records.txt in the mod folder, written as the fishing tournament's wiring writes its records (a copy: .tmp,
 -- then a rename). Its screens (ui/board.lua, M.photohunt_board): the card, the result panel and the shot words, drawn
 -- after each pass; the round's and the game side's notices come in the menu's words (M.tell). It reads no other module.
 return {
@@ -31,7 +31,7 @@ if M.link then
         end,
         tell=function(...) board.notice(...) end,
         record=M.folder and function(world,points,s)
-            local fs,p=require('core.link').files,M.folder..'\\coop-records.txt'
+            local fs,p=require('core.link').files,M.folder..'\\sbo-records.txt'
             local text,e,code=fs.read(p)
             if text==nil and code~=2 then error(e) end -- 2: ENOENT, no such file.
             local old_points,old_s=Rec.best(text,world)

@@ -17,7 +17,7 @@
 -- 4. Delete: the character's name typed again, DELETE (the server keeps it 7 days), the list again.
 -- 5. Play: SB's loading screen with "Loading SBO Xion..." over "<name> · Level <n>" until the world shows. POST select
 --    (the server's selected character: the realm join and the stored pick read it), never the slot-1 route PUT
---    /v1/me/character; GET /v1/me/online?character=<id>, coop-online.txt written (online/entry/shell.lua),
+--    /v1/me/character; GET /v1/me/online?character=<id>, sbo-online.txt written (online/entry/shell.lua),
 --    "saves online <TEMPLATE>" asked (online.saves' native word: the shell written from the template, the save name
 --    switched to Onln, Continue's pick held on the shell). The Online state's character goes to the characters
 --    module (o.wear: worn after the load, as the GET of the sign-in was sent before the select). Then once the slot
@@ -30,7 +30,7 @@ local Flow={}
 -- The template of the shell (a shortcut save: online/saves/shell.h). shortcut: one fixed template; take the one she
 -- picks for the Online world once she has picked it.
 Flow.TEMPLATE='B07 1'
-Flow.ONLINE_FILE='coop-online.txt' -- online/saves/shell.h's kInput.
+Flow.ONLINE_FILE='sbo-online.txt' -- online/saves/shell.h's kInput.
 -- 250 ms passes: the shell's write and switch at most; the world settled before the warp; the warp at most; the title
 -- still shown with no world after Continue (SB refused it: its slot popup, a fade held, the early map exit).
 Flow.SAVES_WAIT,Flow.SETTLE,Flow.XION_WAIT,Flow.TITLE_WAIT=120,8,240,240
@@ -257,7 +257,7 @@ function Flow.new(o)
                     ..place.map..' '..place.camp..' ('..why..')')
                 local asked,aerr=o.request('saves online '..Flow.TEMPLATE)
                 if not asked then return stop_load('saves online refused: '..tostring(aerr)) end
-                log('entry: flow: saves online '..Flow.TEMPLATE..' asked (its steps go to coop-link.log)')
+                log('entry: flow: saves online '..Flow.TEMPLATE..' asked (its steps go to sbo-link.log)')
                 load={step='shell',char=c,passes=0}
             end)
         end)
@@ -352,7 +352,7 @@ function Flow.new(o)
                 load.step,load.passes,load.idle='world',0,0
                 self.close()
             elseif load.passes>=Flow.SAVES_WAIT then
-                stop_load('the save name did not switch to online in '..(Flow.SAVES_WAIT//4)..' s (coop-link.log says why)')
+                stop_load('the save name did not switch to online in '..(Flow.SAVES_WAIT//4)..' s (sbo-link.log says why)')
             end
         elseif load.step=='world' then
             local title=o.title()

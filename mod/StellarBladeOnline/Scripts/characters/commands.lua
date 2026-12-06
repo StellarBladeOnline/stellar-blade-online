@@ -40,7 +40,7 @@ function Commands.new(o)
         return o.stage.show(extra)
     end
     -- coop character pick: the character creator (o.creator(): M.character_creator, nil without the Steam link) on
-    -- its Character tab, on the pick in coop-creator.txt.
+    -- its Character tab, on the pick in sbo-creator.txt.
     local before_pick=self.character
     function self.character(sub,extra)
         if sub~='pick' then return before_pick(sub,extra) end

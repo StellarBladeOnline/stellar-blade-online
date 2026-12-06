@@ -155,7 +155,7 @@ assert(not ok and why=='coop lift place: too close to SB\'s zone trigger Xion_12
 eve_at(TOP_AT,-140)
 ok,why=lift.place()
 assert(ok and why=='coop lift place: the top end is placed here',why)
-local KEY='coop-lift-76561198000000001-coop4.txt'
+local KEY='sbo-lift-76561198000000001-coop4.txt'
 local ends=S.read(files[KEY])
 assert(ends.top and ends.top.map==D.TOP_MAP and ends.top.at.X==TOP_AT.X and ends.top.yaw==-140 and not ends.bottom)
 

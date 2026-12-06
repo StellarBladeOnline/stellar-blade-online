@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The shared world's worker side: Lua's world request, the swaps of its three slots (and of the ZoneEvent slot, shared
 // with the SBO lobby), channel 2's SBW lines both ways, the gates handed to the game thread, a fault said once, and
-// coop-status.txt's world line.
+// sbo-status.txt's world line.
 
 namespace coop::pose {
 namespace {

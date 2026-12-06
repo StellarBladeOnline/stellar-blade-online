@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet's pack catalogue: every installed *.dekcns.json pack read into one table of outfits by UniqueFitID.
--- The DLL lists the packs at game start in coop-cns-packs.txt (native closet/packs.h pack_list): a "<size> <time>
+-- The DLL lists the packs at game start in sbo-cns-packs.txt (native closet/packs.h pack_list): a "<size> <time>
 -- <path from Content\Paks>" line each. Each pack is read in place with closet/cns_import.lua and never changed. Lua's
 -- io.open takes the ANSI code page while the list is UTF-8, so for a path with a byte outside ASCII the DLL writes a
 -- copy of the pack beside the list and ends the line with a tab and the copy's name: that pack is read from the copy.
--- Packs.new{paks = SB\Content\Paks (core/pak_gate.lua paks_of) or nil, list = full path of coop-cns-packs.txt,
+-- Packs.new{paks = SB\Content\Paks (core/pak_gate.lua paks_of) or nil, list = full path of sbo-cns-packs.txt,
 --     read = function(path, limit) -> text | nil, message (core/link.lua Link.files.read), log = function(line),
 --     index = closet/cache/index.lua's index or nil (each pack's outfits across game sessions),
 --     size = function(path) -> bytes | nil (the load check; nil: no such file), clock = function() -> s}
@@ -54,14 +54,14 @@ Packs.FORMAT = 2 -- 2: closet/cns_import.lua's piece_slot reads the words outsid
 -- while under its budget.
 
 -- The list's lines CnsImport.should_read accepts, as {path=, size=, time=, copy=}, sorted by path. Other lines are
--- dropped. copy: the name of the DLL's copy beside the list (coop-cns-pack-<n>.json), or nil; another name is no copy.
+-- dropped. copy: the name of the DLL's copy beside the list (sbo-cns-pack-<n>.json), or nil; another name is no copy.
 function Packs.entries(text)
     local out = {}
     for line in (text or ''):gmatch('[^\r\n]+') do
         local size, time, path, copy = line:match('^(%d+) (%d+) ([^\t]+)\t?(.*)$')
         if path and CnsImport.should_read(path) then
             out[#out + 1] = {path = path, size = tonumber(size), time = tonumber(time),
-                copy = copy:match('^coop%-cns%-pack%-%d+%.json$')}
+                copy = copy:match('^sbo%-cns%-pack%-%d+%.json$')}
         end
     end
     table.sort(out, function(a, b) return a.path < b.path end)
@@ -71,7 +71,7 @@ end
 -- A read's report as one line (the log, coop closet rescan).
 function Packs.line(report)
     if report.why == 'no pack list' then
-        return 'closet packs: no pack list (coop-cns-packs.txt: an older DLL or no start yet)'
+        return 'closet packs: no pack list (sbo-cns-packs.txt: an older DLL or no start yet)'
     elseif report.why then
         return 'closet packs: ' .. report.why
     end

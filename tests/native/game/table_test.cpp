@@ -310,8 +310,8 @@ void test_display_morphs() {
 int main() {
   // One ghost slot per other member of a match lobby; slot 0 keeps today's file names.
   static_assert(kMaxRemote == 7);
-  assert(slot_file("coop-remote", 0) == "coop-remote.txt" && slot_file("coop-display", 1) == "coop-display-1.txt" &&
-         slot_file("coop-puppet", 6) == "coop-puppet-6.txt");
+  assert(slot_file("sbo-remote", 0) == "sbo-remote.txt" && slot_file("sbo-display", 1) == "sbo-display-1.txt" &&
+         slot_file("sbo-puppet", 6) == "sbo-puppet-6.txt");
 
   // The capture file: every field, the addresses from its read lines.
   auto local = parse_table(kLocal, true);

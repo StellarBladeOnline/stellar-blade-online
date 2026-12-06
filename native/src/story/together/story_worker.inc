@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // Story together's worker side: the swaps of hooks 1 to 3 and the shared ZoneEvent slot for hook 4, channel 2's SBS
-// lines both ways, the gates handed to the game thread, a fault said once, coop-status.txt's story line.
+// lines both ways, the gates handed to the game thread, a fault said once, sbo-status.txt's story line.
 
 namespace coop::pose {
 namespace {

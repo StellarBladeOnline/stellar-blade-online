@@ -390,7 +390,7 @@ inline std::vector<uint32_t> spawns_of(const std::vector<std::string> &paths) {
 
 // What the glue knows each pass.
 struct Gates {
-  bool setting = true;    // shared_story on (coop-settings.txt, or coop scenes on|off until reload)
+  bool setting = true;    // shared_story on (sbo-settings.txt, or coop scenes on|off until reload)
   uint64_t partner = 0;   // her SteamID while she is linked, else 0
   bool host = false;      // we host: we lead every scene no Leader names, trips go only from us
   bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
@@ -587,7 +587,7 @@ public:
     }
   }
 
-  // coop-status.txt's line:
+  // sbo-status.txt's line:
   //   story=<on|off|waiting why=<friend|match|save|partner>> scene=<none|starting|shared|out> sent=<n> ... gaps=<n>
   std::string status() const {
     static const char *const kStates[] = {"none", "starting", "shared", "out"};
@@ -629,7 +629,7 @@ public:
 
   Counters counters;
   std::vector<std::string> out;       // Lines to send her on channel 2, reliable, taken by the glue.
-  std::vector<std::string> log;       // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log;       // Lines for sbo-*.log, taken by the glue.
   std::vector<std::string> qte_ended; // Boss QTE scenes that ended here while followed or led, taken by the glue.
 
 private:

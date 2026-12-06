@@ -1004,7 +1004,7 @@ inline uint64_t code_lobby(std::string_view text) {
   const uint64_t low = value & 0xffffffff;
   return value >> 32 == low % 7 ? kCodeHigh << 32 | low : 0;
 }
-// A line as coop-link.log and coop-report.txt keep it, since players post them in public (core/mask.lua does the same
+// A line as sbo-link.log and sbo-report.txt keep it, since players post them in public (core/mask.lua does the same
 // for UE4SS.log). A SteamID (a run of 17 or 18 digits with universe 1 and an individual or chat account type) becomes
 // *** and its last 4 digits, which still tell the players of one report apart. A join code as join_code() writes it
 // (capitals, with a check that matches) becomes its first 3 characters and ****, as does a lobby id with a join code.
@@ -1043,7 +1043,7 @@ inline std::string masked(std::string_view text) {
   }
   return out;
 }
-// A request from Lua (coop-request.txt): "host [public|friends|invitation|closed] [ask]" (who_can_join, Who; host
+// A request from Lua (sbo-request.txt): "host [public|friends|invitation|closed] [ask]" (who_can_join, Who; host
 // alone is friends; code and private, the settings' older words, are invitation; ask: friends_ask=on, Steam friends
 // wait for the host's answer too), "invite" (Steam's invite overlay), "invite <SteamID>" (Steam invites that friend to
 // our lobby, the friend picker's), "friends" (the online Steam friends on the status until "friends stop"), "leave",
@@ -1067,7 +1067,7 @@ inline std::string masked(std::string_view text) {
 // most kMaxFightChars, none: every Monster), "fight stagger <0|1> <0|1>" (the host's hit_reactions and
 // stagger_resist, at once), "fight off", "fight status", "fight test
 // hp|sh|st <change>" (whole units, with or without a sign), "fight test kill", and for same-place enemies
-// (glue/tick.cpp's) "fight pilot probe" (the lines this side sends, into coop-fight.log), "fight pilot on" (our
+// (glue/tick.cpp's) "fight pilot probe" (the lines this side sends, into sbo-fight.log), "fight pilot on" (our
 // same_place on now, the co-op menu's row), "fight pilot off" (the probe off, and same-place enemies off until the next
 // fight on, probe, record or replay, or pilot on), "fight pilot status", "fight pilot test freeze|cmc|drive|replay"
 // (how far the drawn side goes), "fight pilot test target" (SB's force target on one enemy this side owns, once),
@@ -1096,7 +1096,7 @@ inline std::string masked(std::string_view text) {
 // refresh <0-4>" (that
 // slot's copy replaced by a new copy of the player's save, the old one backed up first) and "saves export <0-4> <0-4>"
 // (that co-op slot's copy written over that save of the player's, the save backed up first); for the Online save
-// (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, coop-online.txt written into
+// (online/saves/shell.h) "saves online <map> <1-4>" (that shortcut save as the template, sbo-online.txt written into
 // it as StellarBladeOnln00.sav, the save name switched to Onln and SB's newest-slot pick held on it while the name reads
 // Onln) and "saves online off" (a write not done yet dropped, the pick released unless the name reads Onln); for the
 // shared quests
@@ -1224,7 +1224,7 @@ constexpr const char *kLionTables[kLionTableCount] = {
     "EventEnvControlTable",  "WorldTransitionTable",     "EventZoneWarpTable", "EffectVolumeTable",
     "ConditionTable",        "ConditionGroupTable",      "AlbumTable",         "AchievementTable",
     "PuzzleStringArrayTable", "WorldTable",              "ZoneTable",          "RewardGroupTable"};
-// coop-request.txt's bytes the native part reads (glue/steam.cpp): the longest rows request, 16 digits to each of its
+// sbo-request.txt's bytes the native part reads (glue/steam.cpp): the longest rows request, 16 digits to each of its
 // 40 addresses, and its line end fit (protocol_test: 1447 bytes).
 constexpr size_t kMaxRequestFile = 2048;
 // nightshop: what online/modes/nightop/shop_ui.h is asked: SB's shop screen opened on Shop_NightOperation_Coop or on
@@ -1276,7 +1276,7 @@ enum class WeatherAsk : uint8_t { want, set, clear, bench };
 // and 7 (photo, bike, menu, passage, interior), stance 0 or 1 (gun mode), shot "-" or "<clip id>,<ms since>" (id 16
 // to 4095, ms 0 to 65535). "realm mirror <0-18>" draws her own sender in the mirror slot with that look (0 EVE in her
 // outfit, 1 to 18 a roster body; online/mmo/bodies/feed.h), "realm mirror off" stops it (map_hash kRealmMirrorOff).
-// "realm display <gen>": Lua wrote coop-realm-display.txt with that gen (online/mmo/bodies/display.h); the native
+// "realm display <gen>": Lua wrote sbo-realm-display.txt with that gen (online/mmo/bodies/display.h); the native
 // part reads it on this word only. "realm view <bits>": her side of the hide rules, bit 0 photo mode, bit 1 an SB solo
 // area, bit 2 inside an interior (online/mmo/bodies/rules.h). Both carry their number in map_hash. The body bench
 // (online/mmo/bodies/bench.h): "realm bench <0-64> [full|simple|mix]" (the count in map_hash, the kind in realm_state:
@@ -2143,11 +2143,11 @@ inline Request parse_request(std::string text) {
   return r;
 }
 
-// coop-settings.txt's photo_sync: the friend's photo mode pauses this game and ours pauses hers (both, needed on both
+// sbo-settings.txt's photo_sync: the friend's photo mode pauses this game and ours pauses hers (both, needed on both
 // PCs), a notice only, or nothing.
 enum class Sync { off, notice, both };
 inline const char *sync_name(Sync s) { return s == Sync::both ? "both" : s == Sync::notice ? "notice" : "off"; }
-// coop-state.txt, from Lua: "world=<0|1|title> rate=<10..60> photo=<0|1|s|c> sync=<both|notice|off> max=<0|30..3600>",
+// sbo-state.txt, from Lua: "world=<0|1|title> rate=<10..60> photo=<0|1|s|c> sync=<both|notice|off> max=<0|30..3600>",
 // then " cut=<0|1>" or nothing (0), then " names=<0|1>" or nothing (1), then " sounds=0" or nothing (on), then
 // " collide=0" or nothing (on).
 struct State {

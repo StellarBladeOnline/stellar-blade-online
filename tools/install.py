@@ -2,8 +2,10 @@
 # Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-"""Checks and builds SBO (Stellar Blade Online), then copies it into Stellar Blade's UE4SS Mods folder (never while the game runs).
+"""Checks and builds SBO, then copies it into Stellar Blade's UE4SS Mods folder (never while the game runs).
 What an install replaces or removes is backed up first; --uninstall backs up the whole folder, then removes it.
+An install also moves an SBO older than the rename (Mods/StellarCoop) out of the way: its player files are copied
+into Mods/StellarBladeOnline where missing, then the folder is backed up and removed and its mods.txt line renamed.
 --zip writes a release zip that the same commit always gives byte for byte, with a CHANGELOG.md from the commits made
 after the last GPL-3.0 commit. The zip also carries SBO's paks of assets/sbo at the game's own paths. The paks under
 assets/ are in Git LFS and listed in assets/manifest.json. Each one is checked against its sha256 there. A Git LFS
@@ -44,10 +46,11 @@ GAME = Path('/mnt/Jeux/SteamLibrary/steamapps/common/StellarBlade')
 TOOLCHAIN = os.environ.get('STELLAR_WINDOWS_TOOLCHAIN', str(Path.home() / '.local/share/xwin/clang-cl-msvc.cmake'))
 MANIFEST = 'install-manifest.txt'
 NAME = 'StellarBladeOnline'  # The mod's folder under UE4SS's Mods, its DLL's name and its line in mods.txt.
+OLD_NAME = 'StellarCoop'  # The mod's folder and mods.txt name before the rename to SBO: moved away at install.
 ASSETS = ROOT / 'assets'  # The shipped paks, in Git LFS: assets/<sbo or sp>/SB/... holds the game's own paths.
 ASSETS_MANIFEST = ASSETS / 'manifest.json'  # {path under assets/: {sha256, size, version}} of every one of them.
 LFS_POINTER = b'version https://git-lfs.github.com/spec/v1\n'  # How a pak not pulled from Git LFS starts.
-RUNTIME = ('coop-*.log', 'coop-*.txt', '*.old.log')  # Written by the mod in game: never removed.
+RUNTIME = ('sbo-*.log', 'sbo-*.txt', '*.old.log')  # Written by the mod in game: never removed.
 THUMBS = 'closet-thumbs'  # closet/thumbs.lua's pictures of creators' outfits, made in game: never shipped.
 OBSOLETE = {'steam-probe.txt'}  # Left by an old probe, before the manifest existed.
 BACKUPS = Path.home() / 'SBO-install-backups'  # Outside the game folder: UE4SS would load a copy under Mods.
@@ -236,8 +239,63 @@ def install_files(target, files):
     print(f'Installed {len(files)} files into {target}')
 
 
+def old_files(old):
+    """The player's files of the old folder, relative to it: every file its install manifest does not list (settings,
+    lists, records, closet pictures and the like), logs and the manifest left out."""
+    manifest = old / MANIFEST
+    shipped = set(manifest.read_text(encoding='utf-8').splitlines()) if manifest.is_file() else set()
+    return sorted(rel for rel in (p.relative_to(old).as_posix() for p in old.rglob('*') if p.is_file())
+                  if rel not in shipped and rel != MANIFEST and not rel.endswith('.log'))
+
+
+def renamed_line(text):
+    """mods.txt's text with the old name's line renamed to NAME (its 0 or 1 kept), or dropped when NAME has a line;
+    None when it has no such line. A UTF-8 BOM and CRLF ends stay."""
+    lines = text.splitlines(keepends=True)
+    has_new = any(re.match(rf'\s*{NAME}\s*:', line) for line in lines)
+    out, found = [], False
+    for line in lines:
+        if match := re.match(rf'(\ufeff?\s*){OLD_NAME}(\s*:.*)$', line, re.S):
+            found = True
+            if not has_new: out.append(match[1] + NAME + match[2])
+        else: out.append(line)
+    return ''.join(out) if found else None
+
+
+def move_old(target, dry_run):
+    """The folder of an SBO older than the rename (OLD_NAME) beside target: its player files copied into target where
+    missing, the whole folder backed up and removed, mods.txt's line for it renamed to NAME (mods.txt backed up first).
+    Both folders must never load together. A link is left alone and reported: it may be a checkout."""
+    old, listed = target.parent / OLD_NAME, target.parent / 'mods.txt'
+    text = listed.read_text(encoding='utf-8', newline='') if listed.is_file() else ''
+    fixed = renamed_line(text)
+    if old.is_symlink():
+        print(f'{old} is a link, left alone: remove it by hand, UE4SS would load both')
+    elif old.is_dir():
+        rels = sorted(p.relative_to(old).as_posix() for p in old.rglob('*') if p.is_file())
+        kept = [rel for rel in old_files(old) if not (target / rel).exists()]
+        if dry_run:
+            print(f'Dry run: would copy {len(kept)} player files of {old} into {target}, back up {len(rels)} files '
+                  f'into {BACKUPS} and remove {old}')
+        else:
+            if running_game(): sys.exit(CLOSE_GAME)
+            for rel in kept:
+                (target / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(old / rel, target / rel)
+            print(f'Copied {len(kept)} player files of {old} into {target}')
+            backup(old, rels, OLD_NAME)
+            shutil.rmtree(old)
+            print(f'Removed {old}')
+    if fixed is None: return
+    if dry_run: return print(f'Dry run: would rename the {OLD_NAME} line of {listed} to {NAME}')
+    if running_game(): sys.exit(CLOSE_GAME)
+    backup(listed.parent, ['mods.txt'], 'Mods')
+    listed.write_text(fixed, encoding='utf-8', newline='')
+    print(f'Renamed the {OLD_NAME} line of {listed} to {NAME}')
+
+
 def uninstall(target, dry_run):
-    """Backs up the whole folder (logs and coop-settings.txt included), then removes it. Saves, the slot marker and
+    """Backs up the whole folder (logs and sbo-settings.txt included), then removes it. Saves, the slot marker and
     mods.txt are never touched: only a mods.txt line naming the mod is reported."""
     if not target.is_dir(): return print(f'Nothing to uninstall: no {NAME} folder at {target}')
     if target.is_symlink() or not (target / MANIFEST).is_file():  # A link may be a checkout: never rmtree it.
@@ -415,7 +473,8 @@ def changelog(ver, when, subjects):
             kind, _, scope, breaking, text = match.groups()
             sections[kind].append(f"- {f'{scope}: ' if scope else ''}{text}{' (breaking)' if breaking else ''}")
     day = time.strftime('%Y-%m-%d', time.gmtime(when))
-    lines = [f'# Stellar Blade Online {ver}', '', f'Built from the commit of {day}; generated from the commits after 0.9.0.']
+    lines = [f'# Stellar Blade Online {ver}', '',
+             f'Built from the commit of {day}; generated from the commits after 0.9.0.']
     for title, kind in (('Features', 'feat'), ('Fixes', 'fix')):
         if sections[kind]: lines += ['', f'## {title}', *sections[kind]]
     return '\n'.join(lines) + '\n'
@@ -563,6 +622,7 @@ def main(argv=None):
         print(f'Dry run: would install {len(files)} files into {target}')
     else:
         install_files(target, files)
+    move_old(target, args.dry_run)
     if args.ue4ss: install_ue4ss(win64, ue4ss_files, args.dry_run)
     if args.assets:
         for kind, found in shipped.items(): install_sp(ASSETS / kind, found, args.game, args.dry_run, 'pak', 'Paks')

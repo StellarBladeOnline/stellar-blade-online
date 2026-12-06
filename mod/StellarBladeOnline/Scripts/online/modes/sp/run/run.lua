@@ -3,9 +3,9 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/run/run.lua: a Survival Protocol run started from the co-op save (coop sp start <tier>, coop sp
 -- back). The native part (native/src/online/modes/sp/run.h) saves, starts SP's stage and reloads the co-op save after
--- the run. This file checks first, asks it and follows its sprun line in coop-status.txt and SP's sbo-result.txt.
+-- the run. This file checks first, asks it and follows its sprun line in sbo-status.txt and SP's sbo-result.txt.
 -- The order: the checks; out of SBO Xion first (sprun back, until returned=1); SP's request (economy.request writes
--- coop-sp-request.txt) right before sprun start <tier> <stage>. SP marks a request seen at every map load, so one
+-- sbo-sp-request.txt) right before sprun start <tier> <stage>. SP marks a request seen at every map load, so one
 -- written before a reload would be stale at the arena. Then SP's result for the run id, 3 s, sprun back (again while
 -- refused) until returned=1. The request goes after a refusal, a result or the game leaving the run: a request left on
 -- disk arms SP at the next map load. The economy pays only while no trip is on.
@@ -25,7 +25,7 @@ Run.SETTLE=5
 -- SBO Xion's map, as world/maps/sboxion/data.lua's D.MAP names it (core/unreal.lua's map_of).
 local XION='/game/sbo_world/xion_p'
 local ROLE={solo='none',host='host',guest='guest'} -- The link mode each role needs.
-local NO_LINE='coop-status.txt has no sprun line: the native part is off, or older than coop sp start'
+local NO_LINE='sbo-status.txt has no sprun line: the native part is off, or older than coop sp start'
 local BUSY='coop sp start: a Survival Protocol run is under way: coop sp back ends it'
 -- SP's game tables pak (RoguelikeMode_P) holds the stage rows BC_RL_D1..6 and the wave rows a run starts from. It waits
 -- for its rework into runtime rows: tools/install.py leaves it out by default.
@@ -48,7 +48,7 @@ end
 function Run.new(o)
     local self={}
     local t={phase='idle'} -- The trip: phase (idle, xion, start, run, back), tier, role, kind, stage, run, why.
-    local drop=true -- coop-sp-request.txt is to go: at the Lua load (one a crash left) and after each run.
+    local drop=true -- sbo-sp-request.txt is to go: at the Lua load (one a crash left) and after each run.
     local ended_at=nil -- The sprun line's asks when a trip of this Lua load ended: not taken up again by the tick.
     local said_drop=nil -- The last removal's why, logged once.
     local out=false -- leave()'s way out of SBO Xion settled, or an arena trip over (left()).
@@ -98,7 +98,7 @@ function Run.new(o)
         if o.clock()<t.awaited.due then return false end
         local limit=t.phase=='start' and Run.SAVE or Run.ANSWER
         t.awaited=nil
-        return nil,'no answer of the native part in '..limit..' s (coop-link.log says why)'
+        return nil,'no answer of the native part in '..limit..' s (sbo-link.log says why)'
     end
     -- SP's request, then sprun start. A refusal ends the trip.
     local function start_now()

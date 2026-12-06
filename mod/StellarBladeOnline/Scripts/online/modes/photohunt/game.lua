@@ -49,7 +49,7 @@ end
 local function field(line)
     return Ph.answer(line:match(' photohunt=(%d+ none %a+)') or line:match(' photohunt=(%d+ %d+ [%d,]+ [013]+)'))
 end
--- o: round (round.lua's: round(), claim(k)), status() (coop-status.txt's text), request(line), clock() (whole seconds
+-- o: round (round.lua's: round(), claim(k)), status() (sbo-status.txt's text), request(line), clock() (whole seconds
 -- of os.time()), log(text), on() (photohunt=on), coop() (the slot verdict is coop), map() (EVE's map while a save is
 -- loaded, else nil), read(map) (G.read on SB's tables; it may raise), fname(row) (the runtime's M.fname: {index=,
 -- number=} or nil). Optional: feedback(k, word) (a shot's words for target k: counts, close, yours, taken) and

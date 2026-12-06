@@ -12,7 +12,7 @@ local WORLDS=require('core.worlds')
 local T=1800000000 -- a made-up unix time
 local DAY=os.date('%Y-%m-%d',T)
 local SPOTS={{tier=1,world='WasteLandA',at={100,200,300},yaw=90,how='world'},{tier=2,world='WasteLandA',how='arena'}}
-local PATH='coop-raid-made-up.txt'
+local PATH='sbo-raid-made-up.txt'
 
 local function fake(f)
     f=f or {}

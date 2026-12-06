@@ -3,11 +3,11 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The characters' wiring (characters/): coop character, which hands its words to M.characters, the wear of a
 -- characters/roster.lua row on EVE (characters/wear.lua), logging [CH] lines. It is built with the Steam link only:
--- its choice lives in coop-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick;
+-- its choice lives in sbo-character.txt and it reads the status line's theater= field. main/pass.lua runs its tick;
 -- coop off stops it. It reads the closet's worn() and coop wear's worn() (module eve) at each call: while either is on,
 -- the wear puts no character on. coop character goes through characters/front.lua: a notice on screen for each
 -- answer (ui/text's characters words), and a Stellar Closet look set aside first through the closet's exports
--- (choices, off, wear; characters/aside.lua, kept in coop-character-closet.txt) and worn again at coop character off.
+-- (choices, off, wear; characters/aside.lua, kept in sbo-character-closet.txt) and worn again at coop character off.
 -- An off module's stub reads nil: it holds nothing. The stage's DLL calls (coop character stage on|off) go through
 -- M.characters too: its tick runs wear's tick, then the stage's (the leave asked again, the menu show), then the
 -- character creator's, then the arrival's, each in its own M.guarded (an error in one stops none of the others); its
@@ -17,7 +17,7 @@
 -- (M.character_block) open it on the Character tab. Its
 -- guards are read here and passed to the model as functions: EVE in the world, no map load, no cutscene, no photo
 -- mode, the game not paused, no fight, nothing of busy_of on, no match, no black hold of the lobby's arrival, no other
--- screen of ours and no other holder of the game's input. Its pick goes to coop-creator.txt, to the SBO server
+-- screen of ours and no other holder of the game's input. Its pick goes to sbo-creator.txt, to the SBO server
 -- (online.mmo's realm) when signed in, then on EVE through coop character.
 -- characters/arrival.lua opens the creator at the first Online arrival with no character stored, fills or follows the
 -- server's row, all from the tick. M.character_take(id) gives it the character of the slot played on the title. M.character_look() is the worn row's look (0 for EVE): the tick gives it to the
@@ -109,7 +109,7 @@ exports={'characters','character_creator','character_look','character_block','ch
 new=function(M)
 if M.link then
     M.characters=require('characters.wear').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
-        store=M.link.store('coop-character.txt'),status=function() return M.link.status() end,
+        store=M.link.store('sbo-character.txt'),status=function() return M.link.status() end,
         closet_worn=function() return M.closet.worn() end,wear_worn=function() return M.wear.worn() end})
 end
 -- coop character stage: a row on SB's menu stage (characters/stage.lua). Its post-hook on the stage's
@@ -163,7 +163,7 @@ end
 local commands=require('characters.commands').new({wear=M.characters,stage=stage,
     creator=function() return M.character_creator end})
 local aside=M.link and require('characters.aside').new({log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end,
-    store=M.link.store('coop-character-closet.txt'),closet=function() return M.closet end})
+    store=M.link.store('sbo-character-closet.txt'),closet=function() return M.closet end})
 local front=require('characters.front').new({commands=commands,wear=M.characters,aside=aside,
     tell=function(key,arg) M.tell(function(w) return string.format(w.characters[key],arg) end) end})
 made.stage,made.front=stage,front
@@ -173,7 +173,7 @@ if M.link and M.characters then
         creator=function() return M.character_creator end,mode=function() return M.link.mode() end,
         lobby=loader.get(M,'online.lobby','sbo'),realm=loader.get(M,'online.mmo','realm'),
         status=function() return M.link.status() end,signed=function() return signed(M.link.status()) end,
-        store=M.link.store('coop-creator.txt'),unsent=M.link.store('coop-creator-unsent.txt'),
+        store=M.link.store('sbo-creator.txt'),unsent=M.link.store('sbo-creator-unsent.txt'),
         put=function(id) return front.character(id) end,
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
         off=function() if M.characters.worn() then return front.character('off') end end,
@@ -192,7 +192,7 @@ build={
 creator=function(M,Ui)
     local stage,front=made.stage,made.front
     local log=function(m) M.print('[StellarCoop][CH] '..tostring(m)..'\n') end
-    local store=M.link.store('coop-creator.txt')
+    local store=M.link.store('sbo-creator.txt')
     local Creator=require('characters.ui.creator')
     local title=nil -- The title's open(o) while it is asked.
     local function realm(k) return function(...) return M.realm[k](...) end end
@@ -213,7 +213,7 @@ creator=function(M,Ui)
         name_check=function(text) return M.realm.name_check(text) end,
         set_name=function(text) return M.realm.name(text) end,
         put_character=function(id) return M.realm.character(id) end,
-        store=store,unsent=M.link.store('coop-creator-unsent.txt'),
+        store=store,unsent=M.link.store('sbo-creator-unsent.txt'),
         put=function(id) return front.character(id) end,
         known=function(id) return id=='eve' or Roster.get(id)~=nil end,
         -- EVE: the worn character off; nothing when none is worn (its notice would say so).

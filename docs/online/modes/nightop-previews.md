@@ -46,7 +46,7 @@ calls no save, inventory, equip or quest function. No console argument reaches a
 2. `coop no heal` fires the game's heal zone event `SE_10_E_ActorEff_011`. EVE's health bar should refill.
 3. `coop no rule` adds a probe row to the game's empty `MultiPlayRuleTable` (no achievement, quest or reward), reads it
    back field by field and sets it as the rule, once per game run (`nightop=rule`). 60 s later the native part writes
-   its verdict to `nightop-probe.txt` and `coop-link.log`, and so to `UE4SS.log` as a `link:` line.
+   its verdict to `nightop-probe.txt` and `sbo-link.log`, and so to `UE4SS.log` as a `link:` line.
 4. `coop no spawnpt` fires one spawn row of the `DLC02_20` area on a loaded spawn point 60 m or more from EVE. 3 s later
    it logs the new characters, with a `G8=yes` or `G8=no` verdict.
 5. `coop no actor` asks the game for one `M_Antlion` 60 m ahead of EVE and logs it 3 s and 10 s later, with a `G7=yes`
@@ -82,7 +82,7 @@ is kept. After `coop recruiter off` he stays away until the next Xion load. Thes
 1. The command disarms Join first. In the game data, the dialogue's Join choice starts the cut mode's matchmaking. The
    command sets that zone event (`MultiplayTest_ZoneE_059`) to a harmless type and reads it back. If the row is not the
    one expected, or the write does not read back, it stops with `STOP:` and spawns nothing. Join never reaches Shift
-   Up's servers. With `sbo_lobby=on` in `coop-settings.txt` (the default) it saves the co-op game and takes you to the
+   Up's servers. With `sbo_lobby=on` in `sbo-settings.txt` (the default) it saves the co-op game and takes you to the
    [SBO lobby](../lobby.md); otherwise, or when something else is missing, a notice says what.
 2. If someone already stands at the spawn point, the command says so and spawns nothing. Otherwise, in memory only, it
    flips the recruiter's network condition (so the question and its two choices show), points one unused test spawn

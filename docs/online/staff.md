@@ -95,7 +95,7 @@ gm=<admin|moderator|-> note=<count>:<word> msg=<hex of the message or -> busy=<0
 gmr=<slot>:<hex of her name>,...      (staff only)
 ```
 
-`coop-link.log` gets a line for each request asked or refused (`gm act asked`, `gm refused: slot`) and each answer's
+`sbo-link.log` gets a line for each request asked or refused (`gm act asked`, `gm refused: slot`) and each answer's
 status (`gm: http 200`). It never holds the token.
 
 ## Tests

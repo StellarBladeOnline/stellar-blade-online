@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- world.xionlift's copy of vehicles/bike/park.lua's key, number and read: the bike owns its own; a fix here does not
 -- reach it.
--- The lift's record per Steam account and co-op save, no engine call: coop-lift-<steamid>-<saves><index>.txt beside
--- coop-settings.txt. It holds the two ends of the lift, one line each, version 1, tab-separated:
+-- The lift's record per Steam account and co-op save, no engine call: sbo-lift-<steamid>-<saves><index>.txt beside
+-- sbo-settings.txt. It holds the two ends of the lift, one line each, version 1, tab-separated:
 --   1  top|bottom  <map>  X  Y  Z  Yaw  Half
 -- X Y Z: where EVE's actor stood when she placed that end, Yaw: where she looked, Half: her capsule's half height then
 -- (all in centimetres and degrees, as the game's). The record lives in the mod's folder, never in SB's save.
@@ -21,7 +21,7 @@ function S.key(status)
     local slot,index,saves=raw:match('\nslot=(%a+) index=(%d) marker=%S+ saves=(%a+)')
     local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
     if not (id and slot=='coop' and (saves=='coop' or saves=='main')) then return nil end
-    return ('coop-lift-%s-%s%s.txt'):format(id,saves,index)
+    return ('sbo-lift-%s-%s%s.txt'):format(id,saves,index)
 end
 -- The record's text from the ends ({top=<place>, bottom=<place>}, each may be nil): one line an end, top first. A
 -- place is {map=, at={X,Y,Z}, yaw=, half=}.

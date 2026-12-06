@@ -143,14 +143,14 @@ There is no notice for your own catches: SB's result popup shows each one.
 
 ## Best tournaments
 
-Your best tournament of each length goes in `coop-records.txt` in the mod folder as
+Your best tournament of each length goes in `sbo-records.txt` in the mod folder as
 `best_fish_<minutes>=<points> <fish>`, beside the [challenges'](challenges.md#best-runs-coop-recordstxt) `best_<name>`
 lines and [score attack's](scoreattack.md#best-runs) `best_match_<name>` lines. Each length has its own key: 5 and 30
 minutes do not compare. Your game writes it at the ranking from your own row in it, when it beats the stored best: more
 points, or the same points with fewer fish. A first tournament of a length always writes one. No ranking, no record: a
 tournament the host left, cancelled or never ranked writes nothing. Neither does one you were not ranked in.
 
-The file is written as the challenges write it: through `coop-records.txt.tmp`, then a rename, with every other line
+The file is written as the challenges write it: through `sbo-records.txt.tmp`, then a rename, with every other line
 kept. A file that does not exist yet starts with the challenges' comment line. `UE4SS.log` gets
 `[StellarCoop][FT] new best of <minutes> minutes: <points> points, <n> fish`. The file stays on your PC.
 
@@ -195,10 +195,10 @@ own online session ended, or a guest left hers or her rejoin gave up), `norank` 
 | `book fell: baseline again` | A fish's count fell, or a fish of the baseline was gone |
 | `book fish <ID> is not in the fish table: not sent` | A book key that is not one of the 40 rows, once a tournament |
 | `fish table not read: <error>` | SB's fish rows could not be read |
-| `record not written: <why>` | `coop-records.txt` could not be written |
+| `record not written: <why>` | `sbo-records.txt` could not be written |
 | `STOP: HUD: <error>` | The screens stopped after an error; notices from then on |
 
-`coop-link.log` gets the worker's book read, `fishbook (ask <n>): read, <k> fish` or `fishbook (ask <n>): none <why>`,
+`sbo-link.log` gets the worker's book read, `fishbook (ask <n>): read, <k> fish` or `fishbook (ask <n>): none <why>`,
 each time the answer's kind changes (Lua asks once a second). In a minute that carried mode lines,
 `mode lines, last 60 s: <in> in, <out> out, <dropped> dropped` follows the 60 s link line. Past the rate limit it gets
 at most once a minute `dropped our mode lines: over the rate limit` or `dropped mode lines from <name>: over the rate
@@ -244,9 +244,9 @@ SB counts each fish's catches in its fishing log book. At each lift-up `FUN_141a
 while it is under 999999, or adds the fish with a count of 1. A load fills the book again from the save. A sale to the
 fish shop, a box or a gift moves the inventory with no catch, so the mode reads the book and not the inventory.
 
-Lua asks `fishbook <ask>` (ask 1 to 65535) in `coop-request.txt`. The worker reads the book at once through
+Lua asks `fishbook <ask>` (ask 1 to 65535) in `sbo-request.txt`. The worker reads the book at once through
 `ReadProcessMemory`, as `coop gift` reads the inventory (see
-[The inventory read](../../cutmenus/menus-internals.md#the-inventory-read)). The engine line of `coop-status.txt` gets
+[The inventory read](../../cutmenus/menus-internals.md#the-inventory-read)). The engine line of `sbo-status.txt` gets
 `fish=<ask> <ID>:<count>,...` (IDs ascending), `fish=<ask> -` for an empty book, or `fish=<ask> none <why>`: `unpinned`
 (another game build), `noeve` (no logic yet, no actor of EVE's GUID, or one that fails SB's own test), `nobook` (SB made
 no book) or `unread` (a failed read, an implausible value or a torn read). After `coop off` the status leaves `fish=`

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop challenge's list without a game call: the definitions online/modes/nightop/waves.lua runs (the fields are listed
 -- above W.NIGHT there), the lookup by id or number, the console list line, and each one's best run, Night Operation's
--- levels' too, in coop-records.txt, one line best_<id>=<score> <whole seconds> read and rewritten through
+-- levels' too, in sbo-records.txt, one line best_<id>=<score> <whole seconds> read and rewritten through
 -- core/settings_file.lua. Starting values, to tune after the first in-game runs. A definition with coop=true also runs
 -- for two linked players, the host's run carried by the night line under its id (W.decode_host's words); its waves stay
 -- within the night line's masks (5 waves of 8 at most). board=true shows the cut shooting test's score widget

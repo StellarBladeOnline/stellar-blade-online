@@ -73,8 +73,8 @@ return {
     capture='Press F1 to F12, with Shift, Ctrl or Alt if you like. Esc cancels.',
     clash='%s already uses this key.',f10='F10 opens the console.',
     keys='Use F1 to F12, with at most one of Shift, Ctrl, Alt.',
-    unreadable='Not saved: coop-settings.txt cannot be read.',not_saved='Not saved: %s',
-    report='The bug report goes to coop-report.txt in the mod folder.',
+    unreadable='Not saved: sbo-settings.txt cannot be read.',not_saved='Not saved: %s',
+    report='The bug report goes to sbo-report.txt in the mod folder.',
     chat={you='You',partner='Partner',said='%s: ',hint='Message · Enter to send · Tab: replies · Esc to close',
         no_session='Chat needs a session or the PvP lobby.',
         alone='No other player is connected yet: your messages stay on your screen.',
@@ -125,7 +125,7 @@ return {
         always="Don't ask again",always_value='Always co-op',
         switching='Switching to the co-op saves.',copying='Making the co-op copies: step %d of %d.',
         failed='The co-op saves could not be switched on. Your own saves were not changed.',
-        see_log='coop-link.log says why',
+        see_log='sbo-link.log says why',
         on='Co-op saves on: you play co-op copies of your saves. Your own saves are not changed.',
         off='Co-op saves off for this load: %s. You play your own saves.',
         build='Co-op saves are off: StellarCoop does not support this version of the game. You play your own saves '
@@ -188,8 +188,8 @@ return {
     -- name). The title question's buttons are saves.convert and saves.play.
     fight={on='Shared enemies on: %d enemies linked.',one='Shared enemies on: 1 enemy linked.',
         scale="Enemy HP %d %%, balance %d %% (the host's setting).",
-        off='Shared enemies off. coop-link.log says why.',
-        stopped='Shared enemies stopped until the game restarts. coop-link.log says why.',friend='your friend',
+        off='Shared enemies off. sbo-link.log says why.',
+        stopped='Shared enemies stopped until the game restarts. sbo-link.log says why.',friend='your friend',
         you='Shared enemies need a co-op save, not your own. Quit to the title screen, choose Convert and play co-op '
             ..'(or Play co-op), then Continue or load the same slot.',
         you_manual='Shared enemies need a co-op save, not your own. With the co-op copies off, only the manual co-op '
@@ -197,7 +197,7 @@ return {
         her_save='Shared enemies wait: %s plays their own save. They can switch at the title screen with Convert and '
             ..'play co-op (or Play co-op).',
         her_off='Shared enemies wait: %s has them off (SBO menu, Settings, Combat).',
-        her_stopped="Shared enemies stopped for this run in %s's game. Their coop-link.log says why.",
+        her_stopped="Shared enemies stopped for this run in %s's game. Their sbo-link.log says why.",
         map='Shared enemies wait until you and %s are on the same map.',
         maxhp="Shared enemies: some enemies have another max HP in %s's game (another difficulty or New Game+). They "
             ..'stay unshared.',
@@ -223,16 +223,16 @@ return {
     -- Same place's notices (main.lua): how many enemies it moves, and why it went off (off with host or stopped; %s
     -- in host: her name, or fight.friend).
     pilot={on='Same place: %d enemies piloted.',one='Same place: 1 enemy piloted.',off='Same place off: %s',
-        host="%s's game turned it off.",stopped='stopped by an error until the game restarts. coop-link.log says why.'},
+        host="%s's game turned it off.",stopped='stopped by an error until the game restarts. sbo-link.log says why.'},
     -- Same spawns' notices (main.lua): on, in the host's words or the guest's, stopped by same place's error, and
     -- enemies that differ between the two games (%s: her name, or fight.friend).
     spawns={host='Same spawns on: where you and %s stand within 100 m of each other in one zone, their game holds '
             ..'the same common enemies as yours.',
         guest='Same spawns on: where you and %s stand within 100 m of each other in one zone, your game holds the '
             ..'same common enemies as theirs.',
-        stopped='Same spawns stopped by an error until the game restarts. coop-link.log says why.',
+        stopped='Same spawns stopped by an error until the game restarts. sbo-link.log says why.',
         differ="Same spawns: some enemies differ between your game and %s's (other .pak mods or fight_chars) and "
-            ..'stay as they are. coop-link.log names them.'},
+            ..'stay as they are. sbo-link.log names them.'},
     -- Camp rests in a shared area, as the guest (main.lua): the host's rest reset the area in their game, or ours
     -- reset our own only. The revive by the friend (online/group/group.lua): she is down near us, we are down and she
     -- can revive us, she revived us, we revived her; and our game waiting while the host watches a cutscene. (%s: her
@@ -365,7 +365,7 @@ return {
     -- order where they appear.
     quests={on='Shared quests on with %s.',
         save='Shared quests need a co-op save, not your own. They start once you load one.',
-        stopped='Shared quests stopped until the game restarts. coop-quests.log says why.',
+        stopped='Shared quests stopped until the game restarts. sbo-quests.log says why.',
         partner_off='%s stopped sharing quests.',
         ahead_host='%s is ahead of you on %s. Nothing is undone; the step stays in their save.',
         ahead_guest='You are ahead of %s on %s. Nothing is undone; the step stays in your save.',
@@ -377,9 +377,9 @@ return {
         forced_warp='%s: the held step was applied, and the game moves you for it.',
         not_forced='%s: nothing to force. coop quests status lists what each quest waits for.'},
     world={on='Shared world on with %s.',
-        stopped='Shared world stopped until the game restarts. coop-link.log says why.'},
+        stopped='Shared world stopped until the game restarts. sbo-link.log says why.'},
     story={on='Story together on with %s.',
-        stopped='Story together stopped until the game restarts. coop-link.log says why.'},
+        stopped='Story together stopped until the game restarts. sbo-link.log says why.'},
     -- The Doro race's words (online/modes/race/run.lua, ui/hud.lua): its panel, banners and results on the HUD, its
     -- notices (the feed, or the line above EVE), and why a race ended early for you (why), was raced alone (refused:
     -- the host's, her answer) or was not joined (declined: the guest's, the host's track); %s: her name, a track's name
@@ -422,7 +422,7 @@ return {
     -- StringTable_UI rows UI_Night and UI_BossRush_Title.
     sbo={saving='Saving the co-op game. Leaving the lobby brings you back here.',
         no={coop='The PvP lobby needs co-op saves (saves=coop).',
-            lobby='The PvP lobby is off (sbo_lobby=off in coop-settings.txt).',steam='Steam is not ready.',
+            lobby='The PvP lobby is off (sbo_lobby=off in sbo-settings.txt).',steam='Steam is not ready.',
             partner='End the online session first.',fight='Not during a fight.',
             nightop='Not during a Night Operation run.',busy='Not now: the game is loading or travelling.',
             save='The game cannot save here.',boss='Not during a Boss Challenge.',
@@ -484,7 +484,7 @@ return {
     -- Create a session (online/session/ui/create.lua): its page title, the rules header, the Start row, why a locked
     -- row cannot change and Who can join's value explained in the right pane.
     create={title='Create a session',rules='SESSION RULES',start='Start',
-        locked='coop-settings.txt cannot be read: this setting cannot change now.',
+        locked='sbo-settings.txt cannot be read: this setting cannot change now.',
         who={public='Listed in Find a session for players of your version. Players who are not your Steam friends ask '
             ..'to join.',
             friends='Only your Steam friends can join. They find it in Find a session or in Steam.',
@@ -739,7 +739,7 @@ return {
         banned='SBO has banned this account: %s',update='This build of SBO is too old for the server. Update SBO.',
         server_error='The SBO server had an error. Try again later.',
         local_only='Online needs the SBO sign-in. For now only the test build has it.',
-        failed='Online could not load your character. UE4SS.log and coop-link.log say why.',loading='Loading %s...',
+        failed='Online could not load your character. UE4SS.log and sbo-link.log say why.',loading='Loading %s...',
         retry='Try again',back='Back',play='Play',delete='Delete',restore='Restore',create='Create',
         character='Character',
         id_taken='Another player already has this ID.',id_bad='This ID is not allowed.',

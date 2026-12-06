@@ -24,7 +24,7 @@
 -- set, each parameter's value read once before its first write. A slot no set role reaches any more gets its values
 -- and its material from before back.
 -- Nothing while the dress is paused (Tachy Mode) or stopped (an outside fight): the body wears another look.
--- The palette is kept in coop-closet-colour.txt (link.store) as words, one a role with a colour
+-- The palette is kept in sbo-closet-colour.txt (link.store) as words, one a role with a colour
 -- (primary=on:0.515,0.007,0.021 glow=off:0.888,0.888,0.888), apart from the look. It is read once at new: it survives a
 -- restart. A word of the swatch file before (primary=crimson) reads as that swatch's colour, on. off() (Reset Stellar
 -- Closet, coop closet colour off) turns every role off, forgets the colours and clears the file. stop() (coop off)
@@ -61,7 +61,7 @@ local U=require('core.unreal')
 local Slots=require('closet.slots')
 local Pace=require('closet.pace')
 local Colour={}
-Colour.FILE='coop-closet-colour.txt'
+Colour.FILE='sbo-closet-colour.txt'
 Colour.ROLES={'primary','secondary','accent','glow'} -- The Colour tab's rows, in order.
 Colour.USE='Use: coop closet colour <primary|secondary|accent|glow> <on|off|swatch|<r> <g> <b>> | '..
     'coop closet colour off (r, g, b: 0-255)'

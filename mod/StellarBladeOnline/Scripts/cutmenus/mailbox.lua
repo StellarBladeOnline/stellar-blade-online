@@ -39,7 +39,7 @@
 -- not drone ammo (SaveType None: the game does not keep it as these items); not the cut stimpacks, whose rows only
 -- the shop adds. Their AchievementTable rows (Acquire_Item_Grenade, Ach_Reward_Acquire_Item_ConcussionGrenade and the
 -- two category guides) lead to no trophy (docs/README.md, Achievements: nothing here moves progress).
--- The file, per SteamID and co-op slot like the shop's wallet: coop-gift-<steamid>-<index>.txt beside the mod, one
+-- The file, per SteamID and co-op slot like the shop's wallet: sbo-gift-<steamid>-<index>.txt beside the mod, one
 -- entry a line, written whole through link.write_file:
 --   out <id> <alias> <count> <to> <at> <sent>   sent, waiting for her answer (to: her SteamID, 0 in the loopback; at
 --                                               and sent: os.time() of the first and the last send)
@@ -178,7 +178,7 @@ end
 -- link.write_file; friend() is link.friend (her name, linked, lost); loopback() whether coop loopback runs; paused()
 -- whether the game is paused (photo mode included, ours or the friend's that pauses ours) or shows one of its screens;
 -- name(alias) the FName this game holds for an alias, {index=, number=}, or nil; clock() seconds (os.clock); now()
--- whole seconds that survive a reload (os.time); toast(text) Mailbox.toast unless given; store (coop-gift-toast.txt
+-- whole seconds that survive a reload (os.time); toast(text) Mailbox.toast unless given; store (sbo-gift-toast.txt
 -- through link.store) keeps the toast's path while it is up, so the next Lua load's first tick takes it off through
 -- sweep(path), Mailbox.sweep unless given.
 function Mailbox.new(o)
@@ -210,7 +210,7 @@ function Mailbox.new(o)
         if not index then return nil,'slot' end
         local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
         if not id then return nil,'store' end
-        return 'coop-gift-'..id..'-'..index..'.txt'
+        return 'sbo-gift-'..id..'-'..index..'.txt'
     end
     -- The file's lists (st.name its name), or nil, a refusal word and why. No file reads as empty; with none, its .tmp:
     -- the newest text when link.write_file removed the file and then failed to rename the .tmp over it.
@@ -518,7 +518,7 @@ function Mailbox.new(o)
         end
         log(string.format('answer %s %s for no gift waiting (it may have come back already)',m.kind,m.id))
     end
-    -- A gift line of hers, from coop-chat.txt.
+    -- A gift line of hers, from sbo-chat.txt.
     function self.receive(payload)
         local m=Mailbox.parse(payload)
         if not m then return log('gift line in no known shape: '..payload) end

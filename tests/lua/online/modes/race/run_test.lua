@@ -189,7 +189,7 @@ local function side(o)
     s.where={me=function() return s.me end}
     sides[s.eve]=s
     s.settings={race_key={key='F9',name='F9'},ui_language='game'}
-    s.stored=o.stored -- coop-race-doros.txt's line.
+    s.stored=o.stored -- sbo-race-doros.txt's line.
     s.store={save=function(line) s.stored=line; return true end,load=function() return s.stored end,
         clear=function() s.stored=nil end}
     s.race=Race.new({log=function(m) s.logs[#s.logs+1]=m end,link=s.link,puppet=s.puppet,look=s.look_api,store=s.store,
@@ -221,7 +221,7 @@ local function at_distance(points,d)
 end
 local function put(s,p) s.eve.at={X=p.x,Y=p.y,Z=p.z} end
 -- The frames: each side steers (main.lua's order: the driving before the native tick), gets the lines the other sent
--- the frame before (her inbox, as main.lua reads coop-chat.txt), moves (s.move), ticks; every 250 ms each side's slow.
+-- the frame before (her inbox, as main.lua reads sbo-chat.txt), moves (s.move), ticks; every 250 ms each side's slow.
 -- A side with echo gets its own lines back (the loopback).
 local FRAME=1/30
 local function step(list)
@@ -266,7 +266,7 @@ local function frames(list,n) for _=1,n do step(list) end end
 
 -- A straight track recorded with race_key and coop race cp: the start at EVE's feet and facing, four checkpoints.
 local CPS={{x=4000,y=0,z=0},{x=8000,y=2000,z=100},{x=12000,y=0,z=0},{x=16000,y=0,z=0}}
-local FILE='coop-track-quest.txt'
+local FILE='sbo-track-quest.txt'
 local TEXT='SBR 1\nmap '..MAP..'\nlaps 1\ngrid 0 0 0 0\ncp 4000 0 0 1200\ncp 8000 2000 100 1200\ncp 12000 0 0 1200\n'
     ..'cp 16000 0 0 1200\n'
 local TRACK=assert(R.parse_track(TEXT))
@@ -339,10 +339,10 @@ for _,bad in ipairs({'0','10','x'}) do
 end
 A.write_fails=true
 ok,message=A.race.command('save')
-assert(not ok and message=='cannot write coop-track-quest.txt' and not A.files[FILE],message)
+assert(not ok and message=='cannot write sbo-track-quest.txt' and not A.files[FILE],message)
 A.write_fails=nil
 ok,message=A.race.command('save')
-assert(ok and message=='Track saved as coop-track-quest.txt beside coop-settings.txt: coop race start quest races it.')
+assert(ok and message=='Track saved as sbo-track-quest.txt beside sbo-settings.txt: coop race start quest races it.')
 assert(A.files[FILE]==TEXT,A.files[FILE])
 assert(A.told[#A.told]=='Track quest saved, 4 checkpoints.')
 assert(A.logs[#A.logs]=='track quest saved: 4 checkpoints, 1 laps, path 169 m in 0 s',A.logs[#A.logs])
@@ -351,7 +351,7 @@ ok,message=A.race.command('cancel')
 assert(not ok and message=='no track is being recorded')
 A.race.command('record','other')
 ok,message=A.race.command('cancel')
-assert(ok and message=='Recording dropped; nothing written.' and not A.files['coop-track-other.txt'])
+assert(ok and message=='Recording dropped; nothing written.' and not A.files['sbo-track-other.txt'])
 assert(#A.sent==0 and #doros==0 and A.look.ons==0,'Recording sends nothing and shows nothing')
 
 -- 2. The start's refusals: nothing armed, the look untouched.
@@ -360,11 +360,11 @@ local function refused(s,name,text)
     assert(not ok and message==text,tostring(message))
     assert(not s.race.armed() and s.look.ons==0 and #s.sent==0)
 end
-refused(A,'nope','no coop-track-nope.txt beside coop-settings.txt')
-A.files['coop-track-bad.txt']='SBR 1\nmap '..MAP..'\n'
-refused(A,'bad','coop-track-bad.txt is not a track (laps)')
-A.files['coop-track-far.txt']=TEXT:gsub('e03_wasteland_p/e03_wasteland_p','e04/e04')
-refused(A,'far','coop-track-far.txt is on /game/art/bg/worldmap/e04/e04; you are on '..MAP)
+refused(A,'nope','no sbo-track-nope.txt beside sbo-settings.txt')
+A.files['sbo-track-bad.txt']='SBR 1\nmap '..MAP..'\n'
+refused(A,'bad','sbo-track-bad.txt is not a track (laps)')
+A.files['sbo-track-far.txt']=TEXT:gsub('e03_wasteland_p/e03_wasteland_p','e04/e04')
+refused(A,'far','sbo-track-far.txt is on /game/art/bg/worldmap/e04/e04; you are on '..MAP)
 A.night=true
 refused(A,'quest','Night Operation is running: coop nightop stop ends it')
 A.night=false
@@ -403,7 +403,7 @@ put(A,{x=0,y=-3000,z=0}) -- Off the start: she walks there.
 ok,message=A.race.command('start','quest')
 assert(ok and message:find('^Race quest armed: walk to your start'),message)
 assert(A.race.armed() and A.look.on and A.told[1]=='Race ready: walk to your start.')
-assert(A.logs[#A.logs]=='race 1760000000 armed on coop-track-quest.txt: 4 checkpoints, 1 laps, alone',A.logs[#A.logs])
+assert(A.logs[#A.logs]=='race 1760000000 armed on sbo-track-quest.txt: 4 checkpoints, 1 laps, alone',A.logs[#A.logs])
 ok,message=A.race.command('start','quest')
 assert(not ok and message=='a race is on: coop race quit leaves it')
 ok,message=A.race.command('record','x')
@@ -488,7 +488,7 @@ do
     local text='SBR 1\nmap '..MAP..'\nlaps 2\ngrid 0 0 0 0\ncp 4000 0 0 1200\ncp 4000 4000 0 1200\ncp 0 4000 0 1200\n'
         ..'cp 500 500 0 1200\n'
     local circuit=assert(R.parse_track(text))
-    C.files['coop-track-loop.txt']=text
+    C.files['sbo-track-loop.txt']=text
     local route={R.slot(circuit,0)}
     for _=1,2 do for _,c in ipairs(circuit.cps) do route[#route+1]={x=c.x,y=c.y,z=c.z} end end
     C.move=function(c)
@@ -1182,7 +1182,7 @@ do
     S.look_refuses='no mesh'
     assert(S.race.match(assert(R.parse_track(TEXT)),'quest',7,0,{},function() end,function() return {} end))
     assert(find(S.logs,'^race 7: no look: no mesh$') and S.race.armed())
-    -- coop race start is refused in a match lobby; a saved track goes to the saved hook (coop-tracks.txt).
+    -- coop race start is refused in a match lobby; a saved track goes to the saved hook (sbo-tracks.txt).
     S=side()
     player=S.eve
     S.match_lobby=true

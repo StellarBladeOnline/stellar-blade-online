@@ -55,7 +55,7 @@ W.SCHEDULE={
 W.NIGHT={id='night',level='normal',waves=W.SCHEDULE,limit=W.LIMIT,breather=W.BREATHER,heals=W.HEALS,bonus=1,
     aggro=true,moves=2,pct=100,revives=2}
 -- Night Operation's four levels in order, W.NIGHT (normal) among them, and W.LEVEL[word]. Each other level is W.NIGHT
--- with its own id (its best in coop-records.txt), limit, pct, revives and number of monsters in each wave: a wave keeps
+-- with its own id (its best in sbo-records.txt), limit, pct, revives and number of monsters in each wave: a wave keeps
 -- the schedule's rows in order and repeats them from its first for the extra ones (wave 2 at 5 is Sword, Sword, Gunner,
 -- Sword, Sword), or drops its last ones. Their keys, spots, finds, aggro and score are a wave's like any other; 8, the
 -- cap, is the most a wave holds. Starting values, to tune after the first in-game runs.

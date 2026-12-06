@@ -116,7 +116,7 @@ game thread each frame (`push_tick()`, after `guarded_pilot()` in `coop_tick`), 
 - Gates (`fight::push_now`): game calls allowed (`game_calls_ok()`), not after `coop off`, not while SB's pause holds
   (a menu, our photo mode, our freeze tag: `FreezeGame::paused()`), no cutscene in our theater or shared scene, the
   ghost shown (`ghost_shows()`) and drawn in the last second. A logic task in flight holds the frame. Lua writes
-  `collide=0` into `coop-state.txt` when `collide` is off or an SBO session runs (the capsule's rule). The pass then
+  `collide=0` into `sbo-state.txt` when `collide` is off or an SBO session runs (the capsule's rule). The pass then
   stops.
 - Enemies: SB's actor manager's FSBActors of type Monster or BossMonster within 5 m of a ghost's body (FSBActor
   `+0x4cc`), never a copy this side draws (same-place enemies' `pilot_table`: her game runs it, where her real EVE
@@ -197,7 +197,7 @@ pairs through its spawn key like any other.
     read fails, she refuses the drop (`busy`): the enemy stays in her list, so the host asks again and the despawn goes
     once she is done with it. A census whose list of enemies came out partial (a read that failed, or more than 256
     enemies with spawn keys) does nothing, since an enemy missing from it would read as one the game lacks.
-- The `fight=` line of `coop-status.txt` carries `spawns=off`, `on` or `stopped` (the pilot's latch stops same spawns,
+- The `fight=` line of `sbo-status.txt` carries `spawns=off`, `on` or `stopped` (the pilot's latch stops same spawns,
   since the ghost's position no longer reaches the job), and on the guest's side `spawned=`, `despawned=` and
   `spawns_differ=`: the refusals, and the created enemies undone or kept, whose reason shows that the two games' tables
   or `fight_chars` differ (`no row`, `save-row`, `keep-row`, `event-row`, `another zone`, `row taken`, `not shared`,
@@ -551,7 +551,7 @@ asks the respawn. Every address below was read in Ghidra on build 26123051.
 
 Lua (`fight/enemies/spectate.lua`, log tag `[SP]`) reads those words each 250 ms tick:
 
-- At `spec=1` it makes a camera actor (`core/actors.lua`, its path kept in `coop-spectate.txt` and swept at the next
+- At `spec=1` it makes a camera actor (`core/actors.lua`, its path kept in `sbo-spectate.txt` and swept at the next
   Lua load) and takes the view with a 0.5 s blend, only while `GetViewTarget()` is our EVE, so an HP scene's theater
   keeps its camera. Each frame the camera stands 400 cm from the watched ghost's feet along its own horizontal
   direction from her (the first one: from her toward our EVE), 160 cm above her feet, aimed 130 cm above them. With no

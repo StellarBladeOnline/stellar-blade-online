@@ -7,7 +7,7 @@
 -- the creator opened on an empty slot (waiting for the stage package, refused), its result: the account ID put the
 -- first time (taken, then set), the character posted, then Play; delete (the name typed again) and restore (and a purged
 -- one); Play's steps in order with its loading screen (select with no slot-1 character call, the Online state,
--- coop-online.txt, saves online, Continue once saves=online, the loading screen lifted once the world shows, the warp,
+-- sbo-online.txt, saves online, Continue once saves=online, the loading screen lifted once the world shows, the warp,
 -- realm on in SBO Xion); Back during the shell's write calls the load off; an answer that comes after a close is
 -- dropped; coop off lifts the loading screen.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -219,7 +219,7 @@ assert(last().path=='/v1/me/online?character=c1')
 local STATE={version=3,character='raven',character_id='c1',betacrystal=1250,
     inventory={{item='Recovery_HP_Potion',count=4}},equipped={suit_0='Recovery_HP_Potion'}}
 answer(200,STATE)
-assert(wrote['coop-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
+assert(wrote['sbo-online.txt']==Shell.text(STATE) and asked[#asked]=='saves online B07 1')
 -- The slot's character goes to the characters module (the GET of the sign-in named the previous pick).
 assert(env.worn=='raven' and has("the slot's character raven handed to the characters module"))
 assert(has('written (0 entries left out); arrival at camp E04 Xion_10_EnvS_060 (the server names no camp)'))

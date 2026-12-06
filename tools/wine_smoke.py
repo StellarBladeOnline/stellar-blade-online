@@ -57,7 +57,7 @@ def main():
     if 'compatdata' in prefix.parts: sys.exit(f'Refusing {prefix}: that looks like a Steam game prefix.')
 
     dll, exe = build_dll(), build_smoke()
-    run = OUT / 'run'  # Fresh each time; kept afterwards so its coop-link.log can be read.
+    run = OUT / 'run'  # Fresh each time; kept afterwards so its sbo-link.log can be read.
     shutil.rmtree(run, ignore_errors=True)
     run.mkdir(parents=True)
     for path in (dll, exe): shutil.copy2(path, run)
@@ -81,7 +81,7 @@ def main():
         sys.exit('FAIL: smoke.exe did not exit within 60 s')
     print(result.stdout.strip() or '(smoke.exe printed nothing)')
 
-    log = (run / 'coop-link.log').read_text(errors='replace').splitlines() if (run / 'coop-link.log').is_file() else []
+    log = (run / 'sbo-link.log').read_text(errors='replace').splitlines() if (run / 'sbo-link.log').is_file() else []
     checks = {
         'smoke.exe exit code 0 (load, steam=waiting, fight=off, pilot=refused and the engine refusing smoke.exe within '
         '3 s, no steam_api64.dll, coop_tick exported and returning 0, nightop, fight probe, pilot test, pilot test '
@@ -91,14 +91,14 @@ def main():
             result.returncode == 0,
         'no nightop-probe.txt in the run folder (the poller never started)':
             not (run / 'nightop-probe.txt').exists(),
-        'coop-link.log says "save name: saves=off (build stamp ..." once (each change of the name logged once)':
+        'sbo-link.log says "save name: saves=off (build stamp ..." once (each change of the name logged once)':
             sum('save name: saves=off (build stamp' in line for line in log) == 1,
-        'coop-link.log ends with "worker stopped: process exit"':
+        'sbo-link.log ends with "worker stopped: process exit"':
             bool(log) and log[-1].endswith('worker stopped: process exit'),
     }
     for text, ok in checks.items(): print(f'{"ok  " if ok else "FAIL"} {text}')
     if not all(checks.values()):
-        print(f'smoke.exe exit code: {result.returncode}; stderr: {result.stderr.strip() or "none"}; coop-link.log:',
+        print(f'smoke.exe exit code: {result.returncode}; stderr: {result.stderr.strip() or "none"}; sbo-link.log:',
               *log, sep='\n  ')
         sys.exit(1)
     print(f'Wine smoke test passed ({args.wine.parent.parent.parent.name}, prefix {prefix})')

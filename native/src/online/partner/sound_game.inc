@@ -16,7 +16,7 @@ namespace coop::pose {
 namespace {
 std::atomic<bool> sounds_faulted{false};
 std::atomic<uint64_t> sounds_fault_code{0}, sounds_fault_rva{0}, sounds_fault_address{0};
-// The sounds look (coop-state.txt's sounds, on until Lua says sounds=0) while the engine runs and before coop off: the
+// The sounds look (sbo-state.txt's sounds, on until Lua says sounds=0) while the engine runs and before coop off: the
 // worker sets it, the hooks read it first.
 std::atomic<bool> sounds_wanted{false};
 // The originals relocated to the loaded image (base + original - kImageBase), written by the worker before its first

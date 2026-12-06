@@ -66,7 +66,7 @@ function kit.input(on,who) -- As the kit: each once, and off only from the one w
     end
 end
 -- The link: the slot line's saves= and verdict, the convert= line and the Steam ID as of its last changes(); the
--- requests written; coop-settings.txt.
+-- requests written; sbo-settings.txt.
 local info,asked,mode,file,refuse={},{},'none',nil,nil
 local link={
     saves=function() return info end,
@@ -234,7 +234,7 @@ saves.nav('down'); assert(screen():find('Play solo normally||focus',1,true),'Two
 pick('select')
 assert(asked[2]=='saves main' and not saves.is_open() and #said==0,'Withdrawn, closed, nothing said')
 
--- The same pass result as before the request, for 2 s: refused (said in coop-link.log); Esc then withdraws too.
+-- The same pass result as before the request, for 2 s: refused (said in sbo-link.log); Esc then withdraws too.
 saves=new()
 info=at({convert='done'})
 quarter(false,true); pick('select')
@@ -242,7 +242,7 @@ for _=1,7 do quarter(false,true) end
 assert(screen()=='CO-OP SAVES\nSwitching to the co-op saves.','Under 2 s: still waiting')
 quarter(false,true)
 assert(screen()=='CO-OP SAVES\nThe co-op saves could not be switched on. Your own saves were not changed.\n'
-    ..'coop-link.log says why.\nPlay solo normally||focus\nDecide later||normal',screen())
+    ..'sbo-link.log says why.\nPlay solo normally||focus\nDecide later||normal',screen())
 saves.nav('back'); assert(asked[2]=='saves main' and not saves.is_open())
 -- A pass still running after 2 minutes counts as failed; a pass whose line changed without the switch at once.
 saves=new()
@@ -256,7 +256,7 @@ saves=new()
 info=at()
 quarter(false,true); pick('select')
 info=at({convert='done'}); quarter(false,true)
-assert(screen():find('coop-link.log says why.',1,true),'Done, yet still saves=main: the switch failed')
+assert(screen():find('sbo-link.log says why.',1,true),'Done, yet still saves=main: the switch failed')
 -- Esc while the pass runs: "saves main" withdraws the switch, the question closes for this visit.
 saves=new()
 info=at()
@@ -269,9 +269,9 @@ quarter(false,true); assert(not saves.is_open() and #asked==2,'The pass not foll
 saves=new()
 info=at()
 quarter(false,true)
-refuse='cannot write C:\\Mod\\coop-request.txt.tmp'
+refuse='cannot write C:\\Mod\\sbo-request.txt.tmp'
 pick('select')
-assert(#asked==0 and screen():find('cannot write C:\\Mod\\coop-request.txt.tmp',1,true),screen())
+assert(#asked==0 and screen():find('cannot write C:\\Mod\\sbo-request.txt.tmp',1,true),screen())
 refuse=nil
 -- A reason the native part wrote with controls or bytes that are not UTF-8: cleaned, never raised.
 saves=new()
@@ -312,7 +312,7 @@ quarter(false,true)
 saves.nav('up'); pick('select')
 assert(file=='\239\187\191# mine\r\nmenu_key=F7\r\nauto_coop_save=always\r\nchat=off\r\n',file)
 assert(settings.auto_coop_save=='always' and asked[1]=='saves coop' and saves.is_open())
-assert(logs[#logs-1]=='co-op saves: auto_coop_save=always saved in coop-settings.txt',logs[#logs-1])
+assert(logs[#logs-1]=='co-op saves: auto_coop_save=always saved in sbo-settings.txt',logs[#logs-1])
 info=at({saves='coop',convert='done'}); quarter(false,true); assert(not saves.is_open())
 -- A file that cannot be read or written: said in the log, co-op all the same.
 settings.auto_coop_save,file='ask',nil
@@ -320,7 +320,7 @@ saves=new()
 info=at()
 quarter(false,true); saves.nav('up'); pick('select')
 assert(settings.auto_coop_save=='ask' and asked[1]=='saves coop'
-    and logs[#logs-1]=='co-op saves: auto_coop_save=always not saved: coop-settings.txt cannot be read',logs[#logs-1])
+    and logs[#logs-1]=='co-op saves: auto_coop_save=always not saved: sbo-settings.txt cannot be read',logs[#logs-1])
 
 -- A left click: the choice under the mouse; over none, nothing.
 saves=new()
@@ -388,7 +388,7 @@ state.off=false
 -- later in a world.
 settings.auto_coop_save='always'
 saves=new()
-info=at({slot='unknown'}) -- At a game start Lua sees the title before the native part read coop-state.txt.
+info=at({slot='unknown'}) -- At a game start Lua sees the title before the native part read sbo-state.txt.
 state.ready=false
 quarter(false,true)
 assert(#asked==0 and not saves.is_open(),'Not before the native part judged the title: it would refuse for the run')
@@ -425,7 +425,7 @@ for try=1,3 do
     assert(#asked==try+1 and asked[#asked]=='saves coop' and #said==0,'Asked again at once, no notice meanwhile')
 end
 for _=1,8 do quarter(false,true) end
-assert(logs[#logs]=='co-op saves stay off: no switch (coop-link.log says why)' and #asked==4,logs[#logs])
+assert(logs[#logs]=='co-op saves stay off: no switch (sbo-link.log says why)' and #asked==4,logs[#logs])
 quarter(false,true); assert(#asked==4,'Not past 3 tries in a visit')
 quarter(true,false); info=at(); quarter(false,true); assert(#asked==5,'A new visit asks again')
 -- In Japanese the line comes with its English: the line above EVE shows that one (its font has Latin-1 only).
@@ -545,7 +545,7 @@ for _,want in ipairs({'ask','always'}) do
     quarter(false,true)
     assert(#said==1 and said[1]=='Co-op saves are off: StellarCoop does not support this version of the game. You play '
         ..'your own saves until StellarCoop is updated.' and #asked==0 and #calls==0 and not saves.is_open(),said[1])
-    assert(logs[1]=='co-op saves: off on this game build (coop-link.log: engine off): your own saves',logs[1])
+    assert(logs[1]=='co-op saves: off on this game build (sbo-link.log: engine off): your own saves',logs[1])
     quarter(true,false); quarter(false,true); assert(#said==1,'Once a Lua load')
 end
 saves=new()
@@ -597,7 +597,7 @@ saves=new()
 info=at()
 quarter(false,true); pick('select')
 info=at({convert='done'}); quarter(false,true)
-assert(screen():find('\n理由：coop-link.log。\n',1,true),screen())
+assert(screen():find('\n理由：sbo-link.log。\n',1,true),screen())
 saves.nav('back')
 state.language=nil
 -- Both languages complete.

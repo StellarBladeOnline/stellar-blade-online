@@ -84,7 +84,7 @@ of the game's again takes that look as the one to give back, then gets the cut o
 the log. An outfit you pick in the wardrobe while a suit is worn therefore shows after `coop wear off suit`.
 
 The look lasts until `coop wear off`, `coop off`, a Lua reload (Ctrl+R) or a game restart. While one is worn,
-`coop-wear.txt` holds your EVE's own look, so the next Lua load gives it back if this one could not.
+`sbo-wear.txt` holds your EVE's own look, so the next Lua load gives it back if this one could not.
 
 Your friend sees it. The capture reads the mesh of each part of your EVE every second. The ghost then loads the same
 hair or suit from your friend's own game files, so nothing more is needed on that PC. The Gothic Rose dress has 385
@@ -144,7 +144,7 @@ it ends. Instead of `movement input` the end line can say `in the air`, `a skill
 `[StellarCoop] STOP: ...`: `coop emote: EVE did not show Clap`, `coop emote: the game refused Clap (<why>)` or
 `coop emote stopped: <why>`.
 
-The native part's lines go to `coop-link.log`: `anim 482913 asked: <path> in a loop` (or `once`), then
+The native part's lines go to `sbo-link.log`: `anim 482913 asked: <path> in a loop` (or `once`), then
 `anim 482913 playing: SB took the clip in EVE's custom animation slot 0 (ret 0)`, and at the end
 `anim 482913 ended after 4.9 s, weight up to 1.00` or `anim 482913 stopped after 4.2 s, weight up to 1.00`, with
 `(coop off)` or `(a new Lua load)` after the time when one of them stopped it. The weight says how much of the clip the
@@ -216,7 +216,7 @@ The keys keep their other uses. R2 is also Interact and the fishing reel, and R1
 can carry EVE past places the game expects her to reach on foot, and the next save keeps where she is: hence the co-op
 saves only.
 
-The native part's lines go to `coop-link.log`: `coop fly on: UseFlyingActionKey set at the game thread's next pass`,
+The native part's lines go to `sbo-link.log`: `coop fly on: UseFlyingActionKey set at the game thread's next pass`,
 then `gate fly: on, ours, 1 writes` once the setting is set. Once a second, when one of its counts changed, the hook
 logs a line such as `fly hold: 5400 steps, 7 presses, 1 armed, 12 armed writes, 1 takeoffs`: how many frames it ran,
 the space bar presses it saw, the third presses in the air, the frames it set the flight key before a takeoff and the

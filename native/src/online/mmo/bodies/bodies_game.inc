@@ -6,7 +6,7 @@
 // read_file).
 // The realm's bodies on the game thread (DESIGN 10.1, 10.5 to 10.9): the one 256-slot table glue/steam.cpp's
 // realm_pass writes through realm_table_write. Each frame's body work in bodies_tick: the table copied when new,
-// the bodies Lua built (coop-realm-display.txt, read when Lua asks realm display) checked against the object array,
+// the bodies Lua built (sbo-realm-display.txt, read when Lua asks realm display) checked against the object array,
 // each root placed D late (smooth.h), the moves replayed (replay.h) with SB's single-node calls or, on a body that runs
 // the realm AnimBP (DESIGN 10.3), as dynamic montages through the montage UFunctions with the AnimBP's variables
 // written each frame, each body hidden or shown on change (rules.h), the audible set and the realm body set handed to
@@ -160,7 +160,7 @@ static_assert(offsetof(RealmBeginTrailsParms, second_index) == 0x8 &&
               sizeof(RealmBeginTrailsParms) == 0x18);
 constexpr uint8_t kRealmTargetWeapon = 0x04; // shows_table.h flags bit 2: the key goes on the weapon.
 constexpr float kRealmTopSpeed = 800;         // IdleRun_BS_Peaceful's Speed axis (its pak data).
-constexpr uint32_t kRealmDisplayMax = 1 << 20; // coop-realm-display.txt: 256 bodies and every clip line fit.
+constexpr uint32_t kRealmDisplayMax = 1 << 20; // sbo-realm-display.txt: 256 bodies and every clip line fit.
 
 mb::Table realm_bodies_table;
 // The worker's hand-over: the display Lua last asked for (under realm_bodies_m), her view bits, the status counters.
@@ -923,7 +923,7 @@ std::string realm_bodies_ask(const coop::Request &r) {
   if (blocked)
     return "realm display refused: coop off";
   bool exists = false;
-  const std::string text = read_file(dir + L"coop-realm-display.txt", exists, kRealmDisplayMax + 1);
+  const std::string text = read_file(dir + L"sbo-realm-display.txt", exists, kRealmDisplayMax + 1);
   mb::Display d;
   if (!exists || text.size() > kRealmDisplayMax || !mb::parse_display(text, d))
     return "realm display " + std::to_string(r.map_hash) + " refused: the file is missing or malformed";

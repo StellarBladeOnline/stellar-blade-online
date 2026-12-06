@@ -380,7 +380,7 @@ function Xion.new(o)
     local function request(line,now)
         local s=Enemy.parse(o.status(),'sboxionwarp')
         if not s then
-            return false,'coop-status.txt has no sboxionwarp line: the native part is off, or older than coop xion'
+            return false,'sbo-status.txt has no sboxionwarp line: the native part is off, or older than coop xion'
         end
         if s.state=='fault' then return false,'stopped by a fault this game run ('..tostring(s.where)..')' end
         local asked,said=o.ask(line)
@@ -397,7 +397,7 @@ function Xion.new(o)
         elseif now>=awaited.due then
             awaited=nil
             log('sboxion: no answer of the native part in '..ANSWER..' s ('..(s and s.line or 'no sboxionwarp line')
-                ..'): coop-link.log says why')
+                ..'): sbo-link.log says why')
         end
     end
     -- Why coop xion cannot ask now, or nil: the co-op save, the pak, the rows, already inside, busy.

@@ -17,7 +17,7 @@
 -- comes from coop lion's tick); rows that cannot be added cost no point. The Shock Bolt also needs the status's shock
 -- line to read in (once its rows are in, the native part grew EVE's gun stances and the ammo list, rows/shock.h): ammo
 -- the gun cannot fire costs no point either. The wallet is one file per SteamID and co-op slot beside the mod,
--- coop-night-<steamid>-<index>.txt, one line: the points. The game never reads it; a save restore does not take points
+-- sbo-night-<steamid>-<index>.txt, one line: the points. The game never reads it; a save restore does not take points
 -- back.
 -- The screen (open() and tick()): the wallet stays the record. Before the open, the bucket gets as many Beta Seeds as
 -- the wallet holds (Money_NightOperation, whose ItemTable row the shop rows batch adds; the native part reads the
@@ -76,7 +76,7 @@ function Shop.seeds(pc,guid,n)
     if n>0 then pc:ServerRequest_ItemBucketItemAdd(1,guid,FName(Shop.SEED),n,0,false,false,false,{})
     else pc:ServerRequest_ItemBucketItemRemove(1,guid,FName(Shop.SEED),-n,-1) end
 end
--- coop-status.txt's nightshop line (online/modes/nightop/shop_ui.h's status_line) as fields: state (off, open, closed,
+-- sbo-status.txt's nightshop line (online/modes/nightop/shop_ui.h's status_line) as fields: state (off, open, closed,
 -- ?, fault), seeds (a whole number, nil while unread), asks (a number), last (<ask>:<why>), where (a fault's); nil
 -- without one.
 function Shop.line(status)
@@ -107,7 +107,7 @@ function Shop.new(o)
         if not index then return nil,'the shop opens on a co-op save only' end
         local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
         if not id then return nil,'the Steam link is not ready yet: try again in a moment' end
-        local name='coop-night-'..id..'-'..index..'.txt'
+        local name='sbo-night-'..id..'-'..index..'.txt'
         local file=store(name)
         if not file then return nil,'the mod cannot write its files' end
         -- errno 2, or none (a file with no line), is no wallet there.
@@ -314,7 +314,7 @@ function Shop.new(o)
                 ..(ui.phase=='fill' and 'no Beta Seeds added'
                     or 'the Beta Seeds added stay in its inventory for the next coop nightop shop'))
         end
-        if not s then return finish(false,'coop-status.txt has no nightshop line') end
+        if not s then return finish(false,'sbo-status.txt has no nightshop line') end
         if ui.phase=='fill' then
             -- EVE again, as a buy does after its rows wait: no seeds for a controller or GUID from another map.
             local pc,guid,eve=who()
@@ -397,7 +397,7 @@ function Shop.new(o)
         if paused() then return false,'the game is paused or shows one of its screens: open the shop once it plays' end
         local s=Shop.line(status())
         if not s then
-            return false,'coop-status.txt has no nightshop line: the native part is off or older than this shop; '
+            return false,'sbo-status.txt has no nightshop line: the native part is off or older than this shop; '
                 ..'coop nightop buy still works'
         end
         if s.state=='fault' then

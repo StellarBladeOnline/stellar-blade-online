@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A line as UE4SS.log keeps it (main.lua's print), since players post it in public with their bug reports: the same
--- rule as link/protocol.h's masked() for coop-link.log and coop-report.txt. A SteamID (a run of 17 or 18 digits with
+-- rule as link/protocol.h's masked() for sbo-link.log and sbo-report.txt. A SteamID (a run of 17 or 18 digits with
 -- universe 1 and an individual or chat account type) becomes *** and its last 4 digits. A join code as the native part
 -- writes it (capitals, with a check that matches) becomes its first 3 characters and ****, as does a lobby id with a
 -- join code. A lobby id keeps none of its digits: its last 4 beside its code's first 3 would leave about 100

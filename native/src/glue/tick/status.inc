@@ -47,7 +47,7 @@ std::string status() {
     s += " record=on"; // No seconds: each changed status line goes to UE4SS.log (the stop line gives the length).
   if (engine_on && replay.on())
     s += " replay=on";
-  // Each slot holding a table, once its coop-remote file was written at least once: slot 0 with its source, the
+  // Each slot holding a table, once its sbo-remote file was written at least once: slot 0 with its source, the
   // others from members only.
   for (size_t k = 0; k < kMaxRemote; ++k)
     if (const Remote &r = remotes[k]; engine_on && r.table.generation && r.count)
@@ -119,7 +119,7 @@ std::string status() {
   return s; // Stable between events, the recording's seconds aside: per-frame counts go into the 60 s lines instead.
 }
 
-// coop-status.txt's activated line (game/camps.h), from what the game thread handed over; activated=none:fault once
+// sbo-status.txt's activated line (game/camps.h), from what the game thread handed over; activated=none:fault once
 // the read's latch ended it.
 std::string camps_status() {
   if (!game_pinned || blocked)
@@ -130,7 +130,7 @@ std::string camps_status() {
   return camps_text;
 }
 
-// coop-status.txt's camptext and recordtext lines (game/camp_text.h), which world/maps/matrix13/level/travel.lua waits
+// sbo-status.txt's camptext and recordtext lines (game/camp_text.h), which world/maps/matrix13/level/travel.lua waits
 // for before it asks the mxnames and mxrecords rows; from atomics, with no engine access.
 std::string camp_text_status() {
   if (!game_pinned)
@@ -143,7 +143,7 @@ std::string camp_text_status() {
   return camp_text::line(state(0)) + "\n" + camp_text::line(state(1), "recordtext");
 }
 
-// coop-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal, mxspawn, mxenv, mxupper, mxmiddle, mxlower,
+// sbo-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal, mxspawn, mxenv, mxupper, mxmiddle, mxlower,
 // mxnames, mxlily, mxrecords, halls and teamshop lines (rows/rows.h's status_line), from what the game thread
 // published, then the shock line (rows/shock.h's shock_line), read after the bolt line it was published before, then
 // the nightshop, roxanne, lily and guardtext lines (nightop_worker.inc's nightop_status), then the teamshopui line

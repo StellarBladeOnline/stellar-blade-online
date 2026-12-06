@@ -9,7 +9,7 @@
 -- hides no widget: the hold keeps SB's own Hidden state. Its one touch of the death screen widget is revived() below,
 -- once our life reads alive after a respawn.
 -- The camera: at spec=1, a camera actor of core/actors.lua (one made before by an earlier Lua load is swept at the
--- first tick, its path kept in coop-spectate.txt). The view goes to it only from our pawn and back to our pawn only
+-- first tick, its path kept in sbo-spectate.txt). The view goes to it only from our pawn and back to our pawn only
 -- from it, each tick, with a BLEND s blend: a theater's camera (an HP scene) keeps the view on both edges. Each frame
 -- the camera stands BACK cm from the watched ghost's feet along its own horizontal direction from her (the first one:
 -- from her feet toward our EVE), UP cm above her feet, aimed at CHEST cm above them. With no ghost anchor (partner
@@ -50,7 +50,7 @@ end
 function Spectate.new(o)
     local link,log,actors,player,U=o.link,o.log,o.actors,o.player,o.unreal
     local self={}
-    local store=link.store('coop-spectate.txt') -- The camera's path, for the next Lua load's sweep.
+    local store=link.store('sbo-spectate.txt') -- The camera's path, for the next Lua load's sweep.
     local swept=false
     local last,clock=nil,0 -- The last tick's time; the AFTER clock, stopped while the fight= line reads waiting.
     local on,watch,chosen,dir=false,nil,nil,nil -- spec=1 as last read; watch=; the switch's SteamID; the camera's way.
@@ -128,7 +128,7 @@ function Spectate.new(o)
             local at,rot=place()
             cam=actors.spawn(eve:GetWorld(),at,rot,{camera=true})
             local saved,why=store.save(cam.path)
-            if saved==false then log('spectate: coop-spectate.txt not written: '..tostring(why)) end
+            if saved==false then log('spectate: sbo-spectate.txt not written: '..tostring(why)) end
         end
         if view_kind()=='pawn' then
             pc:SetViewTargetWithBlend(cam.actor,BLEND,0,0,false)

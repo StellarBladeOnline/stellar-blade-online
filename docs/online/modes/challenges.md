@@ -197,9 +197,9 @@ file could not be read.
 With `coop ui off`, the notices name the challenge (`Target Practice: wave 2/3.`). After the result a new best adds
 a `New personal best.` notice.
 
-## Best runs (`coop-records.txt`)
+## Best runs (`sbo-records.txt`)
 
-Best runs are kept in `Mods/StellarBladeOnline/coop-records.txt`, one line per challenge in the form
+Best runs are kept in `Mods/StellarBladeOnline/sbo-records.txt`, one line per challenge in the form
 `best_<name>=<score> <seconds>`. Night Operation's lines are `best_night` for the normal level, `best_night_easy`,
 `best_night_hard` and `best_night_nightmare`. Score attack adds its `best_match_<name>` lines and Doro races in matches
 their `best_race_<sum>` lines (see [Best times](race.md#best-times)). After a first Target Practice best, the file
@@ -217,16 +217,16 @@ nightop start` ran with `noaggro` or `nomove`, or in a co-op run, Night Operatio
 why in a `record: not kept (...)` line.
 
 Before it writes, the mod reads the file again and changes only that challenge's line, so every other line, a note of
-yours included, stays. It writes `coop-records.txt.tmp` first, then deletes the old file and renames the `.tmp` to
-`coop-records.txt`, or writes `coop-records.txt` directly if the rename is refused. A write that fails before the
-delete leaves the file as it was. One that fails after it leaves the new text only in `coop-records.txt.tmp`: rename
-that file to `coop-records.txt` before the next run or update, or the bests it holds are lost. A file that cannot be
-read gives a `record: cannot read coop-records.txt (...)` line. Nothing is written then. A write that fails gives
-`record: cannot write coop-records.txt (...)`.
+yours included, stays. It writes `sbo-records.txt.tmp` first, then deletes the old file and renames the `.tmp` to
+`sbo-records.txt`, or writes `sbo-records.txt` directly if the rename is refused. A write that fails before the
+delete leaves the file as it was. One that fails after it leaves the new text only in `sbo-records.txt.tmp`: rename
+that file to `sbo-records.txt` before the next run or update, or the bests it holds are lost. A file that cannot be
+read gives a `record: cannot read sbo-records.txt (...)` line. Nothing is written then. A write that fails gives
+`record: cannot write sbo-records.txt (...)`.
 
 The file stays on this PC and never goes over the Steam link. `tools/install.py` keeps it, as it keeps every
-`coop-*.txt` file. `--uninstall` backs it up with the folder. When you update from the zip, copy it out and back
-with `coop-settings.txt` (see [INSTALL.md: Update](../../../INSTALL.md#update)).
+`sbo-*.txt` file. `--uninstall` backs it up with the folder. When you update from the zip, copy it out and back
+with `sbo-settings.txt` (see [INSTALL.md: Update](../../../INSTALL.md#update)).
 
 ## What a challenge touches
 
@@ -234,5 +234,5 @@ A challenge spawns only the solo run's monster rows and the three dummy rows, th
 wave keys in the same range, `0xD8000000` to `0xD8FFFFFF`. Like the solo run, it adds or edits no table row, starts no
 rule, writes no save, and fires no zone event other than the full heal. It gives no item or reward. Its kills count
 toward nothing but the game's general kill achievements, as the solo run's do (see
-[What a run touches](nightop.md#what-a-run-touches)). The only file a challenge writes is `coop-records.txt`. The Shooting Range
+[What a run touches](nightop.md#what-a-run-touches)). The only file a challenge writes is `sbo-records.txt`. The Shooting Range
 also puts one widget on screen, the cut `WB_ShootingTrainingTest`.

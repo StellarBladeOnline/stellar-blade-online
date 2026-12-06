@@ -2,7 +2,7 @@
 
 To install the mod, see [INSTALL.md](../INSTALL.md). The other player pages are listed in the
 [documentation index](README.md), and what happens behind each feature is in [How it works](README.md#how-stellar-blade-online-works). The mod's
-`coop shortcut` messages, its `coop-settings.txt` and some code comments still name this page for sections that have
+`coop shortcut` messages, its `sbo-settings.txt` and some code comments still name this page for sections that have
 moved; [Sections that moved](#sections-that-moved), at the end, gives the new place of each one.
 
 Close the game before you change any file in the mod folder.
@@ -24,7 +24,7 @@ The keys work with or without the console. They need the native part (`StellarBl
 | F9 | While you record a [Doro race](online/modes/race.md) track, set a checkpoint where EVE stands; nothing otherwise | `coop race cp` |
 | F3 | Put EVE on the [bike](vehicles/bike.md) or take her off it; a refusal shows its reason on screen | `coop bike` |
 | D-pad Right held 1 s, on a controller | Open the [function wheel](players/interface.md#function-wheel) (gun mode, bike, Warp to Xion, Warp to last camp, Chat, Survival Protocol with SP's SBO mode installed), in a world with none of the mod's screens or the game's menus open | (none) |
-| F4 | Bring the NIKKE rifle out or put it away ([gun mode](fight/gunmode.md), experimental; without the optional `zNGMSpike_P` pak it shows only the notice "Gun mode: rebuilding"). `gun_key` in `coop-settings.txt` sets the key. G is left to Stellar Blade, which binds it to a menu action | `coop gun` |
+| F4 | Bring the NIKKE rifle out or put it away ([gun mode](fight/gunmode.md), experimental; without the optional `zNGMSpike_P` pak it shows only the notice "Gun mode: rebuilding"). `gun_key` in `sbo-settings.txt` sets the key. G is left to Stellar Blade, which binds it to a menu action | `coop gun` |
 | A tap of D-pad Right (released within 0.4 s), on a controller | The same as F4, except while you watch a friend after a fall (spectate): that tap then switches the member you watch | `coop gun` |
 | F2, held | Open the [emote wheel](players/interface.md#emote-wheel). Point at an emote with the mouse and release F2 to play it | `coop emote <name>` |
 | F1, held | Open the [function wheel](players/interface.md#function-wheel), the same as D-pad Right held; pressed while the SBO menu is open, close the menu | (none) |
@@ -38,7 +38,7 @@ The keys work with or without the console. They need the native part (`StellarBl
 | none | Host a session at once (`host_key`) | `coop host` |
 
 You can change F1, F2, F3, F4, F5, F6, F7, F8 and F9 on the SBO menu's Settings tab or in
-[coop-settings.txt](players/settings.md#coop-settingstxt). The same page turns the D-pad Left hold off (`emote_pad`).
+[sbo-settings.txt](players/settings.md#sbo-settingstxt). The same page turns the D-pad Left hold off (`emote_pad`).
 Only the file sets `host_key`. A key passes its action to the game thread, where the same checks as for the console
 command apply (`coop off` included). The log says `key F5: menu`. The other keys then log the usual `OK:` or `STOP:`
 line; F5 logs one only when the menu cannot open.
@@ -76,11 +76,11 @@ setting or a rule are refused with a `STOP:` line.
 | `coop match search <mode>`, `coop match create <mode> [hour]`, `coop match cancel`, `coop match end`, `coop match join <code>`, `coop match leave` | A [match lobby](online/lobby.md#search) of up to 8 players (experimental). The modes are `scoreattack`, `race` and `ffa`. A `scoreattack` round plays a challenge in the lobby room ([Score attack](online/modes/scoreattack.md)). A `race` round races a track in the lobby room ([Races in a match](online/modes/race.md#races-in-a-match)). An `ffa` round's start does not take anyone to an arena yet. `search` joins an open public lobby of that mode, or hosts one when none is open; `create` hosts a private one that players join with its [join code](players/playing-with-a-friend.md#join-codes), with the hour of the game day pinned for its members when an hour is given (0 to under 24, `9.5` is 09:30); `cancel` stops a search; `end` ends the round you host; `join <code>` and `leave` work like `coop join <code>` and `coop leave`. `search` and `create` are refused while you are in a lobby. They run from the console anywhere and on any save, not only in the SBO lobby; outside it they have not been tested in game |
 | `coop mute <SteamID>` / `coop unmute <SteamID>` | Drop that player's chat lines, or show them again, in any lobby until the game closes (experimental). The `member=` lines of `coop status` start with each member's SteamID, masked to its last 4 digits, which these commands take too |
 | `coop travel host` | As the guest, travel to where the host last stood on solid ground (F7), or cancel the travel that `follow_host=always` is about to start ([Following the host](players/playing-with-a-friend.md#following-the-host)). On the death screen it does what F7 does there |
-| `coop travel spot [<world>] <x> <y> <z>` | Solo test of the spot warp: the game's own position warp to that place in whole centimetres, yaw 0, with no camp and no session; with a world of the game's story worlds (`core/worlds.lua`), that world's name goes into the warp's record. The result is in `UE4SS.log` and `coop-link.log` ([The spot warp](online/group-internals.md#the-spot-warp)) (test command, co-op save only) |
+| `coop travel spot [<world>] <x> <y> <z>` | Solo test of the spot warp: the game's own position warp to that place in whole centimetres, yaw 0, with no camp and no session; with a world of the game's story worlds (`core/worlds.lua`), that world's name goes into the warp's record. The result is in `UE4SS.log` and `sbo-link.log` ([The spot warp](online/group-internals.md#the-spot-warp)) (test command, co-op save only) |
 | `coop travel probe <camp>` | Solo test of the follow's travel: the game's own fast travel to one of its 120 camps that your save has activated (the `activated=` line of `coop status`), with no session and no host's answer; any other camp is refused, see [Following the host](players/playing-with-a-friend.md#following-the-host) (test command, co-op save only) |
 | `coop status` | Print the full state: link, friend, notices, pose path, save slot, ghost |
-| `coop report` | Write `coop-report.txt`, to send with a bug report |
-| `coop mark [text]` | Write a numbered line in your logs and your friend's, to line up the steps of a [test played together](#coop-mark) |
+| `coop report` | Write `sbo-report.txt`, to send with a bug report |
+| `coop mark [text]` | Write a numbered line in your logs and your friend's, to line up the steps of a [test played together](#sbo-mark) |
 | `coop where` | Print one line of positions to compare between two PCs |
 | `coop near [metres]` | Print the zone objects the game spawned within that range of EVE (8 m by default, 100 at most), nearest first: row, class, position, state, whether hidden, whether it collides. A test tool for the Matrix XIII map |
 | `coop puppet` | Turn the ghost on or off by hand |
@@ -97,12 +97,12 @@ setting or a rule are refused with a `STOP:` line.
 | `coop emote [list\|<name>\|off]` | Play one of [EVE's clips](eve/eve.md#emotes-coop-emote) (a photo-mode pose held until she moves, a wave, a clip of the Cut category; untested in game), list them or end it |
 | `coop bike` | Put EVE on the [bike](vehicles/bike.md) or take her off it, on any save (untested in game) |
 | `coop bike status` | The bike's preload, whether it is on EVE, whether she rides (with the way of her riding pose, `rig` or `hold`), its four riding values, where it is [parked](vehicles/bike.md#where-the-bike-stays) (`parked on <map>`, with `<n> m away` on her map, or `no place yet`) |
-| `coop bike tune [<name> <value>]` | The four [riding values](vehicles/bike.md#coop-bike), or one changed for your next rides until the mod reloads. A change is refused on the guest of a Coop session and in Online |
+| `coop bike tune [<name> <value>]` | The four [riding values](vehicles/bike.md#sbo-bike), or one changed for your next rides until the mod reloads. A change is refused on the guest of a Coop session and in Online |
 | `coop gun [status]` | Alone: bring the NIKKE rifle out or put it away, as `gun_key` does ([gun mode](fight/gunmode.md), experimental). `status` prints one line: whether the rifle is out, firing mode or moving, the key and the shots fired, as `gun mode on (moving), key F4, 12 shots` |
 | `coop loopback <delay ms> <jitter ms> <loss %>` | Run your own ghost through a simulated network on one PC |
 | `coop loopback off` | Stop the loopback |
-| `coop record` / `coop record off` | Record what you send (table and poses) to `coop-record.bin` |
-| `coop replay` / `coop replay off` | Play `coop-record.bin` back as a ghost, in a loop |
+| `coop record` / `coop record off` | Record what you send (table and poses) to `sbo-record.bin` |
+| `coop replay` / `coop replay off` | Play `sbo-record.bin` back as a ghost, in a loop |
 | `coop bench ghosts <0-64> [full\|mid\|far] [ring <1-300>] [nocloth] [noshadow] [add]` | Put up to 64 local ghosts on a ring around EVE that replay her own pose, with a `Bench:` line a second in `UE4SS.log` of what they cost ([Ghost bench](#ghost-bench-coop-bench); developer command, untested in game) |
 | `coop bench off` / `coop bench` | Remove the bench ghosts and stop the lines / say whether the bench runs |
 | `coop nightop [start [easy\|normal\|hard\|nightmare] [noaggro\|nomove]\|stop]` | [Night Operation's run](online/modes/nightop.md#the-solo-run-coop-nightop) at one of four [levels](online/modes/nightop.md#levels), solo or, started by the host at his level, [for both players](online/modes/nightop.md#the-co-op-run) (one solo run in game, on 2026-10-28, tracked none of its monsters and spawned some inside walls; the fixes for the tracking and for the spawn points are untested in game; co-op save only; `stop` on any save) |
@@ -141,11 +141,11 @@ setting or a rule are refused with a `STOP:` line.
 | `coop lily hold on\|off` | The talks' reading holds on or off until the next Lua load (any save) |
 | `coop fly on\|off`, `coop slowmo on\|off` | The game's [developer flight and slow motion](eve/eve.md#debug-flight-and-slow-motion-coop-fly-and-coop-slowmo): a third press of the space bar in the air flies (test commands, untested in game; on on a co-op save only) |
 | `coop glide on\|off` | EVE's [cut glide](eve/eve.md#cut-glide-coop-glide) while Jump is held in the air (test command, untested in game; on on a co-op save only) |
-| `coop shortcut` | List the [cut Load Shortcut menu's saves](cutmenus/menus.md#cut-load-shortcut-saves-coop-shortcut) in `coop-link.log` (test command, untested in game, any save) |
+| `coop shortcut` | List the [cut Load Shortcut menu's saves](cutmenus/menus.md#cut-load-shortcut-saves-coop-shortcut) in `sbo-link.log` (test command, untested in game, any save) |
 | `coop shortcut load <map> <1-4>` | Write one of those saves, without its achievement list, as [co-op slot 5](cutmenus/menus.md#loading-one-coop-shortcut-load) for Load Game (test command, untested in game; needs `shortcut_load=on`, typed twice within 10 s, at the title with co-op saves on; can unlock Steam achievements) |
 | `coop devmenu [list\|<row>]` | The rows of the game's [developer menu](cutmenus/menus.md#developer-menu-coop-devmenu-and-coop-devinfo) that still work: the list, or one row on EVE or the enemies near her (test command, untested in game; a row on a co-op save only) |
 | `coop devinfo quest\|player\|off` | The game's [quest debugger or player info panel](cutmenus/menus.md#developer-menu-coop-devmenu-and-coop-devinfo), opened or closed (test command, untested in game, any save) |
-| `coop story [dump\|find]` | Write the [story dump](dev/story-dump.md) to `StellarCoopStory.txt` in the mod folder: the story lines of the game's live save object, or with `find` a list of the objects that may hold them; a `coop-story.txt` file in the mod folder asks the same while a world is loaded (test command, untested in game, any save, read only) |
+| `coop story [dump\|find]` | Write the [story dump](dev/story-dump.md) to `StellarCoopStory.txt` in the mod folder: the story lines of the game's live save object, or with `find` a list of the objects that may hold them; a `sbo-story.txt` file in the mod folder asks the same while a world is loaded (test command, untested in game, any save, read only) |
 | `coop gift [send <item> [count]\|take [n]]` | The [cut mailbox as a gift box](cutmenus/menus.md#cut-mailbox-coop-gift): what waits in yours, a gift of 1 to 10 consumables to your linked friend, or the gifts that wait put into your inventory (untested in game, co-op save on both sides) |
 | `coop race record <name>\|cp\|save [laps]\|cancel` | Record a [Doro race](online/modes/race.md) track (untested in game) |
 | `coop race start <name>\|quit` | Start a Doro race on that track as the host or alone (co-op save only), or leave it; refused in a match lobby |
@@ -164,8 +164,8 @@ setting or a rule are refused with a `STOP:` line.
 | `coop quests probe\|record\|replay` | Shared quests' solo test tools (experimental, co-op save only) |
 | `coop quests force <number>` | As the guest, make the step that quest holds for your own kill, or for a place the game's tables cannot give, where you stand; type it twice within 10 s |
 | `coop world on\|off\|status` | The [shared world](world/objects.md) (experimental, on by default): `on` and `off` until the mod reloads, whatever `shared_world` says; `status` prints the `world=` line |
-| `coop daynight [on\|off\|status\|hour <h>]` | The [day and night cycle](world/daynight-internals.md) (on by default, untested in game; a test tool, never written to `coop-settings.txt`): alone or `status`, one line with the request and its reason, the map's row, the native part's hour and sun and the real minutes until the next night; `off` gives Stellar Blade's own light and `on` the clock again, until another word or a Lua reload; `hour <h>` pins the hour, 0 to under 24 with decimals (`13.5` is 13:30), until `on`, `off` or a Lua reload, refused while `daynight=off` in solo; `off` refused outside solo; any save |
-| `coop weather [status\|forecast\|set <kind> [hours]\|clear\|aurora]` | The [weather](world/weather.md) (on by default, untested in game): alone or `status`, the weather here as the native part prints it; `forecast`, every region's spells in the next 120 real minutes in local time; `set <kind> [hours]` (a test tool: `clear`, `rain`, `storm`, `snow`, `sand`, `toxic` or `wind`, for 1 to 24 game hours, 4 by default) puts a test spell on this map's region; `clear` takes the test spells away; `aurora` shows a test aurora in a dark sky until the same word or `clear`. `set`, `clear` and `aurora` work in solo only. Never written to `coop-settings.txt`; any save |
+| `coop daynight [on\|off\|status\|hour <h>]` | The [day and night cycle](world/daynight-internals.md) (on by default, untested in game; a test tool, never written to `sbo-settings.txt`): alone or `status`, one line with the request and its reason, the map's row, the native part's hour and sun and the real minutes until the next night; `off` gives Stellar Blade's own light and `on` the clock again, until another word or a Lua reload; `hour <h>` pins the hour, 0 to under 24 with decimals (`13.5` is 13:30), until `on`, `off` or a Lua reload, refused while `daynight=off` in solo; `off` refused outside solo; any save |
+| `coop weather [status\|forecast\|set <kind> [hours]\|clear\|aurora]` | The [weather](world/weather.md) (on by default, untested in game): alone or `status`, the weather here as the native part prints it; `forecast`, every region's spells in the next 120 real minutes in local time; `set <kind> [hours]` (a test tool: `clear`, `rain`, `storm`, `snow`, `sand`, `toxic` or `wind`, for 1 to 24 game hours, 4 by default) puts a test spell on this map's region; `clear` takes the test spells away; `aurora` shows a test aurora in a dark sky until the same word or `clear`. `set`, `clear` and `aurora` work in solo only. Never written to `sbo-settings.txt`; any save |
 | `coop teamshop` | The [team shop](world/teamshop.md): the game's own shop screen with the outfits the SBO team sells for gold (untested in game, co-op save only) |
 | `coop scenes on\|off\|status` | [Story together](story/together.md) (experimental, on by default): `on` and `off` until the mod reloads, whatever `shared_story` says; `status` prints the `story=` line |
 | `coop freeze <seconds>` / `coop freeze off` | Hold the [synced photo mode](players/playing-with-a-friend.md#synced-photo-mode)'s pause alone, 1 to 3600 s |
@@ -179,7 +179,7 @@ setting or a rule are refused with a `STOP:` line.
 | `coop saves main` | At the title: switch back to your own saves, while no co-op save has been loaded since the game started |
 | `coop saves refresh <0-4>` | At the title, while the game uses your own saves: replace that slot's co-op copy, even one played in co-op, with a new copy of your save. Type it twice within 10 s; the old copy goes to `StellarCoopBackups` first |
 | `coop saves export <0-4> <0-4>` | At the title, while the game uses your own saves or the co-op copies: write that co-op copy over that save of yours, to play it without the mod (untested in game). Type it twice within 10 s; your save goes to `StellarCoopBackups` first, and a co-op copy that holds the mod's items, stands in Matrix XIII or is a shortcut save is refused ([players/saves.md](players/saves.md#co-op-saves)) |
-| `coop saves online <map> <1-4>` / `coop saves online off` | A test of the Online save for the team (untested in game): at the title, with `shortcut_load=on`, write a sample as `coop-online.txt`, build `StellarBladeOnln00.sav` from that shortcut save with it, switch the game to the Online save and hold the game's newest-save pick on it until the game restarts. Type it twice within 10 s. Leaving the Online save needs a game restart. `off` drops a write not done yet ([players/saves.md](players/saves.md#online-save)) |
+| `coop saves online <map> <1-4>` / `coop saves online off` | A test of the Online save for the team (untested in game): at the title, with `shortcut_load=on`, write a sample as `sbo-online.txt`, build `StellarBladeOnln00.sav` from that shortcut save with it, switch the game to the Online save and hold the game's newest-save pick on it until the game restarts. Type it twice within 10 s. Leaving the Online save needs a game restart. `off` drops a write not done yet ([players/saves.md](players/saves.md#online-save)) |
 | `coop off` | Stop everything until the game restarts |
 
 ### Session commands
@@ -205,13 +205,13 @@ setting or a rule are refused with a `STOP:` line.
   joins the first friend found in a Stellar Blade lobby; the log says `no friend is in a Stellar Blade lobby` when
   there is none. A lobby id is digits only, and any other text is taken for a join code.
 - `coop leave` works like F8.
-- `coop report` writes `coop-report.txt` in the mod folder: versions, the save folder, DLLs loaded from other mods, the
+- `coop report` writes `sbo-report.txt` in the mod folder: versions, the save folder, DLLs loaded from other mods, the
   status, a summary of save folder changes and the last 100 events. Its SteamIDs and join codes are masked, as in the
   logs (see [Which logs to send](players/troubleshooting.md#which-logs-to-send)).
 - `coop allow`, `coop deny`, `coop remove`, `coop block`, `coop mute` and `coop unmute` take a full SteamID, or the 4
   digits the logs show after `***` for one. With the 4 digits they act on the one player in your lobby whose SteamID
-  ends in them. When two players do, use the full SteamID from `coop-status.txt` in the mod folder, which keeps it
-  whole. `coop unblock` takes the 4 digits only for a player blocked in this game run: `coop-status.txt` lists each
+  ends in them. When two players do, use the full SteamID from `sbo-status.txt` in the mod folder, which keeps it
+  whole. `coop unblock` takes the 4 digits only for a player blocked in this game run: `sbo-status.txt` lists each
   one whole on a `block=<SteamID> <name>` line. For a player blocked in an earlier game run it needs the full SteamID,
   which the player can give you ([Block list](players/playing-with-a-friend.md#block-list) says where they find it).
 
@@ -226,7 +226,7 @@ setting or a rule are refused with a `STOP:` line.
 - `coop look` with no arguments prints the same `look:` line that each load logs, for example
   `look: cloth=on dyes=off effects=off drone=on sounds=on faces=on`.
   `coop look <cloth|dyes|effects|drone|sounds|faces> <on|off>` changes one look until the mod reloads (game start or
-  Ctrl+R) and rebuilds the ghost. It does not change `coop-settings.txt`. See [Looks](online/partner.md#looks).
+  Ctrl+R) and rebuilds the ghost. It does not change `sbo-settings.txt`. See [Looks](online/partner.md#looks).
 - `coop cns` prints one line: `CNS part on` (or `off (<error>)`), then the mod assets set aside after a crash, each with
   its outfit, or `none`. `coop cns reset` clears both and builds the ghost again. See [When a mod asset
   fails](online/partner.md#when-a-mod-asset-fails).
@@ -261,7 +261,7 @@ spawn=<id>:SBSpawnPoint@<x,y,z> spawn_m=<m> origin=<x,y,z> composition=<flag> re
 
 ### `coop mark`
 
-`coop mark` and `coop mark <text>` put one numbered line in your `coop-link.log` and `UE4SS.log`, and in your friend's.
+`coop mark` and `coop mark <text>` put one numbered line in your `sbo-link.log` and `UE4SS.log`, and in your friend's.
 Type it before each step of a test you play together, so that the steps line up in the four logs you send.
 
 - Your game numbers your marks from 1. The count goes on after Ctrl+R and starts again at 1 when the game restarts.
@@ -269,16 +269,16 @@ Type it before each step of a test you play together, so that the steps line up 
 - The text is cleaned like a chat line and cut to 100 bytes. Unlike a chat line, it goes into both players' logs,
   `coop status` and `coop report`, so type only what you would put in a bug report. A mark with no text ends at its
   number (`mark 3`, `mark=3 ours`).
-- With `coop mark boss start` as your third mark, your `coop-link.log` gets `mark 3: boss start` and your `UE4SS.log`
+- With `coop mark boss start` as your third mark, your `sbo-link.log` gets `mark 3: boss start` and your `UE4SS.log`
   gets `[StellarCoop] OK: asked the native part: mark boss start`, then `[StellarCoop] link: mark=3 ours: boss start`.
-  Once you are linked, your friend's `coop-link.log` gets `mark 3 from <your Steam name>: boss start`, and their
+  Once you are linked, your friend's `sbo-link.log` gets `mark 3 from <your Steam name>: boss start`, and their
   `UE4SS.log` gets `[StellarCoop] link: mark=3 from <your Steam name>: boss start`.
 - The `mark=` line of `coop status` keeps the last mark, yours or your friend's, until the game exits. `UE4SS.log`
   copies that line when it changes, so two marks less than a quarter of a second apart can show there as one line.
-  `coop-link.log` has every mark.
+  `sbo-link.log` has every mark.
 - Without a linked friend, the mark goes to your own logs only. A mark Steam does not send logs
   `mark <n> not sent to <name>`. Your friend's game takes at most 10 chat lines and marks a second from you and drops
-  the rest, with one line a minute in their `coop-link.log`: `dropped marks from <name>: over the rate limit`.
+  the rest, with one line a minute in their `sbo-link.log`: `dropped marks from <name>: over the rate limit`.
 - It needs the native part (`coop mark needs the Steam link` without it), and `coop off` refuses it.
 
 ### Solo testing: loopback, record, replay
@@ -292,9 +292,9 @@ These three commands run the ghost pipeline on one PC. They need the native tick
   flight and send the table again. `coop loopback off` removes the ghost.
 - `coop record` records what is sent (the table and your poses), with or without the loopback or a linked friend, for
   up to 120 s or 25 MiB, or until `coop record off`. The recording is kept in memory. When it stops, it is written to
-  `coop-record.bin` in the mod folder if it holds a pose. The name is fixed, so a new recording replaces the last one.
+  `sbo-record.bin` in the mod folder if it holds a pose. The name is fixed, so a new recording replaces the last one.
   Rename the file by hand to keep it.
-- `coop replay` checks the whole of `coop-record.bin` before anything plays and refuses a file that fails, with the
+- `coop replay` checks the whole of `sbo-record.bin` before anything plays and refuses a file that fails, with the
   reason (`protocol` for a file made under another protocol, which includes every file made before protocol 35). It
   then plays the file in a loop as the remote side, each pose re-stamped as if sent now, until `coop replay off`, which
   removes the ghost. The generation, map and positions stay as recorded: the ghost wears the recorded outfit and walks
@@ -369,7 +369,7 @@ any save. See [online/modes/nightop.md](online/modes/nightop.md#the-solo-run-coo
   gave and the seven items, and `coop nightop buy <n> [count]` buys 1 to 10 of item n into the co-op save. Items 5 and
   6, the cut Burst and Beta Stimpacks, need table rows the native part adds with the Lion's (see
   [Cut boss](fight/bosses.md#cut-boss-coop-lion)), and item 7, the cut [Shock Bolt](online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo, rows of its own: a buy
-  of one asks for them first, and the screen asks for both. Your points are in `coop-night-<steamid>-<index>.txt` in the
+  of one asks for them first, and the screen asks for both. Your points are in `sbo-night-<steamid>-<index>.txt` in the
   mod folder, one file per Steam ID and co-op slot. See [online/modes/nightop-shop.md](online/modes/nightop-shop.md).
 - `coop challenge range` (or `coop challenge 5`) starts the Shooting Range: three rounds of 3, 4 and 5 of the game's
   target dummies, all around EVE, in 2:00. It is made for the drone's ranged mode, which needs the gun the story
@@ -468,7 +468,7 @@ F6 gives one line, in the log (`OK: ...`) and on screen as a notice:
 
 `coop status` prints the full state on one log line, its parts separated by ` | `. In that line each SteamID shows as
 `***` and its last 4 digits, the join code and the lobby id as the code's first 3 characters and `****`, as in every
-line the mod writes to its logs. `coop-status.txt` in the mod folder holds the same state with them whole.
+line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the same state with them whole.
 
 - Steam: `mod=<version> proto=30 steam=<waiting|ready>`, then the Steam ID, app id, game build, overlay, relay
   availability and callback counts, your Steam name on a `me=` line, then `blocked=<n>`: the players on your
@@ -485,7 +485,7 @@ line the mod writes to its logs. `coop-status.txt` in the mod folder holds the s
   heard it>` and `players=<the players in the session as the host counts them, you and the host included, 0 before a
   guest heard it>` ([Sessions of more than 2 players](online/steam-link-internals.md#sessions-of-more-than-2-players)).
   Then a `peer=...` line per lobby member (handshake, lost flag, RTT), a `friend=<linked 0|1> <lost 0|1> <name>` line,
-  after a [coop mark](#coop-mark) a `mark=<n> ours: <text>` or `mark=<n> from <name>: <text>` line (no `: <text>` for a
+  after a [coop mark](#sbo-mark) a `mark=<n> ours: <text>` or `mark=<n> from <name>: <text>` line (no `: <text>` for a
   mark with no text), a `mate=<13 numbers>` line with your friend's HP, shield, Beta, Burst and Tachy for the partner
   card, then her zone type (while their last reading is under 3 s old; your own during `coop loopback`), a
   `vit=<SteamID> <13 numbers>` line for each member linked whose last reading is under 3 s old (neither line in a match
@@ -533,14 +533,14 @@ line the mod writes to its logs. `coop-status.txt` in the mod folder holds the s
   followed by `rested=<camp>`, the camp where EVE respawns (that of her last rest or fast-travel arrival), when the
   mod knows it. `activated=none:<why>` means there is no read now: `flow` or `phase` at the title or during a load,
   `fault` once a fault stopped the read until the game restarts, and another word for a part of the game the mod found
-  missing. After a fault, `coop-link.log` has
+  missing. After a fault, `sbo-link.log` has
   `camps read off: fault 0x... at StellarBladeOnline.dll+0x... reading 0x...; coop travel probe and coop mxiii leave refused until the game restarts`, once.
   [`coop travel probe`](players/playing-with-a-friend.md#following-the-host) and `coop mxiii leave` take only camps from this list.
 - Save slot: `slot=<coop|main|none|unknown> index=<n|?> marker=<n|none|bad|?> saves=<coop|main|off|?>` (see
   [players/saves.md](players/saves.md#co-op-saves)). `saves=` names the save files the game uses: `main` for your own,
   `coop` for the co-op copies (`StellarBladeCoop00.sav` to `04`), `off` when the mod cannot read the file name (another
   game build, or a check failed), and `?` before the first read or once the name moved in the game's memory (no switch
-  until the game restarts). `coop-link.log` logs each change as `save name: saves=<value>`, with the reason for `off`
+  until the game restarts). `sbo-link.log` logs each change as `save name: saves=<value>`, with the reason for `off`
   and `?`. After `coop off` it keeps the last value read, since the game keeps that file name until it exits.
 - Co-op save copies: `convert=<idle|busy <done>/<jobs>|done|error:<why>>`, the last copy pass (`idle` before any).
 - Shared enemies: `fight=on mode=<on|probe|record|replay> ...` with its counts, `fight=waiting mode=<mode> why=<what it
@@ -576,7 +576,7 @@ line the mod writes to its logs. `coop-status.txt` in the mod folder holds the s
   for selfie mode, `c` on the host while a cutscene plays: the [cutscene wait](players/playing-with-a-friend.md#cutscene-wait)), whether your game holds
   the photo pause (`coop freeze` holds it too), and the `photo_sync` your friend gets (`notice` when your game cannot
   pause).
-- Last event: `last=<the last coop-link.log event>`.
+- Last event: `last=<the last sbo-link.log event>`.
 - Ghost: `ghost=on parts=<n> leaders=<n> basesuit=<0|1> left_out=<n> table=<generation> source=<source>
   collide=<on|off|failed>`, `ghost=waiting`, `ghost=hidden map` or `ghost=off`, plus `stray_parts=<n>` if ghost parts
   that are not this load's ghost stand in the world. Once the [solid partner](online/partner.md#solid-partner-experimental)'s capsule
@@ -658,7 +658,7 @@ Each section that left this page is listed under its old name, with its new plac
 | Extra enemies (experimental) | [fight/enemies.md](fight/enemies.md#extra-enemies-experimental) |
 | Shared bosses (experimental) | [fight/enemies.md](fight/enemies.md#shared-bosses-experimental) |
 | Shared quests (experimental) | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#shared-quests-experimental) |
-| coop-settings.txt | [players/settings.md](players/settings.md#coop-settingstxt) |
+| sbo-settings.txt | [players/settings.md](players/settings.md#sbo-settingstxt) |
 | Looks | [online/partner.md](online/partner.md#looks) |
 | Mods and CNS outfits | [online/partner.md](online/partner.md#mods-and-cns-outfits) |
 | Mods you both have | [online/partner.md](online/partner.md#mods-you-both-have) |

@@ -4,7 +4,7 @@
 -- world/raids/raid.lua: the raid flow, one state table ticked every 250 ms. go(tier) checks in order and writes
 -- nothing on a refusal. Open world: leave SBO Xion (sp_raid.leave_xion), travel to the spot, 5 s on its map, spend 10
 -- seeds, raid spawn to the native part, watch its raid line, pay a kill by EVE. Arena: spend, SP's raid trip, pay its
--- result. The ledger keys are clock.lua's. The pending file (coop-raid-<steamid>-<index>.txt) holds the money step
+-- result. The ledger keys are clock.lua's. The pending file (sbo-raid-<steamid>-<index>.txt) holds the money step
 -- under way: kill <tier> <kill id>, trip <tier> <unix> [<run id>] or back <tier> <unix>. It is written before the
 -- spend, the pay or the refund and removed after, so a Lua reload finishes the step with the same key and pays once.
 -- It is written through a .tmp and a rename, as the ledger is. A refund is paid only for a warp the ledger spent.
@@ -140,7 +140,7 @@ function Raid.new(o)
     function self.status()
         local s=parse(o.status())
         return 'raid: '..t.phase..(t.tier and ' tier '..t.tier or '')..(t.why and ' ('..t.why..')' or '')..'\n'
-            ..(s and s.line or 'coop-status.txt has no raid line')
+            ..(s and s.line or 'sbo-status.txt has no raid line')
     end
 
     local steps={}

@@ -80,10 +80,10 @@ assert(#asks==1 and asks[1]==G.request('en'),tostring(asks[1]))
 assert(#lines==1 and lines[1]=='text: game language ? -> en: his 7 lines asked of the native part',lines[1])
 
 -- An ask that fails: said once, with its reason, and not asked again.
-g=new(false,'cannot write coop-request.txt')
+g=new(false,'cannot write sbo-request.txt')
 language='fr'; g.tick()
 assert(#asks==1 and #lines==1 and lines[1]=='STOP: text: game language fr -> fr: the request failed (cannot write '
-    ..'coop-request.txt): TEXT=no',lines[1])
+    ..'sbo-request.txt): TEXT=no',lines[1])
 g.tick(); assert(#asks==1 and #lines==1,'Not asked again')
 
 -- A Ctrl+R while the native part holds the game's language: nothing asked.

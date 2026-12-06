@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The release gate: a settings text (coop-settings.txt's lines) and gun mode's defaults checked for test bindings and
+-- The release gate: a settings text (sbo-settings.txt's lines) and gun mode's defaults checked for test bindings and
 -- debug flags before a build goes to a player (a left-mouse aim binding left over from testing reached the user's
 -- build, 2026-11-18). Pure Lua (no game calls), so the deploy tool runs it outside the game too:
 --   texlua release_check.lua <settings file>      exit 0 when clean, 1 with the problems listed

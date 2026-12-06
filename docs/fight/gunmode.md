@@ -295,7 +295,7 @@ to free magazines (`mag_size` in the magazine, `spare_mags` spares).
   start at 1. The bike's paid fetch's start at 32768. An answer for another number is left to its owner. Rounds taken
   that no read shows yet count as gone until a read shows them, 10 s of play at most (paused time not counted). A take
   that no read shows in that time is logged. On your own save or another co-op save the count is dropped and read
-  again. `coop-link.log` and `UE4SS.log` get a read's line only when the count changes.
+  again. `sbo-link.log` and `UE4SS.log` get a read's line only when the count changes.
 - The take: SB's own `ServerRequest_ItemBucketItemRemove` (bucket 1, EVE's GUID, `Bullet_Nikke`, the count, no
   pocket), once a reload, for the rounds the magazine loads. That is at most `mag_size` and at most the count she
   carries then (the last read less the takes it does not show yet). A take is refused while SB's logic is paused, with
@@ -355,7 +355,7 @@ The [function wheel](../players/interface.md#function-wheel) runs it too.
 
 ## Settings
 
-Gun mode reads its own lines of `coop-settings.txt` when the mod loads (game start or Ctrl+R).
+Gun mode reads its own lines of `sbo-settings.txt` when the mod loads (game start or Ctrl+R).
 
 | Line | Values | Default |
 | --- | --- | --- |
@@ -363,14 +363,14 @@ Gun mode reads its own lines of `coop-settings.txt` when the mod loads (game sta
 | `gun_key` | One letter A to Z, or F1 to F12 but F10 | `G` |
 
 Stellar Blade's input settings bind G to a menu action (`UI_RightThumbstick`). SBO's own settings still list
-`gun_key` with F4: a `coop-settings.txt` that SBO writes new has the line `gun_key=F4`. Gun mode then uses F4. The
+`gun_key` with F4: a `sbo-settings.txt` that SBO writes new has the line `gun_key=F4`. Gun mode then uses F4. The
 co-op menu's row for `gun_key` takes F-keys only.
 
 The lines below are test lines. A new file does not have them and Options has no row for them. A line with an empty
 value counts as absent. Gun mode checks five of them: `gun_aim_key`, `gun_zoom`, `gun_fire`, `gun_upper` and
 `gun_spread`. A value
 it refuses there keeps the default. `UE4SS.log` names it on a `[GM]` line, such as
-`coop-settings.txt: gun_zoom: use hold or toggle`. The other lines get no log line. The last column says what a
+`sbo-settings.txt: gun_zoom: use hold or toggle`. The other lines get no log line. The last column says what a
 value outside the list does.
 
 | Line | Values | Default | Any other value |

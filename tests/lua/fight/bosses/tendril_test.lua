@@ -320,8 +320,8 @@ for _,w in ipairs({{'x'},{'rows','x'},{'intro'},{'half'},{'skulling'}}) do
 end
 status_text='mod=v\nlion=off\n'
 local ok,why=td.command()
-assert(ok==false and why=='coop-status.txt has no tendril line: the native part is off, or older than coop tendril '
-    ..'fight (coop-link.log): nothing was asked' and #asked==0,why)
+assert(ok==false and why=='sbo-status.txt has no tendril line: the native part is off, or older than coop tendril '
+    ..'fight (sbo-link.log): nothing was asked' and #asked==0,why)
 
 -- coop tendril fight rows: one tendril rows request with its 11 addresses, then the wait, the read-back and the Shows,
 -- each a rooted copy of the template with its own anim key on its clip and length, found by its steps' path.

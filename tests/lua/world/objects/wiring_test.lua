@@ -69,7 +69,7 @@ end
 for _,case in ipairs({{nil,''},{'world=stopped',''},{'world=off sent=0',''},{'world=waiting why=friend sent=0',''},
         {'world=waiting why=partner sent=0',''},{'world=on sent=0','Shared world on with Kaanta.'},{'world=on sent=4',''},
         {'world=waiting why=partner sent=4',''},{'world=on sent=4','Shared world on with Kaanta.'},
-        {'world=stopped','Shared world stopped until the game restarts. coop-link.log says why.'},
+        {'world=stopped','Shared world stopped until the game restarts. sbo-link.log says why.'},
         {'world=stopped',''}}) do
     local got=step(case[1])
     assert(got==case[2],tostring(case[1])..': '..got)

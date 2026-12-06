@@ -20,11 +20,11 @@ M.gardener=require('fight.bosses.gardener').new({log=function(m) print('[Stellar
 M.tendril=require('fight.bosses.tendril').new({log=function(m) print('[StellarCoop][TD] '..tostring(m)..'\n') end,
     ask=function(line) return M.ask(line)() end,status=function() return M.link and M.link.status() end})
 -- The cut model viewer of coop leviathan and the other viewer commands (fight/bosses/leviathan.lua): its read, display
--- and free camera, logging [LV] lines. coop-leviathan.txt lets the next Lua load remove a display this one left and
+-- and free camera, logging [LV] lines. sbo-leviathan.txt lets the next Lua load remove a display this one left and
 -- give the player controller back. The free camera reads no key while the co-op menu or one of its boxes is open.
 M.leviathan=require('fight.bosses.leviathan').new({
     log=function(m) print('[StellarCoop][LV] '..tostring(m)..'\n') end,
-    store=M.link and M.link.store('coop-leviathan.txt'),
+    store=M.link and M.link.store('sbo-leviathan.txt'),
     blocked=function()
         return M.menu~=nil and (M.menu.is_open() or M.box.is_open() or M.code_box.is_open() or M.approval.is_open()
             or M.saves_ui.is_open() or M.open_screen()~=nil)

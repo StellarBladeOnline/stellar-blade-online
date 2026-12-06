@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The component table (Phase 3b): what a ghost is made of and the layout its poses travel in, in one plain ASCII
-// grammar for Lua's capture file (coop-components.txt), the wire and the remote table the worker hands Lua; and the
+// grammar for Lua's capture file (sbo-components.txt), the wire and the remote table the worker hands Lua; and the
 // display file Lua answers with, naming the ghost it built; and when our table goes to a linked friend again. No
 // Windows types: tests/native/game/table_test.cpp checks it on the build machine, fuzzing the table parser, and
 // tests/native/online/partner/resend_test.cpp the resends.
@@ -639,7 +639,7 @@ inline bool fx_handover(const Table &was, const Table &now) {
          (now.fx.cls != was.fx.cls || now.fx.asset != was.fx.asset || now.fx.assets != was.fx.assets);
 }
 
-// Lua's display file for a remote table (coop-display.txt), every line ending in '\n':
+// Lua's display file for a remote table (sbo-display.txt), every line ending in '\n':
 //   display <the remote generation>
 //   mailbox 0x<object> 0x<class>
 //   effects 0x<box1> ... 0x<box6>                             optional: the effect slots' boxes, of the mailbox's class

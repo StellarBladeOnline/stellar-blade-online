@@ -165,7 +165,7 @@ TargetFilterTable=0x<address> SkillResultTable=0x<address> EffectTable=0x<addres
 ItemConsumableTable=0x<address>
 ```
 
-It is one line in `coop-request.txt`. The native part knows 40 tables (`kLionTables`, the 14 above, then
+It is one line in `sbo-request.txt`. The native part knows 40 tables (`kLionTables`, the 14 above, then
 ProjectileTable, ZoneCampTable, ZoneEnvSpawnTable, ShopTable, ShopItemTable, ZoneTriggerTable, QuestTable,
 QuestTaskGroupTable, QuestTaskTable, LevelTargetFilter, TheaterSelectDataTable, then Matrix XIII's EventSpawnTable,
 EventItemTable, ZoneEventTable, EventEnvControlTable, WorldTransitionTable, EventZoneWarpTable and EffectVolumeTable,
@@ -196,7 +196,7 @@ already in. These calls run under their own SEH latch.
 ### The read-back
 
 Then the native part reads the rows back through the game's own lookups by ID and writes the `lion=` line of
-`coop-status.txt`:
+`sbo-status.txt`:
 
 ```
 lion=off
@@ -353,7 +353,7 @@ of the Lion prototype's).
 
 The Gardener's rows go in on their own request, `gardener rows <Table>=0x<address> ...`, with the same 20 table words as
 the Lion's (`Request::batch` says which batch). Each batch has its own ask, answer word and builder (a `RowsJob` in
-`rows/rows_game.inc`) and its own line in `coop-status.txt`, `gardener=` in the `lion=` line's format with its own
+`rows/rows_game.inc`) and its own line in `sbo-status.txt`, `gardener=` in the `lion=` line's format with its own
 counts (`added=<n>/13`, `char=<k>/3 skills=<k>/3 stance=<k>/1`). The gate, the block each row is built in, the spawn
 counter and the SEH latch are shared: one fault ends every batch's calls for the game run, and every batch whose rows
 are not all in then reads `fault`, also one that was never asked or whose ask the game thread had not taken (its `asks`

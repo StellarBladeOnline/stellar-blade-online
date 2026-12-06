@@ -1,7 +1,7 @@
 # Day and night: how it works
 
 The player's side is in [Features](../features.md#features), the `daynight` setting in
-[Settings](../players/settings.md#coop-settingstxt) and `coop daynight` in [Keys and commands](../usage.md#console-commands). The
+[Settings](../players/settings.md#sbo-settingstxt) and `coop daynight` in [Keys and commands](../usage.md#console-commands). The
 cycle ran in game on 2026-11-18 on v0.11.0-277-gd9bb23bf. That build switched to SB's light in talk scenes and at choice
 boxes. Keeping the cycle's light through talks, cutscenes, menus and choice boxes came after that build. So did the 2 s
 glides. Neither has run in game yet. Every address and offset below is build 26123051's, read in Ghidra.
@@ -11,7 +11,7 @@ The code:
 - `native/src/world/daynight/sky.h`: the clock, the sun and moon, the light factors, the writer of SB's env array and
   the status line, with no Windows types, tested on the build machine;
 - `native/src/world/daynight/sky_game.inc`: the game thread's pass inside `coop_tick`, under its own SEH latch;
-- `native/src/world/daynight/sky_worker.inc`: Lua's request, the log lines and the `sky=` line of `coop-status.txt`;
+- `native/src/world/daynight/sky_worker.inc`: Lua's request, the log lines and the `sky=` line of `sbo-status.txt`;
 - `mod/StellarBladeOnline/Scripts/world/daynight/rule.lua`: the map table and the rules, with no engine call;
 - `mod/StellarBladeOnline/Scripts/world/daynight/daynight.lua`: the request in the 250 ms pass, the sky dressing and
   SBO's own maps;
@@ -267,7 +267,7 @@ is set) and `+0x14A0` (the blended sun intensity at the camera) say for free whe
 
 ## The request and the status line
 
-Lua asks through `coop-request.txt`, a local file that never goes on the wire:
+Lua asks through `sbo-request.txt`, a local file that never goes on the wire:
 
 ```
 sky off
@@ -283,7 +283,7 @@ module's `sky_bits()`) and the map's weather region (0 to 9, 127 for none). Lua 
 from `worldclock::weather_at` with the weather's overrides and hands each element's values to `sky::weather_light`
 (`native/src/world/daynight/weather_light.h`). In this build that function changes nothing.
 
-`coop-status.txt` gets one line at each worker pass:
+`sbo-status.txt` gets one line at each worker pass:
 
 ```
 sky=cycle h=13.4200 el=62.5 le=62.490 ly=215.975 k=1.000 moon=0 amb=1.000 eve=1.000 ev=0.00 tint=1.00,1.00,1.00 n=114 lit=20 seen=1 zt=1
@@ -308,7 +308,7 @@ from the mixed direction, `h` the old draw's until half way, the new one's from 
 `h`, so its time changes once, at half way; the star layer's fade and Xion's night dome follow `el`, so the stars fade
 in over the glide.
 
-`coop-link.log` gets a `sky:` line at each change of state and at each new world the cycle writes in, for example
+`sbo-link.log` gets a `sky:` line at each change of state and at each new world the cycle writes in, for example
 `sky: cycle, 114 volumes, 20 in the sun`, then `sky: not written: <why>` once per request off the pinned build and the
 fault once. `UE4SS.log` gets a `daynight:` line at each change of the request or its reason (`daynight: cycle 8 0
 (clock)`) and one at each world entry with what the lookups found and the time they took. A part that is missing or
@@ -355,8 +355,8 @@ put that load's dressing back.
 
 The originals of a world (each engine light's intensity, colour and rotation, Matrix XIII's bias, each SkyCreator's
 time) are read at the first lookup in that world, a world being its map and its address. A new EVE in the same world,
-such as a respawn, finds them again in the Lua load's copy. They also go into `coop-sky.txt` beside
-`coop-settings.txt`, one line:
+such as a respawn, finds them again in the Lua load's copy. They also go into `sbo-sky.txt` beside
+`sbo-settings.txt`, one line:
 
 ```
 /game/sbo_lobby/lobby_hotel 2214587392	SkyLight=1,1,1,1,0,0	Sun=7.5,1,1,1,-58,-52

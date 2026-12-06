@@ -2,14 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's calls to the SBO server, one at a time, through the native part (native/src/online/entry/api.h):
--- "entry api <n> <verb> <path> [<body as hex>]" in coop-request.txt; the answer comes in coop-entry-api.txt as
+-- "entry api <n> <verb> <path> [<body as hex>]" in sbo-request.txt; the answer comes in sbo-entry-api.txt as
 -- "sbo-api <n> <status>\n<body>" (status 0: no answer). The API token stays in the native part. A call with no answer
 -- in WAIT s ends as status 0 (a native part that refused the words, or an older one). The body is decoded as JSON
 -- (online/entry/json.lua); nil when it is not JSON. The native part refuses a body over MAX_BODY bytes and any call
 -- while an earlier one runs (a call forgotten at a close keeps running there): Lua refuses the first itself and logs
 -- why a call may wait for the second.
 local Json=require('online.entry.json')
-local Api={WAIT=60,FILE='coop-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
+local Api={WAIT=60,FILE='sbo-entry-api.txt',MAX_BODY=960} -- MAX_BODY: native/src/online/entry/api.h's kMaxApiBody.
 Api.null=Json.null
 
 -- A flat object of strings and integers as JSON, its keys sorted (a body of the routes).
@@ -75,7 +75,7 @@ function Api.new(o)
         elseif o.clock()-p.at>=Api.WAIT then
             pending=nil
             o.log('entry: flow: answer '..p.n..': none in '..Api.WAIT..' s (the server did not answer, or the native '
-                ..'part refused the call: coop-link.log says why)')
+                ..'part refused the call: sbo-link.log says why)')
             p.done(0,nil)
         end
     end

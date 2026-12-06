@@ -62,7 +62,7 @@ nothing of it can fight, die or reach a save. Their lines go to `UE4SS.log` as `
   in any case against the end of the animation names, then anywhere in them: `coop leviathan play lightningball` plays
   `M_Leviathan_LightningBall1_1`. `coop leviathan play` alone goes back to the cycle. Both turn the free camera on.
 - `coop leviathan off` removes the mesh and turns the free camera off. `coop off`, a map change and its first error
-  remove it too. While it is shown, `coop-leviathan.txt` holds its path, so the next Lua load (Ctrl+R) removes it if
+  remove it too. While it is shown, `sbo-leviathan.txt` holds its path, so the next Lua load (Ctrl+R) removes it if
   this one could not. The next `show` tries again first, and shows nothing new while the old mesh cannot be removed.
 
 `coop gardener` and `coop tendril` differ in these points:
@@ -115,7 +115,7 @@ The free camera is for filming the mesh. `show` and `play` turn it on, and `coop
 Turning it on needs a co-op save, like `show`; turning it off works on any save. It starts where the game's camera is
 and blends there in 0.3 s. EVE keeps standing where she was: while the camera is on, the game ignores the move input
 of her controller. Its look input stays on, and the free camera turns with the controller, so the mouse and a
-controller's right stick turn it as they turn the game's own camera, with your sensitivity settings. The camera stays off when `coop-leviathan.txt` cannot be written, since the next Lua load
+controller's right stick turn it as they turn the game's own camera, with your sensitivity settings. The camera stays off when `sbo-leviathan.txt` cannot be written, since the next Lua load
 could not give the controller back without it.
 
 | Key | Free camera |
@@ -142,7 +142,7 @@ and the game's camera turns behind the free one: back on EVE, it looks where you
 The view goes back to what it showed before the camera turned on: EVE, or a fixed camera of the game's, and EVE when
 that camera is gone. If the game moved the view to another camera meanwhile (a dialogue), the view stays there. Her
 controller ignores move and look input again only if it did before, and the camera is removed. While it is on,
-`coop-leviathan.txt` also holds the camera's path, the player controller's and the view's from before, so the next Lua
+`sbo-leviathan.txt` also holds the camera's path, the player controller's and the view's from before, so the next Lua
 load (Ctrl+R) does the same if this one could not.
 
 ### In the co-op menu
@@ -166,7 +166,7 @@ does. The cut [Shock Bolt](../online/modes/nightop-shop.md#cut-ammo-shock-bolt) 
 Shock Bolt buy, and `coop nightop shop` (or Roxanne's supplies choice) before it opens the shop screen. Every row of
 the Lion's is written for it: its stats, its skills, the timing of its hits and the moves that follow its own
 animations. It is a test command, left out of the usage line. Its lines go to `UE4SS.log` as `[StellarCoop][LI]`; the
-native part's go to `coop-link.log` as `lion rows ...`.
+native part's go to `sbo-link.log` as `lion rows ...`.
 
 - `coop lion` spawns a Lion 10 m in front of EVE and 1 m up, facing her. The first time in a game run it asks the native
   part to add the rows and waits for the answer, 30 s at most. Each time it reads every row back first and stops at the
@@ -244,8 +244,8 @@ The log lines, in `UE4SS.log` unless marked:
 | Line | What it answers |
 | --- | --- |
 | `tables: 14/14 found: CharacterTable=0x...` | The 14 tables the Lion's rows go into, found, with the addresses sent to the native part |
-| `lion rows: 237/237 added through SB's AddRow 0x1441815b0, 0 refused` (`coop-link.log`) | The native part added every row |
-| `lion rows by SB's lookups: CharacterTable 50020-50021 2/2, SkillTable 1004500-6000101 23/23, stance 500200-500201 2/2` (`coop-link.log`) | The game's own lookups by ID find the rows, which the spawn and the skills need (SkillTable: the Lion's 21 skills, the stimpacks' skill, 6000101, and the ChainSpin, 1004500) |
+| `lion rows: 237/237 added through SB's AddRow 0x1441815b0, 0 refused` (`sbo-link.log`) | The native part added every row |
+| `lion rows by SB's lookups: CharacterTable 50020-50021 2/2, SkillTable 1004500-6000101 23/23, stance 500200-500201 2/2` (`sbo-link.log`) | The game's own lookups by ID find the rows, which the spawn and the skills need (SkillTable: the Lion's 21 skills, the stimpacks' skill, 6000101, and the ChainSpin, 1004500) |
 | `rows read back through FindRow: 237/237 authored rows, 3178 fields as written (2156 differ from the template row)` | Every field the native part wrote reads as written; 2156 of them hold a value the shipped row it started from did not, and the other 1022 restate that row's value |
 | `rows already in (237/237; ...): not added again` | A later `coop lion` in the same game run |
 | `spawn 50020: CreateActor returned; body CH_M_NA_02_BluePrint_Large_C 9.8 m from EVE, ...; controller SBAIController; EventSpawnId 0` | The body is in the world, with its controller and its spawn key (0) |
@@ -264,7 +264,7 @@ The log lines, in `UE4SS.log` unless marked:
 | `lion 1 spawn count: before 6, alive 7, after death 6` | The game's spawn counter before the spawn, while it lived and after |
 | `entrance: ...` | What `coop lion intro` played, or why the entrance was skipped |
 
-A refusal names its reason in `coop-link.log` (`lion rows refused <row>: <why>; <n>/237 added`) and ends with a `STOP:`
+A refusal names its reason in `sbo-link.log` (`lion rows refused <row>: <why>; <n>/237 added`) and ends with a `STOP:`
 line in `UE4SS.log`. Asking again skips the rows already added. Ask in a loaded save: on the title screen the native
 part can wait for a game state that never comes and refuse after 300 frames. See
 [fight/bosses-internals.md](bosses-internals.md#the-cut-lion) for how the rows go in.
@@ -285,7 +285,7 @@ and detection rows and a whole skill kit, but no CharacterTable row and no behav
 `coop gardener fight` adds the 13 rows it lacks to the game's tables in memory, as a batch of their own next to the
 [Lion's](#cut-boss-coop-lion), and spawns it as an enemy to fight. Each row is a copy of a shipped one with a few
 fields changed. It is a test command, left out of the usage line, and it has not been tried in game yet. Its lines go
-to `UE4SS.log` as `[StellarCoop][GD]`; the native part's go to `coop-link.log` as `gardener rows ...`.
+to `UE4SS.log` as `[StellarCoop][GD]`; the native part's go to `sbo-link.log` as `gardener rows ...`.
 
 - `coop gardener fight` spawns the Gardener (row `M_Gardener`, 50010) 25 m in front of EVE and 7.5 m above her feet,
   facing her. The first time in a game run it asks the native part to add the rows and waits for the answer, 30 s at
@@ -335,8 +335,8 @@ The log lines, in `UE4SS.log` unless marked:
 | Line | What it answers |
 | --- | --- |
 | `tables: 5/5 found: CharacterTable=0x...` | The 5 tables the Gardener's rows go into, found, with the addresses sent to the native part |
-| `gardener rows: 13/13 added through SB's AddRow 0x1441815b0, 0 refused` (`coop-link.log`) | The native part added every row |
-| `gardener rows by SB's lookups: CharacterTable 50010-50012 3/3, SkillTable 5001010-5001012 3/3, stance 500101 1/1` (`coop-link.log`) | The game's own lookups by ID find its three CharacterTable rows, its three skills and its stance |
+| `gardener rows: 13/13 added through SB's AddRow 0x1441815b0, 0 refused` (`sbo-link.log`) | The native part added every row |
+| `gardener rows by SB's lookups: CharacterTable 50010-50012 3/3, SkillTable 5001010-5001012 3/3, stance 500101 1/1` (`sbo-link.log`) | The game's own lookups by ID find its three CharacterTable rows, its three skills and its stance |
 | `rows read back through FindRow: 13/13 authored rows, 279 fields as written (102 differ from the template row)` | Every field the native part wrote reads as written |
 | `rows already in (13/13; ...): not added again` | A later `coop gardener fight` in the same game run |
 | `spawn 50010: CreateActor returned; body CH_M_NA_01_BluePrint_C 25.9 m from EVE, ...; controller SBAIController; EventSpawnId 0` | The body is in the world, with its controller and its spawn key (0) |
@@ -346,7 +346,7 @@ The log lines, in `UE4SS.log` unless marked:
 | `gardener 1 (50010) dead after 210 s (InteractionState 3, no controller); body gone after 16.0 s` | Its death and its body's despawn |
 | `gardener 1 spawn count: before 6, alive 7, after death 6` | The game's spawn counter before the spawn, while it lived and after |
 
-A refusal names its reason in `coop-link.log` (`gardener rows refused <row>: <why>; <n>/13 added`) and ends with a
+A refusal names its reason in `sbo-link.log` (`gardener rows refused <row>: <why>; <n>/13 added`) and ends with a
 `STOP:` line in `UE4SS.log`. A refusal of the Gardener's rows leaves the Lion's batch alone, and the other way round.
 See [fight/bosses-internals.md](bosses-internals.md#the-cut-gardener) for how the rows are made.
 
@@ -358,7 +358,7 @@ row and no skill presentation (Show) for any of them. `coop tendril fight` adds 
 tables in memory, as a batch of their own next to the [Lion's](#cut-boss-coop-lion) and the
 [Gardener's](#cut-enemy-coop-gardener-fight), builds the 12 Shows its attacks and its death play, also in memory, and
 spawns it as an enemy to fight. It is a test command, left out of the usage line, and it has not run in game yet. Its
-lines go to `UE4SS.log` as `[StellarCoop][TD]`; the native part's go to `coop-link.log` as `tendril rows ...`.
+lines go to `UE4SS.log` as `[StellarCoop][TD]`; the native part's go to `sbo-link.log` as `tendril rows ...`.
 
 - `coop tendril fight` spawns the Tendril (row `M_TendrilC`, 50060) 8 m in front of EVE, facing her. The first time in a
   game run it asks the native part to add the rows and waits for the answer, 30 s at most. Each time it reads the 107
@@ -392,8 +392,8 @@ The log lines, in `UE4SS.log` unless marked:
 | Line | What it answers |
 | --- | --- |
 | `tables: 11/11 found: CharacterTable=0x...` | The 11 tables the Tendril's rows go into, found, with the addresses sent to the native part |
-| `tendril rows: 107/107 added through SB's AddRow 0x1441815b0, 0 refused` (`coop-link.log`) | The native part added every row |
-| `tendril rows by SB's lookups: CharacterTable 50060 1/1, SkillTable 5006000-5006010 11/11, stance 500600 1/1` (`coop-link.log`) | The game's own lookups by ID find its CharacterTable row, its 11 skills and its stance |
+| `tendril rows: 107/107 added through SB's AddRow 0x1441815b0, 0 refused` (`sbo-link.log`) | The native part added every row |
+| `tendril rows by SB's lookups: CharacterTable 50060 1/1, SkillTable 5006000-5006010 11/11, stance 500600 1/1` (`sbo-link.log`) | The game's own lookups by ID find its CharacterTable row, its 11 skills and its stance |
 | `rows read back through FindRow: 107/107 authored rows, 1281 fields as written (997 differ from the template row)` | Every field the native part wrote reads as written |
 | `shows: 12/12 ready (12 made, 0 found built), each with its own anim key on its clip and found by the path its steps name` | The Shows are built and the game can find them; after a Lua reload, `0 made, 12 found built` |
 | `not ready: M_TendrilC_SwingLeft: no anim key of its own: no spawn` | A Show (or its package, `/Game/Art/Show/StellarCoop/Tendril`) could not be built, and why |
@@ -406,6 +406,6 @@ The log lines, in `UE4SS.log` unless marked:
 | `tendril 1 (50060) dead after 95 s (InteractionState 3, no controller); body gone after 22.0 s` | Its death and its body's despawn |
 | `tendril 1 spawn count: before 6, alive 7, after death 6` | The game's spawn counter before the spawn, while it lived and after |
 
-A refusal names its reason in `coop-link.log` (`tendril rows refused <row>: <why>; <n>/107 added`) and ends with a
+A refusal names its reason in `sbo-link.log` (`tendril rows refused <row>: <why>; <n>/107 added`) and ends with a
 `STOP:` line in `UE4SS.log`. A refusal of one batch leaves the others alone. See
 [fight/bosses-internals.md](bosses-internals.md#the-cut-tendril) for how the rows and the Shows are made.

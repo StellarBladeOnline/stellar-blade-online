@@ -276,7 +276,7 @@ function Travel.new(o)
         if not line('slot'):find('^slot=coop ') then return 'not on a co-op save' end
         local state=native()
         if not state then return 'no travel in the native part (engine off, or coop off)' end
-        if state=='refused:fault' then return 'the native travel stopped by a fault (coop-link.log)','failed' end
+        if state=='refused:fault' then return 'the native travel stopped by a fault (sbo-link.log)','failed' end
         if stuck and stuck==mine then return 'the last warp never started on this map','failed' end
         if not host then return target and 'their map is unknown' or "the host's map is unknown" end
         if not mine then return 'no EVE (a load)' end
@@ -724,7 +724,7 @@ function Travel.new(o)
         end
         local state=native()
         if not state then return 'no travel in the native part (engine off, or coop off)' end
-        if state=='refused:fault' then return 'the native travel stopped by a fault (coop-link.log)' end
+        if state=='refused:fault' then return 'the native travel stopped by a fault (sbo-link.log)' end
         if req or state=='pending' or state=='warping' then return 'a travel is under way' end
         if now-accepted<WAIT then return 'the last travel was under 10 s ago' end
     end
@@ -765,7 +765,7 @@ function Travel.new(o)
             end
             req={probe=true,spot=true,at=now}
             call_spot(table.concat(at,' ')..' 0'..tail)
-            return true,'travel spot asked: the result follows in this log and in coop-link.log'
+            return true,'travel spot asked: the result follows in this log and in sbo-link.log'
         end)
     end
     -- coop mxiii leave's choice: the travel camps the read lists as activated, in its order, and the camp EVE respawns
@@ -811,7 +811,7 @@ function Travel.new(o)
             local me=Where.me()
             local mine=me and me.map
             local text,kind=not state and 'no travel in the native part (engine off, or coop off)'
-                or state=='refused:fault' and 'the native travel stopped by a fault (coop-link.log)'
+                or state=='refused:fault' and 'the native travel stopped by a fault (sbo-link.log)'
                 or stuck and stuck==mine and 'the last warp never started on this map'
             if not text then
                 if not mine then text,kind='no EVE (a load)','busy'
@@ -869,7 +869,7 @@ function Travel.new(o)
             if not c then return false,alias..' is not a name in this game yet (FNAME_Find)' end
             req={probe=true,at=now,list={c},i=0,calls=0}
             call_next()
-            return true,'travel '..alias..' asked: the result follows in this log and in coop-link.log'
+            return true,'travel '..alias..' asked: the result follows in this log and in sbo-link.log'
         end)
     end
     -- The function wheel's Warp to last camp: solo or the host (the guests follow him through the follow), on a co-op

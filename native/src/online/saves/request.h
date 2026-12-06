@@ -3,12 +3,12 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The Online request's sequence on the worker, free of Windows (glue/steam.cpp drives it,
 // tests/native/online/saves/request_test.cpp checks it): "saves online <map> <n>" checks the title and reads
-// coop-online.txt, then asks the game thread for that shortcut save; when the template comes back the server's data is
+// sbo-online.txt, then asks the game thread for that shortcut save; when the template comes back the server's data is
 // written into it (shell.h), put through the shell's whitelist, the save name switched to Onln and the pick held
 // (pick.h). "saves online off" drops a write not done yet and asks the pick's release.
 //
 // G is the worker's view: not_title() (game/slot.h's not_title() on the worker's reads), account() (the Steam account
-// is known), saves() (the save name), busy() (a co-op saves pass under way), read(text) (coop-online.txt, false when
+// is known), saves() (the save name), busy() (a co-op saves pass under way), read(text) (sbo-online.txt, false when
 // missing), ask_load(file) (the shortcut load's ask line), put(shell) (shell.h's put on the account's folder),
 // swap() (the switch to Onln: empty or why not) and hold(on) (the pick's line).
 #pragma once

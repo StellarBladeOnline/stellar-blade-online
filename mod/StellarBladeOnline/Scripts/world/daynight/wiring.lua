@@ -15,7 +15,7 @@ local Rule=require('world.daynight.rule')
 -- daynight reads and pins it (world/daynight/commands.lua).
 -- The lobby rule is Xion's training room only: a hall lobby has its own row.
 -- The weather's export (world/weather) gives the weather flag and the region the ask carries: none while it is off.
--- coop-sky.txt keeps the originals of the world's lights, so a Lua reload does not take the dimmed ones for them.
+-- sbo-sky.txt keeps the originals of the world's lights, so a Lua reload does not take the dimmed ones for them.
 -- The star material and the Terrace's day cube are the keep's (core/keep.lua): each waits for it, never loads it on
 -- the game thread. stars_ready() says the keep has settled them all.
 Keep.want({Rule.STARS,Rule.TERRACE.cube})
@@ -25,7 +25,7 @@ local realm=require('main.loader').get(M,'online.mmo','realm')
 local match_hour=require('main.loader').get(M,'online.lobby','match_hour')
 M.daynight=require('world.daynight.daynight').new({log=log,ask=function(line) return M.ask(line)() end,
     status=function() return M.link and M.link.status() end,settings=M.settings,
-    store=M.link and M.link.store('coop-sky.txt'),
+    store=M.link and M.link.store('sbo-sky.txt'),
     her=function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end,address=U.address,map_of=U.map_of,
     world=function(eve) return U.address(eve:GetWorld()) end,
     photo=M.photo_state,

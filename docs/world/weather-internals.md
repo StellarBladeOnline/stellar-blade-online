@@ -36,7 +36,7 @@ The clock is day and night's: `t` is UTC ms plus the clock offset, the game day 
 (`SteamAPI_ISteamUtils_GetServerRealTime`, an optional export of `steam_api64.dll` resolved in `link/steam.h`). The link
 worker reads it every 60 s in whole seconds. `worldclock::next_offset` uses a measure above 3 s, keeps one of 1.5 s or
 more while an offset is in use and drops one under 1.5 s. `worldclock::Offset::step` moves the offset in use toward it
-by at most 250 ms a real second, on the game thread. `coop-link.log` gets `clock: steam, offset <ms> ms` or
+by at most 250 ms a real second, on the game thread. `sbo-link.log` gets `clock: steam, offset <ms> ms` or
 `clock: pc, offset 0 ms` when the source changes. A PC 3 s off sits 0.05 game hours away from the others: a ramp moves
 2 % in that time.
 
@@ -88,7 +88,7 @@ it from `coop weather set` only (`src=test`, 60 s ramps, solo only, never saved)
 
 ## The requests
 
-Lua asks through `coop-request.txt`:
+Lua asks through `sbo-request.txt`:
 
 ```
 weather want <on|off|held|still|none|down> <region 0 to 127> <exposed 0|1>
@@ -98,12 +98,12 @@ weather bench
 ```
 
 `set` puts a test override on the region of the last `want`; it is refused with a log line while that region is 127.
-`coop-link.log` gets `weather: <state> in <region>` at each new state or region, one line per `set` and one per `clear`
+`sbo-link.log` gets `weather: <state> in <region>` at each new state or region, one line per `set` and one per `clear`
 that took a test spell away. `bench` starts a new frame time window (below).
 
 ## The status lines
 
-The worker writes two lines into `coop-status.txt`, again after each request and at most every 250 ms:
+The worker writes two lines into `sbo-status.txt`, again after each request and at most every 250 ms:
 
 ```
 wx=on r=xion k=storm a=0.750 w=0.525 m=0.000 au=0 bolt=170000123,2500,1029 src=steam cal=1 tox=0
@@ -371,7 +371,7 @@ starts SB's `LV_FireZone_Damage` (EffectTable 7000013) on her with `FUN_141ad1af
 The same call starts `HitImpactTiny_Poison` (6100025), the tiny poison hit show, while `kToxicShow` is on. SB's own
 death code runs when HP reaches 0. NoDamage and NoDamageNoHit refuse the drop. FinalHPDamageReduceRate cuts it.
 
-The `wx=` line ends with `tox=<n>`, the ticks started since the DLL loaded. `coop-link.log` says `toxic: hurting` when
+The `wx=` line ends with `tox=<n>`, the ticks started since the DLL loaded. `sbo-link.log` says `toxic: hurting` when
 ticks may run and `toxic: stopped (<reason>)` when they stop: `calm`, `covered`, `stale exposure`, `no EVE`,
 `pending death`, `scene`, `talk`, `photo mode`, `paused`, `fault` or `coop off`. A fault on either thread turns the
 toxic damage off for the run with one line `toxic fault ...`. After `coop off` no job is pushed. A job still queued then
@@ -406,7 +406,7 @@ Left out. A scan of the master materials and the BG material instances found `MP
 ## Frame time and the bench
 
 `coop_tick` adds the spacing of its calls (under 1 ms counts as a second Lua loop's call in the same frame and is left
-out) to two windows of `game/frametime.h`, behind a lock it never waits on. The native tick line of `coop-link.log`
+out) to two windows of `game/frametime.h`, behind a lock it never waits on. The native tick line of `sbo-link.log`
 gains `frame p50 .. us p95 .. us p99 .. us` for its 60 s. `coop weather bench` sets each kind for 2 game hours, waits 60
 s for the override's ramp, asks `weather bench` (the second window starts again), then after 60 s more logs the `wxt=`
 numbers for that kind. The budget for a full storm against clear at the same spot is p50 +0.5 ms and p95 +1.0 ms.

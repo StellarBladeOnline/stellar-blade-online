@@ -76,7 +76,7 @@ std::atomic<int32_t> sboxion_life{-1};
 std::atomic<uint64_t> sboxion_life_next{0};
 } // namespace
 
-// coop-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.h's status_line), with EVE's life state while she is
+// sbo-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.h's status_line), with EVE's life state while she is
 // inside SBO Xion.
 std::string sboxion_status() {
   sboxion_in = sboxion::inside(sboxion_in, sboxion::unpack(sboxion_done));

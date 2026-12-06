@@ -46,7 +46,7 @@ for _,good in ipairs({'quest','a-b_9','x',('z'):rep(24)}) do assert(R.name_ok(go
 for _,bad in ipairs({'','Quest','a b','../x','in.txt',('z'):rep(25),'é',42}) do
     assert(not R.name_ok(bad),tostring(bad))
 end
-assert(R.file('quest')=='coop-track-quest.txt')
+assert(R.file('quest')=='sbo-track-quest.txt')
 
 -- Recording: the grid at EVE's feet and facing (whole numbers, yaw in -180..179), checkpoints dropped by hand, none
 -- within 15 m of the one before (the grid for the first), 64 at most; then the file and back.

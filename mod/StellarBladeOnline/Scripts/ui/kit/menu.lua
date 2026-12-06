@@ -4,8 +4,8 @@
 -- The SBO menu's actions (ui/kit/hub.lua forwards set, reset, act, away and bind here): ui/kit/model.lua's rows run
 -- with no screen of their own. The SBO menu's tabs (ui/kit/hub_online.lua, hub_settings.lua, hub_help.lua) and the
 -- pause menu's Online page (ui/kit/online_page.lua) run their rows through act, away and bind, so every screen changes
--- a value and runs a row with the same code. A setting changed rewrites its own line of coop-settings.txt
--- (core/link.lua keeps the file as it was as coop-settings.old.txt) and applies at once, except the reload rows of
+-- a value and runs a row with the same code. A setting changed rewrites its own line of sbo-settings.txt
+-- (core/link.lua keeps the file as it was as sbo-settings.old.txt) and applies at once, except the reload rows of
 -- ui/kit/model.lua (name_tag, gun_mode and gun_key), which wait for the next load. A key row takes a key pressed
 -- (bind), checked against the other keys, or with Enter its default again; Reset all keys puts every key back, in
 -- effect at once except gun_key: gun mode reads it at its next load only (fight/gunmode/mode.lua). Leave and Remove
@@ -57,7 +57,7 @@ function Menu.new(o)
             return false,'no setting changes in Online',note
         end
         local file=link.settings_text()
-        if not file then note=words.unreadable; return false,'coop-settings.txt cannot be read',note end
+        if not file then note=words.unreadable; return false,'sbo-settings.txt cannot be read',note end
         local what=key and key..'='..text or 'every key at its default'
         local new,why
         if key then new,why=M.write(file,key,text) else new,why=M.reset_keys(file) end
@@ -69,7 +69,7 @@ function Menu.new(o)
             return false,'not saved: '..tostring(why),note
         end
         values=M.read(new)
-        o.log('menu: '..what..' saved in coop-settings.txt')
+        o.log('menu: '..what..' saved in sbo-settings.txt')
         if ROW[key or ''] and ROW[key].reload then note=words.reload else apply(new,key) end
         return true
     end
@@ -149,7 +149,7 @@ function Menu.new(o)
     -- key nil, as the Reset all keys row; true and the keys now, or false and why, in English.
     function self.reset(key)
         local file=link.settings_text()
-        if not file then return false,'coop-settings.txt cannot be read' end
+        if not file then return false,'sbo-settings.txt cannot be read' end
         values=M.read(file)
         local a,b
         if key then

@@ -8,9 +8,9 @@ exports={'chat','booth','paks_notice','dlcs_notice','cycle_notice','box','code_b
     'chat_wheel'},
 new=function(M)
 local print,log=M.print,M.log
--- The session chat's model (online/session/chat.lua, memory only, never logged): her lines come from coop-chat.txt,
+-- The session chat's model (online/session/chat.lua, memory only, never logged): her lines come from sbo-chat.txt,
 -- taken every 250 ms so the file never stays on disk, session or not, and each frame while a race is armed (her race
--- lines come in it too); ours leave through coop-say.txt in the 250 ms loop, or stay on our screen alone in the SBO
+-- lines come in it too); ours leave through sbo-say.txt in the 250 ms loop, or stay on our screen alone in the SBO
 -- lobby.
 -- Its clock is main/base.lua's chat_clock. online/session/chat.lua's view shows and sends the lines (box, its build
 -- step).

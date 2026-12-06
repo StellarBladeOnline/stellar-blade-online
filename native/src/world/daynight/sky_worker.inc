@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The day/night cycle, the worker's side (sky_game.inc): the ask, sky_pass's log and coop-status.txt's sky line.
+// The day/night cycle, the worker's side (sky_game.inc): the ask, sky_pass's log and sbo-status.txt's sky line.
 
 namespace coop::pose {
 
@@ -106,7 +106,7 @@ void sky_pass() {
   }
 }
 
-// coop-status.txt's sky line with its newline: the state, then the light, the elements written and whether EVE
+// sbo-status.txt's sky line with its newline: the state, then the light, the elements written and whether EVE
 // stands in env sunlight. While live the light is the one the game thread drew (a hold's hour and a glide's mix exist
 // only there); else the one the ask gives now. refused off the pinned build: the values are computed, nothing is
 // written.

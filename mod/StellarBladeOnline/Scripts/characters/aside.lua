@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A Stellar Closet look set aside while a character is worn (characters/front.lua calls it). take() reads the
--- closet's worn choices through its exports (choices(), off()), keeps them in coop-character-closet.txt and takes the
+-- closet's worn choices through its exports (choices(), off()), keeps them in sbo-character-closet.txt and takes the
 -- look off; give() wears them again (wear(choices)) and clears the file once the closet wears them. The file outlives
 -- a game start, so the look comes back at the next coop character off. o.closet() is M.closet (the stub of an off closet module reads nil).
 local Aside={}
@@ -47,7 +47,7 @@ function Aside.new(o)
         local line=choices and choices[1] and Aside.encode(choices)
         if not line then return false,'the closet look is not one it names yet' end
         local saved,why=store.save(line)
-        if saved==false then return false,'coop-character-closet.txt not written ('..tostring(why)..')' end
+        if saved==false then return false,'sbo-character-closet.txt not written ('..tostring(why)..')' end
         local ok,off=pcall(c.off)
         if not ok then store.clear(); return false,'coop closet off failed: '..tostring(off) end
         log('closet look set aside: '..line)

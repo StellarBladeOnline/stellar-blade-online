@@ -66,7 +66,7 @@ removes into `~/SBO-install-backups/<UTC time>/StellarCoop`. The backups go outs
 UE4SS would load a copy under `Mods`. Backups are never pruned. Files that the previous install shipped and this one
 does not are removed. Files the mod writes in game (its logs, status files and settings) are never removed.
 
-`--uninstall` backs up the whole folder (logs and `coop-settings.txt` included) into the same backup folder, then
+`--uninstall` backs up the whole folder (logs and `sbo-settings.txt` included) into the same backup folder, then
 removes it. It does not touch a folder without `install-manifest.txt` (one copied from the zip) or a symbolic link. It
 never touches saves, `StellarCoopSlot.txt` or `mods.txt`, and it reports any `mods.txt` line that still names
 StellarCoop.
@@ -126,7 +126,7 @@ install it copies each file whose sha256 differs from the game folder's copy, ba
 share their paths with SP's own install.
 
 The release zip from `--zip` holds the mod folder with `INSTALL.md`, `LICENSE`, `NOTICE`, `EXCLUDED-PARTIES.md`, a
-`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `coop-settings.txt`, and it leaves out
+`CHANGELOG.md` and a `SHA256SUMS.txt` over every other file. It never holds `sbo-settings.txt`, and it leaves out
 `Assets/MotherSphere.png`, which is not covered by the SBO License (an install still copies it). The zip's
 `CHANGELOG.md` is generated when the zip is built, from the commits after `051ab509`, the last commit under
 GPL-3.0-or-later; the repository's own `CHANGELOG.md` is the one Release Please writes (see [Releases](#releases)).
@@ -154,8 +154,8 @@ other build. The test DLL:
 - adds `X-Forwarded-Proto: https` to each request. The proxy in front of the server sets that header in production;
   without it `sbo-api` answers 400 `https_required`;
 - writes `auth: LOCAL TEST BUILD: the SBO sign-in goes to http://127.0.0.1:8787, never to the SBO server` into
-  `coop-link.log` when it loads. `coop report` lists the line too;
-- writes `auth=local <state> ...` in place of `auth=<state> ...` into `coop-status.txt`, so `coop status` shows the
+  `sbo-link.log` when it loads. `coop report` lists the line too;
+- writes `auth=local <state> ...` in place of `auth=<state> ...` into `sbo-status.txt`, so `coop status` shows the
   word. `online/auth/auth.lua` reads the line after the word, so the sign-in's notices are those of a release.
 
 The mod checks that a proof's issuer is `https://auth.stellarbladeonline.com`, which `sbo-api` writes wherever it runs.
@@ -260,7 +260,7 @@ loads the DLL under Proton's `wine` in a scratch prefix with no `steam_api64.dll
 attaches, waits for Steam, answers `coop_tick` and `coop_pad` (no pad event, with no window of its own in front),
 answers `coop_pause_close` with 3 (off, as on any exe that is not the game), refuses the
 engine, the Night Operation poller, the save name's probe, `saves coop` and same-place enemies (`pilot=refused` in
-`coop-status.txt`, and a refused `coop fight pilot test`) on an exe that is not the game, takes `coop fight pilot off`
+`sbo-status.txt`, and a refused `coop fight pilot test`) on an exe that is not the game, takes `coop fight pilot off`
 there, logs `save name: saves=off` once, and logs a clean process exit. It also checks that `ReadProcessMemory` behaves
 as the poller needs, that the chat files an earlier run left are deleted at start, that a typed line is taken and never
 logged, that a request file the worker cannot delete is never run twice, and that the `copy` request's clipboard call
@@ -272,7 +272,7 @@ python3 tools/wine_smoke.py [--wine <wine binary>] [--prefix <scratch WINEPREFIX
 ```
 
 It does not touch the game folder or the game's prefix, and it refuses any prefix under a Steam `compatdata` folder.
-It keeps the run folder `build/wine/run` afterwards, so you can read its `coop-link.log`.
+It keeps the run folder `build/wine/run` afterwards, so you can read its `sbo-link.log`.
 
 ## Reproducible build
 
@@ -555,7 +555,7 @@ Platform-free headers, tested on the build machine:
 | `game/camps.h` | The camps the save has activated, as SB's own camp list builds them, and the camp EVE respawns at: the calls and offsets, the guard, when to read and the `activated=` status line |
 | `game/dev_panels.h` | `coop devinfo`: the guard, the plan that opens one of SB's two read-only developer panels (the quest debugger, the player info) and closes the other, and their logic types and names |
 | `game/anim.h` | `coop emote`'s native clips: which clip paths pass, the path as the game's string, the call's arguments, the custom animation slot as read, our EVE and the check that she is still the object played on, what each frame does, and the track of the last play (its answer, the watch, the stop) with its log lines |
-| `game/keep.h` | The keep: the object paths Lua lists in `coop-keep.txt` (at most 256, each under `/Game/`, `/Engine/` or `/SkyCreatorPlugin/`), each asked once of SB's async loader, and the `keep=` status word |
+| `game/keep.h` | The keep: the object paths Lua lists in `sbo-keep.txt` (at most 256, each under `/Game/`, `/Engine/` or `/SkyCreatorPlugin/`), each asked once of SB's async loader, and the `keep=` status word |
 | `game/theater.h` | SB's theater for Lua: whether SB's theater manager plays a theater and the name of its sequence, read every 100 ms the way SB's widgets read them, and the `theater=` status word |
 | `link/pak_list.h` | The `.pak` mods a game loads beyond the base game, as a count and a hash and as mod containers by name; the CNS packs, their outfits and the assets they declare; the assets a mod's `.utoc` indexes and those of the mods both players have |
 

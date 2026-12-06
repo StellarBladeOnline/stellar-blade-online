@@ -62,6 +62,6 @@ inline bool may_ask(uint64_t char_table, uint64_t tables, bool globals, bool cal
 
 namespace coop::pose {
 // Her drone's character (CH_Drone_BP_C), 0 for none. The game thread writes it once a second (drone_game.inc); the
-// worker names it in coop-drone.txt.
+// worker names it in sbo-drone.txt.
 inline std::atomic<uint64_t> drone_actor{0};
 } // namespace coop::pose

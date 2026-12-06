@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The weather, the worker's side: Lua's asks (world/weather/weather.lua), the log and coop-status.txt's wx= and wxf=
+// The weather, the worker's side: Lua's asks (world/weather/weather.lua), the log and sbo-status.txt's wx= and wxf=
 // lines (world/weather/weather.h). The weather is the shared calendar's at the shared clock (game/worldclock.h,
 // glue/tick/clock_shared.inc), with the overrides of glue/tick/weather_worker_shared.inc. Lua alone decides solo: it
 // asks set only in solo and clear when solo ends. coop weather bench (Lua, solo only) asks weather bench at the start
@@ -110,7 +110,7 @@ void weather_pass() {
   say(std::string("weather: ") + weather::word(weather_state) + " in " + weather::region_name(weather_region));
 }
 
-// coop-status.txt's wx= and wxf= lines, each with its newline: rewritten after an ask and at most every 250 ms.
+// sbo-status.txt's wx= and wxf= lines, each with its newline: rewritten after an ask and at most every 250 ms.
 std::string weather_status() {
   const uint64_t now = now_ms();
   if (weather_lines_ms && now >= weather_lines_ms && now - weather_lines_ms < kWeatherLinesMs)

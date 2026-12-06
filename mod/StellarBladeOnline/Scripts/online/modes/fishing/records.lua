@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fishing tournament's copy of C.best, C.better and C.write in online/modes/scoreattack/challenges.lua
 -- (2026-11-21): fishing owns it; a fix here does not reach score attack's. Our best tournament of each length in
--- coop-records.txt, one line best_fish_<minutes>=<points> <catches> read and rewritten through core/settings_file.lua.
+-- sbo-records.txt, one line best_fish_<minutes>=<points> <catches> read and rewritten through core/settings_file.lua.
 -- A key per length: 5 and 30 minutes do not compare. The challenges and score attack keep their lines in the same
 -- file. tests/lua/online/modes/fishing/records_test.lua covers it with lua5.4 alone.
 local F=require('core.settings_file')

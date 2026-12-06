@@ -86,8 +86,8 @@ with tempfile.TemporaryDirectory() as tmp:
     # 2. A reinstall that drops a file removes it, keeps what the mod wrote in game, and backs up first exactly the
     # files it replaces or removes, the manifest included. The dropped file's name is not ASCII: the manifest is UTF-8
     # on every system.
-    (target / 'coop-host.log').write_bytes(b'log')
-    (target / 'coop-settings.txt').write_bytes(b'send_rate=20\n')
+    (target / 'sbo-host.log').write_bytes(b'log')
+    (target / 'sbo-settings.txt').write_bytes(b'send_rate=20\n')
     v2 = {'enabled.txt': b'', 'Scripts/main.lua': b'main 2', 'StellarBladeOnline.dll': b'dll 2'}
     code, out = run(install.install_files, target, v2)
     first, = backups()
@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory() as tmp:
                    f'Installed 3 files into {target}\n'), out
     assert files_of(dest) == {**v1, install.MANIFEST: manifest}  # Not the log or the settings.
     assert files_of(target) == {**v2, install.MANIFEST: b''.join(f'{r}\n'.encode() for r in sorted(v2)),
-                                'coop-host.log': b'log', 'coop-settings.txt': b'send_rate=20\n'}
+                                'sbo-host.log': b'log', 'sbo-settings.txt': b'send_rate=20\n'}
 
     # 3. Two backups within one second get two folders: a later one never overwrites an earlier one.
     clock = install.time
@@ -145,7 +145,7 @@ with tempfile.TemporaryDirectory() as tmp:
     dest, = set(p / 'StellarBladeOnline' for p in backups()) - {first / 'StellarBladeOnline'}
     assert code is None and out == f'Backed up 6 files into {dest}\nRemoved {target}\n{SAVES_LINE}', out
     assert not target.exists() and (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\n'
-    assert files_of(dest)['coop-host.log'] == b'log' and files_of(dest)['coop-settings.txt'] == b'send_rate=20\n'
+    assert files_of(dest)['sbo-host.log'] == b'log' and files_of(dest)['sbo-settings.txt'] == b'send_rate=20\n'
     assert len(files_of(dest)) == 6
 
     # 7. Nothing left to uninstall: said, and nothing changes.
@@ -317,7 +317,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                                          'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'pt-BR', 'ru', 'sv',
                                                          'th', 'tr', 'zh-Hans', 'zh-Hant')),
                               *(f'main/{name}' for name in ('boot', 'base', 'loader', 'commands', 'ui', 'input',
-                                                             'frame', 'pass', 'keys', 'functions', 'rules', 'lock')),
+                                                             'frame', 'pass', 'keys', 'functions', 'rules', 'lock',
+                                                             'renamed')),
                               'online/modes/scoreattack/commands', 'online/modes/scoreattack/challenges',
                               'online/modes/scoreattack/model', 'online/modes/scoreattack/waves',
                               'online/modes/scoreattack/round', 'online/modes/scoreattack/run',
@@ -397,7 +398,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               'version'))}
     assert set(files) == shipped - docs, sorted(files)
     assert not [rel for rel in files
-                if any(fnmatch(Path(rel).name, bad) for bad in ('coop-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
+                if any(fnmatch(Path(rel).name, bad) for bad in ('sbo-*', '*.sav', 'steam_api*', '*.pak', '*.uasset'))]
     # closet/thumbs.lua's pictures of creators' outfits, in a checkout that a game's mod folder links to, never ship.
     repo = tmp / 'thumbs-checkout'
     for rel in ('mod/StellarBladeOnline/Scripts/main.lua', 'mod/StellarBladeOnline/closet-thumbs/fit/full.png'):
@@ -923,5 +924,51 @@ with tempfile.TemporaryDirectory() as tmp:
         assert install.native_test(test, ['-g'], 'c++ 2') == b'ran\n' and len(built) == 6, 'No list: built again'
         assert install.native_test(test, ['-g'], 'c++ 2') == b'ran\n' and len(built) == 7
     finally: install.subprocess, install.ROOT = saved
+
+# The rename to SBO: mods.txt's old line renamed (its value, a BOM and CRLF kept) or dropped beside a new one.
+assert install.renamed_line('A : 1\r\nStellarCoop : 0\r\n') == 'A : 1\r\nStellarBladeOnline : 0\r\n'
+assert install.renamed_line('\ufeffStellarCoop : 1\n') == '\ufeffStellarBladeOnline : 1\n'
+assert install.renamed_line('StellarCoop : 1\nStellarBladeOnline : 1\n') == 'StellarBladeOnline : 1\n'
+assert install.renamed_line('StellarCoopX : 1\nB : 1\n') is None and install.renamed_line('') is None
+
+# An install beside an SBO older than the rename: the old folder's player files copied where missing (its shipped
+# files, its manifest and its logs not), the whole folder backed up then removed, mods.txt backed up and renamed. The
+# dry run changes nothing. A link in its place is left alone.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    install.BACKUPS = tmp / 'backups'
+    mods = tmp / 'Mods'
+    target, old = mods / 'StellarBladeOnline', mods / 'StellarCoop'
+    shipped = {'enabled.txt': b'', 'Scripts/main.lua': b'old main', 'StellarCoop.dll': b'old dll'}
+    player = {'coop-settings.txt': b'send_rate=20\n', 'coop-blocked.txt': b'7656\n', 'closet-thumbs/fit/a.png': b'png',
+              'closet-index.txt': b'index'}
+    for rel, data in {**shipped, **player, 'coop-link.log': b'log', install.MANIFEST: ''.join(
+            f'{rel}\n' for rel in shipped).encode()}.items():
+        (old / rel).parent.mkdir(parents=True, exist_ok=True)
+        (old / rel).write_bytes(data)
+    target.mkdir()
+    (target / 'coop-blocked.txt').write_bytes(b'newer\n')  # Already here: never overwritten.
+    (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\r\nStellarCoop : 1\r\n')
+    assert install.old_files(old) == sorted(player)
+    before = {p.relative_to(tmp).as_posix(): p.read_bytes() for p in tmp.rglob('*') if p.is_file()}
+    code, out = run(install.move_old, target, True)
+    assert code is None and out == (f'Dry run: would copy 3 player files of {old} into {target}, back up 9 files into '
+                                    f'{install.BACKUPS} and remove {old}\nDry run: would rename the StellarCoop line '
+                                    f'of {mods / "mods.txt"} to StellarBladeOnline\n'), out
+    assert {p.relative_to(tmp).as_posix(): p.read_bytes() for p in tmp.rglob('*') if p.is_file()} == before
+    code, out = run(install.move_old, target, False)
+    assert code is None and not old.exists(), out
+    assert (target / 'coop-settings.txt').read_bytes() == b'send_rate=20\n'
+    assert (target / 'coop-blocked.txt').read_bytes() == b'newer\n'
+    assert (target / 'closet-thumbs/fit/a.png').read_bytes() == b'png' and not (target / 'coop-link.log').exists()
+    assert not (target / 'StellarCoop.dll').exists() and not (target / install.MANIFEST).exists()
+    assert (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\r\nStellarBladeOnline : 1\r\n'
+    saved = sorted(install.BACKUPS.iterdir())
+    assert len(saved) == 2 and (saved[0] / 'StellarCoop/coop-link.log').read_bytes() == b'log', saved
+    assert (saved[1] / 'Mods/mods.txt').read_bytes() == b'BPModLoaderMod : 1\r\nStellarCoop : 1\r\n'
+    assert run(install.move_old, target, False) == (None, ''), 'Nothing old left: nothing done'
+    if link(old, target, 'the old folder as a link'):
+        code, out = run(install.move_old, target, False)
+        assert out == f'{old} is a link, left alone: remove it by hand, UE4SS would load both\n' and old.is_symlink()
 
 print('install_test: ok')

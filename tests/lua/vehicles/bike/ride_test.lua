@@ -4,7 +4,7 @@
 -- vehicles/bike/ride.lua over a fake EVE with her components, the native part's asks and status line,
 -- vehicles/bike/drive.lua: the status words; the preload asked once and released at bike=off; the part made once
 -- bike=ready and EVE stood 2 s (on her main mesh, at the seat, hidden, its tick off), found again by a new Lua load;
--- every mount refusal with its reason, nothing asked or written; the mount in its order (coop-bike.txt first, the
+-- every mount refusal with its reason, nothing asked or written; the mount in its order (sbo-bike.txt first, the
 -- drive, the gate, the riding clip, the part shown) and the dismount backward; the lean through ComposeRotators with
 -- teleport off, written only on a change; the clip played again after an end or held in photo mode; three ends within 1
 -- s, no weight, a refusal or no answer ending the ride, all read in the 250 ms pass (no frame reads the status); the
@@ -542,11 +542,11 @@ do
     clock=clock+2
     R.slow()
 end
--- coop-bike.txt that cannot be written: refused, nothing else done.
+-- sbo-bike.txt that cannot be written: refused, nothing else done.
 events={}
-store.save=function() return false,'cannot write coop-bike.txt' end
+store.save=function() return false,'cannot write sbo-bike.txt' end
 ok,why=R.toggle()
-assert(not ok and why=='coop-bike.txt could not be written: cannot write coop-bike.txt' and #events==0 and not dv.on)
+assert(not ok and why=='sbo-bike.txt could not be written: cannot write sbo-bike.txt' and #events==0 and not dv.on)
 store.save=function(line) event('save'); stored=line; return true end
 
 -- 5. The mount, in its order: the file (her mesh as it was), the drive with the bike model, the gate, the riding clip
@@ -762,13 +762,13 @@ R.stop('coop off')
 eve.Mesh.locked=nil
 assert(not R.riding() and stored=='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90')
 assert(last():find('^bike off %(coop off%) after [%d.]+ s: her mesh not written back %(read only%), '
-    ..'coop%-bike%.txt kept$'),last())
+    ..'sbo%-bike%.txt kept$'),last())
 assert(R.stop('coop off')==nil,'Off already')
 -- The next mount of this Lua load keeps that file's base, not the lean her mesh still has; its dismount writes it.
 eve.Mesh.RelativeRotation,eve.Mesh.RelativeLocation={Pitch=2,Yaw=-90,Roll=10},{X=0,Y=0,Z=-90}
 id=mount()
 assert(stored=='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90',stored)
-assert(find(' R=0%.00, location 0%.00 0%.00 %-90%.00 %(kept in coop%-bike%.txt%)$'))
+assert(find(' R=0%.00, location 0%.00 0%.00 %-90%.00 %(kept in sbo%-bike%.txt%)$'))
 R.toggle()
 assert(stored==nil and eve.Mesh.RelativeRotation.Roll==0 and eve.Mesh.RelativeRotation.Pitch==0)
 -- A file for another EVE is no base for her.
@@ -780,7 +780,7 @@ R.stop('coop off')
 eve.Mesh.locked=nil
 
 -- 11. The next Lua load: its first tick finds the part by its tag, hides it and names it for the capture before any
--- bike= word is read; coop-bike.txt puts her mesh back and hides the part, once, the file cleared; the part is used
+-- bike= word is read; sbo-bike.txt puts her mesh back and hides the part, once, the file cleared; the part is used
 -- again, not made. A path that is no EVE only clears the file.
 eve.Mesh.RelativeRotation,eve.Mesh.RelativeLocation={Pitch=5,Yaw=-80,Roll=20},{X=1,Y=1,Z=1}
 part.visible=true
@@ -791,19 +791,19 @@ assert(R2.idle_part(eve:GetAddress())==part:GetAddress(),"The earlier load's par
 assert(logs[n_logs+1]=="bike part found on EVE (an earlier Lua load's), hidden",tostring(logs[n_logs+1]))
 assert(stored==nil and eve.Mesh.RelativeRotation.Yaw==-90 and eve.Mesh.RelativeRotation.Roll==0)
 assert(eve.Mesh.RelativeLocation.Z==-90 and not part.visible)
-assert(last()=='bike restored from coop-bike.txt: her mesh back, the bike hidden',last())
+assert(last()=='bike restored from sbo-bike.txt: her mesh back, the bike hidden',last())
 assert(rig_state.released==nil and not find('^bike rig from'),'Seven fields: no rig to release')
 stored='/Game/Gone\t0\t0\t0\t0\t0\t0'
 R2.restore()
 assert(stored~=nil,'Once a Lua load')
 new().restore()
-assert(stored==nil and last()=='bike restored from coop-bike.txt: her EVE is gone',last())
+assert(stored==nil and last()=='bike restored from sbo-bike.txt: her EVE is gone',last())
 -- Its own drive comes back first (vehicles/bike/drive.lua's restore); one that raises is logged and the rest goes on.
 local restores=dv.restores or 0
-dv.raise,n_logs='coop-drive.txt unreadable',#logs
+dv.raise,n_logs='sbo-drive.txt unreadable',#logs
 new().restore()
 dv.raise=nil
-assert((dv.restores or 0)==restores+1 and logs[n_logs+1]=='bike drive not restored: coop-drive.txt unreadable',
+assert((dv.restores or 0)==restores+1 and logs[n_logs+1]=='bike drive not restored: sbo-drive.txt unreadable',
     tostring(logs[n_logs+1]))
 assert(logs[n_logs+2]=="bike part found on EVE (an earlier Lua load's), hidden",tostring(logs[n_logs+2]))
 local added=eve.added
@@ -817,14 +817,14 @@ assert(R2.idle_part(eve:GetAddress())==part:GetAddress(),'The part it found, lef
 -- A value the file cannot give clears it. A mesh write that fails keeps it: the next mount takes her base from it.
 stored='/Game/Map.Map:PersistentLevel.EVE_1\t0\tx\t0\t0\t0\t-90'
 new().restore()
-assert(stored==nil and last()=='bike restored from coop-bike.txt: failed (value 2 unreadable in the file)',last())
+assert(stored==nil and last()=='bike restored from sbo-bike.txt: failed (value 2 unreadable in the file)',last())
 stored='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90'
 eve.Mesh.RelativeRotation={Pitch=2,Yaw=-90,Roll=10}
 eve.Mesh.locked=true
 new().restore()
 eve.Mesh.locked=nil
 assert(stored=='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90' and eve.Mesh.RelativeRotation.Roll==10)
-assert(last()=='bike restored from coop-bike.txt: failed (read only), coop-bike.txt kept',last())
+assert(last()=='bike restored from sbo-bike.txt: failed (read only), sbo-bike.txt kept',last())
 id=mount()
 assert(stored=='/Game/Map.Map:PersistentLevel.EVE_1\t0\t-90\t0\t0\t0\t-90',stored)
 R.toggle()
@@ -1015,12 +1015,12 @@ ok,why=R.toggle(); assert(why==T.fr.bike.far:format(42,T.fr.bike.ahead) and last
 R=new(); settle()
 local ST='mod=v proto=22 steam=ready steamid=76561190000000000\nslot=coop index=2 marker=none saves=coop\n'
 use_key(ST)
-files['coop-bike-76561190000000000-coop2.txt']='1\t/game/map/map\t100\t0\t0\t0\t0\t0\n'
+files['sbo-bike-76561190000000000-coop2.txt']='1\t/game/map/map\t100\t0\t0\t0\t0\t0\n'
 clock=clock+0.25; R.slow()
-assert(find('^bike place: coop%-bike%-76561190000000000%-coop2%.txt: /game/map/map$') and file_reads==1)
+assert(find('^bike place: sbo%-bike%-76561190000000000%-coop2%.txt: /game/map/map$') and file_reads==1)
 clock=clock+0.25; R.slow(); assert(file_reads==1,'Read once per key')
 mount(); R.toggle()
-assert(written[1].name=='coop-bike-76561190000000000-coop2.txt' and written[1].text:find('^1\t/game/map/map\t'))
+assert(written[1].name=='sbo-bike-76561190000000000-coop2.txt' and written[1].text:find('^1\t/game/map/map\t'))
 write_fails='disk full'; mount(); R.toggle()
 assert(find('^bike place: write failed: disk full; kept in memory$') and not R.riding())
 write_fails=nil
@@ -1031,22 +1031,22 @@ assert(R.status():find('parked on /game/map/map, 0 m away; paint off for /Game/'
 -- Review Focus 1: another save loads during a ride: her park goes to the old save's file.
 eve.mesh_at={X=0,Y=0,Z=0}; mount(); eve.mesh_at={X=300,Y=0,Z=0}; clock=clock+0.25; R.slow()
 use_key((ST:gsub('index=2','index=3'))); eve=make_eve('EVE_4'); clock=clock+0.25; R.slow()
-assert(written[#written].name=='coop-bike-76561190000000000-coop2.txt' and written[#written].text:find('\t300\t'),
+assert(written[#written].name=='sbo-bike-76561190000000000-coop2.txt' and written[#written].text:find('\t300\t'),
     'The forced park of the save she rode in')
-for _,w in ipairs(written) do assert(w.name~='coop-bike-76561190000000000-coop3.txt') end
-clock=clock+0.25; R.slow(); assert(find('^bike place: coop%-bike%-76561190000000000%-coop3%.txt: none$'))
+for _,w in ipairs(written) do assert(w.name~='sbo-bike-76561190000000000-coop3.txt') end
+clock=clock+0.25; R.slow(); assert(find('^bike place: sbo%-bike%-76561190000000000%-coop3%.txt: none$'))
 -- Review Focus 1 too: a park before any key is written at the first key read, not replaced by the file.
 R=new(); no_key(); settle(); park_at({X=7,Y=0,Z=0},0)
-files['coop-bike-76561190000000000-coop2.txt']='1\t/game/map/map\t100\t0\t0\t0\t0\t0\n'
+files['sbo-bike-76561190000000000-coop2.txt']='1\t/game/map/map\t100\t0\t0\t0\t0\t0\n'
 use_key(ST); clock=clock+0.25; R.slow()
-assert(written[#written].name=='coop-bike-76561190000000000-coop2.txt' and written[#written].text:find('^1\t/game/map/map\t7\t'))
+assert(written[#written].name=='sbo-bike-76561190000000000-coop2.txt' and written[#written].text:find('^1\t/game/map/map\t7\t'))
 assert(find('kept the park made before the key'))
 -- An SBO lobby: no place (first ride under her), nothing written; leaving brings the save's place back.
 lobby=true; clock=clock+0.25; R.slow(); assert(R.status():find('no place yet; paint off for /Game/',1,true))
 local n=#written; mount(); R.toggle(); assert(#written==n)
 lobby=false; clock=clock+0.25; R.slow(); assert(R.status():find('parked on /game/map/map'))
 -- Unreadable file: none, logged.
-use_key((ST:gsub('index=2','index=4'))); files['coop-bike-76561190000000000-coop4.txt']='junk'
+use_key((ST:gsub('index=2','index=4'))); files['sbo-bike-76561190000000000-coop4.txt']='junk'
 clock=clock+0.25; R.slow(); assert(find(': unreadable, read as none$'))
 
 -- 19. The stand's path kept for the next Lua load, swept at its first tick; Ctrl+R while riding parks at her feet when
@@ -1357,7 +1357,7 @@ events={}
 ok,why=R.toggle()
 store.save=real_save
 rig=rigs[#rigs]
-assert(not ok and why=='coop-bike.txt could not be written: disk full' and rig.actor.gone and rig.hooks==0,why)
+assert(not ok and why=='sbo-bike.txt could not be written: disk full' and rig.actor.gone and rig.hooks==0,why)
 assert(events[4]=='rig' and events[5]=='unhook' and stored==nil,tostring(events[5]))
 by_path[CLIP]=nil
 made=#rigs
@@ -1396,22 +1396,22 @@ assert(rel.e:GetAddress()==eve:GetAddress() and rel.path==rig.path and rel.mesh_
 order={'hide','release','mesh back','hide'}
 for k,e in ipairs(order) do assert(events[k]==e,k..': '..tostring(events[k])) end
 assert(#events==#order and stored==nil and eve.Mesh.RelativeRotation.Roll==0)
-assert(find('^bike rig from coop%-bike%.txt: 3 part%(s%) back to her body, swept$'))
-assert(last()=='bike restored from coop-bike.txt: her mesh back, the bike hidden',last())
+assert(find('^bike rig from sbo%-bike%.txt: 3 part%(s%) back to her body, swept$'))
+assert(last()=='bike restored from sbo-bike.txt: her mesh back, the bike hidden',last())
 R=R6; settle()
 rig=on_rig()
 rig_state.failed,rig_state.unswept=2,true
 reload()
 rig_state.failed,rig_state.unswept=nil,nil
-assert(latest('bike rig from')=='bike rig from coop-bike.txt: 3 part(s) back to her body, 2 call(s) failed, '
+assert(latest('bike rig from')=='bike rig from sbo-bike.txt: 3 part(s) back to her body, 2 call(s) failed, '
     ..'no rig at its path' and stored==nil)
 R=new(); R.restore(); settle()
 rig=on_rig()
 rig_state.release_raise='her actor does not read'
 reload()
 rig_state.release_raise=nil
-assert(latest('bike rig from')=='bike rig from coop-bike.txt not released: her actor does not read')
-assert(stored==nil and last()=='bike restored from coop-bike.txt: her mesh back, the bike hidden',last())
+assert(latest('bike rig from')=='bike rig from sbo-bike.txt not released: her actor does not read')
+assert(stored==nil and last()=='bike restored from sbo-bike.txt: her mesh back, the bike hidden',last())
 R=new(); R.restore(); settle()
 settings.bike_pose='hold'
 assert(R.toggle() and not stored:find('\t.*\t.*\t.*\t.*\t.*\t.*\t'),'Seven fields')

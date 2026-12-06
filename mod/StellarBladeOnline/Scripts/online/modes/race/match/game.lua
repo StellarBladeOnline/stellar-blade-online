@@ -4,7 +4,7 @@
 -- The game side of a Doro race round, between the round on the link (online/modes/race/match/round.lua) and our race
 -- (online/modes/race/run.lua's match role). Once the round's track is known our race starts on our grid slot, then the
 -- ready line goes; each split and our end go to the round as cp and done; a finish faster than our best on that track
--- is written to coop-records.txt. A player who cannot race sits out the round with one log line and one notice and
+-- is written to sbo-records.txt. A player who cannot race sits out the round with one log line and one notice and
 -- sends nothing: race_match=off, EVE on the bike, a Night Operation run on, not a co-op save, EVE not in the lobby
 -- room, the track on another map or outside the room's fence, or the race's own start refuses (a track being
 -- recorded, the drive probe on, no EVE, the teleport refused). EVE gets up from the mod's own hall seat first. A
@@ -20,7 +20,7 @@ local G={}
 -- (SB's own interaction runs on EVE: a hall chair of SB seats her), seated() (the mod's seat), stand(), me() (our
 -- SteamID), ghost(id) (a round player's ghost, or nil), name(id) (a member's name), tell(key) (a notice: off, bike,
 -- night, save, room, fence, map, seat, busy, refused and track for a sit-out; notrack, host_left and cancelled;
--- ui/text's race.match), records ({read() the text of coop-records.txt or nil, write(text) true when written}, or
+-- ui/text's race.match), records ({read() the text of sbo-records.txt or nil, write(text) true when written}, or
 -- nil).
 function G.new(o)
     local self={}

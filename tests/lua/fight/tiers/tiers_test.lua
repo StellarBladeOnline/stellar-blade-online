@@ -73,7 +73,7 @@ local function world(status)
 end
 -- The lines go one a pass: a tick here is 8 passes, enough for a whole group.
 local function tick(s) for _=1,8 do s.tiers.tick() end end
-local FILE='F\\coop-tiers-42-2.txt'
+local FILE='F\\sbo-tiers-42-2.txt'
 local function asks(s) local a=s.asks s.asks={} return table.concat(a,'\n') end
 local GROUP=table.concat({'tiers off','tiers set 1 0.5 0.25 0 0 0','tiers set 2 1 0.5 7 0 0','tiers set 3 2 1 7 8 9',
     'tiers set 4 0.5 0.5 0 0 0','tiers set 5 1 1 5 0 0','tiers on'},'\n')
@@ -378,7 +378,7 @@ s.t=s.t+31
 tick(s)
 assert(s.paid['wt-1']==12)
 local SLOT3='slot=coop index=3\nmod=x steamid=42\n'
-local FILE3='F\\coop-tiers-42-3.txt'
+local FILE3='F\\sbo-tiers-42-3.txt'
 local function on3(tk) return SLOT3..line(6,tk):match('tiers=[^\n]*\n') end
 s.status=on3('1.2.0.11.0;2.1.1.12.0')
 tick(s)

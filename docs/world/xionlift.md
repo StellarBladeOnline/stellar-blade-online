@@ -26,8 +26,8 @@ cutscene or a talk, in photo mode, during a warp and while EVE is off the ground
 would stand within 2 m of any of SB's zone triggers (`SBZoneTriggerActor`). Those triggers start SB's lifts, arrivals
 and story moments. The refusal names the trigger.
 
-The two ends are kept per Steam account and co-op save in `coop-lift-<steamid>-<saves><index>.txt`, beside
-`coop-settings.txt`. A plain solo save has no record and shows no lift.
+The two ends are kept per Steam account and co-op save in `sbo-lift-<steamid>-<saves><index>.txt`, beside
+`sbo-settings.txt`. A plain solo save has no record and shows no lift.
 
 ## The ride
 

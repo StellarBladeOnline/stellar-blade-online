@@ -139,7 +139,7 @@ back. `coop teamshop` opens SB's shop screen, the one the vending machines open,
 buy. It takes the gold and puts the item in EVE's inventory. The player equips the suit in the game's own menu. A suit
 EVE holds is refused before the gold goes. The buy counts toward no achievement.
 
-The module logs `[StellarCoop][TS]` lines in `UE4SS.log`. `coop-status.txt` holds a `teamshop=` line for the rows and
+The module logs `[StellarCoop][TS]` lines in `UE4SS.log`. `sbo-status.txt` holds a `teamshop=` line for the rows and
 a `teamshopui=` line for the screen. [world/teamshop.md](../../world/teamshop.md) lists when `coop teamshop` refuses.
 Nothing of the shop has been tested in game yet.
 

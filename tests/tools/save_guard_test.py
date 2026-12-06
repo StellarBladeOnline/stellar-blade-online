@@ -258,7 +258,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 10. The game running: refused before anything, and again after the backup, before the marker and the copy.
     marker.rename(tmp / 'marker-aside')
-    file[4].rename(tmp / 'coop-aside.sav')
+    file[4].rename(tmp / 'sbo-aside.sav')
     before = tree()
     save_guard.running_game = lambda: True
     assert run(*opt, 'slot', 0, 4)[0] == 2 and tree() == before and len(backups()) == count

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Create a session screen's model (Host a session), no engine call: its rows from the settings' values, what Left,
 -- Right and Select on a row ask for and the cursor. Its setting rows are Options' own (ui/kit/model.lua's OPTIONS:
--- their values, ranges and defaults) and change the same coop-settings.txt keys; a key OPTIONS does not define has no
+-- their values, ranges and defaults) and change the same sbo-settings.txt keys; a key OPTIONS does not define has no
 -- row.
 -- online/session/ui/create.lua gives the ids their words.
 local Options=require('ui.kit.model')
@@ -17,7 +17,7 @@ local LAYOUT={{head='session'},{key='who_can_join'},{key='friends_ask'},{key='ma
     {key='same_place',under=E},{key='same_spawns',under=E},{key='enemy_extra',under=E},{key='bosses',under=E},
     {key='enemy_hp_scale',under=E},{key='boss_hp_scale',under=E},{key='aggro',under=E},{key='shared_world'},
     {key='shared_story'},{key='shared_quests'},{key='revive'},{id='start'},{id='back'}}
--- o: {values= (ui/kit/model.lua's values: the settings in effect), readable= (coop-settings.txt can be read), online=
+-- o: {values= (ui/kit/model.lua's values: the settings in effect), readable= (sbo-settings.txt can be read), online=
 -- (true in Online: no header and no setting row, Start and Back only; the SBO server decides play there)}. Returns
 -- the rows shown: headers {head='session'|'rules'}, settings {id=, key=, row= (Options'), value=, locked=, why=} and
 -- the actions {id='start'|'back', action=true}. Every setting is locked while the file cannot be read (why

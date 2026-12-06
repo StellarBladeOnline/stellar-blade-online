@@ -206,7 +206,7 @@ assert(d.on(M.DEFAULTS,'race'))
 local saved=stored
 rawset(move,'locked',true)
 local message=d.off('error')
-assert(message=='drive off (error): failed, coop-drive.txt kept for the next Lua load: read only',message)
+assert(message=='drive off (error): failed, sbo-drive.txt kept for the next Lua load: read only',message)
 assert(stored==saved and not d.active())
 rawset(move,'locked',nil)
 
@@ -215,7 +215,7 @@ rawset(move,'locked',nil)
 rawset(move,'locked',true)
 ok,why=d.on(M.DEFAULTS,'race')
 rawset(move,'locked',nil)
-assert(not ok and why=='its movement values could not be set (read only); drive off (error): failed, coop-drive.txt '
+assert(not ok and why=='its movement values could not be set (read only); drive off (error): failed, sbo-drive.txt '
     ..'kept for the next Lua load: read only' and not d.active() and stored==saved,why)
 
 -- 6. The next Lua load: the file's values back on that EVE, once, the file cleared; a path that is no EVE only
@@ -223,19 +223,19 @@ assert(not ok and why=='its movement values could not be set (read only); drive 
 local d2=Drive.new({log=log,store=store,settings=settings})
 d2.restore()
 assert(move.MaxAcceleration==2048 and move.GroundFriction==8 and move.BrakingFrictionFactor==2 and stored==nil)
-assert(logs[#logs]=='drive restored from coop-drive.txt: MaxAcceleration=2048 GroundFriction=8 '
+assert(logs[#logs]=='drive restored from sbo-drive.txt: MaxAcceleration=2048 GroundFriction=8 '
     ..'BrakingDecelerationWalking=0 BrakingFrictionFactor=2',logs[#logs])
 stored='/Game/Gone\t1\t1\t1\t1'
 d2.restore()
 assert(stored=='/Game/Gone\t1\t1\t1\t1','Once a Lua load')
 local d3=Drive.new({log=log,store=store,settings=settings})
 d3.restore()
-assert(stored==nil and logs[#logs]=='drive restored from coop-drive.txt: her EVE is gone')
+assert(stored==nil and logs[#logs]=='drive restored from sbo-drive.txt: her EVE is gone')
 -- Nothing to save to: no drive, nothing changed.
-local d4=Drive.new({log=log,store={save=function() return false,'cannot write coop-drive.txt' end,load=function() end,
+local d4=Drive.new({log=log,store={save=function() return false,'cannot write sbo-drive.txt' end,load=function() end,
     clear=function() end},settings=settings})
 ok,why=d4.on(M.DEFAULTS,'race')
-assert(not ok and why=='cannot write coop-drive.txt' and move.MaxAcceleration==2048 and not d4.active())
+assert(not ok and why=='cannot write sbo-drive.txt' and move.MaxAcceleration==2048 and not d4.active())
 
 -- 7. coop race drive: the values, one changed (clamped), the feed, refusals.
 ok,message=d.command()

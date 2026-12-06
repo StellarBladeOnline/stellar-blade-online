@@ -4,7 +4,7 @@
 -- The keep (game/keep.h): the assets SBO uses where the player sees them (a talk, an arrival, a screen), loaded off
 -- the frame by SB's own async loader and held for the game run by the native part's handles, so the collector never
 -- frees them and nothing loads them on the game thread. Modules want their paths when they are made. slow(), once a
--- 250 ms pass right after link.changes(), writes the whole list to coop-keep.txt when it grew (one file: link's
+-- 250 ms pass right after link.changes(), writes the whole list to sbo-keep.txt when it grew (one file: link's
 -- request queue keeps 8), reads the status field keep=<asked> <settled> <in> once, then looks one kept path up a pass
 -- through the soft path (find: core/unreal.lua's object_at, a name-hash find, never a load or a walk) and holds it.
 -- ready(), serves() and get() read no file. Off for the Lua load (wanted() false, ready() true: every module loads as
@@ -52,7 +52,7 @@ function Keep.want(paths)
         end
     end
 end
--- opts: write(text) (coop-keep.txt: ok, why), status() (the pass's status text), log(line), find(path) (the object
+-- opts: write(text) (sbo-keep.txt: ok, why), status() (the pass's status text), log(line), find(path) (the object
 -- in memory and true; nil and nil while it cannot tell yet). Once a Lua load.
 function Keep.setup(opts) o=opts end
 function Keep.wanted(p) return o~=nil and state~='off' and asked[p]==true end
@@ -99,7 +99,7 @@ function Keep.slow()
         dirty=not ok
         if not ok and not told.write then
             told.write=true
-            o.log('keep: coop-keep.txt not written ('..tostring(e)..'); tried again each pass')
+            o.log('keep: sbo-keep.txt not written ('..tostring(e)..'); tried again each pass')
         end
     end
     if not (#order==0 or a and a>=#order and s>=a) then

@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- A comrade in the world (Lily, Adam, the Drone: closet/equip/comrades.lua's kinds): its closet choice
--- (coop-closet-<kind>.txt, closet/equip/studio.lua's comrade_worn) and its own palette (coop-closet-<kind>-colour.txt)
+-- (sbo-closet-<kind>.txt, closet/equip/studio.lua's comrade_worn) and its own palette (sbo-closet-<kind>-colour.txt)
 -- on the world comrade's body, display only. It is an SBCharacter, never the player, whose MeshInfoList body wears
 -- one of its costumes: for Lily the one SB gives her (SBBlueprintLibrary.GetEquipLilyMeshAssetPath); for Adam and the
 -- Drone (the exe has no such call for them) any costume SB was seen putting on its body component on the Equipment
--- page's studio (learn, from closet/equip/studio.lua; kept in coop-closet-<kind>-world.txt so a new session finds
+-- page's studio (learn, from closet/equip/studio.lua; kept in sbo-closet-<kind>-world.txt so a new session finds
 -- it before the page opens). Its own closet/dress.lua dresses that body (no added parts, no head, no file). SB
 -- dresses it again on an equip and on each spawn: a body that wears another costume than ours drops our state with no
 -- engine call and is dressed again with SB's new costume as its own. A map change frees it: it is found again. The

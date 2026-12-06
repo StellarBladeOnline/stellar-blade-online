@@ -15,7 +15,7 @@
 // hand-overs, never while it reads the game or calls it, so a fault there leaves nothing locked. The glue's SEH filter
 // then calls fault(), and the feature stays off for the run. The Worker below is the worker thread's side: the
 // requests, the gates that start and stop a side, channel 2's SBQ lines both ways, the record file, the recording and
-// coop-status.txt's lines. Offsets and functions are for Stellar Blade's Steam build 26123051; the glue runs it only on
+// sbo-status.txt's lines. Offsets and functions are for Stellar Blade's Steam build 26123051; the glue runs it only on
 // the pinned build.
 //
 // The Game the engine takes, every call on the game thread:
@@ -112,7 +112,7 @@ struct Note {
   bool forced = false, warp = false;
   uint64_t from = 0;
 };
-// What the worker takes each time: lines for channel 2, coop-quests.log lines, notices, the record file's text when
+// What the worker takes each time: lines for channel 2, sbo-quests.log lines, notices, the record file's text when
 // it changed (StellarCoopQuests0N.txt, N the slot), the record mode's lines with their times, the status asked, and
 // the side's state as of the last pass ("off", "stopped" after a fault, "waiting role=<r>" until the game's quest unit
 // is found, "on role=<r>" with " partner=<on|off>" when linked, then on a host with several guests " with=<SteamID>"
@@ -1145,7 +1145,7 @@ private:
 
 // ---- The worker's side ----
 
-constexpr size_t kNotes = 8;         // coop-status.txt keeps the last notes.
+constexpr size_t kNotes = 8;         // sbo-status.txt keeps the last notes.
 constexpr uint64_t kRecordMs = 1000; // The record file and the recording are written at most once a second.
 
 // The worker thread's side of the shared quests, between Lua's requests, the link's channel 2, the account's save
@@ -1159,7 +1159,7 @@ constexpr uint64_t kRecordMs = 1000; // The record file and the recording are wr
 // partners' SBQ lines go to the engine, the shared fight's stay on channel 2's list. The record file is written at
 // most once a second and only on a change, at once before a new side reads it; the recording at most once a second.
 // Io: bool send(const std::string &line, uint64_t to) (channel 2 to that member, reliable; false when it cannot go);
-// void say(const std::string &line) (coop-link.log); void trace(const std::string &line) (coop-quests.log); bool
+// void say(const std::string &line) (sbo-link.log); void trace(const std::string &line) (sbo-quests.log); bool
 // load(int slot, std::string &text, size_t max) (the record of co-op slot 0-4, "" when there is none; false when it
 // cannot be read); bool save(int slot, const std::string &text); bool load_recording(std::string &text) (false when
 // there is none); bool save_recording(const std::string &text).
@@ -1182,7 +1182,7 @@ public:
       if (!row(r.quest))
         return "quests force refused: " + std::to_string(r.quest) + " is not a shared quest";
       e_.force(r.quest);
-      return "quests force " + std::to_string(r.quest) + ": asked, the answer follows on screen and in coop-quests.log";
+      return "quests force " + std::to_string(r.quest) + ": asked, the answer follows on screen and in sbo-quests.log";
     case Quests::none: return "quests: no such request";
     default: break;
     }
@@ -1245,7 +1245,7 @@ public:
       started_ = false;
       if ((mode_ == Mode::record || mode_ == Mode::replay) && !e_.latched()) { // Never again on another save.
         io.say(std::string("quests ") + ask_word(ask_) + ": ended by another save" +
-               (mode_ == Mode::record ? "; coop-quests-record.txt keeps the recording" : ""));
+               (mode_ == Mode::record ? "; sbo-quests-record.txt keeps the recording" : ""));
         ask_ = Quests::none;
       }
     }
@@ -1262,7 +1262,7 @@ public:
       e_.pair(pair_ = pair);
   }
 
-  // coop-status.txt's lines: "quests=" and the state, the last notes as "quest_note=<n> <kind> <id> <alias> <zone>"
+  // sbo-status.txt's lines: "quests=" and the state, the last notes as "quest_note=<n> <kind> <id> <alias> <zone>"
   // (kind: ahead, behind, zone, board, locked, kill, unseen, forced, forced_warp or not_forced; zone "-" but for zone)
   // with " <SteamID>" after a host's ahead note (the guest whose line it is). Then the last coop quests status answer
   // as "quests_status=<n> <line>" lines.

@@ -6,8 +6,8 @@
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local S=require('world.xionlift.spot')
 local MOD='mod=v1 steamid=76561198000000001'
-assert(S.key(MOD..'\nslot=coop index=4 marker=ab saves=coop\n')=='coop-lift-76561198000000001-coop4.txt')
-assert(S.key('slot=coop index=2 marker=ab saves=main\n'..MOD)=='coop-lift-76561198000000001-main2.txt')
+assert(S.key(MOD..'\nslot=coop index=4 marker=ab saves=coop\n')=='sbo-lift-76561198000000001-coop4.txt')
+assert(S.key('slot=coop index=2 marker=ab saves=main\n'..MOD)=='sbo-lift-76561198000000001-main2.txt')
 assert(S.key(MOD..'\nslot=main index=4 marker=ab saves=coop\n')==nil,'A plain save has no lift')
 assert(S.key(MOD..'\nslot=solo index=4 marker=ab saves=coop\n')==nil,'A solo save has no lift')
 assert(S.key('slot=coop index=4 marker=ab saves=coop\n')==nil,'No SteamID: no key')

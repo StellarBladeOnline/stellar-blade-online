@@ -11,7 +11,7 @@ local Run=require('online.modes.sp.run.run')
 
 local SLOT='mod=x steamid=7656\nslot=coop index=2\n'
 local XION={map='/game/sbo_world/xion_p',at={X=0,Y=0,Z=0}}
--- coop-status.txt with an sprun line: the fields of t over a line asked nothing yet.
+-- sbo-status.txt with an sprun line: the fields of t over a line asked nothing yet.
 local function st(t)
     local kv={verb='start',asks=0,why='none',tier='-',saved='0',start='-',arrived='0',back='-',returned='0',left='0'}
     for k,v in pairs(t) do kv[k]=v end
@@ -49,7 +49,7 @@ local function fake()
         unrequest=function()
             if f.stuck and f.stuck>0 then
                 f.stuck=f.stuck-1
-                return false,'coop-sp-request.txt not removed: denied'
+                return false,'sbo-sp-request.txt not removed: denied'
             end
             if f.request then event('unrequest') end
             f.request=nil

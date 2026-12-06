@@ -17,7 +17,7 @@
 -- (Ctrl+R) and while a theater plays or photo mode runs. The model's impulses go only while the status line says the
 -- hold is applied (race_hold=1, read every 250 ms); a hold still applied with no drive on is asked off again. Her
 -- velocity and yaw are all this file writes, on the player's own EVE: never a pawn spawned or possessed, never a save.
--- The drift key: coop-settings.txt's drift_keys, read through the player controller's IsInputKeyDown.
+-- The drift key: sbo-settings.txt's drift_keys, read through the player controller's IsInputKeyDown.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local M=require('online.modes.race.drive_model')

@@ -155,7 +155,7 @@ local function put(canvas,w,x,y,width,height) -- Layout units: the HUD's 3840x21
 end
 local function hide(w) w.v=COLLAPSED; w.o:SetVisibility(COLLAPSED) end
 local controller=U.controller
--- opts: {log=function(line), store={save,load,clear} (link.store('coop-ui.txt')), azerty=true or false for the AZERTY
+-- opts: {log=function(line), store={save,load,clear} (link.store('sbo-ui.txt')), azerty=true or false for the AZERTY
 -- move keys (unset: azerty() at each build), uidev=function returning SB's input device byte or nil (link.uidev),
 -- scale=ui_scale (75 to 150 %), sounds=false for ui_sounds=off}.
 function Ui.kit(opts)

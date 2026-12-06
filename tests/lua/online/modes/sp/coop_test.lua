@@ -4,7 +4,7 @@
 -- online/modes/sp/coop.lua, the relay of SP's lines, over a fake Link and in-memory files: SP's out file to mode line
 -- sp (the first read sends none, each later line once in seq order, 2 a pass, a bad line dropped, nothing while no one
 -- is linked, the .tmp while the file is missing, SP's seq kept while neither is there, SP's seq starting over, no out
--- file at the first pass); mode line sp to coop-sp-link-in.txt (the link line, a seq that goes on after the old
+-- file at the first pass); mode line sp to sbo-sp-link-in.txt (the link line, a seq that goes on after the old
 -- file's, the newest 64, link=down at the first pass, at the session's end and at coop off, a failed write tried
 -- again); the start on mode word spstart (the host's once SB's entry returned 1, the guest's own run with role guest);
 -- the host words. The lines here are made up.
@@ -19,7 +19,7 @@ local files={
     remove=function(p) if disk[p] then disk[p]=nil return true end return nil,p..': No such file or directory',2 end,
     rename=function(a,b) if not disk[a] then return nil,'no file',2 end disk[b],disk[a]=disk[a],nil return true end,
 }
-local IN,OUT='SBO\\coop-sp-link-in.txt','SP\\sbo-link-out.txt'
+local IN,OUT='SBO\\sbo-sp-link-in.txt','SP\\sbo-link-out.txt'
 local function lines(text)
     local t={}
     for l in tostring(text or ''):gmatch('[^\n]+') do t[#t+1]=l end

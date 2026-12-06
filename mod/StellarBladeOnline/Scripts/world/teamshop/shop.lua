@@ -20,7 +20,7 @@ Shop.WAIT=5 -- s: how long an open waits for the native part's answer.
 Shop.ROWS=Enemy.rows(R.ROWS)
 -- rows/rows.h's refusals of a gate that stayed shut (busy, net, unread): the title asks again, so nothing is decided.
 local SHUT={busy=true,net=true,unread=true}
--- coop-status.txt's teamshopui line (world/teamshop/shop_ui.h's status_line) as fields: state (off, opened, refused,
+-- sbo-status.txt's teamshopui line (world/teamshop/shop_ui.h's status_line) as fields: state (off, opened, refused,
 -- fault), asks (a number), why (a refusal's word), where (a fault's), line; nil without one.
 function Shop.line(status)
     local line=('\n'..(status or '')):match('\nteamshopui=([^\r\n]*)')
@@ -89,7 +89,7 @@ function Shop.new(o)
         end
         local s=Shop.line(status())
         if not s then
-            return false,'coop-status.txt has no teamshopui line: the native part is older than the team shop'
+            return false,'sbo-status.txt has no teamshopui line: the native part is older than the team shop'
         end
         if s.state=='fault' then
             return false,'the team shop screen stopped on a fault this game run ('..tostring(s.where)..')'

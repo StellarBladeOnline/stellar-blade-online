@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The SBO lobby (design-lobby 3), the native half, free of Windows: the recruiter's Join seen through its action's
-// vtable slot, the session record's states, the why words and coop-status.txt's sbo line. online/lobby/sbo_game.inc and
+// vtable slot, the session record's states, the why words and sbo-status.txt's sbo line. online/lobby/sbo_game.inc and
 // sbo_worker.inc make the swap and the asks; tests/native/game/sbo_test.cpp checks this file on the build machine.
 //
 // SB builds a ZoneEvent action (FUN_141b31280 case 1) with vtable 0x145bfec60, in .link. Its slot +0x20,
@@ -301,7 +301,7 @@ constexpr Title title_action(Record r, bool created_equal, bool same_stat) {
 // the .sav is the session save, keep (C1 restores at the title) when it moved.
 enum class Loaded : uint8_t { nothing, repair, keep };
 
-// coop-status.txt's sbo line. last numbers each sbo request the native part answered; verb is its word and result its
+// sbo-status.txt's sbo line. last numbers each sbo request the native part answered; verb is its word and result its
 // outcome (running, done or a why word), each - while empty.
 struct Status {
   bool on = false, armed = false;

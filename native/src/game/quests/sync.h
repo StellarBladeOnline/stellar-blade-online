@@ -813,7 +813,7 @@ inline bool in_list(std::string_view list, std::string_view zone) {
   }
 }
 
-// quest_deny in coop-settings.txt: aliases or IDs of shared quests, separated by commas or spaces. Their steps are
+// quest_deny in sbo-settings.txt: aliases or IDs of shared quests, separated by commas or spaces. Their steps are
 // marked '#' by the host. unknown gets the entries that name no shared quest.
 using Deny = std::bitset<kRowCount>;
 inline Deny parse_deny(std::string_view list, std::string *unknown = nullptr) {
@@ -1421,7 +1421,7 @@ public:
   bool take_changed() { return std::exchange(changed_, false); }
   // Her step lines since the last call, for accept() and the engine's calls.
   std::vector<Message> take_steps() { return std::exchange(steps_, {}); }
-  std::vector<std::string> log; // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log; // Lines for sbo-*.log, taken by the glue.
 
 private:
   // Her step line, of this generation: a shared quest, fitting its row, from a line of ours, not older than her last
@@ -2115,7 +2115,7 @@ public:
   const Record &record() const { return record_; }
   bool take_changed() { return std::exchange(changed_, false); }
   const Zones &zones() const { return zones_; }
-  std::vector<std::string> log;  // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log;  // Lines for sbo-*.log, taken by the glue.
   std::vector<uint16_t> behind; // Quests she is first found behind on this session, for the glue's notice.
   std::vector<uint16_t> ahead;  // Quests her ahead line went out for (after kAheadMs), for the glue's notice.
 

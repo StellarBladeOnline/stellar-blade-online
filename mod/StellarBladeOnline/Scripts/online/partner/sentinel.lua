@@ -4,14 +4,14 @@
 -- The crash sentinel for mod assets. Before the ghost (online/partner/puppet.lua) hands the engine an asset your CNS
 -- packs declare or a mod both players have holds (core/link.lua's mod_assets(): its load, SetSkeletalMesh, a cloth
 -- built on it, SetMaterial, a dynamic instance and its values, the hidden slots, an effect's spawn), call() writes
--- coop-cns-call.txt with that asset's path and outfit (or container), and empties it once the call returns or raises.
+-- sbo-cns-call.txt with that asset's path and outfit (or container), and empties it once the call returns or raises.
 -- Only that span is marked: a crash anywhere else finds the file empty. A file still full at the next Lua load means
--- the game died inside such a call, so new() puts that asset on the set-aside list (coop-cns-aside.txt, under the mod's
+-- the game died inside such a call, so new() puts that asset on the set-aside list (sbo-cns-aside.txt, under the mod's
 -- version), empties the marker and returns the asset, for the log and a notice. The ghost draws a set-aside asset as
 -- missing (aside()). reset() empties the list (coop cns reset), and a list written by another version is dropped at
 -- load.
 local Sentinel={}
-Sentinel.MARKER,Sentinel.LIST='coop-cns-call.txt','coop-cns-aside.txt'
+Sentinel.MARKER,Sentinel.LIST='sbo-cns-call.txt','sbo-cns-aside.txt'
 -- files: core/link.lua's link (read_file, write_file, write_now, mod_assets), or nil without the native part: then
 -- nothing is marked or set aside. version: the mod's (main.lua's VERSION). Returns the sentinel, and {path=, outfit=}
 -- when the last Lua load's game died during a call.

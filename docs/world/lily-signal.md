@@ -149,7 +149,7 @@ that belong after a fight (2B, 3H, 4K) wait for that fight, or for 25 s in the r
 3C needs 3B, and 3J needs 3I. After 3K Lily is out of radio range, so a scene of hers that has not played by then never
 plays. The lines about Oblivion show only when Quest_Sub_030 is complete.
 
-Each scene plays once for a co-op slot. The played scenes are in `coop-mxiii-talks-<slot>.txt` beside `coop-settings.txt`,
+Each scene plays once for a co-op slot. The played scenes are in `sbo-mxiii-talks-<slot>.txt` beside `sbo-settings.txt`,
 not in the save: loading an older save does not bring them back, and starting "On Time" again clears the file. Each
 scene logs one `[StellarCoop][LY] zone talk` line. A scene left half played when EVE leaves the world plays again from its
 start.
@@ -261,7 +261,7 @@ line. The status lines and the native part's own lines are listed in
 
 ## Status lines
 
-The native part reports Lily's signal in `coop-status.txt`:
+The native part reports Lily's signal in `sbo-status.txt`:
 
 - `signal=`, the quests' rows and the borrowed choice row, in the same forms as the `lion=` line (see
   [Cut boss](../fight/bosses.md#cut-boss-coop-lion)): `signal=off` before an ask, `signal=rows added=25/25 asks=1 spawns=? char=0/0
@@ -288,7 +288,7 @@ The native part reports Lily's signal in `coop-status.txt`:
     task Complete in its vtable).
   - `signalquest=fault asks=<a> where=<where>` after a fault.
 
-The native part's own lines, in `coop-link.log`:
+The native part's own lines, in `sbo-link.log`:
 
 | Line | What it answers |
 | --- | --- |

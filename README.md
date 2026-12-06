@@ -62,7 +62,7 @@ equipment back ([SBO lobby: Leaving](docs/online/lobby.md#leaving)).
 
 This version uses link protocol 35 and does not link with 0.12.1 or older, so every player has to update. Every on/off
 setting is now on by default, the experimental ones included; most of them have not been tested in game
-([Settings](docs/players/settings.md#coop-settingstxt)).
+([Settings](docs/players/settings.md#sbo-settingstxt)).
 
 ## What it does
 

@@ -41,7 +41,7 @@ end
 -- scaling (1.35 and 1.15 by default) in whole percents. A test's change goes as a plain whole number; a test never
 -- carries fight_chars.
 coop('fight','on')
-assert(last()=='[StellarCoop] STOP: shared enemies are off in coop-settings.txt (shared_enemies=off)\n' and #asked==0)
+assert(last()=='[StellarCoop] STOP: shared enemies are off in sbo-settings.txt (shared_enemies=off)\n' and #asked==0)
 for _,mode in ipairs({'probe','record','replay'}) do
     coop('fight',mode)
     local line='fight '..mode..(mode=='record' and ' scale 135 115' or '')
@@ -52,7 +52,7 @@ for _,case in ipairs({{{'hp','-10'},'fight test hp -10'},{{'hp','+5'},'fight tes
         {{'st','-007'},'fight test st -7'},{{'kill'},'fight test kill'}}) do
     coop('fight','test',table.unpack(case[1])); assert(asked[#asked]==case[2],asked[#asked])
 end
--- status asks the native part (its stats line) and answers with the fight= line, the way coop-status.txt has it.
+-- status asks the native part (its stats line) and answers with the fight= line, the way sbo-status.txt has it.
 local before_status=#asked
 fight_text='fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2'
 coop('fight','status')
@@ -101,7 +101,7 @@ for _,case in ipairs({{{'probe'},'fight pilot probe'},{{'off'},'fight pilot off'
 end
 local before_pilot=#asked
 coop('fight','pilot','on')
-assert(#asked==before_pilot and last()=='[StellarCoop] STOP: same place is off in coop-settings.txt (same_place=off)\n',
+assert(#asked==before_pilot and last()=='[StellarCoop] STOP: same place is off in sbo-settings.txt (same_place=off)\n',
     last())
 pilot_text='pilot=on piloted=3 owned=1 drawn=2 probe=on'
 coop('fight','pilot','status')
@@ -134,7 +134,7 @@ settings_text='shared_enemies=on\nfight_chars=15011001 2\n'
 status_text=plain
 load_main(true)
 local all=table.concat(printed,'|')
-assert(all:find('rules: coop-settings.txt (solo and Coop): shared_enemies=on;fight_chars=15011001 2;',1,true) and all:find(';same_place=off;',1,true)
+assert(all:find('rules: sbo-settings.txt (solo and Coop): shared_enemies=on;fight_chars=15011001 2;',1,true) and all:find(';same_place=off;',1,true)
     and logged('spawn filter: off (experimental)'),all)
 for _,waiting in ipairs({plain,with_slot('slot=unknown index=? marker=4\n'),
         with_slot('friend=1 0 slot=coop index=4 marker=4\n')}) do
@@ -432,14 +432,14 @@ for _,step in ipairs({
         {'fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2',''},
         {'fight=off why=coop fight off',''},
         {'fight=waiting mode=on why=no friend linked',''},
-        {'fight=off why=the game build is not the pinned one','Shared enemies off. coop-link.log says why.'},
+        {'fight=off why=the game build is not the pinned one','Shared enemies off. sbo-link.log says why.'},
         {'fight=on mode=record role=host enemies=0 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2',''},
-        {'fight=off why=the recording is full (4 MB or 20000 lines)','Shared enemies off. coop-link.log says why.'},
+        {'fight=off why=the recording is full (4 MB or 20000 lines)','Shared enemies off. sbo-link.log says why.'},
         {'fight=on mode=replay role=guest pairs=2 claims=0 corrections=1 kills=0 floored=0 desync=0 sim_us=5/9 '
             ..'threads=1/1/2',''},
         {'fight=on mode=on role=host enemies=2 claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2',
             'Shared enemies on: 2 enemies linked.'},
-        {'fight=stopped why=fault','Shared enemies stopped until the game restarts. coop-link.log says why.'},
+        {'fight=stopped why=fault','Shared enemies stopped until the game restarts. sbo-link.log says why.'},
         {'fight=stopped why=fault',''}}) do
     local got=fight_step(step[1])
     assert(got==step[2],tostring(step[1])..': '..got)
@@ -534,11 +534,11 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','x'},{'status','x'}})
     coop('pvp',table.unpack(bad)); assert(last()==PVP_USE and #asked==0,table.concat(bad,' ')..': '..last())
 end
 coop('pvp','on')
-assert(last()=='[StellarCoop] STOP: the PvP test is off in coop-settings.txt (pvp_spike=off)\n' and #asked==0)
+assert(last()=='[StellarCoop] STOP: the PvP test is off in sbo-settings.txt (pvp_spike=off)\n' and #asked==0)
 settings_text='pvp_spike=on\n' -- shared_enemies=on by default.
 load_main(true)
 coop('pvp','on')
-assert(last()=='[StellarCoop] STOP: the PvP test needs shared_enemies=off in coop-settings.txt: both use the same '
+assert(last()=='[StellarCoop] STOP: the PvP test needs shared_enemies=off in sbo-settings.txt: both use the same '
     ..'fight job\n' and asked[#asked]~='fight pvp',last())
 settings_text='pvp_spike=on\nshared_enemies=off\n'
 load_main(true)

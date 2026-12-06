@@ -192,7 +192,7 @@ inline std::string summary(const Entry *entries, int count) {
   }
   return "shortcut saves: " + std::to_string(found) + " of " + std::to_string(count) + " found" +
          (items.empty() ? "" : ": " + items) +
-         "; each one's line is in coop-link.log; loading one needs shortcut_load=on (docs/usage.md)";
+         "; each one's line is in sbo-link.log; loading one needs shortcut_load=on (docs/usage.md)";
 }
 
 } // namespace coop::shortcut

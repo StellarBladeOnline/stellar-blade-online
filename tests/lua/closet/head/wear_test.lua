@@ -860,7 +860,7 @@ local tests = {
         ok(trace:find('^SBHair mesh CH_P_EVE_Hair01 true|SBHair anim HR01_AnimBP_C|SBHair physics none false|'
             .. 'SBHair material 0 MI_HR01_TypeB|SBHair rotation 0 0 0|'), trace)
         ok(trace:find('SBPonytail mesh CH_P_EVE_Hair_PonyTail_2 true', 1, true), trace)
-        ok(logs[1]:find('^head: restore from coop%-closet%.txt: SBHair back; SBPonytail back'), logs[1])
+        ok(logs[1]:find('^head: restore from sbo%-closet%.txt: SBHair back; SBPonytail back'), logs[1])
         -- A component that no longer shows a closet piece is left alone. The log says so.
         w = world()
         ok(w.wear({hair('SB.Hair_001')}))
@@ -916,7 +916,7 @@ local tests = {
             asked, logs = {}, {}
             Head.new({log = function(m) logs[#logs + 1] = m end, fits = fits}).restore(line)
             for _, p in ipairs(asked) do ok(not p:find('EVE_0', 1, true), 'no find of the gone EVE: ' .. p) end
-            ok(logs[1]:find('^head: restore from coop%-closet%.txt: the EVE of the line is gone %(a load%), no walk for '
+            ok(logs[1]:find('^head: restore from sbo%-closet%.txt: the EVE of the line is gone %(a load%), no walk for '
                 .. 'her; SBHair: nothing to give back'), logs[1])
             eq(w.eve.hair.SkeletalMesh, h07, 'the new EVE keeps what she wears')
         end)

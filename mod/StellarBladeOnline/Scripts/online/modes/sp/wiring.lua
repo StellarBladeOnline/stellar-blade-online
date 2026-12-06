@@ -90,7 +90,7 @@ local notice=require('online.modes.sp.ui.notice').new({
     world=function() return M.hud_shown==true end,
     log=log,
 })
--- The relay: SP's lines through SP's sbo-link-out.txt and our coop-sp-link-in.txt; coop sp start's role (solo or
+-- The relay: SP's lines through SP's sbo-link-out.txt and our sbo-sp-link-in.txt; coop sp start's role (solo or
 -- host) and the host's start sent to the guest.
 M.sp=require('online.modes.sp.coop').new({
     link=M.link,

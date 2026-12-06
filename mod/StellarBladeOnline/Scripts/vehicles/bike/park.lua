@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The parked bike's rules, no engine call: whether her feet reach it for a mount, where it is from her camera when they
 -- do not, where a mount puts her so the part lands on it, which spot a dismount parks at, how far her capsule is from
--- the bike's, when the bike turns solid, its record per account and save (coop-bike-<steamid>-<saves><index>.txt) and
+-- the bike's, when the bike turns solid, its record per account and save (sbo-bike-<steamid>-<saves><index>.txt) and
 -- its line on the link (park or none).
 -- tests/lua/vehicles/bike/park_test.lua covers it with lua5.4 alone.
 -- A place is {map=<package path>, at={X,Y,Z}, rot={Pitch,Yaw,Roll}}: the bike's root (her feet while she rides) and
@@ -66,7 +66,7 @@ function P.map_name(map,worlds)
     for alias,path in pairs(worlds or {}) do if path==map then return alias end end
     return map:match('[^/]+$') or map
 end
--- A number as text with a dot whatever the locale (coop-bike.txt's and the record's).
+-- A number as text with a dot whatever the locale (sbo-bike.txt's and the record's).
 function P.number(v) return (string.format('%.9g',v):gsub(',','.')) end
 -- The record's file for this account and save, from the status text: the mod= line's SteamID, the slot= line's index
 -- while its verdict is coop or main, its saves= word. nil while any of them does not read (the title, a load, an
@@ -76,7 +76,7 @@ function P.key(status)
     local slot,index,saves=raw:match('\nslot=(%a+) index=(%d) marker=%S+ saves=(%a+)')
     local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
     if not (id and (slot=='coop' or slot=='main') and (saves=='coop' or saves=='main')) then return nil end
-    return ('coop-bike-%s-%s%s.txt'):format(id,saves,index)
+    return ('sbo-bike-%s-%s%s.txt'):format(id,saves,index)
 end
 -- The record's line (version 1, no newline): the map, then X Y Z, Pitch Yaw Roll, tab-separated.
 function P.line(place)

@@ -15,7 +15,7 @@
 // quest shown as ahead on both sides, a re-join snapshot, a host that comes on after her, coop quests force and
 // status, and lost lines, loading screens and reloads on both sides; a recording replayed into another save; and the
 // worker's side as the glue drives it (the gates that start and end a side, channel 2's SBQ lines beside the fight's,
-// the record file, the recording, coop-status.txt's lines).
+// the record file, the recording, sbo-status.txt's lines).
 #include "game/quests/engine.h"
 
 #include <array>
@@ -1452,7 +1452,7 @@ void record_replay() {
 // ---- The worker's side ----
 
 // The worker's files and channel 2, as glue/tick.cpp's QuestIo gives them: the records of the account's co-op slots,
-// the recording, the lines sent, coop-link.log and coop-quests.log.
+// the recording, the lines sent, sbo-link.log and sbo-quests.log.
 struct Desk {
   std::vector<std::string> sent, said, traced;
   std::vector<uint64_t> sent_to; // sent_to[i]: whom sent[i] went to.
@@ -1519,7 +1519,7 @@ struct Desktop {
 // coop quests on as glue/steam.cpp drives it: it waits for a friend, then for a co-op save; it runs the side the lobby
 // gives with that co-op slot's record, and ends when she leaves, when another save is loaded or when asked; the next
 // one starts once the engine took the end (her off first). Channel 2's fight lines stay for the shared fight. The
-// record file is written on a change, at most once a second; a notice goes into coop-status.txt as a numbered
+// record file is written on a change, at most once a second; a notice goes into sbo-status.txt as a numbered
 // quest_note line, a status answer as quests_status lines; force, record, replay, a fault and coop off.
 void workers() {
   auto host = std::make_unique<Desktop>(), guest = std::make_unique<Desktop>();
@@ -1763,7 +1763,7 @@ void workers() {
     rec->pass(now), play->pass(now), now += 250;
   assert(rec->state() == "quests=off" && !rec->e.active() && rec->io.recording_saves == 2);
   assert(rec->io.recording.find(q("q 1 1 41 1 - - - .")) != std::string::npos);
-  assert(has(rec->io.said, "quests record: ended by another save; coop-quests-record.txt keeps the recording"));
+  assert(has(rec->io.said, "quests record: ended by another save; sbo-quests-record.txt keeps the recording"));
   assert(play->state() == "quests=off" && count(play->io.traced, "quests: replay of ") == replays + 1);
   assert(has(play->io.said, "quests replay: ended by another save"));
 }

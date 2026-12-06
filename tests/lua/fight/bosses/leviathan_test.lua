@@ -5,7 +5,7 @@
 -- mesh's or clip's skeleton and a class's super class, a class found once its Blueprint's package loads; the
 -- CharacterTable rows that name it, by row name or name field, with their ID and MeshScale; a table it cannot read said
 -- so) and spawns nothing; show spawns one plain /Script/Engine.Actor 6 m ahead of EVE, facing her, with collision off
--- and one mesh component (a static one for the statue), writes coop-leviathan.txt and plays each clip of the mesh's
+-- and one mesh component (a static one for the statue), writes sbo-leviathan.txt and plays each clip of the mesh's
 -- skeleton twice in turn, a log line a step, a clip the engine collected found again without counting as a Doro reload;
 -- a second show replaces the first; play holds one clip (by suffix, else anywhere in its name, any case) and play alone
 -- resumes the cycle; off, coop off, a map change, no EVE and its first error remove it and clear the file (kept when
@@ -20,7 +20,7 @@
 -- material and default puts the mesh's own back, the skin kept across play, move and a new show; move and skin make no
 -- call on a display whose actor is gone. The free camera: show and play turn it on, cam toggles it and sets its speed;
 -- on, a plain actor with one CameraComponent where the game's camera was is the view target, and the controller ignores
--- move and look input; a coop-leviathan.txt that cannot be written leaves it off; each frame the keys (QWERTY and
+-- move and look input; a sbo-leviathan.txt that cannot be written leaves it off; each frame the keys (QWERTY and
 -- AZERTY, Shift 4 times as fast, a hitch capped at 0.1 s) and the mouse move and turn it, and nothing reads a key while
 -- the co-op menu is open; off, coop off, a map change, its first error and the next Lua load put the view back on what
 -- it showed before (EVE when that is gone), leave a view the game took meanwhile, put both ignore flags back as they
@@ -189,7 +189,7 @@ function eve:IsA(k) return k.path=='/Script/SB.SBCharacter' end
 function eve:GetWorld() return world end
 function eve:K2_GetActorRotation() return {Pitch=0,Yaw=eve_yaw,Roll=0} end
 player=eve
-local stored -- coop-leviathan.txt's line.
+local stored -- sbo-leviathan.txt's line.
 local store={save=function(line) stored=line; return true end,load=function() return stored end,
     clear=function() stored=nil end}
 local save=store.save
@@ -728,10 +728,10 @@ pc.view=dialogue
 ok,why=lv.command('cam')
 assert(ok and pc.view==dialogue and pc.move_n==0 and pc.look_n==0 and newest().destroyed,'Taken: left to the game')
 pc.view=eve
--- A coop-leviathan.txt that cannot be written: no free camera, its actor gone, the controller as it was.
-store.save=function() return false,'cannot write coop-leviathan.txt' end
+-- A sbo-leviathan.txt that cannot be written: no free camera, its actor gone, the controller as it was.
+store.save=function() return false,'cannot write sbo-leviathan.txt' end
 ok,why=lv.command('cam')
-assert(not ok and why=='no free camera: coop-leviathan.txt not written (cannot write coop-leviathan.txt)'
+assert(not ok and why=='no free camera: sbo-leviathan.txt not written (cannot write sbo-leviathan.txt)'
     and newest().destroyed and pc.view==eve and pc.move_n==0 and pc.look_n==0 and not lv.filming(),why)
 store.save=save
 -- A camera that cannot be made: the show stands and says so, its actor gone, nothing of the controller changed.

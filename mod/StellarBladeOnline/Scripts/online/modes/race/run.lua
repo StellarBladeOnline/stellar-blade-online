@@ -4,7 +4,7 @@
 -- coop race: Doro races on a track the player records, on the game thread. online/modes/race/model.lua holds the track
 -- file, the rules and the race lines; this file is the game side. coop race record <name> starts a track at EVE's feet
 -- and facing, race_key (F9) or coop race cp drops a checkpoint at her feet, coop race save [laps] writes
--- coop-track-<name>.txt beside coop-settings.txt (through core/link.lua: a temporary file, then a rename) and coop race
+-- sbo-track-<name>.txt beside sbo-settings.txt (through core/link.lua: a temporary file, then a rename) and coop race
 -- cancel drops the recording. coop race start <name> arms a race on that file as the host, or alone with no friend
 -- linked; coop race quit leaves it. With a friend linked, her game answers the host's lines as the guest. In coop
 -- loopback with no friend our own lines come back as hers: a second, guest model, run by the loopback ghost's feet,
@@ -23,7 +23,7 @@
 -- writes its track file only; in a match lobby a match round also teleports EVE onto her slot, at its start and at GO.
 -- At GO a racer out of her slot whom SB's chair seats sits out instead of the teleport.
 -- Its first Lua error ends the race and its look for this Lua load. The display Doros' paths stay in
--- coop-race-doros.txt while they stand, so the next Lua load (Ctrl+R mid-race) destroys them at its first tick; the
+-- sbo-race-doros.txt while they stand, so the next Lua load (Ctrl+R mid-race) destroys them at its first tick; the
 -- native part puts her movement values and tick option back at that load.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
@@ -66,14 +66,14 @@ local why_of=U.why
 -- drive), look (online/modes/race/doro.lua's Doro.new: on, off, emote, drive, log), drive
 -- (online/modes/race/drive.lua's Drive.new), tell(build) (main.lua's notices: build(words) puts one together), night()
 -- (a Night Operation run is on), slot() (true on a co-op save, else false and why), paused() (the game paused or on one
--- of its screens, read every 250 ms), settings (main.lua's: race_key, ui_language), store (coop-race-doros.txt
+-- of its screens, read every 250 ms), settings (main.lua's: race_key, ui_language), store (sbo-race-doros.txt
 -- through link.store; nil without the native part) and dismount(why) (vehicles/bike/ride.lua's stop: EVE off the bike,
 -- which also ends its drive), riding() (whether EVE rides the bike, which drives with its own copy of
 -- online/modes/race/drive.lua). No race starts while she rides; the guest's answer to a track line takes her off the
 -- bike first. Optional: match_lobby() (we are in a match lobby: coop race start is refused), round_tick() (the match
 -- round's 250 ms work, online/modes/race/match/round.lua's tick), round_stop(why) (its stop, at coop off),
 -- resting() (SB's own interaction runs on EVE: a hall chair of SB seats her, read at GO of a match race) and
--- saved(name) (a track saved: online/modes/race/wiring.lua adds it to coop-tracks.txt).
+-- saved(name) (a track saved: online/modes/race/wiring.lua adds it to sbo-tracks.txt).
 function Race.new(o)
     local log,link,puppet,look,tell,drive=o.log,o.link,o.puppet,o.look,o.tell,o.drive
     local store=o.store or {save=function() end,load=function() end,clear=function() end}
@@ -128,7 +128,7 @@ function Race.new(o)
         end
         return true
     end
-    -- The race gone on this PC: its Doros (one that would not go stays in coop-race-doros.txt for the next Lua load),
+    -- The race gone on this PC: its Doros (one that would not go stays in sbo-race-doros.txt for the next Lua load),
     -- the look and her ghost's Doro mode if it turned them on, the HUD.
     local function close(r,why)
         if race==r then race=nil end
@@ -419,7 +419,7 @@ function Race.new(o)
         if not e then return false,'no EVE in the world' end
         local file=R.file(name)
         local text=link.read_file(file)
-        if not text then return false,'no '..file..' beside coop-settings.txt' end
+        if not text then return false,'no '..file..' beside sbo-settings.txt' end
         local t,why=R.parse_track(text)
         if not t then return false,file..' is not a track ('..why..')' end
         local map=U.map_of(e)
@@ -497,7 +497,7 @@ function Race.new(o)
         rec=nil
         if o.saved then o.saved(name) end
         tell(function(w) return w.race.saved:format(name,#t.cps) end)
-        return true,'Track saved as '..file..' beside coop-settings.txt: coop race start '..name..' races it.'
+        return true,'Track saved as '..file..' beside sbo-settings.txt: coop race start '..name..' races it.'
     end
     -- record <name>, cp, save [laps], cancel, start <name>, quit; drive (online/modes/race/drive.lua's).
     function self.command(sub,a,extra)
@@ -593,7 +593,7 @@ function Race.new(o)
         local r=race
         if r and r.role=='match' then pcall(close,r,why) end
     end
-    -- The Doros an earlier Lua load left standing (coop-race-doros.txt): each destroyed if it still is one.
+    -- The Doros an earlier Lua load left standing (sbo-race-doros.txt): each destroyed if it still is one.
     local function sweep()
         local line=store.load()
         if not line then return end

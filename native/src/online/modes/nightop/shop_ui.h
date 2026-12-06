@@ -84,7 +84,7 @@ inline Answer unpack(uint64_t w) {
   return a;
 }
 
-// coop-status.txt's nightshop line (online/modes/nightop/shop.lua reads it):
+// sbo-status.txt's nightshop line (online/modes/nightop/shop.lua reads it):
 //   nightshop=off                                             (never asked this game run)
 //   nightshop=<open|closed|?> seeds=<n|?> asks=<a> last=<ask>:<why>
 //   nightshop=fault asks=<a> where=<text, maybe with spaces>
@@ -108,7 +108,7 @@ inline std::string status_line(const Status &s) {
          " seeds=" + (s.seeds < 0 ? std::string("?") : std::to_string(s.seeds)) + " asks=" + std::to_string(a.asks) +
          " last=" + (a.ask < kAsks ? kAskWords[a.ask] : "?") + ":" + why_word(a.why);
 }
-// The log line for an answer (coop-link.log).
+// The log line for an answer (sbo-link.log).
 inline std::string describe(const Answer &a) {
   const std::string word = std::string("nightshop ") + (a.ask < kAsks ? kAskWords[a.ask] : "?");
   if (a.why != Why::none)

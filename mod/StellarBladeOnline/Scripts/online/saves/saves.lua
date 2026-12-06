@@ -8,7 +8,7 @@
 -- line's saves=main), the Steam ID is known and no copy pass runs, once the kit has its whole look: Convert and play
 -- co-op (Play co-op once a co-op copy exists in this account's save folder), Play solo normally, Decide later (Esc or B
 -- on a pad, or 60 s with no key: a pad the native part cannot read cannot answer) and Don't ask again, which writes
--- auto_coop_save=always as one line of coop-settings.txt, then plays co-op. Co-op asks the native part for "saves coop"
+-- auto_coop_save=always as one line of sbo-settings.txt, then plays co-op. Co-op asks the native part for "saves coop"
 -- (it makes or refreshes the copies, then switches the save name, at the title only) and shows the pass's steps until
 -- saves=coop; a pass that ends without the switch, or a request with no answer in 2 s, shows why, with only the solo
 -- choices left. An unread status is no answer. A solo choice after a request asks "saves main", which withdraws a
@@ -35,7 +35,7 @@ local Saves={}
 local BACK,WAIT,SLOW,IDLE,ARM=0.15,8,480,240,1
 -- always: a switch that got no answer at all (no pass started, so no reason in the status) is asked again this many
 -- times in the same visit of the title. At a game start the native part may judge the title a moment after Lua does,
--- and refuses a request that comes first ("the title screen is not shown", in coop-link.log).
+-- and refuses a request that comes first ("the title screen is not shown", in sbo-link.log).
 local RETRY=3
 local WIDE,BODY=78,5 -- Columns a body row (18 layout units each, as the feed's); body rows.
 local CHOICES={ask={'coop','solo','later','always'},error={'solo','later'}}
@@ -136,7 +136,7 @@ function Saves.new(o)
             log('co-op saves: no answer to the switch; asked again ('..tries..' of '..RETRY..')')
             return
         end
-        log('co-op saves stay off: '..(why or 'no switch (coop-link.log says why)'))
+        log('co-op saves stay off: '..(why or 'no switch (sbo-link.log says why)'))
         if open then phase,cursor,idle='error',1,0 else phase,queued=nil,{'off',why} end
     end
     -- "saves coop", then the pass followed: on the question while it is open, else for a notice.
@@ -151,12 +151,12 @@ function Saves.new(o)
     local function answer(id)
         if id=='coop' or id=='always' then
             if id=='always' then
-                local file,new,why_not=link.settings_text(),nil,'coop-settings.txt cannot be read'
+                local file,new,why_not=link.settings_text(),nil,'sbo-settings.txt cannot be read'
                 if file then new,why_not=SF.set(file,'auto_coop_save','always') end
                 local saved=new~=nil
                 if saved then saved,why_not=link.write_settings(new) end
                 if saved then settings.auto_coop_save='always' end
-                log('co-op saves: auto_coop_save=always '..(saved and 'saved in coop-settings.txt'
+                log('co-op saves: auto_coop_save=always '..(saved and 'saved in sbo-settings.txt'
                     or 'not saved: '..tostring(why_not)))
             end
             switch(link.saves() or {})
@@ -225,13 +225,13 @@ function Saves.new(o)
         if title and not world then
             if info.build and info.saves=='off' and want~='off' and not told then
                 told,queued=true,{'build'}
-                log('co-op saves: off on this game build (coop-link.log: engine off): your own saves')
+                log('co-op saves: off on this game build (sbo-link.log: engine off): your own saves')
             end
             local again=invited and visit and not reasked and want=='ask' -- An invite after an answer without co-op.
             if (not visit or again) and not phase and want~='off' and info.saves=='main' and info.steamid
                 and not (info.convert or ''):find('^busy') then
                 -- always asks at once, so it waits for the native part to judge the title too (slot=none): it reads
-                -- coop-state.txt's world=title on its own pass, and a request that comes first is refused for the run.
+                -- sbo-state.txt's world=title on its own pass, and a request that comes first is refused for the run.
                 if want=='always' then if info.slot=='none' then switch(info) end
                 elseif kit.off() then
                     visit,reasked=true,reasked or invited

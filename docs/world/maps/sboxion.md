@@ -19,7 +19,7 @@ lower street. EVE walks down to it from the gate G18. [The Tetrapod's door](#the
 Tetrapod interior. [The NPCs](#the-npcs) are display bodies in those rooms and in the district: eleven today. The
 commands are left out of the usage line.
 They run on a [co-op save](../../players/playing-with-a-friend.md#co-op-saves), alone or in an online session. In a
-session each player enters with `coop xion` and sees the other's ghost there. Their lines go to `UE4SS.log` as `[StellarCoop][SX]` and the native part's to `coop-link.log`.
+session each player enters with `coop xion` and sees the other's ghost there. Their lines go to `UE4SS.log` as `[StellarCoop][SX]` and the native part's to `sbo-link.log`.
 
 ## The test pak
 
@@ -149,7 +149,7 @@ The [function wheel](../../players/interface.md#function-wheel) runs it too.
 `coop xion` refuses with nothing asked when the save is not a co-op save, without the pak,
 when the rows were refused and when EVE is already in SBO Xion. The native part then refuses the warp during a
 cutscene or talk, in photo mode, during a warp, a camp request or a reload, in a zone of type 3, 5 or 6 and after
-`coop off`. Its refusal is one word in `coop-link.log` and in the `sboxionwarp=` line of `coop-status.txt`.
+`coop off`. Its refusal is one word in `sbo-link.log` and in the `sboxionwarp=` line of `sbo-status.txt`.
 
 `coop xion leave` returns EVE to the last save of the co-op slot, not to the place she left. Rest at a camp before
 `coop xion`. If the reload does not start, quit to the title from SB's menu: the in-game save wrote nothing in SBO
@@ -252,7 +252,7 @@ The limits:
 
 ### A death
 
-While the `sboxionwarp=` line of `coop-status.txt` reads `life=3`, `4` or `5`, the module asks SB's own respawn job in
+While the `sboxionwarp=` line of `sbo-status.txt` reads `life=3`, `4` or `5`, the module asks SB's own respawn job in
 place: `ServerRequest_ActorRespawn(<EVE's GUID>, false)`. The job's code has no test for a zone of type 5. It sets
 her life state to alive, sets her HP to its maximum and refills her recovery items. With `false` it does not move her
 to a camp. The module waits until the death screen plays, 5 s at most, then makes the call once. Two seconds later
@@ -380,7 +380,7 @@ type `coop xion leave`. Last, quit the game.
     the same fade shows, then EVE is alive in front of the doorway and the death screen is gone. Moving, jumping and
     the pause menu work. The log has `death: life 3`, `respawn: ... asked`, `respawn result: life 3/1`, `black: up in
     0.3 s`, `death: ... not on the ground` and `put back: EVE walks`.
-11. `coop xion leave`. The co-op save reloads at its camp with no black left over. `coop-link.log` has
+11. `coop xion leave`. The co-op save reloads at its camp with no black left over. `sbo-link.log` has
     `sboxion leave: ... last save unchanged, reload call 1`.
 12. `coop xion`, `coop xion recover off`, walk through the doorway, wait for the death screen, then
     `coop xion leave`. If the native part refuses it, note its `why=` word, type `coop xion recover on`, wait for the
@@ -400,7 +400,7 @@ The walls were tried on 24 November 2026. Each arrival queued 145 invisible wall
 of the city, lift doorway A among them. One more stood in the cave at the gate point. Each wall was an engine cube with SB's
 collision profile `SB_InvisiblewallIgnoreCamera`. In the game run all 145 failed with `the cube is not on the
 component`, so they never made a wall in game. They were dropped for real pieces of Stellar Blade: the doors, ladders
-and lift pieces of SB's own level-design sublevels. `coop xion walls` is gone. A `coop-xion-walls.txt` left by an older
+and lift pieces of SB's own level-design sublevels. `coop xion walls` is gone. A `sbo-xion-walls.txt` left by an older
 build is no longer read.
 
 ## The rooms
@@ -508,7 +508,7 @@ pak that stands where a piece of SB that the room hides stands, as an edited cop
 and its copy must never draw at once. So the copy is hidden, with its collision, while its room waits, once the room
 is closed, at `coop xion rooms off` and at every close. It is shown again when the room opens, in the same look that
 hides the rows. A room opens only when its copy is found: a pak without it keeps the room shut with nothing hidden.
-`coop-xion-rooms.txt` keeps a hidden copy as it keeps a hidden row.
+`sbo-xion-rooms.txt` keeps a hidden copy as it keeps a hidden row.
 
 A room opens as a whole or stays closed. Every row of the room is found and compared first. Then all are hidden. If
 one row is not found or cannot be hidden, the rows hidden before it are put back and the room's door stays as SB
@@ -552,7 +552,7 @@ is never changed. At `coop off` and at a map change the recovery ends first. The
 `coop xion rooms off` closes the doors until `coop xion rooms on` or the next arrival. SB's door unit comes
 back with its collision: type `off` outside the doorway. `on` asks the pak and opens the rooms again.
 
-The module keeps what it read before each hide in `coop-xion-rooms.txt`, one line. After a Lua reload (Ctrl+R) the
+The module keeps what it read before each hide in `sbo-xion-rooms.txt`, one line. After a Lua reload (Ctrl+R) the
 first pass in SBO Xion puts those rows back, until the first one that is not found. The arrival then hides them
 again. A file left by a game that closed inside SBO Xion changes nothing in a new world: its components read
 visible and its instances read their own scale. A file that cannot be written is logged once an arrival. A file
@@ -571,8 +571,8 @@ that cannot be read is logged and nothing is put back.
 | `sboxion: rooms: <room> closed: <levels> not loaded and visible after 30 s` | The wait ended |
 | `sboxion: rooms: closed (<reason>): n rows put back` | A map change, `coop off`, `coop xion rooms off` or an arrival. It adds `m gone already` for rows their world took, `k raised (<why>)` for a put-back that failed and `c copies of ours hidden` for the copies it hid (E2's shell copy) |
 | `sboxion: rooms: an earlier Lua load left n rows hidden: m put back` | After a Lua reload |
-| `sboxion: rooms: an earlier Lua load's rows unread (<why>): none put back` | `coop-xion-rooms.txt` could not be read after a Lua reload |
-| `sboxion: rooms: rows not kept (<why>): a Lua reload could not put them back` | `coop-xion-rooms.txt` could not be written |
+| `sboxion: rooms: an earlier Lua load's rows unread (<why>): none put back` | `sbo-xion-rooms.txt` could not be read after a Lua reload |
+| `sboxion: rooms: rows not kept (<why>): a Lua reload could not put them back` | `sbo-xion-rooms.txt` could not be written |
 | `sboxion: rooms: levels unread (<why>): the rooms wait` | The level list did not read for a pass. Said once an arrival |
 | `sboxion: at D158: A_01 loaded b visible b, A_03 loaded b visible b` | EVE stood 5 s within 3 m of that room's door |
 
@@ -880,7 +880,7 @@ files under `ui/text/` (`xion`).
 The repairer stands at the short end of the workbench, 1.3 m inside the door on its left side. The long side of the
 bench has a stool in the line of the doorway. He has no collision, so EVE walks through him.
 
-`coop-xion-npcs.txt` in the mod folder holds the actor path of each body. The next Lua load (Ctrl+R) removes a body
+`sbo-xion-npcs.txt` in the mod folder holds the actor path of each body. The next Lua load (Ctrl+R) removes a body
 the earlier load left.
 
 ### What the log shows for an NPC
@@ -1318,12 +1318,12 @@ triggers, its saves and its warps then work again. Stop walking. Do not jump. Le
    with the most triggers: a zone volume of `Zone_Xion_11`, the lift's cutscene and warp at the doorway and a
    cutscene trigger at (4578, -9973, 955). Look at the doorway from 5 m first: a closed lift door of Stellar Blade
    should stand in it. Then walk into it. Note whether it blocks EVE, whether a cutscene starts and the zone.
-7. `coop xion leave`. The log has `left`. `coop-link.log` has `sboxion leave: ... reload call 1`.
+7. `coop xion leave`. The log has `left`. `sbo-link.log` has `sboxion leave: ... reload call 1`.
 
 Do not use `coop xion gate` in this test. Do not walk into the cave at the west gate: Stellar Blade's exit trigger to
 the Wasteland stands there.
 
-Send the `[SX]` lines of `UE4SS.log` and `coop-link.log`. The fall steps of [Testing it in
+Send the `[SX]` lines of `UE4SS.log` and `sbo-link.log`. The fall steps of [Testing it in
 game](#testing-it-in-game) under Falls and deaths walk through lift doorway A: with this pak a door should stand
 there.
 
@@ -1357,19 +1357,19 @@ Each line below is one proof of the test. They are in `UE4SS.log` unless said.
 | Line | Meaning |
 | --- | --- |
 | `sboxion title: the rows are in, before any save loads` and `sboxion rows: 2/2 in` | The two rows went in at the title and read back as written |
-| `sboxion enter: zone row found, type 5, world row found, call 1, to (x, y, z) yaw y, queue q, last save t` (`coop-link.log`) | The native guards passed and SB's warp returned 1 |
+| `sboxion enter: zone row found, type 5, world row found, call 1, to (x, y, z) yaw y, queue q, last save t` (`sbo-link.log`) | The native guards passed and SB's warp returned 1 |
 | `sboxion: arrived, map /Game/SBO_World/Xion_P, zone Zone_SBO_Xion, EVE at (x, y, z)` | EVE stands in SBO Xion |
 | `sboxion: levels: 95 listed, 93 of 93 always-loaded ones loaded and visible, missing: none; by volume: 2 listed, 2 loaded, 2 visible` | Every always-loaded sublevel loaded from the game's own files. With the rooms pak: `100 listed, 98 of 98`. With the full test pak: `161 listed, 127 of 127`, its fifth build `171 listed, 137 of 137`, its sixth `173 listed, 139 of 139`. The levels streamed by SB's volumes (the 34 of `data.lua`'s `VOLUMED`, two with the older paks) are counted, never named as missing: they load and show where SB's volumes say |
 | `sboxion: light: 72 env volumes found, 65 in E04_ENV_VOL, 41 named, 21 changed, CountDown_Posing_ENV active true` | The day table was written |
 | `sboxion: light: 41 of 41 read back as written` | The writes held, 2 s and 10 s after the arrival |
 | `sboxion: characters: 1` | EVE is the only character. With more: `characters: n by class: <class> <count>, ...; nearest: <name> (<class>) d m, ...`. The classes come the most first. Only the five nearest to EVE are named, with the distance in metres. EVE is counted, never among the nearest. Logged at the arrival, 10 s later and at each later look whose count by class or five names differ |
-| `sboxion: zone: zonetype t area <alias>` | The zone type and the area of the `engine=` line of `coop-status.txt`, at the arrival. Each change adds `, EVE at (x, y, z)`. `zonetype 5 area Zone_SBO_Xion` is SBO Xion's own zone. `area none` means the world and the logic name different zones. `zone unread (...)` means the group's native read is off |
+| `sboxion: zone: zonetype t area <alias>` | The zone type and the area of the `engine=` line of `sbo-status.txt`, at the arrival. Each change adds `, EVE at (x, y, z)`. `zonetype 5 area Zone_SBO_Xion` is SBO Xion's own zone. `area none` means the world and the logic name different zones. `zone unread (...)` means the group's native read is off |
 | `sboxion: life: n` | EVE's life state (ESBActorLifeState) of the `sboxionwarp=` line, at the arrival. Each change adds `, EVE at (x, y, z)`. 3 to 5 are the death states [the recovery](#a-death) answers. `unread (...)` before the native part's first read |
 | `sboxion: levels changed: <level> loaded b visible b, ...; EVE at (x, y, z)` | At a look, each listed level whose state differs from the look before, in the list's order |
 | `sboxion: probe: start: E04_DistantView_A_01 loaded b visible b, E04_DistantView_A_03 loaded b visible b` | The two volume-streamed levels at the arrival |
 | `sboxion: probe: <level> loaded b visible b, EVE at (x, y, z)` | One of the two changed state |
 | `sboxion: at <waypoint>: A_01 loaded b visible b, A_03 loaded b visible b` | EVE stood 5 s within 3 m of a waypoint |
-| `sboxion leave: queue q, last save unchanged, reload call 1` (`coop-link.log`) | SB's reload started and its last save time did not move since the enter |
+| `sboxion leave: queue q, last save unchanged, reload call 1` (`sbo-link.log`) | SB's reload started and its last save time did not move since the enter |
 | `sboxion: left, map <path>` | EVE is out |
 
 The module reads the zone and the life state each second, from the status text only. It looks at the levels and the
@@ -1480,7 +1480,7 @@ underground and 47 of the 50 level-design sublevels.
 - `tests/lua/world/maps/sboxion/off_test.lua`: a failure of this module at load turns this module off alone.
 - `sboxion_test.lua`: the words of `coop xion`, `recover` with its three modes, `rooms` with `on` and `off`,
   `tetrapod` with `in`, `out` and `probe` with the words after it and `npc` with its two words included, `walls`
-  refused, then the wiring's two stores (`coop-xion-rooms.txt`, `coop-xion-npcs.txt`) and an NPC's line in the
+  refused, then the wiring's two stores (`sbo-xion-rooms.txt`, `sbo-xion-npcs.txt`) and an NPC's line in the
   menu's words.
 - `npcs/npcs_test.lua`: the list (names with words in 22 languages, a line within the feed's 200 bytes, each spot on
   its side of its frame, the repairer's spot from D011's frame, the district's ten with their level, place, yaw and

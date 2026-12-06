@@ -171,7 +171,7 @@ Monsters still alive after a time up or a death stay in the room as ordinary ene
 
 ## Best runs
 
-Your best match run of each challenge goes in `coop-records.txt` as `best_match_<name>=<score> <seconds>`, beside the
+Your best match run of each challenge goes in `sbo-records.txt` as `best_match_<name>=<score> <seconds>`, beside the
 solo challenges' `best_<name>` lines, which a match never changes. A match plays with the lobby's `Preset_Eve_Max` in
 the lobby room, so its bests are kept apart. The file is read and written as for the solo challenges (see
 [Best runs](challenges.md#best-runs-coop-recordstxt)): only after a success that beats the stored match best, never
@@ -211,7 +211,7 @@ host's challenge), `play` or `ranked`. Once the round is over it is why the roun
 | `death with no run on: in the lobby room`, `respawn waits: <reason>`, `respawn not asked in 10 s: <reason>`, `respawn: ServerRequest_ActorRespawn(<id>, false) asked (...)`, `respawn result: ...`, `respawn: death screen shown again (...)` | The in-place respawn after a death |
 | `STOP: HUD: <error>` | The screens stopped after an error; notices from then on |
 
-The wave, spawn, kill and record lines are the solo run's (see [Night Operation](nightop.md)). `coop-link.log` gets
+The wave, spawn, kill and record lines are the solo run's (see [Night Operation](nightop.md)). `sbo-link.log` gets
 `score lines, last 60 s: <in> in, <out> out, <dropped> dropped` after the 60 s link line, in each minute that carried
 score lines. Past the rate limit it gets at most once a minute `dropped our score lines: over the rate limit` or
 `dropped score lines from <name>: over the rate limit` (or `too many waiting`).

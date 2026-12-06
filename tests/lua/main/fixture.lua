@@ -144,12 +144,12 @@ cycles_mine,cycles_list=nil,{} -- link.cycles(): our New Game+ count and difficu
 friend_name,friend_linked='Kaanta',true -- link.friend()'s name and linked (fake_link.lost: lost, below).
 fight_text,fight_reads=nil,0 -- What link.fight() says (the fight= line), and how often it was asked.
 pilot_text,pilot_reads=nil,0 -- What link.pilot() says (the pilot= line), and how often it was asked.
-chatting,chat_lines,chat_takes=false,{},0 -- link.chatting(), coop-chat.txt's lines, and its takes.
-said_lines,say_refusal={},nil -- Our lines link.say wrote into coop-say.txt; why it refuses (nil: it writes).
+chatting,chat_lines,chat_takes=false,{},0 -- link.chatting(), sbo-chat.txt's lines, and its takes.
+said_lines,say_refusal={},nil -- Our lines link.say wrote into sbo-say.txt; why it refuses (nil: it writes).
 saves_info={} -- link.saves(): the slot line's verdict and saves=, the convert= line, the Steam ID.
--- Our own files beside coop-settings.txt (link.read_file, link.write_file): coop-guide.txt there unless a test removes
+-- Our own files beside sbo-settings.txt (link.read_file, link.write_file): sbo-guide.txt there unless a test removes
 -- it, so the guide does not open by itself at the title.
-link_files={['coop-guide.txt']='The co-op guide opens by itself on the title screen while this file is missing.\n'}
+link_files={['sbo-guide.txt']='The co-op guide opens by itself on the title screen while this file is missing.\n'}
 -- link.code() (our join code, the players refused), link.pending(), link.stranger(), link.lobby().
 link_code,link_refused,link_pending,link_stranger,link_lobby,link_wait=nil,nil,nil,nil,'0',nil
 link_notices=nil -- link.notices() when set; nil: a friend's join and lost connection every pass.
@@ -157,9 +157,9 @@ fake_link={
     session=function(token) sessions[#sessions+1]=token; return true end,
     components=function(text) if text==nil then withdrawn[#withdrawn+1]='components' end; return true end,
     display=function(text) if text==nil then withdrawn[#withdrawn+1]='display' end; return true end,
-    -- coop-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
+    -- sbo-creator.txt holds a pick (eve): the character creator never opens by itself in these tests.
     store=function(name)
-        if name=='coop-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
+        if name=='sbo-creator.txt' then return {load=function() return 'eve' end,save=function() return true end} end
         return 'store '..name
     end,
     remote=function(k) if (k or 0)==0 then return 3,1,'loopback' end end, -- No table in ghost slots 1 to 6.
@@ -170,7 +170,7 @@ fake_link={
     -- tab's to pausetabs, the popups ones (main/pass.lua's switch_pass for hide_popups) to popup_asks, the closet ones
     -- (its switch_pass for the closet's pad tap) to closet_asks, the worn character's look (characters/wiring.lua's
     -- first tick sends it) to look_asks, the others to asked.
-    -- hud_refuse: a hud request is refused with that why, as link.request answers when coop-request.txt cannot be
+    -- hud_refuse: a hud request is refused with that why, as link.request answers when sbo-request.txt cannot be
     -- written.
     request=function(line)
         if hud_refuse and line:find('^hud ') then return false,hud_refuse end
@@ -215,7 +215,7 @@ fake_link={
     cycles=function() return cycles_mine,cycles_list end,
     cns=function() return cns_v end,
     shared_version=function() return shared_v or 0 end,
-    -- coop-settings.txt for the menu: the same text the settings were read from at load, as written (so the menu
+    -- sbo-settings.txt for the menu: the same text the settings were read from at load, as written (so the menu
     -- shows the real defaults, On for those that pinned() reads as off).
     settings_text=function() return settings_text end,
     write_settings=function(text)
@@ -237,7 +237,7 @@ fake_link={
 }
 -- link.quests() says Q.line (the quests= line) and link.quest_notes() hands out Q.notes once; in fake_link.Q.
 fake_link.Q={notes={}}
--- link.night's lines (coop-night.txt), in fake_link.nights.
+-- link.night's lines (sbo-night.txt), in fake_link.nights.
 fake_link.nights={}
 fake_link.night=function(line) fake_link.nights[#fake_link.nights+1]=line; return true end
 fake_link.quests=function() return fake_link.Q.line end
@@ -602,7 +602,7 @@ end}
 -- coop closet thumbs (closet/thumbs.lua; closet/thumbs_test tests it): what new
 -- got, its ticks and stops. No picture is there. It never runs: link.store here gives a name, not a file.
 th={ticks=0,stops=0}
-package.loaded['closet.thumbs']={FILE='coop-closet-thumbs.txt',FULL='full',fs={exists=function() return false end},prepare=function() end,framing_off=function() end,
+package.loaded['closet.thumbs']={FILE='sbo-closet-thumbs.txt',FULL='full',fs={exists=function() return false end},prepare=function() end,framing_off=function() end,
     file=function(root,id,slot) return root..'\\closet-thumbs\\'..id..'\\'..slot..'.png' end,new=function(o)
     th.o=o
     return {run=function() return true,'th run' end,tick=function() th.ticks=th.ticks+1 end,
@@ -611,7 +611,7 @@ end}
 -- The closet's colour layer (closet/colour.lua; closet/colour_test tests it): what new
 -- got, its ticks and stops. Every role is off. It never runs: link.store here gives a name, not a file.
 co={ticks=0,stops=0}
-package.loaded['closet.colour']={FILE='coop-closet-colour.txt',ROLES={'primary','secondary','accent','glow'},
+package.loaded['closet.colour']={FILE='sbo-closet-colour.txt',ROLES={'primary','secondary','accent','glow'},
     SWATCHES={},USE='Use: coop closet colour',new=function(o)
     co.o=o
     return {tick=function() co.ticks=co.ticks+1 end,stop=function() co.stops=co.stops+1 end,
@@ -622,7 +622,7 @@ end}
 -- The closet's shape layer (closet/shape.lua; closet/shape_test tests it): what new got,
 -- its ticks and stops. No row, every value 0. It never runs: link.store here gives a name, not a file.
 sh={ticks=0,stops=0}
-package.loaded['closet.shape']={FILE='coop-closet-shape.txt',STEP=10,USE='Use: coop closet shape',new=function(o)
+package.loaded['closet.shape']={FILE='sbo-closet-shape.txt',STEP=10,USE='Use: coop closet shape',new=function(o)
     sh.o=o
     return {tick=function() sh.ticks=sh.ticks+1 end,stop=function() sh.stops=sh.stops+1 end,
         rows=function() return {} end,get=function() return 0 end,set=function() return true,'sh set' end,
@@ -632,7 +632,7 @@ end}
 -- The closet's options layer (closet/options.lua; closet/options_test tests it): what new
 -- got, its ticks and stops. No outfit has a kept value. It never runs: link.store here gives a name, not a file.
 op={ticks=0,stops=0}
-package.loaded['closet.options']={FILE='coop-closet-options.txt',USE='Use: coop closet option',new=function(o)
+package.loaded['closet.options']={FILE='sbo-closet-options.txt',USE='Use: coop closet option',new=function(o)
     op.o=o
     return {tick=function() op.ticks=op.ticks+1 end,stop=function() op.stops=op.stops+1 end,
         toggles=function() return {} end,variant=function() return 1 end,get=function() end,
@@ -643,7 +643,7 @@ end}
 -- The closet's presets and favourites (closet/presets.lua; closet/presets_test tests it):
 -- what new got. No preset and no favourite. It never reads: link.store here gives a name, not a file.
 pr={}
-package.loaded['closet.presets']={FILE='coop-closet-presets.txt',BACKUP='coop-closet-presets-v1.txt',
+package.loaded['closet.presets']={FILE='sbo-closet-presets.txt',BACKUP='sbo-closet-presets-v1.txt',
     USE='Use: coop closet preset',new=function(o)
     pr.o=o
     return {list=function() return {} end,is_fav=function() return false end,fav=function() return true,'pr fav' end,
@@ -654,7 +654,7 @@ end}
 -- The studio camera (closet/equip/camera.lua; closet/equip/camera_test tests it): what new got. Each of its fields
 -- does nothing.
 cc={}
-package.loaded['closet.equip.camera']={FILE='coop-closet-studio.txt',new=function(o)
+package.loaded['closet.equip.camera']={FILE='sbo-closet-studio.txt',new=function(o)
     cc.o=o
     return setmetatable({},{__index=function() return function() end end})
 end}
@@ -891,7 +891,7 @@ end}
 -- (sb.sitting), the last seat sat on (sat), the stand-ups asked (stands) and whether SB's interaction runs on EVE
 -- (sb.busy); the arrival's hold: what unready() gives (sb.unready, nil: none); the lobby EVE stands in (sb.target).
 sb={}
-package.loaded['online.lobby.sbo']={OFF='the SBO lobby is off in coop-settings.txt (sbo_lobby=off)',new=function(o)
+package.loaded['online.lobby.sbo']={OFF='the SBO lobby is off in sbo-settings.txt (sbo_lobby=off)',new=function(o)
     sb.o=o
     local function word(name) return function() sb.calls[#sb.calls+1]=name; return true,'sb '..name end end
     return {enter=word('enter'),leave=word('leave'),status=word('status'),hop=word('hop'),back=word('back'),
@@ -1241,9 +1241,11 @@ cs={text='5=BS_05:0 8=- 10=- 11=-',off=false,missing=false,at=0}
 -- the mod folder.
 function load_main(with_native,no_folder,source)
     native_ok=with_native
+    renamed_calls=0 -- main/renamed.lua's ask for the native part's first-run copy of the rename.
     package.loadlib=function(_,name)
         if not native_ok then return nil,'no dll' end
         if name=='coop_tick' then return function() ticks=ticks+1; return 0 end end
+        if name=='sbo_renamed' then return function() renamed_calls=renamed_calls+1; return 0 end end
         if name=='coop_pause_close' then
             if pc.missing then return nil,'not exported' end
             return function(...)

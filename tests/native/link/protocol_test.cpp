@@ -1386,7 +1386,7 @@ int main() {
                             "realm benchset look 19", "realm benchset look all", "realm benchset post 1",
                             "realm benchset hair yes", "realm benchset speed 3", "realm benchset cold on now"})
       assert(parse_request(bad).command == Command::none);
-    // realm display <gen>: Lua wrote coop-realm-display.txt (online/mmo/bodies/display.h); realm view <bits>: bit 0
+    // realm display <gen>: Lua wrote sbo-realm-display.txt (online/mmo/bodies/display.h); realm view <bits>: bit 0
     // photo, 1 an SB solo area, 2 inside an interior.
     r = parse_request("realm display 0");
     assert(r.command == Command::realm && r.realm == RealmAsk::display && r.map_hash == 0);
@@ -1612,7 +1612,7 @@ int main() {
   for (const char *line : {"allow 76561198000000009", "hosting lobby 109775241346428561, join code CCS-CBMH"})
     assert(masked(masked(line)) == masked(line));
 
-  // coop-state.txt, from Lua: strict, so junk never passes for a loaded world or a photo mode; a refusal leaves the
+  // sbo-state.txt, from Lua: strict, so junk never passes for a loaded world or a photo mode; a refusal leaves the
   // values alone.
   const std::string tail = " photo=0 sync=both max=600";
   for (const std::string &good : {"world=1 rate=25" + tail, "world=1 rate=25" + tail + "\n",

@@ -8,6 +8,9 @@ local loaded,why=false,'mod folder unknown'
 local DLL=M.folder and M.folder..'\\StellarBladeOnline.dll'
 if DLL and package and package.loadlib then loaded,why=package.loadlib(DLL,'*') end
 log(loaded and 'Native part loaded.' or 'Native part not loaded: '..tostring(why))
+-- The rename to SBO (main/renamed.lua): the player's coop-<name> files copied to sbo-<name> before anything reads them.
+require('main.renamed').boot({folder=M.folder,open=io.open,log=log,
+    native=loaded and function(name) return (package.loadlib(DLL,name)) end})
 -- The native per-frame entry: a C function in Lua's shape that ignores its Lua state (the DLL links no Lua).
 M.native_tick=nil
 if loaded then
@@ -125,7 +128,7 @@ if M.link then
         M.settings.menu_key.name,M.settings.host_key.name,M.settings.status_key.name,M.settings.leave_key.name,
         M.settings.race_key.name,M.settings.name_tag and 'on' or 'off',M.settings.send_rate))
     -- The play rules in M.settings (main/rules.lua): in Online (M.online) the SBO server's (online.entry's
-    -- entry_rules) or the fixed defaults; on a guest of a Coop session her host's; else coop-settings.txt's. Put in
+    -- entry_rules) or the fixed defaults; on a guest of a Coop session her host's; else sbo-settings.txt's. Put in
     -- once now, before the modules load, then at each 250 ms pass (main/pass.lua) before every module's pass reads
     -- them.
     M.play_rules=require('main.rules').new({settings=M.settings,link=M.link,clock=os.clock,log=log,

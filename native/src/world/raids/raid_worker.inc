@@ -29,7 +29,7 @@ std::string ask_raid(const coop::Request &request) {
   return "raid spawn: refused, no raid spot is read in game yet";
 }
 
-// coop-status.txt's raid line (world/raids/raid.h's status_line); off after coop off and off the pinned build.
+// sbo-status.txt's raid line (world/raids/raid.h's status_line); off after coop off and off the pinned build.
 std::string raid_status() {
   raid_core.set_off(blocked || !game_pinned);
   return raid_core.status_line();

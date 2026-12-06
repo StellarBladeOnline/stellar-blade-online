@@ -133,7 +133,7 @@ fresh.stop()
 assert(#calls==4 and lines[#lines-1]=='coop off: devmenu clear not asked: the native status has no warp read yet: '
     ..'try again in a moment' and lines[#lines]:find('^coop off: devmenu lockswitch not asked: '),lines[#lines])
 
--- 4. Across Lua loads (coop-devmenu.txt through link.store): a row that reached the game is saved once; a new
+-- 4. Across Lua loads (sbo-devmenu.txt through link.store): a row that reached the game is saved once; a new
 -- instance over the same file stops it at coop off, and that stop clears the file, whether its rows ran or not.
 status_with('idle',228)
 calls={}

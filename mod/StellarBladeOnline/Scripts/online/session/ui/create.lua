@@ -10,10 +10,10 @@
 -- was not saved; key hints in WB_Common_IndicatorBtnDefault (Back; Select on Start and Back; Change on a setting). Rows
 -- and actions are online/session/ui/create_model.lua's over main.lua's view(); changes and Start go to main.lua's
 -- act().
--- Left and Right (Select too) change a setting: its own line of coop-settings.txt rewritten as Options does
+-- Left and Right (Select too) change a setting: its own line of sbo-settings.txt rewritten as Options does
 -- (ui/kit/menu.lua's set), so the screen opens on the values in effect and Options stays in step. Start closes the
 -- screen and hosts with Who can join's value shown; Back (the row, B, Esc, a right click) closes it without hosting. A
--- row that cannot change shows SB's locked look with its reason on the right: every setting while coop-settings.txt
+-- row that cannot change shows SB's locked look with its reason on the right: every setting while sbo-settings.txt
 -- cannot be read. It holds the game's input as 'create' with the mouse cursor, given back 150 ms after a close. It
 -- opens in a world outside any lobby only. It closes by itself outside a world, when the game pauses or shows the mouse
 -- cursor, when the kit turns off and once we are in a lobby. A transparent kit row over each row takes the mouse, so no
@@ -33,7 +33,7 @@ local PANE_X,PANE_W=2600,1040 -- The right pane (the lobby's settings).
 local HINTS=2 -- Back, then Select or Change.
 local HOVER,BACK=0.1,0.15 -- Seconds: between mouse looks; to the input given back.
 -- o: {kit=ui.kit.kit's, words=function() the ui/text.lua table to show, view=function() {values= (ui/kit/model.lua's
--- values: the settings in effect), readable= (coop-settings.txt can be read), role=link.mode() or 'none'},
+-- values: the settings in effect), readable= (sbo-settings.txt can be read), role=link.mode() or 'none'},
 -- act=function(a) (main.lua's: {set=, value=} written as Options writes, false, why and the player's note when not
 -- saved; {host=word} hosts with that word), log=}.
 function Create.new(o)

@@ -170,11 +170,11 @@ a=new()
 a.arm()
 a.restart()
 a.pass(missing)
-lift_refusal='coop-request.txt not written'
+lift_refusal='sbo-request.txt not written'
 items={}
 now=now+2
 a.pass(missing)
 assert(not a.held() and veils[#veils]==false)
-assert(last()=='arrival: lifted after 2.0 s (ready); SB ends its black within 10 s: coop-request.txt not written',
+assert(last()=='arrival: lifted after 2.0 s (ready); SB ends its black within 10 s: sbo-request.txt not written',
     last())
 print('online/lobby/arrival_test: ok')

@@ -171,9 +171,9 @@ clock=0.26; box.tick(clock); assert(since(n)=='show code false')
 clock=0.28; box.tick(clock); assert(since(n)=='show code false|input false code')
 box.slow(true); box.tick(1); assert(since(n)=='show code false|input false code')
 -- The join refused (no native part, a file that cannot be written): said in the box, which stays.
-box.open(); field.text='0CSCBMH'; refusal='cannot write coop-request.txt'
+box.open(); field.text='0CSCBMH'; refusal='cannot write sbo-request.txt'
 box.send()
-assert(ran[2]=='join 0CS-CBMH' and box.is_open() and code.note.s=='cannot write coop-request.txt')
+assert(ran[2]=='join 0CS-CBMH' and box.is_open() and code.note.s=='cannot write sbo-request.txt')
 -- Enter on an empty box closes it; Esc cancels and the text goes.
 field.text='   '; box.send(); assert(not box.is_open() and #ran==2)
 box.open(); field.text='0CS'; box.cancel(); assert(not box.is_open() and field.text=='')
@@ -233,9 +233,9 @@ do
     ok,why=box.join('0__-____')
     assert(ok==false and why=='Un code compte 7 lettres et chiffres, comme XXX-XXXX.' and #ran==runs+1,tostring(why))
     state.language=nil
-    refusal='cannot write coop-request.txt'
+    refusal='cannot write sbo-request.txt'
     ok,why=box.join('0CS-CBMH')
-    assert(ok==false and why=='cannot write coop-request.txt' and ran[runs+2]=='join 0CS-CBMH','The run\'s refusal')
+    assert(ok==false and why=='cannot write sbo-request.txt' and ran[runs+2]=='join 0CS-CBMH','The run\'s refusal')
 end
 
 
@@ -370,9 +370,9 @@ assert(q.title.s=='[31mÉve '..('x'):rep(8)..'... wants to join',q.title.s)
 assert(Join.name('')==nil and Join.name('\1\2')==nil and Join.name('Kaanta')=='Kaanta' and Join.name('<>')==nil
     and Join.name('<Orange>Kaanta</>')=='OrangeKaanta/')
 -- An answer that cannot be written: said on screen.
-refusal='cannot write coop-request.txt'
+refusal='cannot write sbo-request.txt'
 clock=clock+1; ask.nav('select')
-assert(ran[#ran]=='deny 76561198000000003' and said[#said]=='cannot write coop-request.txt')
+assert(ran[#ran]=='deny 76561198000000003' and said[#said]=='cannot write sbo-request.txt')
 -- A new lobby: every answer of the last one forgotten.
 link.at,link.waiting='7001',{id='76561198000000009',name='Stranger'}
 ask.slow(true); assert(ask.is_open(),'Asked again in a new lobby')

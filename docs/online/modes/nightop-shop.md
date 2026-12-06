@@ -57,7 +57,7 @@ For the Shock Bolt the rows are not enough: EVE's two gun stances list only its 
 stops at five types. Right after the Shock Bolt's rows go in, the native part adds the two fire commands the game
 ships to both stances and `Bullet_Shock` as a sixth ammo type, in place (see [Cut ammo: Shock Bolt](#cut-ammo-shock-bolt)).
 Only the shop does this, through a Shock Bolt buy or `coop nightop shop`: a stimpack buy, `coop lion` and
-`coop chainspin` leave the gun as the game ships it. A buy of item 7 goes through only when `coop-status.txt` then
+`coop chainspin` leave the gun as the game ships it. A buy of item 7 goes through only when `sbo-status.txt` then
 reads `shock=in`. Otherwise it stops with
 `STOP: Bullet_Shock cannot be fired in this game (shock=...): nothing bought, no points taken`. The shop screen then
 leaves the Shock Bolt out.
@@ -92,7 +92,7 @@ What the command does, in order:
 3. It reads EVE again and stops if her map changed while the rows were asked. Then it puts as many Beta Seeds in the
    inventory as your wallet holds (seeds left over from a crash are taken out first), waits until the native part
    counts them, and asks it to open the screen. The Shock Bolt is on sale only when its rows are in and
-   `coop-status.txt` reads `shock=in`. Until the screen opens, each step first checks that the co-op save the wallet
+   `sbo-status.txt` reads `shock=in`. Until the screen opens, each step first checks that the co-op save the wallet
    belongs to is still the one loaded.
 4. While the screen is open, each change of the seed count is written to your wallet at once.
 5. When you close the screen, the wallet keeps what is left and the seeds leave the inventory.
@@ -115,7 +115,7 @@ the cut items above), so keep a backup of the co-op save. Each step logs a `[Ste
 The command answers at once with
 `OK: Night Operation shop: 41 points as Beta Seeds; SB's shop screen opens once its rows are in ([NR] lines)`. It
 answers with one `STOP:` line and opens nothing when the save is not a co-op save, the Steam link has no Steam ID yet,
-a run is on, the game is paused or shows one of its screens, the screen is already open, `coop-status.txt` has no
+a run is on, the game is paused or shows one of its screens, the screen is already open, `sbo-status.txt` has no
 `nightshop` line (an older DLL) or reads a fault there, or the wallet holds more than 999999 points.
 
 Once the seeds are counted, a pause or one of the game's screens (the pause menu that Escape opens when it closes the
@@ -192,7 +192,7 @@ The points go once the game's request has returned. If the game turns the item d
 are gone all the same, so check the inventory after a buy. The first potion or grenade a save gets can open the game's
 guide for it, as a buy at a camp does. In the game's tables, none of items 1 to 4 feeds a Steam achievement.
 
-Your points are kept per Steam ID and co-op slot, in `coop-night-<steamid>-<index>.txt` in the mod folder, one line
+Your points are kept per Steam ID and co-op slot, in `sbo-night-<steamid>-<index>.txt` in the mod folder, one line
 with the number. The game never reads that file, so restoring a save backup does not give points back or take them
 away. `coop off` leaves the file as it is. An install never removes it. `tools/install.py --uninstall` backs it up
 with the mod's other files. While the file cannot be opened (another program holds it, or access is denied), a run's
@@ -257,7 +257,7 @@ A step that fails logs a `STOP: roxanne` line and leaves her two choices as the 
 (the rows it wrote are put back, also when a label does not read back; nothing is asked of the native part). After
 a Ctrl+R while her list still holds the six choices, a step that fails leaves the rows as they are instead, since they
 only play her goodbye; `coop off` or a save that is not a co-op save puts them back.
-`coop-status.txt`'s `roxanne=` line is described in
+`sbo-status.txt`'s `roxanne=` line is described in
 [Status lines](#status-lines).
 
 Check in game: the six choices in this order, End Conversation last, the four labels in the game's language; each level
@@ -297,7 +297,7 @@ rows or the sixth slot: `coop lion`, `coop chainspin` and the stimpack buys leav
   to another ammo before you save or quit from the menu (which saves).
 - Only your game has it. What your friend sees of a shot in a session is untested.
 
-`coop-status.txt` has a `bolt=` line for the 4 rows, in the same forms as the `lion=` line (`bolt=rows added=4/4 ...`
+`sbo-status.txt` has a `bolt=` line for the 4 rows, in the same forms as the `lion=` line (`bolt=rows added=4/4 ...`
 once they are in), and a `shock=` line for the two lists: `shock=off` before, then
 `shock=in commands=24,24 added=4 list=6 slots=6` (both stances' command counts, the commands added, the ammo list's and
 the slot manager's entries; `slots=-` when the slot manager did not exist yet), or
@@ -307,14 +307,14 @@ The log lines, in `UE4SS.log` (the shop's `[StellarCoop][NR]` lines) unless mark
 
 | Line | What it answers |
 | --- | --- |
-| `bolt rows: 4/4 added through SB's AddRow 0x1441815b0, 0 refused` (`coop-link.log`) | The native part added the 4 rows |
-| `bolt rows by SB's lookups: CharacterTable - 0/0, SkillTable 1003401 1/1, stance - 0/0` (`coop-link.log`) | The game's own lookup by ID finds the Shock Bolt's skill |
+| `bolt rows: 4/4 added through SB's AddRow 0x1441815b0, 0 refused` (`sbo-link.log`) | The native part added the 4 rows |
+| `bolt rows by SB's lookups: CharacterTable - 0/0, SkillTable 1003401 1/1, stance - 0/0` (`sbo-link.log`) | The game's own lookup by ID finds the Shock Bolt's skill |
 | `[StellarCoop][LI] bolt rows read back through FindRow: 4/4 authored rows, 87 fields as written (22 differ from the template row)` | Every field the native part wrote reads as written |
-| `bolt rows refused <row>: <why>; <n>/4 added` (`coop-link.log`) | A row the native part would not add, and why. The buy stops with no points taken. The Lion's rows are not touched |
-| `shock bolt in: 4 fire commands added (P_Eve_Gun 24 commands, P_Eve_GunBlockSword 24), BulletItemSlotArray grown, 6 entries, the slot manager's list grown, 6 entries` (`coop-link.log`) | Both stances and both ammo lists grew |
-| `shock bolt refused at <where>: <why>; nothing written` (`coop-link.log`) | A check failed before any write: a stance row missing or with another ID, a list out of range, or an ammo list that is not the five the game ships |
-| `shock bolt refused at <where>: SB's allocator gave nothing; the writes before it stay` (`coop-link.log`) | The game's allocator gave no memory partway through the writes (`why=alloc`). What went in before it stays: the fire commands appended, and the ammo list's sixth entry when `<where>` is `slots`. The shop sells no Shock Bolt |
-| `shock bolt off: fault 0x... in ... reading 0x...; the rows stay, no Shock Bolt until the game restarts` (`coop-link.log`) | A fault in the native step. The rows and everything else keep running |
+| `bolt rows refused <row>: <why>; <n>/4 added` (`sbo-link.log`) | A row the native part would not add, and why. The buy stops with no points taken. The Lion's rows are not touched |
+| `shock bolt in: 4 fire commands added (P_Eve_Gun 24 commands, P_Eve_GunBlockSword 24), BulletItemSlotArray grown, 6 entries, the slot manager's list grown, 6 entries` (`sbo-link.log`) | Both stances and both ammo lists grew |
+| `shock bolt refused at <where>: <why>; nothing written` (`sbo-link.log`) | A check failed before any write: a stance row missing or with another ID, a list out of range, or an ammo list that is not the five the game ships |
+| `shock bolt refused at <where>: SB's allocator gave nothing; the writes before it stay` (`sbo-link.log`) | The game's allocator gave no memory partway through the writes (`why=alloc`). What went in before it stays: the fire commands appended, and the ammo list's sixth entry when `<where>` is `slots`. The shop sells no Shock Bolt |
+| `shock bolt off: fault 0x... in ... reading 0x...; the rows stay, no Shock Bolt until the game restarts` (`sbo-link.log`) | A fault in the native step. The rows and everything else keep running |
 | `buy Bullet_Shock x10: the gun cannot fire it (shock=...); no points taken` | A buy refused because the `shock=` line does not say `in` |
 
 None of it has been tried in game yet. Check that the Shock Bolt shows in the ammo selector with its icon and count,
@@ -326,7 +326,7 @@ normally after you switch ammo.
 `coop nightop shop` and Roxanne's choices are described in
 [The shop screen (`coop nightop shop`)](#the-shop-screen-coop-nightop-shop) and
 [Night Operation at Roxanne's](#night-operation-at-roxannes). Both run on a co-op save only. The native part
-reports them in `coop-status.txt`:
+reports them in `sbo-status.txt`:
 
 - `shop=`, the shop's rows batch, in the same forms as the `lion=` line (see [Cut boss](../../fight/bosses.md#cut-boss-coop-lion)):
   `shop=off` before an ask, `shop=rows added=6/6 asks=1 spawns=? char=0/0 skills=0/0 stance=0/0` once the 6 rows are
@@ -346,7 +346,7 @@ reports them in `coop-status.txt`:
   stayed shut for 300 frames: the game's logic busy, a net mode other than 0, or its globals unread).
   `roxanne=fault asks=<a> where=<where>` after a fault.
 
-The native part's own lines, in `coop-link.log`:
+The native part's own lines, in `sbo-link.log`:
 
 | Line | What it answers |
 | --- | --- |

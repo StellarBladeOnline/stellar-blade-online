@@ -101,7 +101,7 @@ In an online session of more than 2 players, story together runs between the hos
 in ghost slot 0 on the host; when she leaves, the guest who got in first of those still in). Every other guest gets a
 notice when she comes in. The host's cutscenes pause her game as before. The host's game takes
 [quest steps the guest makes first](#quest-steps-the-guest-makes-first) from that guest only. Another guest's game
-sends none: `coop-quests.log` says `step of hers not sent: she is not the host's pair (more than 2 players)`. Her
+sends none: `sbo-quests.log` says `step of hers not sent: she is not the host's pair (more than 2 players)`. Her
 quest stays ahead of the host's until his game makes that step.
 
 The host's scene lines that arrive while her game loads wait, up to 256 of them. Her game takes them once she is back
@@ -111,14 +111,14 @@ in the world.
 
 Options > Session > Story together (experimental) in the co-op menu turns it on or off at once. The same row on the
 [Create a session screen](../players/interface.md#create-a-session-screen) does too. So does `shared_story=on` or `off` in
-[coop-settings.txt](../players/settings.md#coop-settingstxt). Each player has their own. Off, your game sends no scene and plays
+[sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own. Off, your game sends no scene and plays
 none of the host's. The host's cutscenes then pause the guest as before.
 
 `coop scenes on` and `coop scenes off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
-says. `coop scenes status` answers with the `story=` line of [coop status](../usage.md#coop-status).
+says. `coop scenes status` answers with the `story=` line of [coop status](../usage.md#sbo-status).
 
 Two notices come in the feed: `Story together on with <name>.` each time both sides come on, `Story together stopped
-until the game restarts. coop-link.log says why.` after an error. The ghost, the link and the other shared features go
+until the game restarts. sbo-link.log says why.` after an error. The ghost, the link and the other shared features go
 on after such an error.
 
 ## Status line
@@ -149,7 +149,7 @@ others are described in [Story together: how it works](together-internals.md#sta
 - A guest named the QTE's owner after its first QTE block started does not send that block's result. Presses made while
   a QTE scene waits for its owner may still count.
 - A QTE or button-mash prompt in a shared scene counts the guest's own presses when the host's game could not hook
-  that prompt. `coop-link.log` says so when the host's side comes on.
+  that prompt. `sbo-link.log` says so when the host's side comes on.
 - A result that reaches her game after her copy left that part of the scene is dropped. Her copy then takes the branch
   her own game picks.
 - Her copy can pause for a moment at the place the host last reported while the link is slow.

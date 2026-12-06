@@ -290,9 +290,9 @@ screens=function(M,Ui)
             if not ok then M.report(false,why) end
         elseif a.copy then
             if M.run('copy') then copied_at=os.clock() end
-        elseif a.set=='room' then room=a.value -- Not a coop-settings.txt setting: menu.set knows no such key.
+        elseif a.set=='room' then room=a.value -- Not a sbo-settings.txt setting: menu.set knows no such key.
         elseif a.set=='hour' then hour=a.value -- Nor this one.
-        elseif a.mode then mode=a.mode -- Not a coop-settings.txt setting either.
+        elseif a.mode then mode=a.mode -- Not a sbo-settings.txt setting either.
         elseif a.cycle=='race' then -- The host's track pick: Random, then each track the room offers.
             local r=race()
             if r then r.cycle() else M.report(false,'Doro races are off until the mod reloads') end

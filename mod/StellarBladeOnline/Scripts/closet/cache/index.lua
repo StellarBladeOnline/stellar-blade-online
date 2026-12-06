@@ -4,7 +4,7 @@
 -- The closet's cache index across game sessions (Schizo 1 Dec 2026: "after the first time the user's list is
 -- populated it caches the findings for future sessions"): each pack's parsed outfits (closet/cns_import.lua's items:
 -- names, slot and kind, character, meshes, images, variants and options) and why it gave none, keyed by the pack's
--- path from Content\Paks with its size and write time (the stamp coop-cns-packs.txt carries). Its items are the
+-- path from Content\Paks with its size and write time (the stamp sbo-cns-packs.txt carries). Its items are the
 -- pack-to-items map: a removed or changed pack drops exactly its ids. Presets and the worn look name fits by id, so
 -- the catalogue built from this file is all their lookups need.
 -- One text file beside closet-thumbs (closet-index.txt): a header line, then one line a pack,

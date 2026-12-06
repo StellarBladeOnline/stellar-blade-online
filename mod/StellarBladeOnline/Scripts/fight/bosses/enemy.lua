@@ -9,7 +9,7 @@
 -- are a batch of the native part (rows/rows.h, rows/rows_game.inc: SB's own AddRow on the game thread with no
 -- logic task in flight). This file finds the tables the spec's rows go into (of the native part's 40) by their fixed
 -- paths and sends their addresses (the spec's "<word> rows" request: no console word reaches an address), so a table
--- no row of the batch uses never stops it; it waits for the answer in coop-status.txt's <word> line,
+-- no row of the batch uses never stops it; it waits for the answer in sbo-status.txt's <word> line,
 -- then reads every row of the batch back through FindRow by field name, independent of the SDK's offsets, and stops at
 -- the first value that differs, then runs the spec's prepare (the Tendril's Shows). Then one spawn call,
 -- online/modes/nightop/run.lua's ServerRequest_CreateActor with cheat on and key 0 (no EventSpawn row: no zone storage,
@@ -544,7 +544,7 @@ function Enemy.new(o,spec)
         local length=tonumber(select(2,pcall(function() return value_of(Doro.resolve(e.clip).SequenceLength) end)))
         length=length and length>0 and length or e.seconds
         -- ponytail: the copy is in no file, so a Lua reload during its entrance leaves it until the map changes; a
-        -- coop-lion.txt swept at the next load (as coop-leviathan.txt) if that shows up.
+        -- sbo-lion.txt swept at the next load (as sbo-leviathan.txt) if that shows up.
         j.display,j.played,j.at,j.step,j.what=d,now,now+length,intro_done,'the entrance'
         log(string.format('entrance: playing %s (%.1f s) on a display copy at %s',clip_name,length,
             xyz({X=j.spot.X,Y=j.spot.Y,Z=feet})))
@@ -602,11 +602,11 @@ function Enemy.new(o,spec)
                 return false,'The '..name..' rows stopped on a fault ('..tostring(s.where)..').'
             end
             return false,string.format('The native part refused the %s rows (why=%s, table=%s, row=%s): '
-                ..'coop-link.log says why; asking again skips the rows already in.',name,tostring(s.why),
+                ..'sbo-link.log says why; asking again skips the rows already in.',name,tostring(s.why),
                 tostring(s.table),tostring(s.row))
         end
         if now-j.asked>=WAIT then
-            return false,string.format('No answer on the %s rows in %d s (%s): coop-link.log says why.',name,WAIT,
+            return false,string.format('No answer on the %s rows in %d s (%s): sbo-link.log says why.',name,WAIT,
                 s and s.line or 'no '..word..' line')
         end
         if s and s.state=='waiting' and not j.said then
@@ -634,8 +634,8 @@ function Enemy.new(o,spec)
         log(string.format('tables: %d/%d found: %s',#words,#words,table.concat(words,' ')))
         local s=my_line()
         if not s then
-            return false,'coop-status.txt has no '..word..' line: the native part is off, or older than '..command
-                ..' (coop-link.log): nothing was asked'
+            return false,'sbo-status.txt has no '..word..' line: the native part is off, or older than '..command
+                ..' (sbo-link.log): nothing was asked'
         end
         if s.state=='fault' then
             return false,'The '..name..' rows stopped on a fault this game run ('..tostring(s.where)..').'

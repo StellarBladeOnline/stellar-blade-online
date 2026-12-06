@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The photo hunt's copy of C.best, C.better and C.write in online/modes/scoreattack/challenges.lua (2026-11-21):
--- photohunt owns it; a fix here does not reach score attack's. Our best photo hunt of each world in coop-records.txt,
+-- photohunt owns it; a fix here does not reach score attack's. Our best photo hunt of each world in sbo-records.txt,
 -- one line best_photohunt_<world>=<points> <seconds> read and rewritten through core/settings_file.lua. <world> is the
 -- go line's WorldTable alias in lower case: Xion's three targets and the Wasteland's do not compare. The challenges,
 -- score attack and the fishing tournament keep their lines in the same file.

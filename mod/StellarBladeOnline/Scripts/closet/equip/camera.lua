@@ -114,7 +114,7 @@ Cam.LIGHTS={'game','studio','warm','cool','rim'}
 -- The light factor's levels, x2 a step: 0.03 near dark to 8 strongly lit (SB uses auto exposure: a smaller range
 -- showed little). Starting values to tune in game.
 Cam.LEVELS={0.03,0.06,0.125,0.25,0.5,1,2,4,8}
-Cam.FILE='coop-closet-studio.txt'
+Cam.FILE='sbo-closet-studio.txt'
 Cam.YAW,Cam.ZOOM,Cam.MOVE=10,0.1,5 -- A J or L press in degrees, a U or O press or wheel notch, an I or K press in cm.
 -- cm/s: Shift + I/J/K/L held and the stick at full. 100 pushed EVE to the screen's edge in 1.5 s (game check of
 -- 6b1fa8d): about a tenth of the frame a second now.

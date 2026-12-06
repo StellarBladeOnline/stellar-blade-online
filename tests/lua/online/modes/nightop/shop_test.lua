@@ -85,7 +85,7 @@ local shop=Shop.new({log=function(text) lines[#lines+1]=text end,status=function
     store=store,paused=function() return paused end,busy=function() return busy end})
 local A,B='76561198000000001','76561198000000002'
 status_with('slot=coop index=4 marker=4',A)
-local FILE='coop-night-'..A..'-4.txt'
+local FILE='sbo-night-'..A..'-4.txt'
 
 -- 2. Credit: floor(score / 25), the score counted up to W.most (1060: 42 points at most a run), added to this player's
 -- wallet on this slot.
@@ -110,9 +110,9 @@ got,total=shop.credit(-50,W.LEVEL.nightmare); assert(got==0 and total==328)
 files[FILE]='113\n' -- The total the checks below start from.
 -- One wallet per SteamID and co-op slot.
 status_with('slot=coop index=3 marker=3',A)
-got,total=shop.credit(250); assert(got==10 and total==10 and files['coop-night-'..A..'-3.txt']=='10\n')
+got,total=shop.credit(250); assert(got==10 and total==10 and files['sbo-night-'..A..'-3.txt']=='10\n')
 status_with('slot=coop index=4 marker=4',B)
-got,total=shop.credit(50); assert(got==2 and total==2 and files['coop-night-'..B..'-4.txt']=='2\n')
+got,total=shop.credit(50); assert(got==2 and total==2 and files['sbo-night-'..B..'-4.txt']=='2\n')
 status_with('slot=coop index=4 marker=4',A)
 got,total=shop.credit(0); assert(got==0 and total==113,'The first wallet kept its own')
 -- No wallet: not on a co-op slot with its index, no SteamID (one in a Steam name does not count), a failed write.
@@ -364,7 +364,7 @@ assert(not ok and text=='the game is paused or shows one of its screens: open th
 paused=false
 local had=nightshop
 nightshop='nightshop_none=1'
-ok,text=screen.open(); assert(not ok and text:find('^coop%-status%.txt has no nightshop line'),text)
+ok,text=screen.open(); assert(not ok and text:find('^sbo%-status%.txt has no nightshop line'),text)
 nightshop='nightshop=fault asks=1 where=here'
 ok,text=screen.open(); assert(not ok and text:find('^the shop screen stopped on a fault this game run %(here%)'),text)
 nightshop=had

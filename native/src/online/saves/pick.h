@@ -26,7 +26,7 @@ namespace coop::online_pick {
 struct Seen {
   bool pinned = false, blocked = false; // The pinned build; coop off.
   bool online = false;                  // The save name reads StellarBladeOnln (game/slot.h's Saves::online).
-  bool title = false, world = false;    // coop-state.txt's title and world.
+  bool title = false, world = false;    // sbo-state.txt's title and world.
   uint32_t answered = 0, redirected = 0; // The game thread's counts: the pick's answers, the title's loads sent to 0.
   bool refused = false;                  // The detour was not written: its bytes are not the pinned build's.
   std::string fault;                     // The game thread's fault line, or empty.

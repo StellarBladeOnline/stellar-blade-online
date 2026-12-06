@@ -180,7 +180,7 @@ struct Mark {
   bool boss = false;
 };
 
-// The counts and the ring, copied on the logic thread for coop-status.txt. spots: the kept actors with a place, at most
+// The counts and the ring, copied on the logic thread for sbo-status.txt. spots: the kept actors with a place, at most
 // kMaxKept. marks: every kept actor, placed or not. eve: our EVE's FSBActor +0x4cc location and +0x4e4 rotation (pitch, yaw, roll, degrees), when eve_ok.
 struct View {
   size_t seen = 0, kept = 0;
@@ -265,7 +265,7 @@ inline std::string paint_words(const std::vector<Paint> &p) {
   return any ? s : s + '-';
 }
 
-// coop-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
+// sbo-status.txt's tiers line (fight/tiers/tiers.lua reads it): tiers=<on|off|held|faulted> why=<word> run=<this
 // DLL's run> seen=<n> raised=<n> kept=<n> full=<n> tk=<ring> tw=<ways> tc=<characters>.
 inline std::string status_line(const char *state, const char *why, uint64_t run, const View &v,
                                const std::vector<Paint> &paint) {

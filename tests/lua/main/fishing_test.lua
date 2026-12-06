@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The fishing tournament's wiring through main.lua: its round on the link, with os.time as its clock, [FT] log lines,
--- and its records file. coop-records.txt in the mod folder is read and written through core/link.lua's files: no
+-- and its records file. sbo-records.txt in the mod folder is read and written through core/link.lua's files: no
 -- file, the .tmp write, a tournament that beats the best or not, a failed write, a refused rename, the write in place,
 -- a file that cannot be opened. The other lines of the file stay. Then its two runtime lines: the 250 ms loop ticks
 -- the round, its game side (the book asked once a second from GO) and its screens (online/modes/fishing/ui/board.lua,
@@ -17,8 +17,8 @@ load_main(true)
 assert(o and o.clock==os.time and o.link==fake_link,'Built on the link')
 o.log('hello')
 assert(printed[#printed]=='[StellarCoop][FT] hello\n',printed[#printed])
-local P='mod/StellarBladeOnline\\coop-records.txt'
--- No file: a first best, written through coop-records.txt.tmp with the challenges' header line.
+local P='mod/StellarBladeOnline\\sbo-records.txt'
+-- No file: a first best, written through sbo-records.txt.tmp with the challenges' header line.
 assert(o.record(10,138,1)==true and nr.read==P and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
 assert(disk.files[P]=='# StellarCoop: your best challenge runs on this PC (score and seconds).\nbest_fish_10=138 1\n',
     disk.files[P])

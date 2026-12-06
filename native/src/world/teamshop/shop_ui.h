@@ -68,7 +68,7 @@ inline Answer unpack(uint64_t w) {
   return a;
 }
 
-// coop-status.txt's teamshopui line (world/teamshop/shop.lua reads it):
+// sbo-status.txt's teamshopui line (world/teamshop/shop.lua reads it):
 //   teamshopui=off                                  (never asked this game run)
 //   teamshopui=opened asks=<a>
 //   teamshopui=refused asks=<a> why=<word>
@@ -83,7 +83,7 @@ inline std::string status_line(uint64_t word, bool faulted, const std::string &w
     return "teamshopui=off";
   return a.why == Why::none ? "teamshopui=opened" + asks : "teamshopui=refused" + asks + " why=" + why_word(a.why);
 }
-// The log line for an answer (coop-link.log).
+// The log line for an answer (sbo-link.log).
 inline std::string describe(const Answer &a) {
   if (a.why != Why::none)
     return std::string("teamshop open refused: ") + why_word(a.why);

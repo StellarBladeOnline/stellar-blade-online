@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The assets her ghost's events name (the ghost's fidelity, phase 5 Task 10), one loader for every ghost slot. The
--- native part appends each name a member's game sent to the slot's coop-names file ('name <k> <kind> <asset> <a> <b>
+-- native part appends each name a member's game sent to the slot's sbo-names file ('name <k> <kind> <asset> <a> <b>
 -- [<params>]'); this loader reads the new lines of each watched slot at most each 0.25 s, loads one path each 0.25 s
 -- for all the slots together (LoadAsset, a path two slots name once) and appends 'loaded <k> 0x<object> 0x<class>
--- 0x<a|0> 0x<b|0>' to the slot's coop-loaded file once every path of that key is in, for the native part to play.
+-- 0x<a|0> 0x<b|0>' to the slot's sbo-loaded file once every path of that key is in, for the native part to play.
 -- Each object must be of its kind's class (a sound's SoundBase, its SoundClass and SoundAttenuation), else it is
 -- refused. A path outside the game's own Sound and Art folders is a mod's: loaded only when allowed(path) says both
 -- players have it, under the crash sentinel. The game may collect an object nothing else holds and give its address

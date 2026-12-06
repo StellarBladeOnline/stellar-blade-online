@@ -13,10 +13,10 @@
 -- Velocity instead, sets the races' copy only: this copy's feed stays the impulse. Floor, walls, slopes and gravity
 -- stay the game's. Nothing moves while the world's time stands still (the pause menu): impulses would pile up. A dodge
 -- or a hit (root motion) holds the model and writes nothing.
--- The four values are kept in coop-drive.txt before they change and written back at every end (our result, quit, a
+-- The four values are kept in sbo-drive.txt before they change and written back at every end (our result, quit, a
 -- DNF, coop off, a map change, a Lua error), or by the next Lua load (Ctrl+R) when this one could not. That and the
 -- velocity and yaw are all it writes, on the player's own EVE: never a pawn spawned or possessed, never a save.
--- The drift key: coop-settings.txt's drift_keys, read through the player controller's IsInputKeyDown.
+-- The drift key: sbo-settings.txt's drift_keys, read through the player controller's IsInputKeyDown.
 local UE=require('UEHelpers')
 local U=require('core.unreal')
 local M=require('vehicles.bike.drive_model')
@@ -48,7 +48,7 @@ local function list(values,model)
     return table.concat(out,' ')
 end
 
--- o: log (the [DR] lines), store (coop-drive.txt through link.store; nil without the native part: no restore) and
+-- o: log (the [DR] lines), store (sbo-drive.txt through link.store; nil without the native part: no restore) and
 -- settings (main.lua's: drift_keys).
 function Drive.new(o)
     local log=o.log
@@ -70,7 +70,7 @@ function Drive.new(o)
         for _,f in ipairs(FIELDS) do out[#out+1]=f..'='..string.format('%g',value_of(move[f])) end
         return table.concat(out,' ')
     end
-    -- An earlier Lua load's coop-drive.txt (its drive was on): the four values back on that EVE if she still is one,
+    -- An earlier Lua load's sbo-drive.txt (its drive was on): the four values back on that EVE if she still is one,
     -- then the file cleared. Once, at the first tick. One line: EVE's path, then the four values, tab-separated.
     function self.restore()
         if restored then return end
@@ -87,7 +87,7 @@ function Drive.new(o)
             return fields(move)
         end)
         store.clear()
-        log('drive restored from coop-drive.txt: '..(ok and tostring(why) or 'failed ('..tostring(why)..')'))
+        log('drive restored from sbo-drive.txt: '..(ok and tostring(why) or 'failed ('..tostring(why)..')'))
     end
     function self.active() return drive~=nil end
     function self.racing() return drive~=nil and drive.why=='race' end
@@ -108,7 +108,7 @@ function Drive.new(o)
         end)
         if ok then store.clear() end
         return 'drive off ('..why..'): '
-            ..(ok and e or 'failed, coop-drive.txt kept for the next Lua load: '..tostring(e))
+            ..(ok and e or 'failed, sbo-drive.txt kept for the next Lua load: '..tostring(e))
     end
     -- The four values kept (the file first: whatever happens next, the next Lua load can undo it), then 0. P: the
     -- values to drive with (vehicles/bike/drive_model.lua's, as the line carries them, or model's); why: 'race',

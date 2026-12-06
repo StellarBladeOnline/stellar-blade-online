@@ -238,12 +238,12 @@ assert(logs[#logs]=='drive off (map change): race hold off asked',logs[#logs])
 eve.gone=nil
 -- An off the link refuses: said in its line.
 assert(d.on(M.DEFAULTS,'race'))
-refuse='coop-request.txt unwritable'
-assert(d.off('error')=='drive off (error): race hold off not asked: coop-request.txt unwritable')
+refuse='sbo-request.txt unwritable'
+assert(d.off('error')=='drive off (error): race hold off not asked: sbo-request.txt unwritable')
 -- An on the link refuses: no drive, nothing else asked.
 local n=#asks
 ok,why=d.on(M.DEFAULTS,'race')
-assert(not ok and why=='race hold on not asked: coop-request.txt unwritable' and not d.active() and #asks==n)
+assert(not ok and why=='race hold on not asked: sbo-request.txt unwritable' and not d.active() and #asks==n)
 refuse=nil
 -- No native part: no drive.
 local none=Drive.new({log=log,settings=settings})

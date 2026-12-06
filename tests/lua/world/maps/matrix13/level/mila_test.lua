@@ -49,7 +49,7 @@ assert(#spawns==1 and s.world==world and s.look.path:find('CH_NPC_Kara.CH_NPC_Ka
 assert(s.at==Mila.PLACES.shelf.at and s.rot.Yaw==-185 and s.rot.Pitch==0)
 assert(s.d.mesh.clip.path==Mila.CLIP and s.d.mesh.loop==true and Mila.CLIP:find('CH_NPC_ScavengerFemale_A',1,true))
 assert(s.d.mesh.rate==1 and s.d.mesh.at==nil and s.d.mesh.scale.X==0.9 and s.d.mesh.scale.Z==0.9,'Corpse sit, 0.9')
-assert(files['coop-mxiii-mila.txt']=='/x/Actor_1' and #lines==1 and lines[1]=='Mila sits at shelf')
+assert(files['sbo-mxiii-mila.txt']=='/x/Actor_1' and #lines==1 and lines[1]=='Mila sits at shelf')
 -- Asked again: nothing more.
 m.set('shelf',eve)
 assert(#spawns==1 and removed==0)
@@ -76,7 +76,7 @@ noclip.set('floor',eve)
 assert(lines[#lines]:find('the corpse sit clip is missing',1,true) and #spawns==3)
 fail=nil
 -- A new Lua load removes the body the last one left, once.
-files['coop-mxiii-mila.txt']='/x/Old'
+files['sbo-mxiii-mila.txt']='/x/Old'
 swept={}
 local again=new()
 again.set(nil,eve); again.set(nil,eve)

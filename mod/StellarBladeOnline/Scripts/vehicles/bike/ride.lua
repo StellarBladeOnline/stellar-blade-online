@@ -12,14 +12,14 @@
 -- again; its first 250 ms pass removes it at bike=off. While she rides, the capture sends it to every ghost like any
 -- part of her outfit. While she does not, self.idle_part names it and the capture leaves it out (main.lua): hidden, it
 -- would take one of the ghost's 32 parts.
--- A mount (self.toggle) checks EVE first and refuses with its reason; then, in this order: coop-bike.txt (her object
+-- A mount (self.toggle) checks EVE first and refuses with its reason; then, in this order: sbo-bike.txt (her object
 -- path, her main mesh's relative rotation and location, or those of a file this Lua load kept for her),
 -- vehicles/bike/drive.lua's drive with vehicles/bike/model.lua (why 'bike'), "bike gate on" (SB's actions off on her
 -- controller, Jump left on), her riding pose and the part shown. The pose comes one of two ways, which bike_pose picks
 -- at each mount (a change during a ride counts from the next mount; a word other than rig or hold is the rig, logged
 -- once):
 -- - rig, the default: vehicles/bike/rig.lua's hidden actor plays the riding clip in her body mesh (Ride.SPARE when that
---   mesh is on another skeleton than the clip's). Its actor's path and its mesh's path go to coop-bike.txt as fields 8
+--   mesh is on another skeleton than the clip's). Its actor's path and its mesh's path go to sbo-bike.txt as fields 8
 --   and 9. Then her main mesh and her outfit parts copy its bones. No custom animation slot of hers is used.
 --   self.pose_source names the rig's component while she rides this way, for the capture.
 -- - hold: "anim play <id> <clip> ride", the riding clip looped on EVE herself, her foot IK off, held in her custom
@@ -34,10 +34,10 @@
 -- s gate.
 -- A dismount by the key, the pad or coop bike leaves it where she stands when her floor counts (walkable, its base not
 -- Movable). Any other dismount leaves it at the last ground pose the 250 ms checks kept, else where it stood before
--- the mount. Its actor's path goes to coop-bike-stand.txt: after Ctrl+R the new Lua load's first tick sweeps that
+-- the mount. Its actor's path goes to sbo-bike-stand.txt: after Ctrl+R the new Lua load's first tick sweeps that
 -- actor; when she rode, it parks the bike where she stands if her floor counts. coop off and bike=off take it out of
 -- the world with its place kept; bike=on puts it back. Its place is kept per Steam account and save in
--- coop-bike-<steamid>-<saves><index>.txt (vehicles/bike/park.lua's key and line), written at each park that moves it;
+-- sbo-bike-<steamid>-<saves><index>.txt (vehicles/bike/park.lua's key and line), written at each park that moves it;
 -- the 250 ms pass reads it once each time that key changes, while she does not ride, so a park forced by a load writes
 -- the save she rode in. A park made before the first key is written at that key instead of read from it. Without a key
 -- (an unpinned build, saves=off, no link) the place lives in memory. While an SBO lobby is open no record is read or
@@ -209,7 +209,7 @@ local function make_part(e)
 end
 local number=Park.number
 local function whole(v) return math.floor(v+0.5) end
--- The tab-separated fields of a coop-bike.txt line (none for nil).
+-- The tab-separated fields of a sbo-bike.txt line (none for nil).
 local function fields(line)
     local f={}
     for field in ((line or '')..'\t'):gmatch('([^\t]*)\t') do f[#f+1]=field end
@@ -217,7 +217,7 @@ local function fields(line)
 end
 
 -- o: log (the [BK] lines); ask(line) (a native request: ok and its line); status() (the native status text); store
--- (coop-bike.txt through link.store); stand_store (coop-bike-stand.txt, her parked bike's path); drive
+-- (sbo-bike.txt through link.store); stand_store (sbo-bike-stand.txt, her parked bike's path); drive
 -- (vehicles/bike/drive.lua's); settings (main.lua's: bike, false for off); paused() (the game paused or on one of its
 -- screens); photo() ('0', '1' in photo mode, 's' in the selfie mode); frozen() (the partner's photo mode holds our
 -- game); life() (link.life's {state}, or nil; only the fallback for the status line's bike_life=, since it reads only
@@ -250,7 +250,7 @@ function Ride.new(o)
     local ground=nil -- The last ground pose of this ride, kept every 250 ms.
     local floor_told=false
     -- While she rides: eve, path, at, mesh, part, part_path, base and base_at (her mesh's relative rotation and
-    -- location before), line (coop-bike.txt's first seven fields), lean and pitch (as written), math
+    -- location before), line (sbo-bike.txt's first seven fields), lean and pitch (as written), math
     -- (KismetMathLibrary, looked up once a ride), since, pose (bike_pose's way at the mount), what the mount did
     -- (drove, gated, shown). The rig way: rig (vehicles/bike/rig.lua's display), rig_mesh (the path it wears), body
     -- (her body mesh's path at the last hook), followers (the last hook's list), lost (os.clock of the last loss). The
@@ -480,11 +480,11 @@ function Ride.new(o)
         end
         return 'rig'
     end
-    -- coop-bike.txt with the rig's fields 8 and 9 (its actor's path, the mesh it wears) after the mount's seven. Raises
+    -- sbo-bike.txt with the rig's fields 8 and 9 (its actor's path, the mesh it wears) after the mount's seven. Raises
     -- when it is not written.
     local function save_rig(r)
         local saved,why=store.save(r.line..'\t'..r.rig.path..'\t'..r.rig_mesh)
-        if saved==false then error('coop-bike.txt could not be written: '..tostring(why),0) end
+        if saved==false then error('sbo-bike.txt could not be written: '..tostring(why),0) end
     end
     -- Her body and every follower set to copy the rig's bones; the list kept for the unhook. Returns the log's words.
     local function hook(r,e)
@@ -627,7 +627,7 @@ function Ride.new(o)
             ok,err=pcall(function()
                 valid(e.Mesh):K2_SetRelativeLocationAndRotation(r.base_at,r.base,false,{},false)
             end)
-            mesh=ok and 'her mesh back' or 'her mesh not written back ('..why_of(err)..'), coop-bike.txt kept'
+            mesh=ok and 'her mesh back' or 'her mesh not written back ('..why_of(err)..'), sbo-bike.txt kept'
         end
         if ok then store.clear() end
         park(live)
@@ -766,8 +766,8 @@ function Ride.new(o)
         local saved,save_why=store.save(r.line)
         if saved==false then
             if stand then pcall(sync,e,os.clock()) end
-            log('bike refused: coop-bike.txt could not be written ('..tostring(save_why)..')')
-            return false,'coop-bike.txt could not be written: '..tostring(save_why)
+            log('bike refused: sbo-bike.txt could not be written ('..tostring(save_why)..')')
+            return false,'sbo-bike.txt could not be written: '..tostring(save_why)
         end
         ride=r
         local ok,err=pcall(function()
@@ -797,7 +797,7 @@ function Ride.new(o)
         end
         log(('bike on in %.1f ms: her mesh relative rotation P=%.2f Y=%.2f R=%.2f, location %.2f %.2f %.2f%s'):format(
             (os.clock()-began)*1000,rot.Pitch,rot.Yaw,rot.Roll,at.X,at.Y,at.Z,
-            left[1]==path and ' (kept in coop-bike.txt)' or ''))
+            left[1]==path and ' (kept in sbo-bike.txt)' or ''))
         send()
         return true,'On the bike: coop bike gets her off.'
     end
@@ -1040,11 +1040,11 @@ function Ride.new(o)
     end
     -- At the first tick of a Lua load, once: the parked bike an earlier load left in the world swept by its path. The
     -- part an earlier load made on her EVE (its tag), hidden and kept as this load's, so idle_part names it and
-    -- bike=off removes it with no bike= word read. Then an earlier load's coop-bike.txt (it left EVE on the bike) takes
+    -- bike=off removes it with no bike= word read. Then an earlier load's sbo-bike.txt (it left EVE on the bike) takes
     -- her body and parts off the rig its fields 8 and 9 name and sweeps that rig (Rig.release), puts her main mesh's
     -- rotation and location back on that EVE if she still is one and hides the bike part, then the file is cleared
     -- unless that mesh write failed; once her mesh is back the bike parks where she stands when her floor counts. Its
-    -- drive comes back first, through coop-drive.txt (its own vehicles/bike/drive.lua's restore).
+    -- drive comes back first, through sbo-drive.txt (its own vehicles/bike/drive.lua's restore).
     function self.restore()
         if restored then return end
         restored=true
@@ -1077,9 +1077,9 @@ function Ride.new(o)
                 local skip=e and h and h.at==address(e) and address(h.part) or nil
                 return Rig.release(e,f[8],f[9],skip)
             end)
-            log(done and ('bike rig from coop-bike.txt: %d part(s) back to her body%s, %s'):format(back,
+            log(done and ('bike rig from sbo-bike.txt: %d part(s) back to her body%s, %s'):format(back,
                 failed>0 and (', %d call(s) failed'):format(failed) or '',swept and 'swept' or 'no rig at its path')
-                or 'bike rig from coop-bike.txt not released: '..why_of(back))
+                or 'bike rig from sbo-bike.txt not released: '..why_of(back))
         end
         -- A mesh write that fails keeps the file: her mesh may still lean, the next mount takes her base from it.
         local kept,e,p=false,nil,nil
@@ -1100,8 +1100,8 @@ function Ride.new(o)
         local read,live=false,nil
         if ok and p then read,live=pcall(pose_of,e,p) end
         if read and live then park(live) end
-        log('bike restored from coop-bike.txt: '..(ok and said or 'failed ('..why_of(said)..')')
-            ..(kept and ', coop-bike.txt kept' or ''))
+        log('bike restored from sbo-bike.txt: '..(ok and said or 'failed ('..why_of(said)..')')
+            ..(kept and ', sbo-bike.txt kept' or ''))
     end
     -- coop bike status: the preload, the part, the ride (with its way), the values, where the bike is (its distance
     -- only from her feet on its map) and the paint for her body mesh, named by its whole path (the key a modder

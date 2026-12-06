@@ -5,7 +5,7 @@
 // which never reaches Lua. Lua asks "entry api <seq> <verb> <path> [<body as hex>]"; only the routes of the Online flow
 // pass (SBO-Server docs/api.md: the account ID, the character slots, the Online state, the play rules that
 // online/entry/rules.lua reads with GET /v1/rules). The glue posts the call
-// (glue/realm.h) and writes the answer to coop-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
+// (glue/realm.h) and writes the answer to sbo-entry-api.txt as "sbo-api <seq> <status>\n<body>" (status 0: no
 // answer). A 401 asks one fresh sign-in, then the same call once more, as online/mmo/name.h does. Pure:
 // tests/native/online/entry/api_test.cpp checks it.
 #pragma once
@@ -16,7 +16,7 @@
 
 namespace coop::entry {
 
-constexpr char kApiFile[] = "coop-entry-api.txt"; // Beside coop-request.txt.
+constexpr char kApiFile[] = "sbo-entry-api.txt"; // Beside sbo-request.txt.
 constexpr size_t kMaxApiBody = 960; // Its hex and the words before it fit in link/protocol.h's kMaxRequestFile.
 
 // A character id the routes take in their path: 1 to 64 of A-Z, a-z, 0-9, _ and -.

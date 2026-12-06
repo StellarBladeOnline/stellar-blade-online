@@ -76,7 +76,7 @@ for _,case in ipairs({{nil,''},{'story=stopped',''},{'story=off scene=none sent=
         {'story=on scene=none sent=0','Story together on with Kaanta.'},{'story=on scene=shared sent=4',''},
         {'story=waiting why=partner scene=none sent=4',''},
         {'story=on scene=none sent=4','Story together on with Kaanta.'},
-        {'story=stopped','Story together stopped until the game restarts. coop-link.log says why.'},
+        {'story=stopped','Story together stopped until the game restarts. sbo-link.log says why.'},
         {'story=stopped',''}}) do
     local got=step(case[1])
     assert(got==case[2],tostring(case[1])..': '..got)

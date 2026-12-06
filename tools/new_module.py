@@ -293,7 +293,7 @@ def steps(path, name, native, langs):
                 '<part>_worker.inc (worker).',
                 f'- Include {path}/{name}.h at the top of native/src/glue/tick.cpp, then each part where its order '
                 'says: a part sees what the parts before it declare.',
-                '- A status line of its own goes through native/src/glue/tick/status.inc into coop-status.txt.']
+                '- A status line of its own goes through native/src/glue/tick/status.inc into sbo-status.txt.']
     return '\n'.join(out)
 
 

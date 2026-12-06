@@ -28,7 +28,7 @@ function Session.new(o)
                     if m.id:sub(-4)==id then
                         if found then
                             return false,'two players have a SteamID ending in '..id
-                                ..': use the full SteamID from coop-status.txt'
+                                ..': use the full SteamID from sbo-status.txt'
                         end
                         found=m.id
                     end
@@ -70,7 +70,7 @@ function Session.new(o)
     self.allow,self.deny,self.remove=answer('allow'),answer('deny'),answer('remove')
     -- A player's chat lines dropped (mute) or heard again (unmute), in any lobby, for the game run.
     self.mute,self.unmute=answer('mute'),answer('unmute')
-    -- The block list (coop-blocked.txt, which the native part keeps): block keeps a player out of every game you host,
+    -- The block list (sbo-blocked.txt, which the native part keeps): block keeps a player out of every game you host,
     -- across game runs, as coop remove does; unblock takes one player off, or all; blocked counts them, since the file
     -- holds hashes and never a SteamID. unblock takes the 4 digits the logs show too, for a player blocked in this
     -- game run: the status's block= lines name those whole.
@@ -84,7 +84,7 @@ function Session.new(o)
                 if full:sub(-4)==id then
                     if found then
                         return false,'two players blocked in this game run have a SteamID ending in '..id
-                            ..': use the full SteamID from coop-status.txt'
+                            ..': use the full SteamID from sbo-status.txt'
                     end
                     found=full
                 end

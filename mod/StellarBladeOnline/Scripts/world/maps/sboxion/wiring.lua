@@ -11,7 +11,7 @@ local print=M.print
 -- rows and makes the warp): its rows asked at the title on the co-op save files once the zSBO_Xion test pak is found
 -- under SB/Content/Paks (main/pass.lua: sboxion.title), their read-back, the native answers and the watch at each
 -- pass (sboxion.tick, with the recovery after a fall or a death and the rooms while EVE is there, the rooms' hidden
--- rows kept in coop-xion-rooms.txt for the next Lua load's sweep, the NPC bodies' actor paths in coop-xion-npcs.txt
+-- rows kept in sbo-xion-rooms.txt for the next Lua load's sweep, the NPC bodies' actor paths in sbo-xion-npcs.txt
 -- for that sweep too, an NPC's line said in the menu's words), coop xion
 -- [city|gate|leave|status|recover|rooms|tetrapod|npc] on a co-op save or the Online save (the title's Online flow
 -- warps there), solo.
@@ -39,7 +39,7 @@ M.sboxion=M.link and require('world.maps.sboxion.sboxion').new({
         local w=weather()
         return w and w.now()
     end,
-    rooms_store=M.link.store('coop-xion-rooms.txt'),npcs_store=M.link.store('coop-xion-npcs.txt'),
+    rooms_store=M.link.store('sbo-xion-rooms.txt'),npcs_store=M.link.store('sbo-xion-npcs.txt'),
     say=function(name)
         M.tell(function(w) return string.format(w.xion.says,w.xion[name],w.xion[name..'_hello']) end)
     end})

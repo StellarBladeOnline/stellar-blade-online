@@ -16,7 +16,7 @@
 -- with no fallback is left out, with its followers. A part of a mod's outfit (its mod line) that is not drawn on its
 -- own mesh is named on screen once a generation. Parts hang as the table says (parent part, socket, placement) and
 -- followers follow their leader (SetMasterPoseComponent). With look.cloth (on unless
--- coop-settings.txt says cloth=off, or coop look), a follower whose mesh has clothing assets (her ponytail) is a
+-- sbo-settings.txt says cloth=off, or coop look), a follower whose mesh has clothing assets (her ponytail) is a
 -- SkeletalMeshComponent whose cloth swings on its leader's bones, as hers does in solo: the bones only anchor the
 -- strands. Else it is a rigid Poseable like the rest, which draws her ponytail as one block. Its collision is the one
 -- the table's cloth line names, else the one named from her body. With look.dyes, and always on a mod's mesh, a part
@@ -44,7 +44,7 @@
 -- through the crash sentinel (online/partner/sentinel.lua), and an asset it set aside after a crash is drawn as
 -- missing.
 -- The build resolves one mesh a frame (a step a tick, never a coroutine), then names what it built for the native part
--- (coop-display.txt), which writes the leaders' bones each frame and the main mesh's world transform into the mailbox,
+-- (sbo-display.txt), which writes the leaders' bones each frame and the main mesh's world transform into the mailbox,
 -- a scene component nothing moves; place() puts the root there after the native tick. A failed build is tried again
 -- 2 s later, up to 3 tries in all, then said on screen. The ghost stays hidden until the first pose and after a second
 -- without one, and is only built when she is on your map (a friend on another map is said on screen).
@@ -170,7 +170,7 @@ local function value_line(part,line)
     material.values[#material.values+1]=value
     return true
 end
--- coop-remote.txt as the native part writes it (format_table), read strictly: nil on anything else. fx: its fx lines,
+-- sbo-remote.txt as the native part writes it (format_table), read strictly: nil on anything else. fx: its fx lines,
 -- index to path. Parts are listed
 -- in order, each with i (its index), lead and parent (indexes, nil for '-'), socket and path (nil for '-'), shown,
 -- bones, name, place (its 10 numbers as written; free instead for a free part, her drone), materials ({slot=, path=,
@@ -273,7 +273,7 @@ end
 -- character past U+00FF shows as '?'. Of the names given (her Steam name, then the partner card's word for her in the
 -- player's language, then in English), the first that loses at most half its characters, or none for the words after
 -- her name; each cleaned as the card cleans her name. nil when none does.
--- At coop off: every slot's coop-loaded file removed (online/partner/assets.lua's off()).
+-- At coop off: every slot's sbo-loaded file removed (online/partner/assets.lua's off()).
 function Puppet.assets_off() if assets then assets.off() end end
 function Puppet.tag_text(...)
     for i=1,select('#',...) do
@@ -287,7 +287,7 @@ function Puppet.tag_text(...)
         if count>0 and (lost==0 or i==1 and lost*2<=count) then return shown end
     end
 end
--- link (nil without the native part): remote_table() -> coop-remote.txt's text, display(text|nil) publishes or
+-- link (nil without the native part): remote_table() -> sbo-remote.txt's text, display(text|nil) publishes or
 -- withdraws the display file, store() keeps the ghost's object path across Lua loads (save, load, clear), friend() her
 -- Steam name, mod_assets() the assets our CNS packs declare and those of the mods both players have (path to
 -- outfit or container). capture gives yaw_delta(), the loopback's

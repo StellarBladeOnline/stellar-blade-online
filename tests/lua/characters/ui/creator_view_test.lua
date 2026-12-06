@@ -114,7 +114,7 @@ assert(joined()=='show eve, enter, restore, leave',joined())
 enter_ok=true
 clear()
 
--- Open on the Character tab with coop-creator.txt's kaya: the screen's group holds the input with the mouse.
+-- Open on the Character tab with sbo-creator.txt's kaya: the screen's group holds the input with the mouse.
 stored='kaya'
 assert(view.open(2))
 assert(view.is_open() and model.id()=='kaya' and joined()=='show kaya, enter',joined())

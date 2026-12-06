@@ -66,7 +66,7 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
 ```
    your game                                                      friend's game
    ---------                                                      -------------
-   capture.lua --coop-components.txt--> worker --table (reliable)-----> worker --coop-remote.txt--> puppet.lua
+   capture.lua --sbo-components.txt---> worker --table (reliable)-----> worker --sbo-remote.txt---> puppet.lua
                                           ^                                |                     builds the ghost
    coop_tick reads EVE's pose ---encode---+---pose (unreliable)----------->+--decode, playback--> coop_tick writes
                                               Steam channel 1                                    the ghost's bones
@@ -116,13 +116,13 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `world/daynight/commands.lua` | `coop daynight`: its words handed to `world/daynight/daynight.lua` ([Day and night](../world/daynight-internals.md)) |
 | `vehicles/bike/commands.lua` | `coop bike`, `coop bike status` and `coop bike tune`, handed to `vehicles/bike/ride.lua` ([The bike](../vehicles/bike-internals.md)) |
 | `world/teamshop/commands.lua` | `coop teamshop`: handed to `world/teamshop/shop.lua` ([Team shop](../world/teamshop.md)) |
-| `vehicles/bike/ride.lua` | The bike on EVE: the preload asked of the native part, the bike part on her actor, the checks, the mount and the dismount in their order with `coop-bike.txt`, the gate, the riding pose kept playing, the lean on her main mesh ([The bike](../vehicles/bike-internals.md)) |
+| `vehicles/bike/ride.lua` | The bike on EVE: the preload asked of the native part, the bike part on her actor, the checks, the mount and the dismount in their order with `sbo-bike.txt`, the gate, the riding pose kept playing, the lean on her main mesh ([The bike](../vehicles/bike-internals.md)) |
 | `vehicles/bike/model.lua` | The bike's riding model, adapted from Eve On Wheels by dCharisma1, in `vehicles/bike/drive_model.lua`'s table shape so `vehicles/bike/drive.lua` drives it ([Riding](../vehicles/bike-internals.md#riding)). Both are the bike's copies of the races' `online/modes/race/drive_model.lua` and `online/modes/race/drive.lua` |
 | `world/daynight/rule.lua` | The day and night cycle's map table and rules, the native status line's `sky=` reader, the command's hour, with no engine call ([Day and night](../world/daynight-internals.md)) |
-| `world/daynight/daynight.lua` | The day and night cycle in the 250 ms pass: the `sky` request on change, the sky dressing (domes, SkyCreator time, SBO's star layer, Xion's night dome) and the lights of SBO's own maps, all put back at an off, with their originals kept in `coop-sky.txt` for a Lua reload ([Day and night](../world/daynight-internals.md)) |
+| `world/daynight/daynight.lua` | The day and night cycle in the 250 ms pass: the `sky` request on change, the sky dressing (domes, SkyCreator time, SBO's star layer, Xion's night dome) and the lights of SBO's own maps, all put back at an off, with their originals kept in `sbo-sky.txt` for a Lua reload ([Day and night](../world/daynight-internals.md)) |
 | `world/weather/rule.lua` | The weather's rules with no engine call: the `wx=` and `wxf=` readers, solo, the state, the sky bits ([Weather: how it works](../world/weather-internals.md)) |
 | `world/weather/weather.lua` | The weather in the 250 ms pass: the `weather want` request on change, the lock notice outside solo, the test spells ([Weather: how it works](../world/weather-internals.md)) |
-| `core/link.lua` | The Lua side of the shared files, `coop-settings.txt`, the status key's summary |
+| `core/link.lua` | The Lua side of the shared files, `sbo-settings.txt`, the status key's summary |
 | `online/partner/capture.lua` | EVE's capture: what a ghost of her is made of (read only) |
 | `online/partner/puppet.lua` | The ghost: builds it from a table, places it, its name tag, effects, its Doro mode in a race, `coop where` |
 | `ui/kit/notice.lua` | The line of notices above your EVE, used while the on-screen UI is not up |
@@ -142,18 +142,18 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/session/ui/sessions.lua` | The Sessions screen (Find a session) drawn with Stellar Blade's own widget parts: its two tabs, rows, details pane and key hints |
 | `online/session/ui/create_model.lua` | The Create a session screen's rows (Who can join and the session rules, Options' own settings), with no engine call |
 | `online/session/ui/create.lua` | The Create a session screen (Host a session) drawn with Stellar Blade's own widget parts; Start hosts |
-| `ui/kit/guide.lua` | The first-launch guide: its pages, keys, mouse and pad, `coop-guide.txt`, and the Mother Sphere art imported from `Assets/MotherSphere.png` at run time (`ImportFileAsTexture2D`) |
+| `ui/kit/guide.lua` | The first-launch guide: its pages, keys, mouse and pad, `sbo-guide.txt`, and the Mother Sphere art imported from `Assets/MotherSphere.png` at run time (`ImportFileAsTexture2D`) |
 | `ui/text/guide.lua` | The guide's words and its menu row's, in the same languages as `ui/text.lua` |
 | `ui/text.lua`, `ui/text/en.lua` and the other languages | The words of the menu, the chat, the partner HUD, the co-op saves, the join codes, the status line, the Doro race's HUD and the notices written in Lua, in the game's 23 text languages: one table per language in `ui/text/`, gathered by `ui/text.lua`, which picks the game language's table. Each table's `modules` holds the modules' names the off notice uses |
 | `ui/kit/kit.lua` | The UI kit (runtime UMG widgets in the game's look) that draws the menu, the chat and the partner HUD |
 | `core/keybind.lua` | The key settings' grammar and their clash check |
-| `core/settings_file.lua` | Rewrites one line of `coop-settings.txt` and keeps the rest of the file |
+| `core/settings_file.lua` | Rewrites one line of `sbo-settings.txt` and keeps the rest of the file |
 | `core/ue4ss_settings.lua` | Checks `HookBeginPlay` and `bUseUObjectArrayCache` in `UE4SS-settings.ini` (read only) |
 | `online/modes/nightop/probe.lua` | The `coop no` probe, and the heal that a Night Operation run or a challenge fires |
 | `online/modes/nightop/waves.lua` | The run's waves, keys, score, timers and states, read from a definition, alone or for two players, the pairing of new bodies with their spawn spots, a spot moved onto the navmesh through navmesh calls it is given (`W.settle`), and the night line's two formats, with no engine call |
 | `online/modes/nightop/run.lua` | The `coop nightop` run and the `coop challenge` runs: start checks, the host's ask and the guest's answer, spawns and the navmesh calls that settle their spots, the monsters it tracks, a co-op run's down and revive, the night line, its card and result panel |
 | `online/modes/nightop/shop.lua` | Night Operation's reward shop: the points file, `coop nightop shop` and `buy`, its one item request and the wallet's `seeds` export (`points`, `change`) that other modules use ([The seeds export](../online/modes/nightop-shop-internals.md#the-seeds-export)) |
-| `online/modes/nightop/challenges.lua` | The challenges' waves and rules, the `coop challenge` list and the best runs in `coop-records.txt`, with no engine call |
+| `online/modes/nightop/challenges.lua` | The challenges' waves and rules, the `coop challenge` list and the best runs in `sbo-records.txt`, with no engine call |
 | `online/modes/nightop/board.lua` | The Shooting Range's score on the cut test widget `WB_ShootingTrainingTest`, beside the run's card |
 | `online/modes/nightop/recruiter.lua` | The `coop recruiter` preview |
 | `online/modes/nightop/recruiter_text.lua` | The recruiter's lines in the game's 23 languages |
@@ -162,7 +162,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/modes/race/doro.lua` | The display Doro (a plain actor with Doro's mesh, animated by the engine's single-node animation, made through `core/actors.lua`), the Doro look on your EVE, and `coop race probe doro` |
 | `online/modes/race/model.lua` | Doro races with no engine call: the track file, the rules, the start slots, the host's and the guest's race over the race lines, and the ranking |
 | `online/modes/race/run.lua` | Doro races in game: recording a track, the race run from EVE's feet, its Doros and its notices. It also runs a match round's race (the slot teleport, every round player's ghost as a Doro). `online/modes/race/ui/hud.lua` draws its panel, banners and results |
-| `online/modes/race/match/model.lua` | Doro races in matches with no engine call: the dr line's texts, the tracks a lobby room offers, the host's pick and its draw, the split floors, the host's checks and wait, the ranking, our race from the start line to the results, the best times and `coop-tracks.txt` |
+| `online/modes/race/match/model.lua` | Doro races in matches with no engine call: the dr line's texts, the tracks a lobby room offers, the host's pick and its draw, the split floors, the host's checks and wait, the ranking, our race from the start line to the results, the best times and `sbo-tracks.txt` |
 | `online/modes/race/match/round.lua` | Doro races in matches on the Steam link: the round from the link's start line, the dr lines sent and read, the host's draw and arbitration. `online/modes/race/match/game.lua` starts our race on its slot and sends its lines |
 | `online/modes/scoreattack/model.lua` | Score attack with no engine call: the challenges a lobby room offers, the host's pick and its draw, the score line's texts, the host's checks and wait, the ranking |
 | `online/modes/scoreattack/round.lua` | Score attack on the Steam link: the round from the link's start line, the score lines sent and read, the host's draw and arbitration |
@@ -171,7 +171,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/modes/fishing/round.lua` | The fishing tournament on the Steam link: the start, the fish texts sent and read on the mode line, the host's board and ranking, the ends. `online/modes/fishing/game.lua` reads the fish table and asks the book read once a second; `online/modes/fishing/ui/board.lua` draws the corner board and the result panel |
 | `online/modes/photohunt/model.lua` | The photo hunt with no engine call: the length, the clock, the host's draw of three targets, the photohunt texts and who may send each, the host's checks of each claim, the board and the ranking with shared places, the native part's answer |
 | `online/modes/photohunt/round.lua` | The photo hunt on the Steam link: the start, the photohunt texts sent and read on the mode line, the host's board and ranking, the ends. `online/modes/photohunt/game.lua` reads the targets of a map from SB's tables and asks SB's photo check of the native part; `online/modes/photohunt/ui/board.lua` draws the card and the result panel |
-| `online/modes/sp/economy/economy.lua` | Survival Protocol's Beta Seeds: the runs of `sbo-result.txt` paid, SP's rewards of `sbo-catalogue.txt` sold, the run request and `coop-sp-player.txt` written directly and the wallet changes made through Night Operation's `seeds` export ([Beta Seeds and the reward shop](../online/modes/sp.md#beta-seeds-and-the-reward-shop)) |
+| `online/modes/sp/economy/economy.lua` | Survival Protocol's Beta Seeds: the runs of `sbo-result.txt` paid, SP's rewards of `sbo-catalogue.txt` sold, the run request and `sbo-sp-player.txt` written directly and the wallet changes made through Night Operation's `seeds` export ([Beta Seeds and the reward shop](../online/modes/sp.md#beta-seeds-and-the-reward-shop)) |
 | `online/modes/sp/economy/ledger.lua` | The ledger that pays a run and sells a reward exactly once, crash or not: a line written pending before each wallet change, then settled by the wallet count |
 | `online/modes/sp/economy/contract.lua` | The key=value files SP and SBO exchange for the economy (the result, the catalogue, the bought list, the ledger lines, the request), parsed and written with no state |
 | `online/modes/sp/economy/rules.lua` | The Beta Seeds a run earns and each reward's price, with no state |
@@ -192,7 +192,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `world/maps/matrix13/text/<language>.lua` | Matrix XIII's words in the 21 languages past English and French, by source id. Generated, never edited by hand. |
 | `world/maps/matrix13/quest/zone_talks.lua` | The zone talks in game: a trigger for each of the 36 scenes, the order rules, the fight gate, one file per co-op slot for the played scenes ([Lily's signal](../world/lily-signal-internals.md)) |
 | `world/maps/matrix13/quest/subtitles.lua` | Lily's talks: an unused subtitle sequence played through `story/scenes/scene.lua`'s talk, a hook on the subtitle slot's `UpdateText` that writes the mod's lines, the reading holds, the fallbacks and the kit version ([Lily's signal](../world/lily-signal-internals.md)) |
-| `story/together/snapshot.lua` | `coop story` and `coop-story.txt`: the story lines of the fullest live `SBSaveGame`, written to `StellarCoopStory.txt` part by part, or a list of the objects that may hold them; reads only ([Story dump](story-dump.md)) |
+| `story/together/snapshot.lua` | `coop story` and `sbo-story.txt`: the story lines of the fullest live `SBSaveGame`, written to `StellarCoopStory.txt` part by part, or a list of the objects that may hold them; reads only ([Story dump](story-dump.md)) |
 | `fight/bosses/lion_rows.lua` | The rows as `fight/bosses/lion_rows.h` writes them, for the read-back: the lion rows batch (`R.ROWS`), the Gardener's (`R.GARDENER`), the Tendril's (`R.TENDRIL`, with the Shows to build in `R.TENDRIL_SHOWS`), the Shock Bolt's (`R.BOLT`, as `eve/bolt_rows.h` writes them) and the Night Operation shop's (`R.SHOP`, as `online/modes/nightop/shop_rows.h` writes them); written by the rows' generator |
 | `eve/chainspin_rows.lua` | EVE's copy of the ChainSpin rows of `fight/bosses/lion_rows.lua` (`R.CHAINSPIN`), where `eve/chainspin.lua` reads the effect's ID; written by the rows' generator, checked by `tests/tools/row_copies_test.py` |
 | `world/maps/matrix13/level/boss_rows.lua` | Matrix XIII's copy of the Lion's and the Gardener's rows (`R.ROWS`, `R.GARDENER`) for its title batches; written by the rows' generator, checked by `tests/tools/row_copies_test.py` |
@@ -200,11 +200,11 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `eve/glide.lua` | `coop glide`: sets EVE's `bGlide` while Jump is held in the air past the top of her jump, and clears it ([Cut glide](../eve/eve-internals.md#cut-glide)) |
 | `eve/emote.lua` | `coop emote`: one of EVE's clips (a looped photo-mode pose, a wave, a clip of the Cut category played once), played by the native part through SB's custom animation call or else as a dynamic montage in `DefaultSlot`, stopped when she moves, jumps or starts a skill ([Emotes](../eve/eve-internals.md#emotes)); also, for `online/lobby/sbo.lua`, the sit loop of a hall lobby seat that SB's chairs leave to the menu key (the fallback to SB's own sit), which `preload` looks up ahead of the sit so the first sit finds the clip in memory |
 | `cutmenus/mailbox.lua` | `coop gift`: the inventory read asked of the native part, the game's remove request, the gift file, the gift lines and their answers, the items coming back and the take through the shop's grant, and the cut toast ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)) |
-| `eve/wear.lua` | `coop wear`: sets the mesh of EVE's body or hair component (with the hair's animation Blueprint and physics asset) to a cut suit or hair and keeps the game's own look in `coop-wear.txt` to give it back. It puts the worn look on again when the game sets its own |
+| `eve/wear.lua` | `coop wear`: sets the mesh of EVE's body or hair component (with the hair's animation Blueprint and physics asset) to a cut suit or hair and keeps the game's own look in `sbo-wear.txt` to give it back. It puts the worn look on again when the game sets its own |
 | `story/scenes/scene.lua` | `coop scene`: two unused rows of the game's theater table pointed at a cut scene's theater and read back, the Emil farewell's take lent to E03, E03's subtitles left in Korean and Japanese (no text registration), the level sequence actor it follows once a second through the engine's class hash (the theater observer, walked for, with no `theater=` field) and the Stop row that ends it; Lily's talks through Quinn's theater, its take lent the same way, or through the rows' level sequence with no theater |
 | `core/unreal.lua` | Small helpers over UE4SS objects |
 | `core/pak_gate.lua` | Finds a pak of ours (the Matrix XIII test pak, the hall lobby pak, the zSBO_Xion test pak of `world/maps/sboxion/sboxion.lua`) in `SB/Content/Paks` from its `.utoc`, with its `.pak` and `.ucas` beside it, without loading anything |
-| `core/keep.lua` | The keep's Lua side: the asset paths modules want, written to `coop-keep.txt`; each kept asset found once with no load or walk and held; off for the Lua load when the native part cannot keep them, so modules load as before |
+| `core/keep.lua` | The keep's Lua side: the asset paths modules want, written to `sbo-keep.txt`; each kept asset found once with no load or walk and held; off for the Lua load when the native part cannot keep them, so modules load as before |
 | `core/line.lua`, `core/player.lua`, `core/actors.lua`, `core/where.lua`, `core/worlds.lua`, `core/regions.lua`, `core/row_edit.lua`, `core/picks.lua`, `core/items.lua`, `core/effect.lua` | Helpers cut out of the modules for every module to read: text lines and names, EVE and her controller, the display actors, our EVE's world and place, the story worlds' maps, the weather regions' maps, a table row edited in place and read back, the select widgets' picks, the shop's item grant, the ChainSpin's effect call ([Modules and isolation](#modules-and-isolation)) |
 
 The runtime runs two game-thread loops, which call each module's work. One runs every frame (`main/frame.lua`): the
@@ -253,59 +253,59 @@ spawns nothing and fires no zone event, and the booth's travel and save stay the
 Apart from the call to `coop_tick`, Lua and the native part exchange data through small files in the mod folder. Each
 file is written in full beside its final name and then renamed over it, so the reader never sees half a file:
 
-- Lua writes `coop-request.txt` (a console request), `coop-session.txt` (a new token per Lua load, so the native part
-  drops what an older load published), `coop-components.txt` (EVE's capture), `coop-display.txt` (the ghost it built),
-  `coop-state.txt` (whether a save is loaded or the title screen is shown, the send rate, and the synced photo mode's
-  state and settings) and `coop-night.txt` (our side of a Night Operation run, which the native part takes at its next
+- Lua writes `sbo-request.txt` (a console request), `sbo-session.txt` (a new token per Lua load, so the native part
+  drops what an older load published), `sbo-components.txt` (EVE's capture), `sbo-display.txt` (the ghost it built),
+  `sbo-state.txt` (whether a save is loaded or the title screen is shown, the send rate, and the synced photo mode's
+  state and settings) and `sbo-night.txt` (our side of a Night Operation run, which the native part takes at its next
   pass and sends to the friend; a newer line replaces one not taken yet).
-- The native part writes `coop-status.txt` (the state Lua and `coop status` read), `coop-remote.txt` (the remote
-  table), `coop-cns.txt` (the assets your CNS packs declare, once at start), `coop-cns-packs.txt` (the CNS packs for
-  the closet, once at start, with `coop-cns-pack-<n>.json`, a copy of each pack whose path Lua cannot open),
-  `coop-shared-assets.txt` (the assets of the mods you and your friend both have in one version, when that list
-  changes), `coop-link.log` and `coop-report.txt`.
+- The native part writes `sbo-status.txt` (the state Lua and `coop status` read), `sbo-remote.txt` (the remote
+  table), `sbo-cns.txt` (the assets your CNS packs declare, once at start), `sbo-cns-packs.txt` (the CNS packs for
+  the closet, once at start, with `sbo-cns-pack-<n>.json`, a copy of each pack whose path Lua cannot open),
+  `sbo-shared-assets.txt` (the assets of the mods you and your friend both have in one version, when that list
+  changes), `sbo-link.log` and `sbo-report.txt`.
 - Two files of each ghost slot are appended to, never rewritten. The native part adds the asset names a member sent
-  to `coop-names.txt`. Lua adds the objects it loaded for them to `coop-loaded.txt`. Each side reads the other's file
+  to `sbo-names.txt`. Lua adds the objects it loaded for them to `sbo-loaded.txt`. Each side reads the other's file
   from its last offset ([The Steam link](../online/steam-link-internals.md#channel-2-asset-names)).
-- The chat has two files that exist for a moment only. Lua writes a typed line into `coop-say.txt` once the native
+- The chat has two files that exist for a moment only. Lua writes a typed line into `sbo-say.txt` once the native
   part has taken the previous one, and the native part takes and deletes it at its next pass (every 5 to 50 ms). The
-  native part writes your friend's lines into `coop-chat.txt` (`in <SteamID> <text>`, or `fail` for a line of yours
+  native part writes your friend's lines into `sbo-chat.txt` (`in <SteamID> <text>`, or `fail` for a line of yours
   that could not be sent) once Lua has taken the previous file, and Lua reads and deletes it every 250 ms. Both files
   are deleted when a session ends, when the native part starts and when the game exits. Chat text is written nowhere
   else. A crash dump (`Saved/Crashes`) holds the game's memory, so it may hold lines of the session.
-- A Doro race uses the same pattern. Lua queues its race lines and writes all those waiting into `coop-race.txt` once
+- A Doro race uses the same pattern. Lua queues its race lines and writes all those waiting into `sbo-race.txt` once
   the native part has taken the previous file, and the native part takes it at its next pass and sends each line in
-  order. Your friend's race lines come in `coop-chat.txt` as `race <text>`, beside the chat lines, and Lua reads that
-  file every frame while a race is armed. `coop-race.txt` is deleted with the chat files.
-- Score attack sends its lines as requests (`score <text>` in `coop-request.txt`). The other players' lines come in
-  `coop-chat.txt` as `score <SteamID> <text>`. `core/link.lua` keeps them apart from the chat lines until the module's
+  order. Your friend's race lines come in `sbo-chat.txt` as `race <text>`, beside the chat lines, and Lua reads that
+  file every frame while a race is armed. `sbo-race.txt` is deleted with the chat files.
+- Score attack sends its lines as requests (`score <text>` in `sbo-request.txt`). The other players' lines come in
+  `sbo-chat.txt` as `score <SteamID> <text>`. `core/link.lua` keeps them apart from the chat lines until the module's
   250 ms pass takes them (`take_score()`).
-- The fishing tournament sends its lines as mode requests (`mode fish <text>` in `coop-request.txt`). The other
-  players' lines come in `coop-chat.txt` as `mode <SteamID> fish <text>`. `core/link.lua` keeps them under their word
+- The fishing tournament sends its lines as mode requests (`mode fish <text>` in `sbo-request.txt`). The other
+  players' lines come in `sbo-chat.txt` as `mode <SteamID> fish <text>`. `core/link.lua` keeps them under their word
   until the module's pass takes them (`take_mode('fish')`). It asks the book read the same way (`fishbook <ask>`,
-  answered in the engine line's `fish=` in `coop-status.txt`; see
+  answered in the engine line's `fish=` in `sbo-status.txt`; see
   [The book read](../online/modes/fishing.md#the-book-read)).
 - A Doro race of a match does the same with `dr <text>` requests and `dr <SteamID> <text>` lines (`take_dr()`). The
   races' drive and look ask the native part for its hold on EVE (`race hold on|off`, `race tick on|off` in
-  `coop-request.txt`). The `engine=` line of `coop-status.txt` answers with `race_hold=`, `race_tick=` and
+  `sbo-request.txt`). The `engine=` line of `sbo-status.txt` answers with `race_hold=`, `race_tick=` and
   `race_retick=` ([The native hold](../online/modes/race-internals.md#the-native-hold)).
 - The photo hunt sends its lines the same way (`mode photohunt <text>`, `take_mode('photohunt')`). It asks SB's photo
-  check of the native part with `photohunt <ask> <index> <number> ...` or `photohunt off` in `coop-request.txt`,
-  answered in the engine line's `photohunt=` in `coop-status.txt` (see
+  check of the native part with `photohunt <ask> <index> <number> ...` or `photohunt off` in `sbo-request.txt`,
+  answered in the engine line's `photohunt=` in `sbo-status.txt` (see
   [The photo check](../online/modes/photohunt.md#the-photo-check)).
-- `coop gift` sends its lines as requests (`gift <payload>` in `coop-request.txt`), and asks the inventory read the
-  same way (`items ...`, answered in `coop-status.txt`). Your friend's gift lines, and a gift of yours that could not
-  go, come in `coop-chat.txt` as `gift <payload>` ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)).
-- Another member's camp rest comes in `coop-chat.txt` as `rest <zone> <SteamID>`. `main/input.lua` hands it to the
+- `coop gift` sends its lines as requests (`gift <payload>` in `sbo-request.txt`), and asks the inventory read the
+  same way (`items ...`, answered in `sbo-status.txt`). Your friend's gift lines, and a gift of yours that could not
+  go, come in `sbo-chat.txt` as `gift <payload>` ([Cut mailbox](../cutmenus/menus-internals.md#cut-mailbox)).
+- Another member's camp rest comes in `sbo-chat.txt` as `rest <zone> <SteamID>`. `main/input.lua` hands it to the
   group module ([Rests between members](../online/group-internals.md#rests-between-members)).
 - The SBO lobby's screens (the lobby menu, its settings and the Leave question) hide Stellar Blade's HUD. Every 250 ms
   `online/lobby/wiring.lua` asks `hud hide on` when one of them has opened and `hud hide off` when the last one has
   closed, and `hud hide off` once after each Lua load. On the game thread the native part passes its own key,
   `SBOLobby`, to the game's keyed HUD request (`FUN_141fca0f0` on build 26123051). The game hides the HUD while any key
   is in its set, so our key and the keys of photo mode and the game's menus never undo each other. The DLL remembers
-  whether our key is in: an `off` with nothing hidden calls nothing, and `coop off` takes the key out. `coop-link.log`
+  whether our key is in: an `off` with nothing hidden calls nothing, and `coop off` takes the key out. `sbo-link.log`
   has `hud: SB's HUD hidden for the lobby (key SBOLobby)` and `hud: SB's HUD shown again`.
-- The day and night cycle asks `sky off`, `sky cycle`, `sky hour` or `sky hold` in `coop-request.txt` only when its
-  decision changes. It reads its state, hour and sun from the `sky=` line of `coop-status.txt`
+- The day and night cycle asks `sky off`, `sky cycle`, `sky hour` or `sky hold` in `sbo-request.txt` only when its
+  decision changes. It reads its state, hour and sun from the `sky=` line of `sbo-status.txt`
   ([Day and night](../world/daynight-internals.md#the-request-and-the-status-line)).
 - Each warp into an SBO lobby (the entry, a guest's warp to her host's hall, a Private match on another hall, `coop sbo
   back`) arms the arrival's hold (`online/lobby/arrival.lua`). Stellar Blade hides its travel screen at the end of its
@@ -321,25 +321,25 @@ file is written in full beside its final name and then renamed over it, so the r
   whatever is missing, with the missing items in the log; the game ends the black 10 s after its fade-in even with no
   Lua. A Lua reload during the hold loses track of the black, so the new Lua load asks `loading lift` once at its first
   pass in the lobby world, unless that pass or an earlier one of the same load put up its own black; with no black up
-  the lift ends nothing, since only this mod puts up tag-5 entries. `coop-link.log` has `loading lift: <n> of SB's black
+  the lift ends nothing, since only this mod puts up tag-5 entries. `sbo-link.log` has `loading lift: <n> of SB's black
   screens set to end`; the Lua lines start with `arrival:`.
 - The recruiter's lines go as one request too (`guardtext`, the culture and his seven lines, each after a tab),
-  answered by the `guardtext=` line of `coop-status.txt`.
+  answered by the `guardtext=` line of `sbo-status.txt`.
 - The [bike](../vehicles/bike-internals.md)'s asks go as requests (`bike load <clip>`, `bike free`, `bike gate on`,
   `bike gate off`, `anim play <id> <clip> ride`), answered by the `bike=`, `bike_gate=` and `anim=` words of the engine
-  line in `coop-status.txt`. They stay on your PC. Her parked bike's line goes through `coop-parked.txt`, which the
+  line in `sbo-status.txt`. They stay on your PC. Her parked bike's line goes through `sbo-parked.txt`, which the
   native part takes and sends to each member as a `bike` message (see [The bike
   line](../online/steam-link-internals.md#the-bike-line)). The members' lines come back as the `bike_of=` lines of
-  `coop-status.txt`.
-- The keep's list goes through `coop-keep.txt`: the object paths of the assets the mod keeps in memory, one a line,
+  `sbo-status.txt`.
+- The keep's list goes through `sbo-keep.txt`: the object paths of the assets the mod keeps in memory, one a line,
   the whole list each time it grows. The native part takes the file at every pass and asks the game's own async loader
-  for the new paths. The `keep=<asked> <settled> <in>` word of the engine line in `coop-status.txt` answers, or
+  for the new paths. The `keep=<asked> <settled> <in>` word of the engine line in `sbo-status.txt` answers, or
   `keep=fault`.
-- The `theater=` word of the engine line in `coop-status.txt` tells Lua what SB's theater plays, read on the game
+- The `theater=` word of the engine line in `sbo-status.txt` tells Lua what SB's theater plays, read on the game
   thread every 100 ms: `none`, the sequence's name, `-` while its first take loads or its name is not read, or `fault`.
   No request asks for it.
 - Two files are Lua's alone, for the [crash sentinel](../online/partner-internals.md#cns-guard-and-crash-sentinel):
-  `coop-cns-call.txt`, written in place with no temporary file to keep each write to one, and `coop-cns-aside.txt`, the
+  `sbo-cns-call.txt`, written in place with no temporary file to keep each write to one, and `sbo-cns-aside.txt`, the
   set-aside list.
 
 The full list is in [Settings](../players/settings.md#files-in-the-mod-folder).
@@ -426,11 +426,11 @@ whose copy it is; from then on each module fixes its own.
 | `online/partner/doro_pick.lua` | `online/modes/race/doro.lua`'s clip pick and tilt | The ghost's Doro mode |
 | `fight/bosses/enemy.lua` | `core/enemy.lua` | The cut monsters' flow; Matrix XIII's and the hall lobbies' batches keep `core/enemy.lua` |
 | `online/partner/bike_part.lua` | `vehicles/bike/ride.lua`'s `find_part` | The capture while the bike module is off |
-| `online/modes/fishing/records.lua` | `online/modes/scoreattack/challenges.lua`'s `C.best`, `C.better` and `C.write` | The fishing tournament's bests in `coop-records.txt` |
+| `online/modes/fishing/records.lua` | `online/modes/scoreattack/challenges.lua`'s `C.best`, `C.better` and `C.write` | The fishing tournament's bests in `sbo-records.txt` |
 | `online/modes/fishing/fishing.h` (native) | `cutmenus/items.h`'s `find()` and its TSet offsets and checks | The fishing tournament's read of SB's fishing log book |
 | `online/modes/race/match/round.lua` | `online/modes/scoreattack/round.lua` | The Doro race's match round |
-| `Mm.best`, `Mm.better` and `Mm.write` in `online/modes/race/match/model.lua` | `online/modes/scoreattack/challenges.lua`'s `C.best`, `C.better` and `C.write` | The Doro race's best times in `coop-records.txt` |
-| `online/modes/photohunt/records.lua` | `online/modes/scoreattack/challenges.lua`'s `C.best`, `C.better` and `C.write` | The photo hunt's bests in `coop-records.txt` |
+| `Mm.best`, `Mm.better` and `Mm.write` in `online/modes/race/match/model.lua` | `online/modes/scoreattack/challenges.lua`'s `C.best`, `C.better` and `C.write` | The Doro race's best times in `sbo-records.txt` |
+| `online/modes/photohunt/records.lua` | `online/modes/scoreattack/challenges.lua`'s `C.best`, `C.better` and `C.write` | The photo hunt's bests in `sbo-records.txt` |
 
 `world/maps/matrix13/level/travel.lua` also asks the Lion's and the Gardener's rows itself, where it read them from
 `fight/bosses/lion.lua` and `fight/bosses/gardener.lua`.
@@ -439,7 +439,7 @@ While the races and the bike shared one drive, the drive gave four cross-checks.
 `M.riding()` or the races' drive: no race start, drive probe or drive off while EVE rides; the guest taken off the
 bike at a track line; no ride while the races' drive runs. A failed drift-key read latches in each copy on its own.
 The races' drive asks the native part to hold EVE's movement values (`race hold`), which puts them back at a new Lua
-load. The bike's copy still writes them from Lua and keeps them in `coop-drive.txt` for the next Lua load. The races'
+load. The bike's copy still writes them from Lua and keeps them in `sbo-drive.txt` for the next Lua load. The races'
 restore in the frame loop is an empty function now.
 
 Code that only reads the game, a row batch or a text is no feature code. It moved to `core/` (`core/actors.lua`,
@@ -565,8 +565,8 @@ from the game.
 While the menu or the guide holds the input, the kit sets the player controller's `bShowMouseCursor` after the input
 mode and keeps the value it found. That value goes back when the input goes back, when a text box takes the input, at
 `coop ui reset` and at `coop off`. A Ctrl+R with the menu or the guide open leaves ` cursor` beside ` input` in
-`coop-ui.txt` (` cursor shown` when the cursor was already shown, as on the title screen), and the next Lua load puts
-that value back as it gives the input back. `coop-sbo.txt` holds the path of the SBO lobby's menu camera, so the next
+`sbo-ui.txt` (` cursor shown` when the cursor was already shown, as on the title screen), and the next Lua load puts
+that value back as it gives the input back. `sbo-sbo.txt` holds the path of the SBO lobby's menu camera, so the next
 Lua load removes that camera before it makes its own. The check that keeps the menu closed while one of the game's
 screens shows the cursor ignores the cursor while it is the menu's or the guide's. Every 100 ms the menu asks its 15
 drawn rows whether the mouse is over them (`IsHovered`), and a row the mouse moved onto takes the focus. The
@@ -586,7 +586,7 @@ log line names the holder; nothing shows on screen. Just before it, a second lin
 `UserWidget` other than the root that holds the focus (`none` when the game's viewport, a Slate-only widget or another
 window has it), whether the game is paused or shows its own cursor, and the seconds since the last mouse button; a
 lookup that raises logs `focus not read (<why>)` instead. The worker logs each change of the window in front to
-`coop-link.log` (`window: the game is in front`, `window: another window is in front`). A root that never had the focus
+`sbo-link.log` (`window: the game is in front`, `window: another window is in front`). A root that never had the focus
 2 s after a take leaves the watchdog unarmed, with one log line a Lua load. The Steam overlay should keep Slate's focus
 where it was and then not fire the watchdog (not tested in game yet). The game, another mod, or a middle or side mouse
 button moving the focus does.
@@ -612,7 +612,7 @@ These solo tools run the whole pipeline on one PC, so most of the mod can be tes
   your right. The side is taken when the ghost shows and kept while it shows: taken at each pose, your turns would
   swing the ghost around you and throw its cloth sideways.
 - A recording keeps what is sent (the table and the poses, as the exact wire bytes) in memory for up to 120 s or 25 MiB,
-  and writes it to `coop-record.bin` when it stops. The file holds `SBR` and the protocol, then entries of a kind (`T` a
+  and writes it to `sbo-record.bin` when it stops. The file holds `SBR` and the protocol, then entries of a kind (`T` a
   table, `P` a keyframe, `D` a delta, `E` a same-place enemies' `SBE` or `S` a show line), a size and the bytes.
   `SBE` messages and show lines come after the first pose and are re-stamped with the poses on replay. A show line over
   493 bytes is not recorded: its new time can be up to 19 digits longer, and past 512 bytes the line would lose its

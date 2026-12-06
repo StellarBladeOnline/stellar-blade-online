@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The Online state as coop-online.txt (online/entry/shell.lua): the version line first, the place of SB's Xion, the
+-- The Online state as sbo-online.txt (online/entry/shell.lua): the version line first, the place of SB's Xion, the
 -- wallet as BetaCrystal before the inventory, the equip, quick and suit slots sorted and only for held items, end
 -- last; bad names, counts, slots, a second entry of an item in any case and a second word for one slot left out and
 -- counted; an empty or missing state gives the place alone. The server's camp is the place when its names pass and

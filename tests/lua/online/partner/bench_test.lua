@@ -3,8 +3,8 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/partner/bench.lua's ghost bench over fake ghosts and files: coop bench ghosts' words (0 to 64 ghosts, the
 -- tiers, ring 1 to 300 m, nocloth, noshadow, add; anything else refused with the usage); her ghost on first; the
--- ghosts on their ring with their tier's look on slots 101 on; their table from coop-bench-table.txt at the native
--- part's count; their displays in coop-bench.txt with offset and stride; their paths in coop-bench-ghosts.txt; one log
+-- ghosts on their ring with their tier's look on slots 101 on; their table from sbo-bench-table.txt at the native
+-- part's count; their displays in sbo-bench.txt with offset and stride; their paths in sbo-bench-ghosts.txt; one log
 -- line a window, its format; add up to 64; off removes all; a map change; the next Lua load's sweep. Then the wiring:
 -- the bench ticks with the members' ghosts and coop off ends it.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -59,7 +59,7 @@ assert(Bench.line(w,{ghosts=0,groups='',drawn=0,rendered=0,ms=0})=='Bench: 0 gho
     ..'ms a frame; 0 written, 0 refused; working set 9876 MB, private 10234 MB')
 assert(Bench.parse_out(nil)==nil and Bench.parse_out('bench off\n')==nil and Bench.parse_out('bench 1 ghosts')==nil)
 
--- The fakes: files beside coop-settings.txt, ghosts made by make, her ghost on, the log.
+-- The fakes: files beside sbo-settings.txt, ghosts made by make, her ghost on, the log.
 local files,writes={},{}
 local link={read_file=function(name) return files[name] end,
     write_file=function(name,text) files[name]=text; writes[#writes+1]=name; return true end,
@@ -110,7 +110,7 @@ assert(#logged==1 and logged[1]:find('^Bench: 16 ghosts %(16 full at 5 m nocloth
 assert(#full[1].remotes==1 and full[1].remotes[1][1]==7 and full[1].remotes[1][2]==3 and full[1].remotes[1][3]=='bench')
 assert(files[Bench.FILE]=='bench 7\n','No display yet: the head alone')
 files[Bench.TABLE]='SBT 9\ngeneration 7\n'
-assert(full[1].files.remote_table()=='SBT 9\ngeneration 7\n','Her table: coop-bench-table.txt')
+assert(full[1].files.remote_table()=='SBT 9\ngeneration 7\n','Her table: sbo-bench-table.txt')
 
 -- A new set (no add) replaces it: 16 mid ghosts on a 40 m ring, written every 2nd frame, no tag.
 ok,why=b.ghosts('16','mid','ring','40')

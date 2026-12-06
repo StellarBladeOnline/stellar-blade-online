@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop story and coop-story.txt through main.lua (fixture.lua; story/together/snapshot_test tests the dump itself): the
+-- coop story and sbo-story.txt through main.lua (fixture.lua; story/together/snapshot_test tests the dump itself): the
 -- module built with the mod folder and an [ST] logger; the command's words handed over and its result logged as OK or
 -- STOP; the 250 ms loop's poll told whether a world is loaded, its result logged, and nothing logged when it says
 -- nothing; no poll after coop off, which refuses the command too; coop story left out of the usage line.
@@ -27,9 +27,9 @@ in_world,at_title=false,false
 quarter()
 assert(st.polls[#st.polls]==false)
 in_world=true
-st.says={false,'cannot remove mod/StellarBladeOnline\\coop-story.txt: Permission denied'}
+st.says={false,'cannot remove mod/StellarBladeOnline\\sbo-story.txt: Permission denied'}
 quarter()
-assert(logged('STOP: cannot remove mod/StellarBladeOnline\\coop-story.txt: Permission denied'))
+assert(logged('STOP: cannot remove mod/StellarBladeOnline\\sbo-story.txt: Permission denied'))
 st.says={true,'82 story lines written to mod/StellarBladeOnline\\StellarCoopStory.txt'}
 quarter()
 assert(logged('OK: 82 story lines written to mod/StellarBladeOnline\\StellarCoopStory.txt'))

@@ -374,7 +374,7 @@ kit_ready=false; clock=start+120; loops[1].f(); kit_ready=true
 assert(not table.concat(printed,'|',lines+1):find('Lua frame time',1,true),'Not while the UI is down (a map loads, '
     ..'warming)')
 -- A frame that starts over 100 ms after the last one logs a gap line, the Lua twin of the native part's
--- (coop-link.log): the 250 ms pass that ran in between, with its kit.slow and booth calls, or none. A pass before the
+-- (sbo-link.log): the 250 ms pass that ran in between, with its kit.slow and booth calls, or none. A pass before the
 -- last frame is not in the gap. At most 200 lines a minute from the first, then one line says so; the next minute logs
 -- again.
 lines=#printed
@@ -649,7 +649,7 @@ end)()
     package.loaded['ui.kit.online_page']=real
     local ok,note=page_o.act('set','who_can_join','friends',page_o.ctx())
     assert(ok==true and note==nil and settings_text:find('\nwho_can_join=friends\n',1,true),settings_text)
-    assert(logged('menu: who_can_join=friends saved in coop-settings.txt'),'Logged as the menu logs it')
+    assert(logged('menu: who_can_join=friends saved in sbo-settings.txt'),'Logged as the menu logs it')
     kit_language='fr-FR'
     local fr=require('ui.text').pick('fr-FR','game').confirm_leave
     assert(fr~=require('ui.text').en.confirm_leave and select(2,page_o.act('confirm_leave'))==fr,
@@ -697,7 +697,7 @@ end)()
     pt.o.away('host'); assert(cr.calls[#cr.calls]=='open' and cr.open,'coop host: the Create a session screen')
     cr.o.kit.input(false); cr.open=false
     pt.o.away('report')
-    assert(asked[#asked]=='report' and fed()=='The bug report goes to coop-report.txt in the mod folder.',fed())
+    assert(asked[#asked]=='report' and fed()=='The bug report goes to sbo-report.txt in the mod folder.',fed())
     -- A block row's function (its press's third value): called, nothing asked of the co-op menu; one that raises
     -- gives one log line.
     local n,ran=#asked,0

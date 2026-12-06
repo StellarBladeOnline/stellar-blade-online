@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- eve/wear.lua with fake UE4SS objects: unknown names and extra words refused with the usage line, with no call;
--- the list of what is worn and of the names; no EVE, a missing asset and coop-wear.txt not written refused before any
+-- the list of what is worn and of the names; no EVE, a missing asset and sbo-wear.txt not written refused before any
 -- call; a hair sets SBHair's mesh (with a new pose), AnimBP class (its Blueprint's package loaded when the class is not
 -- in memory) and physics asset, and each slot the game overrode (her hair colour, a dynamic material) to the new mesh's
 -- own material, after the file holds the game's look; a suit sets the body's mesh only; a hair and a suit together; a
@@ -172,7 +172,7 @@ local function eve_of(name,body_mesh)
 end
 local eve=eve_of('EVE_1')
 player=eve
-local stored -- coop-wear.txt's line.
+local stored -- sbo-wear.txt's line.
 local refuse -- The store's refusal, when set.
 local store={save=function(line)
         if refuse then return false,refuse end
@@ -221,7 +221,7 @@ assets[hr15_path]=hr15
 -- The file not written: nothing changes.
 refuse='disk full'
 ok,why=wr.command('nyaaa')
-assert(not ok and why=='coop-wear.txt not written (disk full)' and #calls==0 and eve.hair.SkeletalMesh==hr07,why)
+assert(not ok and why=='sbo-wear.txt not written (disk full)' and #calls==0 and eve.hair.SkeletalMesh==hr07,why)
 refuse=nil
 ok,why=wr.command()
 assert(why:find('^Worn: hair none, suit none%.'),why)
@@ -319,7 +319,7 @@ local wr2=W.new({log=log,store=store,paused=function() return paused end})
 n=#calls
 wr2.restore(); wr2.restore()
 assert(since(n)=='CharacterMesh0 mesh CH_P_EVE_08 true|clear' and stored==nil,since(n))
-assert(last()=='restore from coop-wear.txt: suit CH_P_EVE_08 back',last())
+assert(last()=='restore from sbo-wear.txt: suit CH_P_EVE_08 back',last())
 -- A hair the file names: its colour as the asset it was made from (a new Lua load has no dynamic one).
 wr2.command('nyaaa')
 local wr3=W.new({log=log,store=store})
@@ -333,7 +333,7 @@ eve.Mesh.SkeletalMesh=eve08
 local wr4=W.new({log=log,store=store})
 n=#calls
 wr4.restore()
-assert(since(n)=='clear' and last()=='restore from coop-wear.txt: suit: nothing to give back',since(n))
+assert(since(n)=='clear' and last()=='restore from sbo-wear.txt: suit: nothing to give back',since(n))
 -- off with the game's own mesh on already: nothing to give back.
 wr4.command('rider')
 eve.Mesh.SkeletalMesh=eve09

@@ -33,7 +33,7 @@ function M.passed(p,spent)
     if spent>0.0165 then p[2]=p[2]+1 end
     if spent>0.0505 then p[3]=p[3]+1 end
 end
--- The gap line, the Lua twin of the native part's (glue/tick/worker.inc's log_gap, in coop-link.log; UE4SS stamps
+-- The gap line, the Lua twin of the native part's (glue/tick/worker.inc's log_gap, in sbo-link.log; UE4SS stamps
 -- both in UTC): a frame that starts over 100 ms after the last one names the 250 ms pass that ran in between, by its
 -- length and its kit.slow and booth calls (took, set by peaked), or says none did. At most GAP_LINES from the first of
 -- a minute, then one line says so: each frame of a long load is a gap.
@@ -58,7 +58,7 @@ function M.gap_line(began)
         log('gap '..ms(began-last)..' ms before this frame; no pass in it')
     end
 end
--- coop-chat.txt, taken and deleted at once: her chat lines to the chat (on the line above EVE while the feed cannot
+-- sbo-chat.txt, taken and deleted at once: her chat lines to the chat (on the line above EVE while the feed cannot
 -- show them: the UI off or failed, or still warming), her race lines to the race, her camp rests to the group module, a
 -- line of ours that could not go to the chat's fail. Every 250 ms, and each frame while a race is armed.
 function M.inbox()
@@ -271,7 +271,7 @@ local function pt_log(m) print('[StellarCoop][PT] '..tostring(m)..'\n') end
 -- The Online page (ui/kit/online_page.lua), made behind its own guard: a page that does not load or build is off until
 -- the mod reloads, with one line. The Online tab then opens the co-op menu as before; the kit, the co-op menu and the
 -- keys go on. Its words are the co-op menu's. Its ctx (the fields online_model.lua reads) is read at each call: the
--- link's state, the chat box and the values of coop-settings.txt. Its mouse is the kit's pointer.
+-- link's state, the chat box and the values of sbo-settings.txt. Its mouse is the kit's pointer.
 -- Its rows change a value, take a key, host, invite and write the bug report through the co-op menu's own act and bind
 -- (ui/kit/menu.lua); a row that still needs the game world runs through the co-op menu's away once the pause tab closed
 -- the pause menu. Find a session shows in its rows through the Sessions screen's own tab, searches and joins

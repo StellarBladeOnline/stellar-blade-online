@@ -29,7 +29,7 @@
 -- SkyLight follows the sky light factor and Matrix XIII's zone 0 exposure volume goes 2 EV down at full night, each
 -- from the values its lookup read.
 -- Those values and each SkyCreator's own time are the originals of one world (its map and address, read when EVE's
--- address changes): kept for this Lua load, so a new EVE in the same world finds them again; also in coop-sky.txt
+-- address changes): kept for this Lua load, so a new EVE in the same world finds them again; also in sbo-sky.txt
 -- (o.store, link.store's), so a Lua reload that starts while the native part still holds a cycle reads them there, not
 -- the light it dimmed. o.world(eve) gives the world's address.
 -- Xion's night twins (DESIGN-A 6.6): on a row with twins, the live passes look at the world's SBEnvControlVolume
@@ -81,7 +81,7 @@ function Daynight.new(o)
     local w=nil -- This world's dressing: the parts found at its first live pass, each with the state last written.
     local leftover=nil -- Whether an earlier Lua load may have left its dressing in the world this load starts in.
     local kept=nil -- The originals of one world: {key=where, v={name -> list of numbers}}.
-    local unsaved=false -- kept has values coop-sky.txt lacks.
+    local unsaved=false -- kept has values sbo-sky.txt lacks.
     local store=o.store or {save=function() return true end,load=function() end}
     local star_now=0 -- The star fade of the last pass (Rule.star_fade), 0 while the sky is not ours.
     local lone=nil -- An alone row's lamps (lamps.lua) made before this world's first live pass, or nil.
@@ -188,7 +188,7 @@ function Daynight.new(o)
             local tint=c.InscatteringTextureTint
             local v=original('fog_tint',{tint.R,tint.G,tint.B,tint.A})
             -- shortcut: a Lua reload by day finds the day cube here and leaves the cube alone at night until the next
-            -- world entry; keeping the star cube's path in coop-sky.txt would fix it.
+            -- world entry; keeping the star cube's path in sbo-sky.txt would fix it.
             local cube=c.InscatteringColorCubemap
             local day=o.find(Rule.TERRACE.cube)
             return {c=c,what='the height fog',cube=not (day and cube==day) and cube or nil,
@@ -261,9 +261,9 @@ function Daynight.new(o)
         end)
         return found and {c=found,what='the star layer'}
     end
-    -- A number as coop-sky.txt keeps it, with a decimal point whatever the locale.
+    -- A number as sbo-sky.txt keeps it, with a decimal point whatever the locale.
     local function number(v) return (string.format('%.9g',v):gsub(',','.')) end
-    -- coop-sky.txt's line: the world's key, then name=v,v,... for each originals, tab-separated, names sorted.
+    -- sbo-sky.txt's line: the world's key, then name=v,v,... for each originals, tab-separated, names sorted.
     local function save_kept()
         local names,fields={},{kept.key}
         for name in pairs(kept.v) do names[#names+1]=name end
@@ -276,11 +276,11 @@ function Daynight.new(o)
         local ran,saved,e=pcall(store.save,table.concat(fields,'\t'))
         unsaved=not (ran and saved)
         if unsaved then
-            o.log('daynight: coop-sky.txt not written ('..U.why(ran and e or saved)..'): a Lua reload in this world '
+            o.log('daynight: sbo-sky.txt not written ('..U.why(ran and e or saved)..'): a Lua reload in this world '
                 ..'reads its lights as they are then')
         end
     end
-    -- coop-sky.txt's originals, or nil when it has none or cannot be read.
+    -- sbo-sky.txt's originals, or nil when it has none or cannot be read.
     local function load_kept()
         local ran,text=pcall(store.load)
         if not ran or type(text)~='string' then return nil end
@@ -769,7 +769,7 @@ function Daynight.new(o)
         local setting=o.settings~=nil and o.settings.daynight==true
         if word=='on' then
             test,pinned=nil,nil
-            if not setting then return true,"daynight: daynight=off in coop-settings.txt still keeps SB's light" end
+            if not setting then return true,"daynight: daynight=off in sbo-settings.txt still keeps SB's light" end
             return true,'daynight: on, the sky follows the clock'
         elseif word=='off' then
             if o.solo and not o.solo() then
@@ -780,7 +780,7 @@ function Daynight.new(o)
             return true,"daynight: off until coop daynight on or a Lua reload: Stellar Blade's own light"
         elseif word=='hour' then
             if not setting and (o.solo==nil or o.solo()) then
-                return false,'coop daynight hour: refused while daynight=off in coop-settings.txt'
+                return false,'coop daynight hour: refused while daynight=off in sbo-settings.txt'
             end
             local m,refused=Rule.minute(arg)
             if not m then return false,'coop daynight '..refused end

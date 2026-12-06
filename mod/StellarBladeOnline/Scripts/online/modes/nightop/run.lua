@@ -5,7 +5,7 @@
 -- thread. Five timed waves of the game's base monsters come at EVE where she stands, at one of four levels
 -- (online/modes/nightop/waves.lua's W.LEVELS: the monsters a wave holds, the time limit, the shop points; the host's
 -- level in a co-op run, which his night line carries). coop challenge runs the challenges of
--- online/modes/nightop/challenges.lua the same way, each with its best run in coop-records.txt, solo only but the
+-- online/modes/nightop/challenges.lua the same way, each with its best run in sbo-records.txt, solo only but the
 -- Shooting Range, which the host can also run for both players (its id in place of the level on his line); its score
 -- also goes to the cut shooting test's widget (online/modes/nightop/board.lua).
 -- online/modes/nightop/waves.lua holds
@@ -267,7 +267,7 @@ local game_text=U.game_text
 -- what the partner did; send(line) writes our night line (core/link.lua's night); friend() the partner's Steam name;
 -- store(name) core/link.lua's one-line file, for the shop's wallet; rows(done, word) fight/bosses/lion.lua's Lion.rows,
 -- for the shop's cut items and its screen's rows; ask(line) the native part's request, for the shop's screen. records:
--- {read() the text of coop-records.txt, nil when there is none (it raises when the file cannot be read), write(text)
+-- {read() the text of sbo-records.txt, nil when there is none (it raises when the file cannot be read), write(text)
 -- true once written}, or nil for no bests. revive(by) asks online/group/group.lua for the in-place respawn of our
 -- downed EVE, by 'friend' or 'self': true, or false and why not; ghost() the partner's ghost feet in our world
 -- (online/partner/puppet.lua's anchor), or nil; settings: main.lua's (revive: a co-op run's down needs it on), or nil.
@@ -588,7 +588,7 @@ function Run.new(o)
         if not records then return nil end
         local ok,text=pcall(records.read)
         if ok then return text end
-        log('record: cannot read coop-records.txt ('..why(text)..')')
+        log('record: cannot read sbo-records.txt ('..why(text)..')')
         return false
     end
     -- After a success: the records file read again (every other line stays as it is) and, when this run beats its best,
@@ -606,7 +606,7 @@ function Run.new(o)
             local ok,wrote=pcall(records.write,new)
             e=not ok and wrote or wrote~=true and 'the write failed' or nil
         end
-        if e then return log('record: cannot write coop-records.txt ('..why(e)..')') end
+        if e then return log('record: cannot write sbo-records.txt ('..why(e)..')') end
         r.best={score=math.floor(s.score),s=math.floor(s.time),new=true}
     end
     -- The end: every handle dropped without a read, nothing more spawned, a better success's best kept, the result

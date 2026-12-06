@@ -19,8 +19,8 @@ holds an `sbo=` line of 1 or more (`economy.installed()`). Otherwise:
   there does nothing.
 - `coop sp start` refuses: `no reward list yet: start Survival Protocol once` with no catalogue, or `this Survival
   Protocol has no SBO mode: update it` with a catalogue that has no `sbo=` line. Nothing is written.
-- The relay neither reads `sbo-link-out.txt` nor writes `coop-sp-link-in.txt`. The economy writes no file:
-  `coop-sp-player.txt` and the ledger wait for SP. Only the catalogue is looked for, at most every 2 s.
+- The relay neither reads `sbo-link-out.txt` nor writes `sbo-sp-link-in.txt`. The economy writes no file:
+  `sbo-sp-player.txt` and the ledger wait for SP. Only the catalogue is looked for, at most every 2 s.
 
 The check reads the catalogue at most every 2 s. Installing or removing SP shows at the next menu draw after that.
 
@@ -177,11 +177,11 @@ moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines 
    co-op save, before the Steam link is up, in an online session as a guest (the host starts the run), for a tier SP
    does not list or has locked, while a run is under way, while Night Operation's shop screen is open or its run is
    on, while an SBO lobby session record is open or while `sbo-result.txt` holds an unpaid run. It also refuses when
-   `coop-status.txt` has no `sprun` line (the native part is off or older) and while SP's game tables pak is missing
+   `sbo-status.txt` has no `sprun` line (the native part is off or older) and while SP's game tables pak is missing
    (see [Without RoguelikeMode_P](#without-roguelikemode_p)).
 2. In SBO Xion, EVE first goes back to the co-op save (`sprun back`). The start goes on 5 s after she is there
    (`Run.SETTLE`). A start on the frame her map load ended crashed SB in the stage's load.
-3. SBO writes SP's run request `coop-sp-request.txt` with a new run id, then asks `sprun start <tier> <stage>`. The
+3. SBO writes SP's run request `sbo-sp-request.txt` with a new run id, then asks `sprun start <tier> <stage>`. The
    stage word is the tier's stage in SP's catalogue.
 4. The native part checks the game state, makes SB's full save of the co-op save and waits for its write. It then
    starts SP's stage through SB's Boss Challenge entry. The game's own Boss Challenge screen never shows. SP arms the
@@ -221,8 +221,8 @@ reload mid-run the screen has no shop line.
 
 ### The native part's words
 
-Lua writes `sprun list`, `sprun start <tier 1-6> <stage word>` and `sprun back` to `coop-request.txt`. The stage word
-is 1 to 40 of `A-Z a-z 0-9 _`. `coop-status.txt` gets one line:
+Lua writes `sprun list`, `sprun start <tier 1-6> <stage word>` and `sprun back` to `sbo-request.txt`. The stage word
+is 1 to 40 of `A-Z a-z 0-9 _`. `sbo-status.txt` gets one line:
 
 ```
 sprun=<verb> asks=<n> why=<word> tier=<t> saved=<0|1> start=<al> arrived=<0|1> back=<al> returned=<0|1> left=<0|1> ended=<none|results|death> newest=<slot> slot=<slot> held=<byte>
@@ -242,7 +242,7 @@ newest save slot is not the loaded slot: SB builds the arena loadout from the ne
 The native part runs on the game thread behind its own fault latch. `held=` is read for the game test only.
 
 For the SP clerk, Lua writes `spclerk on` and `spclerk off` (`Command::sprun` 4 and 5 in `link/protocol.h`, through
-the `sprun` dispatch). `coop-status.txt` gets a second line after the `sprun` line:
+the `sprun` dispatch). `sbo-status.txt` gets a second line after the `sprun` line:
 
 ```
 spclerk=<unread|absent|on|off|other> asks=<n> want=<on|off> why=<none|unread|absent|other|name|alloc|busy|net|gate>
@@ -275,7 +275,7 @@ The relay's files:
 - SP writes `sbo-link-out.txt` in `Mods\RoguelikeMode\`: lines `<seq>|<line>`, the newest 64. SBO sends each line
   with a seq above the last one taken on the mode line with word `sp`, 2 a pass at most. Lines from before the Lua
   load, or that come while no one is linked, are not sent. The file is not read while no one is linked.
-- SBO writes `coop-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
+- SBO writes `sbo-sp-link-in.txt` in `Mods\StellarBladeOnline\`: first
   `link=<up|down> role=<host|guest|none> n=<players>` with ` rev=<k>` (online.group's revives of us in this run, none
   while 0) and ` fail=alldown` when they apply, then `<seq>|<line>` for each `sp` line heard, the newest 64. The seq
   only rises. The first pass, the session's end and `coop off` write `link=down`. Without SP installed the file is not
@@ -383,23 +383,23 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 
 | File | Folder | Written by | Holds |
 | --- | --- | --- | --- |
-| `coop-night-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | Night Operation | The wallet: one line, the count |
-| `coop-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | SBO | The ledger lines of this co-op save |
-| `coop-sp-bought-<steamid>.txt` | `Mods\StellarBladeOnline` | SBO | The reward ids bought, one a line, for every save |
-| `coop-sp-request.txt` | `Mods\StellarBladeOnline` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
-| `coop-sp-player.txt` | `Mods\StellarBladeOnline` | SBO | This player's SteamID: its digits only, no line end |
+| `sbo-night-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | Night Operation | The wallet: one line, the count |
+| `sbo-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | SBO | The ledger lines of this co-op save |
+| `sbo-sp-bought-<steamid>.txt` | `Mods\StellarBladeOnline` | SBO | The reward ids bought, one a line, for every save |
+| `sbo-sp-request.txt` | `Mods\StellarBladeOnline` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
+| `sbo-sp-player.txt` | `Mods\StellarBladeOnline` | SBO | This player's SteamID: its digits only, no line end |
 | `sbo-result.txt` | `Mods\RoguelikeMode` | SP | The last run's result. A request SP refused gives `ended=quit` and `why=<word>` |
 | `sbo-catalogue.txt` | `Mods\RoguelikeMode` | SP | The rewards, the cleared count of each tier, `sbo=<n>` (SP's SBO mode) and one line a tier: `tier=<1-6>\|<open 0/1>\|<stage word>\|<name>` |
 | `sbo-link-out.txt` | `Mods\RoguelikeMode` | SP | SP's online-session lines for the partner |
 | `sbo-wave.txt` | `Mods\RoguelikeMode` | SP | The run's wave, its start seq and state |
-| `coop-sp-link-in.txt` | `Mods\StellarBladeOnline` | SBO | The link state, the player count and the partner's SP lines |
+| `sbo-sp-link-in.txt` | `Mods\StellarBladeOnline` | SBO | The link state, the player count and the partner's SP lines |
 
 SBO writes its files through a `.tmp` file and a rename.
 When the rename fails, the complete `.tmp` stays. The file is never written in place.
 While the file is missing, SBO reads its `.tmp`.
 Seeds belong to a co-op save. Bought rewards belong to the SteamID.
 
-SP reads `coop-sp-player.txt` to find `coop-sp-bought-<steamid>.txt`.
+SP reads `sbo-sp-player.txt` to find `sbo-sp-bought-<steamid>.txt`.
 SBO writes it the first time the economy reads this player's SteamID and co-op slot in a Lua load.
 `coop sp seeds` and `coop sp shop` write it too when it is not written yet.
 A later check, buy or request writes it again only when the SteamID changed.
@@ -507,7 +507,7 @@ file.
 - A start the native part refuses on the host (a cutscene, photo mode) never starts the guest.
 - In a match lobby the host's run runs alone: mode lines do not pass there. Nothing refuses a host start in one.
 - A Lua reload on the host between its start and the arena loses the start sent to the guest.
-- With this module off in SBO's settings, an old `link=up` left in `coop-sp-link-in.txt` by a crash stays until the
+- With this module off in SBO's settings, an old `link=up` left in `sbo-sp-link-in.txt` by a crash stays until the
   module is on again.
 - SP turned off in UE4SS with its catalogue file kept: see [Without Survival Protocol](#without-survival-protocol).
 - The page's words are English in every language file until they are translated.
@@ -531,7 +531,7 @@ reload mid-run. It also checks the hold after a won run: the confirm, the 30 s t
 `tests/lua/online/modes/sp/xion/spots_test.lua` checks the spots with made-up places (in the test file only).
 `tests/lua/online/modes/sp/economy/` checks earning and prices (`rules_test`), the file formats (`contract_test`),
 the ledger (`ledger_test`), the shop (`shop_test`) and the payout, the console words' bodies, the request, the file
-errors and `coop-sp-player.txt` (`economy_test`).
+errors and `sbo-sp-player.txt` (`economy_test`).
 `tests/native/online/modes/sp/run_test.cpp` checks the native trip's guards, stage pick, states and status line.
 `tests/lua/online/modes/sp/xion/clerk_test.lua` checks the clerk over a fake game side: his rows (none of another
 module's, in `clerk.h`'s order), the labels, no spawn before `spclerk=on`, the look and the kiosk, a pick and its page,

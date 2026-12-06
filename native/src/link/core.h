@@ -80,7 +80,7 @@ inline uint64_t splitmix64(uint64_t x) {
   x = (x ^ x >> 27) * 0x94d049bb133111ebull;
   return x ^ x >> 31;
 }
-// The block list's key for a SteamID64: FNV-1a 64 over a fixed salt and its digits, so coop-blocked.txt shows no
+// The block list's key for a SteamID64: FNV-1a 64 over a fixed salt and its digits, so sbo-blocked.txt shows no
 // SteamID as it is. It hides little: a personal SteamID is 76561197960265728 plus a 32-bit account number. One PC
 // hashes all 2^32 in about 5 minutes, which lists every SteamID in the file.
 inline uint64_t block_hash(uint64_t id) {
@@ -89,7 +89,7 @@ inline uint64_t block_hash(uint64_t id) {
     h = (h ^ static_cast<uint8_t>(c)) * 0x100000001b3ull;
   return h;
 }
-constexpr size_t kMaxBlockFile = 1 << 20; // coop-blocked.txt's bytes read at start: about 60000 players.
+constexpr size_t kMaxBlockFile = 1 << 20; // sbo-blocked.txt's bytes read at start: about 60000 players.
 constexpr int kReliable = 8 | 32, kUnreliable = 1 | 32; // Reliable or Unreliable|NoNagle, |AutoRestartBrokenSession.
 constexpr int kChannel = 0, kPoseChannel = 1, kFightChannel = 2;
 constexpr size_t kMaxBinary = 65536; // game/table.h kMaxTable
@@ -246,7 +246,7 @@ private:
   bool regrouping_ = false, ice_off_ = false, public_ = false;
   int ice_tries_ = 0;         // Relay only refusals in a row (kIceTries).
   uint64_t ice_retry_at_ = 0; // When guard() may ask Steam for relay only again.
-  bool world_ = false; // A save is loaded (Lua's coop-state.txt).
+  bool world_ = false; // A save is loaded (Lua's sbo-state.txt).
   uint64_t held_ = 0;  // An invite waiting for a world, or for the pending lobby call to end, and how it came.
   std::string held_how_;
   // The host's lobby a guest lost, when, her name, and the tries started (kRejoinAt); lobby 0 when none.
@@ -258,10 +258,10 @@ private:
   std::vector<Peer> peers_;
   std::set<uint64_t> strangers_; // Non-members already logged once.
   std::set<uint64_t> muted_;     // The players coop mute named, in any lobby, for the game run (my call 18).
-  // The block list (block_hash()es, coop-blocked.txt), kept across lobbies and game runs.
+  // The block list (block_hash()es, sbo-blocked.txt), kept across lobbies and game runs.
   std::set<uint64_t> blocked_;
   std::map<uint64_t, std::string> blocked_now_; // The players blocked in this game run, by SteamID: their names.
-  bool blocks_kept_ = false; // coop-blocked.txt was not read in full: never written (blocks()).
+  bool blocks_kept_ = false; // sbo-blocked.txt was not read in full: never written (blocks()).
   bool blocks_changed_ = false; // take_blocks() owes the file a write.
   // While we host: who_can_join of the lobby asked for, its join code (empty outside who_can_join=invitation), the
   // members let in, those refused with when a reject may go to her again (0: she is gone), all for this lobby only;
@@ -306,7 +306,7 @@ private:
   std::map<uint64_t, uint64_t> refused_;
   uint64_t next_info_ = 0, next_relay_ = 0, next_peers_line_ = 0;
   uint64_t passes_ = 0, full_batches_ = 0; // For the 60 s line: tick() calls and receive batches that came back full.
-  uint32_t pose_rate_ = kPoseCaps[0]; // The player's send_rate (Lua's coop-state.txt).
+  uint32_t pose_rate_ = kPoseCaps[0]; // The player's send_rate (Lua's sbo-state.txt).
   int relay_ = 0;
   bool relay_known_ = false, overlay_ = false;
   std::deque<std::string> notices_; // The last kNotices, oldest first; notice_count_ numbers the newest.

@@ -294,7 +294,7 @@ two globals' getters, the dispatch `FUN_141ace800`, `FUN_14b9ae970` and its two 
   that the dispatch needs before it starts a task.
 - So at the title of a fresh game no logic task can be in flight, and the gate opens if both globals exist and the
   cached mode reads 0. If a global is still unmade or the mode still reads 4, the gate stays shut and no table call is
-  made; the code does not show which of these holds at a fresh title. `coop-link.log` answers it in game:
+  made; the code does not show which of these holds at a fresh title. `sbo-link.log` answers it in game:
   `mxiii rows: 75/75 in, ...`, or `mxiii rows refused -: net mode 4 for 300 frames` or `no logic or net-mode global
   for 300 frames`. After a return to the title the dispatch keeps running, and the gate waits for a frame with no
   task, as in a world.
@@ -646,7 +646,7 @@ The rows hold keys of `StringTable_UI`, so the names go in two steps, in this or
 1. `game/camp_text.h` and `world/maps/matrix13/camp_text_game.inc` add the 12 entries to the live table from
    `coop_tick`. Each 250 ms, at the title and with coop off too, the game thread reads the culture and, while a pass is
    due, looks for the table. It waits until the table's loaded byte is set: the table is registered in its constructor,
-   and `Serialize` empties it later. `coop-status.txt` then goes from `camptext=wait` to `camptext=ready`.
+   and `Serialize` empties it later. `sbo-status.txt` then goes from `camptext=wait` to `camptext=ready`.
 2. `world/maps/matrix13/level/travel.lua` asks `mxnames` at the title once `gardener=` has an answer and the line reads
    `camptext=ready`. The batch is 11 rows that name themselves as donor: the existing in-place form, with the same
    IDs, applied to rows the `mxiii` batch added. It writes `CampName` (`+0x18`) and `RegionName` (`+0x34`) and no other field, on the Tetrapod row
@@ -693,7 +693,7 @@ join the shipped Messages (5), Announcements (5) and Log Data (8) groups.
 
 The words go the way of the camp names: the same pass adds 50 entries from `game/record_text.h` to
 `StringTable_Records`, again whenever a table no longer holds its first entry (a table only a Lua LoadAsset held may be
-collected and loaded again without ours [inference]), and `coop-status.txt` goes from `recordtext=wait` to `recordtext=ready`. The batch waits for that
+collected and loaded again without ours [inference]), and `sbo-status.txt` goes from `recordtext=wait` to `recordtext=ready`. The batch waits for that
 line and for `camptext=ready`, and `travel.lua` loads the string table once if nothing else has. Like the other batches
 it goes in at the title only while the game uses the co-op save files and the test pak is there, and `coop mxiii` does
 not wait for it. The entries reach every player's live table but no row outside the batch names them.

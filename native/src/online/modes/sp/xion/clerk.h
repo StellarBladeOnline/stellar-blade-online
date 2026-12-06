@@ -177,7 +177,7 @@ template <class Game> bool disarm(Game &g, uint64_t base, const List &l, Swap &s
   return true;
 }
 
-// coop-status.txt's spclerk line (online/modes/sp/xion/clerk.lua reads it):
+// sbo-status.txt's spclerk line (online/modes/sp/xion/clerk.lua reads it):
 //   spclerk=<unread|absent|on|off|other> asks=<a> want=<on|off> why=<word>
 //   spclerk=fault asks=<a> where=<text, maybe with spaces>
 // The entry's shape as of the game thread's last look (every 250 ms after the first ask; off: the list's own rows),

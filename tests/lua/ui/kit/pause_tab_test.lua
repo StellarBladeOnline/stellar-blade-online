@@ -253,10 +253,10 @@ s.tab.event(1); hovered=true; s.tab.click(1)
 assert(#b3==8 and s.closes==0 and m3.closes==0 and not s.tab.armed() and #logs==1,'Off: nothing')
 s.tab.slow(); assert(s.asks[1]=='pausetab off','Off asked')
 -- A refused ask: asked again at the next slow, logged once.
-s.enabled=true; ask_refusal='coop-request.txt cannot be written'
+s.enabled=true; ask_refusal='sbo-request.txt cannot be written'
 s.tab.slow(); s.tab.slow()
 assert(#s.asks==3 and s.asks[3]=='pausetab on' and #logs==2
-    and logs[2]=='pause tab: pausetab on not asked: coop-request.txt cannot be written','Refused: again, one line')
+    and logs[2]=='pause tab: pausetab on not asked: sbo-request.txt cannot be written','Refused: again, one line')
 ask_refusal=nil
 s.tab.slow(); s.tab.slow(); assert(#s.asks==4,'Asked once more, then nothing')
 

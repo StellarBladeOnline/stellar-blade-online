@@ -4,7 +4,7 @@
 // game/events.h on the build machine: when a feature may call the game (game_calls_ok); an event slot's 19 bytes
 // (game/codec.h's put_event and get_event, fuzzed); the sender's Outbox with its waits, its holds and a member on the
 // lowest pose cap; the asset keys; the SBA line (fuzzed), its paths and the name book a later member reads from; the
-// slot watch; the coop-loaded file's lines; the viewer's gate (50 m, 8 a second from one ghost, 32 from all, nothing
+// slot watch; the sbo-loaded file's lines; the viewer's gate (50 m, 8 a second from one ghost, 32 from all, nothing
 // in a scene), which ghost may play and the wait for a key's name; the attached Niagara effect the effect slots carry
 // (skip_attached_niagara); the effect kinds' slots.
 #include "game/events.h"

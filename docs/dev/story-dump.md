@@ -29,9 +29,9 @@ game waits until the file is written. Its result is a `[StellarCoop] OK:` or `ST
 progress goes to `[StellarCoop][ST]` lines: which enum objects were found, each candidate object and its zone count,
 the line count after each part, and at the end the total, the time taken and the file's path.
 
-### The request file `coop-story.txt`
+### The request file `sbo-story.txt`
 
-A player without the UE4SS console can ask for the same run with a file. Put `coop-story.txt` in the mod folder
+A player without the UE4SS console can ask for the same run with a file. Put `sbo-story.txt` in the mod folder
 (`Mods/StellarBladeOnline/`, next to `Scripts`). While a world is loaded, the mod checks for it every 250 ms, removes it
 and runs once. A file whose first word is `find` (any case, after any blank space) asks for the list; anything else, an
 empty file included, asks for the dump. At the title screen and while a map loads the file stays where it is, and it

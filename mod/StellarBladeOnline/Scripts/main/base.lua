@@ -17,7 +17,7 @@ function M.open_screen() return M.sessions.is_open() and M.sessions or M.create.
     or M.character_creator.is_open() and M.character_creator or M.sp_menu.is_open() and M.sp_menu
     or M.entry_flow.is_open() and M.entry_flow or nil end
 -- The context the SBO menu's Online and Settings tabs and the pause menu's Online page read at each call (the fields
--- their row models read): the link's state, the chat box, the values of coop-settings.txt and online (M.online(): no
+-- their row models read): the link's state, the chat box, the values of sbo-settings.txt and online (M.online(): no
 -- setting row shows then).
 function M.online_ctx()
     local link=M.link
@@ -165,8 +165,8 @@ M.hud_shown=false -- Our HUD may show (a world, out of our photos): the chat's b
 -- times, which main/pass.lua sets.
 M.frame_began,M.pass_ended,M.pass_took,M.pass_slow,M.pass_booth=nil,-math.huge,0,0,0
 if M.link then
-    -- The keep (core/keep.lua): coop-keep.txt, the pass's status and its lookup through the soft path.
-    require('core.keep').setup({write=function(text) return M.link.write_file('coop-keep.txt',text) end,
+    -- The keep (core/keep.lua): sbo-keep.txt, the pass's status and its lookup through the soft path.
+    require('core.keep').setup({write=function(text) return M.link.write_file('sbo-keep.txt',text) end,
         status=M.link.status,log=log,find=function(p) return U.object_at(p,U.controller()) end})
     -- That name, or the slot-0 member's, cleaned; '' (a stranger's unknown name) as your friend, in w's words.
     function M.her_name(w,name)

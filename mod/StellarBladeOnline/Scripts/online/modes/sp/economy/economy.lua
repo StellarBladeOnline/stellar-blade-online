@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- online/modes/sp/economy/economy.lua: pays Survival Protocol runs in Beta Seeds and sells its rewards, through Night
 -- Operation's wallet (its seeds export). SP writes sbo-result.txt and sbo-catalogue.txt in its folder. SBO writes
--- coop-sp-ledger-<steamid>-<index>.txt, coop-sp-bought-<steamid>.txt, coop-sp-request.txt and coop-sp-player.txt (the
+-- sbo-sp-ledger-<steamid>-<index>.txt, sbo-sp-bought-<steamid>.txt, sbo-sp-request.txt and sbo-sp-player.txt (the
 -- SteamID's digits, no line end) in the mod folder.
 local Contract=require('online.modes.sp.economy.contract')
 local Ledger=require('online.modes.sp.economy.ledger')
@@ -26,10 +26,10 @@ function Economy.new(o)
     local said,unpaid={},{} -- Log lines said once (run and why), unpaid notices told once (run).
     local told={} -- Paid notices told once (run), for a line settle() finished.
     local FILE={} -- The metatable that marks read()'s raise as a file error.
-    local player=nil -- The SteamID in coop-sp-player.txt, once written in this Lua load.
+    local player=nil -- The SteamID in sbo-sp-player.txt, once written in this Lua load.
 
-    local function ledger_name(id,index) return 'coop-sp-ledger-'..id..'-'..index..'.txt' end
-    local function bought_name(id) return 'coop-sp-bought-'..id..'.txt' end
+    local function ledger_name(id,index) return 'sbo-sp-ledger-'..id..'-'..index..'.txt' end
+    local function bought_name(id) return 'sbo-sp-bought-'..id..'.txt' end
 
     -- A file of ours: nil when there is none. One that cannot be opened raises {why}, so the ledger never writes over
     -- it; guard() turns that raise into a refusal. With no file, its .tmp: the newest text when a write removed the
@@ -67,7 +67,7 @@ function Economy.new(o)
         local id=raw:match('\nmod=[^\r\n]* steamid=([1-9]%d*)')
         if not id then return nil,'the Steam link is not ready yet: try again in a moment' end
         -- SP reads the SteamID there to find this player's bought list. Written again only when it changes.
-        if id~=player and write('coop-sp-player.txt',id) then player=id end
+        if id~=player and write('sbo-sp-player.txt',id) then player=id end
         return id,index
     end
     local function points()
@@ -473,14 +473,14 @@ function Economy.new(o)
         run=run or self.run_id()
         local text=Contract.request_text({run=run,steamid=id,slot=tonumber(index),tier=tier,role=role,kind=kind,
             party=party~=run and party or nil})
-        if not write('coop-sp-request.txt',text) then return false,'coop-sp-request.txt not written' end
+        if not write('sbo-sp-request.txt',text) then return false,'sbo-sp-request.txt not written' end
         o.log(string.format('request: run %s, tier %d, %s%s',run,tier,role,kind and ', '..kind or ''))
         return true,run
     end)
     -- The request on disk (economy/contract.lua's request), or nil: online/modes/sp/run/run.lua takes a run up with it
     -- after a Lua reload.
     function self.requested()
-        local text=o.folder and files.read(o.folder..'\\coop-sp-request.txt')
+        local text=o.folder and files.read(o.folder..'\\sbo-sp-request.txt')
         return text and Contract.request(text) or nil
     end
     -- How SP ended that run: sbo-result.txt's ended (clear, fail or quit) when the file holds that run, else nil.
@@ -489,13 +489,13 @@ function Economy.new(o)
         local r=text and Contract.result(text)
         return r and r.run==run and r.ended or nil
     end
-    -- coop-sp-request.txt and its .tmp removed: true once neither is on disk, or false and why. A request left there
+    -- sbo-sp-request.txt and its .tmp removed: true once neither is on disk, or false and why. A request left there
     -- arms SP at the next map load.
     function self.unrequest()
         if not o.folder then return true end
-        for _,p in ipairs({o.folder..'\\coop-sp-request.txt',o.folder..'\\coop-sp-request.txt.tmp'}) do
+        for _,p in ipairs({o.folder..'\\sbo-sp-request.txt',o.folder..'\\sbo-sp-request.txt.tmp'}) do
             local gone,e,code=files.remove(p)
-            if not gone and code~=2 then return false,'coop-sp-request.txt not removed: '..tostring(e) end
+            if not gone and code~=2 then return false,'sbo-sp-request.txt not removed: '..tostring(e) end
         end
         return true
     end

@@ -9,7 +9,7 @@
 -- main/loader.lua merges it into the command table. o: puppet (the ghost, online/partner/puppet.lua's, read at each
 -- call), doro, coop_slot, race (online/modes/race/run.lua's), riding (main/base.lua's riding, read at each call: EVE
 -- rides the bike), match_on (race_match=on, read at each call), round (online/modes/race/match/round.lua's, nil
--- without the Steam link) and index(name) (a track name into coop-tracks.txt, the host's tracks a match lobby may
+-- without the Steam link) and index(name) (a track name into sbo-tracks.txt, the host's tracks a match lobby may
 -- offer: a pick by name puts it there).
 local Tracks=require('online.modes.race.match.tracks')
 local Race={}

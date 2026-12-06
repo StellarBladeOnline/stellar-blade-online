@@ -9,7 +9,7 @@ namespace coop::pose {
 
 namespace {
 // coop fight pilot probe|on|off|status|test <how far>|test target|test exec. probe: while on, same-place enemies' lines
-// this side sends go to coop-fight.log; on: our same_place on now (the co-op menu's row; as host, the guest hears it),
+// this side sends go to sbo-fight.log; on: our same_place on now (the co-op menu's row; as host, the guest hears it),
 // and a pilot off lifted; off: the probe off and same-place enemies off on this side until the next coop fight on,
 // probe, record or replay, or pilot on (each drawn copy goes back to the game, and the host tells her); status: the
 // pilot line, and the stats lines at the next pass; test: how far the drawn side goes from now on, until coop fight on;
@@ -54,30 +54,30 @@ std::string ask_pilot(const coop::Request &request) {
   if (request.pilot == PilotAsk::target) {
     pilot_target_ask = true;
     return "pilot test target: the game's force target on the first enemy this side owns, toward our EVE, at the next "
-           "frame (only in net mode 0 with no logic task in flight); coop-link.log says what it did, then the enemy's "
+           "frame (only in net mode 0 with no logic task in flight); sbo-link.log says what it did, then the enemy's "
            "target, aggro level and detect result each time they change for a second";
   }
   if (request.pilot == PilotAsk::exec) {
     fight_engine.exec_test();
     return "pilot test exec: at the job's next turn, the first frozen copy this side draws loses its balance; take it "
-           "down while it is groggy. coop-link.log says what the job did (fight pilot test exec ...), then fight exec "
+           "down while it is groggy. sbo-link.log says what the job did (fight pilot test exec ...), then fight exec "
            "lines for the takedown and pilot released and converged lines for the copy";
   }
   if (request.pilot >= PilotAsk::bstart) {
     static const char *const kSay[] = {
         ("the frozen boss copy nearest our EVE gets the host's boss start (SetBattleMode, once while it stays in "
-         "battle mode, which it leaves 10 s later: no host repeats it); coop-link.log says its battle mode, "
+         "battle mode, which it leaves 10 s later: no host repeats it); sbo-link.log says its battle mode, "
          "first-time latch, on-battle flag, states 30 and 39 and AI task before, then each change for 1 s (fight "
          "pilot test bstart ...). From the next coop fight replay until coop fight on, boss copies get no "
          "BattleMode_5s"),
         ("the frozen boss copy nearest our EVE gets its first phase row it lacks, then 5 s later the dispel of its "
-         "floor, as the host's phase lines would bring them; coop-link.log says each line, stat 107 and the rows the "
+         "floor, as the host's phase lines would bring them; sbo-link.log says each line, stat 107 and the rows the "
          "game took (fight pilot test phase ...)"),
         ("the frozen boss copy nearest our EVE is held at 1 HP for 10 s, then gets the host's HP back; hit it once "
-         "only after a line shows state27=1. coop-link.log says each change of its HP, DeathReady, FinishReady and "
+         "only after a line shows state27=1. sbo-link.log says each change of its HP, DeathReady, FinishReady and "
          "states 27 and 3 (fight pilot test finish ...)"),
         ("a DollHead summon 3 m ahead of our EVE under key 4026531841:0, with its row's effects and our freeze "
-         "(removed at once if the game refuses it); coop-link.log says each change for 10 s (fight pilot test summon "
+         "(removed at once if the game refuses it); sbo-link.log says each change for 10 s (fight pilot test summon "
          "...); it goes 3 s later, or at coop fight off")};
     if (!fight_worker.replaying())
       return std::string(what) + " refused: only while coop fight replay runs";
@@ -100,14 +100,14 @@ std::string ask_pilot(const coop::Request &request) {
   if (pilot_probe.exchange(true))
     return "pilot probe is already on";
   return "pilot probe on: the SBE and show lines of the enemies this side owns, the lines it takes from her and how it "
-         "drives the copies it draws go to coop-fight.log (a line a second each) while the shared fight runs (alone: "
+         "drives the copies it draws go to sbo-fight.log (a line a second each) while the shared fight runs (alone: "
          "coop fight record, as host)";
 }
 
 // Same-place enemies' output at each worker pass: the newest SBE and the show lines the game thread captured. Those
 // for her go to her while the shared fight runs on (SBE on channel 1 unreliable, the lines on channel 2 reliable) and
 // into a recording being made (coop record). Her show lines among this pass's channel 2 lines go to the drawn side.
-// While same-place enemies run (PHASE11-STAGE3 7 rule 13), and at once for coop fight pilot status, coop-fight.log
+// While same-place enemies run (PHASE11-STAGE3 7 rule 13), and at once for coop fight pilot status, sbo-fight.log
 // gets a stats line a second (the pilot line, the capture's counts, the bytes a second both ways) and the drawn side's
 // counts when they moved. With the probe, also each line out and in, and the stats line carries the newest SBE. A
 // fault is logged once.
@@ -266,7 +266,7 @@ std::string ask_fight(const coop::Request &request, int marker) {
 
 std::string fight_status() { return fight_worker.detail(); }
 
-// coop-status.txt's pilot line: "pilot=refused why=<why>" off the pinned build or after coop off, "pilot=stopped" after
+// sbo-status.txt's pilot line: "pilot=refused why=<why>" off the pinned build or after coop off, "pilot=stopped" after
 // the pilot's latch, else the shared fight's word (Worker::pilot: "on piloted=<n>", to which " owned=<n> drawn=<n>"
 // is added, "off why=<word>" or "stopped"),
 // with " probe=on" while the probe runs and " test=<freeze|cmc|drive>" while a test holds the drawn side back, before

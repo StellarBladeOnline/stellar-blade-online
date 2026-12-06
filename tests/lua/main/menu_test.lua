@@ -15,7 +15,7 @@ local T=require('ui.text')
 -- game's input comes back 150 ms after a close; it closes when the world or our HUD goes, also at coop off.
 settings_text,status_text,link_mode,in_world,photo_mode='',plain,'none',false,false
 load_main(true)
-assert(kit_opts.scale==100 and kit_opts.sounds==true and kit_opts.store=='store coop-ui.txt'
+assert(kit_opts.scale==100 and kit_opts.sounds==true and kit_opts.store=='store sbo-ui.txt'
     and type(kit_opts.log)=='function',
     'The kit gets the settings, the UI log and its own path store')
 assert(menu_view and #menu_view.rows==11 and menu_place.fixed,'The SBO menu\'s body is added before the first slow')
@@ -188,7 +188,7 @@ category(CAT.others); to('Ponytail cloth'); local rebuilt=#rebuilds
 key('RIGHT_ARROW')
 assert(settings_text=='# mine\nname_tag=on\ncloth=off\n' and look.cloth==false and #rebuilds==rebuilt+1
     and select(2,focus())=='Off' and kit_sounds[#kit_sounds]=='change'
-    and logged('menu: cloth=off saved in coop-settings.txt'))
+    and logged('menu: cloth=off saved in sbo-settings.txt'))
 key('LEFT_ARROW'); assert(look.cloth==true and settings_text=='# mine\nname_tag=on\ncloth=on\n')
 category(CAT.photo); to('Photo sync'); key('D'); quarter()
 assert(photos[#photos]:find(' notice 600$') and select(2,focus())=='Notice only','At once: the state line has it')
@@ -396,7 +396,7 @@ to('Day and night'); assert(select(2,focus())=='On')
 local day_asks=#asked
 key('RETURN')
 assert(settings_text:find('\ndaynight=off\n',1,true) and select(2,focus())=='Off' and #asked==day_asks
-    and logged('menu: daynight=off saved in coop-settings.txt'))
+    and logged('menu: daynight=off saved in sbo-settings.txt'))
 key('RETURN'); assert(settings_text:find('\ndaynight=on\n',1,true) and select(2,focus())=='On')
 -- The Online tab: On by default; a change is saved at once and the next 250 ms pass asks the native part pausetab off
 -- or on (ui/kit/pause_tab.lua's slow; the fixture's stand-in asks as it does).
@@ -413,12 +413,12 @@ key('RIGHT_ARROW')
 assert(focus()=='Langue du menu' and select(2,focus())=='Langue du jeu' and menu_view.hints[1].s=='Déplacer')
 quarter(); assert(tabs()=='En ligne|Boutique|Réglages*|Aide',tabs()) -- The tabs' words at the next 250 ms pass.
 -- A write that fails: said, nothing changed.
-write_refusal='cannot write coop-settings.txt: busy'
+write_refusal='cannot write sbo-settings.txt: busy'
 do
     local before_text=settings_text
     key('LEFT_ARROW')
-    assert(settings_text==before_text and menu_view.note.s=='Non enregistré : cannot write coop-settings.txt: busy'
-        and logged('menu: ui_language=english not saved: cannot write coop-settings.txt: busy'))
+    assert(settings_text==before_text and menu_view.note.s=='Non enregistré : cannot write sbo-settings.txt: busy'
+        and logged('menu: ui_language=english not saved: cannot write sbo-settings.txt: busy'))
 end
 write_refusal,kit_language=nil,nil
 key('ESCAPE'); assert(focus()==CAT.display,'Esc: back to the section list, on Display')
@@ -515,7 +515,7 @@ clock=clock+1
 key('F8'); assert(logged('key F8: leave'),'The leave key\'s default, at once')
 key('UP_ARROW'); key('UP_ARROW'); key('RETURN'); key('RETURN')
 assert(settings_text=='menu_key=F5\nstatus_key=F6\nleave_key=F8\n' and select(2,focus())=='F5'
-    and logged('menu: menu_key=F5 saved in coop-settings.txt'))
+    and logged('menu: menu_key=F5 saved in sbo-settings.txt'))
 key('ESCAPE'); key('ESCAPE')
 settings_text='# mine\nmenu_key=F11\nstatus_key=F12\nleave_key=Shift+F8\nhost_key=F2\n'
 clock=clock+1
@@ -528,7 +528,7 @@ assert(menu_view.note.s=='Select again within 3 s to reset every key.' and setti
 clock=clock+1; key('RETURN')
 assert(settings_text=='# mine\nmenu_key=F5\nstatus_key=F6\nleave_key=F8\nhost_key=none\nfollow_key=F7\nrace_key=F9\n'
     ..'bike_key=F3\ngun_key=F4\nemote_key=F2\ncloset_key=F1\n'
-    and logged('menu: every key at its default saved in coop-settings.txt'),settings_text)
+    and logged('menu: every key at its default saved in sbo-settings.txt'),settings_text)
 key('ESCAPE'); key('ESCAPE')
 settings_text='menu_key=F11\nstatus_key=F5\nhost_key=F2\n'
 load_main(true)
@@ -556,7 +556,7 @@ for _,typed in ipairs({{'keys'},{'keys','set'},{'keys','reset','chat'},{'keys','
         ..' (closet: the function wheel key, menu: the SBO menu\'s Online tab key)\n',last())
 end
 settings_text=nil
-coop('keys','reset'); assert(last()=='[StellarCoop] STOP: coop-settings.txt cannot be read\n',last())
+coop('keys','reset'); assert(last()=='[StellarCoop] STOP: sbo-settings.txt cannot be read\n',last())
 settings_text=''
 load_main(false)
 coop('keys','reset')
@@ -784,7 +784,7 @@ end)()
 -- Host a session (the main page and the co-op line): the menu closes and the Create a session screen opens
 -- (online/session/ui/create.lua, faked; create_test tests it) through coop host alone. While it is open it takes the
 -- keys, the pad and the mouse: the arrows, W, S, A, D, Q, Enter, Space and Esc; E and F do nothing there. The menu key
--- and View held close it; coop ui reset closes it. Its view gives the settings in effect and whether coop-settings.txt
+-- and View held close it; coop ui reset closes it. Its view gives the settings in effect and whether sbo-settings.txt
 -- reads; its act writes a change as the Options page does and hosts Start's word. host_key hosts at once, never through
 -- it.
 ;(function()
@@ -797,18 +797,18 @@ end)()
     local v=cr.o.view()
     assert(v.values.who_can_join=='friends' and v.values.shared_enemies=='on' and v.readable and v.role=='none')
     settings_text=nil
-    assert(cr.o.view().readable==false,'coop-settings.txt cannot be read')
+    assert(cr.o.view().readable==false,'sbo-settings.txt cannot be read')
     settings_text='who_can_join=friends\n'
     -- A change: written in the file as Options writes it, in effect at once (its view shows it).
     assert(cr.o.act({set='who_can_join',value='invitation'}))
     assert(settings_text=='who_can_join=invitation\n' and cr.o.view().values.who_can_join=='invitation',settings_text)
-    assert(logged('menu: who_can_join=invitation saved in coop-settings.txt'))
+    assert(logged('menu: who_can_join=invitation saved in sbo-settings.txt'))
     -- A change not saved: false, why and the note in the player's words, which the screen shows on its right pane.
-    write_refusal='cannot write coop-settings.txt: busy'
+    write_refusal='cannot write sbo-settings.txt: busy'
     local saved,why,note=cr.o.act({set='who_can_join',value='closed'})
     write_refusal=nil
-    assert(saved==false and why=='not saved: cannot write coop-settings.txt: busy' and settings_text==
-        'who_can_join=invitation\n' and note=='Not saved: cannot write coop-settings.txt: busy',tostring(note))
+    assert(saved==false and why=='not saved: cannot write sbo-settings.txt: busy' and settings_text==
+        'who_can_join=invitation\n' and note=='Not saved: cannot write sbo-settings.txt: busy',tostring(note))
     -- Start: coop host with its word, at once.
     cr.o.act({host='closed'})
     assert(asked[#asked]=='host closed 4' and logged('OK: asked the native part: host closed 4'))

@@ -19,7 +19,7 @@
 -- no longer wanted is removed (SetMorphTarget with 0 and bRemoveZeroWeight): her own look (own_look, off) loses the
 -- closet's names, a curve set from outside stays. A name the options layer wrote on that component (a pack ShapeKey,
 -- options.shaped) gets the pack's value back instead. Nothing while the dress is paused (Tachy Mode) or stopped.
--- The values are kept in coop-closet-shape.txt (link.store) as name=value words split by tabs, in name order, apart
+-- The values are kept in sbo-closet-shape.txt (link.store) as name=value words split by tabs, in name order, apart
 -- from the look. They are read once at new: they survive a restart. off() (Reset Stellar Closet, coop closet shape off)
 -- sets every value to 0 and clears the file. stop() (coop off) removes the closet's names from what it set: her body
 -- may wear the same mesh again, which keeps its curves.
@@ -44,7 +44,7 @@
 --     exec 0x14491efb0 finds the name in the TMap at +0xec8 (FUN_140e6c8e0) and answers its value, else 0.
 local U=require('core.unreal')
 local Shape={}
-Shape.FILE='coop-closet-shape.txt'
+Shape.FILE='sbo-closet-shape.txt'
 Shape.STEP=10 -- %: a row's step.
 Shape.CHECK=1 -- s: how often the curves set are read back.
 Shape.ZERO=1e-5 -- FUN_14411b400 removes a curve at |Value| <= 1e-05; exec 0x14491efb0 then answers 0.

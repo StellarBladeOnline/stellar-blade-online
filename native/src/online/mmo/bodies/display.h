@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// coop-realm-display.txt (DESIGN 10.1): what Lua built for the realm's bodies, read by the native part on "realm
+// sbo-realm-display.txt (DESIGN 10.1): what Lua built for the realm's bodies, read by the native part on "realm
 // display <gen>" only. Lua writes it after each change:
 //   gen <n>
 //   body <slot> <who> <actor> <mesh> <anim> <f|s|n> [a]

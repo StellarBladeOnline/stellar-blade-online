@@ -4,7 +4,7 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The controller's pads, read for coop_pad on the game thread: the game's own controller events through the hooks on
 // Slate's handler (pad_worker.inc swaps them in), XInput while they are not ours. And SB's input device byte for
-// coop-status.txt's uidev line.
+// sbo-status.txt's uidev line.
 
 namespace coop::pose {
 

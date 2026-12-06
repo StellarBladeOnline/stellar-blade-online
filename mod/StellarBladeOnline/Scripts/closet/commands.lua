@@ -20,21 +20,21 @@
 --                                                      until the next wear (for trying setups in game)
 --   coop closet colour <role> <on|off|swatch|r g b>   one role on or off, or on with a named colour or R G B
 --                                                      (0-255) on every worn piece (closet/colour.lua), kept in
---                                                      coop-closet-colour.txt
+--                                                      sbo-closet-colour.txt
 --   coop closet colour off                            every role back to the packs' own colours
 --   coop closet shape <morph> <0-100>                 one body shape value in % (steps of 10) on the worn meshes
---                                                      (closet/shape.lua), kept in coop-closet-shape.txt
+--                                                      (closet/shape.lua), kept in sbo-closet-shape.txt
 --   coop closet shape off                             every body shape value back to 0
 --   coop closet rescan                                reads every installed pack again (closet/packs.lua)
 --   coop closet option <fit> variant <n>              the variant a pack outfit wears (closet/options.lua)
 --   coop closet option <fit> toggle <slot> on|off     shows or hides one piece of a pack outfit in its variant,
---                                                      both kept in coop-closet-options.txt; says when the value
+--                                                      both kept in sbo-closet-options.txt; says when the value
 --                                                      cannot show (a follower, a slot shared with an off toggle)
 --   coop closet preset save [name]                    EVE's whole closet look as a preset (closet/presets.lua)
 --   coop closet preset wear|overwrite|delete <n>      wears preset n, gives it the look now or deletes it
 --   coop closet preset rename <n> [name]              names preset n (no name: "Preset n" again)
 --   coop closet favourite <fit>                       marks an outfit as a favourite or not, both kept in
---                                                      coop-closet-presets.txt
+--                                                      sbo-closet-presets.txt
 local Dress=require('closet.dress')
 local Probe=require('closet.ui.probe')
 local Colour=require('closet.colour')

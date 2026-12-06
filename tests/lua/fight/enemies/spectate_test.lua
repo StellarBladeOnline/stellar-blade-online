@@ -46,7 +46,7 @@ local function fake_link()
         host=function() return W.host end,mate=function() return W.mate end,vitals=function(id) return W.vitals[id] end,
         request=function(line) W.requests[#W.requests+1]=line; return true,'asked the native part: '..line end,
         store=function(name)
-            assert(name=='coop-spectate.txt',name)
+            assert(name=='sbo-spectate.txt',name)
             return {save=function(p) W.stored=p; return true end,load=function() return W.stored end,
                 clear=function() W.stored=nil end}
         end}

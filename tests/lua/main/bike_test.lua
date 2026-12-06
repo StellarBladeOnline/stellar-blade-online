@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The bike through main.lua (fixture.lua's fake vehicles/bike/ride.lua; vehicles/bike/ride_test tests the ride): the
--- load log line, what the ride is built with (its native asks, coop-bike.txt, the races' driving, the settings, the
+-- load log line, what the ride is built with (its native asks, sbo-bike.txt, the races' driving, the settings, the
 -- checks it reads), coop bike and its words, bike_key (F3) with a refusal on screen, the pad's D-pad Right held 1 s
 -- (the function wheel), the first tick's restore, its frame before the native tick, its 250 ms pass, coop off (the
 -- stop, then the parked bike out of the world), the Options rows; riding() as coop emote, the race, the hall seats,
@@ -35,11 +35,11 @@ end
 load_main(true)
 assert(logged('bike: on, bike_key F3'),table.concat(printed,'|'))
 local o=bk.o
-assert(o.store=='store coop-bike.txt' and o.drive.name=='bike drive' and o.settings.bike==true)
-assert(o.drove()==false and bdv.o.store=='store coop-drive.txt' and bdv.o.settings==o.settings,
-    'Its own drive: coop-drive.txt through the link, the drift keys; the races\' drive read through drove')
+assert(o.store=='store sbo-bike.txt' and o.drive.name=='bike drive' and o.settings.bike==true)
+assert(o.drove()==false and bdv.o.store=='store sbo-drive.txt' and bdv.o.settings==o.settings,
+    'Its own drive: sbo-drive.txt through the link, the drift keys; the races\' drive read through drove')
 -- The parked bike's path for the next Lua load (swept after a Ctrl+R).
-assert(o.stand_store=='store coop-bike-stand.txt',tostring(o.stand_store))
+assert(o.stand_store=='store sbo-bike-stand.txt',tostring(o.stand_store))
 -- The parked bike's words: the menu's, a notice in them and in English, the travel worlds for a map's name.
 assert(o.words().bike.not_back=='Your bike is not back yet.' and o.worlds.Xion=='/game/art/bg/worldmap/level_p/e04')
 o.tell(function(w) return w.bike.prompt:format('F3') end)
@@ -53,7 +53,7 @@ unreal.game_text=game_text
 -- Its place per save through the link's own files; none written while an SBO lobby is open.
 assert(o.file.read==fake_link.read_file and o.file.write==fake_link.write_file and o.lobby()==false)
 sb.active=true; assert(o.lobby()==true); sb.active=false
--- Her bike line goes to the link (coop-parked.txt), its answer back to the ride.
+-- Her bike line goes to the link (sbo-parked.txt), its answer back to the ride.
 local parked={}
 fake_link.bike=function(payload) parked[#parked+1]=payload; return true end
 assert(o.send('none')==true and parked[1]=='none')
@@ -67,9 +67,9 @@ assert(fe.o.ask('items 1 BetaCrystal 77 0') and asked[#asked]=='items 1 BetaCrys
 fe.o.log('x'); assert(last()=='[StellarCoop][BK] x\n',last())
 assert(o.camp('Xion',10)=='Xion 10')
 -- Other players' parked bikes: the members' bike lines, names and our SteamID from the link, our EVE, the native
--- status, the settings, coop-bike-copies.txt for the next Lua load's sweep.
+-- status, the settings, sbo-bike-copies.txt for the next Lua load's sweep.
 local b=bo.o
-assert(b.store=='store coop-bike-copies.txt' and b.settings==o.settings and b.members==fake_link.members
+assert(b.store=='store sbo-bike-copies.txt' and b.settings==o.settings and b.members==fake_link.members
     and b.status==fake_link.status)
 fake_link.bikes=function() return {['2002']='none'} end
 assert(b.bikes()['2002']=='none')

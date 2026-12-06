@@ -4,11 +4,11 @@
 dofile('tests/lua/main/isolation.lua')('online.mmo')
 -- The realm sender's asks (online/mmo/acts/): with online.mmo on, a realm_outfit line gives realm outfit and coop realm
 -- probe on and coop realm mirror 0 their asks (mmo_test checks realm at's extra words: the fixture has no pawn); with
--- it off, no realm probe, no realm outfit, no realm mirror and no realm at with extra words. coop-realm-bodies.txt is the
+-- it off, no realm probe, no realm outfit, no realm mirror and no realm at with extra words. sbo-realm-bodies.txt is the
 -- native worker's (online/mmo/bodies/feed.h): it writes none while no slot is drawn (feed_test's empty_never_writes),
 -- and with no realm mirror ask and no realm session none is. The realm bodies' pass (online/mmo/bodies/bodies.lua):
--- on, its first pass sends realm view; off, no realm view, no realm display and no coop-realm-display.txt written,
--- even with a body in coop-realm-bodies.txt and a realm_bodies line that trusts it; off, no show asset (rb_fx) and
+-- on, its first pass sends realm view; off, no realm view, no realm display and no sbo-realm-display.txt written,
+-- even with a body in sbo-realm-bodies.txt and a realm_bodies line that trusts it; off, no show asset (rb_fx) and
 -- no spawn UFunction or default object (DESIGN 10.10) looked up either. coop realm bench 32 mix and coop realm benchset
 -- ring 40 (the body bench, online/mmo/bodies/bench.h): on, both asked; off, neither. The frame export realm_frame
 -- (the bodies' name tags): on, the bodies' frame work, a function; off, the loader's stub (main/frame.lua's call
@@ -27,8 +27,8 @@ local function run(off)
     status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nlast=#1 ready\nrealm=on joined=1 map=77c240fe '
         ..'r=77c240fe ch=2 n=0 rtt=0 mid=0 far=0 err=- note=0:- until=0 signin=1\nrealm_outfit gen=1 suit=A hair=B '
         ..'ear=- face=- colours=0,3,255,300 pony=1 player=1\nrealm_bodies slots=1 rb_need=- rb_fx=1\n'
-    link_files['coop-realm-bodies.txt']='gen 1\nb 191 f 1 0 01'..string.rep('00',23)..' - 0\n'
-    link_files['coop-realm-display.txt']=nil
+    link_files['sbo-realm-bodies.txt']='gen 1\nb 191 f 1 0 01'..string.rep('00',23)..' - 0\n'
+    link_files['sbo-realm-display.txt']=nil
     bt.me={at={X=0,Y=0,Z=0},map='/game/e04'}
     local find,fx=StaticFindObject,0 -- The show assets and the spawns' UFunctions and default objects looked up.
     StaticFindObject=function(path)
@@ -58,7 +58,7 @@ local function run(off)
     end
     StaticFindObject=find
     package.preload[wiring],package.loaded[wiring]=nil,real
-    return outfit,extra,probe,mirror,view,display,link_files['coop-realm-display.txt'],fx,bench
+    return outfit,extra,probe,mirror,view,display,link_files['sbo-realm-display.txt'],fx,bench
 end
 local outfit,extra,probe,mirror,view,_,_,_,bench=run(false)
 assert(outfit==1 and probe==1 and mirror==1 and view==1 and bench==2,

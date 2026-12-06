@@ -76,8 +76,8 @@ return {
     capture='Druk op F1 t/m F12, eventueel met Shift, Ctrl of Alt. Esc annuleert.',
     clash='%s gebruikt deze toets al.',f10='F10 opent de console.',
     keys='Gebruik F1 t/m F12, met hoogstens één van Shift, Ctrl, Alt.',
-    unreadable='Niet opgeslagen: coop-settings.txt kan niet worden gelezen.',not_saved='Niet opgeslagen: %s',
-    report='Het bugrapport komt in coop-report.txt, in de map van de mod.',
+    unreadable='Niet opgeslagen: sbo-settings.txt kan niet worden gelezen.',not_saved='Niet opgeslagen: %s',
+    report='Het bugrapport komt in sbo-report.txt, in de map van de mod.',
     chat={you='Jij',partner='Partner',said='%s: ',hint='Bericht · Enter: verzenden · Tab: antwoorden · Esc: sluiten',
         no_session='Chatten kan alleen in een sessie of in de PvP-lobby.',
         alone='Er is nog geen andere speler verbonden: je berichten blijven op je eigen scherm.',
@@ -120,7 +120,7 @@ return {
         switching='Overschakelen naar de opgeslagen co-opgames.',copying='Co-opkopieën maken: stap %d van %d.',
         failed='De opgeslagen co-opgames konden niet worden ingeschakeld. Je eigen opgeslagen games zijn niet '
             ..'veranderd.',
-        see_log='coop-link.log zegt waarom',
+        see_log='sbo-link.log zegt waarom',
         on='Opgeslagen co-opgames aan: je speelt op co-opkopieën van je opgeslagen games. Je eigen opgeslagen games '
             ..'veranderen niet.',
         off='Opgeslagen co-opgames uit bij dit laden: %s. Je speelt op je eigen opgeslagen games.',
@@ -134,7 +134,7 @@ return {
         none='Co-op: niet in een sessie.',alone='Co-op: je bent host, nog geen vriend erbij.',
         connecting='Co-op: %s maakt verbinding.',friend='je vriend',hosting='Co-op: je bent host voor %s.',
         guest='Co-op: in de game van %s.',paused=' Gepauzeerd door %s.',lost=' Verbinding verbroken.'},
-    refused={off="Het SBO-menu staat uit (de interface is gestopt, zie UE4SS.log): gebruik de coop-commando's.",
+    refused={off="Het SBO-menu staat uit (de interface is gestopt, zie UE4SS.log): gebruik de sbo-commando's.",
         world='Het SBO-menu opent alleen in de gamewereld.',
         paused='Het SBO-menu opent niet als de game gepauzeerd is of een menu toont.'},
     ghost={failed='Geest 3 keer mislukt: de reden staat in UE4SS.log.',away='%s is in %s, jij bent in %s.',
@@ -171,8 +171,8 @@ return {
         ['online.entry']='Online-ingang'},
     fight={on='Gedeelde vijanden aan: %d vijanden gekoppeld.',one='Gedeelde vijanden aan: 1 vijand gekoppeld.',
         scale='HP vijanden %d %%, balans %d %% (instelling van de host).',
-        off='Gedeelde vijanden uit. coop-link.log zegt waarom.',
-        stopped='Gedeelde vijanden gestopt tot de game opnieuw start. coop-link.log zegt waarom.',friend='je vriend',
+        off='Gedeelde vijanden uit. sbo-link.log zegt waarom.',
+        stopped='Gedeelde vijanden gestopt tot de game opnieuw start. sbo-link.log zegt waarom.',friend='je vriend',
         you='Gedeelde vijanden vereisen een opgeslagen co-opgame, niet je eigen. Ga naar het hoofdmenu, kies '
             ..'Converteren en co-op spelen (of Co-op spelen) en dan Doorgaan, of laad hetzelfde opslagvak.',
         you_manual='Gedeelde vijanden vereisen een opgeslagen co-opgame, niet je eigen. Met de co-opkopieën uit telt '
@@ -180,7 +180,7 @@ return {
         her_save='Gedeelde vijanden wachten: %s speelt op een eigen opgeslagen game. Overschakelen kan in het '
             ..'hoofdmenu met Converteren en co-op spelen (of Co-op spelen).',
         her_off='Gedeelde vijanden wachten: %s heeft ze uitgezet (SBO-menu, Instellingen, Vechten).',
-        her_stopped='Gedeelde vijanden gestopt in de game van %s tot die opnieuw start. De coop-link.log daar zegt '
+        her_stopped='Gedeelde vijanden gestopt in de game van %s tot die opnieuw start. De sbo-link.log daar zegt '
             ..'waarom.',
         map='Gedeelde vijanden wachten tot jij en %s in hetzelfde gebied zijn.',
         maxhp='Gedeelde vijanden: sommige vijanden hebben een andere max. HP in de game van %s (ander spelniveau of '
@@ -203,14 +203,14 @@ return {
         normal='Normaal',story='Verhaal',hard='Moeilijk'},
     pilot={on='Zelfde plek: %d vijanden aangestuurd.',one='Zelfde plek: 1 vijand aangestuurd.',
         off='Zelfde plek uit: %s',host='de game van %s heeft het uitgezet.',
-        stopped='gestopt door een fout tot de game opnieuw start. coop-link.log zegt waarom.'},
+        stopped='gestopt door een fout tot de game opnieuw start. sbo-link.log zegt waarom.'},
     spawns={host='Zelfde spawns aan: waar jij en %s binnen 100 m van elkaar in één zone staan, heeft de andere '
             ..'game dezelfde gewone vijanden als de jouwe.',
         guest='Zelfde spawns aan: waar jij en %s binnen 100 m van elkaar in één zone staan, heeft jouw game '
             ..'dezelfde gewone vijanden als de andere.',
-        stopped='Zelfde spawns gestopt door een fout tot de game opnieuw start. coop-link.log zegt waarom.',
+        stopped='Zelfde spawns gestopt door een fout tot de game opnieuw start. sbo-link.log zegt waarom.',
         differ='Zelfde spawns: sommige vijanden verschillen tussen jouw game en die van %s (andere .pak-mods of '
-            ..'fight_chars) en blijven zoals ze zijn. coop-link.log noemt ze.'},
+            ..'fight_chars) en blijven zoals ze zijn. sbo-link.log noemt ze.'},
     group={rest='De vijanden zijn terug: het gebied is gereset in de game van %s.',
         rest_guest='Gedeeld gebied: de vijanden hier komen alleen terug als %s bij een kamp rust.',
         down='%s is geveld. Blijf 3 s naast haar staan om haar te reanimeren.',
@@ -300,7 +300,7 @@ return {
         coop_notice='%s: %s is de uitdaging gestart. Begint over %d s.'},
     quests={on='Gedeelde quests aan met %s.',
         save='Gedeelde quests vereisen een opgeslagen co-opgame, niet je eigen. Ze starten zodra je er een laadt.',
-        stopped='Gedeelde quests gestopt tot de game opnieuw start. coop-quests.log zegt waarom.',
+        stopped='Gedeelde quests gestopt tot de game opnieuw start. sbo-quests.log zegt waarom.',
         partner_off='%s deelt geen quests meer.',
         ahead_host='%s is je voor bij %s. Er wordt niets teruggedraaid; de stap blijft daar opgeslagen.',
         ahead_guest='Je bent %s voor bij %s. Er wordt niets teruggedraaid; de stap blijft in je eigen opgeslagen '
@@ -313,9 +313,9 @@ return {
         forced_warp='%s: de vastgehouden stap is toegepast en de game verplaatst je ervoor.',
         not_forced='%s: niets om te forceren. coop quests status toont waar elke quest op wacht.'},
     world={on='Gedeelde wereld aan met %s.',
-        stopped='Gedeelde wereld gestopt tot de game opnieuw start. coop-link.log zegt waarom.'},
+        stopped='Gedeelde wereld gestopt tot de game opnieuw start. sbo-link.log zegt waarom.'},
     story={on='Gedeeld verhaal aan met %s.',
-        stopped='Gedeeld verhaal gestopt tot de game opnieuw start. coop-link.log zegt waarom.'},
+        stopped='Gedeeld verhaal gestopt tot de game opnieuw start. sbo-link.log zegt waarom.'},
     race={title='DORORACE',cp='CP %d/%d',lap='RONDE %d/%d',pos='POS %d/%d',go='GA!',wrong_way='VERKEERDE RICHTING',
         missed='CHECKPOINT %d GEMIST',finished='GEFINISHT',dnf='UITGEVALLEN',slot='Jouw startplek',
         waiting='Wachten op %s',results='UITSLAG',fast='hoge snelheid',pause='gepauzeerd',
@@ -350,7 +350,7 @@ return {
             host_left='De host is weg. Deze ronde heeft geen ranglijst.',cancelled='De ronde is geannuleerd.'}},
     sbo={saving='De co-opgame wordt opgeslagen. Als je de lobby verlaat, kom je hier terug.',
         no={coop='De PvP-lobby vereist opgeslagen co-opgames (saves=coop).',
-            lobby='De PvP-lobby staat uit (sbo_lobby=off in coop-settings.txt).',steam='Steam is niet klaar.',
+            lobby='De PvP-lobby staat uit (sbo_lobby=off in sbo-settings.txt).',steam='Steam is niet klaar.',
             partner='Beëindig eerst de onlinesessie.',fight='Niet tijdens een gevecht.',
             nightop='Niet tijdens een nachtelijke missie.',busy='Nu niet: de game laadt of er loopt een reis.',
             save='De game kan hier niet opslaan.',boss='Niet tijdens een Baasuitdaging.',
@@ -402,7 +402,7 @@ return {
         wait='Je kunt over %d s opnieuw zoeken.',friend='Steam-vriend',version='Protocol %s, game-build %s',
         footer='Jouw versie: protocol %s, game-build %s. Sessies van andere versies staan er niet bij.'},
     create={title='Een sessie maken',rules='SESSIEREGELS',start='Starten',
-        locked='coop-settings.txt kan niet worden gelezen: deze instelling kan nu niet veranderen.',
+        locked='sbo-settings.txt kan niet worden gelezen: deze instelling kan nu niet veranderen.',
         who={public='Staat in Een sessie zoeken voor spelers met jouw versie. Spelers die geen Steam-vriend van je '
             ..'zijn, vragen om mee te doen.',
             friends='Alleen je Steam-vrienden kunnen meedoen. Ze vinden de sessie via Een sessie zoeken of in Steam.',
@@ -609,7 +609,7 @@ return {
         update='Deze versie van SBO is te oud voor de server. Werk SBO bij.',
         server_error='De SBO-server had een fout. Probeer het later opnieuw.',
         local_only='Online heeft de SBO-aanmelding nodig. Voorlopig heeft alleen de testversie die.',
-        failed='Online kon je personage niet laden. UE4SS.log en coop-link.log zeggen waarom.',loading='%s laden...',
+        failed='Online kon je personage niet laden. UE4SS.log en sbo-link.log zeggen waarom.',loading='%s laden...',
         retry='Opnieuw',back='Terug',play='Spelen',delete='Verwijderen',restore='Herstellen',
         create='Maken',character='Personage',
         id_taken='Een andere speler heeft dit ID al.',id_bad='Dit ID is niet toegestaan.',

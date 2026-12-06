@@ -224,7 +224,7 @@ applied and counts in `kept`. The catch-up keeps such a state by the same check 
   when the progress is above 0 (0 adds); then `0x141fe33c0`. An A1 guard that refuses (the lists missed something)
   stops the whole line. A tag that does not read back does not stop the parts after it, as SB's node runs them anyway. The line then counts as refused (`game`).
 
-A line the game refuses is not tried again. Each refusal is logged once per env or row in `coop-link.log`, for up to
+A line the game refuses is not tried again. Each refusal is logged once per env or row in `sbo-link.log`, for up to
 256 of them; after that one line says the rest are only counted.
 
 ## The trap floor's end
@@ -357,7 +357,7 @@ that, 7 guests asking at once after a group travel would cost 7 x 128 reads in o
 
 ## Status line
 
-`coop-status.txt` holds one `world=` line, which `coop world status` prints:
+`sbo-status.txt` holds one `world=` line, which `coop world status` prints:
 
 ```
 world=<on|off|waiting why=<friend|match|save|partner>> sent= skipped= denied= echoes= invalid= full= received=

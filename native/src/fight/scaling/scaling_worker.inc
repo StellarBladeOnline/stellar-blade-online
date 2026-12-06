@@ -49,7 +49,7 @@ void scaling_pass() {
   say(text);
 }
 
-// coop-status.txt's scaling line (fight/scaling/scaling.h's status_line): on while Lua's line is set and nothing
+// sbo-status.txt's scaling line (fight/scaling/scaling.h's status_line): on while Lua's line is set and nothing
 // latched; why the hold (or why off).
 std::string scaling_status() {
   using coop::scaling::Hold;

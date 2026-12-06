@@ -38,7 +38,7 @@ function Quest.new(o)
         if sub~='off' and sub~='status' then
             if not native_tick then return false,'the native tick is unavailable' end
             if sub=='on' and not settings.shared_quests then
-                return false,'shared quests are off in coop-settings.txt (shared_quests=off)'
+                return false,'shared quests are off in sbo-settings.txt (shared_quests=off)'
             end
             if sub~='on' then
                 local ok,why=coop_slot('coop quests')

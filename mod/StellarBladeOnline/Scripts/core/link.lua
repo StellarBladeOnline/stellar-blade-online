@@ -2,14 +2,14 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Lua side of the files shared with the native part. Lua writes whole files beside and renames them, so the native
--- part never reads one half-written: coop-request.txt (a console request), coop-session.txt (a token per Lua load),
--- coop-components.txt (EVE's capture), coop-display.txt (the ghost built for the remote table), coop-puppet.txt (the
--- ghost's object path, for the next load) and coop-state.txt (a save loaded, the send rate). The native part writes
--- coop-remote.txt (the table the ghost is built from) the same way. Each line of the native coop-status.txt that
+-- part never reads one half-written: sbo-request.txt (a console request), sbo-session.txt (a token per Lua load),
+-- sbo-components.txt (EVE's capture), sbo-display.txt (the ghost built for the remote table), sbo-puppet.txt (the
+-- ghost's object path, for the next load) and sbo-state.txt (a save loaded, the send rate). The native part writes
+-- sbo-remote.txt (the table the ghost is built from) the same way. Each line of the native sbo-status.txt that
 -- changed is returned once, for the log; peer lines change with every ping, the shared fight's counts (its fight= line)
 -- every second and her vitals (mate=) and our life state (life=) up to 10 times a second, so they stay in coop status,
--- out of the log. The chat has two files of its own that live a moment only (coop-say.txt and coop-chat.txt, see
--- say()), and the race one more (coop-race.txt, see race()); her race lines come in coop-chat.txt, and her gift lines
+-- out of the log. The chat has two files of its own that live a moment only (sbo-say.txt and sbo-chat.txt, see
+-- say()), and the race one more (sbo-race.txt, see race()); her race lines come in sbo-chat.txt, and her gift lines
 -- (coop gift, cutmenus/mailbox.lua, whose own lines go as gift requests). The same read gives
 -- the session's mode, the friend and the notices for the screen, each from the start of its own line: a Steam name is
 -- never at the start of one.
@@ -18,7 +18,7 @@
 -- menu's Remove row); as a joiner, the seconds left of the host's answer (wait()); the session list's rows (list());
 -- in an online session, its host and pair (host()) and each member's vitals (vitals()). Lua tells the native part the
 -- host's place and rules for the list's rows with where() and rules(), each sent only when it changed.
--- coop-settings.txt's shared_enemies, fight_chars, guest_kills, enemy_hp_scale, enemy_balance_scale, kill_credit,
+-- sbo-settings.txt's shared_enemies, fight_chars, guest_kills, enemy_hp_scale, enemy_balance_scale, kill_credit,
 -- same_place, aggro, same_spawns, enemy_extra, spawn_filter, bosses, boss_hp_scale, boss_finish, hit_reactions and
 -- stagger_resist (Phase 11, phases 3 and 8, experimental) are fight/enemies/commands.lua's coop fight (main.lua's loop
 -- asks it on or off); enemy_damage_scale, scaling_sp and scaling_online are fight/scaling/scaling.lua's, which also
@@ -26,7 +26,7 @@
 -- (Link.PLAY_RULES): main/rules.lua puts in the settings the file's in solo, the host's on a guest of a Coop session
 -- and the SBO server's in Online (the file's then ignored);
 -- its photo_sync, photo_freeze_max, photo_ghost and photo_name_tag the synced photo mode's (main.lua, and the native
--- part through coop-state.txt), photo_pause main.lua's own; its auto_coop_save the co-op saves'
+-- part through sbo-state.txt), photo_pause main.lua's own; its auto_coop_save the co-op saves'
 -- (online/saves/saves.lua), which also read saves() here; its shared_quests and quest_deny story/quests/commands.lua's
 -- coop quests (Phase 12, experimental); main.lua's loop, which asks it on or off, reads quests() and quest_notes()
 -- here; its shared_world world/objects/commands.lua's coop world (main.lua's loop asks it on or off and reads world()
@@ -35,7 +35,7 @@
 -- cutscene); its follow_host and follow_key online/group/travel.lua's and main.lua's (the guest's travel to the
 -- host), which reads camps() and spots() here; its collide online/partner/puppet.lua's (the solid partner); its
 -- drift_keys the Doro races' driving (online/modes/race/drive.lua); its mod_names the native part's (through
--- coop-state.txt: names=0 keeps the names of our .pak mods from the friend); its shortcut_load
+-- sbo-state.txt: names=0 keeps the names of our .pak mods from the friend); its shortcut_load
 -- online/saves/commands.lua's (coop shortcut load, a test tool with no menu row); its pvp_spike
 -- fight/enemies/commands.lua's (coop pvp, the PvP test, a test tool with no menu row; main.lua's reload ends it when
 -- off); its sbo_lobby online/lobby/sbo.lua's (the SBO lobby in Xion, on by default, no menu row), which also reads
@@ -48,12 +48,12 @@ local SF=require('core.settings_file')
 local T=require('ui.text')
 local clean=require('core.line').clean
 local Link={}
--- coop-settings.txt is the user's (N5): written with these defaults when absent, changed by the co-op menu one line at a
+-- sbo-settings.txt is the user's (N5): written with these defaults when absent, changed by the co-op menu one line at a
 -- time (write_settings) and once for the old default send rate (Link.migrate_rate), never shipped (an update would
 -- replace it). F-key codes do not depend on the keyboard layout, and Stellar Blade binds none of them.
 Link.DEFAULT=[[
 # StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
-# changes them too, one line at a time, and keeps the file as it was as coop-settings.old.txt. Delete this file to get
+# changes them too, one line at a time, and keeps the file as it was as sbo-settings.old.txt. Delete this file to get
 # the defaults back. The play rules (shared enemies, bosses, enemy scaling, kill credit, revive and the PvP test) count
 # in solo and Coop. In Online the SBO server decides them. The menus show no setting there.
 # Keys: F1 to F12 except F10, optionally with Shift+, Ctrl+ or Alt+ in front (for example Shift+F7). menu_key opens the
@@ -325,7 +325,7 @@ local SWITCHES={name_tag=true,shared_enemies=true,same_place=true,same_spawns=tr
     pause_tab=true,hide_popups=true,gun_mode=true,scoreattack=true,fishing=true,race_match=true,
     photohunt=true,spectate=true,scaling_sp=true,scaling_online=true}
 -- The play rules: what changes play for every player, decided by the SBO server (GET /v1/rules, main/rules.lua), never
--- by coop-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
+-- by sbo-settings.txt. Each one's fixed default above (DEFAULTS) holds while no server answered. scaling_sp and
 -- scaling_online: enemy scaling by the player count (fight/scaling/) in a Survival Protocol run and in the rest of
 -- online play, SP runs only by default (decision F5: no scaling in normal online play).
 Link.PLAY_RULES={'shared_enemies','fight_chars','guest_kills','kill_credit','enemy_hp_scale','enemy_balance_scale',
@@ -502,7 +502,7 @@ function Link.read_play_rules(text)
     end
     return values
 end
--- coop-settings.txt from a build that took the play rules out of it (they came from the SBO server alone then): that
+-- sbo-settings.txt from a build that took the play rules out of it (they came from the SBO server alone then): that
 -- build left RULES_NOTE in place of the rule lines and their comments. Link.restore_rules writes Link.DEFAULT's rule
 -- lines, with the comment block that starts each run of them, back in place of the note, so the player sets them again
 -- in solo and Coop. A rule the file already names keeps its line; the player's other lines stay as they are. Its text
@@ -785,8 +785,8 @@ end
 function Link.new(folder,fs)
     fs=fs or Link.files
     local function path(name) return folder..'\\'..name end
-    local status_path=path('coop-status.txt')
-    -- coop-status.txt reads refused in a row while the last one worked. Under Proton a read can meet the native part's
+    local status_path=path('sbo-status.txt')
+    -- sbo-status.txt reads refused in a row while the last one worked. Under Proton a read can meet the native part's
     -- rename of the next status and fail: each failed read is tried again at once. Up to MISSED refusals in a row (an
     -- error other than ENOENT, 2) keep the last state (ghost, session, bike); past that, or with the file gone, all is
     -- reset.
@@ -839,7 +839,7 @@ function Link.new(folder,fs)
         if not ok then return false,'cannot write '..name..': '..tostring(why),true end -- true: written beside it.
         return true
     end
-    -- The native part takes one coop-request.txt a pass, and a write before it took the last one replaced it: two
+    -- The native part takes one sbo-request.txt a pass, and a write before it took the last one replaced it: two
     -- requests in one Lua tick (coop fight on and saves coop at a game start) lost the first. So a request waits here,
     -- in order, while one is on disk, and changes() writes the next once the native part took it. While the native
     -- part reads the last one, Lua cannot read it either: the rename fails and the request waits the same way. The
@@ -850,14 +850,14 @@ function Link.new(folder,fs)
     -- at the top of each frame) or the next request(). nil: status() reads the file.
     local pass=nil
     local function send()
-        if queue[1] and not fs.read(path('coop-request.txt')) and put('coop-request.txt',queue[1]..'\n',true) then
+        if queue[1] and not fs.read(path('sbo-request.txt')) and put('sbo-request.txt',queue[1]..'\n',true) then
             table.remove(queue,1)
         end
     end
     function self.request(line)
         pass=nil -- Whatever reads next may look for its answer.
-        if not queue[1] and not fs.read(path('coop-request.txt')) then
-            local ok,why,beside=put('coop-request.txt',line..'\n',true)
+        if not queue[1] and not fs.read(path('sbo-request.txt')) then
+            local ok,why,beside=put('sbo-request.txt',line..'\n',true)
             if ok then return true,'asked the native part: '..line end
             if not beside then return false,why end
         end
@@ -865,14 +865,14 @@ function Link.new(folder,fs)
         queue[#queue+1]=line
         return true,'asked the native part: '..line
     end
-    function self.session(token) return put('coop-session.txt',token..'\n') end
-    -- Night Operation's night line (online/modes/nightop/run.lua): coop-night.txt, which the native part takes at every
+    function self.session(token) return put('sbo-session.txt',token..'\n') end
+    -- Night Operation's night line (online/modes/nightop/run.lua): sbo-night.txt, which the native part takes at every
     -- pass and sends to the partner. An untaken one is replaced: the newest state wins.
-    function self.night(line) return put('coop-night.txt',line..'\n') end
-    -- Her parked bike's line (vehicles/bike/ride.lua: park ... or none): coop-parked.txt, which the native part takes
+    function self.night(line) return put('sbo-night.txt',line..'\n') end
+    -- Her parked bike's line (vehicles/bike/ride.lua: park ... or none): sbo-parked.txt, which the native part takes
     -- at every pass and sends to every member. An untaken one is replaced: the newest state wins.
-    function self.bike(payload) return put('coop-parked.txt',payload..'\n') end
-    -- coop-state.txt: whether a save is loaded (held invites wait for one) or else the title screen is shown
+    function self.bike(payload) return put('sbo-parked.txt',payload..'\n') end
+    -- sbo-state.txt: whether a save is loaded (held invites wait for one) or else the title screen is shown
     -- (world=title: the only time the native part changes the co-op saves), the poses sent a second, and the synced
     -- photo mode's: ours ('0', '1' or 's'; 'c' while the host's cutscene plays, online/group/group.lua's), photo_sync
     -- and photo_freeze_max; then cut=1 while the guest asks for the pause during the host's cutscene (cut), and names=0
@@ -885,7 +885,7 @@ function Link.new(folder,fs)
         local line=string.format('world=%s rate=%d photo=%s sync=%s max=%d%s%s%s%s',
             world and '1' or title and 'title' or '0',rate,photo_now,sync,max,cut and ' cut=1' or '',
             names==false and ' names=0' or '',sounds==false and ' sounds=0' or '',collide==false and ' collide=0' or '')
-        if line==state or not put('coop-state.txt',line..'\n') then return nil end
+        if line==state or not put('sbo-state.txt',line..'\n') then return nil end
         state=line
         return line
     end
@@ -895,12 +895,12 @@ function Link.new(folder,fs)
         return true
     end
     -- EVE's capture, or nil when it is withdrawn.
-    function self.components(text) return put_or_remove('coop-components.txt',text) end
+    function self.components(text) return put_or_remove('sbo-components.txt',text) end
     -- The ghost built for the remote table, or nil when there is none.
-    function self.display(text) return put_or_remove('coop-display.txt',text) end
-    function self.remote_table() return fs.read(path('coop-remote.txt')) end
+    function self.display(text) return put_or_remove('sbo-display.txt',text) end
+    function self.remote_table() return fs.read(path('sbo-remote.txt')) end
     -- A ghost's asset names (game/events.h's SBA lines as 'name <k> <kind> <asset> <a> <b>[ <params>]' in
-    -- coop-names.txt, which the native part appends to after a head line 'book <n>', new at each reset of the slot):
+    -- sbo-names.txt, which the native part appends to after a head line 'book <n>', new at each reset of the slot):
     -- the whole lines past byte from, the offset past them and the file's head (nil for none); '' and from while no
     -- whole line came; false when the file is gone, shorter than from or has another head than head, the one the
     -- read at 0 gave (its slot was reset: read it again from 0); nil with no file at 0. The byte before from must
@@ -921,16 +921,16 @@ function Link.new(folder,fs)
         return whole,from+#whole,now
     end
     -- Our loaded objects for a ghost's names ('loaded <k> 0x<object> 0x<class> 0x<a|0> 0x<b|0>'), one line appended
-    -- to coop-loaded.txt, which the native part reads from its last offset; nil removes the file.
+    -- to sbo-loaded.txt, which the native part reads from its last offset; nil removes the file.
     local function loaded(name,line)
         if line==nil then fs.remove(path(name)); return true end
         return fs.append(path(name),line..'\n')
     end
-    function self.names(from,head) return names('coop-names.txt',from,head) end
-    function self.loaded(line) return loaded('coop-loaded.txt',line) end
-    -- Her drone as the native part found it ("drone 0x<actor>" in coop-drone.txt): the address text, or nil.
+    function self.names(from,head) return names('sbo-names.txt',from,head) end
+    function self.loaded(line) return loaded('sbo-loaded.txt',line) end
+    -- Her drone as the native part found it ("drone 0x<actor>" in sbo-drone.txt): the address text, or nil.
     function self.drone()
-        local text=fs.read(path('coop-drone.txt'))
+        local text=fs.read(path('sbo-drone.txt'))
         return text and text:match('^drone (0x%x+)\r?\n?$') or nil
     end
     function self.status()
@@ -938,7 +938,7 @@ function Link.new(folder,fs)
         return fs.read(status_path)
     end
     function self.settle() pass=nil end
-    -- A whole file of ours beside coop-settings.txt (a race track, coop-track-<name>.txt): its text or nil, and
+    -- A whole file of ours beside sbo-settings.txt (a race track, sbo-track-<name>.txt): its text or nil, and
     -- written through a temporary file (true, or false and why).
     function self.read_file(name) return fs.read(path(name)) end
     function self.write_file(name,text) return put(name,text) end
@@ -946,9 +946,9 @@ function Link.new(folder,fs)
     -- paid at each call it covers).
     function self.write_now(name,text) return fs.write(path(name),text) end
     -- An object path kept across Lua loads, so a reload can sweep what an earlier one left: the ghost's in
-    -- coop-puppet.txt unless named (the UI root's: coop-ui.txt).
+    -- sbo-puppet.txt unless named (the UI root's: sbo-ui.txt).
     function self.store(name)
-        name=name or 'coop-puppet.txt'
+        name=name or 'sbo-puppet.txt'
         return {
             save=function(object_path) return put(name,object_path..'\n') end,
             -- Its first line; nil and io.open's message and errno when the file cannot be opened (errno 2: none).
@@ -961,7 +961,7 @@ function Link.new(folder,fs)
         }
     end
     -- The remote table the native part holds, from its status ("remote=<generation> <count> <source>") as of the last
-    -- changes(): its generation, how many times it wrote coop-remote.txt (a new count: read it again) and where it came
+    -- changes(): its generation, how many times it wrote sbo-remote.txt (a new count: read it again) and where it came
     -- from ('loopback', 'replay' or 'peer'); all nil when there is none. Ghost slot k from 1: its own table, from
     -- " remote<k>=<generation> <count>" (always a member's: 'peer').
     function self.remote(k)
@@ -969,18 +969,18 @@ function Link.new(folder,fs)
         local generation,count=engine:match(' remote'..k..'=(%d+) (%d+)')
         if generation then return tonumber(generation),tonumber(count),'peer' end
     end
-    -- Chat (UI-DESIGN 4.2, 5.2). A typed line goes into coop-say.txt, written only while the native part has taken the
+    -- Chat (UI-DESIGN 4.2, 5.2). A typed line goes into sbo-say.txt, written only while the native part has taken the
     -- last one (else false, 'busy'), whole and never left as a temporary; false, 'cannot write' when it cannot be.
     -- No message here ever holds the text: callers log them.
     function self.say(text)
-        local final=path('coop-say.txt')
+        local final=path('sbo-say.txt')
         if fs.read(final) then return false,'busy' end
         local temp=final..'.tmp'
         if fs.write(temp,text..'\n') and fs.rename(temp,final) then return true end
         fs.remove(temp)
         return false,'cannot write'
     end
-    -- Race lines (online/modes/race/model.lua's). The native part takes coop-race.txt at every pass and sends each
+    -- Race lines (online/modes/race/model.lua's). The native part takes sbo-race.txt at every pass and sends each
     -- line, in order; a write before it took the last file would replace it, so a cp and a fin sent close together lost
     -- the cp. So race() queues each line, and race_flush() writes every pending one into one new file once the last is
     -- gone: changes() calls it, and the race each frame. It never removes the last: one the native part holds open
@@ -993,14 +993,14 @@ function Link.new(folder,fs)
         race_queue[#race_queue+1]=line
     end
     function self.race_flush()
-        if race_queue[1] and not fs.read(path('coop-race.txt'))
-            and put('coop-race.txt',table.concat(race_queue,'\n')..'\n',true) then
+        if race_queue[1] and not fs.read(path('sbo-race.txt'))
+            and put('sbo-race.txt',table.concat(race_queue,'\n')..'\n',true) then
             race_queue={}
         end
     end
     -- Score attack lines (online/modes/scoreattack/round.lua's): score() asks the native part to send one to every
     -- member of the match lobby (a score request, so it waits in the request queue above). Each member's comes in
-    -- coop-chat.txt as "score <her SteamID> <text>". take_chat() keeps it here. take_score() hands them over, {from=,
+    -- sbo-chat.txt as "score <her SteamID> <text>". take_chat() keeps it here. take_score() hands them over, {from=,
     -- text=} each, oldest first.
     -- ponytail: 64 at most, the oldest dropped, for a pass that never takes them (the module off).
     local scores={}
@@ -1022,7 +1022,7 @@ function Link.new(folder,fs)
     end
     -- Lines of the modes of online sessions (online/modes/fishing/round.lua's), keyed by the mode's word: mode_line()
     -- asks the native part to send one to every member of the online session (a mode request, so it waits in the
-    -- request queue above). Each member's comes in coop-chat.txt as "mode <her SteamID> <word> <text>". take_chat()
+    -- request queue above). Each member's comes in sbo-chat.txt as "mode <her SteamID> <word> <text>". take_chat()
     -- keeps it here under its word. take_mode(word) hands over that word's lines only, {from=, text=} each, oldest
     -- first. The name is not mode(), which says our role.
     -- ponytail: 64 at most a word, the oldest dropped, for a pass that never takes them (the module off).
@@ -1033,13 +1033,13 @@ function Link.new(folder,fs)
         modes[word]=nil
         return out
     end
-    -- The native part's coop-chat.txt, taken and deleted at once: {text=,from=} for each member's line (from: her
+    -- The native part's sbo-chat.txt, taken and deleted at once: {text=,from=} for each member's line (from: her
     -- SteamID as digits; ours in the loopback), {fail=true} when one of ours could not go, {race=} for each of her race
     -- lines, {gift=} for each of her gift lines (or a gift of ours that could not go, as her refusal), {rest=,from=} for
     -- each member's camp rest (the zone's alias, her SteamID as digits), oldest first; a score line goes to
     -- take_score(), a dr line to take_dr(), a mode line to take_mode(); anything else is ignored.
     function self.take_chat()
-        local name=path('coop-chat.txt')
+        local name=path('sbo-chat.txt')
         local text,lines=fs.read(name),{}
         if not text or not fs.remove(name) then return lines end -- Not deleted: taken next time, never shown twice.
         for line in text:gmatch('[^\n]+') do
@@ -1078,7 +1078,7 @@ function Link.new(folder,fs)
             missed=missed+1
             if said_refused==nil then -- Once a Lua load: the error a test needs to see.
                 said_refused=tostring(why)
-                new[1]='coop-status.txt read refused for a moment ('..said_refused..', code '..tostring(errno)
+                new[1]='sbo-status.txt read refused for a moment ('..said_refused..', code '..tostring(errno)
                     ..'): the last state stays'
             end
             return new
@@ -1326,14 +1326,14 @@ function Link.new(folder,fs)
     -- Our CNS packs (the Custom Nanosuit System's .dekcns.json files under ~mods) in words, 'CNS detected (<n> packs,
     -- <m> outfits)', from the status's cns= line; nil without one.
     function self.cns() return cns end
-    -- The assets our CNS packs declare, from coop-cns.txt (the native part writes it once at its start, a
+    -- The assets our CNS packs declare, from sbo-cns.txt (the native part writes it once at its start, a
     -- '<path> <outfit>' line each): path to outfit ('-' for none), read once found, {} until then.
     -- online/partner/puppet.lua loads a mod's asset a friend's table names only when it is here;
     -- online/partner/capture.lua tags her parts with these outfits.
     local declared,none=nil,{}
     function self.cns_assets()
         if declared then return declared end
-        local text=fs.read(path('coop-cns.txt'))
+        local text=fs.read(path('sbo-cns.txt'))
         if not text then return none end -- One table, so mod_assets() keeps its merge.
         declared={}
         for line in text:gmatch('[^\n]+') do
@@ -1343,12 +1343,12 @@ function Link.new(folder,fs)
         return declared
     end
     -- The assets of the mods both players have in one version (her pak lines name the container with the hash ours
-    -- has): coop-shared-assets.txt, a '<path> <container>' line each, path to container; read again when the status's
+    -- has): sbo-shared-assets.txt, a '<path> <container>' line each, path to container; read again when the status's
     -- shared= version changes, {} at version 0. And that version, which a new list bumps (main.lua rebuilds the ghost).
     local shared,shared_read={},0
     function self.shared_assets()
         if shared_read==shared_version then return shared end
-        local text=fs.read(path('coop-shared-assets.txt'))
+        local text=fs.read(path('sbo-shared-assets.txt'))
         if not text then return shared end -- Not there yet: read again next time.
         shared,shared_read={},shared_version
         for line in text:gmatch('[^\n]+') do
@@ -1460,16 +1460,16 @@ function Link.new(folder,fs)
     -- A private match's pinned minute of the game day (0 to 1439) as its owner's lobby data names it, nil for none.
     function self.hour() return hour end
     -- Ghost slot k's files (1 to 6, online/partner/ghosts.lua), shaped as online/partner/puppet.lua reads this link:
-    -- coop-remote-<k>.txt, coop-display-<k>.txt, coop-puppet-<k>.txt, coop-names-<k>.txt and coop-loaded-<k>.txt;
+    -- sbo-remote-<k>.txt, sbo-display-<k>.txt, sbo-puppet-<k>.txt, sbo-names-<k>.txt and sbo-loaded-<k>.txt;
     -- the name of the member holding slot k.
     function self.slot(k)
         local function file(stem) return stem..'-'..k..'.txt' end
         return {
-            remote_table=function() return fs.read(path(file('coop-remote'))) end,
-            display=function(text) return put_or_remove(file('coop-display'),text) end,
-            names=function(from,head) return names(file('coop-names'),from,head) end,
-            loaded=function(line) return loaded(file('coop-loaded'),line) end,
-            store=function() return self.store(file('coop-puppet')) end,
+            remote_table=function() return fs.read(path(file('sbo-remote'))) end,
+            display=function(text) return put_or_remove(file('sbo-display'),text) end,
+            names=function(from,head) return names(file('sbo-names'),from,head) end,
+            loaded=function(line) return loaded(file('sbo-loaded'),line) end,
+            store=function() return self.store(file('sbo-puppet')) end,
             friend=function() for _,m in ipairs(roster) do if m.slot==k then return m.name end end end,
             mate=function() for _,m in ipairs(roster) do if m.slot==k then return vits[m.id] end end end,
             mod_assets=self.mod_assets,
@@ -1582,20 +1582,20 @@ function Link.new(folder,fs)
     end
     -- The settings and their log lines. A file that cannot be read is kept as well: the rename fails if it exists.
     function self.settings()
-        local text,wrote,turned,credited,switched,ruled=fs.read(path('coop-settings.txt')),nil,nil,nil,nil,nil
+        local text,wrote,turned,credited,switched,ruled=fs.read(path('sbo-settings.txt')),nil,nil,nil,nil,nil
         if not text then
             text=Link.DEFAULT
-            local ok,why=put('coop-settings.txt',text,true)
-            wrote=ok and 'settings: coop-settings.txt written with the defaults'
-                or 'settings: cannot write coop-settings.txt ('..tostring(why)..'): defaults used'
+            local ok,why=put('sbo-settings.txt',text,true)
+            wrote=ok and 'settings: sbo-settings.txt written with the defaults'
+                or 'settings: cannot write sbo-settings.txt ('..tostring(why)..'): defaults used'
         else -- The old default send rate, read as the new one even when the file cannot be rewritten.
             local new,why=Link.migrate_rate(text)
             if new then
                 local ok
                 ok,why=self.write_settings(new)
                 text=new
-                wrote=ok and 'settings: send_rate=20, the old default, is now 60 in coop-settings.txt'
-                    or 'settings: send_rate=20, the old default, read as 60 (coop-settings.txt not rewritten: '
+                wrote=ok and 'settings: send_rate=20, the old default, is now 60 in sbo-settings.txt'
+                    or 'settings: send_rate=20, the old default, read as 60 (sbo-settings.txt not rewritten: '
                         ..tostring(why)..')'
             elseif why then
                 wrote='settings: send_rate=20, the old default, kept: '..why
@@ -1605,8 +1605,8 @@ function Link.new(folder,fs)
                 local ok
                 ok,why_on=self.write_settings(on)
                 text=on
-                turned=ok and 'settings: same_place, same_spawns and bosses are now on in coop-settings.txt'
-                    or 'settings: same_place, same_spawns and bosses read as on (coop-settings.txt not rewritten: '
+                turned=ok and 'settings: same_place, same_spawns and bosses are now on in sbo-settings.txt'
+                    or 'settings: same_place, same_spawns and bosses read as on (sbo-settings.txt not rewritten: '
                         ..tostring(why_on)..')'
             elseif why_on then
                 turned='settings: same_place, same_spawns and bosses kept as they are: '..why_on
@@ -1617,9 +1617,9 @@ function Link.new(folder,fs)
                 local ok
                 ok,why_credit=self.write_settings(credit)
                 text=credit
-                credited=all and (ok and 'settings: kill_credit=all is gone: coop-settings.txt now says '
+                credited=all and (ok and 'settings: kill_credit=all is gone: sbo-settings.txt now says '
                     ..'kill_credit=together (a shared enemy dies in your game only if you took part in its fight)'
-                    or 'settings: kill_credit=all is gone, read as together (coop-settings.txt not rewritten: '
+                    or 'settings: kill_credit=all is gone, read as together (sbo-settings.txt not rewritten: '
                         ..tostring(why_credit)..')') or nil
             elseif why_credit then
                 credited='settings: kill_credit=all is gone, read as together: '..why_credit
@@ -1630,15 +1630,15 @@ function Link.new(folder,fs)
                 ok,why_off=self.write_settings(off)
                 text=off
                 if comments then
-                    switched=ok and 'settings: the comments in coop-settings.txt now read as this version writes '
+                    switched=ok and 'settings: the comments in sbo-settings.txt now read as this version writes '
                         ..'them; no setting changed'
-                        or 'settings: the comments in coop-settings.txt kept as they were (not rewritten: '
+                        or 'settings: the comments in sbo-settings.txt kept as they were (not rewritten: '
                             ..tostring(why_off)..')'
                 else
                     switched=ok and 'settings: spawn_filter, photo_name_tag, shared_quests, revive, collide, '
-                        ..'shortcut_load and pvp_spike are now on and status_overlay compact in coop-settings.txt, '
+                        ..'shortcut_load and pvp_spike are now on and status_overlay compact in sbo-settings.txt, '
                         ..'where they said off'
-                        or 'settings: the old off defaults read as the new ones (coop-settings.txt not rewritten: '
+                        or 'settings: the old off defaults read as the new ones (sbo-settings.txt not rewritten: '
                             ..tostring(why_off)..')'
                 end
             elseif why_off then
@@ -1648,9 +1648,9 @@ function Link.new(folder,fs)
             if back then
                 local ok,why_back=self.write_settings(back)
                 text=back
-                ruled='settings: the play rules are set in coop-settings.txt again for solo and Coop: '
+                ruled='settings: the play rules are set in sbo-settings.txt again for solo and Coop: '
                     ..(named[1] and table.concat(named,', ')..' at their defaults' or 'no line missing')
-                    ..(ok and ', written back' or ' (coop-settings.txt not rewritten: '..tostring(why_back)..')')
+                    ..(ok and ', written back' or ' (sbo-settings.txt not rewritten: '..tostring(why_back)..')')
             end
         end
         local settings,notes=Link.parse_settings(text)
@@ -1663,20 +1663,20 @@ function Link.new(folder,fs)
     end
     -- The menu's changes (D-UI4): the file's text (nil when it cannot be read), and the whole file written back
     -- through a temporary one; before the first change of a Lua load, the file as it was then is kept as
-    -- coop-settings.old.txt.
+    -- sbo-settings.old.txt.
     local backed=false
-    function self.settings_text() return fs.read(path('coop-settings.txt')) end
+    function self.settings_text() return fs.read(path('sbo-settings.txt')) end
     function self.write_settings(text)
         if not backed then
             local old=self.settings_text()
             if old then
-                local ok,why=put('coop-settings.old.txt',old)
+                local ok,why=put('sbo-settings.old.txt',old)
                 if not ok then return false,why end
             end
             backed=true
         end
-        local ok,why=put('coop-settings.txt',text)
-        local final=path('coop-settings.txt')
+        local ok,why=put('sbo-settings.txt',text)
+        local final=path('sbo-settings.txt')
         -- The rename refused once the old file went (a virus scanner holding the .tmp): written in place, so the next
         -- load never falls back to the defaults (F5, F6, F8, which other mods bind).
         if not ok and not fs.read(final) and fs.write(final,text) then return true end

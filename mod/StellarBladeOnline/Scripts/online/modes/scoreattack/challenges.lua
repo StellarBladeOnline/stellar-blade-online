@@ -4,7 +4,7 @@
 -- The score attack's copy of online/modes/nightop/challenges.lua (2026-11-20): scoreattack owns it; a fix here does not
 -- reach coop challenge's. The five definitions online/modes/scoreattack/waves.lua runs (the fields are listed above
 -- W.most there), the lookup by id or number, the console list line, and each one's best match run in
--- coop-records.txt, one line best_match_<id>=<score> <whole seconds> read and rewritten through core/settings_file.lua.
+-- sbo-records.txt, one line best_match_<id>=<score> <whole seconds> read and rewritten through core/settings_file.lua.
 -- A match run keeps its own key: it plays with the lobby's Preset_Eve_Max in the lobby room. A solo best_<id> does not.
 -- Dropped from the solo copy: Night Operation's levels, the co-op run and the cut shooting test's score widget.
 -- tests/lua/online/modes/scoreattack/challenges_test.lua covers it with lua5.4 alone, the definitions' rules included.

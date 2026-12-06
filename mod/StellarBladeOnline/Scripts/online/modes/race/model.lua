@@ -44,9 +44,9 @@ end
 local function dist(a,b) local dx,dy,dz=a.x-b.x,a.y-b.y,a.z-b.z; return math.sqrt(dx*dx+dy*dy+dz*dz) end
 local function flat(a,b) local dx,dy=a.x-b.x,a.y-b.y; return math.sqrt(dx*dx+dy*dy) end
 
--- Track names: the file is coop-track-<name>.txt beside coop-settings.txt.
+-- Track names: the file is sbo-track-<name>.txt beside sbo-settings.txt.
 function R.name_ok(name) return type(name)=='string' and #name>=1 and #name<=24 and not name:find('[^a-z0-9_%-]') end
-function R.file(name) return 'coop-track-'..name..'.txt' end
+function R.file(name) return 'sbo-track-'..name..'.txt' end
 
 -- A track: {map=, laps=, grid={x,y,z,yaw}, cps={{x,y,z,r},...}}, the last checkpoint the finish. true, or nil and why.
 function R.check(t)

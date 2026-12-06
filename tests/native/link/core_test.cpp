@@ -2729,7 +2729,7 @@ int main() {
       assert(e.find("écho") == std::string::npos);
   }
 
-  // Race lines (online/modes/race/model.lua's, from coop-race.txt): reliable on channel 0 to the friend past the
+  // Race lines (online/modes/race/model.lua's, from sbo-race.txt): reliable on channel 0 to the friend past the
   // handshake only, or back as hers in the loopback with no friend; anything parse() would not read as a race line
   // never goes. 40 a second each way: our 41st is dropped and counted, hers past 40 too, with one log line a minute and
   // never a text.
@@ -3082,7 +3082,7 @@ int main() {
     assert(w.status().find("\ncode=") == std::string::npos);
   }
 
-  // The block list, one Link: block_hash() never changes, so coop-blocked.txt from an earlier run still matches. The
+  // The block list, one Link: block_hash() never changes, so sbo-blocked.txt from an earlier run still matches. The
   // file never holds the SteamID. coop block works in any state, once a player; the status counts the list;
   // take_blocks() gives the file's text once for each change; blocks() reads it back with CRLF ends, skipping any other
   // line. Blocking a member of the lobby we host removes her; unblock all empties the list with the refusals it made,
@@ -3117,7 +3117,7 @@ int main() {
     // is never written in this game run, so the players it held that were not read stay on it.
     World u;
     u.link.blocks(file.substr(0, file.size() / 2), false);
-    assert(u.link.ready(L"SB.exe") == Link::Ready::now && saw("coop-blocked.txt could not be read in full"));
+    assert(u.link.ready(L"SB.exe") == Link::Ready::now && saw("sbo-blocked.txt could not be read in full"));
     assert(noticed(u.status(), "Could not read the whole block list: changes to it are not saved until the game "
                                "restarts."));
     u.tick("block 2002");

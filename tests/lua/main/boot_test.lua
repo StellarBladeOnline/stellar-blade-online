@@ -7,7 +7,7 @@
 -- co-op save slot only (both ticked every frame until coop off, which despawns the recruiter on any slot even when that
 -- raises), coop nightop reaches Night Operation's run (its shop too, with link.store for the wallets) on the co-op save
 -- slot only, its stop on any slot (ticked every 250 ms until coop off, which ends it even when that raises), coop
--- challenge reaches the same run on the co-op save slot only, its stop on any slot, with coop-records.txt in the mod
+-- challenge reaches the same run on the co-op save slot only, its stop on any slot, with sbo-records.txt in the mod
 -- folder (none when the folder is unknown), the friend's revive (online/group/group.lua) is built with the link and
 -- ticked every 250 ms until coop off (its photo state and cut go into the state), coop revive test reaches its probe,
 -- the follow (online/group/travel.lua) is built and ticked the same way, coop look changes what the ghost shows and
@@ -29,12 +29,12 @@
 -- off), coop scene reaches story/scenes/scene.lua (a scene on the co-op save slot only, the list and stop on any;
 -- restored and ticked every frame, ended by coop off), coop lines reaches story/scenes/lines.lua with all its words on
 -- any slot (its lines into the chat's feed only while the kit's root is up; ticked every frame, ended by coop off),
--- coop gift reaches cutmenus/mailbox.lua on the co-op save slot only (her gift lines in coop-chat.txt to it, ticked
--- every 250 ms, paused with the game, photo mode or the friend's, its toast's path in coop-gift-toast.txt and off at
+-- coop gift reaches cutmenus/mailbox.lua on the co-op save slot only (her gift lines in sbo-chat.txt to it, ticked
+-- every 250 ms, paused with the game, photo mode or the friend's, its toast's path in sbo-gift-toast.txt and off at
 -- coop off), coop fly and coop slowmo ask the native part (on from the co-op save slot only), coop shortcut asks it for
 -- its list (on any slot), coop glide reaches eve/glide.lua (on from the co-op save slot only, its own check on that
 -- slot; restored and ticked every frame, ended by coop off), coop emote reaches eve/emote.lua with all its words on any
--- slot (restored and ticked every frame, ended by coop off), coop-chat.txt is taken every 250 ms (session or not, coop
+-- slot (restored and ticked every frame, ended by coop off), sbo-chat.txt is taken every 250 ms (session or not, coop
 -- off included; each frame instead while a race is armed, her race lines to the race) and its text never logged, coop
 -- saves reaches the native part, coop no, coop recruiter and coop challenge accept the co-op saves (slot=coop
 -- saves=coop), coop off holds across a Lua reload, the pose path's commands need the native tick export, an error that
@@ -42,6 +42,7 @@
 -- no Steam link, no keys, no menu).
 dofile('tests/lua/main/fixture.lua')
 load_main(true)
+assert(renamed_calls==1,'The first-run copy of the rename is asked once, at boot')
 assert(last()=='[StellarCoop] Loaded version v9-test. '..USAGE..'\n',last())
 -- coop guide, coop teamshop and coop spectate are player commands (docs/usage.md): in the usage line.
 for _,words in ipairs({' | guide | ',' | teamshop | ',' | spectate on|off|status|test | '}) do
@@ -61,8 +62,8 @@ assert(said[#said]=='Kaanta is in b07, you are in e04.','No UI root yet: on the 
 assert(chat_new[1]==nil and chat_new[2]==true,'The chat on, as the settings say; 50 lines')
 for k,line in ipairs(printed) do
     if line:find('keys: menu=',1,true) then
-        -- The play rules in effect, at once (main/rules.lua): in solo, coop-settings.txt's.
-        assert(printed[k+1]:find('^%[StellarCoop%] rules: coop%-settings%.txt %(solo and Coop%): shared_enemies=on;'),
+        -- The play rules in effect, at once (main/rules.lua): in solo, sbo-settings.txt's.
+        assert(printed[k+1]:find('^%[StellarCoop%] rules: sbo%-settings%.txt %(solo and Coop%): shared_enemies=on;'),
             printed[k+1])
         assert(printed[k+2]=='[StellarCoop] look: cloth=on dyes=off effects=off drone=on sounds=on faces=on\n',
             'Right after the keys and the rules')
@@ -135,7 +136,7 @@ coop('join'); assert(asked[5]=='join')
 coop('join','109775241234567890'); assert(asked[6]=='join 109775241234567890')
 coop('join','12x')
 assert(#asked==6 and last():find('STOP: a lobby id is digits only, a join code 7 letters and digits',1,true),last())
--- coop saves: the co-op saves' requests for the native part, which answers in coop-link.log; anything else is its usage.
+-- coop saves: the co-op saves' requests for the native part, which answers in sbo-link.log; anything else is its usage.
 for _,sub in ipairs({'probe','convert','coop','main'}) do
     coop('saves',sub)
     assert(asked[#asked]=='saves '..sub and last()=='[StellarCoop] OK: asked the native part: saves '..sub..'\n',last())
@@ -244,10 +245,10 @@ coop('race','start','quest')
 assert(#ra.cmds==raced and last()=='[StellarCoop] STOP: coop race start runs only on a co-op save (INSTALL.md: Co-op '
     ..'saves); now no slot status\n',last())
 assert(ra.o.log==dr.log and ra.o.link==fake_link and ra.o.look.log==dr.log and ra.o.settings.race_key.name=='F9')
-assert(ra.o.store=='store coop-race-doros.txt','coop-race-doros.txt through the link')
+assert(ra.o.store=='store sbo-race-doros.txt','sbo-race-doros.txt through the link')
 assert(ra.o.drive.name=='drive' and dv.o.log==dr.log and dv.o.store==nil
     and dv.o.settings.drift_keys[1]=='Gamepad_RightTrigger',
-    'The driving: [DR] lines, no coop-drive.txt (the native part holds her values), the drift keys')
+    'The driving: [DR] lines, no sbo-drive.txt (the native part holds her values), the drift keys')
 -- The race's asks to its native part (race hold, race tick) go through the link's request; the engine line's
 -- race_hold and race_retick answer them, read at each call.
 local was_asked=#asked
@@ -298,7 +299,7 @@ ra.key_ok,ra.key_why=true,'checkpoint 1 at 1 2 3'
 press('F9'); flush()
 assert(ra.keys==2 and last()=='[StellarCoop] OK: checkpoint 1 at 1 2 3\n',last())
 ra.key_ok,ra.key_why=nil,nil
--- While a race is armed coop-chat.txt is read each frame (her race lines to the race), not every 250 ms; the race's
+-- While a race is armed sbo-chat.txt is read each frame (her race lines to the race), not every 250 ms; the race's
 -- 250 ms checks run either way.
 do
     local takes,slows=chat_takes,ra.slows
@@ -349,16 +350,16 @@ assert(nr.hud and nr.hud.kit and nr.hud.kit.paused and nr.hud.theme and nr.hud.t
     and nr.hud.settings.ui_language,'night.hud')
 nr.o.tell(function(w) return w.night.wave_notice:format(2,5) end)
 assert(said[#said]=='Night Operation: wave 2/5.' and said_en[#said]=='Night Operation: wave 2/5.',said[#said])
--- coop challenge: its words reach the same run, with the co-op slot loaded. The best runs are in coop-records.txt in
+-- coop challenge: its words reach the same run, with the co-op slot loaded. The best runs are in sbo-records.txt in
 -- the mod folder, read and written through core/link.lua's files.
 coop('challenge','targets','x')
 assert(#nr.chs==1 and nr.chs[1][1]=='targets' and nr.chs[1][2]=='x' and #nr.runs==3,'Its own words')
 assert(last()=='[StellarCoop] OK: challenge targets\n',last())
 coop('challenge'); coop('challenge','stop')
 assert(#nr.chs==3 and nr.chs[2][1]==nil and nr.chs[2][2]==nil and nr.chs[3][1]=='stop')
--- No file: no best yet, nothing raised. Written through coop-records.txt.tmp, then read back.
+-- No file: no best yet, nothing raised. Written through sbo-records.txt.tmp, then read back.
 do
-    local P='mod/StellarBladeOnline\\coop-records.txt'
+    local P='mod/StellarBladeOnline\\sbo-records.txt'
     assert(nr.o.records.read()==nil and nr.read==P,nr.read)
     assert(nr.o.records.write('best_targets=1250 37\n')==true and nr.wrote[1]==P..'.tmp' and disk.files[P..'.tmp']==nil)
     assert(nr.o.records.read()=='best_targets=1250 37\n')
@@ -381,7 +382,7 @@ end
 -- Its night line goes through link.night; the partner's name is link.friend's; the shop's wallet is a link.store file.
 assert(nr.o.send('h 1 42 ask')==true and fake_link.nights[#fake_link.nights]=='h 1 42 ask')
 assert(nr.o.friend()=='Kaanta')
-assert(nr.o.store('coop-night-7-4.txt')=='store coop-night-7-4.txt')
+assert(nr.o.store('sbo-night-7-4.txt')=='store sbo-night-7-4.txt')
 -- Its shop words reach it, on the co-op save.
 coop('nightop','buy','2','3','4')
 assert(nr.runs[#nr.runs][1]=='buy' and nr.runs[#nr.runs][2]=='2' and nr.runs[#nr.runs][3]=='3'
@@ -464,26 +465,26 @@ assert(last()=='[StellarCoop] OK: look: cloth=on dyes=off effects=off drone=on s
     last())
 assert(#rebuilds==0,'Only said')
 coop('look','cloth','off')
-assert(last()=='[StellarCoop] OK: Cloth off until the mod reloads (game start or Ctrl+R; coop-settings.txt unchanged); '
+assert(last()=='[StellarCoop] OK: Cloth off until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
     ..'the ghost is built again.\n',
     last())
 assert(look.cloth==false and #rebuilds==1 and rebuilds[1]=='look','The ghost is removed, to be built without cloth')
 coop('look'); assert(last():find('OK: look: cloth=off dyes=off effects=off drone=on sounds=on faces=on (',1,true),
     last())
 coop('look','cloth','on')
-assert(last()=='[StellarCoop] OK: Cloth on until the mod reloads (game start or Ctrl+R; coop-settings.txt unchanged); '
+assert(last()=='[StellarCoop] OK: Cloth on until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
     ..'the ghost is built again.\n',
     last())
 assert(look.cloth==true and #rebuilds==2)
 coop('look','dyes','on')
-assert(last()=='[StellarCoop] OK: Dyes on until the mod reloads (game start or Ctrl+R; coop-settings.txt unchanged); '
+assert(last()=='[StellarCoop] OK: Dyes on until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
     ..'the ghost is built again.\n',
     last())
 assert(look.dyes==true and look.cloth==true and #rebuilds==3)
 coop('look'); assert(last():find('OK: look: cloth=on dyes=on effects=off drone=on sounds=on faces=on (',1,true),last())
 coop('look','dyes','off'); assert(look.dyes==false and #rebuilds==4,last())
 coop('look','effects','on')
-assert(last()=='[StellarCoop] OK: Effects on until the mod reloads (game start or Ctrl+R; coop-settings.txt unchanged); '
+assert(last()=='[StellarCoop] OK: Effects on until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
     ..'the ghost is built again.\n',
     last())
 assert(look.effects==true and look.cloth==true and look.dyes==false and #rebuilds==5)
@@ -496,8 +497,8 @@ end
 assert(#loops==2 and loops[1].ms==1 and loops[2].ms==250,'the ghost every frame, the link every 250 ms')
 local settled=settles
 loops[2].f()
-assert(settles==settled+1,'The pass ends with link.settle(): status() reads coop-status.txt again')
--- coop-chat.txt: taken at every pass, session or not, so it never stays on disk; no text of it is ever logged. Its
+assert(settles==settled+1,'The pass ends with link.settle(): status() reads sbo-status.txt again')
+-- sbo-chat.txt: taken at every pass, session or not, so it never stays on disk; no text of it is ever logged. Its
 -- lines reach the chat after the pass's session check, with her name; an unread status (nil) ends no session.
 local takes,calls=chat_takes,#chat_calls
 chat_lines={{text='secret one'},{fail=true}}; loops[2].f()
@@ -610,7 +611,7 @@ kit_opts.log('UI built'); assert(last()=='[StellarCoop][UI] UI built\n',last())
 -- coop race look on|off and coop race probe doro: test tools, out of the usage line (USAGE in fixture.lua). The look
 -- and the ghost's Doro mode go on together, the ghost's refusal said after; off ends both, the look on or not, on any
 -- save. The look and the probe start on a co-op save only.
-assert(dr.store=='store coop-look.txt' and dr.log,'coop-look.txt through the link')
+assert(dr.store=='store sbo-look.txt' and dr.log,'sbo-look.txt through the link')
 coop('race','look','on')
 assert(#dr.calls==0 and not dr.ghost and last()=='[StellarCoop] STOP: coop race look runs only on a co-op save '
     ..'(INSTALL.md: Co-op saves); now no slot status\n',last())
@@ -655,7 +656,7 @@ dr.says=nil
 assert(notice_stops==0)
 -- coop leviathan: a test tool, out of the usage line. list, play and off reach fight/bosses/leviathan.lua on any save,
 -- show on a co-op save only. Each frame its restore (done once, inside it) and its tick, whose message is reported.
-assert(lv.o.store=='store coop-leviathan.txt' and lv.o.log,'coop-leviathan.txt through the link')
+assert(lv.o.store=='store sbo-leviathan.txt' and lv.o.log,'sbo-leviathan.txt through the link')
 lv.o.log('list mesh CH_M_NA_10: missing')
 assert(last()=='[StellarCoop][LV] list mesh CH_M_NA_10: missing\n',last())
 coop('leviathan')
@@ -831,7 +832,7 @@ status_text=plain
 -- only, the list, an unknown word and an extra word on any (cutmenus/devmenu.lua answers them).
 dm.o.log('asked'); assert(last()=='[StellarCoop][DM] asked\n',last())
 assert(dm.o.status()==status_text,'The native status, as the link reads it')
-assert(dm.o.store=='store coop-devmenu.txt','coop-devmenu.txt through the link')
+assert(dm.o.store=='store sbo-devmenu.txt','sbo-devmenu.txt through the link')
 coop('devmenu','heal')
 assert(#dm.cmds==0 and last():find('^%[StellarCoop%] STOP: coop devmenu heal runs only on a co%-op save'),last())
 coop('devmenu'); coop('devmenu','list'); coop('devmenu','nope'); coop('devmenu','heal','x')
@@ -856,15 +857,15 @@ do
 end
 -- coop gift: every word to cutmenus/mailbox.lua on a co-op save only; its lines are [GF] lines, its notices go on
 -- screen through tell (in the menu's words and in English), its status, requests, files and friend are the link's; her
--- gift lines in coop-chat.txt reach it. It ticks every 250 ms.
+-- gift lines in sbo-chat.txt reach it. It ticks every 250 ms.
 gf.o.log('sent 1'); assert(last()=='[StellarCoop][GF] sent 1\n',last())
 gf.o.tell(function(w) return w.gift.sent:format(2,'PulseGrenade') end)
 assert(said[#said]=="Gift sent: 2 PulseGrenade. It waits for your friend's answer." and said_en[#said]==said[#said],
     said[#said])
 assert(gf.o.status()==status_text and gf.o.friend()=='Kaanta' and select(2,gf.o.friend())==true)
-gf.o.write('coop-gift-1-4.txt','box 1 HP_Potion 3 2 5 Kaanta\n')
-assert(gf.o.read('coop-gift-1-4.txt')=='box 1 HP_Potion 3 2 5 Kaanta\n','Its file through the link')
-link_files['coop-gift-1-4.txt']=nil
+gf.o.write('sbo-gift-1-4.txt','box 1 HP_Potion 3 2 5 Kaanta\n')
+assert(gf.o.read('sbo-gift-1-4.txt')=='box 1 HP_Potion 3 2 5 Kaanta\n','Its file through the link')
+link_files['sbo-gift-1-4.txt']=nil
 before=#asked
 assert(gf.o.request('items 1 HP_Potion 9 0') and asked[before+1]=='items 1 HP_Potion 9 0')
 assert(gf.o.paused()==false,'Not paused while the kit says so')
@@ -873,7 +874,7 @@ local link_paused=fake_link.paused
 fake_link.paused=function() return true end
 assert(gf.o.paused()==true,"While the friend's photo mode pauses our game")
 fake_link.paused=link_paused
-assert(gf.o.store=='store coop-gift-toast.txt','The toast\'s path through the link')
+assert(gf.o.store=='store sbo-gift-toast.txt','The toast\'s path through the link')
 coop('gift')
 assert(#gf.cmds==0 and last():find('^%[StellarCoop%] STOP: coop gift runs only on a co%-op save'),last())
 status_text=COOP
@@ -951,9 +952,9 @@ loops[1].f()
 assert(mx.ticks==mx.t+1 and last()=='[StellarCoop] OK: coop mxiii: the rows are in and the travel to DLC02_00_Camp_00 '
     ..'is asked\n',last())
 mx.says=nil
--- coop wear: all its words to eve/wear.lua on any save, coop-wear.txt through the link; each frame its restore
+-- coop wear: all its words to eve/wear.lua on any save, sbo-wear.txt through the link; each frame its restore
 -- (done once, inside it) and its tick, whose message is reported; it waits while the game is paused or shows a screen.
-assert(wr.o.store=='store coop-wear.txt' and wr.o.log,'coop-wear.txt through the link')
+assert(wr.o.store=='store sbo-wear.txt' and wr.o.log,'sbo-wear.txt through the link')
 wr.o.log('wear nyaaa: SBHair EVE_HR_14')
 assert(last()=='[StellarCoop][WR] wear nyaaa: SBHair EVE_HR_14\n',last())
 coop('wear')
@@ -968,10 +969,10 @@ loops[1].f()
 assert(wr.restores==wr.r+1 and wr.ticks==wr.t+1,'Both each frame')
 assert(last()=='[StellarCoop] STOP: coop wear stopped on an error: x\n',last())
 wr.says=nil
--- coop character: its words to characters/wear.lua, coop-character.txt and the status line through the link; its
+-- coop character: its words to characters/wear.lua, sbo-character.txt and the status line through the link; its
 -- tick in the 250 ms pass.
-assert(ch.o.store=='store coop-character.txt' and ch.o.log and ch.o.status and ch.o.closet_worn and ch.o.wear_worn,
-    'coop-character.txt through the link')
+assert(ch.o.store=='store sbo-character.txt' and ch.o.log and ch.o.status and ch.o.closet_worn and ch.o.wear_worn,
+    'sbo-character.txt through the link')
 ch.o.log('put tachy: CH_NPC_TachyNPC_Body')
 assert(last()=='[StellarCoop][CH] put tachy: CH_NPC_TachyNPC_Body\n',last())
 coop('character','raven')
@@ -1040,7 +1041,7 @@ do
     local n=#asked
     coop('shortcut')
     assert(#asked==n+1 and asked[#asked]=='shortcut list' and last()=='[StellarCoop] OK: asked the native part: '
-        ..'shortcut list: the list goes to coop-link.log, its summary to this log\n',last())
+        ..'shortcut list: the list goes to sbo-link.log, its summary to this log\n',last())
     local usage='[StellarCoop] STOP: Use: coop shortcut (the list), or coop shortcut load <map> <1-4> (read '
         ..'docs/usage.md first)\n'
     for _,bad in ipairs({{'list'},{'x'},{'load'},{'load','F02'},{'load','F02','5'},{'load','f02','1'},
@@ -1051,7 +1052,7 @@ do
     coop('shortcut','load','F02','1')
     coop('shortcut','load','F02','1')
     assert(#asked==n+1 and last():find('^%[StellarCoop%] STOP: loading a shortcut save is off: it can unlock Steam '
-        ..'achievements for good%. Read docs/usage%.md, then set shortcut_load=on in coop%-settings%.txt'),last())
+        ..'achievements for good%. Read docs/usage%.md, then set shortcut_load=on in sbo%-settings%.txt'),last())
     local was=ra.o.settings.shortcut_load
     ra.o.settings.shortcut_load=true
     coop('shortcut','load','F02','1')
@@ -1067,7 +1068,7 @@ do
     clock=clock+9
     coop('shortcut','load','B07','2')
     assert(#asked==n+2 and asked[#asked]=='shortcut load B07 2' and last()=='[StellarCoop] OK: asked the native '
-        ..'part: shortcut load B07 2: its steps go to coop-link.log\n',last())
+        ..'part: shortcut load B07 2: its steps go to sbo-link.log\n',last())
     coop('shortcut','load','B07','2') -- After a load, the next one starts over.
     assert(#asked==n+2 and last():find('load B07 2 again',1,true),last())
     ra.o.settings.shortcut_load=was
@@ -1234,7 +1235,7 @@ assert(gt.ticks==gt.ticked,"No tick of the guard's lines after coop off: the nat
 assert(#gr.ticks==gr.count+3,'No revive tick after coop off')
 assert(#tv.ticks==tv.count+2,'No follow tick after coop off')
 assert(gf.ticks==gift_ticks_off and #gf.received==2,'No gift tick nor gift line after coop off')
-assert(chat_takes==takes+1,'coop-chat.txt is still taken after coop off')
+assert(chat_takes==takes+1,'sbo-chat.txt is still taken after coop off')
 assert(table.concat(chat_calls,'|',#chat_calls-1)=='clear|session false','coop off clears the chat and ends it')
 chatting=true; loops[2].f(); chatting=false
 assert(chat_calls[#chat_calls]=='session false','No session after coop off, whatever the link says')
@@ -1339,7 +1340,7 @@ load_main(true)
 coop('off')
 assert(logged('race: no EVE') and last()=='[StellarCoop] OK: asked the native part: off\n','A race end that raises')
 ra.raise=nil
--- A ghost despawn that raises (a stale coop-puppet.txt, a world torn down) is logged; the rest of coop off still runs
+-- A ghost despawn that raises (a stale sbo-puppet.txt, a world torn down) is logged; the rest of coop off still runs
 -- and the native part is still told.
 toggle_raise='K2_DestroyActor: no world'
 load_main(true)
@@ -1501,9 +1502,9 @@ coop('race','match'); assert(last():find('OK: Doro races in matches: race_match=
 -- emptied, and its asset set aside under this version.
 local MARKED='/Game/OutfitMods/Foo/SK_Foo.SK_Foo'
 fake_link.write_now=function(name,text) link_files[name]=text; return true end
-link_files['coop-cns-call.txt']=MARKED..' Foo_Suit\n'
+link_files['sbo-cns-call.txt']=MARKED..' Foo_Suit\n'
 load_main(true)
 assert(logged('Crash sentinel: the game crashed during a call with the mod asset '..MARKED..' (outfit Foo_Suit). It is '
     ..'set aside: the ghost draws it as missing until coop cns reset or another mod version.'),table.concat(printed,'|'))
-assert(link_files['coop-cns-call.txt']=='' and link_files['coop-cns-aside.txt']=='version v9-test\n'..MARKED..' Foo_Suit\n')
+assert(link_files['sbo-cns-call.txt']=='' and link_files['sbo-cns-aside.txt']=='version v9-test\n'..MARKED..' Foo_Suit\n')
 io.stdout:write('boot_test ok\n')

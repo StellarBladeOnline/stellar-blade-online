@@ -48,7 +48,7 @@ std::vector<std::string> outbox;
 // Her asset names (game/events.h's SBA lines), under m too: the lines the game thread named since the worker's last
 // asset_lines(); asset_keys_reset, set by asset_keys_clear() at a link session's start or end (the game thread takes it
 // in its next hold of m and drops its asset keys before it names another asset); each ghost slot's loaded
-// objects by key, from the slot's coop-loaded file, with the kind and the int parameters her SBA line named for that
+// objects by key, from the slot's sbo-loaded file, with the kind and the int parameters her SBA line named for that
 // key (the worker writes them in place; asset_slot_reset() empties one; play_game.inc copies an entry out under m).
 std::vector<std::string> asset_named;
 bool asset_keys_reset = false;
@@ -99,7 +99,7 @@ Message out_back;
 bool out_ready = false; // out_back holds a pose the worker has not been handed yet.
 std::array<Message, kInbox> game_inbox;
 size_t game_inbox_count = 0;
-// The send interval: 20 poses a second (N4) until coop-state.txt says otherwise (send_rate, 10 to 60; Lua's default is
+// The send interval: 20 poses a second (N4) until sbo-state.txt says otherwise (send_rate, 10 to 60; Lua's default is
 // 60), and never more than the link's cap (link/pose_cap.h PoseCap). The worker stores it, the game thread reads it.
 std::atomic<uint64_t> send_us{50'000};
 

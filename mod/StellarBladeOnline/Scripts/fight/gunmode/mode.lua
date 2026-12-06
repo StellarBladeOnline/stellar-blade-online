@@ -10,7 +10,7 @@
 -- bullet sent to the crosshair's point (fight/gunmode/aim.lua). While the rifle is out the sword's attacks and the drone's
 -- aim on the fire and zoom keys are masked in memory (lifted while the game is paused, where SB's key options can save
 -- the mappings; put back when it goes away).
--- Gun mode is a module of its own: it reads its own coop-settings.txt lines and uses nothing of the rest of the mod;
+-- Gun mode is a module of its own: it reads its own sbo-settings.txt lines and uses nothing of the rest of the mod;
 -- fight/gunmode/wiring.lua builds and starts it. All of it runs on the game thread, from main/frame.lua's
 -- LoopInGameThreadWithDelay loop (every frame): no LoopAsync, ExecuteWithDelay or key bind, whose callbacks run Lua on
 -- another thread (two threads in one Lua state crashed UE4SS, 11-17). Every step is wrapped, so an error in gun mode
@@ -139,14 +139,14 @@ function GunMode.want(reload,zoom,fire,move,falling)
     return (zoom or fire) and 'aim' or 'carry'
 end
 
--- env: {log, folder (the mod folder: coop-settings.txt), read_all (a file's text; io.open's unless given), hook_hud
+-- env: {log, folder (the mod folder: sbo-settings.txt), read_all (a file's text; io.open's unless given), hook_hud
 -- (path, callback: a hook on the Construct of the widget class at path, registered by fight/gunmode/wiring.lua; nil:
 -- the HUD entry looks for the HUD on screen alone), lead (HUD units another entry takes at the start of the HUD
 -- entry's row, or nil: fight/gunmode/ui/dpad.lua starts its row that far right)}.
 function GunMode.new(env)
     local cfg=Config.DEFAULTS
     local whole=env.read_all or read_all
-    local set,bad=Config.parse(env.folder and whole(env.folder..'\\coop-settings.txt'))
+    local set,bad=Config.parse(env.folder and whole(env.folder..'\\sbo-settings.txt'))
     local spread=set.spread or cfg.spread -- degrees around the reticle point (gun_spread)
     local g={}
     function g.log(m) env.log(m) end
@@ -1708,8 +1708,8 @@ function GunMode.new(env)
     -- The start's log lines. Nothing at all with gun_mode=off. wiring.lua registers the new-controller reset and
     -- main/frame.lua runs the loop.
     function self.start()
-        for _,why in ipairs(bad) do g.log('coop-settings.txt: '..why) end
-        if not set.on then g.log('off (gun_mode=off in coop-settings.txt)'); return end
+        for _,why in ipairs(bad) do g.log('sbo-settings.txt: '..why) end
+        if not set.on then g.log('off (gun_mode=off in sbo-settings.txt)'); return end
         g.log('ready: '..set.key..' or a tap of D-pad Right')
     end
 

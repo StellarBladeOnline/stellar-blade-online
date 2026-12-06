@@ -6,7 +6,7 @@
 namespace coop::pose {
 namespace {
 // ---- The keep (game/keep.h): SB's async loader holds what SBO uses, the game thread's calls ----
-// Lua writes every object path a module uses at a talk, an arrival or a screen to coop-keep.txt (core/keep.lua); the
+// Lua writes every object path a module uses at a talk, an arrival or a screen to sbo-keep.txt (core/keep.lua); the
 // worker adds the file's lines to the list. Every keep::kPollMs the game thread asks SB's streamable manager for the
 // paths added since its last look, in one request at priority 100 as the bike's preload asks (bike_game.inc). It
 // keeps the handle. Once a handle's loaded flag is set it finds each of its paths in memory (a find, never a load)
@@ -104,7 +104,7 @@ void keep_tick(uint64_t now) {
 }
 } // namespace
 
-// coop-keep.txt's lines into the list (glue/steam.cpp takes the file at each pass). Lua writes the whole list each
+// sbo-keep.txt's lines into the list (glue/steam.cpp takes the file at each pass). Lua writes the whole list each
 // time it grows, so the paths already in are no-ops. A refused line is said once a run.
 std::string keep_take(const std::string &text) {
   int refused = 0;

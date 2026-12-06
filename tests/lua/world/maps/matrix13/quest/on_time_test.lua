@@ -683,7 +683,7 @@ for try=1,4 do
 end
 ly.title(true,true)
 assert(#asked==4 and last()=="title: The native part refused the Lily's signal rows (why=busy, table=-, row=-): "
-    ..'coop-link.log says why; asking again skips the rows already in. (no more tries this visit of the title: the '
+    ..'sbo-link.log says why; asking again skips the rows already in. (no more tries this visit of the title: the '
     ..'next visit of the title (or the ask on a co-op save in game once a Lua load, too late for a save that holds a '
     ..'quest) adds them)',last())
 lines.slot='slot=coop index=4'

@@ -8,7 +8,7 @@
 -- EVE, no controller, a teleport the game refuses, the census, every run byte taken); the spawn choke point; the heal's
 -- guarded zone event; a whole Target Practice run from a lobby spot on the round's seed (EVE moved to the spot facing
 -- the ring centre, one spawn a tick at the seed's spots, the finds, the kill lines, the score and its bonus, the
--- result, best_match_targets kept in coop-records.txt, the end heard once); the same seed giving the same spots; a
+-- result, best_match_targets kept in sbo-records.txt, the end heard once); the same seed giving the same spots; a
 -- heal after a wave; time up; every abort (stop, map change, EVE gone, 80 m, slot) heard once; a Lua error in a tick;
 -- no body read while paused. A death ends the run as failed and asks SB's in-place respawn of our EVE once every
 -- check holds: each reason logged once, given up after 10 s; the call's result line 2 s later, the death screen told

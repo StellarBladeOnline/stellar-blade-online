@@ -15,7 +15,7 @@
 -- NotifyBP_SetMesh, ApplyMeshInfo or SetOverrideClothPhysicsAsset: the ponytail keeps the collision of the suit the
 -- game put on, and the hair the ponytail and colour the game gave it.
 -- Before the first change on a part, the game's own look of it (mesh, the hair's AnimBP class and physics asset
--- override, the overridden materials) goes into coop-wear.txt (link.store), so coop wear off, coop off and the next Lua
+-- override, the overridden materials) goes into sbo-wear.txt (link.store), so coop wear off, coop off and the next Lua
 -- load (Ctrl+R, at the first tick) give it back. The game puts its own meshes on again at times (its wardrobe, a map
 -- load, a cutscene, photo mode): once a second, unless the game is paused or shows one of its screens (its wardrobe
 -- among them), a part whose mesh is no longer the one worn takes the game's new look as the one to give back, then the
@@ -164,11 +164,11 @@ local function give_back(c,own,is_hair)
     return missed
 end
 
--- o: log (the [WR] lines), store (coop-wear.txt through link.store; nil without the native part: no restore at the
+-- o: log (the [WR] lines), store (sbo-wear.txt through link.store; nil without the native part: no restore at the
 -- next Lua load), paused (true while the game is paused or shows one of its screens: no look is put on again then),
 -- closet (true while Stellar Closet has a look on EVE: no suit is put on then, so the two never fight over her body;
 -- the closet never sets SBHair, so a hair still goes on).
--- coop-wear.txt: EVE's path, then for the hair and for the suit five fields: the worn mesh's path and the game's own
+-- sbo-wear.txt: EVE's path, then for the hair and for the suit five fields: the worn mesh's path and the game's own
 -- look (its mesh's path, a hair's AnimBP class and physics asset, its overridden materials as <slot>=<base path>
 -- separated by commas), tab-separated, '' for none. It goes once nothing is worn.
 function Wear.new(o)
@@ -228,7 +228,7 @@ function Wear.new(o)
             end
         end)
         store.clear()
-        log('restore from coop-wear.txt: '..(ok and table.concat(said,'; ') or tostring(why)))
+        log('restore from sbo-wear.txt: '..(ok and table.concat(said,'; ') or tostring(why)))
     end
     -- name on EVE: the game's own look read first (kept when that part already wears a look and still shows it), the
     -- file written before anything changes, then the look; a failing call puts the game's look back.
@@ -253,7 +253,7 @@ function Wear.new(o)
         local saved,save_why=keep()
         if saved==false then
             worn[look.part]=was
-            return false,'coop-wear.txt not written ('..tostring(save_why)..')'
+            return false,'sbo-wear.txt not written ('..tostring(save_why)..')'
         end
         local ok,n,put=pcall(apply,c,a,own)
         if not ok then
@@ -312,7 +312,7 @@ function Wear.new(o)
                 worn[part],eve_path={name=p.name,look=p.look,c=c,c_path=path_of(c),own=own},path_of(eve)
                 local saved,save_why
                 if a then saved,save_why=keep() end
-                local ok,n,put=false,missing or 'coop-wear.txt not written ('..tostring(save_why)..')',nil
+                local ok,n,put=false,missing or 'sbo-wear.txt not written ('..tostring(save_why)..')',nil
                 if a and saved~=false then ok,n,put=pcall(apply,c,a,own) end
                 if ok then
                     worn[part].put=put

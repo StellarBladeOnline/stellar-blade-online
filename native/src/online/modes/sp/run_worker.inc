@@ -132,7 +132,7 @@ void sprun_pass() {
     say(sprun::list_line(i + 1, sprun_listed[i].key, sprun_listed[i].ok));
 }
 
-// coop-status.txt's sprun line (online/modes/sp/run.h's status_line), then the spclerk line
+// sbo-status.txt's sprun line (online/modes/sp/run.h's status_line), then the spclerk line
 // (online/modes/sp/xion/clerk.h's status_line).
 std::string sprun_status() {
   sprun::Snap s;

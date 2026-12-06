@@ -70,7 +70,7 @@ and the last request's answer. A close asked after `coop off` still runs.
 
 ### The wallet
 
-The wallet file (`coop-night-<steamid>-<index>.txt`) stays the record.
+The wallet file (`sbo-night-<steamid>-<index>.txt`) stays the record.
 
 - Before the open, Lua adds the wallet's points to the bucket as Beta Seeds, minus any seeds already there (or takes the
   surplus out), through the player controller's `ServerRequest_ItemBucketItemAdd` (no pickup message) and
@@ -172,7 +172,7 @@ not listed either.
    show. A load (the title, a map, leaving Xion included) reads `slot=none` or `unknown` for a while: once armed, Lua's
    tick only runs the drops below then, so the swap holds through it. A booking and a supplies pick hold through a
    map load too. A supplies pick still goes 30 s after its screen was due (`SHOP_WAIT`), a load included. The title
-   screen (Lua's `puppet.world`, the `world=title` of `coop-state.txt`, since the status line has no such flag) and a
+   screen (Lua's `puppet.world`, the `world=title` of `sbo-state.txt`, since the status line has no such flag) and a
    co-op save with another index drop the booking and the supplies pick: after the title, the slot loaded may hold
    another file.
 
@@ -227,7 +227,7 @@ from the Lion's because nothing in it had run in game when it was added: a refus
 fails. The Lua read-back stops at its first value that differs. In the lion rows batch a Shock Bolt row would
 have stopped `coop lion`, `coop chainspin` and the stimpack buys. Only the shop (`online/modes/nightop/shop.lua`,
 through `Lion.rows` with the word `bolt`) asks for it: a Shock Bolt buy, and `coop nightop shop` before it opens the
-screen. Its line in `coop-status.txt` is `bolt=`, in the same forms as `lion=` (`bolt=rows added=4/4 asks=<a> spawns=<s>
+screen. Its line in `sbo-status.txt` is `bolt=`, in the same forms as `lion=` (`bolt=rows added=4/4 asks=<a> spawns=<s>
 char=0/0 skills=<k>/1 stance=0/0`). `fight/bosses/lion.lua` reads its 87 fields back as it does the Lion's.
 
 With no stat override (`ActorStatType_None`) the game reads the cap from the row's `MaxAmount`; all six

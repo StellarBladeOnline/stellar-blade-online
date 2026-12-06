@@ -4,7 +4,7 @@
 -- A Doro race round of an SBO match without a game call: the texts of the dr line, the track as it travels and comes
 -- whole, which tracks a lobby room offers, the host's pick and its Random draw, the floor time of each split, the
 -- host's checks of each racer's splits and end, its wait and the ranking, our own race from the start line to the
--- results, the best times in coop-records.txt and the host's index of her own tracks, coop-tracks.txt. The track, the
+-- results, the best times in sbo-records.txt and the host's index of her own tracks, sbo-tracks.txt. The track, the
 -- runner's rules, the slots and the ranking's places are online/modes/race/model.lua's. A match race always drives
 -- with online/modes/race/drive_model.lua's defaults, so times on one track compare.
 -- tests/lua/online/modes/race/match/model_test.lua covers it with lua5.4 alone. Centimetres and milliseconds; seeds
@@ -17,7 +17,7 @@ local Mm={}
 -- first finish's late rule; its wait for them past its own GO and the race's limit; it asks the match's end this long
 -- after the ranking.
 Mm.READY,Mm.GRACE,Mm.LAST,Mm.END=10000,5000,30000,10000
--- Players in a round, the grid's slots, the host's own tracks in coop-tracks.txt; how far inside a room's fence every
+-- Players in a round, the grid's slots, the host's own tracks in sbo-tracks.txt; how far inside a room's fence every
 -- slot and checkpoint stands (cm); what each leg of a split's floor time gives up for a slot's side offset (cm).
 Mm.PLAYERS,Mm.SLOTS,Mm.INDEX,Mm.INSIDE,Mm.SLACK=8,8,32,200,300
 -- A DNF's reasons, as the session race's dnf line has them.
@@ -362,7 +362,7 @@ function Mm.frame(m,input,now)
 end
 
 -- The best match times, a copy of online/modes/scoreattack/challenges.lua's C.best, C.better and C.write (2026-11-21):
--- the race owns it. One line best_race_<sum>=<ms> <name> in coop-records.txt a track, keyed by its sum (Mm.sum), so
+-- the race owns it. One line best_race_<sum>=<ms> <name> in sbo-records.txt a track, keyed by its sum (Mm.sum), so
 -- one host's track and another's of the same name never share a record. Read and rewritten through
 -- core/settings_file.lua.
 -- The best time on the track of sum in the records file's text: ms and the track's name, or nil when there is none or
@@ -382,8 +382,8 @@ function Mm.write(text,sum,ms,name)
     return F.set(text,'best_race_'..sum,string.format('%d %s',math.floor(ms),name))
 end
 
--- coop-tracks.txt in the mod folder: the host's own tracks a match lobby may offer, one name a line, Mm.INDEX at most
--- (Lua cannot list her coop-track files). The names in its text, each once, oldest first; a line that is no track
+-- sbo-tracks.txt in the mod folder: the host's own tracks a match lobby may offer, one name a line, Mm.INDEX at most
+-- (Lua cannot list her sbo-track files). The names in its text, each once, oldest first; a line that is no track
 -- name is skipped.
 function Mm.index(text)
     local out,seen={},{}

@@ -279,7 +279,7 @@ result: success waves=5/5 kills=20 score=731 time=5:28 find_ms=0.9/2.4 challenge
 `find_ms` is the mean and the longest time the mod took to list the game's characters, which it does once a second
 while monsters are tracked, and at each wave's start and finds. It asks the engine for the characters of one class
 (`GetAllActorsOfClass`); up to 0.6.0-beta.3 the run used `FindAllOf`, which walks every object (25 to 80 ms in game).
-A success that beats the best run kept in `coop-records.txt` is written there. `best=` gives the best after the run
+A success that beats the best run kept in `sbo-records.txt` is written there. `best=` gives the best after the run
 (see [Best runs](challenges.md#best-runs-coop-recordstxt)).
 
 Monsters still alive when a run ends, written-off ones after a success included, stay in the world as ordinary enemies.
@@ -380,7 +380,7 @@ the run is on. Her notice and her card name it in her menu's language: the card'
 
 In a co-op run a death does not end the run at once while the experimental
 [play rule](../../players/settings.md#play-rules) `revive` is on (Options > Session > Friend can revive me, or
-`revive=on` in `coop-settings.txt`, the host's value for both games; on by default): the dead EVE is down.
+`revive=on` in `sbo-settings.txt`, the host's value for both games; on by default): the dead EVE is down.
 She lies where she fell with the game's death screen up. The run goes on for her partner. The cut mode put a
 downed player in a coma that its rule set up; the rule table ships empty and the run starts no rule, so the mod keeps
 the game's death screen and revives with the game's in-place respawn. With `revive=off`, a death ends the run as it
@@ -526,7 +526,7 @@ Each section that left this page is listed under its old name, with its new plac
 | The Shooting Range for two | [challenges.md](challenges.md#the-shooting-range-for-two) |
 | Score | [challenges.md](challenges.md#score) |
 | The card and the result panel | [challenges.md](challenges.md#the-card-and-the-result-panel) |
-| Best runs (`coop-records.txt`) | [challenges.md](challenges.md#best-runs-coop-recordstxt) |
+| Best runs (`sbo-records.txt`) | [challenges.md](challenges.md#best-runs-coop-recordstxt) |
 | What a challenge touches | [challenges.md](challenges.md#what-a-challenge-touches) |
 | The two previews | [nightop-previews.md](nightop-previews.md) |
 | Before you try a preview | [nightop-previews.md](nightop-previews.md#before-you-try-a-preview) |

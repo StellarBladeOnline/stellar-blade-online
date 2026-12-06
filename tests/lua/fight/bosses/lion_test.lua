@@ -636,7 +636,7 @@ assert(last()=='tables: 13/14 found, missing SkillTable: nothing asked',last())
 present.SkillTable=true
 status_text='mod=v\n'
 ok,why=lion.command()
-assert(ok==false and why:find('^coop%-status%.txt has no lion line') and #asked==0,why)
+assert(ok==false and why:find('^sbo%-status%.txt has no lion line') and #asked==0,why)
 assert(last():find('^tables: 14/14 found: CharacterTable=0x'),last())
 refuse_ask='the Steam link needs the native part'
 lion_status('off')
@@ -903,7 +903,7 @@ at(700.5); assert(lion.tick()==nil,'A waiting line is no answer')
 lion_status('refused added=3/220 asks=3 spawns=6 why=net table=- row=- detail=1')
 at(700.75)
 ok,why=lion.tick()
-assert(ok==false and why=='The native part refused the Lion rows (why=net, table=-, row=-): coop-link.log says why; '
+assert(ok==false and why=='The native part refused the Lion rows (why=net, table=-, row=-): sbo-link.log says why; '
     ..'asking again skips the rows already in.' and #calls==3,tostring(why))
 -- A fault, the 30 s limit and a map change each stop the wait.
 lion_status('off')
@@ -922,7 +922,7 @@ lion_status('off')
 at(900); assert(lion.command())
 at(929.9); assert(lion.tick()==nil)
 at(930.15); ok,why=lion.tick()
-assert(ok==false and why=='No answer on the Lion rows in 30 s (lion=off): coop-link.log says why.',tostring(why))
+assert(ok==false and why=='No answer on the Lion rows in 30 s (lion=off): sbo-link.log says why.',tostring(why))
 at(1000); assert(lion.command())
 local map=world.GetFullName
 world.GetFullName=function() return 'World /Game/Maps/B07.B07' end
@@ -1177,7 +1177,7 @@ do
     at(6100.25)
     ok,why=other.tick()
     assert(ok==false and why=='bolt: The native part refused the Shock Bolt rows (why=size, table=ProjectileTable, '
-        ..'row=P_Eve_Gun_ShootShockSlug1_Projectile1): coop-link.log says why; asking again skips the rows already in.',
+        ..'row=P_Eve_Gun_ShootShockSlug1_Projectile1): sbo-link.log says why; asking again skips the rows already in.',
         tostring(why))
     status_text='mod=v\nslot=coop\nlion=off\nbolt=off\n'
     at(6200)

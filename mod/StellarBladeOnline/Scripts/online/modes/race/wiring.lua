@@ -15,10 +15,10 @@ local puppet=Loader.view(M,'puppet')
 -- answers with (race_hold=, race_retick=); none without the native part.
 local function ask(text) return M.link.request(text) end
 local function engine() return ('\n'..(M.link.status() or '')):match('\nengine=([^\r\n]*)') or '' end
--- The Doro look and probe (online/modes/race/doro.lua), logging [DR] lines. coop-look.txt lets the next Lua load
+-- The Doro look and probe (online/modes/race/doro.lua), logging [DR] lines. sbo-look.txt lets the next Lua load
 -- show EVE's parts again; her tick option is the native part's (race tick).
 M.doro=require('online.modes.race.doro').new({log=function(m) print('[StellarCoop][DR] '..tostring(m)..'\n') end,
-    store=M.link and M.link.store('coop-look.txt'),ask=M.link and ask,
+    store=M.link and M.link.store('sbo-look.txt'),ask=M.link and ask,
     retick=M.link and function() return tonumber(engine():match(' race_retick=(%d+)')) end})
 -- Whether EVE rides the bike (main/base.lua's riding, read at each call): the races' drive and the race refuse
 -- their probe, off and start while she does.
@@ -30,15 +30,15 @@ M.drive=require('online.modes.race.drive').new({log=M.doro.log,settings=M.settin
         local h=engine():match(' race_hold=(%w+)')
         if h then return h=='1' end
     end})
--- The host's own tracks a match lobby may offer: coop-tracks.txt in the mod folder (match/model.lua's index), each
--- name with its coop-track file. A name whose file is gone or broken is dropped from the file as it is read.
+-- The host's own tracks a match lobby may offer: sbo-tracks.txt in the mod folder (match/model.lua's index), each
+-- name with its sbo-track file. A name whose file is gone or broken is dropped from the file as it is read.
 local Mm=require('online.modes.race.match.model')
 local R=require('online.modes.race.model')
-local INDEX='coop-tracks.txt'
+local INDEX='sbo-tracks.txt'
 local function index(name)
     if not M.link then return end
     local ok,why=M.link.write_file(INDEX,Mm.indexed(M.link.read_file(INDEX),name))
-    if not ok then M.doro.log('coop-tracks.txt: '..tostring(why)) end
+    if not ok then M.doro.log('sbo-tracks.txt: '..tostring(why)) end
 end
 local function own()
     local names,list=Mm.index(M.link.read_file(INDEX)),{}
@@ -50,7 +50,7 @@ local function own()
         local kept={}
         for i,e in ipairs(list) do kept[i]=e.name end
         M.link.write_file(INDEX,Mm.index_text(kept))
-        M.doro.log(string.format('coop-tracks.txt: %d names without a track file dropped',#names-#list))
+        M.doro.log(string.format('sbo-tracks.txt: %d names without a track file dropped',#names-#list))
     end
     return list
 end
@@ -87,7 +87,7 @@ M.race=require('online.modes.race.run').new({log=M.doro.log,link=M.link,puppet=p
     look=M.doro,
     drive=M.drive,tell=M.tell,night=function() return M.night.running() end,
     slot=function() return M.coop_slot('coop race') end,paused=function() return M.kit~=nil and M.kit.paused(true) end,
-    settings=M.settings,store=M.link and M.link.store('coop-race-doros.txt'),
+    settings=M.settings,store=M.link and M.link.store('sbo-race-doros.txt'),
     dismount=function(why) return M.bike.stop(why) end,riding=riding,
     match_lobby=match_lobby,resting=resting,saved=index,
     round_tick=function() if M.race_match then M.race_match.tick() end end,
@@ -95,7 +95,7 @@ M.race=require('online.modes.race.run').new({log=M.doro.log,link=M.link,puppet=p
 -- Doro races in matches: the round on the Steam link (online/modes/race/match/round.lua, M.race_match, nil without
 -- the link), logging [DR] lines, on the race's clock in milliseconds, with its game side (match/game.lua). The tracks
 -- the lobby room EVE stands in offers on her map, read at each call; while online.lobby is off its room is nothing,
--- so the host voids the round and a guest sits out. Our best times go in coop-records.txt in the mod folder, written
+-- so the host voids the round and a guest sits out. Our best times go in sbo-records.txt in the mod folder, written
 -- as score attack writes its own.
 if M.link then
     local game
@@ -131,12 +131,12 @@ if M.link then
         tell=function(key) M.tell(function(w) return w.race.match[key] end) end,
         records=M.folder and {
             read=function()
-                local text,e,code=require('core.link').files.read(M.folder..'\\coop-records.txt')
+                local text,e,code=require('core.link').files.read(M.folder..'\\sbo-records.txt')
                 if text==nil and code~=2 then error(e) end -- 2: ENOENT, no such file.
                 return text
             end,
             write=function(text)
-                local fs,p=require('core.link').files,M.folder..'\\coop-records.txt'
+                local fs,p=require('core.link').files,M.folder..'\\sbo-records.txt'
                 if not fs.write(p..'.tmp',text) then return false end
                 fs.remove(p) -- rename never replaces on Windows.
                 return fs.rename(p..'.tmp',p)==true or not fs.read(p) and fs.write(p,text)

@@ -13,7 +13,7 @@
 -- ready refuse; a signed key read in the census; aggro after a new controller; a body near EVE far from the start is
 -- not moved; a refused teleport; a load (slot=none) and a new world on the same map; a death screen first found
 -- playing; an error in the result's 10 s. Challenges (coop challenge): Target Practice to a success and its best kept
--- in coop-records.txt, a Skull Squad wave that waits for the clear, the list, the stops and refusals, ends that write
+-- in sbo-records.txt, a Skull Squad wave that waits for the clear, the list, the stops and refusals, ends that write
 -- nothing. The HUD on a fake kit: the card and the result panel at the top centre; the countdown, the wave, the
 -- next wave's countdown, the time left and the score in the game's language; hidden while paused; the result panel
 -- with the game's own heading when it can be read (none with ui_language=english), shown for 10 s of ticks it can be
@@ -291,7 +291,7 @@ local function store(name)
         end,
         load=function() local t=files[name]; return t and t:match('^[^\r\n]+') end}
 end
-local WALLET='coop-night-76561198000000009-4.txt'
+local WALLET='sbo-night-76561198000000009-4.txt'
 
 local lines={}
 local Run=require('online.modes.nightop.run')
@@ -339,7 +339,7 @@ end
 ok,message=run.command('buy')
 assert(ok and message:find('^Night Operation shop, 0 points: 1 HP_Potion 15, '),message)
 ok,message=run.command('shop')
-assert(not ok and message:find('^coop%-status%.txt has no nightshop line'),message)
+assert(not ok and message:find('^sbo%-status%.txt has no nightshop line'),message)
 ok,message=run.command('buy','1','x')
 assert(not ok and message=='Use: coop nightop buy <item 1-7> [count 1-10]',message)
 ok,message=run.command('buy','1','2','3')
@@ -1057,7 +1057,7 @@ do
     assert(#violations==0,violations[1])
 end
 
--- 10. Challenges (coop challenge) on the same fakes, with coop-records.txt in memory. The refusals (junk words, an
+-- 10. Challenges (coop challenge) on the same fakes, with sbo-records.txt in memory. The refusals (junk words, an
 -- unknown name, a Steam link, a run on); the list with and without a run; Target Practice to a success with no aggro
 -- and no default controller, its dummies on its spots, a fallen one written off where it lies, the best written once;
 -- a worse run keeps it; a wall on a spot moves its dummy to the next spot no dummy of the wave uses; failed, time up
@@ -1228,11 +1228,11 @@ do
     file,write_ok=nil,false
     run=start('targets','Target Practice')
     win(run)
-    assert(writes==2 and file==nil and logged('record: cannot write coop-records.txt (the write failed)'),since(0))
+    assert(writes==2 and file==nil and logged('record: cannot write sbo-records.txt (the write failed)'),since(0))
     assert(last():find('^result: success .* challenge=targets best=none$'),last())
     write_ok,read_fails=true,'boom'
     run=start('targets','Target Practice')
-    assert(logged('record: cannot read coop-records.txt (boom)'),since(0))
+    assert(logged('record: cannot read sbo-records.txt (boom)'),since(0))
     win(run)
     assert(writes==2 and file==nil and last():find(' best=none$'),last())
     read_fails=nil
@@ -1591,7 +1591,7 @@ local function side(name,mate_name,x,t)
         link=name=='host' and 'link=host lobby=7' or 'link=guest lobby=7',friend='friend=1 0 '..mate_name,
         slot='slot=coop index=4 marker=4',dying=false,lines={},told={},told_fr={},sent={},ticks={},drop=0,revives={},
         steamid=name=='host' and '76561198000000001' or '76561198000000002',settings={revive=true}}
-    w.wallet='coop-night-'..w.steamid..'-4.txt'
+    w.wallet='sbo-night-'..w.steamid..'-4.txt'
     w.run=Run.new({log=function(text) w.lines[#w.lines+1]=text end,status=status,paused=function() return w.paused end,
         store=store,records={read=function() return w.records or '' end,
             write=function() w.writes=(w.writes or 0)+1 return true end},
@@ -2223,7 +2223,7 @@ assert(Hs.told[#Hs.told]=='Your partner left the run.' and #Hs.bodies==0,tostrin
 -- A success on both screens: one score and one time, though her round trip (2 s) moves her clock on; each wave's
 -- clear and heal on both sides, the last wave's clear too. Each game credits its own wallet with the same points and
 -- says so; no run before this one (deaths, stops, travels, lost links, refusals) credited any.
-assert(not files['coop-night-76561198000000001-4.txt'] and not files['coop-night-76561198000000002-4.txt'],
+assert(not files['sbo-night-76561198000000001-4.txt'] and not files['sbo-night-76561198000000002-4.txt'],
     'Nothing for an end that is not a success or a time up')
 local function both_succeed(level)
     pair()
@@ -2517,7 +2517,7 @@ assert(h.score==4*p and h.kills==4 and h.phase=='breather' and g.phase=='breathe
 for _,l in ipairs(Gs.sent) do assert(W.decode_mate(l),l) end -- Her line: keys and counts, no score.
 assert(#violations==0,violations[1])
 
--- 11. A challenge's HUD on the fake kit (fr-FR), with coop-records.txt in memory: the panel 506 units high with five
+-- 11. A challenge's HUD on the fake kit (fr-FR), with sbo-records.txt in memory: the panel 506 units high with five
 -- rows; the challenge's name as the card's title; after a success that wrote its best, the record line and the Best
 -- row; a stopped challenge's line and the best it kept; Night Operation's own best. With the kit off: the notices with
 -- the challenge's name, the end notice, then the stop line or the record line.

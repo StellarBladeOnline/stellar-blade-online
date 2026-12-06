@@ -40,7 +40,7 @@
 -- its toggles turn off (the options layer's, else its pack's Toggles) hidden after its mesh and materials (cut()).
 -- Every slot shows again for a piece with none off after one with some. A piece with none off after none gets no call.
 -- Before the first change the game's own pieces are read (line(), which the dress writes as field 6 of
--- coop-closet.txt before each wear), so give_back, coop off and the next Lua load (restore) put them back.
+-- sbo-closet.txt before each wear), so give_back, coop off and the next Lua load (restore) put them back.
 -- Once a second (tick), unless the game is paused or shows one of its screens: a worn component the game changed (the
 -- salon, photo mode, a map load: a new EVE's components) for 2 s takes the game's new look as the one to give back and
 -- gets the closet's piece again. FIGHT: something outside that undoes every re-wear makes the closet leave it until the
@@ -276,7 +276,7 @@ local function give_back(c,n,own)
     return missed
 end
 
--- field 6 of coop-closet.txt (line): EVE's path, then per component '|<name>;<mark>;<mesh>;<anim>;<physics>;
+-- field 6 of sbo-closet.txt (line): EVE's path, then per component '|<name>;<mark>;<mesh>;<anim>;<physics>;
 -- <slot>=<base>,...;<visible 1|0>;<cloth>;<pitch>,<yaw>,<roll>', '' for none: the game's own pieces with a mark, '+'
 -- when the closet wears a piece there, '-' when it hides it, '' when it leaves it. The dress writes it before each
 -- wear and again after a head wear that went on, so the marks are the worn ones.
@@ -958,7 +958,7 @@ function Head.new(o)
         end
         local meshes,materials,count=known_assets()
         if count==0 then
-            log('head: restore from coop-closet.txt: no head fit is known (the catalogue is not read): the head is '
+            log('head: restore from sbo-closet.txt: no head fit is known (the catalogue is not read): the head is '
                 ..'left as it is'..(lines[1] and ' ('..table.concat(lines,'; ')..')' or ''))
             return
         end
@@ -982,7 +982,7 @@ function Head.new(o)
                 lines[#lines+1]=n..': nothing to give back'
             end
         end
-        if lines[1] then log('head: restore from coop-closet.txt: '..table.concat(lines,'; ')) end
+        if lines[1] then log('head: restore from sbo-closet.txt: '..table.concat(lines,'; ')) end
     end
 
     -- {{c=, fit=, mesh=, slots={[index]=<Slot id>}, head=true}} for each shown piece; the Eyes part after its face's,

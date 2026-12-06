@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The realm bodies' Lua pass (DESIGN 10.1, 10.2), each 250 ms: coop-realm-bodies.txt (the native worker's slots) is
+-- The realm bodies' Lua pass (DESIGN 10.1, 10.2), each 250 ms: sbo-realm-bodies.txt (the native worker's slots) is
 -- trusted only while the native status line realm_bodies says slots above 0, so a file of an earlier game run or a
 -- session that ended draws nothing. A body is built for each new slot, freed when its slot goes, rebuilt when its
 -- who (another player in the slot), its look or its outfit changes; a name or a tier change keeps it: the tier
@@ -9,14 +9,14 @@
 -- A body's assets resolve one a pass (the partner's pacing): look 0 from her outfit record (online/mmo/bodies/
 -- outfit.lua), 1 to 18 from looks.lua, an unknown look or a body mesh that does not load as EVE's base suit (one log
 -- line a look). Clips: the core set loads at the first slot, each id the native part asks (rb_need) after it, four a
--- pass, each held by the keeper (online/mmo/bodies/build.lua). coop-realm-display.txt is written on each change, then
+-- pass, each held by the keeper (online/mmo/bodies/build.lua). sbo-realm-display.txt is written on each change, then
 -- realm display <gen> asked; realm view <bits> on each change of her photo mode, SB solo area or interior, while the
 -- native part's realm_bodies line shows. The realm AnimBP (zSBO_Realm_P, DESIGN 10.3): its class is looked up at the
 -- first body of a Lua load; loaded, every body runs it and the display file carries its layout (read once a class), the
 -- montage UFunctions and the slot FNames; missing, every body is single-node (one log line). A body with
 -- resize=true claims the real size (core/skeleton_size.lua) for online.mmo; the last one gone releases it. A new EVE
 -- (a map load, a respawn) frees every body and the clip cache. After a Lua reload the actors listed in
--- coop-realm-actors.txt are swept at the first pass. Name tags (DESIGN 10.7): a full body with a name, drawn and under
+-- sbo-realm-actors.txt are swept at the first pass. Name tags (DESIGN 10.7): a full body with a name, drawn and under
 -- 30 m from her camera (frame.lua's Frame.near) gets its tag at the pass, loses it when that no longer holds;
 -- tagged() lists them for frame.lua's turn each frame. Gear (DESIGN 10.2): the file's gear bits per body give the
 -- sword, the rifle or the bike (build.lua's gear); each mesh loads the first time a body wants it, one a pass. A mesh
@@ -340,7 +340,7 @@ function Bodies.new(o)
         for slot in pairs(bodies) do free(slot); any=true end
         if any then log('every body freed: '..why) end
     end
-    -- The bodies an earlier Lua load left (coop-realm-actors.txt), once a load.
+    -- The bodies an earlier Lua load left (sbo-realm-actors.txt), once a load.
     function self.sweep()
         swept=true
         local text=o.read(Display.ACTORS)

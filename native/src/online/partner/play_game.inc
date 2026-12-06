@@ -6,7 +6,7 @@
 // story_scene.
 // Her sounds on the ghost, the viewer's side (the ghost's fidelity, phase 5 Task 10). pose_game.inc puts each sound
 // event the ghost's playback reached in the ghost's NameWait. Each frame play_tick() takes the ones whose key the
-// slot's coop-loaded lines name (asset_loaded, under m), lets the nearest through the Gate (50 m from your EVE, 8 a
+// slot's sbo-loaded lines name (asset_loaded, under m), lets the nearest through the Gate (50 m from your EVE, 8 a
 // second from one ghost, 32 from all, none in a scene) and plays each with SB's own calls, as SB's footstep notify
 // makes them, on the ghost's actor: placed where her game played it, attached to the ghost's part when hers was.
 // Nothing plays from a ghost that does not show, while the sounds look is off or before game_calls_ok(). Under the

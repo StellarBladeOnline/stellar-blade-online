@@ -50,7 +50,7 @@ claim the host accepts):
   gets none, and no line between the games carries points.
 - The challenges but the Shooting Range run only without a Steam session: a start refuses one, and a session that
   starts ends the run. The Shooting Range also runs for two linked players, under Night Operation's rule above. A
-  challenge's kills are the player's own, and it gives no shop points. A best run goes into `coop-records.txt` only on
+  challenge's kills are the player's own, and it gives no shop points. A best run goes into `sbo-records.txt` only on
   the PC whose own solo run ended in success, never from a co-op run and never over the link.
 - Every camp travel of the mod but `coop mxiii`'s and `coop mxiii 30`'s goes only to a camp the player's save has
   already activated, because activating a camp counts toward achievements and the game's fast travel does not check it
@@ -148,7 +148,7 @@ feature or drops the input.
   lines](../online/modes/race-internals.md#race-lines)) and the dr lines of a race in a match (the same, 16 lines a
   second, then the sender and bound checks in [Races in a match](../online/modes/race-internals.md#races-in-a-match)).
 - The [Doro look](../online/modes/race-internals.md#the-doro-look) and a race's [driving](../online/modes/race-internals.md#driving) write to the player actor. The look
-  writes `bHiddenInGame` on EVE's mesh parts from Lua. It writes `coop-look.txt` before it changes them. It undoes
+  writes `bHiddenInGame` on EVE's mesh parts from Lua. It writes `sbo-look.txt` before it changes them. It undoes
   them at the race's end, on `coop race look off` and `coop off`, after a map change and at its first error. It also
   sets `bHiddenInGame` on the main mesh of the drone that follows EVE, records the drone in the same file first, and
   clears it again on the same exits. The next Lua load undoes them from the file when this one could not. The driving
@@ -161,22 +161,22 @@ feature or drops the input.
   chair seats her at GO it does not teleport her: she sits out.
 - The [bike](../vehicles/bike-internals.md) writes to the player actor too. It adds one skeletal mesh component to EVE's
   actor, hung on her main mesh and hidden until she rides. While she rides it sets her main mesh's relative rotation for
-  the lean and drives her with its own drive (`coop-drive.txt`, the four values, a velocity and a yaw). Through the native
+  the lean and drives her with its own drive (`sbo-drive.txt`, the four values, a velocity and a yaw). Through the native
   part it turns 54 of SB's actions off in the player controller's `InputActionStateMap` (each one's state kept) and
-  plays the riding pose in her custom animation slot. It writes `coop-bike.txt` (her main mesh's relative rotation and
+  plays the riding pose in her custom animation slot. It writes `sbo-bike.txt` (her main mesh's relative rotation and
   location) before any of it. A dismount, `coop off`, `bike=off`, a new EVE and the ride's first error put it all back:
   the pose stopped, each action's kept state written back unless SB changed it during the ride, the four values, her
-  mesh. The next Lua load puts her mesh back from `coop-bike.txt`; the native part turns the actions back on and stops
+  mesh. The next Lua load puts her mesh back from `sbo-bike.txt`; the native part turns the actions back on and stops
   the pose itself at a new Lua load. Its preload keeps a handle to SB's own async load of the bike's mesh and the riding
   clip, released at `bike=off` and `coop off`. All of it runs under its own SEH latch ([The bike: how it
   works](../vehicles/bike-internals.md#status-words-and-the-latch)). The parked bike adds a plain actor with the bike's
   mesh to the level of its map. Each other player's parked bike on the map EVE stands on adds one more. Their paths go
-  to `coop-bike-stand.txt` and `coop-bike-copies.txt`, so the next Lua load removes them. They block EVE and enemies. A
+  to `sbo-bike-stand.txt` and `sbo-bike-copies.txt`, so the next Lua load removes them. They block EVE and enemies. A
   mount at her parked bike moves EVE onto its seat with `K2_TeleportTo`, SB's own teleport ([The parked
   bike](../vehicles/bike-internals.md#the-parked-bike)).
 - The co-op save copies (`StellarBladeCoop00.sav` to `04.sav`) are made only on a `saves convert`, `saves coop` or
   `saves refresh N` request (the question on the title screen, `auto_coop_save=always` or `coop saves`), and only at the
-  title: Lua reports the title screen (`world=title` in `coop-state.txt`), no save is loaded, Continue or Load Game
+  title: Lua reports the title screen (`world=title` in `sbo-state.txt`), no save is loaded, Continue or Load Game
   was not chosen (the game's load mode is 0), and the game is not reloading the save itself (client +0x2f9c is 0).
   - A pass checks this again before each file and before the switch. The native part reads your saves and writes each
     copy as a `.coop-tmp` file, renames it over the copy and reads it back.

@@ -11,7 +11,7 @@
 -- watchdog. Last, the arrival's hold under SB's black.
 dofile('tests/lua/main/fixture.lua')
 local T=require('ui.text')
-local OFF='the SBO lobby is off in coop-settings.txt (sbo_lobby=off)'
+local OFF='the SBO lobby is off in sbo-settings.txt (sbo_lobby=off)'
 local USE='Use: coop sbo enter | leave | status | hop | back | view [set] | seq <alias> | parts'
 settings_text='sbo_lobby=on\n'
 load_main(true)
@@ -216,13 +216,13 @@ quarter(); quarter()
 assert(#lb.calls==0 and lb.screen==nil and sb.to_menus==0,table.concat(lb.calls,','))
 kit_whole=nil
 -- A hud request that cannot be written: logged once, not at each pass, and asked again until it goes through.
-hud_refuse='cannot write coop-request.txt.tmp'
+hud_refuse='cannot write sbo-request.txt.tmp'
 quarter(); quarter()
 assert(table.concat(lb.calls,',')=='open menu' and lb.screen=='menu' and sb.to_menus==1,table.concat(lb.calls,','))
 assert(hud()=='hud hide off',hud())
 local refused=0
 for _,line in ipairs(printed) do
-    if line=='[StellarCoop] hud: hud hide on not asked: cannot write coop-request.txt.tmp\n' then refused=refused+1 end
+    if line=='[StellarCoop] hud: hud hide on not asked: cannot write sbo-request.txt.tmp\n' then refused=refused+1 end
 end
 assert(refused==1,'Logged once: '..refused)
 hud_refuse=nil
@@ -340,7 +340,7 @@ lb.o.act({request='match create ffa',lobby=true})
 assert(sb.created=='match create ffa random' and #asked==n_asked and lb.o.view().last=='create',sb.created)
 assert(lb.o.view().room=='random' and lb.o.view().halls==false)
 -- Score attack's rows (online.modes.scoreattack): the view holds its round's pick while it can play (scoreattack=on),
--- none with scoreattack=off; the mode picked on B stays for the Lua load, out of coop-settings.txt; Select on
+-- none with scoreattack=off; the mode picked on B stays for the Lua load, out of sbo-settings.txt; Select on
 -- Challenge cycles the host's pick over what the lobby room offers (sb.target, a room that offers them all).
 local v0=lb.o.view()
 assert(v0.sa and v0.sa.pick=='random' and v0.pick==nil,'Score attack can play')
@@ -381,13 +381,13 @@ sb.hall='47101_5096'
 assert(lb.o.view().halls==true)
 local settings_before=settings_text
 lb.o.act({set='room',value='station'})
-assert(lb.o.view().room=='station' and settings_text==settings_before,'Not a coop-settings.txt setting')
+assert(lb.o.view().room=='station' and settings_text==settings_before,'Not a sbo-settings.txt setting')
 lb.o.act({request='match search ffa',lobby=true})
 lb.o.act({request='match create ffa',lobby=true})
 assert(sb.created=='match create ffa station' and asked[#asked]=='match search ffa hotel 47101_5096',sb.created)
 -- private_hour_row_cycles: the hour picked on C goes with the Private match as a minute; the clock sends none.
 lb.o.act({set='hour',value='540'})
-assert(lb.o.view().hour=='540' and settings_text==settings_before,'Not a coop-settings.txt setting')
+assert(lb.o.view().hour=='540' and settings_text==settings_before,'Not a sbo-settings.txt setting')
 lb.o.act({request='match create ffa',lobby=true})
 assert(sb.created=='match create ffa station 540',sb.created)
 lb.o.act({set='hour',value='clock'})

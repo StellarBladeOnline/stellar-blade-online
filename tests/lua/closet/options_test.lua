@@ -480,7 +480,7 @@ local tests = {
     -- turned off during a rescan's repaint gives the pack colour back.
     the_palette_and_options_agree_across_a_rescan = function()
         dyed_rig(function(r)
-            local paks, list = 'C:\\SB\\Content\\Paks', 'C:\\SB\\coop-cns-packs.txt'
+            local paks, list = 'C:\\SB\\Content\\Paks', 'C:\\SB\\sbo-cns-packs.txt'
             local file = '~mods\\S\\s.dekcns.json'
             local listed = '1 1 ' .. file .. '\n'
             local text = '[{"UniqueFitID":"s","DisplayName":"S","OutfitPaths":["/Game/P/V1.V1"],'

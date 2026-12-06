@@ -8,7 +8,7 @@
 -- is off its target is nothing: the room offers none, so the host voids the round. A guest sits out then. A Night
 -- Operation run on makes us sit out too; while that module is off none is. A death in a score attack match's lobby
 -- room (link.match(), sbo.target()) gets the run's in-place respawn, run or not. The run's best match runs go in
--- coop-records.txt in the mod folder, written as Night Operation's challenges write theirs. Its screens
+-- sbo-records.txt in the mod folder, written as Night Operation's challenges write theirs. Its screens
 -- (ui/board.lua, M.scoreattack_board): the card, the in-round board and the result panel, drawn after each pass; the
 -- sit-out notices and a round's why come in the menu's words (M.tell).
 return {
@@ -31,12 +31,12 @@ if M.link then
         end,
         records=M.folder and {
             read=function()
-                local text,e,code=require('core.link').files.read(M.folder..'\\coop-records.txt')
+                local text,e,code=require('core.link').files.read(M.folder..'\\sbo-records.txt')
                 if text==nil and code~=2 then error(e) end -- 2: ENOENT, no such file.
                 return text
             end,
             write=function(text)
-                local fs,p=require('core.link').files,M.folder..'\\coop-records.txt'
+                local fs,p=require('core.link').files,M.folder..'\\sbo-records.txt'
                 if not fs.write(p..'.tmp',text) then return false end
                 fs.remove(p) -- rename never replaces on Windows.
                 return fs.rename(p..'.tmp',p)==true or not fs.read(p) and fs.write(p,text)

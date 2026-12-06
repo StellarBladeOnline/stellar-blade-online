@@ -42,7 +42,7 @@ function G.book(text)
     end
     return book
 end
--- o: round (round.lua's: round(), catch(item, points)), status() (coop-status.txt's text), request(line), clock()
+-- o: round (round.lua's: round(), catch(item, points)), status() (sbo-status.txt's text), request(line), clock()
 -- (whole seconds of os.time()), log(text), on() (fishing=on), coop() (the slot verdict is coop), world() (EVE's map
 -- while a save is loaded, else nil), rows() (our fish table, G.rows on SB's tables; it may raise).
 function G.new(o)

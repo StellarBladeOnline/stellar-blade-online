@@ -161,13 +161,13 @@ and key hints. `coop host` typed alone opens it too. Nothing is hosted until you
 | Start | Always | Closes the screen and hosts with the Who can join value shown |
 | Back | Always | Closes the screen without hosting |
 
-Each setting row is the Settings tab's own setting. A change rewrites that setting's line in `coop-settings.txt` and
+Each setting row is the Settings tab's own setting. A change rewrites that setting's line in `sbo-settings.txt` and
 applies as it does from the Settings tab, so the screen opens on the values in effect and the Settings tab shows the
 same values. The right pane names the focused row. On Who can join it also says in one sentence who can join with that
 value. What each value does once you host is in [Playing with a friend](playing-with-a-friend.md).
 
-If `coop-settings.txt` cannot be read, every setting row shows the game's locked look and the right pane says
-`coop-settings.txt cannot be read: this setting cannot change now.` Start still hosts with the values in effect. A
+If `sbo-settings.txt` cannot be read, every setting row shows the game's locked look and the right pane says
+`sbo-settings.txt cannot be read: this setting cannot change now.` Start still hosts with the values in effect. A
 change that cannot be written (a read-only file, a full disk) plays no sound, keeps the value and puts
 `Not saved: <why>` in the right pane until the next key or click.
 
@@ -192,7 +192,7 @@ lobby (after an invite you accepted, for example). `coop ui reset` and the [focu
 If one of the game's widgets cannot be made, the screen draws the same rows, headers and hints with the menu's own
 parts. `UE4SS.log` then says `[StellarCoop][UI] create: part <class>: <why>; left out until the mod reloads` once. It
 also says `[StellarCoop][UI] create: open`, `create: start <word>` and `create: closed`. Each change logs
-`[StellarCoop] menu: <setting>=<value> saved in coop-settings.txt`. Start then logs `[StellarCoop] OK: asked the
+`[StellarCoop] menu: <setting>=<value> saved in sbo-settings.txt`. Start then logs `[StellarCoop] OK: asked the
 native part: host <word> <players>`, with `ask` before the players under `friends_ask=on`. The Create a session screen
 has not been tested in game yet.
 
@@ -333,21 +333,21 @@ world with none of the mod's screens or the game's menus open; the game still ge
 
 The native part reads the controller through the game's own input, so any controller the game reads works in the menu:
 Xbox controllers, the Steam Deck, controllers under Steam Input and a DualSense with Steam Input off (the menu reads
-it wherever the game's own PlayStation support does). `coop-link.log` says
+it wherever the game's own PlayStation support does). `sbo-link.log` says
 `pad: the game's controller input (Slate's handler)` once at start. This path has not been tested in game yet.
 
-When the mod cannot take the game's input, `coop-link.log` says why and the mod reads XInput, as versions before it
+When the mod cannot take the game's input, `sbo-link.log` says why and the mod reads XInput, as versions before it
 did: `pad: the game has no FName <name>; XInput instead`, `pad: Slate's handler is not at 0x145fe5430 (it holds
 <value>); XInput instead` or `pad: Slate's handler refused (<slot> holds <value>); XInput instead`. A missing name of X,
 L3, R3 or a trigger axis does not stop it: the mod logs `pad: the game has no FName <name>; that key is not read` and
 reads every other key through the game's input. XInput sees Xbox
 controllers, the Steam Deck and controllers under Steam Input. It does not see a DualSense that the game reads through
 its own PlayStation support: turn Steam Input on for Stellar Blade (Steam, right-click the game, Properties,
-Controller) to use one in the menu then. On XInput, `coop-link.log` says at start and at each change which controllers
+Controller) to use one in the menu then. On XInput, `sbo-link.log` says at start and at each change which controllers
 it sees: `pad: XInput pads connected: 0` (the slots, 0 to 3), `pad: no XInput pad`, or
 `pad: no XInput in System32: the controller works only through Slate's handler`. At coop off the mod gives the game's
 input back and reads XInput: `pad: Slate's handler given back (coop off); XInput instead`. The `engine=` line of
-`coop-status.txt` says which one it reads, `pad=slate` or `pad=xinput`. `UE4SS.log` says `[StellarCoop] pad: menu` each
+`sbo-status.txt` says which one it reads, `pad=slate` or `pad=xinput`. `UE4SS.log` says `[StellarCoop] pad: menu` each
 time a View hold reaches an open screen of the mod; `[StellarCoop] pad: function wheel` each time a D-pad Right hold asks for the function wheel;
 `[StellarCoop] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
 `[StellarCoop] pad: wheel` each time a D-pad Left hold asks for the [emote wheel](#emote-wheel), or
@@ -382,7 +382,7 @@ The Settings tab shows the sections on the left and the rows of the focused sect
 row's description under them, in the layout of the game's Settings page. Select or right on a section goes into its
 rows. Back in the rows goes back to the sections. Back on the sections closes the menu.
 
-Each row of the Settings tab is a setting of [coop-settings.txt](settings.md#coop-settingstxt), except Reset all keys.
+Each row of the Settings tab is a setting of [sbo-settings.txt](settings.md#sbo-settingstxt), except Reset all keys.
 The rows are in groups: Controls (the SBO menu and Online menu keys, the status, leave, travel and race checkpoint
 keys, the [bike](../vehicles/bike.md) on or
 off, its key and its riding pose test, [gun mode](../fight/gunmode.md) on or off and its key (read when the mod loads), the [emote wheel](#emote-wheel)'s
@@ -409,9 +409,9 @@ In a session, Chat ends with a row for each other member past the handshake, `Mu
 `coop mute` or `coop unmute` for her, for the game run.
 
 Left and right change a value, and Enter does the same as right. Each change rewrites only that setting's line in
-`coop-settings.txt`; comments and other lines stay as they are. Reset all keys rewrites the line of every key setting
+`sbo-settings.txt`; comments and other lines stay as they are. Reset all keys rewrites the line of every key setting
 (`host_key` included) and adds those the file lacks. The first change since the mod loaded keeps the file as
-it was as `coop-settings.old.txt`. A change applies at once, except for the Name tag, Gun mode, Bring out or put away
+it was as `sbo-settings.old.txt`. A change applies at once, except for the Name tag, Gun mode, Bring out or put away
 the rifle, Enemies attack, Same spawns, Extra enemies, Shared bosses, Boss finisher, scaling and kill reward rows. The
 Name tag, Gun mode and Bring out or put away the rifle rows say `Saved. It takes effect when the mod reloads (game
 start or Ctrl+R).` The other rows count from the next time shared enemies start
@@ -472,7 +472,7 @@ back`, where who is `menu`, `sessions` (the Sessions screen), `create` (the Crea
 `ask` (a join popup) or `saves`.
 The line before it, `focus watchdog: focus on <widgets>; game paused or its cursor shown: <true or false>; <time since
 the last mouse button>`, names the game's widgets that held the focus, or `none` when the game's view, a widget the
-mod cannot list or another window had it. `coop-link.log` says `window: another window is in front` and
+mod cannot list or another window had it. `sbo-link.log` says `window: another window is in front` and
 `window: the game is in front` each time the game's window loses or gets back the foreground (alt-tab, a screenshot
 tool).
 The watchdog has not been tested in game yet.
@@ -616,12 +616,12 @@ keeps working. Other scripts than the Latin one need the keyboard and the input 
   your screen, with the same grey notice once. The pad chat (LB and D-pad Left, the function wheel's Chat, the
   quick-reply strip, the on-screen keyboard) works then.
 - Outside an online session and the PvP lobby, Enter shows `Chat needs a session or the PvP lobby.`, at most once every 10 s.
-- `chat=off` in [coop-settings.txt](settings.md#coop-settingstxt), or the Chat section of the Settings tab, hides your
+- `chat=off` in [sbo-settings.txt](settings.md#sbo-settingstxt), or the Chat section of the Settings tab, hides your
   friend's lines and sends none. Enter then shows `Chat is off (SBO menu, Settings, Chat).`
 - The history is kept in memory only, 50 lines at most. It is cleared when the session ends, at `coop off` and when
   the mod reloads (game start or Ctrl+R). Chat text never goes into a log, a report or the console, and its two files
   exist for a moment only (see [Files in the mod folder](settings.md#files-in-the-mod-folder)). A crash or a forced kill can leave
-  the last line in `coop-say.txt` or `coop-chat.txt` until the next game start, which deletes it. A crash dump holds
+  the last line in `sbo-say.txt` or `sbo-chat.txt` until the next game start, which deletes it. A crash dump holds
   the game's memory, so it may hold lines of the session.
 - Key binds of other mods still run while you type.
 - The mod cannot tell when the game's console has the keyboard. During a session, the Enter that runs a console command
@@ -705,7 +705,7 @@ question, the host's question, the chat box or the code box is open.
 | Mouse | The row under the mouse takes the focus; a left click selects it |
 
 The rows are Next, Back, Don't show again and Close. For 1 s after the guide opens, Enter, Space, A and a click do
-nothing. Don't show again, or a close on the last page, writes `coop-guide.txt` in the mod folder, and while that file
+nothing. Don't show again, or a close on the last page, writes `sbo-guide.txt` in the mod folder, and while that file
 exists the guide does not open by itself. Delete it to see the guide at the next start. With no key for 3 minutes the
 guide closes, so a controller the mod cannot read does not keep you on it. If the art does not load, `UE4SS.log` says
 why and the guide shows without it.
@@ -722,7 +722,7 @@ opens the Online page inside the pause menu, laid
 out like the game's Settings page: a list of categories on the left, the rows of the chosen category with their
 values in the middle, the name of the focused row on the right. Its rows change a value or run as the game's
 Settings rows do. The page and the SBO menu's Settings tab run the same code: a value changed on one shows on the other, written on
-the same line of [coop-settings.txt](settings.md#coop-settingstxt). Host a session and Write a bug
+the same line of [sbo-settings.txt](settings.md#sbo-settingstxt). Host a session and Write a bug
 report run with the pause menu open. Find a session, Join with a code, Guide and Invite a friend open their own rows
 on the page ([below](#find-a-session-join-with-a-code-and-guide)). Chat and Lobby menu close the pause menu first,
 then run once the game runs. The test tools pages stay in the [SBO menu](#sbo-menu)'s Help tab (F5): the page has
@@ -782,7 +782,7 @@ In the rows, up and down skip the headers and wrap around. A long category scrol
 | A key (Open this menu, Show the status) | Nothing | The row reads Press a key. The next F-key, with Shift, Ctrl or Alt if you like, is checked against your other keys as in the SBO menu. Enter (A) puts back its default; Esc (B) stops waiting | Settings confirm; Settings select when the key is taken, the refusal beep when it is refused |
 | Copy my code | Nothing | Copies the code | Settings confirm |
 | Invite a friend | Nothing | Shows the friend picker's rows in place of the category's ([below](#find-a-session-join-with-a-code-and-guide)) | Settings focus |
-| Write a bug report | Nothing | Runs `coop report`. The pane names `coop-report.txt`. The pause menu stays open | Settings confirm |
+| Write a bug report | Nothing | Runs `coop report`. The pane names `sbo-report.txt`. The pause menu stays open | Settings confirm |
 | Host a session | Nothing | Asks first. A second Enter within 3 s on the same row hosts with the Who can join value set on the page, the request that Start sends on the Create a session screen. The pause menu stays open. A refusal shows in the pane | Settings confirm |
 | Leave the session, Remove a player, Reset all keys | Nothing | Asks first; a second Enter within 3 s on the same row runs it, as in the SBO menu | Settings confirm |
 | Mute a player | Mute or unmute | Mute or unmute | Settings select |
@@ -810,7 +810,7 @@ A value changed plays the select sound of its rows (`UI_Setting_Select_Cue`), a 
 
 F5 opens the SBO menu on its Online tab. Its Help tab holds the test tools.
 
-`pause_tab=off` in [coop-settings.txt](settings.md#coop-settingstxt) or Online tab in the pause menu (Settings,
+`pause_tab=off` in [sbo-settings.txt](settings.md#sbo-settingstxt) or Online tab in the pause menu (Settings,
 Controls) removes the tab from the next pause menu. RB on Settings then goes to Equipment as in the game. LB on
 Equipment goes to Settings.
 
@@ -918,7 +918,7 @@ hides and the pause menu closes as Back closes it.
 The game tests of the first build showed the page, its keys, the mouse and its former row that opened the co-op menu
 working. The steps below check the rows that change a value, run or show their own rows. Before the test, install the
 build when the game is closed. After each step keep `UE4SS.log` (the `[PT]`, `menu:` and `sessions:` lines) and
-`coop-link.log`. The steps go from the least risky to the most.
+`sbo-link.log`. The steps go from the least risky to the most.
 
 1. Pause and open Online with no online session. Expect: Shared world, Combat and Game modes in the list, Help last
    and no Test tools. Session starts with Play online and Host a session. Close the pause menu, press F5. Expect: the co-op menu
@@ -937,7 +937,7 @@ build when the game is closed. After each step keep `UE4SS.log` (the `[PT]`, `me
    then Enter again: F6 is back. Enter, then Esc: it stops waiting. Note whether the F-keys reach the page at all.
 6. Controls: Reset all keys. Enter once. Expect: the pane asks. Wait 4 s, Enter: it asks again. Enter twice fast: the
    keys go back to their defaults.
-7. Help: Write a bug report. Expect: the pause menu stays open, the pane names `coop-report.txt`. After the test,
+7. Help: Write a bug report. Expect: the pause menu stays open, the pane names `sbo-report.txt`. After the test,
    check the time of that file in the mod folder.
 8. Session: Join with a code. Expect: seven rows reading `_`, then Join reading `___-____`. Left and right change a
    place. Join with a place left `_`: the refusal beep, the pane says what a code looks like. Esc: back on Join with a
@@ -1021,7 +1021,7 @@ Most points have their own log line.
     rows stay as they were.
 22. Whether Steam's invite overlay opens over the pause menu (the friend picker's overlay row, with no answer from
     Steam).
-23. Whether the native part writes `coop-report.txt` while the game is paused, as it does with the game running.
+23. Whether the native part writes `sbo-report.txt` while the game is paused, as it does with the game running.
 24. Whether a notice of the native part (a host refused) shows over the pause menu.
 25. Whether reading the state every 0.25 s shows on screen. A row is made again only when its words or its value
     change: a status of Find a session that changes may flash its header.
@@ -1033,7 +1033,7 @@ Most points have their own log line.
 
 ### Log lines
 
-- `coop-link.log`: `pause tab on: 0x145c26768 swapped from the GameMenu logic's input to our hook` at start. When
+- `sbo-link.log`: `pause tab on: 0x145c26768 swapped from the GameMenu logic's input to our hook` at start. When
   another mod's hook was in that pointer first, the line is `pause tab on: 0x145c26768 swapped from <address>
   (another mod's hook) ...`: the Online tab works and every other press goes on to that mod. Then
   `pause tab: RB on Settings or LB on the first tab opened the Online tab (<n> this run)` at each of those presses.
@@ -1045,7 +1045,7 @@ Most points have their own log line.
   the page. `pause tab fault ...: off for this run` means a fault in the mod's hook or in its reads of the open pause
   menu: RB on Settings goes to Equipment. A click on the tab stops the tab with the `[PT] STOP` line. `pause tab: asked
   off, ...` and `pause tab: asked on, ...` follow the setting.
-- `UE4SS.log`: a value changed on the page logs `menu: <setting>=<value> saved in coop-settings.txt`, as the co-op
+- `UE4SS.log`: a value changed on the page logs `menu: <setting>=<value> saved in sbo-settings.txt`, as the co-op
   menu does; one not saved logs `menu: <setting>=<value> not saved: <why>`. Host a session, Invite a friend, Write a
   bug report and Join with a code's Join log the console's line: `OK: asked the native part: host <who> <n>`
   (`invite`, `report`, `join <code>`), or `STOP: <why>`. Find a session logs `sessions: on the Online page, <tab>` as it
@@ -1092,10 +1092,10 @@ Added tabs appear at once, without the game's fade-in.
 The screen writes nothing to your save and unlocks no trophy. After `coop off`, or if a check fails, the screen goes back to the game's 7
 tabs. Screens already open keep their tabs until they close. These lines tell you what happened:
 
-- `coop-link.log`: `region tabs on: 0x145c44978 swapped from the Region logic's init to our hook` at start, and
+- `sbo-link.log`: `region tabs on: 0x145c44978 swapped from the Region logic's init to our hook` at start, and
   `region tabs: <n> records added, <n> in the list, <n> tabs in the Region logic` once, for the first screen opened. With
   0 records added on a screen that opened with the mod's hooks on, the screen was built in another order than expected.
-- `coop-link.log`: `region tabs refused: ...` means another mod holds that pointer or its page would not change.
+- `sbo-link.log`: `region tabs refused: ...` means another mod holds that pointer or its page would not change.
   `region tabs fault ...: off for this run` means a fault in the mod's hook. The screen keeps its 7 tabs in both cases.
 - `UE4SS.log`: `[RT] hooks on: ...` once a Lua load, or `[RT] STOP: <why>; the teleport screen keeps its 7 tabs until the
   mod reloads`.
@@ -1191,8 +1191,8 @@ a Steam name or a chat line shows as `?`.
 | Shared enemies started, stopped, or waiting for something | See [Shared enemies](../fight/enemies.md#shared-enemies-experimental) |
 | Same place moving enemies, or stopped | See [Same place](../fight/enemies.md#same-place-experimental) |
 | Shared quests on, off or waiting for a co-op save, and quest steps that wait or that were made apart | See [Shared quests](playing-with-a-friend.md#shared-quests-experimental) |
-| Shared world on with your friend, or stopped after an error | `Shared world on with <name>.` or `Shared world stopped until the game restarts. coop-link.log says why.` ([shared world](../world/objects.md)) |
-| Story together on with your friend, or stopped after an error | `Story together on with <name>.` or `Story together stopped until the game restarts. coop-link.log says why.` ([story together](../story/together.md)) |
+| Shared world on with your friend, or stopped after an error | `Shared world on with <name>.` or `Shared world stopped until the game restarts. sbo-link.log says why.` ([shared world](../world/objects.md)) |
+| Story together on with your friend, or stopped after an error | `Story together on with <name>.` or `Story together stopped until the game restarts. sbo-link.log says why.` ([story together](../story/together.md)) |
 | Night Operation: a partner's run starting, a partner who cannot join, the points a run gave | See [online/modes/nightop.md](../online/modes/nightop.md#the-co-op-run) and [the reward shop](../online/modes/nightop-shop.md) |
 | Score attack: a round you sit out, a round that ends with no ranking, your run's start, waves, end and place with the UI off | See [Score attack](../online/modes/scoreattack.md#what-you-see) |
 | Fishing tournament: a start, a tournament you sit out, one that ends with no ranking, a reloaded game; with the UI off GO, your place and points, your end, the first three and your place | See [Fishing tournament](../online/modes/fishing.md#what-you-see) |

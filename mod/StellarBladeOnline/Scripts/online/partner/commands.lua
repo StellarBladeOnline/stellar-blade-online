@@ -39,7 +39,7 @@ function Partner.new(o)
         end
         look[feature]=state=='on'
         puppet.rebuild('look')
-        return true,named..' '..state..' until the mod reloads (game start or Ctrl+R; coop-settings.txt unchanged); '
+        return true,named..' '..state..' until the mod reloads (game start or Ctrl+R; sbo-settings.txt unchanged); '
             ..'the ghost is built again.'
     end
     -- coop record and coop replay: on (with the ghost on, which publishes her capture) or off.

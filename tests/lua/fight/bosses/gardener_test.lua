@@ -265,8 +265,8 @@ assert(ok==false and why=='The game has no SkillActiveStepTable loaded: nothing 
 present.SkillActiveStepTable=true
 status_text='mod=v\nlion=off\n'
 ok,why=gd.command()
-assert(ok==false and why=='coop-status.txt has no gardener line: the native part is off, or older than coop gardener '
-    ..'fight (coop-link.log): nothing was asked' and #asked==0,why)
+assert(ok==false and why=='sbo-status.txt has no gardener line: the native part is off, or older than coop gardener '
+    ..'fight (sbo-link.log): nothing was asked' and #asked==0,why)
 
 -- coop gardener fight rows: one gardener rows request with its 5 addresses (a table it never writes may be missing),
 -- then the wait and the read-back.

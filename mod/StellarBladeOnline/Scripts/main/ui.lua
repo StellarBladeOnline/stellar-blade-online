@@ -15,7 +15,7 @@ local print,log=M.print,M.log
 -- Each module's groups are its build steps (main/loader.lua's build), run here at their old places.
 if M.settings then
     local Ui=require('ui.kit.kit')
-    M.kit=Ui.kit({log=M.ui_log,store=M.link.store('coop-ui.txt'),scale=M.settings.ui_scale,sounds=M.settings.ui_sounds,
+    M.kit=Ui.kit({log=M.ui_log,store=M.link.store('sbo-ui.txt'),scale=M.settings.ui_scale,sounds=M.settings.ui_sounds,
         uidev=M.link.uidev})
     require('main.loader').build(M,'online.session','box',Ui)
     require('main.loader').build(M,'online.partner','hud',Ui)

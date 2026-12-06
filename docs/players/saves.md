@@ -11,7 +11,7 @@ The step-by-step procedures for players are in [INSTALL.md](../../INSTALL.md#sav
   land in or leave that co-op save, or when you pay 500 betacrystal to bring the bike back at Xion, on any save (see
   [vehicles/bike.md](../vehicles/bike.md#bringing-it-back-at-xion)).
   The shop's points (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)), the gifts' mailbox and the place where
-  you left the [bike](../vehicles/bike.md#where-the-bike-stays) (`coop-bike-<steamid>-<saves><index>.txt`, one file per Steam
+  you left the [bike](../vehicles/bike.md#where-the-bike-stays) (`sbo-bike-<steamid>-<saves><index>.txt`, one file per Steam
   account and save) are kept in the mod folder, not in a save, so restoring a save backup does not change them.
 - The native part reads your saves only to make their co-op copies, `StellarBladeCoop00.sav` to `04.sav`, on a
   `saves convert` or `saves coop` request at the title. The question on the title screen and `auto_coop_save=always`
@@ -40,7 +40,7 @@ The step-by-step procedures for players are in [INSTALL.md](../../INSTALL.md#sav
 - In the save folder, the mod also reads the co-op marker `StellarCoopSlot.txt` (every 5 s), which names the
   [manual co-op slot](#manual-co-op-slot).
 - Every 5 s the native part also lists the names, sizes and write times of the files in the save folder, without
-  opening any save, and logs each change in `coop-link.log`. `coop report` sums the changes up. This log shows when
+  opening any save, and logs each change in `sbo-link.log`. `coop report` sums the changes up. This log shows when
   the game itself writes its saves.
 - On the pinned game build only, and until `coop off`, the mod reads which slot the game entered (every 250 ms), for
   the `slot=` line of `coop status`.
@@ -123,7 +123,7 @@ A co-op save is either a co-op copy, which the mod makes, or the manual co-op sl
 
 The co-op copies are `StellarBladeCoop00.sav` to `04.sav`, one for each of your saves, beside them. The mod makes them
 at the title, then switches the game's save file name from `StellarBladeSave` to `StellarBladeCoop`. From then on every
-load and save of the game uses the copies, until the game restarts. `auto_coop_save` in `coop-settings.txt` (or in
+load and save of the game uses the copies, until the game restarts. `auto_coop_save` in `sbo-settings.txt` (or in
 Options) says when:
 
 | Value | At the title |
@@ -162,7 +162,7 @@ native part. That pass:
   and stays kept);
 - replaces nothing if the backup fails, and refuses a slot with no save of yours.
 
-The `convert=` line shows the pass as any other, and `coop-link.log` has `slot N's co-op copy replaced` or why not.
+The `convert=` line shows the pass as any other, and `sbo-link.log` has `slot N's co-op copy replaced` or why not.
 `coop saves coop` is refused until that pass ends, since the other slots may have no copy or an older one; once it has
 ended, `coop saves coop` runs its own pass over every slot first.
 
@@ -221,7 +221,7 @@ copies, and switches neither. As with a refresh, the first time it only says wha
 - leaves the co-op copies and `StellarCoopSaves.txt` as they are, and stops before its write when the title screen
   goes or the save name changes.
 
-`coop-link.log` has `StellarBladeCoop0N.sav exported to StellarBladeSave0M.sav (<size> bytes)`, or why not. A refusal
+`sbo-link.log` has `StellarBladeCoop0N.sav exported to StellarBladeSave0M.sav (<size> bytes)`, or why not. A refusal
 lists what it found and what to do before you export again: use up or sell the items and take them off the quick
 slots, open and close `coop nightop shop` so that the Beta Seeds go back to the wallet, switch the gun to another
 ammo, or rest at a full camp (one with a phone booth) outside the area; then save. The mod's camps in the area are
@@ -254,7 +254,7 @@ takes a save that came from one of those in these cases, so do not export it:
   deleted by hand.
 
 The mod runs one pass at a time. A refresh, an export or a shortcut load asked while another pass runs is refused, and
-`coop-link.log` says `a conversion is under way`.
+`sbo-link.log` says `a conversion is under way`.
 
 To check, `coop status` (or the `[StellarCoop] link: slot=...` line in `UE4SS.log`) shows the slot line:
 
@@ -270,7 +270,7 @@ The `convert=` line gives the last copy pass: `idle`, `busy <done>/<jobs>`, `don
 
 ### Copies before each save
 
-With `sbo_lobby=on` in `coop-settings.txt`, Lua sends `sbo on` at each load, and from then until the game exits the
+With `sbo_lobby=on` in `sbo-settings.txt`, Lua sends `sbo on` at each load, and from then until the game exits the
 native part keeps a copy of a co-op save each time the game writes it. Once the game's save queue is empty again
 after a write to `StellarBladeCoop0N.sav`, the mod reads the game's own copy of the version before that write,
 `Backup\StellarBladeCoop0N_Old.sav` in the save folder, checks it as the game does (header and CRC-32), writes it as
@@ -289,7 +289,7 @@ copy back over `StellarBladeCoop0N.sav`, it writes the file it replaces into the
 `-replaced.sav` file: it can hold play made after the session (for example after `coop off` in the lobby and a reload
 by the game), so only you delete it, once you no longer need it.
 
-`coop-link.log` has `saves: copy of StellarBladeCoop0N.sav before the game's save: <name> (kept <k>, removed <r>)`,
+`sbo-link.log` has `saves: copy of StellarBladeCoop0N.sav before the game's save: <name> (kept <k>, removed <r>)`,
 or why no copy was made. These copies are the first backups the mod removes.
 
 ### Manual co-op slot
@@ -338,7 +338,7 @@ slots, suit slots and the place. The file starts from a cleaned developer save o
   that file: your own saves and the co-op copies are not read or written. Going back to them needs a game restart.
 - The file is written through a name check of its own: only `StellarBladeOnln00.sav` and its `.coop-tmp`.
 - Until the title's Online entry exists, `coop saves online <map> <1-4>` tests the path with a sample instead of the
-  server's data (see [usage.md](../usage.md)). Each step goes to `coop-link.log`, from `online shell:` to
+  server's data (see [usage.md](../usage.md)). Each step goes to `sbo-link.log`, from `online shell:` to
   `online pick armed`.
 - While the save name reads `StellarBladeOnln`, the game's newest-save pick always answers `StellarBladeOnln00.sav`.
   At the title, Load Game, New Game and New Game+ load that file too.

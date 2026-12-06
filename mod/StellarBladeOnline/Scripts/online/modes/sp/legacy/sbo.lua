@@ -72,7 +72,7 @@ end
 local ROLE = { solo = true, host = true, guest = true }
 
 function M.request()
-    local t, why = kv(sbo_file("coop-sp-request.txt"))
+    local t, why = kv(sbo_file("sbo-sp-request.txt"))
     if not t then return nil, why end
     local r = {
         run = t.run and #t.run <= 40 and not t.run:find("[^%w_-]") and t.run ~= "" and t.run or nil,
@@ -87,15 +87,15 @@ function M.request()
 end
 
 function M.player()
-    local p = (sbo_file("coop-sp-player.txt") or ""):match("^%s*(%d+)%s*$")
+    local p = (sbo_file("sbo-sp-player.txt") or ""):match("^%s*(%d+)%s*$")
     if p then return p end
-    local t = kv(sbo_file("coop-sp-request.txt"))
+    local t = kv(sbo_file("sbo-sp-request.txt"))
     return t and t.steamid and t.steamid:match("^%d+$") or nil
 end
 
 function M.bought()
     local set, p = {}, M.player()
-    local txt = p and sbo_file("coop-sp-bought-" .. p .. ".txt")
+    local txt = p and sbo_file("sbo-sp-bought-" .. p .. ".txt")
     for line in (txt or ""):gmatch("[^\r\n]+") do
         local id = line:match("^%s*(.-)%s*$")
         if id ~= "" and id:sub(1, 1) ~= "#" then set[id] = true end

@@ -5,7 +5,7 @@
 -- Steam friend included), the co-op line's (a camp phone booth's page: the same session rows, Co-op menu and
 -- Hang up), a cursor that skips section headers and wraps, Leave and Remove only on a second Select of
 -- that same row within 3 s, the Options tree (every co-op setting as a toggle, a choice, a range or a key),
--- its values read as the mod reads coop-settings.txt, each change as the one line to rewrite, key rebinds checked
+-- its values read as the mod reads sbo-settings.txt, each change as the one line to rewrite, key rebinds checked
 -- against the other keys, Enter for a key's default and Reset all keys.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local M=require('ui.kit.model')

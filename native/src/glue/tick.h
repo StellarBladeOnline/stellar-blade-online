@@ -18,8 +18,8 @@
 #include "game/twins.h"    // Stat
 
 namespace coop::pose {
-// Worker thread, every pass: pins the build once; reads coop-session.txt, coop-components.txt (EVE's capture, sent on
-// as the wire table) and each ghost slot's coop-display file (the ghost Lua built for the slot's remote table, read
+// Worker thread, every pass: pins the build once; reads sbo-session.txt, sbo-components.txt (EVE's capture, sent on
+// as the wire table) and each ghost slot's sbo-display file (the ghost Lua built for the slot's remote table, read
 // only while the slot holds one; game/core.h's slot_file) when they change, the last at every pass while the ghost for
 // a slot's new remote table is awaited; logs what the game thread produced (write refusals, faults, counters every
 // 60 s) through event; while the Night Operation poller is on, samples it every 100 ms into nightop-probe.txt (it
@@ -28,14 +28,14 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
 // Her asset names (game/events.h's SBA lines), worker thread. asset_lines(): the lines the game thread named since the
 // last call, for glue/steam.cpp's NameBook (while coop loopback runs and no link session is on, slot 0's table takes
 // them too: in a link session slot 0 holds a member's names). asset_line_in(): a member's SBA line with her ghost slot
-// (kMaxRemote or more: none), into the slot's table and its coop-names file. asset_keys_clear(): a link session starts
+// (kMaxRemote or more: none), into the slot's table and its sbo-names file. asset_keys_clear(): a link session starts
 // or ends, the game thread's asset keys start again from 1. asset_slot_reset(): the slot's member changed, its names,
-// its coop-names and coop-loaded files and its loaded objects go.
+// its sbo-names and sbo-loaded files and its loaded objects go.
 std::vector<std::string> asset_lines(bool linked);
 void asset_line_in(size_t slot, const std::string &line);
 void asset_keys_clear();
 void asset_slot_reset(size_t slot);
-// Worker thread: coop-state.txt as last read (every 250 ms): whether a save is loaded, the send rate, the synced photo
+// Worker thread: sbo-state.txt as last read (every 250 ms): whether a save is loaded, the send rate, the synced photo
 // mode's fields (ours, photo_sync and photo_freeze_max); its defaults until Lua wrote one.
 coop::State lua_state();
 // Worker thread, every pass after worker_poll: sends the newest encoded pose, hands what the loopback's delay line and
@@ -58,8 +58,8 @@ void table_again();
 // together, and either takes over from the linked members until it is off, as slot 0's single source; turning either
 // off removes slot 0's remote table, so the ghost goes with it.
 std::string ask_loopback(bool on, uint32_t delay_ms, uint32_t jitter_ms, uint32_t loss_percent);
-std::string ask_record(bool on);  // EVE's capture and poses into coop-record.bin, written at the stop.
-std::string ask_replay(bool on);  // coop-record.bin played in a loop as the remote side.
+std::string ask_record(bool on);  // EVE's capture and poses into sbo-record.bin, written at the stop.
+std::string ask_replay(bool on);  // sbo-record.bin played in a loop as the remote side.
 // Worker thread: the nightop request (Phase 6). Starts the read-only poller on the pinned build (no-op when on) and,
 // with rule, arms its verdict 60 s later, once a run. Returns the line for the log.
 std::string ask_nightop(bool rule, uint64_t now_ms);
@@ -83,7 +83,7 @@ int loaded_slot();
 slot::Saves saves();
 // Worker thread: the read-only probe's line for the log (game/slot.h's probe), or why it read nothing.
 std::string saves_probe();
-// Worker thread: coop-status.txt's newestsave= line (online/entry/newest.h's line): the save SB takes as the newest
+// Worker thread: sbo-status.txt's newestsave= line (online/entry/newest.h's line): the save SB takes as the newest
 // of its slot list, read only, or newestsave=off on another build and after coop off, which read nothing.
 std::string entry_status();
 // Worker thread: why saves() reads off or unread (another build, coop off, or the name's walk), or empty.
@@ -114,7 +114,7 @@ std::vector<std::string> online_pick_pass();
 // marker: the slot StellarCoopSlot.txt names. A mode starts only on the pinned build and before coop off, else is
 // refused with why; probe, record and replay also need a co-op save (slot=coop) then. It runs while a save is loaded
 // and our player is not in SB's photo mode (and, for on, a friend is linked and the save is a co-op one). record and
-// replay use coop-fight-record.txt in the mod folder. Returns the line for the log.
+// replay use sbo-fight-record.txt in the mod folder. Returns the line for the log.
 std::string ask_fight(const coop::Request &request, int marker);
 // Worker, every pass after the link's tick. lines: her channel-2 lines; send: ours to her (hp unreliable, false when
 // not queued); hosting: we own the lobby. Hands her lines to the job and its lines to send (or to the recording), logs
@@ -132,7 +132,7 @@ bool fight_pass(uint64_t now_ms, bool linked, bool hosting, int marker, const st
 // fight/enemies/worker.h's Worker::qte_owners), for story together through the hub. Empty after a world change or the
 // end of the shared fight's session.
 std::vector<coop::boss_rows::Owner> fight_qte_owners();
-// Worker: coop-status.txt's fight line (fight/enemies/engine.h's Worker::detail).
+// Worker: sbo-status.txt's fight line (fight/enemies/engine.h's Worker::detail).
 std::string fight_status();
 // The shared quests' record beside each co-op slot, in this account's save folder (glue/steam.cpp's, through
 // game/twins.h's name check and put): load gives "" when there is none and false when it cannot be read; save writes
@@ -147,7 +147,7 @@ std::string ask_quests(const coop::Request &request);
 // Worker, every pass after the link's tick and before fight_pass: takes the SBQ lines out of lines (a partner's go to
 // the engine; the rest are the shared fight's, world's and story's), hands the game thread the save-slot line its gate
 // reads, starts and stops the side for the asks and the gates. It sends, logs and writes what the game thread's passes
-// made (coop-quests.log, the record beside the co-op slot through files, coop-quests-record.txt in the mod folder).
+// made (sbo-quests.log, the record beside the co-op slot through files, sbo-quests-record.txt in the mod folder).
 // hosting: we own the lobby; partners: on the host, every guest linked past the handshake (one quest::Host each); on a
 // guest, the host; none while nobody is linked; pair: Link::partner(), whose step lines the host takes (on a guest:
 // none sent while 0); send: a line to that member on channel 2, reliable (false when it cannot go); marker: the slot
@@ -156,7 +156,7 @@ void quest_pass(uint64_t now_ms, bool hosting, const std::vector<uint64_t> &part
                 std::vector<coop::FightLine> &lines, bool (*send)(const std::string &, uint64_t),
                 const QuestFiles &files);
 // Worker thread, the shared world (game/objects/sync.h, game/objects/engine.h): Lua's world request (Command::world).
-// on and off set shared_world until the next ask (off until the first one); status returns coop-status.txt's world
+// on and off set shared_world until the next ask (off until the first one); status returns sbo-status.txt's world
 // line.
 // Refused off the pinned build and after coop off. Returns the line for the log.
 std::string ask_world(const coop::Request &request);
@@ -169,12 +169,12 @@ std::string ask_world(const coop::Request &request);
 // once, the hooks out, nothing more.
 void world_pass(uint64_t partner, bool host, bool match, std::vector<std::string> &lines,
                 bool (*send)(const std::string &));
-// Worker: coop-status.txt's world line (game/objects/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
+// Worker: sbo-status.txt's world line (game/objects/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
 // unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or world=off why=build|coop_off, or
 // world=stopped after a fault.
 std::string world_status();
 // Worker thread, story together (game/story/sync.h, game/story/engine.h): Lua's scenes request (Command::scenes). on
-// and off set shared_story until the next ask (on until the first one); status returns coop-status.txt's story line.
+// and off set shared_story until the next ask (on until the first one); status returns sbo-status.txt's story line.
 // Refused off the pinned build and after coop off. Returns the line for the log.
 std::string ask_scenes(const coop::Request &request);
 // Worker thread, spectate (fight/enemies/spectate.h): Lua's spectate request (Command::spectate). on and off set the
@@ -198,7 +198,7 @@ bool fight_spectating();
 void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string> &lines,
                 bool (*send)(const std::string &), const std::vector<coop::boss_rows::Owner> &qte, bool spectating,
                 std::vector<uint32_t> &qte_ended);
-// Worker: coop-status.txt's story line (game/story/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
+// Worker: sbo-status.txt's story line (game/story/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
 // unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or story=off why=build|coop_off, or
 // story=stopped after a fault.
 std::string story_status();
@@ -222,7 +222,7 @@ uint32_t zone_type();
 // Refused off the pinned build, after coop off and after the rows' fault, and not asked again once every row of the
 // batch is in. Returns the line for the log; fight_pass logs the game thread's answer.
 std::string ask_rows(const coop::Request &request);
-// Worker: coop-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal and teamshop lines (rows/rows.h's
+// Worker: sbo-status.txt's lion, gardener, tendril, bolt, mxiii, shop, signal and teamshop lines (rows/rows.h's
 // status_line), one per batch, joined by a line break: "<word>=off", or the state (waiting, rows, refused, fault) with
 // added=<n>/<N>, asks=<a>, spawns=<s> and that state's own fields; then the shock line (rows/shock.h's shock_line: off,
 // in, refused or fault), then the nightshop line (online/modes/nightop/shop_ui.h's), the roxanne and lily lines
@@ -294,7 +294,7 @@ std::string ask_scaling(const coop::Request &request);
 // Worker thread, raid bosses (world/raids/raid.h): Lua's raid spawn (refused with why nospot until a raid spot is
 // read in game) and raid drop. Returns the line for the log.
 std::string ask_raid(const coop::Request &request);
-// Worker: coop-status.txt's shared quests lines (game/quests/engine.h's Worker::status), then the signalquest line
+// Worker: sbo-status.txt's shared quests lines (game/quests/engine.h's Worker::status), then the signalquest line
 // (story/quests/own.h's status_line, on the pinned build until coop off), each ending in a line break.
 std::string quest_status();
 // Worker thread, the mod's own quests (story/quests/own.h): Lua's signal watch (the reads start; none before any signal
@@ -315,7 +315,7 @@ std::string ask_sbo(const coop::Request &request);
 // shown and game/slot.h's not_title is empty. Whatever sbo_lobby and saves say. True while a co-op slot's record waits
 // for C1 or its check runs, so the co-op saves' conversion pass waits.
 bool sbo_title_pass(bool title);
-// Worker: coop-status.txt's sbo line (game/sbo.h's status_line), on every build: sbo=off with zeros until an ask.
+// Worker: sbo-status.txt's sbo line (game/sbo.h's status_line), on every build: sbo=off with zeros until an ask.
 std::string sbo_status();
 // The SBO lobby's files, this account's (glue/steam.cpp's WinFs), for game/sbo_record.h's and game/rotation.h's work on
 // the worker. stat, read, write, rename and remove are game/twins.h's, in the account's folder; the rotation calls take
@@ -338,7 +338,7 @@ struct SboFs {
 };
 // Worker thread, once the account is known: its files, kept for the run (the first call only counts).
 void sbo_files(SboFs *fs);
-// Worker: coop-status.txt's pilot line (same-place enemies): "pilot=on piloted=<n> owned=<n> drawn=<n>",
+// Worker: sbo-status.txt's pilot line (same-place enemies): "pilot=on piloted=<n> owned=<n> drawn=<n>",
 // "pilot=off why=<word>", "pilot=stopped" or "pilot=refused why=<why>", with " probe=on" and " test=<how far>" before
 // the why.
 std::string pilot_status();
@@ -350,7 +350,7 @@ bool can_freeze();
 // coop freeze whose time is up, logs what the game thread did (a hold a new world ended, a pause applied again, a
 // fault) and returns a line for the player's screen (the fault's), or empty.
 std::string freeze_pass(bool sync, uint64_t now_ms);
-// Worker: our pause tag is held (coop-status.txt's frozen=).
+// Worker: our pause tag is held (sbo-status.txt's frozen=).
 bool frozen();
 // The coop freeze request (the solo tests): on, our pause tag held for ms, until coop freeze off, coop off or the
 // world it paused is gone (a load); or off. On the pinned build only. Returns the line for the log.
@@ -459,7 +459,7 @@ void stage_pass();
 // The Online flow's title stage (online/entry/title_game.inc), worker thread. Every pass: a line for each memory read
 // Lua asked and each repair after a map change. Its fault is said once.
 void title_pass();
-// The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. coop-keep.txt's lines (core/keep.lua writes the whole
+// The keep (glue/tick/keep_game.inc, game/keep.h), worker thread. sbo-keep.txt's lines (core/keep.lua writes the whole
 // list each time it grows) into the keep's list; the game thread asks SB for the new ones at its next look. Returns a
 // line for the log the first time a line is refused (not an object path, or the list full), else empty.
 std::string keep_take(const std::string &text);
@@ -474,10 +474,10 @@ std::string theater_pass();
 void ask_weather(const coop::Request &request);
 // Every pass: logs each new state or region Lua asks.
 void weather_pass();
-// coop-status.txt's wx= and wxf= lines, each with its newline: the weather of the asked region at the shared clock
+// sbo-status.txt's wx= and wxf= lines, each with its newline: the weather of the asked region at the shared clock
 // and every region's next two spells inside 120 real minutes.
 std::string weather_status();
-// coop-status.txt's sky line (world/daynight/sky.h's line) and its newline: the state, the light of the hour asked, the
+// sbo-status.txt's sky line (world/daynight/sky.h's line) and its newline: the state, the light of the hour asked, the
 // elements written and whether EVE stands in env sunlight; refused off the pinned build.
 std::string sky_status();
 // "engine=on" (plus " loopback=on <delay> <jitter> <loss>" or " loopback=waiting", " record=on", " replay=on",
@@ -490,13 +490,13 @@ std::string sky_status();
 // " theater=fault" on the pinned build before coop off, then " nightop=on" or " nightop=rule" (once the rule was
 // asked) last while the poller runs: no per-frame counters.
 std::string status();
-// Worker: coop-status.txt's activated line (game/camps.h's line), the camps this save has activated and the camp EVE
+// Worker: sbo-status.txt's activated line (game/camps.h's line), the camps this save has activated and the camp EVE
 // respawns at as of the game thread's last check: "activated=<n>:<alias>,..." with " rested=<alias>" when known, or
 // "activated=none:<why>"; empty before the first check, off the pinned build and after coop off.
 std::string camps_status();
-// Worker: coop-status.txt's camptext line (game/camp_text.h's line): wait, ready or fault; empty off the pinned build.
+// Worker: sbo-status.txt's camptext line (game/camp_text.h's line): wait, ready or fault; empty off the pinned build.
 std::string camp_text_status();
-// Worker: coop-status.txt's uidev line, SB's input device as the game thread last read it: "uidev=<n>", 1 a QWERTY
+// Worker: sbo-status.txt's uidev line, SB's input device as the game thread last read it: "uidev=<n>", 1 a QWERTY
 // keyboard, 2 an AZERTY one, 3 to 6 a pad type. Empty before the first read, off the pinned build and after a fault.
 std::string uidev_status();
 // Worker thread, the Xion guard's lines (online/modes/nightop/guard_text.h): Lua's guardtext request, a culture and his

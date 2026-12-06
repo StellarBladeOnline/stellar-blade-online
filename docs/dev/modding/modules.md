@@ -81,7 +81,7 @@ files:
 - `glue/tick.h`: the declarations of `ask_loading` and `loading_pass`;
 - `tests/native/link/protocol_test.cpp`: `loading lift` parses, its near misses do not.
 
-A part that writes a line of `coop-status.txt` adds it in `glue/tick/status.inc`. The team shop's
+A part that writes a line of `sbo-status.txt` adds it in `glue/tick/status.inc`. The team shop's
 `teamshop_status()` gives its `teamshopui=` line there.
 
 ## A skeleton module

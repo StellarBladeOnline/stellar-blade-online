@@ -12,7 +12,7 @@
 -- state is written.
 -- Before the first change, EVE's look (body and face paths, the body's physics asset override, its material
 -- overrides, the hidden state of each hair component and of Mesh_Face, SBHair's mesh, AnimBP class, physics asset override,
--- RelativeRotation, RelativeLocation and material overrides) is kept with the id in coop-character.txt (link.store),
+-- RelativeRotation, RelativeLocation and material overrides) is kept with the id in sbo-character.txt (link.store),
 -- so coop character off, coop off and a Lua reload give it back. The file's id goes on again at the first tick with EVE
 -- in the world.
 -- The tick (250 ms, main/pass.lua):
@@ -283,10 +283,10 @@ function Wear.mats_of(field)
     return out
 end
 
--- o: log (the [CH] lines), store (coop-character.txt through link.store), status (the link's status line),
+-- o: log (the [CH] lines), store (sbo-character.txt through link.store), status (the link's status line),
 -- closet_worn (Stellar Closet has a look on EVE), wear_worn (a coop wear suit is on her body), clock (seconds), size
 -- (characters/size.lua's object, made here when nil).
--- coop-character.txt: the id, EVE's body path, face path, physics asset path ('' for none) and one 0 or 1 per hair
+-- sbo-character.txt: the id, EVE's body path, face path, physics asset path ('' for none) and one 0 or 1 per hair
 -- component in Wear.HAIRS order (1: hidden), 'mix' or '', then SBHair's kept mesh, AnimBP class, physics asset,
 -- rotation (Pitch,Yaw,Roll) and location (X,Y,Z), all '' for a row without hair, then the body's kept material
 -- overrides (mats_text), then 1 when Mesh_Face was hidden, then SBHair's kept material overrides (mats_text, '' for a
@@ -332,7 +332,7 @@ function Wear.new(o)
         if (f[1] or '')=='' then return end
         if not Roster.get(f[1]) then
             store.clear()
-            log('coop-character.txt: unknown character '..f[1]..', dropped')
+            log('sbo-character.txt: unknown character '..f[1]..', dropped')
             return
         end
         choice,kept=f[1],{body=f[2],face=f[3],physics=f[4] or '',hidden={}}
@@ -346,7 +346,7 @@ function Wear.new(o)
                 and {Pitch=tonumber(pitch),Yaw=tonumber(yaw),Roll=tonumber(roll)} or nil,
                 location=x and {X=tonumber(x),Y=tonumber(y),Z=tonumber(z)} or nil,mats=Wear.mats_of(f[14])}
         end
-        log('coop-character.txt: '..choice..' goes on again once EVE is in the world')
+        log('sbo-character.txt: '..choice..' goes on again once EVE is in the world')
     end
     local function theater()
         local f=(status() or ''):match('theater=(%S+)')
@@ -396,7 +396,7 @@ function Wear.new(o)
                 local back,line=size.apply(was)
                 if not back then log(row.id..': real size not put back: '..line) end
             elseif not was and size.on() then size.restore() end
-            return false,'coop-character.txt not written ('..tostring(why)..')'
+            return false,'sbo-character.txt not written ('..tostring(why)..')'
         end
         k.mixed=mixed -- Whether the suit's overrides stay on the body: give_back puts them again only when they left.
         local ok,e=pcall(function()
@@ -536,7 +536,7 @@ function Wear.new(o)
         elseif aside=='outside' then return
         elseif aside=='cutscene' then why='the cutscene ended'
         else
-            why=at and 'a new EVE' or 'coop-character.txt'
+            why=at and 'a new EVE' or 'sbo-character.txt'
             -- Wait for the game to finish dressing the new EVE: her body path unchanged for SETTLE seconds.
             local t=clock()
             if body~=seen then seen,seen_at=body,t end
@@ -556,7 +556,7 @@ function Wear.new(o)
             return
         end
         local ok,e=wear(p,row)
-        if ok and (why=='a new EVE' or why=='coop-character.txt') then grace=clock()+Wear.GRACE end
+        if ok and (why=='a new EVE' or why=='sbo-character.txt') then grace=clock()+Wear.GRACE end
         if ok then log(choice..' on again ('..why..')')
         elseif choice then aside,at='outside',nil; log(choice..' not on again ('..why..'): '..tostring(e)) end
     end

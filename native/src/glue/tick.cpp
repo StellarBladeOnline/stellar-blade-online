@@ -7,15 +7,15 @@
 // never allocations). Every engine access runs under SEH; the first fault latches the feature off for the run and is
 // logged with its code, the DLL offset, the address and the part.
 //
-// The ghost (Phase 3b), one path whatever its source. Lua publishes EVE's capture (coop-components.txt); the worker
+// The ghost (Phase 3b), one path whatever its source. Lua publishes EVE's capture (sbo-components.txt); the worker
 // sends it as the wire table (game/table.h), and while the loopback runs, a recording is made or a friend is linked the
 // game thread reads EVE every send interval (send_rate, within the byte budget) and encodes her pose as a keyframe or a
 // delta against the last keyframe (game/codec.h, protocol 9) for the worker to send. All that is sent goes through
 // wire_send: into the loopback's delay line (game/stream.h), into the recording (online/partner/record.h) and to the
 // linked friend over Steam (Phase 4, glue/steam.cpp). All that is received comes back through wire_receive, from the
-// delay line, a replayed recording or the friend: a table is checked and handed to Lua as coop-remote.txt, Lua builds
-// the ghost from it and names what it built in coop-display.txt (in a match lobby each other member has a ghost slot of
-// her own, slot k from 1 with coop-remote-<k>.txt and coop-display-<k>.txt); a pose (a keyframe, or a delta rebuilt
+// delay line, a replayed recording or the friend: a table is checked and handed to Lua as sbo-remote.txt, Lua builds
+// the ghost from it and names what it built in sbo-display.txt (in a match lobby each other member has a ghost slot of
+// her own, slot k from 1 with sbo-remote-<k>.txt and sbo-display-<k>.txt); a pose (a keyframe, or a delta rebuilt
 // on the held keyframe) is decoded with that table into the playback, whose pose for each frame the game thread
 // writes into the ghost's leaders, and the main mesh's world transform into its mailbox for Lua to place it. With
 // effect lines in her capture (protocol 6), her effects travel in the pose's six slots too, and the drawn slots go
@@ -44,7 +44,7 @@
 // its env array, coop_tick reaches the world's WorldSettings through SB's player controller and writes the light of
 // the shared clock's hour into SB's env array, from each element's own values, under its own SEH latch; SB's blend
 // does the per-frame work. Lua's sky request picks the map's horizon and heading, a pinned hour or a hold; an off,
-// coop off and the first fault put SB's values back. sky_status() gives coop-status.txt's sky line; the worker logs
+// coop off and the first fault put SB's values back. sky_status() gives sbo-status.txt's sky line; the worker logs
 // each change of state.
 //
 // The toxic storm's damage (world/weather/weather_game.inc, world/weather/weather.h): each frame coop_tick runs the
@@ -61,7 +61,7 @@
 // probe runs, reads each enemy (found by GUID through SB's two read-only lookups) and SB's show manager into one SBE
 // message and the show lines, under its own SEH latch, pilot, whose first fault also asks the job to let every frozen
 // copy go. The worker sends them to her while the shared fight runs on (SBE on channel 1, the lines on channel 2), puts
-// them in a recording being made, and logs them to coop-fight.log while the probe runs, with a stats line a second
+// them in a recording being made, and logs them to sbo-fight.log while the probe runs, with a stats line a second
 // while same-place enemies run. The write half, under the same latch: her SBE and show lines (from her, or from a
 // replayed recording) come to the game thread through the same lock, and each frame every copy this side draws is found
 // again by its GUID and driven at the ghost's draw time (game/pilot.h's Driver): its movement component out of SB's
@@ -86,8 +86,8 @@
 // The shared quests (Phase 12, game/quests/engine.h): every 250 ms coop_tick runs the engine's pass on the game thread,
 // where SB's quest manager runs, under their own SEH latch: it reads the quest unit and, on the guest, makes at most
 // one step through SB's own quest functions. The worker's side (the Worker) takes her SBQ lines out of channel 2, hands
-// the game thread the save-slot line its gate reads, starts and stops the side, and writes coop-quests.log, the record
-// beside the co-op slot (through glue/steam.cpp's save folder) and coop-quests-record.txt. A fault turns them off for
+// the game thread the save-slot line its gate reads, starts and stops the side, and writes sbo-quests.log, the record
+// beside the co-op slot (through glue/steam.cpp's save folder) and sbo-quests-record.txt. A fault turns them off for
 // the run; the ghost, the link and the shared fight go on.
 //
 // The shared world (game/objects/engine.h, game/objects/sync.h): once its gates first open (shared_world on, a friend
@@ -116,12 +116,12 @@
 //
 // The camps this save has activated (game/camps.h): every 250 ms, once the client is in game and no warp, respawn or
 // logic task is in flight, the game thread asks SB's own camp list for each travel type at most every 2 s, and reads
-// the camp EVE respawns at, under its own SEH latch; camps_status() gives both as coop-status.txt's activated line for
+// the camp EVE respawns at, under its own SEH latch; camps_status() gives both as sbo-status.txt's activated line for
 // online/group/travel.lua and world/maps/matrix13/level/travel.lua. A load drops the list until the next read.
 //
 // Matrix XIII's camp names (game/camp_text.h): every 250 ms, at the title and with coop off too, the game thread adds
 // its 12 entries to StringTable_UI once the table has loaded, and rewrites them on a language change, under its own SEH
-// latch; camp_text_status() gives coop-status.txt's camptext line, which world/maps/matrix13/level/travel.lua waits
+// latch; camp_text_status() gives sbo-status.txt's camptext line, which world/maps/matrix13/level/travel.lua waits
 // for.
 // The Xion guard's 12 texts (online/modes/nightop/guard_text.h) are written on the game thread from Lua's guardtext
 // request, under their own SEH latch. coop off writes their Korean sources back.
@@ -188,7 +188,7 @@
 // status() puts race_hold=, race_tick= and race_retick= in the engine line for online/modes/race/drive.lua and
 // doro.lua. The worker logs each change.
 //
-// The keep (game/keep.h): the worker adds the object paths Lua writes to coop-keep.txt to the keep's list. Every 250 ms
+// The keep (game/keep.h): the worker adds the object paths Lua writes to sbo-keep.txt to the keep's list. Every 250 ms
 // the game thread asks SB's own streamable manager for the paths added since its last look in one request, as the
 // bike's preload asks. It keeps the handle for the game run. Once the handle's loaded flag is set it finds each path
 // in memory. All of it runs under its own SEH latch; status() puts the counts in the engine line for core/keep.lua.
@@ -226,7 +226,7 @@
 // The SBO lobby's Join (game/sbo.h): on Lua's sbo arm the worker swaps one pointer of the game's image once a run, the
 // ZoneEvent action's vtable +0x88, for a hook on the game thread that counts the action whose alias is the recruiter's
 // Join and always runs the game's function; the worker logs the first Join, swaps back at coop off and puts the count
-// in coop-status.txt's sbo line. After sbo on, the co-op saves' copies (game/rotation.h): each frame the game thread
+// in sbo-status.txt's sbo line. After sbo on, the co-op saves' copies (game/rotation.h): each frame the game thread
 // watches SB's save queue, under its own SEH latch, and once it falls to 0 reads SB's _Old.sav of each co-op save SB
 // just rewrote; the worker writes it into that slot's rotation folder, reads it back, then removes all but the 10
 // newest there, never the open session's copies (game/sbo_record.h's record), and logs each copy. Lua's sbo enter runs

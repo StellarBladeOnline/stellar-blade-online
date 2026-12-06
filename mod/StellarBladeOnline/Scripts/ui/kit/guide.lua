@@ -4,11 +4,11 @@
 -- The first-launch guide (ui/text/guide.lua's nine pages) on the Uplink kit (ui/kit/kit.lua): the Mother Sphere art on
 -- the left, the page's title and body on the right, Page n of 9 with a dot a page, four rows (Next, Back, Don't show
 -- again and Close) and the game's key hints.
--- It opens by itself once a Lua load on the title screen while coop-guide.txt is missing beside coop-settings.txt (the
+-- It opens by itself once a Lua load on the title screen while sbo-guide.txt is missing beside sbo-settings.txt (the
 -- mod's first run), before the co-op saves' question, which waits while waiting() says so; and at any time from the
 -- co-op menu's Guide row and with coop guide, on the title screen or in the game world (there not while the game is
 -- paused or shows a menu); never while another co-op panel is open (busy), whose input it would take and then give to
--- the game as it closes, so the first run's waits. Don't show again, or a close on the last page, writes coop-guide.txt
+-- the game as it closes, so the first run's waits. Don't show again, or a close on the last page, writes sbo-guide.txt
 -- (one line, through the link), and from then on it no longer opens by itself. While it is open the game ignores its
 -- keys (the kit's input, with the mouse cursor shown), and main.lua hands it the co-op saves' question's keys through
 -- front(): up and down move between the rows (past one that cannot run: Back on the first page, Next on the last), left
@@ -27,7 +27,7 @@ local T=require('ui.text')
 local Chat=require('core.line')
 local Parts=require('ui.kit.parts')
 local Guide={}
-local FILE,LINE='coop-guide.txt','The co-op guide opens by itself on the title screen while this file is missing.\n'
+local FILE,LINE='sbo-guide.txt','The co-op guide opens by itself on the title screen while this file is missing.\n'
 local ART,RENDER='\\Assets\\MotherSphere.png','/Script/Engine.Default__KismetRenderingLibrary'
 -- Seconds before the game's input comes back; seconds after it shows before it runs a row; 250 ms ticks with no key
 -- (3 minutes); seconds between two looks at the row under the mouse.
@@ -67,7 +67,7 @@ function Guide.new(o)
     local open,page,cursor,back_at,ready_at,idle=false,1,1,nil,0,0
     local place,here=nil,nil -- Where it opened, where the last slow was: 'title', 'world' or nil (loading).
     local hover,hover_at=false,0 -- The row under the mouse at the last look (false: none since it opened).
-    local tried,seen,stopped=false,nil,false -- Opened by itself this load; coop-guide.txt there (nil: unread).
+    local tried,seen,stopped=false,nil,false -- Opened by itself this load; sbo-guide.txt there (nil: unread).
     local words,hint=G.en,T.en.hint
     local art,painted=nil,nil -- The texture ({o=, full=}, false once an import failed); the view whose image has it.
     local parts,hint_parts=Parts.new(kit,log or function() end,'guide'),{} -- SB's key hints, by slot.
@@ -148,13 +148,13 @@ function Guide.new(o)
             v.hints.icons[i].show(not game)
         end
     end
-    -- coop-guide.txt, once: the guide no longer opens by itself.
+    -- sbo-guide.txt, once: the guide no longer opens by itself.
     local function remember()
         if known() then return end
         seen=true
         local ok,why=link.write_file(FILE,LINE)
-        log(ok and 'guide: coop-guide.txt written: the guide no longer opens by itself'
-            or 'guide: coop-guide.txt not written ('..tostring(why)..'): the guide opens by itself at the next start')
+        log(ok and 'guide: sbo-guide.txt written: the guide no longer opens by itself'
+            or 'guide: sbo-guide.txt not written ('..tostring(why)..'): the guide opens by itself at the next start')
     end
     local function close(why)
         if not open then return end
@@ -234,7 +234,7 @@ function Guide.new(o)
                 tried=true
                 log('guide: it cannot show (the co-op UI is off)')
             elseif kit.whole() then
-                tried=(show('first run: no coop-guide.txt')) -- Not over another panel: tried again at the next slow.
+                tried=(show('first run: no sbo-guide.txt')) -- Not over another panel: tried again at the next slow.
             end
         end
         draw() -- The kit may have built its root again meanwhile: on change only.

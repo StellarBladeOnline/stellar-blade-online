@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Raid bosses' native half, free of Windows: the parse of `raid spawn`'s fields, the spawn guards, the states, the
-// death rule, the killer match and coop-status.txt's raid line (world/raids/raid.lua reads it). The logic job on SB's
+// death rule, the killer match and sbo-status.txt's raid line (world/raids/raid.lua reads it). The logic job on SB's
 // logic thread fills Env and Seen each turn, asks turn() what to do, makes the call and reports back with spawned()
 // or watch(). tests/native/world/raids/raid_test.cpp checks this file.
 //

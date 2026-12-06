@@ -9,7 +9,7 @@ local USE='[StellarCoop] STOP: Use: coop daynight [on | off | status | hour <h>]
 settings_text,status_text,in_world='',plain,true
 load_main(true)
 local o=dn.o
-assert(o.settings.daynight==true and o.status()==status_text and o.store=='store coop-sky.txt')
+assert(o.settings.daynight==true and o.status()==status_text and o.store=='store sbo-sky.txt')
 assert(o.world({GetWorld=function() return {GetAddress=function() return 0x5000 end} end})==0x5000)
 package.loaded.UEHelpers.GetPlayer=function() return nil end -- No EVE (the title): no streaming level asked.
 assert(o.level('/Game/Art/BG/WorldMap/SubLevel/B07/B07_Skysphere_02')==nil)

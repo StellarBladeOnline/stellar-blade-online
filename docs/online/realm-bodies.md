@@ -141,7 +141,7 @@ again.
 | `profile` | On a change of look or outfit. The relay takes one a second |
 | `mid` entries | 10 a second: the 39 nearest players within 150 m, kept until 175 m |
 | `far` entries | 2 a second: the rest within 1 km |
-| `coop-realm-bodies.txt` | At most twice a second, from the worker |
+| `sbo-realm-bodies.txt` | At most twice a second, from the worker |
 | Lua's body pass | Every 250 ms. One asset resolves per pass, four clips load per pass |
 | Moves started | 16 a frame for all bodies. The rest start a frame later, further into their clip |
 | Sound, Niagara and trail keys | The audible set only: the nearest 8 full bodies within 30 m. 16 keys a second a body, 4 spawns a frame, 8 trails at once |
@@ -206,7 +206,7 @@ A viewer rebuilds a body only when the slot's SteamID, look or outfit changes. A
 A move is any clip SB plays in one of EVE's custom animation slots, or any show that plays on her. The tables hold
 1,828 clips and 544 shows of build 26123051.
 
-1. Find the name. Run `coop realm probe on`, play the move, then `coop realm probe off`. `coop-link.log` names each
+1. Find the name. Run `coop realm probe on`, play the move, then `coop realm probe off`. `sbo-link.log` names each
    missing one: `realm act: clip <name> not in the table` or `realm act: show <name> not in the table`.
 2. Make an eve-extract listing of your paks: one JSON file per package, at `<dir>/<package path>.json`.
 3. Run `python3 -I tools/realm_tables.py tables --listing <dir>`. It reads every clip under
@@ -253,7 +253,7 @@ Viewers whose `looks.lua` lacks the new look draw EVE's base suit for it.
 | --- | --- |
 | `coop realm probe on` / `off` | Logs each record the sender makes (`realm act:` lines with the clip, the rate and the start), each missing name and one `realm probe:` counter line a second. Adds the `realm_acts` status line. Refused after `coop off` |
 | `coop realm mirror <0-18>` / `off` | Draws her own sender in slot 191, 3 m to her right, in that look (0 is EVE in her outfit). It needs no sign-in and no session |
-| `coop realm bench <0-64> [full\|simple\|mix]` / `off` | Puts up to 64 bodies in slots 192 to 255 on a ring around her, with or without a session. `mix` makes even bodies full and odd ones simple. Bench 0 gives the line with no body. Writes one `realm bench:` line a second to `coop-link.log` |
+| `coop realm bench <0-64> [full\|simple\|mix]` / `off` | Puts up to 64 bodies in slots 192 to 255 on a ring around her, with or without a session. `mix` makes even bodies full and odd ones simple. Bench 0 gives the line with no body. Writes one `realm bench:` line a second to `sbo-link.log` |
 | `coop realm benchset <word> <value>` | Changes one bench setting until `bench off`: `ring <1-300>` (metres, 5 by default), `acts <0-8>` (records a second per body), `look <0-18\|mix>`, `post`, `hair`, `springs`, `sounds` and `cold` with `on` or `off` |
 
 The bench's `cold on` skips Lua's preload of the core clips and takes any clip of the table, so each clip loads the
@@ -277,7 +277,7 @@ delay from her move to its replay. See SBO-Server's `world/README.md`.
 
 ## Status lines
 
-`coop realm status` and `coop-status.txt` show these lines under the `realm=` line of [SBO shared world](mmo.md):
+`coop realm status` and `sbo-status.txt` show these lines under the `realm=` line of [SBO shared world](mmo.md):
 
 ```
 realm_acts records=<n> superseded=<n> unknown=<n> tears=<n> pairs=<n> shows=<n>

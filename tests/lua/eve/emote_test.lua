@@ -359,15 +359,15 @@ eve=make_eve()
 nat.tick()
 assert(asked[15]=='anim stop' and last()=='emote clap ended (her EVE changed) after 0.0 s',last())
 -- A request the link cannot write: refused, nothing kept.
-refuse='cannot write coop-request.txt'
+refuse='cannot write sbo-request.txt'
 ok,said=nat.command('clap')
-assert(ok==false and said=='the native part did not take it: cannot write coop-request.txt' and not nat.active())
+assert(ok==false and said=='the native part did not take it: cannot write sbo-request.txt' and not nat.active())
 refuse=nil
 -- A stop the link cannot write says so.
 nat.command('clap')
-refuse='cannot write coop-request.txt'
+refuse='cannot write sbo-request.txt'
 nat.command('off')
-assert(last()=='emote clap ended (coop emote off) after 0.0 s: not stopped (cannot write coop-request.txt)',last())
+assert(last()=='emote clap ended (coop emote off) after 0.0 s: not stopped (cannot write sbo-request.txt)',last())
 refuse=nil
 -- The native clips' fault: a native emote ends with nothing to stop, and the next start plays the montage.
 nat.command('clap')

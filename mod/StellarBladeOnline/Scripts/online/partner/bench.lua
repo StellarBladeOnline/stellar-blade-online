@@ -5,11 +5,11 @@
 -- with no Steam link. UE4SS.log gets one line a second: the frame time, the native tick's own time, Lua's time in the
 -- bench ghosts, how many are drawn and rendered. It measures what a ghost of each tier costs (design A10, 5.8).
 -- Each bench ghost is an online/partner/puppet.lua ghost on files of the bench (make(files, slot, look, name_tag)). Its
--- remote table is coop-bench-table.txt, her capture as the native part holds it. Its display stays in Lua. Its store
--- is its line of coop-bench-ghosts.txt. The native part reads every display from coop-bench.txt: "bench <table
+-- remote table is sbo-bench-table.txt, her capture as the native part holds it. Its display stays in Lua. Its store
+-- is its line of sbo-bench-ghosts.txt. The native part reads every display from sbo-bench.txt: "bench <table
 -- generation>", then per ghost "ghost <dx cm> <dy cm> <stride>" and its display lines ("bench off" stops it). It writes
 -- one pose of hers into each ghost due (every stride-th frame) with the ghost's offset added to its mailbox. Once a
--- second it writes its window to coop-bench-out.txt (Bench.parse_out).
+-- second it writes its window to sbo-bench-out.txt (Bench.parse_out).
 -- Tiers (Bench.TIERS): full is today's ghost without faces, effects, sounds or drone (the bench makes none of their
 -- native calls). mid forces LOD 1 (SetForcedLOD(2)) with no shadow, no cloth and no tag, written every 2nd frame. far
 -- draws the base suit's body and hair alone at their lowest LOD (SetForcedLOD(99): the exec takes the mesh's LOD count
@@ -18,14 +18,14 @@
 -- tick() each frame before the native tick, place() after it, sync() every 250 ms (online/partner/wiring.lua runs them
 -- with M.ghosts'); each returns a list of {ok, message}. off(why) at coop bench off and coop off. A map change needs
 -- nothing here: each ghost goes and is built again on the new table, as any ghost is. A Lua reload ends the bench: the
--- next load's first tick or pass destroys the actors coop-bench-ghosts.txt lists and writes "bench off".
+-- next load's first tick or pass destroys the actors sbo-bench-ghosts.txt lists and writes "bench off".
 local U=require('core.unreal')
 local Bench={}
 Bench.MAX,Bench.FIRST_SLOT=64,101
 -- main/input.lua passes six words after coop bench: ring and its metres take two of them.
 Bench.USAGE='Use: coop bench ghosts <0-64> [full|mid|far] [ring <1-300 m>] [nocloth] [noshadow] [add] | off'
-Bench.FILE,Bench.TABLE,Bench.OUT,Bench.LIST='coop-bench.txt','coop-bench-table.txt','coop-bench-out.txt',
-    'coop-bench-ghosts.txt'
+Bench.FILE,Bench.TABLE,Bench.OUT,Bench.LIST='sbo-bench.txt','sbo-bench-table.txt','sbo-bench-out.txt',
+    'sbo-bench-ghosts.txt'
 -- stride: the native part writes the ghost every stride-th frame. tag: it has a name tag. The rest goes into its look.
 Bench.TIERS={
     full={stride=1,tag=true},
@@ -64,7 +64,7 @@ function Bench.ring(n,metres,turn)
     end
     return out
 end
--- coop-bench.txt's text: the head, then a block per ghost that has a display, in whole centimetres.
+-- sbo-bench.txt's text: the head, then a block per ghost that has a display, in whole centimetres.
 function Bench.file(generation,ghosts)
     local out={'bench '..generation..'\n'}
     for _,g in ipairs(ghosts) do
@@ -76,9 +76,9 @@ function Bench.file(generation,ghosts)
 end
 local OUT_FIELDS={'seq','ghosts','taken','frames','gap','gap_max','tick','tick_max','written','refused','generation',
     'count'}
--- coop-bench-out.txt, the native part's last second: "bench <seq> ghosts <blocks read> taken <blocks taken> frames <f>
+-- sbo-bench-out.txt, the native part's last second: "bench <seq> ghosts <blocks read> taken <blocks taken> frames <f>
 -- gap <mean us> <max us> tick <mean us> <max us> written <w> refused <r> table <generation> <count>" (the gap between
--- two native ticks, the native tick's own time, the ghost writes, the table it wrote to coop-bench-table.txt: 0 0 for
+-- two native ticks, the native tick's own time, the ghost writes, the table it wrote to sbo-bench-table.txt: 0 0 for
 -- none), then " memory <working set MB> <private MB>" on the lines of a new measure (every 10 s). nil for another text.
 function Bench.parse_out(text)
     local v={(text or ''):match('^bench (%d+) ghosts (%d+) taken (%d+) frames (%d+) gap (%d+) (%d+) tick (%d+) (%d+) '
@@ -106,7 +106,7 @@ function Bench.new(o)
     local link,log=o.link,o.log
     local self,ghosts,groups,raised={},{},{},{}
     local on,swept,generation,seq=false,false,0,nil
-    local written,listed -- What coop-bench.txt and coop-bench-ghosts.txt hold, as last written.
+    local written,listed -- What sbo-bench.txt and sbo-bench-ghosts.txt hold, as last written.
     local spent,frames=0,0 -- Since the last line: Lua's time in the bench ghosts' tick and place, the frames.
     -- A ghost that raises is said once a Lua load for that call: the others still run.
     local function call(out,k,name,...)
@@ -149,7 +149,7 @@ function Bench.new(o)
             out[#out+1]={true,string.format('Bench: %d ghost%s of an earlier Lua load removed.',n,n==1 and '' or 's')}
         end
     end
-    -- coop-bench-ghosts.txt: the bench actors' paths.
+    -- sbo-bench-ghosts.txt: the bench actors' paths.
     local function list()
         local paths={}
         for _,g in ipairs(ghosts) do if g.path then paths[#paths+1]=g.path..'\n' end end

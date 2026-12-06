@@ -122,7 +122,7 @@ repository.
 10. Read every address, offset, slot and size a second time in Ghidra on the new build and compare each with the code.
 11. With the game closed, install the build (`python3 tools/install.py`), then start the game. `coop status` must not
     show `engine=off` with the reason `check_build()` gives (`build stamp ... size ...` or `code bytes differ`). Then
-    test each feature. In `coop-status.txt`, the line of a row batch that the new build refuses reads
+    test each feature. In `sbo-status.txt`, the line of a row batch that the new build refuses reads
     `<word>=refused` with its `why=`. A fault turns its feature off for the run and is logged with the part (see
     [Safety](safety.md#safety-design)).
 

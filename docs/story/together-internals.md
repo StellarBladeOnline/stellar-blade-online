@@ -266,7 +266,7 @@ on bit of spectate's word). It hands the fight the QTE scenes that ended here.
 
 ## Status line
 
-`coop-status.txt` holds one `story=` line, which `coop scenes status` prints:
+`sbo-status.txt` holds one `story=` line, which `coop scenes status` prints:
 
 ```
 story=<on|off|waiting why=<friend|match|save|partner>> scene=<none|starting|shared|out> sent= skipped= denied=

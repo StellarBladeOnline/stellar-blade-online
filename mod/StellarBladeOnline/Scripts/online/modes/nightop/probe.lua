@@ -166,7 +166,7 @@ function NightOp.new(log,ask,status)
         if not ok then return false,message end
         pc:ServerRequest_MultiPlayChangeRule(name)
         log(string.format('rule: ServerRequest_MultiPlayChangeRule(%s #%d) returned',RULE,r))
-        return true,'rule asked: the verdict comes in 60 s (coop-link.log)'
+        return true,'rule asked: the verdict comes in 60 s (sbo-link.log)'
     end
     -- Follow-ups: the characters not in before (at most 5 lines), each with a STOP line when within NEAR of EVE.
     local function arrivals(before)
@@ -291,7 +291,7 @@ function NightOp.new(log,ask,status)
         -- build, so row names and ids mean what we think.
         local token=(('\n'..(status() or '')):match('\nengine=[^\r\n]*') or ''):match(' nightop=(%a+)')
         if not token then
-            return false,'the native poller is off (run coop no first; coop-link.log says why if it stays off): '
+            return false,'the native poller is off (run coop no first; sbo-link.log says why if it stays off): '
                 ..'nothing was called'
         end
         return SUBS[sub](token)

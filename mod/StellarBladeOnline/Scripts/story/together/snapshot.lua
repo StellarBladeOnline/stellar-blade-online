@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- coop story [dump|find] and the request file coop-story.txt: the story lines (docs/dev/story-dump.md) of the game's
+-- coop story [dump|find] and the request file sbo-story.txt: the story lines (docs/dev/story-dump.md) of the game's
 -- live SBSaveGame, written to StellarCoopStory.txt in the mod folder in the format of tools/story_lines.py, so that a
 -- dump and a save compare line by line (story_lines.py compare). find lists the objects that may hold the story state
 -- instead. Read only: UE4SS property reads and lookups, no game function, no setter; the output file is the only file
@@ -9,7 +9,7 @@
 -- (read, write, remove; the tests' fakes, io otherwise).
 local U=require('core.unreal')
 local S={}
-S.FILE,S.REQUEST='StellarCoopStory.txt','coop-story.txt'
+S.FILE,S.REQUEST='StellarCoopStory.txt','sbo-story.txt'
 local USE='Use: coop story [dump|find]'
 
 -- A plain tree, the form of tools/save_read.py's parsed save: a struct is {kind='struct', names={...} in save order,
@@ -503,7 +503,7 @@ function S.new(o)
         if extra~=nil or sub~=nil and sub~='dump' and sub~='find' then return false,USE end
         return run(sub or 'dump')
     end
-    -- From the 250 ms loop: in a loaded world, a coop-story.txt in the mod folder is removed and runs once, find when
+    -- From the 250 ms loop: in a loaded world, a sbo-story.txt in the mod folder is removed and runs once, find when
     -- its first word is find (any case), the dump otherwise. Returns the run's result, or nil when nothing ran.
     function self.poll(in_world)
         if not in_world or not folder then return nil end

@@ -259,7 +259,7 @@ public:
       static const char *const kinds[] = {"full", "simple", "mix"};
       return "realm bench " + std::to_string(r.map_hash) + " " + kinds[r.realm_state % 3];
     }
-    case coop::RealmAsk::display: // Lua's coop-realm-display.txt, read on this word (online/mmo/bodies/bodies_game.inc).
+    case coop::RealmAsk::display: // Lua's sbo-realm-display.txt, read on this word (online/mmo/bodies/bodies_game.inc).
     case coop::RealmAsk::view:    // Her side of the bodies' hide rules.
       return coop::pose::ask_realm_game(r);
     case coop::RealmAsk::watch: // A staff member's hidden watch: her next joins carry "watch":true.

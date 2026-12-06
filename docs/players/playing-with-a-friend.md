@@ -68,7 +68,7 @@ lift or shortcut that one of you works changes in the other's world too, on co-o
 the world of the player who uses them. Vendors, the request board and quest givers work for both players;
 [shared quests](#shared-quests-experimental) says which quest steps are shared. Nothing one player opens, buys or picks
 up is copied into the other player's game. While you are linked, the game's tutorial and record popups are off in each
-game that has [`hide_popups`](settings.md#coop-settingstxt) on (the default). Each player's own values come back at
+game that has [`hide_popups`](settings.md#sbo-settingstxt) on (the default). Each player's own values come back at
 the end of the session.
 
 ## More than 2 players
@@ -219,12 +219,12 @@ lobbies and after the game restarts. Deny only refuses them for the current lobb
   still in your lobby is greeted again (or asked about, if not your Steam friend) at once. For a player you blocked
   in this game run, `coop unblock` also takes the 4 digits the logs show after `***`.
 - For a player blocked in an earlier game run, `coop unblock` needs the full SteamID, 17 digits. The logs and the
-  block list never hold it whole. Ask the player for it: their own `coop-status.txt` shows it after `steamid=` on its
+  block list never hold it whole. Ask the player for it: their own `sbo-status.txt` shows it after `steamid=` on its
   first line. Their Steam profile shows it too, in the address `steamcommunity.com/profiles/<SteamID>`, unless they
-  set a custom one. While a player is in your lobby, your `coop-status.txt` has it on their `peer=` and `member=`
+  set a custom one. While a player is in your lobby, your `sbo-status.txt` has it on their `peer=` and `member=`
   lines, so you can note it before a remove.
 - `coop blocked` prints how many players the list holds. It cannot name them.
-- The list is `coop-blocked.txt` in the mod folder. It holds a hash of each SteamID, so the SteamIDs do not show as
+- The list is `sbo-blocked.txt` in the mod folder. It holds a hash of each SteamID, so the SteamIDs do not show as
   they are. The hash does not keep them secret. The salt is the same for every player. Steam has about 4 billion
   personal accounts, few enough for one PC to hash them all in a few minutes. Anyone who gets your file can list every
   SteamID on it that way, so do not share it. Keep it when you update the mod (see
@@ -479,7 +479,7 @@ To go on with a co-op character alone, without the mod, type `coop saves export 
 backs up your `StellarBladeSave0M.sav`, then writes the co-op copy `StellarBladeCoop0N.sav` over it, unchanged. It
 refuses a co-op copy that still holds the mod's items (the two cut stimpacks, the Shock Bolt, Beta Seeds), has Shock
 Bolts as the selected ammo, or names the cut Matrix XIII area as its map, its camp, its last full camp or its last
-simple camp, and `coop-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth)
+simple camp, and `sbo-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth)
 outside the area. A co-op save that started New Game+ with any of these keeps them in a copy that playing does not
 change: the export keeps refusing it. It refuses a co-op copy that names an item of the
 [team shop](../world/teamshop.md) (a name that starts with `SBOTeam_`) in an item name field (`ItemAlias`), which the
@@ -500,7 +500,7 @@ until the photographer leaves photo mode. The paused player can open the pause m
 so both of you can pose for one shot. With both in photo mode, each game resumes only when both have left. The pause is
 the game's own pause, held in memory only, and nothing is saved. This has not been tested in game yet.
 
-- Both PCs need `photo_sync=both` (the default) in [coop-settings.txt](settings.md#coop-settingstxt). `notice` on either PC gives
+- Both PCs need `photo_sync=both` (the default) in [sbo-settings.txt](settings.md#sbo-settingstxt). `notice` on either PC gives
   a notice and no pause. `off` gives neither.
 - Selfie mode gives a notice only, because the game itself does not pause in selfie mode.
 - The pause ends when the photographer leaves photo mode, when the connection is lost (after 10 s; it comes back if
@@ -516,7 +516,7 @@ the game's own pause, held in memory only, and nothing is saved. This has not be
 
 ### Photo mode pause (experimental)
 
-Options > Photo mode > Photo mode pause (experimental), or `photo_pause` in `coop-settings.txt`, changes how your own
+Options > Photo mode > Photo mode pause (experimental), or `photo_pause` in `sbo-settings.txt`, changes how your own
 photo mode stops your game:
 
 - Full (`full`, the default): the game's own pause. Nothing moves while you take photos, as without the mod.
@@ -554,7 +554,7 @@ on by default and have not been tested in game yet. Back up your saves before yo
 (see [saves.md](saves.md)), and keep Steam Cloud off.
 
 They run while a friend is linked, both players play a co-op save and both have them on: Options > Saves > Shared
-quests (experimental) in the co-op menu, or `shared_quests=on` in [coop-settings.txt](settings.md#coop-settingstxt). The row asks
+quests (experimental) in the co-op menu, or `shared_quests=on` in [sbo-settings.txt](settings.md#sbo-settingstxt). The row asks
 `coop quests on` or `coop quests off` at once, and with the setting on the mod asks `coop quests on` by itself once a
 load. In an online session of more than 2 players, they run between the host and each guest. Steps go from the host
 to the guest, except a step the guest makes first (see below). Four times a second the
@@ -629,7 +629,7 @@ sharing goes on from where both games stand.
 each quest that waits, why (`waits for its zone <zone>`, `waits for your own kill`, `waits for your own pickup`,
 `hand it in at your board`, `not on your board yet`, `unseen by the host`, `behind the host, not shared`, `ahead of
 the host`), with the quest's number.
-`coop-quests.log` in the mod folder logs each step the host sends, each step her game made, held or refused with the
+`sbo-quests.log` in the mod folder logs each step the host sends, each step her game made, held or refused with the
 events it starts, and each snapshot. Its stats line each minute counts the quests tracked, the steps made and refused,
 the holds by reason and the quests ahead, with the mean and longest time of a pass in microseconds.
 
@@ -639,8 +639,8 @@ the holds by reason and the quests ahead, with the mean and longest time of a pa
 - `quests=on mode=on role=<host|guest> partner=<on|off>`: running; `partner=off` while your friend's side is off.
 - `quests=stopped`: stopped for this run after an error; the ghost, the link and shared enemies go on.
 
-To test alone on a co-op save, `coop quests record` writes the host's side of your play to `coop-quests-record.txt` in
+To test alone on a co-op save, `coop quests record` writes the host's side of your play to `sbo-quests-record.txt` in
 the mod folder, at most once a second. Load another co-op save whose quests stand before those steps (the load ends the
 recording, and the file keeps it), then `coop quests replay` plays the recording into it as the guest's side: each step
 goes once you stand in the zone where it was recorded. Loading another save ends a replay too. `coop quests probe` only
-reads: it logs what it finds of your quests in `coop-quests.log` and makes no step. `coop quests off` ends any of them.
+reads: it logs what it finds of your quests in `sbo-quests.log` and makes no step. `coop quests off` ends any of them.

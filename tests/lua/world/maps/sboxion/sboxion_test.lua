@@ -6,8 +6,8 @@
 -- rooms goes to its call alone or with on or off; tetrapod goes to its call alone, with in or out, or with probe
 -- and up to three words after it, which the module checks; walls, the word of the walls taken out on 24 November
 -- 2026, another word or one too many is refused with the use line; without the Steam link every word says so. The
--- wiring (world/maps/sboxion/wiring.lua) builds SBO Xion with two of the Steam link's stores. coop-xion-rooms.txt is
--- the file the rooms keep their hidden rows in. coop-xion-npcs.txt is the file of the NPC bodies' actor paths. It
+-- wiring (world/maps/sboxion/wiring.lua) builds SBO Xion with two of the Steam link's stores. sbo-xion-rooms.txt is
+-- the file the rooms keep their hidden rows in. sbo-xion-npcs.txt is the file of the NPC bodies' actor paths. It
 -- asks for no store without the link. An NPC's line is said in the menu's words. The NPCs' shelter reads the weather
 -- late through the wiring: none while the weather module is off.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -111,8 +111,8 @@ local M={print=function() end,folder='C:/SB/Mods/StellarBladeOnline',
         store=function(name) names[#names+1]=name; stores[name]={}; return stores[name] end}}
 local Wiring=require('world.maps.sboxion.wiring')
 local wired=Wiring.new(M)
-assert(#names==2 and built.rooms_store==stores['coop-xion-rooms.txt'] and built.rooms_store
-    and built.npcs_store==stores['coop-xion-npcs.txt'] and built.npcs_store and built.doors_store==nil
+assert(#names==2 and built.rooms_store==stores['sbo-xion-rooms.txt'] and built.rooms_store
+    and built.npcs_store==stores['sbo-xion-npcs.txt'] and built.npcs_store and built.doors_store==nil
     and built.store==nil,'The rooms\' store and the NPCs\' store: '..table.concat(names,' '))
 -- Its save check is coop_slot with the Online save let in (the title's Online flow warps there).
 assert(built.slot('coop xion')==true and slot_asked[1]=='coop xion' and slot_asked[2]==true)

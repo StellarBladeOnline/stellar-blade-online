@@ -277,7 +277,7 @@ private:
 
 // What the glue knows each pass.
 struct Gates {
-  bool setting = true;    // shared_world on (coop-settings.txt, or coop world on|off until reload)
+  bool setting = true;    // shared_world on (sbo-settings.txt, or coop world on|off until reload)
   uint64_t partner = 0;   // her SteamID while she is linked in a co-op session, else 0
   bool match = false;     // a match lobby or the SBO lobby, where nobody plays a co-op save
   bool coop_save = false; // we play a co-op save (slot_coop())
@@ -444,7 +444,7 @@ public:
     queue_.push_back(m);
   }
 
-  // coop-status.txt's line:
+  // sbo-status.txt's line:
   //   world=<on|off|waiting why=<friend|match|save|partner>> sent=<n> ... gaps=<n>
   // off: shared_world off here; waiting: no friend linked, a match lobby, not a co-op save, or her feature not on.
   std::string status() const {
@@ -465,7 +465,7 @@ public:
 
   Counters counters;
   std::vector<std::string> out; // Lines to send her on channel 2, reliable, taken by the glue.
-  std::vector<std::string> log; // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log; // Lines for sbo-*.log, taken by the glue.
 
 private:
   static bool ready(const Gates &g) { return g.setting && g.partner && !g.match && g.coop_save; }

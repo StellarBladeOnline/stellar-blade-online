@@ -17,20 +17,20 @@ How the mod draws the Doros and drives EVE is in [online/modes/race-internals.md
    are at that moment, with a 12 m radius. It must be at least 15 m from the one before it (from the start line for
    the first), or it is refused with `Too close: 15 m at least between checkpoints.` A track holds at most 64
    checkpoints. The last one is the finish.
-3. Type `coop race save` to write the track to `coop-track-<name>.txt` beside `coop-settings.txt`. It replaces a
+3. Type `coop race save` to write the track to `sbo-track-<name>.txt` beside `sbo-settings.txt`. It replaces a
    track of the same name. It needs 2 checkpoints at least. `coop race save <laps>` (1 to 9) makes a circuit,
    which needs the last checkpoint within 30 m of the start line. `coop race cancel` drops the recording and writes
    nothing.
 
 The log line `[StellarCoop][DR] track <name> saved: <n> checkpoints, <laps> laps, path <m> m in <s> s` gives the
-distance you ran and how long it took. `coop race save` also adds the name to `coop-tracks.txt`, the list of your
+distance you ran and how long it took. `coop race save` also adds the name to `sbo-tracks.txt`, the list of your
 tracks that a match lobby may offer (see [Tracks a room offers](#tracks-a-room-offers)). Recording works on any save. A
 checkpoint on another map than the start line's is refused. F9 does nothing while no track is being recorded. The
 mod ships one track, `xion_eight`, for races in a match in Xion's training room.
 
 ## Starting a race
 
-`coop race start <name>` arms a race on `coop-track-<name>.txt`, on a co-op save only. The host starts every race: a
+`coop race start <name>` arms a race on `sbo-track-<name>.txt`, on a co-op save only. The host starts every race: a
 guest's `coop race start` is refused. The guest's game takes part when the host starts one. The start is also
 refused while a Night Operation run is on, while a track is being recorded, when the track is on another map than
 yours and when your friend is on another map or their map is not known yet. A session of more than 2 players refuses
@@ -82,7 +82,7 @@ Both players race with the host's driving values: the host's game sends them aft
 gets a track without them stays out of the race. They are starting values, not yet tuned in game. A race in a match
 always drives with the default values, so times on one track compare.
 
-`drift_keys` in `coop-settings.txt` names the drift keys: Unreal key names, at most 4, or `none` to drift by steering
+`drift_keys` in `sbo-settings.txt` names the drift keys: Unreal key names, at most 4, or `none` to drift by steering
 alone. R2 still picks up items within reach during a race, as it does outside one.
 
 To drive EVE, the race has four values of her movement component set to 0 (`MaxAcceleration`, `GroundFriction`,
@@ -181,7 +181,7 @@ tired hop when it hits a wall. Your friend's Doro does the same from their ghost
 To draw the Doro, the look hides EVE's mesh parts in game. The native part sets her main mesh to keep animating while
 hidden. The look also hides the body of the drone that follows EVE, when it is within 30 m of her as the look starts.
 The drone's light and signals keep working. The race's end, `coop race quit`, `coop off`, a map change and the look's
-first error undo these changes. While the look is on, `coop-look.txt` holds the parts it hid, so the next Lua load
+first error undo these changes. While the look is on, `sbo-look.txt` holds the parts it hid, so the next Lua load
 (Ctrl+R) shows them again when this one could not. The native part puts the mesh's animation option back at that
 load. If EVE or the drone stays hidden, see
 [players/troubleshooting.md](../../players/troubleshooting.md#eve-is-invisible-or-only-a-doro-shows).
@@ -257,8 +257,8 @@ The tracks come from two places:
 - The official tracks ship in the mod, under `Scripts/online/modes/race/match/tracks/`. Xion's training room has
   `xion_eight`: a figure eight of 6 checkpoints of 4 m radius, 5 laps of about 129 m. It was computed from the room's
   floor and wall in the game's files. The hall lobbies have no official track yet.
-- The host's own tracks: the names in `coop-tracks.txt` in the mod folder, the newest 32. `coop race save` adds the
-  track it writes. `coop race match pick <name>` adds that name. A name whose `coop-track-<name>.txt` is gone or
+- The host's own tracks: the names in `sbo-tracks.txt` in the mod folder, the newest 32. `coop race save` adds the
+  track it writes. `coop race match pick <name>` adds that name. A name whose `sbo-track-<name>.txt` is gone or
   does not read as a track is dropped from the file as it is read. An own track named as an official one is not
   offered.
 
@@ -364,10 +364,10 @@ game cancelled the round. A player who sat out sees only her notice.
 
 ### Best times
 
-Your best time on each track goes in `coop-records.txt` in the mod folder as `best_race_<sum>=<ms> <name>`, beside
+Your best time on each track goes in `sbo-records.txt` in the mod folder as `best_race_<sum>=<ms> <name>`, beside
 the challenges' bests. `<sum>` is the track's sum, a number made of all its numbers, so two tracks of one name from two
 hosts never share a line. Your game writes it at your own finish when it beats the stored time, through a
-`coop-records.txt.tmp` and a rename, as the challenges do (see
+`sbo-records.txt.tmp` and a rename, as the challenges do (see
 [Best runs](challenges.md#best-runs-coop-recordstxt)). The host's ranking does not change it. Races in an online
 session keep no best time. The log says `[StellarCoop][DR] best on <name>: <ms> ms (was <ms or none>)`.
 
@@ -380,7 +380,7 @@ session keep no best time. The log says `[StellarCoop][DR] best on <name>: <ms> 
 | Command | What it does |
 | --- | --- |
 | `coop race match`, `coop race match status` | One line: the setting, the count of official tracks, the host's pick, the tracks the room offers, then your last round, its track, its state and its ranking, for example `OK: Doro races in matches: race_match=on, official tracks: 1; pick random; offered: xion_eight; round 2 (xion_eight): ranked; ranking: 1. Ann 41.20 s, 2. Bob 44.05 s, Cid DNF` |
-| `coop race match pick <name>\|<number>\|random` | Set the pick as the host's Track row does: `OK: Doro race: next track xion_eight`. A number is the place of a track in the room's list, from 1. A name goes into `coop-tracks.txt`. Only the host's pick counts |
+| `coop race match pick <name>\|<number>\|random` | Set the pick as the host's Track row does: `OK: Doro race: next track xion_eight`. A number is the place of a track in the room's list, from 1. A name goes into `sbo-tracks.txt`. Only the host's pick counts |
 
 Without the Steam link the status line ends with `no Steam link.` and `pick` answers
 `Doro races in matches need the Steam link.` The round's state is `wait` (for the host's track), `play` or `ranked`.
@@ -405,10 +405,10 @@ Once the round is over it is why the round ended: `host` (the host's `coop match
 | `match round <n>: this room offers no track: void` | The host's room offers no track |
 | `match round <n>: no whole track within 10 s`, `match round <n>: the track did not come whole: <why>` | A guest's track did not come whole |
 | `best on <name>: <ms> ms (was <ms or none>)`, `records: <why>` | Your best time written, or why it was not |
-| `official track <name>: <why>`, `coop-tracks.txt: <n> names without a track file dropped` | A track file that could not be read |
+| `official track <name>: <why>`, `sbo-tracks.txt: <n> names without a track file dropped` | A track file that could not be read |
 | `match round: error (logged once until the mod reloads): <error>` | The round stopped on an error; races go on |
 
-The `result id=<seed> track=<name> ...` line of [Results](#results) comes at each race's results. `coop-link.log`
+The `result id=<seed> track=<name> ...` line of [Results](#results) comes at each race's results. `sbo-link.log`
 gets `dr lines, last 60 s: <in> in, <out> out, <dropped> dropped` after the 60 s link line, in each minute that
 carried race lines of a match. Past the rate limit it gets at most once a minute `dropped our dr lines: over the rate
 limit` or `dropped dr lines from <name>: over the rate limit` (or `too many waiting`).

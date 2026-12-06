@@ -6,7 +6,7 @@ the ghost in [online/partner-internals.md](partner-internals.md).
 
 ## Looks
 
-The looks below change what the ghost shows. Each is `on` or `off` in `coop-settings.txt`. All are on by default. The
+The looks below change what the ghost shows. Each is `on` or `off` in `sbo-settings.txt`. All are on by default. The
 file names them in a comment only, so add a line such as `dyes=off` or `cloth=off`, or change them in the menu's
 Options > Ghost. A file that already says `cloth=off` keeps it off. `coop look` changes one until the mod reloads. With
 one on, the `Ghost ... built` log line ends with `; look: ...`.
@@ -91,7 +91,7 @@ An added-asset mod puts new assets in a folder of its own. CNS outfits use `/Gam
 uses `/Game/Mods/HD-ATOOL_P/`. Your game looks up a mesh, a material or a ponytail collision asset from such a folder
 only when one of your own CNS packs names that exact path. A pack names every `/Game/...` path it gives under
 `OutfitPaths`, `Mesh`, `Materials`, `PonyPhysics`, `Textures` and `Value`. The native part reads your
-`*.dekcns.json` files under `SB/Content/Paks/~mods` once at start and writes those paths to `coop-cns.txt`. With the
+`*.dekcns.json` files under `SB/Content/Paks/~mods` once at start and writes those paths to `sbo-cns.txt`. With the
 same CNS outfit installed on both PCs, the ghost wears it. A path that none of your packs names is never looked up or
 loaded, even when the file is there: a mod that comes without a CNS pack, such as `HD-ATOOL_P`, always falls back.
 
@@ -124,7 +124,7 @@ the game's folders that `LoadAsset` misses takes the same step. This covers a fr
 `mod assets: <path> by GetAsset` (or `by LoadAsset`, `in memory`, `missing`), and which outfits were not shown:
 `mod parts not shown: <names>`. A path your packs do not name shows as `<path> not declared by your CNS packs or a mod you both have`.
 
-With `mod_names=off` in `coop-settings.txt`, your capture leaves out every path outside the game's own folders: your
+With `mod_names=off` in `sbo-settings.txt`, your capture leaves out every path outside the game's own folders: your
 friend's ghost of you shows those parts on the base suit or leaves them out, and no folder or outfit name of yours
 reaches them.
 
@@ -133,7 +133,7 @@ reaches them.
 When you and your friend load the same mod container, the ghost may also load that mod's assets, with or without a
 CNS pack. The same container means the same `.pak`, `.ucas` and `.utoc` file names and sizes under
 `SB/Content/Paks`. At start the native part reads the directory index of each mod's `.utoc` and keeps the `.uasset`
-paths under `SB/Content`. Once your friend's mod list arrives, it writes `coop-shared-assets.txt` with the paths of the
+paths under `SB/Content`. Once your friend's mod list arrives, it writes `sbo-shared-assets.txt` with the paths of the
 containers she has with the same name and hash as yours, and the ghost is built again. Those paths then follow the CNS
 rules: loaded as a mod's asset (with the `GetAsset` step above), under the crash sentinel and the CNS guard (see
 [When a mod asset fails](#when-a-mod-asset-fails)). The build line names such a path `<path> by GetAsset` and so on,
@@ -167,10 +167,10 @@ the shared quests. The log says `CNS part of the ghost off until coop cns reset 
 part comes back with `coop cns reset` or at the next game start or Ctrl+R.
 
 A crash inside the engine cannot be caught that way, so the mod keeps a marker instead. Just before the ghost hands the
-engine an asset your CNS packs declare or a mod you both have holds (`coop-shared-assets.txt`), it writes the asset's
-path and outfit into `coop-cns-call.txt`, and it empties the file as soon as the call is done. For a mod you both have,
+engine an asset your CNS packs declare or a mod you both have holds (`sbo-shared-assets.txt`), it writes the asset's
+path and outfit into `sbo-cns-call.txt`, and it empties the file as soon as the call is done. For a mod you both have,
 the outfit field holds the mod's container name. If the game crashes during that call, the file is still full at the next start.
-The mod then puts that asset on a set-aside list (`coop-cns-aside.txt`), logs `Crash sentinel: the game crashed during a
+The mod then puts that asset on a set-aside list (`sbo-cns-aside.txt`), logs `Crash sentinel: the game crashed during a
 call with the mod asset <path> (outfit <outfit>)`, and shows one notice:
 
 `The game crashed last time while the ghost used the mod asset SK_Foo. It stays off the ghost until coop cns reset.`

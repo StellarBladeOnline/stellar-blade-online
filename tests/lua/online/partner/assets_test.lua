@@ -208,7 +208,7 @@ local link=require('core.link').new('C:\\Mod',{
     append=function(path,text) disk[path]=(disk[path] or '')..text; return true end,
     remove=function(path) disk[path]=nil; return true end,
 })
-local NAMES6,LOADED6='C:\\Mod\\coop-names-6.txt','C:\\Mod\\coop-loaded-6.txt'
+local NAMES6,LOADED6='C:\\Mod\\sbo-names-6.txt','C:\\Mod\\sbo-loaded-6.txt'
 local again=Assets.new(sentinel,function() return false end)
 disk[NAMES6]='book 1\nname 1 sound /Game/Sound/A.A - - -\n'
 local six=link.slot(6) -- One table a slot, as online/partner/ghosts.lua makes it once for every member in it.

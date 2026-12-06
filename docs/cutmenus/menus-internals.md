@@ -37,7 +37,7 @@ line. A fault ends `coop shortcut` for the run.
 
 `coop shortcut load <map> <1-4>` (`game/shortcut_load.h`, `Convert::plant` in `game/twins.h`, not tested in game yet)
 writes one of the 15 files, cleaned, as co-op slot 5 (`StellarBladeCoop04.sav`). The player then loads it with the
-game's own Load Game. It is refused unless `coop-settings.txt` has `shortcut_load=on` (on by default), and
+game's own Load Game. It is refused unless `sbo-settings.txt` has `shortcut_load=on` (on by default), and
 `online/saves/commands.lua` sends the request only when the same words come twice within 10 s.
 
 What the files are, against a save of the released game (2026-10-26):
@@ -201,7 +201,7 @@ of its own. So `enemyclear` probably ends EVE's lasting rows too, and no row rem
 `Test_EnemyEffectGroggy` (its `Test_GroggyInfinite` on the enemies has flag `Groggy` and `EffectLifeType_Infinite`).
 No effect has `bEnableSave`; that a save load ends them is expected, not checked. `coop off` calls the module's stop
 before it asks the native part off, while the engine line still has `warp=` and `me=`: when a row reached the game in
-this Lua load or an earlier one (`coop-devmenu.txt`, written at the first row and deleted by that stop), it runs
+this Lua load or an earlier one (`sbo-devmenu.txt`, written at the first row and deleted by that stop), it runs
 `clear` and `lockswitch` once more. That try goes through the same checks, so a warp under way skips it, and `clear`
 reaches only the enemies near EVE then.
 
@@ -255,7 +255,7 @@ keeps its own list on disk and only shows the cut toast: `WidgetBlueprintLibrary
 `WB_MailBox_Toast_GetGift_C`, its `Text_Title` set, `AddToViewport` and its `Play` function. `Play` starts its `In`
 animation, whose event track calls the widget's `Toast In Play Sound` (from the offline dump of the widget; what that
 function plays is not read). The toast comes off after 4 s, and its first failure turns it off for the Lua load. The
-widget has no removal of its own, so while it shows its object path waits in `coop-gift-toast.txt`, and the next Lua
+widget has no removal of its own, so while it shows its object path waits in `sbo-gift-toast.txt`, and the next Lua
 load's first tick takes off a toast an earlier load left on screen.
 
 ### The inventory read
@@ -263,7 +263,7 @@ load's first tick takes off a toast an earlier load left on screen.
 SB has no reflected function that returns how many of an item EVE carries, and its remove by alias takes what there is
 when asked for more, so the native part reads the count itself (`cutmenus/items.h`, `cutmenus/items_worker.inc`). Lua
 asks `items <ask> <alias> <FName index> <FName number>`; the worker reads at once through `ReadProcessMemory`, EVE's
-GUID (client `+0x58`) included, apart from the revive guard and its latch, and the engine line of `coop-status.txt` gets
+GUID (client `+0x58`) included, apart from the revive guard and its latch, and the engine line of `sbo-status.txt` gets
 `items=<ask> <count>` or `items=<ask> none <why>` (`unpinned`, `noeve`, `nomanager`, `nobucket`, `unread`; after
 `coop off` the status leaves `items=` out and only the worker's log line has `none off`).
 The worker's log line, `items <alias> (ask <n>): <answer>`, comes only when that alias's answer changes: gun mode reads
@@ -302,7 +302,7 @@ it, goes again with its number. A tick while the game is paused, in photo mode, 
 pauses ours does not count: SB's logic thread stops then, and the remove waits with it. If the count has not fallen by
 then, nothing is sent and the notice says the items may be gone.
 
-Once it fell, Lua writes the gift into `coop-gift-<steamid>-<index>.txt` (`out <id> <alias> <count> <to> <at> <sent>`)
+Once it fell, Lua writes the gift into `sbo-gift-<steamid>-<index>.txt` (`out <id> <alias> <count> <to> <at> <sent>`)
 and only then sends the gift line as a request, `gift s <id> <alias> <count>`. The id is the time in seconds and three
 digits. The receiving game answers `gift a <id>` once the gift is in its file (`box ...`), or `gift n <id> <why>`
 (`slot`, `full`, `item`, `store`). A refusal, no answer in 60 s, the friend gone from the lobby (not one whose link is

@@ -6,7 +6,7 @@
 -- while the rifle is out, back 3 s of play after it; the input mask lifted while the game is paused; an off during
 -- the game's aim holding its key and SB's rows until that aim ends; the game's states that keep the rifle away; the
 -- comeback after an interaction. The cases are state_test's of 5492c007 fitted to luke's gun mode. The cases of
--- features that did not come back with it are left out, as are the coop-gun.txt checks: no journal is kept.
+-- features that did not come back with it are left out, as are the sbo-gun.txt checks: no journal is kept.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Fake=dofile('tests/lua/fight/gunmode/fake.lua')
 -- The laser sight needs Niagara's objects, which the fake lacks: here a laser that draws nothing.
@@ -14,7 +14,7 @@ package.loaded['fight.gunmode.laser']=function() return function() end,function(
 local GunMode=require('fight.gunmode.mode')
 local clock=100
 os.clock=function() return clock end
--- settings: coop-settings.txt's text, read through env.read_all as fight/gunmode/mode.lua reads it.
+-- settings: sbo-settings.txt's text, read through env.read_all as fight/gunmode/mode.lua reads it.
 local function new(settings)
     local logs={}
     local gun=GunMode.new({log=function(m) logs[#logs+1]=m end,folder=settings and 'Test',

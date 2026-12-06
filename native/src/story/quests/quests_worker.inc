@@ -23,10 +23,10 @@ struct QuestIo {
   bool save(int slot, const std::string &text) { return files && files->save && files->save(slot, text); }
   bool load_recording(std::string &text) {
     bool exists = false;
-    text = read_file(dir + L"coop-quests-record.txt", exists, kMaxQuestRecording);
+    text = read_file(dir + L"sbo-quests-record.txt", exists, kMaxQuestRecording);
     return exists;
   }
-  bool save_recording(const std::string &text) { return write_text(dir + L"coop-quests-record.txt", text); }
+  bool save_recording(const std::string &text) { return write_text(dir + L"sbo-quests-record.txt", text); }
 };
 } // namespace
 

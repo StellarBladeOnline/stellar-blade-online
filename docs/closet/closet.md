@@ -18,9 +18,9 @@ together. A full-body outfit overrides the body slots. It leaves the head, the h
 | `coop closet body <auto\|shoes\|first\|<fit>>` | Sets the body rule of the next wears until the next Lua load: `auto` (the default, below), `shoes` (the outfit that supplies the shoes, else the first), `first` (the first outfit) or a fit id with skin, which forces that body |
 | `coop closet skin <fit> <slot> on\|off` | Shows or hides one material slot (a number) of that outfit's mesh now, on every LOD, for trying a setup in game. The next wear clears it |
 | `coop closet colour <role> <on\|off\|swatch\|r g b>` | Turns one role of the colour palette (`primary`, `secondary`, `accent` or `glow`) on or off (its colour kept), or on with a swatch's colour or with R G B in 0-255. See [Colours](#colours) |
-| `coop closet colour off` | Turns every role off, forgets their colours and deletes `coop-closet-colour.txt` |
+| `coop closet colour off` | Turns every role off, forgets their colours and deletes `sbo-closet-colour.txt` |
 | `coop closet shape <morph> <0-100>` | Sets one body shape value (a morph target name of the worn meshes) in percent, in steps of 10. `0` takes it off. See [Body shape](#body-shape) |
-| `coop closet shape off` | Sets every body shape value back to 0 and deletes `coop-closet-shape.txt` |
+| `coop closet shape off` | Sets every body shape value back to 0 and deletes `sbo-closet-shape.txt` |
 | `coop closet rescan` | Reads every installed CNS-format pack again (none taken from the index) and answers how many packs, reused packs, outfits and failed packs it found. See [Importing CNS-format packs](cns-import.md#the-pack-catalogue) |
 | `coop closet option <fit> variant <n>` | Sets the variant a pack outfit wears (1 is the pack's first). See [Outfit options](#outfit-options) |
 | `coop closet option <fit> toggle <slot> on\|off` | Shows or hides the piece on one material slot (a number) of a pack outfit in the variant it wears. See [Outfit options](#outfit-options) |
@@ -42,7 +42,7 @@ is hidden. When a covered region's skin slot on that body also shows other regio
 the whole body), the rule takes the look's outfit whose skin hides the most covered regions instead (Kunoichi
 Shadow's arms and hands are slots of their own). Ties go to the shoes' outfit, then to the first. The plan names the
 switched body and the covered regions whose skin still shows. Fingernails and Toenails pieces are hidden under a piece
-of another outfit that covers the hands or feet. `coop-closet.txt` keeps the picks only: the switch is computed
+of another outfit that covers the hands or feet. `sbo-closet.txt` keeps the picks only: the switch is computed
 again at each wear.
 
 A material override stays on her body mesh when the mesh changes. So each wear first takes every override off her body
@@ -56,7 +56,7 @@ Tachy Mode ends. Any other look the game puts on for 2 s, after a map load or a 
 does an outfit CNS puts on. That body mesh becomes her own look, which `coop closet off` gives back; a closet mesh
 never does. The closet's own wears and previews never count as a change. After `coop closet off` nothing is watched
 until the next wear. A hidden section the game shows again is hidden again. Her own look and the worn words are kept
-in `coop-closet.txt`. In the closet's files each byte of an outfit id outside letters, digits, `_`, `.` and `-` is
+in `sbo-closet.txt`. In the closet's files each byte of an outfit id outside letters, digits, `_`, `.` and `-` is
 written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented letter reads back the same. `coop closet off` and `coop off` give her own look back and clear the file. At the next Lua
 load or game start, once EVE is in the world, the closet gives her own look back and wears the kept words again. A
 wear or preview before that (on a loading screen or with the game paused) gives her own look back first and drops the
@@ -86,7 +86,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `slots.lua` | The slot list: each slot's layer, kind, menu region and glyph, the ten body regions, the apply order |
 | `json.lua` | A JSON decoder for packs: comments, trailing commas, a BOM, `\u` escapes. It never raises |
 | `cns_import.lua` | Reads a `*.dekcns.json` pack into items, with piece hints from its material toggle names |
-| `packs.lua` | The pack catalogue: every installed `*.dekcns.json` pack from the DLL's `coop-cns-packs.txt`, by `UniqueFitID`, read in steps from the first closet tick, the load check at each later load. `coop closet rescan` reads them all again |
+| `packs.lua` | The pack catalogue: every installed `*.dekcns.json` pack from the DLL's `sbo-cns-packs.txt`, by `UniqueFitID`, read in steps from the first closet tick, the load check at each later load. `coop closet rescan` reads them all again |
 | `cache/index.lua` | `closet-index.txt`: each pack's outfits across game sessions, by path, size and time |
 | `timer.lua` | The closet pass's timer: a pass over 8 ms logs `closet pass:` with its parts, once per cause |
 | `dress.lua` | `coop closet wear`: the plan from fit maps, the mix on EVE, the once-a-second watchdog, her own look kept and given back |
@@ -94,8 +94,8 @@ The files in `mod/StellarBladeOnline/Scripts/closet/` are pure Lua, except `dres
 | `thumbs.lua` | `coop closet thumbs`: the capture rig (one picture a frame) and the picture cache's folders, files and stamps |
 | `colour.lua` | `coop closet colour`: the palette, each slot's role, the swatches and the dynamic material instances on the worn pieces |
 | `shape.lua` | `coop closet shape`: the morph names of the worn meshes, the Shape page's rows and the morph values on EVE's body and the added pieces |
-| `options.lua` | `coop closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `coop-closet-options.txt`; those values on the worn outfit |
-| `presets.lua` | `coop closet preset` and `coop closet favourite`: the presets and the favourite outfits, kept in `coop-closet-presets.txt` |
+| `options.lua` | `coop closet option`: each pack outfit's variant and, per variant, its piece toggles, colours, finishes, numbers and shape keys, kept in `sbo-closet-options.txt`; those values on the worn outfit |
+| `presets.lua` | `coop closet preset` and `coop closet favourite`: the presets and the favourite outfits, kept in `sbo-closet-presets.txt` |
 | `suits.lua` | The game's own suits: the NanoSuit rows `head/stock.lua` reads, as Full outfit items under Original. A `_VarN` colour version is a variant of its base suit |
 
 The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces. `head/wear.lua` makes engine calls.
@@ -105,7 +105,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/head/` make the head pieces.
 | --- | --- |
 | `head/stock.lua` | The stock hairs and ponytails: the game's three tables read live as pack-shaped items, their salon colours and colour controls |
 | `head/cut.lua` | The two cut hairs (Nyaaa, Mecha Rabbit), their paths read in the game's asset data |
-| `head/wear.lua` | The dress's head part: the Hair and Ponytail fits on EVE's own head components, the ponytail rule, field 6 of `coop-closet.txt`, its own watchdog |
+| `head/wear.lua` | The dress's head part: the Hair and Ponytail fits on EVE's own head components, the ponytail rule, field 6 of `sbo-closet.txt`, its own watchdog |
 | `head/made.lua` | The components the closet makes for Glasses, Headwear and Mask: made, put on the head socket or master-posed to her body, destroyed, an earlier Lua load's swept |
 
 The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on the pause menu's Equipment page.
@@ -125,7 +125,7 @@ The files in `mod/StellarBladeOnline/Scripts/closet/equip/` put the closet on th
 | `equip/icons.lua` | The icons of our rows and tiles: a preview picture or a glyph imported once as a texture |
 | `equip/page_model.lua` | The closet's pages: Colour and options, a preset's page, the name page, the Yes/No pages, the Shape page and a region page's rows |
 | `equip/page.lua` | The page's controller: hover, select and wear on our rows and tiles, the favourite key, the Colour key, the page stack, the native hold, camera mode and preview pictures |
-| `equip/camera.lua` | The studio camera and lights: zoom, yaw, pan and height on SB's studio actor, the light presets, kept in `coop-closet-studio.txt` |
+| `equip/camera.lua` | The studio camera and lights: zoom, yaw, pan and height on SB's studio actor, the light presets, kept in `sbo-closet-studio.txt` |
 
 The files in `mod/StellarBladeOnline/Scripts/closet/ui/` are the closet's data model, its glyphs and the parts probe.
 
@@ -154,7 +154,7 @@ Closet row under the STELLAR CLOSET header: it closes the SBO menu and opens the
 Closet is on its Equipment tab. With the Closet module off the SBO menu has no Closet row.
 
 The closet is display only. It never writes the game's equipment, inventory or save. The look goes on EVE through
-`coop-closet.txt` as `coop closet wear` does. The game's own rows and their order stay the game's. Our rows always
+`sbo-closet.txt` as `coop closet wear` does. The game's own rows and their order stay the game's. Our rows always
 come after the game's rows: the game equips by the selected index into its own list, so our rows never change what
 the game equips. A native hold keeps the game's Confirm (and on a closet page its Cancel) away from our rows.
 
@@ -249,9 +249,9 @@ last one closes.
 - Yes/No pages: Reset Stellar Closet ("Every closet piece and colour comes off EVE"), Clear preview pictures and a
   preset's Delete. Yes runs it, No or Back does nothing.
 
-Reset Stellar Closet runs `coop closet off`: every closet piece leaves EVE and `coop-closet.txt` is cleared. It sets
-every colour role back to Off (`coop-closet-colour.txt` is deleted), sets every body shape value back to 0
-(`coop-closet-shape.txt` is deleted), gives every pack outfit its pack's options back (`coop-closet-options.txt` is
+Reset Stellar Closet runs `coop closet off`: every closet piece leaves EVE and `sbo-closet.txt` is cleared. It sets
+every colour role back to Off (`sbo-closet-colour.txt` is deleted), sets every body shape value back to 0
+(`sbo-closet-shape.txt` is deleted), gives every pack outfit its pack's options back (`sbo-closet-options.txt` is
 deleted) and puts the studio camera and lights back to the game's. A notice says it is done. Presets stay.
 
 A pause menu that closes, a tab change, `coop ui reset`, `coop ui off` or `coop off` closes every closet page, drops
@@ -337,7 +337,7 @@ Clear preview pictures asks with a Yes/No page, then deletes every picture:
   not load skips its outfit with one line.
 - It waits while the SBO menu is open, the game is paused off the Equipment page or shows a screen, EVE is not in the
   world, in a cutscene or in combat. It ends with the rig removed when it is done, at `coop off` and at a map change.
-  The rig's path is kept in `coop-closet-thumbs.txt`, so the next Lua load removes a rig a reload left.
+  The rig's path is kept in `sbo-closet-thumbs.txt`, so the next Lua load removes a rig a reload left.
 
 The pictures show the creators' assets. They stay on the player's PC: they are never shipped and never committed
 (`.gitignore` lists `mod/StellarBladeOnline/closet-thumbs/`). `tools/install.py` leaves that folder out of the install
@@ -393,7 +393,7 @@ click on its Light hint takes the next one:
 
 Shift+O and Shift+U step the intensity of both up and down by 0.25, from x0.25 to x2. On a pad Square held with LT
 or RT steps it in Camera/Lighting. A left or right click on the Brightness hint steps it there too. The light set in
-Camera/Lighting stays on every closet page, list and row: no page changes it. The preset and the intensity are saved in `coop-closet-studio.txt` at each change and
+Camera/Lighting stays on every closet page, list and row: no page changes it. The preset and the intensity are saved in `sbo-closet-studio.txt` at each change and
 survive a restart. Leaving the page, another tab, a map change or `coop off` takes our lights off and gives the studio
 its own lights back. The preset goes on again at the next visit. Reset Stellar Closet sets Game at x1 again. The
 values are starting values, to tune in game.
@@ -418,7 +418,7 @@ Left, right, Select or a click on the row turns it on or off. While a role is on
 Green and Blue, in 0-255 (the settings menu's own slider, `WB_Setting_Slider_Slot`). Left and right step a slider. A
 click on its bar sets it there. A role turned on for the first time starts at 226 226 226 (the White swatch), which
 keeps the look. A role turned off keeps its colour for the next time it is on. A colour change shows on the studio
-and on EVE at once. It is saved at once in `coop-closet-colour.txt`, apart from the look. The palette survives a restart. The file holds one word for each role with a colour
+and on EVE at once. It is saved at once in `sbo-closet-colour.txt`, apart from the look. The palette survives a restart. The file holds one word for each role with a colour
 (`primary=on:0.515,0.007,0.021`). A word of the earlier swatch file (`primary=crimson`) reads as that swatch's
 colour, on. `coop closet colour <role> <swatch>` still takes the 14 swatch names: White, Black, Charcoal, Silver,
 Gold, Crimson, Wine, Rose, Violet, Navy, Azure, Teal, Emerald and Sand.
@@ -488,7 +488,7 @@ key that reads 0 for a value away from 0 counts as gone.
 They also go on again after each change. A slot with a pack colour control belongs to the options layer: the Global
 colours palette never paints it. `coop off` takes the shape keys off.
 
-Each change is saved at once in `coop-closet-options.txt` per outfit and variant, apart from the look: only values
+Each change is saved at once in `sbo-closet-options.txt` per outfit and variant, apart from the look: only values
 that differ from the pack's are kept. On a worn outfit a toggle change
 shows on her at the next frame on the meshes she wears; a variant change puts the look on again. The toggles go into
 every plan of the dress, so a wear, a map load, a cutscene or the watchdog's mix again keeps them. A kept value for an
@@ -524,7 +524,7 @@ never written.
 - On the Exterior grid View (pad), N (keyboard) or a click on the Save preset hint saves the look as a new preset. Its
   hint then reads `<preset> saved` for 2 s.
 
-Presets and favourites are kept in `coop-closet-presets.txt`.
+Presets and favourites are kept in `sbo-closet-presets.txt`.
 
 ### Body shape
 
@@ -545,7 +545,7 @@ of the pack's shape key on that piece: after the rebuild the options layer write
 any other value is left alone: another mod wrote it last. A look that drops a name takes it off. Her own look (`coop closet off`, the None tile on the last piece) and `coop off` take the closet's names off her
 body. A morph set by another mod stays. Nothing changes while Tachy Mode pauses the mix.
 
-A shape change shows on the studio and on EVE at once. It is saved at once in `coop-closet-shape.txt`, apart from the
+A shape change shows on the studio and on EVE at once. It is saved at once in `sbo-closet-shape.txt`, apart from the
 look. The shape survives a restart. Reset Stellar Closet sets every value back to 0.
 
 ### Head pieces
@@ -598,7 +598,7 @@ give back and gets the closet's piece again. When something outside undoes every
 closet leaves her hair until the next wear, with one log line. `coop closet off` and `coop off` give the game's own
 pieces back.
 
-`coop-closet.txt` has a sixth field for the head: EVE's path, then one entry per component,
+`sbo-closet.txt` has a sixth field for the head: EVE's path, then one entry per component,
 `|<name>;<mark>;<mesh>;<anim>;<physics>;<slot>=<material>,...;<visible 1|0>;<cloth>;<pitch>,<yaw>,<roll>`. It holds
 the game's own pieces with a mark: `+` when the closet wears a piece there, `-` when it hides it, nothing when it
 leaves it. The dress writes the line before each wear and again after a head wear that went on, so the marks are the
@@ -617,7 +617,7 @@ out and logged: the preset still wears. A preset from an older file with no head
 
 The ghost's capture (`online/partner/capture.lua`) reads every skeletal mesh component on EVE. Pieces on EVE show on
 the friend's ghost up to the native part's limit of 32 parts (`kMaxParts`, `native/src/game/core.h`). A mod mesh shows
-on the ghost only when `link.mod_assets()` lists it: the assets the installed CNS packs declare (`coop-cns.txt`, from
+on the ghost only when `link.mod_assets()` lists it: the assets the installed CNS packs declare (`sbo-cns.txt`, from
 the native scan in `native/src/link/pak_list.h`) and those of a mod both players have.
 
 ## The parts probe
@@ -685,7 +685,7 @@ The Lua tests are in `tests/lua/closet/`. All but `off_test.lua` and `closet_tes
 - `cns_import_test.lua` runs the CNS-format import on samples written from the format's docs: the slot of each
   `FitMeshType`, the variants, `UserConfigs`, the piece hints, bad entries, `CnsImport.should_read` and the merge of
   packs by `UniqueFitID`.
-- `packs_test.lua` runs the pack catalogue: the DLL's `coop-cns-packs.txt`, the read of each pack, the stamp cache,
+- `packs_test.lua` runs the pack catalogue: the DLL's `sbo-cns-packs.txt`, the read of each pack, the stamp cache,
   the log said once and the catalogue by `UniqueFitID`.
 - `dress_test.lua` runs `coop closet wear` over fake UE4SS objects: the plan, the mix on EVE, her own look kept and
   given back, the watchdog, the body rule, the copy of the ghost's resolve and skeleton guard; the refusals.

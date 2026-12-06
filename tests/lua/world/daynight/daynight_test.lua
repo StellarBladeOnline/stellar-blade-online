@@ -142,7 +142,7 @@ local lists={[HOTEL]={[SUN]={fill,sun},[SKY_LIGHT]={skylight}},
     [MX]={[SUN]={mx_sun},[SKY_LIGHT]={new_light('SkyLight',0,0,0)},[VOLUME]={zone1,ppv}}}
 -- EVE at address at in a world of map; each EVE in a world of her own unless world says it.
 local function new_eve(at,map,world) return {at=at,map=map,world=world or at} end
--- coop-sky.txt: its line and whether a write fails.
+-- sbo-sky.txt: its line and whether a write fails.
 local sky_file={line=nil,fails=nil,writes=0}
 local eve=new_eve(0x100,W)
 local o={log=function(m) printed[#printed+1]=m end,
@@ -444,7 +444,7 @@ assert(math.abs(mx_sun.color.G-0.8*((192/255+0.055)/1.055)^2.4)<1e-9)
 D.slow(true)
 assert(ppv.Settings.AutoExposureBias==1.0 and mx_sun.intensity==4 and mx_sun.rot.Pitch==-8 and mx_sun.rot.Yaw==85)
 assert(math.abs(mx_sun.color.G-((192/255+0.055)/1.055)^2.4)<1e-9 and mx_sun.color.R==1)
--- 21. A Lua reload in the Hotel hall at full night (Ctrl+R). The new load takes the originals from coop-sky.txt, not
+-- 21. A Lua reload in the Hotel hall at full night (Ctrl+R). The new load takes the originals from sbo-sky.txt, not
 --     the light the earlier one dimmed: the night stays 0.15 times 7.5 (no compounding), the day gives 7.5 back and an
 --     off the map's rotation and colour. A new EVE in the same world finds the load's own copy.
 local function night() st.state,st.el,st.le,st.ly,st.k,st.amb,st.ev,st.tint='cycle',-30,30,128,0.15,0.2,-1,{0.7,0.8,1} end
@@ -477,20 +477,20 @@ D=Daynight.new(o); D.slow(false); D.slow(true); assert(creator.time==12)
 D=Daynight.new(o); D.slow(false); D.slow(false); settings.daynight=false
 D=Daynight.new(o); D.slow(false); assert(creator.time==12,'A reload that starts off puts it back too')
 settings.daynight=true
--- A game started again (the native part off at the first pass): coop-sky.txt is an older run's, so the light is read.
+-- A game started again (the native part off at the first pass): sbo-sky.txt is an older run's, so the light is read.
 sun.intensity,sun.Intensity=6,6
 st.state='off'; D=Daynight.new(o); eve=new_eve(0x7C0,HOTEL); D.slow(false)
 night(); D.slow(false); D.slow(false); assert(math.abs(sun.intensity-0.9)<1e-9,'0.15 times the 6 read')
 D.slow(true); sun.intensity,sun.Intensity=7.5,7.5
--- A damaged coop-sky.txt line for this world (a number short): the light is read instead.
+-- A damaged sbo-sky.txt line for this world (a number short): the light is read instead.
 sun.intensity,sun.Intensity=7.5,7.5
 sky_file.line='/game/sbo_lobby/lobby_hotel 1984\tSkyLight=1,1,1,1,0,0\tSun=0.5,1,1,x,-58,-52'
 st.state='cycle'; day(); D=Daynight.new(o); eve=new_eve(0x7C0,HOTEL); D.slow(false)
 night(); D.slow(false); assert(math.abs(sun.intensity-1.125)<1e-9 and sky_file.line:find('Sun=7.5,',1,true))
 D.slow(true)
--- coop-sky.txt that cannot be written: one line, the cycle goes on.
+-- sbo-sky.txt that cannot be written: one line, the cycle goes on.
 sky_file.fails='disk full'; D=Daynight.new(o); eve=new_eve(0x7E0,HOTEL); D.slow(false); D.slow(false)
-assert(count_logged('coop%-sky%.txt not written %(disk full%)')==1 and math.abs(sun.intensity-1.125)<1e-9)
+assert(count_logged('sbo%-sky%.txt not written %(disk full%)')==1 and math.abs(sun.intensity-1.125)<1e-9)
 D.slow(true); sky_file.fails=nil
 day()
 -- 22. Spire 4: its sky sublevels stream. A dome waits for its sublevel with no lookup (a miss costs 25 to 35 ms);

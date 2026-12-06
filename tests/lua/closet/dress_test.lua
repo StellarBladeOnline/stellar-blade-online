@@ -141,7 +141,7 @@ local function logged(w, needle)
     return false
 end
 local function second(w) w.now = w.now + 1.01; w.d.tick() end
--- A coop-closet.txt line's tab-separated fields, empty ones kept (as restore reads it).
+-- A sbo-closet.txt line's tab-separated fields, empty ones kept (as restore reads it).
 local function fields(line)
     local f = {}
     for x in (line .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = x end
@@ -473,7 +473,7 @@ local tests = {
         assert(w.d.wear(A))
         eq(#calls, 1, 'not again under a closet body')
     end,
-    -- An older coop-closet.txt line lists every slot of her suit: the slots on her mesh's own material get no override.
+    -- An older sbo-closet.txt line lists every slot of her suit: the slots on her mesh's own material get no override.
     an_older_line_with_every_slot_overrides_only_hers = function()
         local w = world()
         local X = '/Game/Mods/CNS/M_X.M_X'
@@ -986,7 +986,7 @@ local tests = {
         local added = w.eve.comps[2]
         eq(added.SkeletalMesh.path, OM) eq(added.leader, body) eq(added.parent, body) eq(added.collision, 0)
         ok(not added.hidden['0:15'] and added.hidden['0:14'], 'top shows, its skin does not')
-        ok(w.file and w.file:find(OWN, 1, true), 'her own mesh kept in coop-closet.txt')
+        ok(w.file and w.file:find(OWN, 1, true), 'her own mesh kept in sbo-closet.txt')
         ok(w.d.status():find('3 pieces') == nil and w.d.status():find('2 pieces'), w.d.status())
         w.d.off()
         eq(body.SkeletalMesh.path, OWN, 'her own look back') eq(#w.eve.comps, 1) eq(w.file, nil)
@@ -1062,7 +1062,7 @@ local tests = {
         eq(w.eve.Mesh.SkeletalMesh.path, OWN, 'off still gives her own look')
     end,
     -- A mix again with the closet mesh still on her body writes her own look in its first save: a later save that
-    -- fails never leaves the closet mesh in coop-closet.txt as her own look.
+    -- fails never leaves the closet mesh in sbo-closet.txt as her own look.
     a_mix_again_saves_her_own_look_first = function()
         local w = world()
         assert(w.d.wear({{fit = 'AiK_CH27_14595', slots = {'Chest'}}, {fit = 'AiK_CH46_xSH_14462',
@@ -1362,7 +1362,7 @@ local tests = {
                 clock = function() return w.now end, head = h, frame = function() return frame end,
                 preload = function() return function() steps = steps + 1; return steps >= 2 end end})
             local function a_frame() frame = frame + 1; d2.restore(); d2.tick() end
-            local worn = 'restore from coop-closet.txt: worn again'
+            local worn = 'restore from sbo-closet.txt: worn again'
             a_frame()
             eq(steps, 0, ': the kept line read in a frame of its own, both calls of the frame')
             ok(logged(w, 'restore: the kept line read in a pass of its own: '))
@@ -1581,7 +1581,7 @@ local tests = {
             eq(w.eve.Mesh.SkeletalMesh.path, OWN, put .. ': off gives her own suit back') eq(w.file, nil)
         end
     end,
-    -- A save that fails (a virus scanner holding coop-closet.txt.tmp): the look on EVE and the state stay as they were,
+    -- A save that fails (a virus scanner holding sbo-closet.txt.tmp): the look on EVE and the state stay as they were,
     -- the old line is written again. off still gives her own look back.
     a_failed_save_keeps_the_look_on_eve = function()
         local w = world()
@@ -1589,11 +1589,11 @@ local tests = {
         local before, top = w.file, w.eve.comps[2]
         local save, fails = w.store.save, 1
         w.store.save = function(line)
-            if fails > 0 then fails = fails - 1; w.file = nil; return false, 'cannot write coop-closet.txt' end
+            if fails > 0 then fails = fails - 1; w.file = nil; return false, 'cannot write sbo-closet.txt' end
             return save(line)
         end
         local good, why = w.d.wear({{fit = MAID}})
-        eq(good, false) eq(why, 'coop-closet.txt not written: cannot write coop-closet.txt')
+        eq(good, false) eq(why, 'sbo-closet.txt not written: cannot write sbo-closet.txt')
         ok(w.d.worn(), 'still worn') same(w.d.choices(), A, 'the look before')
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'her body unchanged') ok(top.alive, 'its added mesh still on EVE')
         eq(w.file, before, 'the old line written again')
@@ -1609,12 +1609,12 @@ local tests = {
         assert(w.d.wear(A))
         local save, fails = w.store.save, 1
         w.store.save = function(line)
-            if fails > 0 then fails = fails - 1; return false, 'cannot write coop-closet.txt' end
+            if fails > 0 then fails = fails - 1; return false, 'cannot write sbo-closet.txt' end
             return save(line)
         end
         w.eve.Mesh:SetSkeletalMesh(w.assets[OWN2]) -- A map load in another suit.
         second(w) second(w)
-        ok(logged(w, 'mix again failed: coop-closet.txt not written'), 'said') ok(w.d.worn(), 'still worn')
+        ok(logged(w, 'mix again failed: sbo-closet.txt not written'), 'said') ok(w.d.worn(), 'still worn')
         second(w)
         eq(w.eve.Mesh.SkeletalMesh.path, KS, 'mixed again the next second')
         eq(#w.eve.comps, 2, 'one added mesh')
@@ -1701,7 +1701,7 @@ local tests = {
         local d2 = w.new()
         d2.tick()
         eq(w.eve.Mesh.SkeletalMesh.path, OWN) eq(#w.eve.comps, 1) eq(w.file, nil)
-        ok(logged(w, 'restore from coop-closet.txt: 1 added mesh(es) removed'))
+        ok(logged(w, 'restore from sbo-closet.txt: 1 added mesh(es) removed'))
     end,
     nothing_changes_when_a_mesh_is_missing = function()
         local w = world()

@@ -232,7 +232,7 @@ private:
 };
 
 // Why the save files may not change now (the copies or the name), or empty: only at the title, which Lua says
-// (coop-state.txt's world=title: a pawn on the title screen's map, so never during a loading screen, a New Game intro
+// (sbo-state.txt's world=title: a pawn on the title screen's map, so never during a loading screen, a New Game intro
 // or with no Lua), with no save loaded (world=1) and no load asked there (client +0x86c is 0; 0 at boot [L], set by
 // Continue and Load Game, and whether the game resets it at the title is for the probe to show), so a world never
 // saves into the other files (AUTO-COOP-SAVE §4.3), and with no reload of SB's own under way (client +0x2f9c's byte,

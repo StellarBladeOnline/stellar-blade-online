@@ -5,10 +5,10 @@
 -- as saves_test fakes them: every page and label in English, the other languages present and complete with English's
 -- commands, keys, names and placeholders (English for what one lacks), every page within its rows and columns in every
 -- language; the panel on screen at every ui_scale; the key hints and a dot a page, the current one lit; at the title
--- once a Lua load while coop-guide.txt is missing, once the kit has its whole look (waiting() meanwhile, which the
+-- once a Lua load while sbo-guide.txt is missing, once the kit has its whole look (waiting() meanwhile, which the
 -- co-op saves' question reads), never in a world by itself; the keys (rows, pages, select from 1 s, Esc), the mouse
 -- (hover every 100 ms, a click on the row under it) and the game's input given back 150 ms after a close; Don't show
--- again and a close on the last page writing coop-guide.txt; open() from the menu and coop guide and its refusals; its
+-- again and a close on the last page writing sbo-guide.txt; open() from the menu and coop guide and its refusals; its
 -- own closes (the place left, the kit hidden or off, the game paused, 3 minutes with no key); the art imported once
 -- with ImportFileAsTexture2D, set again on a new root, imported again once freed, a failure logged once with the guide
 -- shown without it; coop off; and front(), the pair main.lua routes the co-op saves' question's keys and loops through.
@@ -30,9 +30,9 @@ end
 assert(G.en.next=='Next' and G.en.back=='Back' and G.en.close=='Close' and G.en.never=="Don't show again"
     and G.en.page:format(3,9)=='Page 3 of 9' and G.en.row=='Guide')
 assert(G.en.pages[1].title=='Welcome to Stellar Blade Online' and G.en.pages[9].title=='Help')
-assert(G.en.pages[9].body:find('discord.gg/tvFApEEVfj',1,true) and G.en.pages[9].body:find('coop-report.txt',1,true)
+assert(G.en.pages[9].body:find('discord.gg/tvFApEEVfj',1,true) and G.en.pages[9].body:find('sbo-report.txt',1,true)
     and G.en.pages[9].body:find('\nMother Sphere art by timediffer24.$'),'The last page credits the art')
-assert(G.en.pages[5].body:find('coop nightop buy <n>',1,true) and G.en.pages[8].body:find('coop-settings.txt',1,true))
+assert(G.en.pages[5].body:find('coop nightop buy <n>',1,true) and G.en.pages[8].body:find('sbo-settings.txt',1,true))
 assert(G.en.pages[5].body:find('\ncoop nightop shop: open the shop screen\ncoop nightop buy: list the items\n',1,true),
     'shop opens the screen; buy alone lists')
 -- A table for each language ui/text.lua has, and no other; each with G.en's keys at every level and its placeholders.
@@ -76,8 +76,8 @@ end
 -- and the names (KEEP, as written), and the keys B, C, E, Space, Ctrl, Shift and Enter as whole words, or under the
 -- name OWN gives one in that language (its keyboard's, as ui/text.lua writes Strg, Maiusc, Invio, Maj or Intro).
 local KEEP={'coop nightop start','coop nightop shop','coop nightop buy <n>','coop challenge','coop race record <name>',
-    'coop race save','coop race start <name>','coop leviathan show','coop leviathan off','coop-settings.txt',
-    'coop-report.txt','coop-link.log','UE4SS.log','discord.gg/tvFApEEVfj','F1','F5','F6','F8','F9','F10','~','R2','View',
+    'coop race save','coop race start <name>','coop leviathan show','coop leviathan off','sbo-settings.txt',
+    'sbo-report.txt','sbo-link.log','UE4SS.log','discord.gg/tvFApEEVfj','F1','F5','F6','F8','F9','F10','~','R2','View',
     'W A S D','Z Q S D','D-pad Left','Stellar Blade Online','Steam','Discord','EVE','Leviathan','Naytiba','Shift Up','Mother Sphere',
     'timediffer24'}
 local KEYS={'B','C','E','Space','Ctrl','Shift','Enter'}
@@ -262,7 +262,7 @@ function kit.input(on,who,mouse)
         calls[#calls+1]='input false '..tostring(who)
     end
 end
--- The link's own files beside coop-settings.txt: files (name to text), refuse: why a write fails.
+-- The link's own files beside sbo-settings.txt: files (name to text), refuse: why a write fails.
 local files,refuse,reads={},nil,0
 local link={
     read_file=function(name) reads=reads+1; return files[name] end,
@@ -358,7 +358,7 @@ assert(#calls==0 and not guide.is_open() and guide.waiting(),'The kit still warm
 state.whole=true; title()
 assert(guide.is_open() and guide.waiting() and reads==1,'Then it shows; the file read once')
 assert(since(0)=='show guide true tween|input true guide mouse|sound open',since(0))
-assert(logged('guide: open (first run: no coop-guide.txt)'))
+assert(logged('guide: open (first run: no sbo-guide.txt)'))
 local page1=Guide.rows(G.en.pages[1].body)
 assert(screen()==table.concat({G.en.pages[1].title,table.concat(page1,'\n'),'Page 1 of 9','Next|focus',
     'Back|disabled',"Don't show again|normal",'Close|normal'},'\n'),screen())
@@ -418,7 +418,7 @@ key('click'); assert(v.page.s=='Page 2 of 9' and focus()=='Next' and calls[#call
 r[1].hover=nil
 clock=clock+0.1; guide.tick(clock)
 
--- 6. To the last page: Next cannot run there and the focus goes to Close; Close writes coop-guide.txt (one line)
+-- 6. To the last page: Next cannot run there and the focus goes to Close; Close writes sbo-guide.txt (one line)
 -- and closes; the game's input back 150 ms later, once.
 for _=2,8 do key('select') end
 assert(v.page.s=='Page 9 of 9' and v.title.s=='Help' and rows()=="Next|disabled Back|normal Don't show again|normal "
@@ -427,7 +427,7 @@ assert(lit()=='9','The last dot lit')
 assert(v.body[#Guide.rows(G.en.pages[9].body)].s=='Mother Sphere art by timediffer24.','The credit on its own row')
 key('select')
 assert(not guide.is_open() and calls[#calls-1]=='show guide false tween' and calls[#calls]=='sound close')
-assert(files['coop-guide.txt']:match('^[^\n]+\n$') and logged('coop-guide.txt written'),'One line written')
+assert(files['sbo-guide.txt']:match('^[^\n]+\n$') and logged('sbo-guide.txt written'),'One line written')
 assert(logged('guide: closed on page 9 (Close)'))
 assert(not guide.waiting(),'The question no longer waits')
 n=#calls
@@ -437,28 +437,28 @@ guide.tick(clock+1); title(); assert(#calls==n+1,'Once, and not again by itself'
 quarter(true,false); title(); assert(not guide.is_open(),'Once a Lua load')
 -- A new Lua load with the file there: never by itself, nothing to wait for.
 new(); title(); title()
-assert(not guide.is_open() and not guide.waiting() and #calls==0,'coop-guide.txt there: not by itself')
+assert(not guide.is_open() and not guide.waiting() and #calls==0,'sbo-guide.txt there: not by itself')
 
 -- 7. Don't show again writes it at once, on any page; Esc (or Close) before the last page writes nothing, so it opens
 -- by itself again at the next load.
 files={}
 new(); title(); assert(guide.is_open())
 armed(); key('down'); key('select')
-assert(not guide.is_open() and files['coop-guide.txt'] and logged("closed on page 1 (Don't show again)"))
+assert(not guide.is_open() and files['sbo-guide.txt'] and logged("closed on page 1 (Don't show again)"))
 files={}
 new(); title(); key('right'); key('right'); key('back')
-assert(not guide.is_open() and calls[#calls-2]=='sound back' and not files['coop-guide.txt'] and logged('(Esc)'))
+assert(not guide.is_open() and calls[#calls-2]=='sound back' and not files['sbo-guide.txt'] and logged('(Esc)'))
 new(); title(); assert(guide.is_open(),'Opens again at the next load')
 -- A write that fails is logged; the guide still does not open by itself again in this load.
-refuse='cannot write coop-guide.txt.tmp'
+refuse='cannot write sbo-guide.txt.tmp'
 armed(); key('down'); key('select')
-assert(not files['coop-guide.txt'] and logged('coop-guide.txt not written (cannot write coop-guide.txt.tmp)'))
+assert(not files['sbo-guide.txt'] and logged('sbo-guide.txt not written (cannot write sbo-guide.txt.tmp)'))
 quarter(true,false); title(); assert(not guide.is_open() and not guide.waiting())
 refuse=nil
 
 -- 8. open() (the menu's Guide row, coop guide): on page 1 in the world or at the title with the root up; refused
 -- while loading, with the root hidden or the kit off, and in the world while the game is paused or shows a menu.
-files={['coop-guide.txt']='x\n'}
+files={['sbo-guide.txt']='x\n'}
 new()
 assert(select(2,guide.open())=='the guide opens on the title screen or in the game world','No slow yet: no place')
 quarter(true,false)
@@ -503,7 +503,7 @@ state.no_pc=false; quarter(false,false); assert(calls[#calls]=='input false guid
 
 -- 10. The art: set again on a new root without an import while the engine holds the texture, imported again once it
 -- freed it, and no player controller is no failure (tried again at the next draw).
-files={['coop-guide.txt']='x\n'}
+files={['sbo-guide.txt']='x\n'}
 new(); quarter(true,false); guide.open()
 local first=import.last
 assert(view().art.t==first and #import.calls==1)

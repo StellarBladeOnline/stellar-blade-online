@@ -178,7 +178,7 @@ one. `No ranking came from the host.` is a notice with the UI off only.
 
 ## Best photo hunts
 
-Your best photo hunt of each world goes in `coop-records.txt` in the mod folder as
+Your best photo hunt of each world goes in `sbo-records.txt` in the mod folder as
 `best_photohunt_<world>=<points> <seconds>`, beside the [challenges'](challenges.md#best-runs-coop-recordstxt)
 `best_<name>` lines, [score attack's](scoreattack.md#best-runs) `best_match_<name>` lines and the
 [fishing tournament's](fishing.md#best-tournaments) `best_fish_<minutes>` lines. `<world>` is SB's world alias in lower
@@ -187,7 +187,7 @@ last point after GO. Your game writes it at the ranking from your own row in it,
 stored best: more points, or the same points in fewer seconds. No ranking, no record: a round the host left, cancelled
 or never ranked writes nothing. Neither does one you were not ranked in or scored 0 in.
 
-The file is written as the challenges write it: through `coop-records.txt.tmp`, then a rename, with every other line
+The file is written as the challenges write it: through `sbo-records.txt.tmp`, then a rename, with every other line
 kept. A file that does not exist yet starts with the challenges' comment line. `UE4SS.log` gets
 `[StellarCoop][PH] new best in <world>: <points> points, last at <seconds> s`. The file stays on your PC.
 
@@ -253,10 +253,10 @@ while a round's photo checks run. A round's start ends it. Its answer is
 | `photo checks stopped in this game: <why>` | The native part answered `none fault` or `none unpinned` |
 | `photo targets not read: <error>` | SB's tables could not be read, or no world is loaded |
 | `try: <rows> for 5 minutes`, `try: shot <n>: <row>=<answer> ...`, `try: over` | `coop photohunt try`, each photo of it and its end (`try: over, a round starts` when a round ends it) |
-| `record not written: <why>` | `coop-records.txt` could not be written |
+| `record not written: <why>` | `sbo-records.txt` could not be written |
 | `STOP: HUD: <error>` | The screens stopped after an error; notices from then on |
 
-`coop-link.log` gets each ask of the photo check: `photohunt (ask <n>): 3 rows checked at each selfie photo`,
+`sbo-link.log` gets each ask of the photo check: `photohunt (ask <n>): 3 rows checked at each selfie photo`,
 `photohunt off: no photo checks` or `photohunt (ask <n>) refused: <why>` (`unpinned`, `off` or `fault`). A fault of
 the native part logs once a run `photohunt fault 0x<code> in <where> reading 0x<address>: no photo checks until the
 game restarts`. The mode lines have the [fishing tournament's](fishing.md#log-lines) 60 s count line and rate lines.
@@ -309,7 +309,7 @@ four known words (`Cat`, `Butterfly`, `Fish`, `MemoryOfXion`). Any other row sho
 ### The photo check
 
 At GO each game makes the three rows' FNames with the runtime's `M.fname` (UE4SS's `FName` with `FNAME_Find`) and asks
-the native part `photohunt <ask> <index> <number> ...` (ask 1 to 65535, 1 to 3 rows) in `coop-request.txt`, the form
+the native part `photohunt <ask> <index> <number> ...` (ask 1 to 65535, 1 to 3 rows) in `sbo-request.txt`, the form
 of `coop gift`'s `items` ask. A row this game holds no FName for is left out. At its end, at `coop off` and when the
 round stops, it asks `photohunt off`. A new Lua session also disarms the part. An ask with no answer after 3 s goes
 again with a new number. Each ask has a new number, never the one the engine line shows, which may be an earlier Lua
@@ -342,7 +342,7 @@ check reads the camera, the target actor, the viewport and runs one `RaycastSing
 at no quest. The part never calls SB's success path of a photo challenge (`FUN_141f0ea50` and the `FUN_141a314e0` it
 calls) and never writes the photo UI.
 
-The engine line of `coop-status.txt` gets `photohunt=<ask> <shots> <v1>,<v2>,<v3> <l1><l2><l3>`: the shots since the
+The engine line of `sbo-status.txt` gets `photohunt=<ask> <shots> <v1>,<v2>,<v3> <l1><l2><l3>`: the shots since the
 ask, then for each armed row in the ask's order the number of the last shot that gave it a 3 (0 for none), then its
 answer at the last shot. It reads `photohunt=<ask> none <why>` off the pinned build (`unpinned`), after `coop off`
 (`off`) or after the latch (`fault`). It has no `photohunt=` before the first ask of the run, after `photohunt off` and

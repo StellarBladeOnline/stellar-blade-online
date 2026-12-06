@@ -107,11 +107,11 @@ end
 local HOST_N='fight=on mode=on role=host claims=0 refused=0 kills=0 floored=0 sim_us=9/20 threads=1/1/2 enemies='
 for _,step in ipairs({{'fight=off why=coop fight off',''},{HOST_N..'0',''},
         {HOST_N..'3','Ennemis partagés actifs : 3 ennemis liés.'},
-        {'fight=stopped why=fault',"Ennemis partagés arrêtés jusqu'au redémarrage du jeu. coop-link.log dit pourquoi."},
+        {'fight=stopped why=fault',"Ennemis partagés arrêtés jusqu'au redémarrage du jeu. sbo-link.log dit pourquoi."},
         {HOST_N..'1','Ennemis partagés actifs : 1 ennemi lié.'},
         {'fight=off why=coop fight off',''},
         {'fight=waiting mode=on why=no friend linked',''},
-        {'fight=off','Ennemis partagés coupés. coop-link.log dit pourquoi.'},
+        {'fight=off','Ennemis partagés coupés. sbo-link.log dit pourquoi.'},
         {HOST_N..'2 scale=150/100',"Ennemis partagés actifs : 2 ennemis liés. PV des ennemis 150 %, équilibre 100 % "
             .."(réglage de l'hôte).","Shared enemies on: 2 enemies linked. Enemy HP 150 %, balance 100 % (the host's "
             .."setting)."},{'fight=off why=coop fight off',''}}) do
@@ -144,7 +144,7 @@ local function pilot_step(text)
     end
     return table.concat(out,'|')
 end
-local OFF_BY_ERROR='Same place off: stopped by an error until the game restarts. coop-link.log says why.'
+local OFF_BY_ERROR='Same place off: stopped by an error until the game restarts. sbo-link.log says why.'
 for _,step in ipairs({{nil,''},{'pilot=off why=fight',''},{'pilot=off why=host',''},{'pilot=on piloted=0',''},
         {'pilot=on piloted=3','Same place: 3 enemies piloted.'},{'pilot=on piloted=2',''},{'pilot=on piloted=0',''},
         {'pilot=on piloted=1','Same place: 1 enemy piloted.'},{nil,''},
@@ -162,7 +162,7 @@ kit_language='fr-FR'
 for _,step in ipairs({{'pilot=on piloted=3','Même position : 3 ennemis pilotés.'},
         {'pilot=off why=host',"Même position coupée : la partie de Kaanta l'a désactivée."},
         {'pilot=on piloted=1','Même position : 1 ennemi piloté.'},
-        {'pilot=stopped',"Même position coupée : arrêtée par une erreur jusqu'au redémarrage du jeu. coop-link.log dit "
+        {'pilot=stopped',"Même position coupée : arrêtée par une erreur jusqu'au redémarrage du jeu. sbo-link.log dit "
             ..'pourquoi.'}}) do
     local got=pilot_step(step[1])
     assert(got==step[2],tostring(step[1])..': '..got)
@@ -197,9 +197,9 @@ do
         ..'holds the same common enemies as yours.'
     local SP_ON_GUEST='Same spawns on: where you and Kaanta stand within 100 m of each other in one zone, your game '
         ..'holds the same common enemies as theirs.'
-    local SP_STOPPED='Same spawns stopped by an error until the game restarts. coop-link.log says why.'
+    local SP_STOPPED='Same spawns stopped by an error until the game restarts. sbo-link.log says why.'
     local SP_DIFFER="Same spawns: some enemies differ between your game and Kaanta's (other .pak mods or "
-        ..'fight_chars) and stay as they are. coop-link.log names them.'
+        ..'fight_chars) and stay as they are. sbo-link.log names them.'
     for _,step in ipairs({{nil,''},{SP_HOST..'off'..SP_TAIL,''},{SP_HOST..'on'..SP_TAIL,SP_ON_HOST},
             {SP_HOST..'on'..SP_TAIL,''},{SP_HOST..'off'..SP_TAIL,''},{SP_HOST..'on'..SP_TAIL,''},
             {SP_HOST..'stopped'..SP_TAIL,SP_STOPPED},{SP_HOST..'stopped'..SP_TAIL,''},
@@ -222,12 +222,12 @@ do
     for _,step in ipairs({{SP_HOST..'on'..SP_TAIL,"Mêmes apparitions actives : là où vous et Kaanta êtes à moins de "
                 .."100 m l'un de l'autre dans une même zone, sa partie a les mêmes ennemis communs que la vôtre."},
             {SP_HOST..'stopped'..SP_TAIL,"Mêmes apparitions arrêtées par une erreur jusqu'au redémarrage du jeu. "
-                ..'coop-link.log dit pourquoi.'},
+                ..'sbo-link.log dit pourquoi.'},
             {'fight=off why=coop fight off',''},
             {SP_GUEST..'on spawned=0 despawned=0 spawns_differ=1'..SP_TAIL,"Mêmes apparitions actives : là où vous et "
                 .."Kaanta êtes à moins de 100 m l'un de l'autre dans une même zone, votre partie a les mêmes ennemis "
                 ..'communs que la sienne.|Mêmes apparitions : certains ennemis diffèrent entre votre partie et celle de '
-                ..'Kaanta (autres mods .pak ou fight_chars) et restent tels quels. coop-link.log les nomme.'},
+                ..'Kaanta (autres mods .pak ou fight_chars) et restent tels quels. sbo-link.log les nomme.'},
             {'fight=off why=coop fight off',''}}) do
         local got=spawn_step(step[1])
         assert(got==step[2],tostring(step[1])..': '..got)
@@ -256,11 +256,11 @@ for _,step in ipairs({
             ..'screen with Convert and play co-op (or Play co-op).'},
         {HOST_ON..' her=own-save',''},
         {HOST_ON..' her=off','Shared enemies wait: Kaanta has them off (SBO menu, Settings, Combat).'},
-        {HOST_ON..' her=stopped',"Shared enemies stopped for this run in Kaanta's game. Their coop-link.log says why."},
+        {HOST_ON..' her=stopped',"Shared enemies stopped for this run in Kaanta's game. Their sbo-link.log says why."},
         {HOST_ON..' her=waiting',''},
         {HOST_ON..' her=?',''},
         {HOST_ON..' her=on',''},
-        {HOST_ON..' her=stopped',"Shared enemies stopped for this run in Kaanta's game. Their coop-link.log says why."},
+        {HOST_ON..' her=stopped',"Shared enemies stopped for this run in Kaanta's game. Their sbo-link.log says why."},
         {HOST_ON..' her=on',''},
         {'fight=waiting mode=on her=on why=photo mode',''},
         {'fight=on mode=probe actors=12 eve=1 turn=40 turns_per_s=60 writes=armed sim_us=8/30 threads=1/1/2 '
@@ -291,7 +291,7 @@ assert(fight_step('fight=waiting mode=on her=? why=not on a co-op save')=='Les e
     ..'puis Continuer ou chargez le même emplacement.')
 assert(fight_step(HOST_ON..' her=own-save')=='Ennemis partagés en attente : Kaanta joue sur sa propre sauvegarde. Le '
     ..'passage se fait à l\'écran titre avec Convertir et jouer en co-op (ou Jouer en co-op).')
-assert(fight_step('fight=stopped why=fault')=='Ennemis partagés arrêtés jusqu\'au redémarrage du jeu. coop-link.log '
+assert(fight_step('fight=stopped why=fault')=='Ennemis partagés arrêtés jusqu\'au redémarrage du jeu. sbo-link.log '
     ..'dit pourquoi.')
 -- A friend flipping her state every 250 ms: one notice, then the cause as it stands once 5 s passed, and so on.
 link_mode,kit_language='host',nil
@@ -306,7 +306,7 @@ assert(#flips==2 and flips[1]==1 and flips[2]>=21,table.concat(flips,','))
 for _,name in ipairs({'','\u{202E}'}) do
     friend_name=name
     local got=fight_step(HOST_ON..(name=='' and ' her=stopped' or ' her=off'))
-    assert(got==(name=='' and "Shared enemies stopped for this run in your friend's game. Their coop-link.log says why."
+    assert(got==(name=='' and "Shared enemies stopped for this run in your friend's game. Their sbo-link.log says why."
         or 'Shared enemies wait: your friend has them off (SBO menu, Settings, Combat).'),got)
 end
 friend_name='Kaanta'

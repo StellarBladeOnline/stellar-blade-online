@@ -6,7 +6,7 @@
 -- the Options tree (every co-op setting as a toggle, a choice, a range or a key; Reset all keys too), a cursor that
 -- skips section headers and wraps, Leave, Remove and Reset all keys only on a second Select of that row within 3 s
 -- (Host a session too on the pause menu's Online page),
--- values read as the mod reads coop-settings.txt (link.parse_settings) and each change as the one value to write there
+-- values read as the mod reads sbo-settings.txt (link.parse_settings) and each change as the one value to write there
 -- (settings_file.set). Rows and values are ids; ui_text gives their words.
 local SF=require('core.settings_file')
 local K=require('core.keybind')

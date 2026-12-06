@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- Gun mode's settings: its fixed values (DEFAULTS) and the coop-settings.txt lines it reads itself (parse):
+-- Gun mode's settings: its fixed values (DEFAULTS) and the sbo-settings.txt lines it reads itself (parse):
 --   gun_mode=on|off       the module at all (on by default; off: no key, no hook, nothing)
 --   gun_key=<key>         the keyboard toggle, G unless set: one letter A to Z or F1 to F12 but F10
 --   gun_aim_key=<key>    the keyboard key the game's aim moves to while the rifle is out (UE's name; RightMouseButton)
@@ -114,7 +114,7 @@ function Config.get(text,key)
     return found
 end
 
--- The settings from coop-settings.txt's text (nil: the file is missing): {on, key} and the lines it refused, as
+-- The settings from sbo-settings.txt's text (nil: the file is missing): {on, key} and the lines it refused, as
 -- 'name: why'.
 function Config.parse(text)
     local get=Config.get

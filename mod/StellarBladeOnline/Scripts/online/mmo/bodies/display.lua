@@ -1,10 +1,10 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- The realm bodies' files between Lua and the native part. coop-realm-bodies.txt, the native worker's
+-- The realm bodies' files between Lua and the native part. sbo-realm-bodies.txt, the native worker's
 -- (online/mmo/bodies/feed.h): "gen <n>", then "b <slot> <f|s> <who> <look> <outfit: 48 hex> <name hex or -> <gear>" a
 -- body (gear: 1 sword, 2 rifle, 4 bike).
--- coop-realm-display.txt, Lua's, read natively on "realm display <gen>" (online/mmo/bodies/display.h): "gen <n>",
+-- sbo-realm-display.txt, Lua's, read natively on "realm display <gen>" (online/mmo/bodies/display.h): "gen <n>",
 -- "body <slot> <who> <actor> <mesh> <anim> <f|s|n> [a]" (addresses 0x...; a: the body runs the realm AnimBP),
 -- "clip <id> <object>" (0 the locomotion blend space); while the realm AnimBP's class is loaded also "vars" (its
 -- variable offsets, each bool with its byte mask), "fn play|stop <UFunction>" and "slot 0|1 <FName index> <number>".
@@ -12,15 +12,15 @@
 -- "sock <index> <FName index> <number>" (shows.lua's sockets), "weapon <slot> <component>" (a body's sword while
 -- shown), "asset <index> <object>" (shows.lua's assets, each loaded). The native status line realm_bodies
 -- (online/mmo/bodies/bodies_game.inc): slots= (drawn slots of the last table copy), rb_need= (clip ids to load, or -)
--- and rb_fx= (show asset indexes to load, or -). coop-realm-actors.txt: the actor paths Lua spawned, one a line, for
+-- and rb_fx= (show asset indexes to load, or -). sbo-realm-actors.txt: the actor paths Lua spawned, one a line, for
 -- the sweep after a Lua reload.
 local Display={}
-Display.BODIES,Display.FILE,Display.ACTORS='coop-realm-bodies.txt','coop-realm-display.txt','coop-realm-actors.txt'
+Display.BODIES,Display.FILE,Display.ACTORS='sbo-realm-bodies.txt','sbo-realm-display.txt','sbo-realm-actors.txt'
 local function unhex(h)
     if h=='-' then return '' end
     return (h:gsub('%x%x',function(x) return string.char(tonumber(x,16)) end))
 end
--- coop-realm-bodies.txt: {gen=, bodies={[slot]={tier='f'|'s', who=, look=, outfit=<hex>, name=, gear=}}}, nil when
+-- sbo-realm-bodies.txt: {gen=, bodies={[slot]={tier='f'|'s', who=, look=, outfit=<hex>, name=, gear=}}}, nil when
 -- malformed.
 function Display.read_bodies(text)
     if type(text)~='string' then return nil end
@@ -55,7 +55,7 @@ function Display.status(text)
     end
     return {slots=math.tointeger(tonumber(line:match('slots=(%d+)'))) or 0,need=list('rb_need'),fx=list('rb_fx')}
 end
--- coop-realm-display.txt's text. bodies: {{slot=, who=, actor=, mesh=, anim= (addresses as numbers), tier='f'|'s'|'n',
+-- sbo-realm-display.txt's text. bodies: {{slot=, who=, actor=, mesh=, anim= (addresses as numbers), tier='f'|'s'|'n',
 -- abp=true on the realm AnimBP}} in slot order; clips: {[id]=address}; realm (nil while its class does not load):
 -- {vars={speed=, direction=, mode=, jump_kind= (offsets), sprint=, battle=, lock_on=, rifle= ({offset, mask})},
 -- play=, stop= (UFunction addresses), slots={[0]={index, number}, [1]={index, number}}}. A body's weapon= (its

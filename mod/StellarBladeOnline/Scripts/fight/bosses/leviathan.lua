@@ -18,7 +18,7 @@
 -- sphere radius, at least its creature's ahead: 6 m, 3 m for the Orcal and Enya statues; lifted so its lowest point is
 -- 5 m above her feet for the Leviathan, at her feet for the others), and plays each clip of its skeleton twice in turn;
 -- play holds one; move places it again from where EVE stands; skin sets every material slot to one material. off
--- removes it, and so do coop off, a map change, its first error and the next Lua load (coop-leviathan.txt, read at the
+-- removes it, and so do coop off, a map change, its first error and the next Lua load (sbo-leviathan.txt, read at the
 -- first tick).
 -- The free camera, for filming it: show and play turn it on, cam toggles it. A plain actor with one CameraComponent is
 -- the view target, placed where the game's camera was, and flies from the keys each frame (none read while the co-op
@@ -271,7 +271,7 @@ local function bounds_of(e,scale)
     local r=assert(tonumber(value_of(b.SphereRadius)),'no SphereRadius')
     return {r=r*scale,z=o.Z*scale,low=(o.Z-x.Z)*scale}
 end
--- The creature one of whose meshes is at path p; the Leviathan when none is (an older coop-leviathan.txt).
+-- The creature one of whose meshes is at path p; the Leviathan when none is (an older sbo-leviathan.txt).
 local function owner(p)
     for _,who in pairs(Leviathan.CREATURES) do
         for k=1,#who.meshes do if who.LIST[k].path==p then return who end end
@@ -279,9 +279,9 @@ local function owner(p)
     return LV
 end
 
--- o: log (the [LV] lines), store (coop-leviathan.txt through link.store; nil without the native part: no sweep at the
+-- o: log (the [LV] lines), store (sbo-leviathan.txt through link.store; nil without the native part: no sweep at the
 -- next Lua load), blocked (true while the co-op menu or one of its boxes takes the keys: the free camera reads none).
--- coop-leviathan.txt: the display (its actor's path, its mesh's) and the free camera (its actor's path, the
+-- sbo-leviathan.txt: the display (its actor's path, its mesh's) and the free camera (its actor's path, the
 -- controller's, whether move and look input were ignored before it, 1 or 0, and the view target's path before it),
 -- tab-separated; a part that is off is empty, and the file goes once both are.
 function Leviathan.new(o)
@@ -392,7 +392,7 @@ function Leviathan.new(o)
         local saved,save_why=keep(3,d.path,pc_path,was.move and '1' or '0',was.look and '1' or '0',was.view)
         if saved==false then
             pcall(Doro.remove,d)
-            return false,'coop-leviathan.txt not written ('..tostring(save_why)..')'
+            return false,'sbo-leviathan.txt not written ('..tostring(save_why)..')'
         end
         local now=os.clock()
         cam={d=d,pc=pc,pc_path=pc_path,map=U.map_of(eve),was=was,at={X=at.X,Y=at.Y,Z=at.Z},yaw=r.Yaw,pitch=r.Pitch,

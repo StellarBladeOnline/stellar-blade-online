@@ -15,10 +15,10 @@ M.nightop=require('online.modes.nightop.probe').new(function(m) print('[StellarC
 -- ticks every 250 ms and logs [NR] lines; the game's pause is read even with the UI kit off. Its card and result panel
 -- go on the kit (night.hud, below); with the kit off, what they show comes as notices (tell). Linked, its night line
 -- goes out through link.night and the partner's name comes from link.friend. The shop's wallets are link.store files.
--- commands.challenge starts the challenges on the same run. Their best runs go in coop-records.txt in the mod folder
+-- commands.challenge starts the challenges on the same run. Their best runs go in sbo-records.txt in the mod folder
 -- (none when it is unknown). No such file is no best yet; a file that cannot be opened raises, so nothing is written
 -- over it. It is written through a temporary file: a write that fails before the old file is deleted leaves it as it
--- was, one that fails after leaves the new text in coop-records.txt.tmp. In a co-op run, a downed player's revive
+-- was, one that fails after leaves the new text in sbo-records.txt.tmp. In a co-op run, a downed player's revive
 -- (with her revive setting on) goes through the friend's revive (group), and the partner's ghost feet come from the
 -- puppet.
 M.night=require('online.modes.nightop.run').new({log=function(m) print('[StellarCoop][NR] '..tostring(m)..'\n') end,
@@ -39,12 +39,12 @@ M.night=require('online.modes.nightop.run').new({log=function(m) print('[Stellar
     ghost=function() return select(2,M.puppet.anchor()) end,
     records=M.folder and {
         read=function()
-            local text,e,code=require('core.link').files.read(M.folder..'\\coop-records.txt')
+            local text,e,code=require('core.link').files.read(M.folder..'\\sbo-records.txt')
             if text==nil and code~=2 then error(e) end -- 2: ENOENT, no such file.
             return text
         end,
         write=function(text)
-            local fs,p=require('core.link').files,M.folder..'\\coop-records.txt'
+            local fs,p=require('core.link').files,M.folder..'\\sbo-records.txt'
             if not fs.write(p..'.tmp',text) then return false end
             fs.remove(p) -- rename never replaces on Windows.
             -- The rename refused once the old file went (a virus scanner holding the .tmp): written in place.

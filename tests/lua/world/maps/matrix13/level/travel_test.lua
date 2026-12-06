@@ -314,7 +314,7 @@ local travel={
     probe=function(alias,any)
         probes[#probes+1]={alias,any}
         if follow.probe then return false,follow.probe end
-        return true,'travel '..alias..' asked: the result follows in this log and in coop-link.log'
+        return true,'travel '..alias..' asked: the result follows in this log and in sbo-link.log'
     end}
 local have_travel=true
 local function new(paks)
@@ -412,7 +412,7 @@ assert(#probes==1 and probes[1][1]=='DLC02_00_Camp_00' and probes[1][2]==true an
     'The probe for the Tetrapod camp, beside Lily, the pak not looked for again')
 assert(logged(READ_BACK))
 assert(lines[#lines-1]=='travel to DLC02_00_Camp_00 asked: travel DLC02_00_Camp_00 asked: the result follows in this '
-    ..'log and in coop-link.log',lines[#lines-1])
+    ..'log and in sbo-link.log',lines[#lines-1])
 assert(last():find('^if %[TR%] says SB refused DLC02_00_Camp_00: SB lists the camps when its world starts'),last())
 -- On a v4 pak (no MXIII_Camps_A: the zone 10 camps would have no kit) coop mxiii and coop mxiii 30 refuse after the
 -- checks, nothing asked and nothing probed; on v5 coop mxiii 30 goes to its own camp.
@@ -517,7 +517,7 @@ ok,why=mx.command('leave')
 assert(ok and why=='coop mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)' and #probes==5
     and probes[5][1]=='DED10_Camp_07' and probes[5][2]==nil,tostring(why))
 assert(last()=='leave: travel to DED10_Camp_07, the camp EVE respawns at, asked: travel DED10_Camp_07 asked: the '
-    ..'result follows in this log and in coop-link.log',last())
+    ..'result follows in this log and in sbo-link.log',last())
 for _,rested in ipairs({'DLC02_10_Camp_01',false}) do
     follow.rested=rested or nil
     ok,why=mx.command('leave')
@@ -542,7 +542,7 @@ for _,read in ipairs({false,true,'flow'}) do
     ok,why=mx.command('leave')
     assert(ok and why=='coop mxiii leave: the travel to DED10_Camp_07 is asked ([TR] lines follow)',tostring(why))
     assert(last()=='leave: travel to DED10_Camp_07, the camp EVE respawned at before coop mxiii, asked: travel '
-        ..'DED10_Camp_07 asked: the result follows in this log and in coop-link.log',last())
+        ..'DED10_Camp_07 asked: the result follows in this log and in sbo-link.log',last())
 end
 assert(#probes==14,#probes)
 follow.rested='ME01_Camp_03'
@@ -694,7 +694,7 @@ mx.title(true,true)
 local asks=2
 assert(title_asks()==asks)
 shut(1)
-assert(last()=='title: The native part refused the Matrix XIII rows (why=net, table=-, row=-): coop-link.log says '
+assert(last()=='title: The native part refused the Matrix XIII rows (why=net, table=-, row=-): sbo-link.log says '
     ..'why; asking again skips the rows already in. (asked again in 10 s if the title still shows)',last())
 clock=clock+9.5; mx.title(true,true); assert(title_asks()==asks,'Not before 10 s')
 local mark=#lines
@@ -715,7 +715,7 @@ assert(title_asks()==asks and lines[mark+1]:find('(try 1 of 4)',1,true),'The nex
 mxiii_status('refused added=1/75 asks=5 spawns=? why=id table=ZoneEnvSpawnTable row=DLC02_10_EnvS_900')
 clock=clock+0.25
 assert(mx.tick()==nil and last()=='title: The native part refused the Matrix XIII rows (why=id, '
-    ..'table=ZoneEnvSpawnTable, row=DLC02_10_EnvS_900): coop-link.log says why; asking again skips the rows already '
+    ..'table=ZoneEnvSpawnTable, row=DLC02_10_EnvS_900): sbo-link.log says why; asking again skips the rows already '
     ..'in.',last())
 clock=clock+20
 mx.title(false,true); mx.title(true,true)

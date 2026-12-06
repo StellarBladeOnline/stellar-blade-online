@@ -12,7 +12,7 @@
   the lines whose seq is above the last seq it took.
     sbo-link-out.txt     SP's folder (Mods\RoguelikeMode\): SP's own co-op lines ('send r <line>', the h / g line).
                          A new session goes on after the highest seq of the old file.
-    coop-sp-link-in.txt  SBO's folder (Mods\StellarBladeOnline\): the partner's lines, plus link=<up|down> role=<host|guest|none>.
+    sbo-sp-link-in.txt  SBO's folder (Mods\StellarBladeOnline\): the partner's lines, plus link=<up|down> role=<host|guest|none>.
                          The first read of a load takes no line (they are from before it: coop.lua's heartbeat sends the
                          newest line again within 2 s). A seq below the last taken means SBO started over: all lines count.
   Every other command (send u, data, host, join, leave, invite, find, loopback) is dropped with one log line per word:
@@ -21,7 +21,7 @@
 local S = {}
 S.VERSION = 1
 S.KEEP = 64
-S.OUT, S.IN = "sbo-link-out.txt", "coop-sp-link-in.txt"
+S.OUT, S.IN = "sbo-link-out.txt", "sbo-sp-link-in.txt"
 local ROLE = { host = true, guest = true, none = true }
 
 local REAL = {

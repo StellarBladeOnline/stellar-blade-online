@@ -4,10 +4,10 @@
 -- The play rules in effect (core/link.lua's Link.PLAY_RULES), put in the settings table at load and each 250 ms pass
 -- (main/pass.lua). Their source, first that holds (her decisions of 2026-12-05):
 -- 1. Online (online() true: main/base.lua's M.online): the SBO server's (online.entry's entry_rules: GET /v1/rules, its
---    last good answer), else the fixed defaults. coop-settings.txt and any host's line count for nothing there.
+--    last good answer), else the fixed defaults. sbo-settings.txt and any host's line count for nothing there.
 -- 2. On a guest of a Coop session: her host's rules, from his newest line on mode word rules. A rules line from any
 --    other member is refused, logged once a sender.
--- 3. The player's own: coop-settings.txt's lines, read again from the file each time they come back. The SBO menu
+-- 3. The player's own: sbo-settings.txt's lines, read again from the file each time they come back. The SBO menu
 --    changes them in the settings table at once while they hold.
 -- Each change of the source is logged with every value. In solo and Coop the host sends the rules he applies on mode
 -- word rules ("<version> <name>=<value>;...", Link.play_rules' text, version 0 for his own file) while a member is
@@ -27,7 +27,7 @@ local function values_of(s)
     return v
 end
 
--- o: settings (main.lua's, changed in place), online() -> true in Online, own() -> coop-settings.txt's settings
+-- o: settings (main.lua's, changed in place), online() -> true in Online, own() -> sbo-settings.txt's settings
 -- (core/link.lua's settings(), the defaults for a file it cannot read) or nil, server() -> {values=, version=} or
 -- nil, link (core/link.lua's: mode(), host(), others(), mode_line(word, text), take_mode(word)) or nil, clock() -> s,
 -- log(line).
@@ -57,7 +57,7 @@ function Rules.new(o)
         if link then hear(mode,h) end
         if mode~='guest' or not (h and host and host.from==h.id) then host=nil end
         local online=o.online()==true
-        local src,from=nil,'coop-settings.txt (solo and Coop)'
+        local src,from=nil,'sbo-settings.txt (solo and Coop)'
         if online then
             src=o.server()
             from=src and 'Online: the SBO server' or 'Online: the fixed defaults (no answer from the SBO server yet)'

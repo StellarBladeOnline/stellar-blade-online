@@ -21,7 +21,7 @@ for _,bad in ipairs({{},{'start'},{'ON'},{'on','x'},{'off','now'},{'status','1'}
 end
 -- shared_quests=off: on refuses; probe, record and replay run on a co-op save; off and status on any.
 coop('quests','on')
-assert(last()=='[StellarCoop] STOP: shared quests are off in coop-settings.txt (shared_quests=off)\n' and #asked==0)
+assert(last()=='[StellarCoop] STOP: shared quests are off in sbo-settings.txt (shared_quests=off)\n' and #asked==0)
 for _,sub in ipairs({'probe','record','replay','off'}) do
     coop('quests',sub)
     assert(asked[#asked]=='quests '..sub and last()=='[StellarCoop] OK: asked the native part: quests '..sub..'\n',
@@ -130,7 +130,7 @@ for _,case in ipairs({{nil,''},{'quests=waiting mode=on why=friend',''},
                 note('not_forced','42','Quest_Sub_002')}},
         {'quests=on mode=on role=guest partner=off','Kaanta stopped sharing quests.'},
         {'quests=on mode=on role=guest partner=off',''},
-        {'quests=stopped','Shared quests stopped until the game restarts. coop-quests.log says why.'},
+        {'quests=stopped','Shared quests stopped until the game restarts. sbo-quests.log says why.'},
         {'quests=stopped',''},{'quests=off',''},
         {'quests=on mode=on role=host partner=on','Shared quests on with Kaanta.'},
         {'quests=on mode=on role=host partner=on','Kaanta is ahead of you on Quest_Sub_017. Nothing is undone; the '

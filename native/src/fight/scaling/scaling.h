@@ -123,7 +123,7 @@ inline const char *hold_word(Hold h) {
   return w[size_t(h)];
 }
 
-// coop-status.txt's scaling line (fight/scaling/scaling.lua reads it): scaling=<on|off> n=<players> seen=<n>
+// sbo-status.txt's scaling line (fight/scaling/scaling.lua reads it): scaling=<on|off> n=<players> seen=<n>
 // raised=<n> why=<word>.
 inline std::string status_line(bool on, const char *why, uint32_t n, size_t seen, uint32_t raised) {
   return std::string("scaling=") + (on ? "on" : "off") + " n=" + std::to_string(n) + " seen=" + std::to_string(seen) +

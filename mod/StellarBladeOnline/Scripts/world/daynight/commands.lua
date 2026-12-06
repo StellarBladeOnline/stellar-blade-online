@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- coop daynight (a test tool, left out of the usage line): alone or status, the cycle's state, hour, sun and map; on
 -- and off, the clock or Stellar Blade's own light until another word or a Lua reload; hour <h>, the hour pinned (0 to
--- under 24, decimals allowed). Never written to coop-settings.txt. world/daynight/wiring.lua builds it with new(o) at
+-- under 24, decimals allowed). Never written to sbo-settings.txt. world/daynight/wiring.lua builds it with new(o) at
 -- each Lua load and main/loader.lua merges it into the command table. o: daynight (world/daynight/daynight.lua's).
 local Daynight={}
 local USE='Use: coop daynight [on | off | status | hour <h>]'

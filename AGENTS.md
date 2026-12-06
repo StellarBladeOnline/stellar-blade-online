@@ -14,8 +14,8 @@ build 26123051, version 1.5.0). It has two halves:
   game memory reads and writes, the per-frame work). `glue/` is the Windows
   side; everything else builds and is tested on Linux.
 
-They talk through files: Lua writes `coop-request.txt`, the DLL writes
-`coop-status.txt`.
+They talk through files: Lua writes `sbo-request.txt`, the DLL writes
+`sbo-status.txt`.
 
 ## Where code goes
 

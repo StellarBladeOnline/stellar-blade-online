@@ -358,7 +358,7 @@ int main() {
           "SBF35 cc 3 77 3000100 1 0", "SBF35 cc 3 77 9900003 1 0", "SBF35 cc 3 77 0 1 0", "SBF35 cc 3 77 -9900001 1 0",
           "SBF35 cc 3 77", "SBF35 cc 3 77 9900001", "SBF35 cc 3 77 9900001 1", "SBF35 cc 0 77 9900001 1 0",
           "SBF35 cc 3 0 9900001 1 0", "SBF35 cc 3 77 99000010 1 0",
-          // scale: two whole percents from 100 to 400 (1.0 to 4.0 in coop-settings.txt).
+          // scale: two whole percents from 100 to 400 (1.0 to 4.0 in sbo-settings.txt).
           "SBF35 scale 3 99 115", "SBF35 scale 3 135 401", "SBF35 scale 0 135 115", "SBF35 scale 3 135",
           "SBF35 scale 3 135 115 1", "SBF35 scale 3 1.35 1.15", "SBF35 scale 3 -135 115", "SBF35 scale 3 135  115",
           // place: the host's same_place, 0 or 1.

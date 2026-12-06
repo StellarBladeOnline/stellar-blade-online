@@ -46,11 +46,11 @@ local sound=Sound.new({log=function(m) print('[StellarCoop][BK] '..tostring(m)..
 -- The bike (vehicles/bike/ride.lua), logging [BK] lines: SB's own bike as a part on EVE and her ride on it with
 -- vehicles/bike/model.lua through its own copy of the races' driving (vehicles/bike/drive.lua; drove: whether the
 -- races' drive runs), on any save.
--- coop-bike.txt lets the next Lua load put her main mesh back and coop-bike-stand.txt sweep the parked bike an
+-- sbo-bike.txt lets the next Lua load put her main mesh back and sbo-bike-stand.txt sweep the parked bike an
 -- earlier load left (stand_store). A mount is refused, with its reason,
 -- while SBO's own state holds EVE (busy) or one of our screens is open. Its parked bike's refusals and prompt come in
 -- the menu's words (words, tell), a map by its travel world's name (worlds). Its place is kept per account and save
--- beside coop-settings.txt (file), never while an SBO lobby is open (lobby). Its line goes to every member (send).
+-- beside sbo-settings.txt (file), never while an SBO lobby is open (lobby). Its line goes to every member (send).
 -- At an activated Xion camp (camp: the follow's camp_near) its paid fetch spends betacrystal through
 -- vehicles/bike/fetch.lua (fetch, with the Steam link only), as coop gift spends items: the same FName and pause rules.
 -- Its lines name the money with SB's word (game_text).
@@ -59,9 +59,9 @@ M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] 
     words=M.words,tell=M.tell,game_text=M.game_words,worlds=require('core.worlds'),
     file=M.link and {read=M.link.read_file,write=M.link.write_file},
     lobby=function() return M.sbo~=nil and M.sbo.active() end,
-    store=M.link and M.link.store('coop-bike.txt'),stand_store=M.link and M.link.store('coop-bike-stand.txt'),
+    store=M.link and M.link.store('sbo-bike.txt'),stand_store=M.link and M.link.store('sbo-bike-stand.txt'),
     drive=require('vehicles.bike.drive').new({log=function(m) print('[StellarCoop][DR] '..tostring(m)..'\n') end,
-        store=M.link and M.link.store('coop-drive.txt'),settings=M.settings}),
+        store=M.link and M.link.store('sbo-drive.txt'),settings=M.settings}),
     drove=function() return M.drive.active() end,
     send=M.link and function(p) return M.link.bike(p) end,
     camp=M.link and function(world,m) return M.travel and M.travel.camp_near(world,m) end,
@@ -88,13 +88,13 @@ M.bike=Ride.new({sound=sound,clip=kept,log=function(m) print('[StellarCoop][BK] 
     end})
 -- Other players' parked bikes (vehicles/bike/others.lua), logging [BK] lines, with the link only: a copy of each
 -- member's bike (bikes, members for names, our SteamID left out) on the map our EVE stands on, as the bike's preload
--- and setting allow (status, settings); coop-bike-copies.txt lets the next Lua load sweep them.
+-- and setting allow (status, settings); sbo-bike-copies.txt lets the next Lua load sweep them.
 M.others=M.link and require('vehicles.bike.others').new({
     log=function(m) print('[StellarCoop][BK] '..tostring(m)..'\n') end,
     bikes=function() return M.link.bikes() end,members=M.link.members,
     me=function() return (M.link.saves() or {}).steamid end,
     eve=function() return U.her(U.valid(require('UEHelpers').GetPlayer())) end,status=M.link.status,settings=M.settings,
-    store=M.link.store('coop-bike-copies.txt')})
+    store=M.link.store('sbo-bike-copies.txt')})
 -- The function wheel's entry (main/functions.lua gathers it): the summon, run as coop bike.
 M.bike_wheel=require('vehicles.bike.ui.wheel').new({run=function(...) return M.run(...) end})
 return require('vehicles.bike.commands').new({bike=M.bike,

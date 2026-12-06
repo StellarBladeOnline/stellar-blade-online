@@ -28,7 +28,7 @@ When Join cannot start, a notice says why and nothing changes:
 | Notice | When |
 | --- | --- |
 | `The PvP lobby needs co-op saves (saves=coop).` | One of your own saves is loaded |
-| `The PvP lobby is off (sbo_lobby=off in coop-settings.txt).` | You turned the lobby off |
+| `The PvP lobby is off (sbo_lobby=off in sbo-settings.txt).` | You turned the lobby off |
 | `Steam is not ready.` | The Steam link has not started |
 | `End the online session first.` | You are in an online session with a friend |
 | `Not during a fight.`, `Not during a Night Operation run.`, `Not during a Boss Challenge.` | One of these is under way |

@@ -35,7 +35,7 @@
 -- whose outfit, variant or control is gone: that value is ignored and stays in the file (the pack may come back). A
 -- variant whose mesh does not load (dress.loads) is never worn: set_variant refuses it, a kept one is replaced by the
 -- first after the scan (said once, kept in the file).
--- The values are kept in coop-closet-options.txt (link.store) as words split by tabs, '<fit> variant=<n>' and
+-- The values are kept in sbo-closet-options.txt (link.store) as words split by tabs, '<fit> variant=<n>' and
 -- '<fit> <variant> <key>=<value>' (on|off, r,g,b,a with custom: before it for a Custom colour, a number), sorted, each
 -- fit id as Fits.word gives it. They are read once at new. reset(fit) gives one outfit its pack values back, off()
 -- (Reset Stellar Closet) every outfit and clears the file. stop() (coop off) drops the changes not shown yet and
@@ -69,7 +69,7 @@ local Fits=require('closet.fits')
 local Colour=require('closet.colour')
 local Pace=require('closet.pace')
 local Options={}
-Options.FILE='coop-closet-options.txt'
+Options.FILE='sbo-closet-options.txt'
 Options.CHECK=1 -- s: how often the shape keys written are read back.
 Options.ZERO=1e-5 -- FUN_14411b400 removes a curve at |Value| <= 1e-05; exec 0x14491efb0 then answers 0.
 Options.USE='Use: coop closet option <fit> variant <n> | coop closet option <fit> toggle <slot> on|off'

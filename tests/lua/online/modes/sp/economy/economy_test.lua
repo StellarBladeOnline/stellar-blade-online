@@ -7,8 +7,8 @@ package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Economy=require('online.modes.sp.economy.economy')
 local T=require('ui.text').en
 
-local R,L,B,Q='S\\sbo-result.txt','F\\coop-sp-ledger-7656-2.txt','F\\coop-sp-bought-7656.txt','F\\coop-sp-request.txt'
-local P='F\\coop-sp-player.txt'
+local R,L,B,Q='S\\sbo-result.txt','F\\sbo-sp-ledger-7656-2.txt','F\\sbo-sp-bought-7656.txt','F\\sbo-sp-request.txt'
+local P='F\\sbo-sp-player.txt'
 local CATALOGUE='version=1\ncleared=1:2\nitem=col1|1|colour|0|-|Colour 1\nitem=acc1|1|accessory|1|-|Accessory 1\n'
     ..'item=trk2|2|track|0|-|Track 1\n'
 
@@ -112,7 +112,7 @@ end
 -- the other slot's run stays for its own save: loading co-op slot 3 pays it there
 f.status='mod=x steamid=7656\nslot=coop index=3\n'
 f.now=2 f.e.tick()
-assert(f.wallet==90 and f.files['F\\coop-sp-ledger-7656-3.txt']=='pay r1 40 50 done\n',f.wallet)
+assert(f.wallet==90 and f.files['F\\sbo-sp-ledger-7656-3.txt']=='pay r1 40 50 done\n',f.wallet)
 
 -- a file of another version is not paid and is logged once; a later good file is read
 f=fake()
@@ -212,7 +212,7 @@ f=fake()
 f.files[R]=result({slot='3',run='rX'})
 ok,said=f.e.request(3,'solo')
 assert(ok==false and said=='another save has an unpaid Survival Protocol run' and f.files[Q]==nil,said)
-f.files['F\\coop-sp-ledger-7656-3.txt']='pay rX 40 50 done\n'
+f.files['F\\sbo-sp-ledger-7656-3.txt']='pay rX 40 50 done\n'
 ok,run=f.e.request(3,'solo')
 assert(ok and f.files[Q]:find('\nrun='..run..'\n',1,true),run)
 -- another SteamID's run does not hold this save back
@@ -235,14 +235,14 @@ f.files[R]=result()
 f.e.tick()
 assert(f.wallet==50 and not f.e.ids() and f.files[P]==nil)
 
--- without SP installed (no catalogue): the tick writes nothing (coop-sp-player.txt included) and pays nothing
+-- without SP installed (no catalogue): the tick writes nothing (sbo-sp-player.txt included) and pays nothing
 f=fake()
 f.files['S\\sbo-catalogue.txt']=nil
 f.files[R]=result()
 f.e.tick() f.now=2 f.e.tick()
 assert(f.wallet==50 and f.files[P]==nil and next(f.writes)==nil and f.files[L]==nil)
 
--- coop-sp-player.txt: the SteamID for SP, written once a Lua load; a buy or a request rewrites it only when it changed
+-- sbo-sp-player.txt: the SteamID for SP, written once a Lua load; a buy or a request rewrites it only when it changed
 f=fake()
 f.e.tick() f.now=2 f.e.tick() f.now=4 f.e.tick()
 assert(f.files[P]=='7656' and f.writes[P..'.tmp']==1,f.files[P])
@@ -260,7 +260,7 @@ f=fake()
 f.files[R]=result()
 f.locked={[L]=true,[B]=true}
 f.e.tick() f.now=2 f.e.tick()
-assert(f.wallet==50 and #f.told==0 and logged('coop-sp-ledger-7656-2.txt not read: locked')==1,#f.logs)
+assert(f.wallet==50 and #f.told==0 and logged('sbo-sp-ledger-7656-2.txt not read: locked')==1,#f.logs)
 for _,word in ipairs({'pay','shop','buy'}) do
     ok,said=f.e[word](1)
     assert(ok==false and said:find('not read: locked',1,true),word..': '..tostring(said))
@@ -431,7 +431,7 @@ f=fake()
 f.files[C]=CATALOGUE..TIERS
 f.locked={[B]=true}
 ok,l=f.e.list()
-assert(ok==false and l=='coop-sp-bought-7656.txt not read: locked',l)
+assert(ok==false and l=='sbo-sp-bought-7656.txt not read: locked',l)
 
 -- Night Operation busy (its shop screen open or its run on): nothing paid, bought or requested, nothing written
 f=fake()
@@ -499,7 +499,7 @@ assert(f.e.ended('r1')=='quit' and f.e.ended('r2')==nil)
 f.files[R]='version=1\nrun=r1\n'
 assert(f.e.ended('r1')==nil)
 
--- unrequest: coop-sp-request.txt and its .tmp removed; true once neither is there, false and why while one stays
+-- unrequest: sbo-sp-request.txt and its .tmp removed; true once neither is there, false and why while one stays
 f=fake()
 assert(f.e.unrequest()==true)
 f.files[Q]='x' f.files[Q..'.tmp']='y'
@@ -507,7 +507,7 @@ assert(f.e.unrequest()==true and f.files[Q]==nil and f.files[Q..'.tmp']==nil)
 f.files[Q]='x'
 f.noremove=true
 ok,said=f.e.unrequest()
-assert(ok==false and said=='coop-sp-request.txt not removed: denied' and f.files[Q]=='x',said)
+assert(ok==false and said=='sbo-sp-request.txt not removed: denied' and f.files[Q]=='x',said)
 f.noremove=nil
 assert(f.e.unrequest()==true and f.files[Q]==nil)
 -- world: SP's world tier lines from an SP with its SBO mode, read at most every 2 s; nil and why without them

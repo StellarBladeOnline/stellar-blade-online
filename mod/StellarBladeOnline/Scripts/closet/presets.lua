@@ -30,7 +30,7 @@
 -- then wears the choices with put (default dress.wear; no choice: dress.off). A fit whose pack is gone is left out
 -- (logged), the rest worn; a preset with none of its fits left is refused. A wear that fails puts every layer back.
 -- A favourite is an outfit's UniqueFitID; fav turns it on or off.
--- Both are kept in coop-closet-presets.txt (link.store, one line) as items split by tabs, sorted: 'v2' (the format),
+-- Both are kept in sbo-closet-presets.txt (link.store, one line) as items split by tabs, sorted: 'v2' (the format),
 -- 'fav <fit>', '<n> name=<name>', '<n> look <Dress.words>' ('<n> look' alone: no closet choice), '<n> o:<fit>
 -- variant=<v>', '<n> o:<fit> <key>=<value>', '<n> c:<colour word>', '<n> s:<morph>=<value>', '<n> sb <SB word>'
 -- and, on a converted older preset only, '<n> keep=<colour|shape|head>' (wear leaves that layer as it is: the older
@@ -39,7 +39,7 @@
 -- choices (never worn as no look). A read of the file that is refused (errno not 2) is tried again at each use; until
 -- it reads nothing is written.
 -- An older file (no 'v2': '<n> <fit> <variant>', '<n> <key>=<value>', '<n> head <fit> <slot> <variant>', '<n>
--- h:<fit> <key>=<value>') is copied whole to coop-closet-presets-v1.txt (o.backup) first, then converted and written
+-- h:<fit> <key>=<value>') is copied whole to sbo-closet-presets-v1.txt (o.backup) first, then converted and written
 -- as v2. A copy that is not written leaves the file as it is (the presets read in memory, logged once).
 -- o: {store=link.store(Presets.FILE), backup=link.store(Presets.BACKUP), options=closet/options.lua's (variant,
 --     set_variant, words, take), dress=closet/dress.lua's (choices, installed, known, wear, off),
@@ -52,8 +52,8 @@ local Slots=require('closet.slots')
 local Dress=require('closet.dress')
 local Stock=require('closet.head.stock')
 local Presets={}
-Presets.FILE='coop-closet-presets.txt'
-Presets.BACKUP='coop-closet-presets-v1.txt'
+Presets.FILE='sbo-closet-presets.txt'
+Presets.BACKUP='sbo-closet-presets-v1.txt'
 Presets.USE='Use: coop closet preset save [name] | coop closet preset wear|overwrite|delete <n> | '..
     'coop closet preset rename <n> [name] | coop closet favourite <fit>'
 local NONE={words=function() return '' end,take=function() return true end}

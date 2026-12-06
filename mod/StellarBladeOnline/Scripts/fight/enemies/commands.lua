@@ -53,7 +53,7 @@ function Fight.new(o)
         end
         if a~='off' and a~='status' and not native_tick then return false,'the native tick is unavailable' end
         if a=='on' and not settings.same_place then
-            return false,'same place is off in coop-settings.txt (same_place=off)'
+            return false,'same place is off in sbo-settings.txt (same_place=off)'
         end
         local ok,why=ask(b and 'fight pilot test '..b or 'fight pilot '..a)()
         if not ok or a~='status' then return ok,why end
@@ -87,7 +87,7 @@ function Fight.new(o)
         if sub~='off' and sub~='status' then
             if not native_tick then return false,'the native tick is unavailable' end
             if sub=='on' and not settings.shared_enemies then
-                return false,'shared enemies are off in coop-settings.txt (shared_enemies=off)'
+                return false,'shared enemies are off in sbo-settings.txt (shared_enemies=off)'
             end
             if sub~='on' then
                 local ok,why=coop_slot('coop fight')
@@ -123,9 +123,9 @@ function Fight.new(o)
         if extra~=nil or not PVP_WORDS[sub or ''] then return false,PVP_USE end
         if sub=='on' then
             if not native_tick then return false,'the native tick is unavailable' end
-            if not settings.pvp_spike then return false,'the PvP test is off in coop-settings.txt (pvp_spike=off)' end
+            if not settings.pvp_spike then return false,'the PvP test is off in sbo-settings.txt (pvp_spike=off)' end
             if settings.shared_enemies then
-                return false,'the PvP test needs shared_enemies=off in coop-settings.txt: both use the same fight job'
+                return false,'the PvP test needs shared_enemies=off in sbo-settings.txt: both use the same fight job'
             end
             local others=link and link.others() or 0
             if others>1 then return false,'the PvP test is for 2 players at most; this session has '..(others+1) end

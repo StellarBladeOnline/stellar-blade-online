@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Stellar Closet inside SB's Equipment page: the page's controller over the wiring's list (closet/equip/list.lua),
 -- salon (closet/equip/salon.lua) and studio (closet/equip/studio.lua). It ticks and stops all three. Display only:
--- the look goes on the real EVE through M.closet (coop-closet.txt), never into SB's equipment, inventory or save.
+-- the look goes on the real EVE through M.closet (sbo-closet.txt), never into SB's equipment, inventory or save.
 --
 -- o: {list, salon, studio (built by the wiring), model (closet/ui/model.lua's, no filter), rows=closet/equip/rows.lua,
 --     closet=M.closet (choices, wear, off), presets=M.closet_presets (save, choices, fav, is_fav),
@@ -2448,7 +2448,7 @@ function EquipPage.new(o)
     end
     -- Apply on the Colour & options page (Y, F, a click on its hint; game check of 7ad8692d: the salon's options were
     -- gone after Back, the hair not worn): the page closes as Back does, then its piece is worn with the options shown,
-    -- as Select wears it (the kept look and coop-closet.txt as any wear), its worn mark on its row or tile. A piece
+    -- as Select wears it (the kept look and sbo-closet.txt as any wear), its worn mark on its row or tile. A piece
     -- already worn shows them live: the page only closes. nil: no Apply on the page on top (a Global colours page, the
     -- Shape, Presets and Yes/No pages). The Y press's SB sort count is dropped for DROP s (the Custom list under it).
     function pace.apply()

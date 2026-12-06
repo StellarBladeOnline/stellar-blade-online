@@ -61,7 +61,7 @@ void tiers_pass() {
   say(text);
 }
 
-// coop-status.txt's tiers line (fight/tiers/tiers.h's status_line). run: this DLL's start, so tiers.lua tells a new
+// sbo-status.txt's tiers line (fight/tiers/tiers.h's status_line). run: this DLL's start, so tiers.lua tells a new
 // game run's kill numbers from the last one's.
 std::string tiers_status() {
   static const uint64_t run = uint64_t(std::time(nullptr));

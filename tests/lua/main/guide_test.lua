@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The first-launch guide through main.lua (ui/kit/guide.lua, ui/kit/menu.lua and online/saves/saves.lua for real on
 -- fixture.lua's fake kit; ui/kit/guide_test tests the guide alone): at the mod's first run it opens on the title screen
--- before the co-op saves' question, which shows once it closes; coop-guide.txt stops it; the keys (arrows, W A S D and
+-- before the co-op saves' question, which shows once it closes; sbo-guide.txt stops it; the keys (arrows, W A S D and
 -- Z Q S D, Enter, Space, Esc), the mouse and the pad go to it while it is open, and the game's input comes back after;
 -- the co-op menu's Guide row and coop guide open it in the world, where menu_key and View held do nothing while it is
 -- open, but never over another co-op panel; the art imported from the mod folder; coop ui reset and coop off.
@@ -13,16 +13,16 @@ local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1
 local function page() return kit_views.guide.page.s end
 local function gfocus() for _,r in ipairs(kit_views.guide.rows) do if r.st=='focus' then return r.l end end end
 
--- The first run: no coop-guide.txt. On the title screen, once the root is up, the guide shows and the co-op saves'
+-- The first run: no sbo-guide.txt. On the title screen, once the root is up, the guide shows and the co-op saves'
 -- question waits; the navigation keys are the guide's: right arrow, D turn the page on, left arrow, A and Q back.
-link_files['coop-guide.txt']=nil
+link_files['sbo-guide.txt']=nil
 settings_text,status_text,link_mode,in_world,at_title='',plain,'none',false,true
 saves_info=MAIN
 load_main(true)
 quarter(); assert(not kit_shown.guide and not kit_shown.saves,'The root not up yet: neither')
 kit_ready=true; quarter()
 assert(kit_shown.guide and not kit_shown.saves and kit_input and kit_holder=='guide','The guide first')
-assert(logged('guide: open (first run: no coop-guide.txt)') and page()=='Page 1 of 9')
+assert(logged('guide: open (first run: no sbo-guide.txt)') and page()=='Page 1 of 9')
 assert(kit_views.guide.title.s=='Welcome to Stellar Blade Online' and gfocus()=='Next')
 assert(art.imports[#art.imports][1]==cv.PC and art.imports[#art.imports][2]=='mod/StellarBladeOnline\\Assets\\MotherSphere.png'
     and kit_views.guide.art.t==art.texture and kit_views.guide.art.on==true,'The art from the mod folder')
@@ -40,22 +40,22 @@ key('UP_ARROW'); key('UP_ARROW'); key('SPACE'); assert(page()=='Page 2 of 9' and
 key('RETURN'); assert(page()=='Page 3 of 9' and not kit_shown.chat,'Enter runs Next; no chat box')
 -- Esc closes it: nothing written before the last page; the question shows at the next 250 ms, its own keys then.
 key('ESCAPE')
-assert(not kit_shown.guide and logged('guide: closed on page 3 (Esc)') and not link_files['coop-guide.txt'])
+assert(not kit_shown.guide and logged('guide: closed on page 3 (Esc)') and not link_files['sbo-guide.txt'])
 quarter()
 assert(kit_shown.saves and kit_holder=='saves','Then the co-op saves\' question')
 key('DOWN_ARROW'); assert(kit_views.saves.rows[2].st=='focus' and page()=='Page 3 of 9','Its keys now')
 coop('ui','reset')
--- Don't show again writes coop-guide.txt (one line); at the next load, with it there, the question shows at once.
+-- Don't show again writes sbo-guide.txt (one line); at the next load, with it there, the question shows at once.
 load_main(true)
 kit_ready=true; quarter(); assert(kit_shown.guide and not kit_shown.saves,'Not written: shown again at the next load')
 clock=clock+1
 key('DOWN_ARROW'); key('RETURN')
-assert(not kit_shown.guide and link_files['coop-guide.txt']:match('^[^\n]+\n$')
-    and logged('guide: coop-guide.txt written: the guide no longer opens by itself'))
+assert(not kit_shown.guide and link_files['sbo-guide.txt']:match('^[^\n]+\n$')
+    and logged('guide: sbo-guide.txt written: the guide no longer opens by itself'))
 quarter(); assert(kit_shown.saves)
 coop('ui','reset')
 load_main(true)
-kit_ready=true; quarter(); assert(not kit_shown.guide and kit_shown.saves,'coop-guide.txt there: the question at once')
+kit_ready=true; quarter(); assert(not kit_shown.guide and kit_shown.saves,'sbo-guide.txt there: the question at once')
 coop('guide')
 assert(not kit_shown.guide and kit_holder=='saves' and last()==
     '[StellarCoop] STOP: the guide does not open while another co-op panel is open\n','Not over the question')
@@ -63,7 +63,7 @@ coop('ui','reset')
 
 -- The pad at the title: down and up move, A runs the row (from 1 s), B closes, View held does nothing; the mouse:
 -- the row it moves onto takes the focus, a left click runs the row under it.
-link_files['coop-guide.txt']=nil
+link_files['sbo-guide.txt']=nil
 load_main(true)
 kit_ready=true; quarter(); assert(kit_shown.guide)
 pad(2); assert(gfocus()=="Don't show again")
@@ -85,7 +85,7 @@ saves_info,at_title,kit_ready={},false,false
 -- In the world: the SBO menu's Guide row (Help tab) closes the menu and opens the guide on its first page, its keys the
 -- guide's; menu_key and View held do nothing while it is open; the game's input back 150 ms after Esc closes it. coop
 -- guide opens it too; coop ui reset closes it; coop off stops it.
-link_files['coop-guide.txt']='x\n'
+link_files['sbo-guide.txt']='x\n'
 in_world=true
 load_main(true)
 kit_ready=true; quarter()

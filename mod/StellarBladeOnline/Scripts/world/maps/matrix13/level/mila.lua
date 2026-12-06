@@ -37,8 +37,8 @@ Mila.PLACES={
     shelf={at={X=42847.1,Y=52406.74,Z=-15433.0},yaw=-95.0}, -- Z4_LIFE_MK_Mila_NPC_Shelf1_S10c_Sitting
     floor={at={X=54211.84,Y=43818.56,Z=-16568.0},yaw=85.0}, -- Z4_LIFE_MK_Mila_NPC_DriveRoom_S15b_SitsByNoa
 }
-local FILE='coop-mxiii-mila.txt'
--- o: log, read(name) and write(name,text) (a file of ours beside coop-settings.txt).
+local FILE='sbo-mxiii-mila.txt'
+-- o: log, read(name) and write(name,text) (a file of ours beside sbo-settings.txt).
 function Mila.new(o)
     local log=o.log
     local self={}

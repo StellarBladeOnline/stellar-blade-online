@@ -12,7 +12,7 @@
 -- leader) moves none back, so each part the rig leads gets its own call back to her main mesh. A follower is a part of
 -- hers hung on her main mesh with no socket, no anim instance of its own and a mesh (kwisatz's rule); the bike part is
 -- left out by its address. No log line here: the callers log the counts. After Ctrl+R the next Lua load releases the
--- rig it finds by the path coop-bike.txt keeps. tests/lua/vehicles/bike/rig_test.lua covers it.
+-- rig it finds by the path sbo-bike.txt keeps. tests/lua/vehicles/bike/rig_test.lua covers it.
 local U=require('core.unreal')
 local Doro=require('core.actors')
 local valid,value_of,each,find,address,text=U.valid,U.value_of,U.each,U.find,U.address,U.text
@@ -143,7 +143,7 @@ Rig.remove=Doro.remove
 -- at mesh_path.
 Rig.sweep=Doro.sweep
 -- A rig an earlier Lua load left EVE e on (Ctrl+R), by its actor's path and the mesh it wears (fields 8 and 9 of
--- coop-bike.txt): unhook, then sweep. Nothing is called on her unless that actor's root shows the mesh at mesh_path.
+-- sbo-bike.txt): unhook, then sweep. Nothing is called on her unless that actor's root shows the mesh at mesh_path.
 -- skip: the bike part's address. Returns how many parts went back, how many calls failed and whether the rig was
 -- swept.
 function Rig.release(e,path,mesh_path,skip)

@@ -15,7 +15,7 @@ the game's files, 15 of them for four maps (B07 4, F02 3, G03 4, Matrix_XI 4).
 one per frame (16 frames in all), and writes nothing. The command runs on any save, needs the native part, is left out
 of the usage line and has not been tried in game.
 
-Each file gets a line in `coop-link.log`:
+Each file gets a line in `sbo-link.log`:
 
 ```
 shortcut F02 1: start point 1, map F02 (DrownedEidosDistrict), camp DED10_EnvS_158, saved 2022-04-15, ++UE4+Release-4.26, 1185648 bytes
@@ -26,9 +26,9 @@ shortcut G03 2: the same bytes as F02 1
 The map is where the save starts, with its world's name in the game's tables, and the camp is the one it starts at.
 F02's three files are the three numbered start points of the game's cheat list (Eidos 7, Matrix 11, Spire 4). A
 summary follows, which also reaches `UE4SS.log` as a `link: last=` line: `shortcut saves: 15 of 16 found: B07 1
-SE_01_EnvS_049, ..., G03 2 = F02 1, ...; each one's line is in coop-link.log; loading one needs shortcut_load=on
+SE_01_EnvS_049, ..., G03 2 = F02 1, ...; each one's line is in sbo-link.log; loading one needs shortcut_load=on
 (docs/usage.md)`. A second `coop shortcut` before the list ends still answers `OK: asked the native part: shortcut
-list: ...` on the console; the refusal, `shortcut list refused: a list is under way`, shows in `coop-link.log` and in
+list: ...` on the console; the refusal, `shortcut list refused: a list is under way`, shows in `sbo-link.log` and in
 `UE4SS.log` as a `link: last=` line.
 
 ### Loading one: `coop shortcut load`
@@ -50,7 +50,7 @@ cleanly has not been tried.
 
 The command is on by default (`shortcut_load=on`) and has not been tried in game. To use it:
 
-1. Check that `coop-settings.txt` says `shortcut_load=on`. If it says `off`, close the game, set it to `on`, then start
+1. Check that `sbo-settings.txt` says `shortcut_load=on`. If it says `off`, close the game, set it to `on`, then start
    the game.
 2. At the title screen, turn the co-op saves on: Convert and play co-op in the question, or `coop saves coop`. The
    title then shows `CO-OP SAVES`.
@@ -58,7 +58,7 @@ The command is on by default (`shortcut_load=on`) and has not been tried in game
    each file holds. The first time, the console only says what the command will do. Type the same command again
    within 10 s to go ahead.
 4. The native part reads that file from the game's paks, cleans it, copies your co-op slot 5 (`StellarBladeCoop04.sav`)
-   into a new folder of `StellarCoopBackups`, then writes the cleaned save in its place. `coop-link.log` shows each step
+   into a new folder of `StellarCoopBackups`, then writes the cleaned save in its place. `sbo-link.log` shows each step
    and ends with `shortcut save ready in co-op slot 5: choose Load Game at the title, then that slot`.
 5. Choose Load Game, then the fifth slot.
 
@@ -83,7 +83,7 @@ What else to know:
 - Load Game lists the slots as they were when the title screen appeared, so the fifth slot may still show the old
   save's details. The game reads the file when you pick it. A slot that was empty then may not be offered: load
   another save, quit to the title, and the list shows it.
-- Refusals go to `coop-link.log` and to `UE4SS.log` as a `link: last=` line, for example `shortcut load refused:
+- Refusals go to `sbo-link.log` and to `UE4SS.log` as a `link: last=` line, for example `shortcut load refused:
   co-op saves are off: turn them on first (Convert and play co-op at the title, or coop saves coop)` or `shortcut
   load refused: F02 4: the game has no such file`. The mod takes only the 15 files of this game build, checked by
   their CRC-32.
@@ -133,7 +133,7 @@ effect: `devmenu attack30: SBApplyEffectMe Test_ShieldDamageUpMe30 (9000178) on 
   differently from your friend's.
 - Effects that last stay until `clear` (or `enemyclear`; `nolockswitch` until `lockswitch`) or the game's exit. A save
   load should end them too, but that has not been checked. `coop off` runs `clear` and `lockswitch` once more when a
-  row ran, even before a Lua reload (Ctrl+R; `coop-devmenu.txt` keeps that). That `clear` reaches only the enemies near
+  row ran, even before a Lua reload (Ctrl+R; `sbo-devmenu.txt` keeps that). That `clear` reaches only the enemies near
   EVE at that moment, and both rows are skipped while a respawn or a warp is under way or no EVE is in the world: the
   log then has `coop off: devmenu clear not asked: <why>`. After `coop off` no `coop devmenu` row runs, so run `clear`
   near the enemies you changed before it. Nothing of it is saved.
@@ -171,7 +171,7 @@ manager, as the game opens its menus. Both panels only read, so they run on any 
 would open one of its own panels: the mod makes the same tests as the game's client tick (`FUN_141cd5270`) before its
 open. On the title screen or during a load the line says `not in game` or `not playing`. The tick's other tests read
 client fields and the zone's type; their lines name each one, such as `the zone's type is not 3`. `coop off` closes
-them. The boss challenge debug panel cannot open: like the menu's, its code is not in the build. The native part's lines go to `coop-link.log`: `coop devinfo quest asked: at the game thread's next
+them. The boss challenge debug panel cannot open: like the menu's, its code is not in the build. The native part's lines go to `sbo-link.log`: `coop devinfo quest asked: at the game thread's next
 frame`, then `devinfo quest: 0 closed, 1 opened`, or `devinfo quest refused: not playing, 0 closed`.
 
 ### In the co-op menu
@@ -268,12 +268,12 @@ These cases can still lose or double a gift:
 - You use the same item between the remove request and the game's turn that runs it. The use can look like the drop,
   so the gift goes, and the remove then takes only what is left.
 
-The mailbox is a file per Steam ID and co-op slot in the mod folder, `coop-gift-<steamid>-<index>.txt`, like the shop's
+The mailbox is a file per Steam ID and co-op slot in the mod folder, `sbo-gift-<steamid>-<index>.txt`, like the shop's
 points: restoring a save backup does not change it. Its lines go to `UE4SS.log` with the `[StellarCoop][GF]` tag:
 `remove asked: PulseGrenade x2 of 5 (guid 228)`, `sent <id>: PulseGrenade x2 to <SteamID> (had 5)`,
 `gift <id> kept by Kaanta: PulseGrenade x2`, `gift <id> comes back: your friend left`,
 `took <id>: HP_Potion x3 from <SteamID> (guid 228)`.
-`coop-link.log` has each gift line both ways (`gift line sent: s <id> PulseGrenade 2`,
+`sbo-link.log` has each gift line both ways (`gift line sent: s <id> PulseGrenade 2`,
 `gift line from Kaanta: a <id>`).
 
 Check in game that a send takes the items out of your inventory and that a take adds them, that the counts in

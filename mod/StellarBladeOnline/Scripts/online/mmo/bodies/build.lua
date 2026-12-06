@@ -18,7 +18,7 @@
 -- (USkeletalMeshComponent.SetDisablePostProcessBlueprint: native table entry 0x146659b50, exec 0x1449222b0, which
 -- writes bDisablePostProcessBlueprint +0xbf2 bit 0; Ghidra, build 26123051). The name tag (DESIGN 10.7): a text line
 -- on the body mesh 200 cm over her feet, as the partner's (online/partner/puppet.lua). Gear (DESIGN 10.2): by the gear
--- bits of coop-realm-bodies.txt (online/mmo/bodies/feed.h), EVE's sword or gun mode's rifle at the hand socket on the
+-- bits of sbo-realm-bodies.txt (online/mmo/bodies/feed.h), EVE's sword or gun mode's rifle at the hand socket on the
 -- full tier, the bike under her on both tiers; each made once on the body, shown and hidden after, never ticking (its
 -- reference pose: no wheel motion). The body bench's switches (DESIGN 13, coop realm benchset) on the full tier: post
 -- off sets the post-process AnimBP off as on the simple tier, hair off clears the hair AnimBPs, springs off sets the
@@ -277,7 +277,7 @@ function Build.new(o)
         local a=h and o.valid(h.actor)
         if a and a:GetFullName()==h.name then a:K2_DestroyActor() end
     end
-    -- An actor an earlier Lua load spawned (its path in coop-realm-actors.txt) is destroyed only while it carries the
+    -- An actor an earlier Lua load spawned (its path in sbo-realm-actors.txt) is destroyed only while it carries the
     -- tag: then true.
     function self.sweep(path)
         local a=path and o.valid(StaticFindObject(path))

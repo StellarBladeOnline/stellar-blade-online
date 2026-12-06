@@ -113,16 +113,16 @@ int main() {
   refused(g, "co-op saves pass");
   g = G();
   g.exists = false;
-  refused(g, "coop-online.txt is missing");
+  refused(g, "sbo-online.txt is missing");
   g = G();
   g.file = "sbo-online 1\nitem A 1\n";
-  refused(g, "coop-online.txt: no end line");
+  refused(g, "sbo-online.txt: no end line");
 
   // The whole sequence.
   sh::Request r;
   g = G();
   std::string line = r.ask(g, 1);
-  assert(line == "online shell: 1 items read from coop-online.txt; shortcut load asked: the game thread reads F02 1");
+  assert(line == "online shell: 1 items read from sbo-online.txt; shortcut load asked: the game thread reads F02 1");
   assert(r.wanted() && (g.calls == std::vector<std::string>{"read", "ask_load 1"}));
   assert(r.ask(g, 1).find("a shell is being written") != std::string::npos); // One at a time.
   std::vector<std::string> lines = r.written(g, template_save());

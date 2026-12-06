@@ -5,14 +5,14 @@
 // Who gets in: the block list, a private session, the host's no and her questions one at a time, session requests.
 public:
 
-  // The block list from coop-blocked.txt (glue/steam.cpp, once at start): one block_hash() in 16 hex digits a line,
+  // The block list from sbo-blocked.txt (glue/steam.cpp, once at start): one block_hash() in 16 hex digits a line,
   // any other line skipped. whole=false: the file is there but was not read in full (another program held it, a read
   // error, over kMaxBlockFile). The lines read still apply. The file is never written in this game run, so the
   // players it holds that were not read stay on it.
   void blocks(const std::string &text, bool whole = true) {
     if (!whole) {
       blocks_kept_ = true;
-      event("coop-blocked.txt could not be read in full: it stays as it is until the game restarts");
+      event("sbo-blocked.txt could not be read in full: it stays as it is until the game restarts");
       notice("Could not read the whole block list: changes to it are not saved until the game restarts.");
     }
     for (size_t at = 0, end; at < text.size(); at = end + 1) {
@@ -24,13 +24,13 @@ public:
         blocked_.insert(hash);
     }
   }
-  // coop-blocked.txt's new text once remove, block or unblock changed the list (glue/steam.cpp writes it); empty when
+  // sbo-blocked.txt's new text once remove, block or unblock changed the list (glue/steam.cpp writes it); empty when
   // it did not change.
   std::string take_blocks() {
     if (!std::exchange(blocks_changed_, false))
       return {};
     if (blocks_kept_) {
-      event("block list not saved: coop-blocked.txt was not read in full");
+      event("block list not saved: sbo-blocked.txt was not read in full");
       notice("Could not save the block list: it holds until the game closes.");
       return {};
     }

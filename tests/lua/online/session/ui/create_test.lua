@@ -120,7 +120,7 @@ local function text_at(x,y)
     for _,t in ipairs(groups.create.texts) do if t.x==x and t.y==y then return t.s end end
 end
 
--- The view main.lua gives (the settings in effect, whether coop-settings.txt reads, link.mode()); act as main.lua's:
+-- The view main.lua gives (the settings in effect, whether sbo-settings.txt reads, link.mode()); act as main.lua's:
 -- a change goes into the values in effect, as menu.set applies it, or with refuse set is not saved, as menu.set says.
 local input={values=Options.read(''),readable=true,role='none'}
 local acts,logs={},{}
@@ -242,7 +242,7 @@ assert(#acts==n+1,'A click on a header: nothing')
 screen.nav('select')
 assert(input.values.shared_enemies=='on')
 
--- coop-settings.txt cannot be read: every setting in SB's locked look (bLockItem before the canvas, then
+-- sbo-settings.txt cannot be read: every setting in SB's locked look (bLockItem before the canvas, then
 -- RefreshAppearance), its reason on the right, Back the only hint; Left, Right and Select change nothing. Start runs.
 input.readable=false
 screen.slow(true)
@@ -286,17 +286,17 @@ assert(list():find('| >Enemy HP (host\'s)=135 % | Boss HP (host\'s)=',1,true),li
 zones[10].hover=false
 screen.close()
 
--- A change that is not saved (coop-settings.txt cannot be written): no change sound, the value as it was, why on the
+-- A change that is not saved (sbo-settings.txt cannot be written): no change sound, the value as it was, why on the
 -- right until the next key.
 screen.open()
-refuse='cannot write coop-settings.txt.tmp'
+refuse='cannot write sbo-settings.txt.tmp'
 sounds={}
 screen.nav('down'); screen.nav('down'); screen.nav('down') -- Shared enemies.
 screen.nav('right')
 refuse=nil
 assert(acts[#acts].set=='shared_enemies' and table.concat(sounds,' ')=='move move move',table.concat(sounds,' '))
 assert(list():find('>Shared enemies (experimental)=On',1,true) and text_at(2600,524)=='Not saved: cannot write '
-    ..'coop-settings.txt.tmp',text_at(2600,524))
+    ..'sbo-settings.txt.tmp',text_at(2600,524))
 screen.nav('up')
 assert(text_at(2600,524)=='')
 screen.close()

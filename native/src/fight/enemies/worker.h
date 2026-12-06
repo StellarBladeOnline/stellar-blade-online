@@ -134,7 +134,7 @@ public:
 //     each second the census moved; its test writes (coop fight test) wait for fight writes=armed: our job ran and its
 //     census found our EVE in this run;
 //   record: the host's side alone, as if a guest were on: its lines (world, scale, up, down, dead, hp, cc) go into
-//     coop-fight-record.txt, written when the mode ends. With scaling it writes (the enemies' maxes), so it waits for
+//     sbo-fight-record.txt, written when the mode ends. With scaling it writes (the enemies' maxes), so it waits for
 //     fight writes=armed too;
 //   replay: that file played into the guest's side from its start; the guest's own lines go nowhere. It writes, so
 //     it waits for fight writes=armed too;
@@ -152,9 +152,9 @@ public:
 // fight= line. Its Io:
 //   bool send(const std::string &line, bool reliable): to her on channel 2; false when not queued;
 //   void say(const std::string &line): the log;
-//   void trace(const std::string &line): coop-fight.log: the probe's actors and the stats lines, which would fill the
+//   void trace(const std::string &line): sbo-fight.log: the probe's actors and the stats lines, which would fill the
 //     log (a few hundred actors at each resume, a stats line each second the counts move);
-//   bool save(const std::string &text), std::string load(bool &exists): coop-fight-record.txt, whole.
+//   bool save(const std::string &text), std::string load(bool &exists): sbo-fight-record.txt, whole.
 // gate(): why it may not run here (the build, coop off, not on the co-op save), empty when it may. It reads the game,
 // so it is asked before each start and every kGateMs while running, never at every pass.
 class Worker {
@@ -303,7 +303,7 @@ public:
   const std::vector<boss_rows::Owner> &qte_owners() const { return qte_owners_; }
   // A replay runs: stage 5's solo probes may act on its copies.
   bool replaying() const { return running_ && ran_ == Fight::replay; }
-  // Same-place enemies as of the last second, for coop-status.txt's pilot line (glue/tick.cpp adds the rest): "on
+  // Same-place enemies as of the last second, for sbo-status.txt's pilot line (glue/tick.cpp adds the rest): "on
   // piloted=<n>" while they run (n: the pairs this side captures as host, or draws as guest), "off why=<fight|asked|
   // setting|host>" (the shared fight not running a mode that pairs, coop fight pilot off, the host's same_place off on
   // its side, or as its place line said on the guest's), or "stopped" after the pilot's latch.
@@ -329,7 +329,7 @@ public:
       return " fight=on " + std::to_string(side_ ? last_.hosted : last_.paired);
     return mode_ != Fight::none ? " fight=waiting" : "";
   }
-  // coop-status.txt's own line: "fight=on mode=<on|probe|record|replay|pvp> ..." with the counts as of the last second,
+  // sbo-status.txt's own line: "fight=on mode=<on|probe|record|replay|pvp> ..." with the counts as of the last second,
   // "fight=waiting mode=<mode> why=<what it waits for>", "fight=stopped why=<the latch>", or "fight=off", with
   // " why=<why it last stopped>" once it ran; while she is linked, " her=<on|own-save|off|stopped|waiting|?>" before
   // the why. The why last: it has spaces.
@@ -442,9 +442,9 @@ private:
       bool exists = false;
       const std::string text = io.load(exists);
       if (!exists)
-        return "shared fight replay refused: no coop-fight-record.txt (coop fight record makes one)";
+        return "shared fight replay refused: no sbo-fight-record.txt (coop fight record makes one)";
       if (const char *why = parse_recording(text, file_))
-        return std::string("shared fight replay refused: coop-fight-record.txt fails its check (") + why + ")";
+        return std::string("shared fight replay refused: sbo-fight-record.txt fails its check (") + why + ")";
     }
     e_.allow(r.chars.data(), r.chars.size()); // While off: the job reads them only while on.
     e_.confirm(r.confirmed);
@@ -577,7 +577,7 @@ private:
       mail_.give(on); // As a guest's on: the host announces its enemies and sends their values.
       if (recording_.empty())
         record_start_ = now_;
-      return "shared fight record: as host, into coop-fight-record.txt when coop fight off ends it";
+      return "shared fight record: as host, into sbo-fight-record.txt when coop fight off ends it";
     case Fight::replay: {
       replay_.start(file_, now_);
       replay_said_ = false;
@@ -608,8 +608,8 @@ private:
     std::string said = stop("off", why);
     if (recorded)
       said += recording_.empty()      ? std::string("; nothing recorded")
-              : io.save(recording_) ? "; " + std::to_string(record_lines_) + " lines written to coop-fight-record.txt"
-                                      : std::string("; coop-fight-record.txt not written");
+              : io.save(recording_) ? "; " + std::to_string(record_lines_) + " lines written to sbo-fight-record.txt"
+                                      : std::string("; sbo-fight-record.txt not written");
     return said;
   }
 

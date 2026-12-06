@@ -73,7 +73,7 @@ assert(lv.o.blocked()==false)
 clock=clock+0.1; loops[1].f(); assert(not kit_said('input false chat'))
 clock=clock+0.1; loops[1].f(); assert(kit_calls[#kit_calls]=='input false chat','The game gets its keys 150 ms after')
 chat_out={'bonjour'}; quarter()
-assert(said_lines[#said_lines]=='bonjour' and not logged('bonjour'),'To the native part through coop-say.txt')
+assert(said_lines[#said_lines]=='bonjour' and not logged('bonjour'),'To the native part through sbo-say.txt')
 local calls_before=#chat_calls
 say_refusal,chat_out='busy',{'encore'}; quarter()
 assert(table.concat(chat_calls,'|',calls_before+1):find('|fail|',1,true) and not logged('encore'),
@@ -109,7 +109,7 @@ assert(#kit_calls==n,'Nothing after coop off')
 chat_active,in_world,kit_ready,link_mode=false,false,false,'none'
 
 -- Alone in an SBO lobby (a hall or Xion's room: sb.here) the chat holds a session with nobody linked, and Enter opens
--- the box. A line typed there stays on our screen: no coop-say.txt, not marked not sent, and one chat.alone notice an
+-- the box. A line typed there stays on our screen: no sbo-say.txt, not marked not sent, and one chat.alone notice an
 -- alone stretch. A member past the handshake, in any ghost slot (no friend= line), hears it; one before the handshake
 -- does not. Out of the lobby, or after coop off, no session.
 settings_text,status_text,link_mode='',plain,'none'

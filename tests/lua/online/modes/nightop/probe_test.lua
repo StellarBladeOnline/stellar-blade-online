@@ -175,7 +175,7 @@ assert(#lines==2 and lines[2]=="baseline: FindAllOf('SBCharacter') found no char
     ..'diffs cannot work',lines[2])
 player,loaded.SBCharacter=eve,{eve}
 -- Without nightop= on the pose path's line every subcommand refuses with no call at all, a peer's name saying it too.
-local OFF='the native poller is off (run coop no first; coop-link.log says why if it stays off): nothing was called'
+local OFF='the native poller is off (run coop no first; sbo-link.log says why if it stays off): nothing was called'
 local PEER='mod=v\nlink=host lobby=7\npeer=2 name=x nightop=on hello=1\nengine=on\nlast=#1 ready\n'
 for _,text in ipairs({false,PEER}) do
     status_text=text or nil
@@ -252,14 +252,14 @@ add_fails=true
 reset(); local ran,why=pcall(no.run,'rule')
 assert(not ran and tostring(why):find('RowMap',1,true) and effects()=='Table:AddRow','A throwing AddRow is a STOP')
 add_fails=false
-ask_fails='cannot write coop-request.txt'
+ask_fails='cannot write sbo-request.txt'
 reset(); ok,message=no.run('rule')
-assert(not ok and message=='cannot write coop-request.txt' and effects()=='Table:AddRow,ask nightop rule',effects())
+assert(not ok and message=='cannot write sbo-request.txt' and effects()=='Table:AddRow,ask nightop rule',effects())
 ask_fails,table_rows=nil,{}
 
 -- 5. rule: AddRow, its read-back, the request, then ChangeRule with the rule's own name.
 reset(); ok,message=no.run('rule')
-assert(ok and message=='rule asked: the verdict comes in 60 s (coop-link.log)',message)
+assert(ok and message=='rule asked: the verdict comes in 60 s (sbo-link.log)',message)
 assert(effects()=='Table:AddRow,ask nightop rule,PC:ServerRequest_MultiPlayChangeRule',effects())
 local add,added=at('Table:AddRow')
 local request=at('ask')

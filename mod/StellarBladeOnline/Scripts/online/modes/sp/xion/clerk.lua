@@ -203,7 +203,7 @@ function Clerk.game(log)
     return G
 end
 
--- o: game (Clerk.game's, or a fake), watcher (core/picks.lua's watcher), log(text), status() (coop-status.txt's
+-- o: game (Clerk.game's, or a fake), watcher (core/picks.lua's watcher), log(text), status() (sbo-status.txt's
 -- text), ask(line) (a native request: ok, said), me() (core/where.lua's), installed() (economy.installed: a file read,
 -- asked once a load), words() (the menu's words), open(kind) (the page of 'sp', 'raid' or 'shop'), paused(), off()
 -- (true after coop off), clock().

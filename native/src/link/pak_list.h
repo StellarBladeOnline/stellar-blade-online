@@ -345,7 +345,7 @@ inline void utoc_assets(std::string_view toc, std::vector<std::string> &out, siz
   }
 }
 
-// The ghost's shared assets (coop-shared-assets.txt): each asset of one of our mod containers (assets: by container
+// The ghost's shared assets (sbo-shared-assets.txt): each asset of one of our mod containers (assets: by container
 // name, utoc_assets' paths) whose name her pak lines list with the same hash as ours, as "<path> <container>" lines,
 // sorted, each path once (the first container's), at most kMaxModAssets. same: those names (Link::same_mods()).
 // The hash is FNV over file names and sizes, which the friend states herself: a hint that both run one build of the

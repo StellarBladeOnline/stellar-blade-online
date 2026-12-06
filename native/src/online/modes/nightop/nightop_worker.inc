@@ -118,7 +118,7 @@ void nightop_pass() {
 }
 } // namespace
 
-// coop-status.txt's nightshop, roxanne and lily lines (online/modes/nightop/shop_ui.h's and
+// sbo-status.txt's nightshop, roxanne and lily lines (online/modes/nightop/shop_ui.h's and
 // online/modes/nightop/roxanne.h's status_line), then on the pinned build the guardtext line
 // (online/modes/nightop/guard_text.h's line).
 std::string nightop_status() {

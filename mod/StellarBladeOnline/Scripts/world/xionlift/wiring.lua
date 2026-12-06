@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Xion lift's wiring (world/xionlift/): with the Steam link only, the lift (world/xionlift/lift.lua) with its
--- record per account and co-op save (coop-lift-<steamid>-<saves><index>.txt), its actors' paths kept in
--- coop-lift-actors.txt for the next Lua load's sweep, its notices in the menu's words, SBO Xion read late through
+-- record per account and co-op save (sbo-lift-<steamid>-<saves><index>.txt), its actors' paths kept in
+-- sbo-lift-actors.txt for the next Lua load's sweep, its notices in the menu's words, SBO Xion read late through
 -- M.sboxion (its can_enter, enter_at and leave), the keep asked for every SB asset it shows or plays; coop lift.
 -- main/pass.lua ticks it each 250 ms and asks its hint, main/frame.lua runs its ride each frame, main/keys.lua and
 -- main/input.lua give it menu_key's press in its cabin, main/commands.lua stops it at coop off.
@@ -20,7 +20,7 @@ M.lift=M.link and require('world.xionlift.lift').new({
     busy=function() return M.riding() and 'EVE is on the bike' or nil end,
     read=function(name) return M.link.read_file(name) end,
     write=function(name,text) return M.link.write_file(name,text) end,
-    store=M.link.store('coop-lift-actors.txt'),
+    store=M.link.store('sbo-lift-actors.txt'),
     sboxion=function() return M.sboxion end,
     say=function(key) M.tell(function(w) return w.lift[key] end) end,
     engine=require('world.xionlift.engine')})

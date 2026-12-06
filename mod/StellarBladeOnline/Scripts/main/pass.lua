@@ -153,7 +153,7 @@ if M.link then
             M.at_title=title==true
             -- The Online entry on the title menu and its probe's lines: at the title and in SBO Xion only.
             if M.entry then M.guarded('entry',M.entry.tick) end
-            local asked,why=M.guarded('story',M.story.poll,world==true) -- coop-story.txt, in a loaded world only.
+            local asked,why=M.guarded('story',M.story.poll,world==true) -- sbo-story.txt, in a loaded world only.
             if why then M.report(asked,why) end
             local photo=world and M.photo_state() or '0'
             local own=photo~='0' -- Our photo or selfie mode: nothing of ours in the shot unless the settings say so.
@@ -259,7 +259,7 @@ if M.link then
         M.pass_ended=os.clock()
         M.pass_took,M.pass_slow,M.pass_booth=M.pass_ended-began,M.took.slow,M.took.booth
         M.passed(M.timed.pass,M.pass_took)
-        M.link.settle() -- From here on, status() reads coop-status.txt again (core/link.lua's pass).
+        M.link.settle() -- From here on, status() reads sbo-status.txt again (core/link.lua's pass).
     end)
 end
 end

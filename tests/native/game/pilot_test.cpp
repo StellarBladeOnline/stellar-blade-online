@@ -1585,7 +1585,7 @@ int main() {
            r.e[0].rot[2] == 0 && r.e[0].speed == 0);
     assert(r.e[1].guid == 102 && r.e[1].flags == kDying && r.e[1].loc[0] == -500 && r.e[1].rot[1] == axis_short(-45));
     assert(s.fsb_calls == 2 && s.character_calls == 2 && c.counts.captures == 1 && c.counts.entries == 2);
-    // The probe's line for it (coop-fight.log), and for bytes decode_sbe refuses.
+    // The probe's line for it (sbo-fight.log), and for bytes decode_sbe refuses.
     uint8_t raw[kMaxSbe];
     const size_t raw_size = encode_sbe(r.h, r.e, r.n, raw);
     assert(sbe_text(raw, raw_size) == "sbe gen=7 seq=1 pub=5000000: 101 oe=3 flags=1 at 100,200,300 yaw=90.0 speed=0; "

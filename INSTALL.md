@@ -93,23 +93,23 @@ In a match lobby, the host's game refuses a player on another protocol, and Sear
 another version.
 
 1. Close the game.
-2. From the old `Mods/StellarBladeOnline` folder, copy out what you want to keep: `coop-settings.txt` if you changed a
-   setting, by hand or in the menu's Options, `coop-guide.txt` (without it the guide opens again), `coop-records.txt`
-   for your best challenge runs, every `coop-night-*.txt` (your Night Operation shop points, which no save holds), every
-   `coop-gift-*.txt` (your `coop gift` mailbox: gifts that wait for you, gifts you sent that wait for an answer and
-   items on their way back to you, which no save holds either), every `coop-track-*.txt` (your Doro race tracks),
-   `coop-tracks.txt` (the names of your tracks that a match lobby may offer), every `coop-bike-<steamid>-*.txt` (where
-   your parked bike stands for each save), `coop-blocked.txt` (your block list) and any log you still want to send.
-   The zip has no `coop-settings.txt`; when the file is missing, the mod writes the defaults again.
+2. From the old `Mods/StellarBladeOnline` folder, copy out what you want to keep: `sbo-settings.txt` if you changed a
+   setting, by hand or in the menu's Options, `sbo-guide.txt` (without it the guide opens again), `sbo-records.txt`
+   for your best challenge runs, every `sbo-night-*.txt` (your Night Operation shop points, which no save holds), every
+   `sbo-gift-*.txt` (your `coop gift` mailbox: gifts that wait for you, gifts you sent that wait for an answer and
+   items on their way back to you, which no save holds either), every `sbo-track-*.txt` (your Doro race tracks),
+   `sbo-tracks.txt` (the names of your tracks that a match lobby may offer), every `sbo-bike-<steamid>-*.txt` (where
+   your parked bike stands for each save), `sbo-blocked.txt` (your block list) and any log you still want to send.
+   The zip has no `sbo-settings.txt`; when the file is missing, the mod writes the defaults again.
 3. Delete the old `StellarCoop` folder, so that no file of the old version remains.
-4. Install the new zip with install steps 2 to 4, and put the `coop-*.txt` files from step 2 back into the new folder.
+4. Install the new zip with install steps 2 to 4, and put the `sbo-*.txt` files from step 2 back into the new folder.
    A file from version 0.2 says `shared_enemies=off`: shared enemies stay off until you turn them on in
    Options > Combat. In a file written by 0.5.0-beta.1 to 0.10.0, the settings that it says are off by default (the
    spawn filter, shared quests, the revive, the solid partner, the Load Shortcut saves, the name tag in photos and the
    status strip) are turned on once at the first load, since every on/off setting is now on by default. The old file
-   is kept as `coop-settings.old.txt` until your first change in Options in a later game run writes over it, so copy it
+   is kept as `sbo-settings.old.txt` until your first change in Options in a later game run writes over it, so copy it
    elsewhere to keep it. Turn a setting off again in Options or in the file (see
-   [docs/players/settings.md](docs/players/settings.md#coop-settingstxt)).
+   [docs/players/settings.md](docs/players/settings.md#sbo-settingstxt)).
 5. Do install step 5, with your status key if you changed it.
 
 ## Other mods
@@ -179,9 +179,9 @@ later, after a game restart too, until `coop unblock`. See
 [docs/players/playing-with-a-friend.md](docs/players/playing-with-a-friend.md#asking-to-join) and its
 [block list](docs/players/playing-with-a-friend.md#block-list) section.
 
-The mod writes `Mods/StellarBladeOnline/coop-settings.txt` the first time the game starts with it. The menu's Options
+The mod writes `Mods/StellarBladeOnline/sbo-settings.txt` the first time the game starts with it. The menu's Options
 page changes one line of the file at a time, and keeps the file as it was before its first change since the mod loaded
-as `coop-settings.old.txt`. To change a setting by hand, close the game, edit the file, then start the game again:
+as `sbo-settings.old.txt`. To change a setting by hand, close the game, edit the file, then start the game again:
 
 - `menu_key`, `status_key`, `leave_key`: `F1` to `F12` except `F10` (it opens the console), with at most one of
   `Shift+`, `Ctrl+` or `Alt+` in front, for example `menu_key=Shift+F7`. `host_key` takes the same keys, or `none` (the
@@ -209,7 +209,7 @@ as `coop-settings.old.txt`. To change a setting by hand, close the game, edit th
   - `dyes=off` and `effects=off` each also stop your game from sending your own, so the ghost of you in your friend's
     game lacks them too.
 - `auto_coop_save`: see "Co-op saves" below. The photo, menu, chat, partner HUD and shared enemies settings are
-  listed in [docs/players/settings.md](docs/players/settings.md#coop-settingstxt).
+  listed in [docs/players/settings.md](docs/players/settings.md#sbo-settingstxt).
 
 If the mod rejects a value, that setting keeps its default, and `UE4SS.log` gives the reason in a line that starts with
 `[StellarCoop] settings:`. The `[StellarCoop] keys:` line lists the keys in use, and the `[StellarCoop] look:` line
@@ -219,7 +219,7 @@ The three looks have not been tried in game yet. Back up your saves before you p
 Cloud"). If the game crashes or the ghost looks wrong, turn that look off again.
 
 With the console, `coop look <cloth|dyes|effects> <on|off>` turns one look on or off until the mod reloads (game start
-or Ctrl+R) and builds the ghost again; `coop-settings.txt` does not change. `coop look` alone lists the three.
+or Ctrl+R) and builds the ghost again; `sbo-settings.txt` does not change. `coop look` alone lists the three.
 
 ## Turn the mod off or on
 
@@ -280,7 +280,7 @@ use the game's input, it reads XInput controllers only; a DualSense then needs S
   `%LOCALAPPDATA%\SB\Saved\StellarCoopBackups\<UTC time>\`. Then use Load Game (see below).
 - Play solo normally, or Decide later: the game uses your own saves. The question comes back the next time the title
   screen shows, or once more on the same title screen if you then accept a friend's invite.
-- Don't ask again: sets `auto_coop_save=always` in `coop-settings.txt`, then plays co-op. From then on the mod switches
+- Don't ask again: sets `auto_coop_save=always` in `sbo-settings.txt`, then plays co-op. From then on the mod switches
   to the copies at every title screen without asking.
 
 On the title screen where the switch happens, use Load Game and pick the slot by its number. The game reads its slot
@@ -296,7 +296,7 @@ More about the copies:
 
 - Once a co-op save has been loaded, the game keeps using the copies until it restarts. To play your own saves again,
   restart the game and choose Play solo normally.
-- `auto_coop_save` (in Options, Saves > Co-op saves, or in `coop-settings.txt`) is `ask` (the question, the default),
+- `auto_coop_save` (in Options, Saves > Co-op saves, or in `sbo-settings.txt`) is `ask` (the question, the default),
   `always` or `off` (no copies; see "Manual co-op slot" below).
 - A copy you have not played in co-op follows your own save: the next conversion copies your save again if it changed.
   A copy you played in co-op is never replaced by itself. To start it over from your own save, type
@@ -310,7 +310,7 @@ More about the copies:
   `StellarCoopBackups`, then writes `StellarBladeCoop0N.sav` over it, unchanged. It refuses a co-op save that still
   holds the mod's items (Burst Stimpack, Beta Stimpack, Shock Bolt, Beta Seed), has Shock Bolts as the selected ammo,
   or names the cut Matrix XIII area as its map, its camp, its last full camp or its last simple camp, and
-  `coop-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth) outside the
+  `sbo-link.log` says what to use up, sell or switch, or to rest at a full camp (one with a phone booth) outside the
   area. It also refuses a developer save that `coop shortcut load` wrote in co-op slot 4
   (`StellarBladeCoop04.sav`, the title's fifth slot), played or not. Quit the game afterwards: until it restarts, the
   title's slot list shows the slot's old details. The export has not been tried in game yet. See
@@ -391,9 +391,9 @@ Security, Protection history. Without the DLL the Steam link does not start, and
 Close the game first.
 
 - Installed from the zip (Windows or Linux): delete the `Mods/StellarBladeOnline` folder. It holds the logs,
-  `coop-settings.txt`, `coop-guide.txt`, `coop-records.txt`, the Night Operation shop points (`coop-night-*.txt`), the
-  `coop gift` mailbox (`coop-gift-*.txt`), the Doro race tracks (`coop-track-*.txt` and `coop-tracks.txt`), the
-  places of your parked bike (`coop-bike-<steamid>-*.txt`) and the block list (`coop-blocked.txt`), so first copy out
+  `sbo-settings.txt`, `sbo-guide.txt`, `sbo-records.txt`, the Night Operation shop points (`sbo-night-*.txt`), the
+  `coop gift` mailbox (`sbo-gift-*.txt`), the Doro race tracks (`sbo-track-*.txt` and `sbo-tracks.txt`), the
+  places of your parked bike (`sbo-bike-<steamid>-*.txt`) and the block list (`sbo-blocked.txt`), so first copy out
   what you want to keep. If you added a `StellarCoop` line to `Mods/mods.txt`, remove that line. Then delete SBO's
   paks from `SB/Content/Paks/~mods`: the `.pak`, `.ucas` and `.utoc` files of `zSBO_Characters_P`, `zSBO_Xion`,
   `zSBO_Lobby`, `zSBO_BikeKit_P` and `zNGMSpike_P`. Also delete the `SBORealm` folder there, which holds the three `zSBO_Realm_P`
@@ -412,26 +412,26 @@ and `StellarCoopSlot.txt`. The game ignores them without the mod. To keep a co-o
 ## Which logs to send
 
 If something goes wrong, close the game and send these files before you start the game again, because each launch
-overwrites `UE4SS.log` and moves `coop-link.log` to `coop-link.old.log`. Some of the files may not exist; send the ones
+overwrites `UE4SS.log` and moves `sbo-link.log` to `sbo-link.old.log`. Some of the files may not exist; send the ones
 that do.
 
-- `Mods/StellarBladeOnline/coop-report.txt`
-- `Mods/StellarBladeOnline/coop-link.log`
-- `Mods/StellarBladeOnline/coop-link.old.log`
+- `Mods/StellarBladeOnline/sbo-report.txt`
+- `Mods/StellarBladeOnline/sbo-link.log`
+- `Mods/StellarBladeOnline/sbo-link.old.log`
 - `ue4ss/UE4SS.log`
 - `Mods/StellarBladeOnline/nightop-probe.txt`, only if you ran the Night Operation probe (`coop no`)
-- `Mods/StellarBladeOnline/coop-quests.log`, only if shared quests were on
+- `Mods/StellarBladeOnline/sbo-quests.log`, only if shared quests were on
 
 The mod masks SteamIDs and join codes in what it writes to these files. A SteamID shows as `***` and its last 4 digits
 (`***5678`), which still tell the players in one report apart. A join code shows its first 3 characters (`ABC-****`),
 as does a lobby ID, whose digits would give its code away. The files still contain your Steam name, the other players'
 Steam names and folder paths, which may include your Windows user name. They contain no passwords. Logs from an older
-version of the mod keep the full IDs, as does the `coop-link.old.log` of the first run after an update. You can read
+version of the mod keep the full IDs, as does the `sbo-link.old.log` of the first run after an update. You can read
 the files before you send them.
 
 When you test with a friend, the player who leads the test types `coop mark <step>` in the console before each step,
-for example `coop mark 3 lift`. Each mark puts a numbered line with that text in both players' `coop-link.log` and
-`UE4SS.log` (see [usage.md](docs/usage.md#coop-mark)), so the four logs line up step by step. The text of each mark
+for example `coop mark 3 lift`. Each mark puts a numbered line with that text in both players' `sbo-link.log` and
+`UE4SS.log` (see [usage.md](docs/usage.md#sbo-mark)), so the four logs line up step by step. The text of each mark
 stays in the logs you send.
 
 ## License

@@ -816,7 +816,7 @@ struct Game {
 };
 
 bool has(const std::string &text, const std::string &part) { return text.find(part) != std::string::npos; }
-// The worker's Io: channel 2, the log, coop-fight.log (the trace) and coop-fight-record.txt.
+// The worker's Io: channel 2, the log, sbo-fight.log (the trace) and sbo-fight-record.txt.
 struct Desk {
   std::vector<std::pair<std::string, bool>> sent;
   std::vector<std::string> said, traced;
@@ -8026,7 +8026,7 @@ int main() {
       uint64_t t = 0;
       w.pass(t, false, false, true, none, gate, io);
       assert(w.ask(coop::parse_request("fight record 900"), gate, io) ==
-             "shared fight record: as host, into coop-fight-record.txt when coop fight off ends it");
+             "shared fight record: as host, into sbo-fight-record.txt when coop fight off ends it");
       const std::vector<std::string> her = {"SBF35 on", "SBF35 hit 1 1 101 10 0 0 1600 0"}; // Her guest's claim.
       for (; t < 2500; t += 16) {
         if (t == 512)
@@ -8043,7 +8043,7 @@ int main() {
       assert(has(w.detail(), "fight=on mode=record role=host enemies=1 "));
       const std::string said = w.ask(coop::parse_request("fight off"), gate, io);
       assert(said.rfind("shared fight off: coop fight off; ", 0) == 0);
-      assert(has(said, " lines written to coop-fight-record.txt"));
+      assert(has(said, " lines written to sbo-fight-record.txt"));
       // The friend linked for a pass heard only that we do not share with her.
       assert(io.has_file && io.lines() == "SBF35 off shared enemies off\n" && !e->on());
       std::vector<Line> lines;
@@ -8167,12 +8167,12 @@ int main() {
       w.pass(t, false, false, true, none, gate, io);
     }
     assert(io.saying("fight writes=armed: ") == 1 && ask("fight off") == "shared fight off: coop fight off");
-    assert(ask("fight replay 900") == "shared fight replay refused: no coop-fight-record.txt (coop fight record makes "
+    assert(ask("fight replay 900") == "shared fight replay refused: no sbo-fight-record.txt (coop fight record makes "
                                       "one)");
     io.has_file = true;
     io.file = "0 SBF35 hp 1 1 0 101:1600:100:200\n";
     assert(ask("fight replay 900") ==
-           "shared fight replay refused: coop-fight-record.txt fails its check (first line)");
+           "shared fight replay refused: sbo-fight-record.txt fails its check (first line)");
     io.file = recording;
     assert(ask("fight replay confirmed 900").rfind("shared fight replay: ", 0) == 0 && e->on() && w.replaying());
     // A linked friend's dead line for the host's 102 once paired: it would kill 902 if it reached the guest.
@@ -8309,7 +8309,7 @@ int main() {
       w.pass(t += 16, false, false, true, none, gate, io);
     }
     assert(!e->on() && io.said.back() == "shared fight off: the recording is full (4 MB or 20000 lines); 20000 lines "
-                                         "written to coop-fight-record.txt");
+                                         "written to sbo-fight-record.txt");
     std::vector<Line> lines;
     assert(!parse_recording(io.file, lines) && lines.size() == kMaxRecordLines && lines[0].message.type == Type::world);
     assert(w.detail() == "fight=off why=the recording is full (4 MB or 20000 lines)");

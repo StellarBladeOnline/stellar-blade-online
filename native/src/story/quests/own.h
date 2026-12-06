@@ -243,7 +243,7 @@ inline Answer unpack(uint64_t w) {
   l.state = from_nibble(w, 8), l.group = from_nibble(w, 4), l.task = from_nibble(w, 0);
   return a;
 }
-// coop-status.txt's signalquest line (world/maps/matrix13/quest/on_time.lua reads it):
+// sbo-status.txt's signalquest line (world/maps/matrix13/quest/on_time.lua reads it):
 //   signalquest=<unread|none|held> state=<s> group=<g> task=<t> epic12=<0|1> sub005=<s> oblivion=<0|1>
 //     pro=<unread|none|held>
 //     prostate=<s> progroup=<g> protask=<t> epic11=<g> epic11state=<s> asks=<a> want=<ask> why=<w>

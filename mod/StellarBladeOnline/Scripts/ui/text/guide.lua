@@ -54,11 +54,11 @@ G.en={
             ..'fly\nSpace or E: up\nCtrl or C: down\nShift: faster\nMouse: look around'},
         {title='Settings',
          body="The Settings tab of the SBO menu sets the keys, the partner HUD, who can join, the co-op saves, the "
-            .."combat rules, the menu's size and its sounds. The values are stored in coop-settings.txt.\nSet Menu "
+            .."combat rules, the menu's size and its sounds. The values are stored in sbo-settings.txt.\nSet Menu "
             .."language to English to read the mod in English."},
         {title='Help',
          body='Ask questions or find a partner for online play on the Discord: discord.gg/tvFApEEVfj\nTo report a bug, close '
-            ..'the game. Before you start it again, send coop-report.txt, coop-link.log and UE4SS.log.\nMother '
+            ..'the game. Before you start it again, send sbo-report.txt, sbo-link.log and UE4SS.log.\nMother '
             ..'Sphere art by timediffer24.'},
     },
     -- The rows, the page line (the page's number, then how many) and the row on the SBO menu's Help tab.
@@ -113,10 +113,10 @@ G.fr={
         {title='Réglages',
          body="L'onglet Réglages du menu SBO règle les touches, l'affichage du partenaire, qui peut rejoindre, les "
             .."sauvegardes co-op, les règles de combat, la taille du menu et ses sons. Les valeurs sont enregistrées "
-            .."dans coop-settings.txt.\nRéglez Langue du menu sur Anglais pour lire le mod en anglais."},
+            .."dans sbo-settings.txt.\nRéglez Langue du menu sur Anglais pour lire le mod en anglais."},
         {title='Aide',
          body='Posez vos questions ou trouvez un partenaire de jeu en ligne sur le Discord : discord.gg/tvFApEEVfj\nPour '
-            ..'signaler un bug, fermez le jeu. Avant de le relancer, envoyez coop-report.txt, coop-link.log et '
+            ..'signaler un bug, fermez le jeu. Avant de le relancer, envoyez sbo-report.txt, sbo-link.log et '
             ..'UE4SS.log.\nIllustration de Mother Sphere par timediffer24.'},
     },
     next='Suivant',back='Retour',close='Fermer',never='Ne plus afficher',page='Page %d sur %d',row='Guide',
@@ -164,11 +164,11 @@ G.ar={
             ..'صعود\nCtrl أو C: نزول\nShift: أسرع\nالفأرة: النظر حولك'},
         {title='الإعدادات',
          body='يضبط تبويب "الإعدادات" في قائمة SBO المفاتيح وواجهة الشريك ومن يمكنه الانضمام وملفات الحفظ التعاونية '
-            ..'وقواعد القتال وحجم القائمة وأصواتها. تُخزَّن القيم في coop-settings.txt.\nاضبط "لغة القائمة" على '
+            ..'وقواعد القتال وحجم القائمة وأصواتها. تُخزَّن القيم في sbo-settings.txt.\nاضبط "لغة القائمة" على '
             ..'"English" لقراءة التعديل بالإنجليزية.'},
         {title='المساعدة',
          body='اطرح أسئلتك أو ابحث عن شريك للعب عبر الإنترنت على Discord: discord.gg/tvFApEEVfj\nللإبلاغ عن خطأ، أغلق اللعبة. '
-            ..'وقبل تشغيلها مجددًا، أرسل coop-report.txt وcoop-link.log وUE4SS.log.\nرسم Mother Sphere: timediffer24.'},
+            ..'وقبل تشغيلها مجددًا، أرسل sbo-report.txt وsbo-link.log وUE4SS.log.\nرسم Mother Sphere: timediffer24.'},
     },
     next='التالي',back='رجوع',close='إغلاق',never='عدم العرض مجددًا',page='الصفحة %d من %d',row='الدليل',
 }
@@ -217,11 +217,11 @@ G.da={
             ..'D eller Z Q S D: flyv\nSpace eller E: op\nCtrl eller C: ned\nShift: hurtigere\nMus: se dig omkring'},
         {title='Indstillinger',
          body="Fanen Indstillinger i SBO-menuen styrer tasterne, partner-HUD'en, hvem der kan deltage, de gemte "
-            .."co-op-spil, kampreglerne samt menuens størrelse og lyde. Værdierne gemmes i coop-settings.txt.\nSæt "
+            .."co-op-spil, kampreglerne samt menuens størrelse og lyde. Værdierne gemmes i sbo-settings.txt.\nSæt "
             .."Menusprog til Engelsk for at læse modden på engelsk."},
         {title='Hjælp',
          body='Stil spørgsmål eller find en partner til onlinespil på Discord: discord.gg/tvFApEEVfj\nLuk spillet for at '
-            ..'rapportere en fejl. Send coop-report.txt, coop-link.log og UE4SS.log, før du starter det '
+            ..'rapportere en fejl. Send sbo-report.txt, sbo-link.log og UE4SS.log, før du starter det '
             ..'igen.\nMother Sphere-illustrationen er af timediffer24.'},
     },
     next='Næste',back='Tilbage',close='Luk',never='Vis ikke igen',page='Side %d af %d',row='Guide',
@@ -277,10 +277,10 @@ G.de={
         {title='Einstellungen',
          body='Im Tab „Einstellungen“ des SBO-Menüs stellst du die Tasten, das Partner-HUD, wer beitreten darf, die '
             ..'Koop-Speicherstände, die Kampfregeln sowie Größe und Töne des Menüs ein. Die Werte stehen in '
-            ..'coop-settings.txt.\nStell „Menüsprache“ auf „Englisch“, um den Mod auf Englisch zu lesen.'},
+            ..'sbo-settings.txt.\nStell „Menüsprache“ auf „Englisch“, um den Mod auf Englisch zu lesen.'},
         {title='Hilfe',
          body='Stell Fragen oder finde einen Partner fürs Online-Spiel auf dem Discord: discord.gg/tvFApEEVfj\nUm einen Fehler zu '
-            ..'melden, schließ das Spiel. Schick vor dem nächsten Start coop-report.txt, coop-link.log und '
+            ..'melden, schließ das Spiel. Schick vor dem nächsten Start sbo-report.txt, sbo-link.log und '
             ..'UE4SS.log.\nBild der Mother Sphere von timediffer24.'},
     },
     next='Weiter',back='Zurück',close='Schließen',never='Nicht mehr anzeigen',page='Seite %d von %d',row='Anleitung',
@@ -334,10 +334,10 @@ G.es={
         {title='Ajustes',
          body='La pestaña Ajustes del menú SBO ajusta las teclas, el HUD del compañero, quién puede unirse, las '
             ..'partidas co-op, las reglas de combate, el tamaño del menú y sus sonidos. Los valores se guardan en '
-            ..'coop-settings.txt.\nPon Idioma del menú en Inglés para ver el mod en inglés.'},
+            ..'sbo-settings.txt.\nPon Idioma del menú en Inglés para ver el mod en inglés.'},
         {title='Ayuda',
          body='Haz preguntas o busca compañero para jugar en línea en el Discord: discord.gg/tvFApEEVfj\nPara informar de un '
-            ..'error, cierra el juego. Antes de volver a iniciarlo, envía coop-report.txt, coop-link.log y '
+            ..'error, cierra el juego. Antes de volver a iniciarlo, envía sbo-report.txt, sbo-link.log y '
             ..'UE4SS.log.\nIlustración de Mother Sphere por timediffer24.'},
     },
     next='Siguiente',back='Atrás',close='Cerrar',never='No volver a mostrar',page='Página %d de %d',row='Guía',
@@ -392,10 +392,10 @@ G['es-MX']={
         {title='Configuración',
          body='La pestaña Configuración del menú SBO ajusta las teclas, el HUD del compañero, quién puede unirse, las '
             ..'partidas co-op, las reglas de combate, y el tamaño y los sonidos del menú. Los valores se guardan en '
-            ..'coop-settings.txt.\nPon Idioma del menú en Inglés para leer el mod en inglés.'},
+            ..'sbo-settings.txt.\nPon Idioma del menú en Inglés para leer el mod en inglés.'},
         {title='Ayuda',
          body='Haz preguntas o busca un compañero para jugar en línea en el Discord: discord.gg/tvFApEEVfj\nPara reportar un '
-            ..'error, cierra el juego. Antes de volver a iniciarlo, envía coop-report.txt, coop-link.log y '
+            ..'error, cierra el juego. Antes de volver a iniciarlo, envía sbo-report.txt, sbo-link.log y '
             ..'UE4SS.log.\nArte de Mother Sphere por timediffer24.'},
     },
     next='Siguiente',back='Atrás',close='Cerrar',never='No volver a mostrar',page='Página %d de %d',row='Guía',
@@ -448,10 +448,10 @@ G.fi={
         {title='Asetukset',
          body='SBO-valikon Asetukset-välilehdellä säädetään näppäimet, kumppanin HUD, kuka voi liittyä, '
             ..'co-op-tallennukset, taistelusäännöt sekä valikon koko ja äänet. Arvot tallentuvat tiedostoon '
-            ..'coop-settings.txt.\nValitse kohtaan Valikon kieli arvo Englanti, niin modi näkyy englanniksi.'},
+            ..'sbo-settings.txt.\nValitse kohtaan Valikon kieli arvo Englanti, niin modi näkyy englanniksi.'},
         {title='Ohje',
          body='Kysy kysymyksiä tai etsi kumppani verkkopeliin Discordista: discord.gg/tvFApEEVfj\nIlmoita virheestä '
-            ..'sulkemalla ensin peli. Lähetä coop-report.txt, coop-link.log ja UE4SS.log ennen kuin käynnistät sen '
+            ..'sulkemalla ensin peli. Lähetä sbo-report.txt, sbo-link.log ja UE4SS.log ennen kuin käynnistät sen '
             ..'uudelleen.\nMother Sphere -kuvitus: timediffer24.'},
     },
     next='Seuraava',back='Takaisin',close='Sulje',never='Älä näytä uudelleen',page='Sivu %d/%d',row='Opas',
@@ -506,10 +506,10 @@ G.it={
         {title='Impostazioni',
          body="La scheda «Impostazioni» del menu SBO imposta i tasti, l'HUD del partner, chi può unirsi, i salvataggi "
             .."co-op, le regole di combattimento, la dimensione e i suoni del menu. I valori sono salvati in "
-            .."coop-settings.txt.\nImposta «Lingua del menu» su «Inglese» per leggere la mod in inglese."},
+            .."sbo-settings.txt.\nImposta «Lingua del menu» su «Inglese» per leggere la mod in inglese."},
         {title='Aiuto',
          body='Fai domande o trova un partner per il gioco online sul Discord: discord.gg/tvFApEEVfj\nPer segnalare un bug, '
-            ..'chiudi il gioco. Prima di riavviarlo, invia coop-report.txt, coop-link.log e '
+            ..'chiudi il gioco. Prima di riavviarlo, invia sbo-report.txt, sbo-link.log e '
             ..'UE4SS.log.\nIllustrazione della Mother Sphere di timediffer24.'},
     },
     next='Avanti',back='Indietro',close='Chiudi',never='Non mostrare più',page='Pagina %d di %d',row='Guida',
@@ -552,11 +552,11 @@ G.ja={
             ..'目の前にLeviathanが現れ、撮影用のフリーカメラが始まります。coop leviathan offで両方を消します。\nW A '
             ..'S DかZ Q S D：飛行\nSpaceかE：上昇\nCtrlかC：下降\nShift：高速\nマウス：視点移動'},
         {title='設定',
-         body='SBOメニューの「設定」タブでは、キー、パートナー表示、参加できる人、協力プレイ用セーブ、戦闘ルール、メニューのサイズと効果音を設定します。設定値はcoop-settings.txtに保存されます。\n'
+         body='SBOメニューの「設定」タブでは、キー、パートナー表示、参加できる人、協力プレイ用セーブ、戦闘ルール、メニューのサイズと効果音を設定します。設定値はsbo-settings.txtに保存されます。\n'
             ..'「メニューの言語」を「English」にすると、MODが英語で表示されます。'},
         {title='ヘルプ',
          body='質問やオンラインプレイの相手探しはDiscordへ：discord.gg/tvFApEEVfj\nバグを報告するときは、'
-            ..'ゲームを終了してください。再び起動する前に、coop-report.txt、coop-link.log、'
+            ..'ゲームを終了してください。再び起動する前に、sbo-report.txt、sbo-link.log、'
             ..'UE4SS.logを送ってください。\nMother Sphereのイラスト：timediffer24'},
     },
     next='次へ',back='戻る',close='閉じる',never='今後は表示しない',page='ページ %d/%d',row='ガイド',
@@ -598,11 +598,11 @@ G.ko={
             ..'Leviathan이 나타나고 촬영용 자유 카메라가 켜집니다. coop leviathan off는 둘 다 없앱니다.\nW A S D 또는 '
             ..'Z Q S D: 비행\nSpace 또는 E: 위로\nCtrl 또는 C: 아래로\nShift: 빠르게\n마우스: 둘러보기'},
         {title='설정',
-         body="SBO 메뉴의 '설정' 탭에서 키, 파트너 HUD, 참가 가능 대상, 코옵 세이브, 전투 규칙, 메뉴 크기와 효과음을 설정합니다. 설정값은 coop-settings.txt에 "
+         body="SBO 메뉴의 '설정' 탭에서 키, 파트너 HUD, 참가 가능 대상, 코옵 세이브, 전투 규칙, 메뉴 크기와 효과음을 설정합니다. 설정값은 sbo-settings.txt에 "
             .."저장됩니다.\n모드를 영어로 보려면 '메뉴 언어'를 'English'로 설정하세요."},
         {title='도움말',
          body='Discord에서 질문하거나 온라인 플레이 파트너를 찾을 수 있습니다: discord.gg/tvFApEEVfj\n버그를 제보하려면 게임을 '
-            ..'종료하세요. 게임을 다시 시작하기 전에 coop-report.txt, coop-link.log, UE4SS.log를 보내 주세요.\nMother '
+            ..'종료하세요. 게임을 다시 시작하기 전에 sbo-report.txt, sbo-link.log, UE4SS.log를 보내 주세요.\nMother '
             ..'Sphere 아트: timediffer24.'},
     },
     next='다음',back='뒤로',close='닫기',never='다시 보지 않기',page='페이지 %d/%d',row='가이드',
@@ -655,10 +655,10 @@ G.nl={
         {title='Instellingen',
          body='Op het tabblad Instellingen van het SBO-menu stel je de toetsen in, de partner-HUD, wie mag meedoen, '
             ..'de opgeslagen co-opgames, de vechtregels en het formaat en de geluiden van het menu. De waarden staan '
-            ..'in coop-settings.txt.\nZet Taal menu op Engels om de mod in het Engels te lezen.'},
+            ..'in sbo-settings.txt.\nZet Taal menu op Engels om de mod in het Engels te lezen.'},
         {title='Hulp',
          body='Stel vragen of zoek een partner voor online spelen op de Discord: discord.gg/tvFApEEVfj\nSluit de game om een bug '
-            ..'te melden. Stuur coop-report.txt, coop-link.log en UE4SS.log voordat je de game weer start.\nMother '
+            ..'te melden. Stuur sbo-report.txt, sbo-link.log en UE4SS.log voordat je de game weer start.\nMother '
             ..'Sphere-illustratie door timediffer24.'},
     },
     next='Volgende',back='Terug',close='Sluiten',never='Niet meer tonen',page='Pagina %d van %d',row='Gids',
@@ -708,11 +708,11 @@ G.no={
             ..'Q S D: fly\nMellomrom eller E: opp\nCtrl eller C: ned\nShift: raskere\nMus: se deg rundt'},
         {title='Innstillinger',
          body='Fanen «Innstillinger» i SBO-menyen stiller inn tastene, partner-HUD-en, hvem som kan bli med, '
-            ..'co-op-lagringene, kampreglene og menyens størrelse og lyder. Verdiene lagres i coop-settings.txt.\n'
+            ..'co-op-lagringene, kampreglene og menyens størrelse og lyder. Verdiene lagres i sbo-settings.txt.\n'
             ..'Sett «Menyspråk» til «Engelsk» for å lese modden på engelsk.'},
         {title='Hjelp',
          body='Still spørsmål eller finn en partner til nettspill på Discord: discord.gg/tvFApEEVfj\nFor å melde en feil, '
-            ..'lukk spillet. Send coop-report.txt, coop-link.log og UE4SS.log før du starter det igjen.\nMother '
+            ..'lukk spillet. Send sbo-report.txt, sbo-link.log og UE4SS.log før du starter det igjen.\nMother '
             ..'Sphere-illustrasjon av timediffer24.'},
     },
     next='Neste',back='Tilbake',close='Lukk',never='Ikke vis igjen',page='Side %d av %d',row='Veiledning',
@@ -762,11 +762,11 @@ G.pl={
             ..'Z Q S D: lot\nSpace lub E: w górę\nCtrl lub C: w dół\nShift: szybciej\nMysz: rozglądanie się'},
         {title='Ustawienia',
          body='Na karcie „Ustawienia” w menu SBO ustawisz klawisze, HUD partnera, to, kto może dołączyć, zapisy '
-            ..'co-op, zasady walki oraz rozmiar i dźwięki menu. Wartości trafiają do coop-settings.txt.\nUstaw „Język '
+            ..'co-op, zasady walki oraz rozmiar i dźwięki menu. Wartości trafiają do sbo-settings.txt.\nUstaw „Język '
             ..'menu” na „English”, aby czytać moda po angielsku.'},
         {title='Pomoc',
          body='Zadawaj pytania lub znajdź partnera do gry online na Discordzie: discord.gg/tvFApEEVfj\nAby zgłosić błąd, '
-            ..'zamknij grę. Zanim uruchomisz ją ponownie, wyślij coop-report.txt, coop-link.log i '
+            ..'zamknij grę. Zanim uruchomisz ją ponownie, wyślij sbo-report.txt, sbo-link.log i '
             ..'UE4SS.log.\nGrafika Mother Sphere: timediffer24.'},
     },
     next='Dalej',back='Wstecz',close='Zamknij',never='Nie pokazuj więcej',page='Strona %d z %d',row='Poradnik',
@@ -820,10 +820,10 @@ G.pt={
         {title='Definições',
          body='O separador Definições do menu SBO define as teclas, o HUD do parceiro, quem pode entrar, os dados '
             ..'guardados co-op, as regras de combate e o tamanho e os sons do menu. Os valores ficam guardados em '
-            ..'coop-settings.txt.\nMuda Idioma do menu para Inglês para ler o mod em inglês.'},
+            ..'sbo-settings.txt.\nMuda Idioma do menu para Inglês para ler o mod em inglês.'},
         {title='Ajuda',
          body='Faz perguntas ou encontra um parceiro para jogar online no Discord: discord.gg/tvFApEEVfj\nPara comunicar um '
-            ..'erro, fecha o jogo. Antes de o voltares a iniciar, envia coop-report.txt, coop-link.log e '
+            ..'erro, fecha o jogo. Antes de o voltares a iniciar, envia sbo-report.txt, sbo-link.log e '
             ..'UE4SS.log.\nArte da Mother Sphere por timediffer24.'},
     },
     next='Seguinte',back='Retroceder',close='Fechar',never='Não voltar a mostrar',page='Página %d de %d',row='Guia',
@@ -877,11 +877,11 @@ G['pt-BR']={
             ..'volta'},
         {title='Configurações',
          body='A aba Configurações do menu SBO define as teclas, o HUD do parceiro, quem pode entrar, os jogos salvos '
-            ..'co-op, as regras de combate e o tamanho e os sons do menu. Os valores ficam em coop-settings.txt.\n'
+            ..'co-op, as regras de combate e o tamanho e os sons do menu. Os valores ficam em sbo-settings.txt.\n'
             ..'Mude Idioma do menu para Inglês para ler o mod em inglês.'},
         {title='Ajuda',
          body='Tire dúvidas ou encontre um parceiro para jogar online no Discord: discord.gg/tvFApEEVfj\nPara relatar um bug, '
-            ..'feche o jogo. Antes de abrir de novo, envie coop-report.txt, coop-link.log e UE4SS.log.\nArte da '
+            ..'feche o jogo. Antes de abrir de novo, envie sbo-report.txt, sbo-link.log e UE4SS.log.\nArte da '
             ..'Mother Sphere por timediffer24.'},
     },
     next='Avançar',back='Voltar',close='Fechar',never='Não mostrar de novo',page='Página %d de %d',row='Guia',
@@ -933,11 +933,11 @@ G.ru={
             ..'обзор'},
         {title='Настройки',
          body='Вкладка "Настройки" меню SBO задает клавиши, HUD партнера, кто может присоединиться, кооперативные '
-            ..'сохранения, правила боя, размер меню и его звуки. Значения хранятся в coop-settings.txt.\nЧтобы читать '
+            ..'сохранения, правила боя, размер меню и его звуки. Значения хранятся в sbo-settings.txt.\nЧтобы читать '
             ..'мод на английском, выберите для "Язык меню" значение "English".'},
         {title='Помощь',
          body='Задавайте вопросы или ищите партнера для онлайн-игры в Discord: discord.gg/tvFApEEVfj\nЧтобы сообщить '
-            ..'об ошибке, закройте игру. Перед следующим запуском отправьте coop-report.txt, coop-link.log и '
+            ..'об ошибке, закройте игру. Перед следующим запуском отправьте sbo-report.txt, sbo-link.log и '
             ..'UE4SS.log.\nАрт Mother Sphere: timediffer24.'},
     },
     next='Далее',back='Назад',close='Закрыть',never='Больше не показывать',page='Страница %d из %d',row='Руководство',
@@ -987,11 +987,11 @@ G.sv={
             ..'Z Q S D: flyg\nSpace eller E: upp\nCtrl eller C: ner\nSkift: snabbare\nMus: se dig omkring'},
         {title='Inställningar',
          body='Fliken Inställningar i SBO-menyn ställer in tangenterna, medspelarens HUD, vem som kan gå med, '
-            ..'co-op-sparfilerna, stridsreglerna, menyns storlek och dess ljud. Värdena sparas i coop-settings.txt.\n'
+            ..'co-op-sparfilerna, stridsreglerna, menyns storlek och dess ljud. Värdena sparas i sbo-settings.txt.\n'
             ..'Sätt Menyspråk till Engelska för att läsa modden på engelska.'},
         {title='Hjälp',
          body='Ställ frågor eller hitta en medspelare för onlinespel på Discord: discord.gg/tvFApEEVfj\nStäng spelet om '
-            ..'du vill rapportera ett fel. Skicka coop-report.txt, coop-link.log och UE4SS.log innan du startar det '
+            ..'du vill rapportera ett fel. Skicka sbo-report.txt, sbo-link.log och UE4SS.log innan du startar det '
             ..'igen.\nMother Sphere-illustration av timediffer24.'},
     },
     next='Nästa',back='Tillbaka',close='Stäng',never='Visa inte igen',page='Sida %d av %d',row='Guide',
@@ -1037,11 +1037,11 @@ G.th={
             ..'S D: บิน\nSpace หรือ E: ขึ้น\nCtrl หรือ C: ลง\nShift: เร็วขึ้น\nเมาส์: มองรอบๆ'},
         {title='ตั้งค่า',
          body='แท็บ [ตั้งค่า] ของเมนู SBO ใช้ตั้งปุ่ม HUD ของคู่หู ใครเข้าร่วมได้ เซฟ co-op กฎการต่อสู้ ขนาดเมนู '
-            ..'และเสียงเมนู ค่าต่างๆ เก็บไว้ใน coop-settings.txt\nตั้ง [ภาษาเมนู] เป็น [English] '
+            ..'และเสียงเมนู ค่าต่างๆ เก็บไว้ใน sbo-settings.txt\nตั้ง [ภาษาเมนู] เป็น [English] '
             ..'เพื่ออ่านม็อดเป็นภาษาอังกฤษ'},
         {title='ช่วยเหลือ',
          body='ถามคำถามหรือหาคู่หูเล่นออนไลน์ได้ใน Discord: discord.gg/tvFApEEVfj\nหากจะรายงานบั๊ก ให้ปิดเกมก่อน และก่อนเปิดเกมอีกครั้ง '
-            ..'ให้ส่ง coop-report.txt, coop-link.log และ UE4SS.log\nภาพ Mother Sphere โดย timediffer24'},
+            ..'ให้ส่ง sbo-report.txt, sbo-link.log และ UE4SS.log\nภาพ Mother Sphere โดย timediffer24'},
     },
     next='ถัดไป',back='กลับ',close='ปิด',never='ไม่ต้องแสดงอีก',page='หน้า %d จาก %d',row='คู่มือ',
 }
@@ -1091,11 +1091,11 @@ G.tr={
             ..'ya da Z Q S D: uç\nSpace ya da E: yukarı\nCtrl ya da C: aşağı\nShift: daha hızlı\nFare: etrafa bak'},
         {title='Ayarlar',
          body="SBO menüsünün Ayarlar sekmesi tuşları, takım arkadaşı HUD'unu, kimlerin katılabileceğini, co-op "
-            .."kayıtlarını, çatışma kurallarını, menünün boyutunu ve seslerini ayarlar. Değerler coop-settings.txt "
+            .."kayıtlarını, çatışma kurallarını, menünün boyutunu ve seslerini ayarlar. Değerler sbo-settings.txt "
             .."dosyasında saklanır.\nModu İngilizce okumak için Menü dili ayarını English yap."},
         {title='Yardım',
          body="Discord'da soru sor ya da çevrim içi oyun arkadaşı bul: discord.gg/tvFApEEVfj\nHata bildirmek için oyunu kapat. "
-            ..'Oyunu yeniden başlatmadan önce coop-report.txt, coop-link.log ve UE4SS.log dosyalarını '
+            ..'Oyunu yeniden başlatmadan önce sbo-report.txt, sbo-link.log ve UE4SS.log dosyalarını '
             ..'gönder.\nMother Sphere çizimi: timediffer24.'},
     },
     next='İleri',back='Geri',close='Kapat',never='Bir daha gösterme',page='Sayfa %d / %d',row='Rehber',
@@ -1132,11 +1132,11 @@ G['zh-Hans']={
             ..'并开启用于拍摄的自由镜头。coop leviathan off会移除两者。\nW A S D或Z Q S D：飞行\n空格键或E：上升\n'
             ..'Ctrl或C：下降\nShift：加速\n鼠标：环顾四周'},
         {title='设置',
-         body='SBO菜单的“设置”标签页可设置按键、队友HUD、谁可以加入、合作存档、战斗规则，以及菜单的大小和音效。这些值保存在coop-settings.txt中。\n'
+         body='SBO菜单的“设置”标签页可设置按键、队友HUD、谁可以加入、合作存档、战斗规则，以及菜单的大小和音效。这些值保存在sbo-settings.txt中。\n'
             ..'将“菜单语言”设为“English”即可用英文显示模组。'},
         {title='帮助',
          body='可在Discord提问或寻找在线游戏队友：discord.gg/tvFApEEVfj\n报告错误时，请先关闭游戏，'
-            ..'并在再次启动前发送coop-report.txt、coop-link.log和UE4SS.log。\nMother Sphere插画：timediffer24。'},
+            ..'并在再次启动前发送sbo-report.txt、sbo-link.log和UE4SS.log。\nMother Sphere插画：timediffer24。'},
     },
     next='下一页',back='上一页',close='关闭',never='不再显示',page='第%d页，共%d页',row='指南',
 }
@@ -1172,11 +1172,11 @@ G['zh-Hant']={
             ..'並開啟用於拍攝的自由鏡頭。coop leviathan off會將兩者移除。\nW A S D或Z Q S D：飛行\nSpace或E：'
             ..'上升\nCtrl或C：下降\nShift：加速\n滑鼠：環顧四周'},
         {title='設定',
-         body='SBO選單的「設定」分頁可設定按鍵、隊友介面、誰可以加入、合作存檔、戰鬥規則，以及選單的大小與音效。設定值會存入coop-settings.txt。\n'
+         body='SBO選單的「設定」分頁可設定按鍵、隊友介面、誰可以加入、合作存檔、戰鬥規則，以及選單的大小與音效。設定值會存入sbo-settings.txt。\n'
             ..'將「選單語言」設為「English」，模組就會以英文顯示。'},
         {title='說明',
          body='有問題或想找線上遊戲隊友，請到Discord：discord.gg/tvFApEEVfj\n要回報錯誤，請先關閉遊戲。再次啟動前，'
-            ..'請傳送coop-report.txt、coop-link.log和UE4SS.log。\nMother Sphere插圖：timediffer24。'},
+            ..'請傳送sbo-report.txt、sbo-link.log和UE4SS.log。\nMother Sphere插圖：timediffer24。'},
     },
     next='下一頁',back='上一頁',close='關閉',never='不再顯示',page='第%d頁，共%d頁',row='指南',
 }

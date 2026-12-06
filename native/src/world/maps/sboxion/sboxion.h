@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // SBO Xion's warp and its way out (coop xion, world/maps/sboxion/sboxion.lua), the native half, free of Windows: the
-// guards over the reads the game thread makes in the frame of the call, the answer word, coop-status.txt's
+// guards over the reads the game thread makes in the frame of the call, the answer word, sbo-status.txt's
 // sboxionwarp line and the log lines. world/maps/sboxion/warp_game.inc makes the reads and the calls on the game
 // thread under its own SEH latch, warp_worker.inc takes Lua's two requests.
 // tests/native/world/maps/sboxion/sboxion_test.cpp checks this file on the build machine.
@@ -207,7 +207,7 @@ inline bool inside(bool was, const Answer &a) {
   return a.verb == Verb::enter ? true : a.verb == Verb::leave ? false : was;
 }
 
-// coop-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.lua and recover.lua read it):
+// sbo-status.txt's sboxionwarp line (world/maps/sboxion/sboxion.lua and recover.lua read it):
 //   sboxionwarp=off                                  (never asked this game run)
 //   sboxionwarp=entered asks=<a>[ life=<n>]          (the warp is written)
 //   sboxionwarp=left asks=<a>                        (SB's reload is started)
@@ -236,7 +236,7 @@ struct Saves {
   uint64_t last = 0;
   bool noted = false, moved = false;
 };
-// The log line for an answer (coop-link.log and, through Lua, UE4SS.log).
+// The log line for an answer (sbo-link.log and, through Lua, UE4SS.log).
 inline std::string describe(const Answer &a, const Ask &ask, const Target &t, const Saves &s) {
   const std::string head = std::string("sboxion ") + verb_word(a.verb) + ": ";
   if (a.verb == Verb::enter && a.why != Why::none && a.why != Why::game)

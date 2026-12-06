@@ -10,7 +10,7 @@ Please include:
 
 - the mod version (the `[StellarCoop] Loaded version` line in `UE4SS.log`);
 - the steps that show the problem;
-- the part of `UE4SS.log` or `coop-link.log` around it;
+- the part of `UE4SS.log` or `sbo-link.log` around it;
 - what an attacker could do with it.
 
 We reply in the advisory within 7 days. A fix ships in the next release. The advisory is published once that release

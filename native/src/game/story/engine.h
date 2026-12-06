@@ -196,7 +196,7 @@ public:
   uint64_t actor = 0;         // That actor; 0: none.
   bool in_step = false;       // Her Epic quests stand where the host's do (quest::Engine::story_in_step).
   bool reading = false;       // Lead reads our theater this pass, after her(): her() leaves the menus to theater().
-  std::vector<std::string> log; // Lines for coop-*.log, taken by the glue.
+  std::vector<std::string> log; // Lines for sbo-*.log, taken by the glue.
 
   // The host's zone alias (the client's +0x68), "" when it cannot be read.
   std::string zone() {

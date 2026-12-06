@@ -302,7 +302,7 @@ template <class Game> struct ShockRun {
 // One run over both lists (see the top of this file). base: SB's image base.
 template <class Game> ShockAnswer shock(Game &g, uint64_t base) { return ShockRun<Game>{g, {}}.run(base); }
 
-// coop-status.txt's shock line (online/modes/nightop/shop.lua reads it before a Shock Bolt buy):
+// sbo-status.txt's shock line (online/modes/nightop/shop.lua reads it before a Shock Bolt buy):
 //   shock=off
 //   shock=in commands=<gun>,<block> added=<n> list=<n> slots=<n|->
 //   shock=refused why=<word> at=<P_Eve_Gun|P_Eve_GunBlockSword|BulletItemSlotArray|slots>
@@ -326,7 +326,7 @@ inline std::string shock_line(uint64_t word, const std::string &fault) {
     return "shock=fault where=" + fault;
   return "shock=off";
 }
-// The log line (coop-link.log), once.
+// The log line (sbo-link.log), once.
 inline std::string describe_shock(uint64_t word) {
   const ShockAnswer a = unpack_shock(word);
   char text[400];

@@ -104,7 +104,7 @@ inline std::string request_headers(const Endpoint &e, bool json_body) {
          (e.forwarded_proto ? "X-Forwarded-Proto: https\r\n" : "");
 }
 
-// The line coop-link.log gets when the DLL loads, so nobody mistakes the test build for a release. "" in a release.
+// The line sbo-link.log gets when the DLL loads, so nobody mistakes the test build for a release. "" in a release.
 inline std::string test_build_line() {
   return kLocalTest ? "auth: LOCAL TEST BUILD: the SBO sign-in goes to " + origin(kEndpoint) +
                           ", never to the SBO server"

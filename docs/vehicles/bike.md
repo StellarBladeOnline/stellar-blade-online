@@ -89,7 +89,7 @@ The bike stays on its map. While she plays another map, F3 says where it is. Bac
 arrives.
 
 Where it stands is kept for each save and each Steam account, in a small file in the mod folder
-(`coop-bike-<steamid>-<saves><index>.txt`, see [players/saves.md](../players/saves.md#what-the-mod-reads-and-writes)). It survives map
+(`sbo-bike-<steamid>-<saves><index>.txt`, see [players/saves.md](../players/saves.md#what-the-mod-reads-and-writes)). It survives map
 changes, a Lua reload (Ctrl+R) and a game restart. A co-op save and the solo save it was copied from each have their
 own bike. Restoring a save backup does not move it. A New Game started over a used slot finds the old save's bike, on
 the map where it was left: F3 then says it is on another map until she brings it to Xion. While the mod cannot read
@@ -184,7 +184,7 @@ engine starts at the mount and every sound stops when she gets off.
 ## Riding pose
 
 The mod has two ways of showing the riding pose, for a test in game. The one that does worse will be removed.
-`bike_pose` in `coop-settings.txt` picks the way at each mount (in the co-op menu: Options, Controls, Riding pose
+`bike_pose` in `sbo-settings.txt` picks the way at each mount (in the co-op menu: Options, Controls, Riding pose
 (test)). A change during a ride counts from the next mount. `coop bike status` names the way: `riding for 12 s (rig)`.
 
 - `rig` (Hidden copy), the default: a hidden copy of EVE plays the pose. Her body and her outfit parts copy its bones,
@@ -234,11 +234,11 @@ The riding values are whole numbers, kept within these bounds:
 ## Settings
 
 `bike` (on or off, on by default) and `bike_key` (F1 to F12 but F10, with at most one of Shift+, Ctrl+, Alt+, or `none`;
-F3 by default) are in `coop-settings.txt` and in the co-op menu under Options, Controls: the Bike and Get on or off the
+F3 by default) are in `sbo-settings.txt` and in the co-op menu under Options, Controls: the Bike and Get on or off the
 bike rows. `bike_pose` (`rig` or `hold`, `rig` by default) is the Riding pose (test) row below them (see [Riding
 pose](#riding-pose)). Bike off takes EVE off the bike, removes the bike from her, takes her parked bike out of every
 world (its place is kept), hides the other players' parked bikes on your screen and frees the loaded files. On loads
-them again and puts her parked bike back. A `coop-settings.txt` written before the bike, whose own keys already use F3,
+them again and puts her parked bike back. A `sbo-settings.txt` written before the bike, whose own keys already use F3,
 gets no bike key. `UE4SS.log` then says `[StellarCoop] settings: F3 is <setting>: bike_key has no key`.
 
 ## Your friend and match lobbies

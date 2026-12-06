@@ -83,7 +83,7 @@ assert(Sbo.checks(with('fight',true))=='no.fight' and Sbo.checks(with('nightop',
 -- The fake world. status: what link.sbo() gives (S builds it); pc: UE's move-input count (SetIgnoreMoveInput adds or
 -- takes one, never below 0) plus game, the holds the game itself keeps (a dialogue, its loading), each view target set
 -- (views: '<target> <blend> ...'), and its camera manager's view (cm). The menu camera: each camera spawned (spawns:
--- its place and turn), each path swept, and coop-sbo.txt's line (stored).
+-- its place and turn), each path swept, and sbo-sbo.txt's line (stored).
 local status,mode,saves,fight,night,eve,room,roster,round
 -- The match lobby as the link= line names it (nil: none): {lobby=, owner=, room=, hall=}.
 local steam
@@ -113,7 +113,7 @@ local link={sbo=function() return status end,mode=function() return mode end,sav
     members=function() return roster end,round=function() return round end,
     lobby=function() return steam and steam.lobby end,owner=function() return steam and steam.owner end,
     room=function() return steam and steam.room end,hall=function() return steam and steam.hall end,
-    store=function(name) assert(name=='coop-sbo.txt',name); return store end,
+    store=function(name) assert(name=='sbo-sbo.txt',name); return store end,
     request=function(line) asked[#asked+1]=line; return true,'asked the native part: '..line end}
 local settings={}
 local NAMES={Zone_Xion_Boss_Mann=1692,Xion_Boss_Mann=1693,Zone_NK_Boss_Scarlet=3191,NK_Boss_Scarlet=3192,
@@ -193,7 +193,7 @@ local emote={active=function() return em.on end,
 local hold={}
 local arrival={arm=function() hold.arms=hold.arms+1 end,disarm=function(why) hold.disarms[#hold.disarms+1]=why end,
     held=function() return hold.on end}
--- left: coop-sbo.txt's line from an earlier Lua load.
+-- left: sbo-sbo.txt's line from an earlier Lua load.
 local function fresh(gate,left)
     hold.arms,hold.disarms,hold.on=0,{},false
     status,mode,saves,fight,night,eve,room,roster,round=nil,'none',{saves='coop',slot='coop'},false,false,nil,nil,{},nil
@@ -623,7 +623,7 @@ fresh(false)
 assert(select(2,sb.hop())==Sbo.OFF and select(2,sb.back())==Sbo.OFF)
 
 -- The menu camera (design-lobby 2.6, 2.7): one camera at the Agit with the camera manager's FOV, the view on it with
--- blend 0 and the move input ignored, its path kept in coop-sbo.txt; to_room gives the view back to her pawn with blend
+-- blend 0 and the move input ignored, its path kept in sbo-sbo.txt; to_room gives the view back to her pawn with blend
 -- 0 and the move input back; the next to_menu takes the live camera again.
 local AGIT='-13413.0 18383.0 250.0 -5 175 0'
 landed()

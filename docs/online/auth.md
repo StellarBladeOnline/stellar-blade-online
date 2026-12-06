@@ -53,7 +53,7 @@ A sign-in gives two credentials, both signed by the server with ES256 and valid 
 - the peer proof (audience `sbo-peer`), at most 512 bytes, which other players check. It names your SteamID. It gives
   no right on the server, so a copied proof lets nobody act as you there.
 
-Both stay in the game's memory. They never go into a file, a log line, `coop-status.txt` or Lua.
+Both stay in the game's memory. They never go into a file, a log line, `sbo-status.txt` or Lua.
 `tests/tools/auth_secrets_scan_test.py` checks this in `native/src/glue/steam.cpp`, `native/src/glue/auth.h`,
 `native/src/online/auth/` and `native/src/link/`: no log, file or notice call there names the ticket, the token or a
 proof. A game restart forgets them: the next public request signs in again.
@@ -174,7 +174,7 @@ session holds no other guest's proof, so she sees the other guests' Steam names.
 writes her SBO name in `sbo_host`. The Public tab of Find a session shows the name from each row's proof. Friends only
 and Invitation sessions keep Steam names.
 
-The native part writes one line to `coop-status.txt`:
+The native part writes one line to `sbo-status.txt`:
 
 ```
 auth=<state> <asks refused> <bad hosts> <players refused>[ <ban reason>]
@@ -186,7 +186,7 @@ third the joiners this game refused as host, plus the other guests of a Public m
 reason follows `banned` only, cleaned and cut to 60 bytes. `online/auth/auth.lua` reads the line every 250 ms and shows
 a notice for each change.
 
-`coop-link.log` names each step without the ticket, the token or the proof: `signed in until <UTC time>`,
+`sbo-link.log` names each step without the ticket, the token or the proof: `signed in until <UTC time>`,
 `sign-in failed: <cause>` (the server's error word cut to 40 bytes, `http <status>`, `no answer`,
 `proof did not verify` or a Steam cause), `sign-in refused: banned`, `public request refused: <state>`,
 `held public request dropped`, `keys fetched again: <n> keys` and `keys not fetched: http <status>`.

@@ -180,7 +180,7 @@ local function census(eve)
 end
 -- log(text) writes a line; status() is the native part's status text; paused() whether the game is paused or shows
 -- one of its screens; life() core/link.lua's life ({state=, hp=}, or nil); ended(s) hears each run's end once, with
--- its waves state (def, outcome, reason, score, kills, time); records: {read() the text of coop-records.txt, nil when
+-- its waves state (def, outcome, reason, score, kills, time); records: {read() the text of sbo-records.txt, nil when
 -- there is none (it raises when the file cannot be read), write(text) true once written}, or nil for no bests;
 -- room() true while EVE stands in the lobby room of a score attack match (optional: no respawn outside a run).
 function Run.new(o)
@@ -454,7 +454,7 @@ function Run.new(o)
         if not records then return nil end
         local ok,text=pcall(records.read)
         if ok then return text end
-        log('record: cannot read coop-records.txt ('..why(text)..')')
+        log('record: cannot read sbo-records.txt ('..why(text)..')')
         return false
     end
     -- After a success: the records file read again and, when this run beats its best match run, rewritten. r.best is
@@ -471,7 +471,7 @@ function Run.new(o)
             local ok,wrote=pcall(records.write,new)
             e=not ok and wrote or wrote~=true and 'the write failed' or nil
         end
-        if e then return log('record: cannot write coop-records.txt ('..why(e)..')') end
+        if e then return log('record: cannot write sbo-records.txt ('..why(e)..')') end
         r.best={score=math.floor(s.score),s=math.floor(s.time),new=true}
     end
     -- The end: every handle dropped without a read, nothing more spawned, a better success's best kept, the result

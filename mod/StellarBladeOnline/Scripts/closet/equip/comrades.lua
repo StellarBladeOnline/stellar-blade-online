@@ -22,11 +22,11 @@ local Comrades = {}
 
 Comrades.KINDS = {'lily', 'adam', 'drone'}
 Comrades.lily = {id = 'LILY', slot = 9, button = 5, body = 'Lily_Mesh_Body', name = 'Lily',
-    file = 'coop-closet-lily.txt', colour = 'coop-closet-lily-colour.txt'}
+    file = 'sbo-closet-lily.txt', colour = 'sbo-closet-lily-colour.txt'}
 Comrades.adam = {id = 'ADAM', slot = 10, button = 6, body = 'Adam_Mesh_Body', name = 'Adam',
-    file = 'coop-closet-adam.txt', colour = 'coop-closet-adam-colour.txt', world = 'coop-closet-adam-world.txt'}
+    file = 'sbo-closet-adam.txt', colour = 'sbo-closet-adam-colour.txt', world = 'sbo-closet-adam-world.txt'}
 Comrades.drone = {id = 'DRONE', slot = 8, button = 4, body = 'Drone_Mesh_Body', name = 'Drone',
-    file = 'coop-closet-drone.txt', colour = 'coop-closet-drone-colour.txt', world = 'coop-closet-drone-world.txt'}
+    file = 'sbo-closet-drone.txt', colour = 'sbo-closet-drone-colour.txt', world = 'sbo-closet-drone-world.txt'}
 Comrades.SEEN = {'Drone_02_murge'} -- More studio components logged with the comrades' bodies.
 
 -- Whether kind is a comrade's list kind.

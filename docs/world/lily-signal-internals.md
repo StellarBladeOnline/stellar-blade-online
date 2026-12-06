@@ -126,7 +126,7 @@ select cache swap of Roxanne's choices, `coop scene`'s borrowed theater rows and
      pick also take Mila's body away.
    - `oblivion=true` lines need `oblivion=1` on the `signalquest=` line, which `story/quests/own.h` reads from
      Quest_Sub_030 (ID 69) the way it reads Quest_Sub_005.
-   - The played scenes go in `coop-mxiii-talks-<co-op slot index>.txt` beside `coop-settings.txt`, cleared when "On
+   - The played scenes go in `sbo-mxiii-talks-<co-op slot index>.txt` beside `sbo-settings.txt`, cleared when "On
      Time" is acquired again.
 9. The talks: `world/maps/matrix13/quest/subtitles.lua` plays a talk by name. A talk is its unused subtitle-only
    sequence (`Subtitle_POD_1stMeetAdam_01`, `_ArriveDED_01` or `_1stMeetAdam_02`, read offline: no binding, camera or

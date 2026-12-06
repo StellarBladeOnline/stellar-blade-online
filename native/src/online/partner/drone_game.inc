@@ -5,7 +5,7 @@
 // pilot_game_shared.inc: lion_gate, game_function and kFindCharacter.
 // Her drone (online/partner/drone.h), the game thread's look: once a second while her capture is live, SB's companion
 // lookup for the drone's CharID, then each FSBActor's character, the one nearest her main mesh kept in drone_actor for
-// the worker's coop-drone.txt. Under its own SEH latch: a fault sets drone none for the run, the ghost goes on and
+// the worker's sbo-drone.txt. Under its own SEH latch: a fault sets drone none for the run, the ghost goes on and
 // worker.inc logs it once.
 
 namespace coop::pose {

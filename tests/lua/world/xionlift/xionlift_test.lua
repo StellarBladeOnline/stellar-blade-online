@@ -33,7 +33,7 @@ local M={print=function() end,coop_slot=function() return true end,photo_state=f
     link={status=function() return '' end,mode=function() return 'none' end,read_file=function() end,
         write_file=function() return true end,store=function(name) names[#names+1]=name; return {} end}}
 local wired=require('world.xionlift.wiring').new(M)
-assert(names[1]=='coop-lift-actors.txt' and #names==1 and built.store,'The actors\' store')
+assert(names[1]=='sbo-lift-actors.txt' and #names==1 and built.store,'The actors\' store')
 built.say('placed')
 built.say('failed')
 built.say('arrival')

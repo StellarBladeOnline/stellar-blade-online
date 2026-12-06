@@ -73,10 +73,10 @@ local game_paused=per_pass(function() return M.kit~=nil and M.kit.paused(true) e
 -- Measured in game (dress 0.4 KB a pass idle): the dress, its head part and thumbs ask paused several times a pass;
 -- kit.paused (a pcall closure and the controller) runs once a pass.
 local paused=per_pass(function() return game_paused() and not equip_page() end)
--- closet/dress.lua, logging [CL] lines: coop-closet.txt lets the next Lua load give EVE her own look back. No look
+-- closet/dress.lua, logging [CL] lines: sbo-closet.txt lets the next Lua load give EVE her own look back. No look
 -- goes on again while the game is paused or shows one of its screens (its wardrobe among them). The pack catalogue is
 -- read before a kept look is worn again (it may be a pack's suit). Its head part (closet/head/wear.lua) wears the Hair
--- and Ponytail choices on EVE's own head components; the dress keeps its line in coop-closet.txt. A hair's parts
+-- and Ponytail choices on EVE's own head components; the dress keeps its line in sbo-closet.txt. A hair's parts
 -- turned off (closet/head/parts.lua, the options layer's toggles) are hidden on it, SB's own hair's too (parts_tick).
 local function read_parts(fit)
     return require('closet.head.parts').read(fit,{log=log})
@@ -99,14 +99,14 @@ M.closet=require('closet.dress').new({
     preload=function(paths,what) if look_preload then return look_preload(paths,what) end end,
     frame=function() return frames end,world=in_world,
     log=log,
-    store=M.link and M.link.store('coop-closet.txt'),paused=paused,
+    store=M.link and M.link.store('sbo-closet.txt'),paused=paused,
     packs=function(wait) return M.closet_packs.once(wait) end,toggles=function() return M.closet_options.toggles() end,head=head,
     unread=function() return M.closet_packs.unread() end,busy=busy,
     -- SB's suit painted by Global colours (closet/tints.lua's world, made below) gets its materials back first.
     unpaint=function() if world_tint then world_tint.unpaint() end end,
     -- The hairpin band (closet/pin.lua) goes on its bone under a body mesh with no SC_HairACC socket.
     pin=require('closet.pin').new({log=log})})
--- The options layer (closet/options.lua): each pack outfit's variant and piece toggles in coop-closet-options.txt; the
+-- The options layer (closet/options.lua): each pack outfit's variant and piece toggles in sbo-closet-options.txt; the
 -- dress's plans take its toggles. Its tick runs each frame right after the dress's, before the colour layer's, so a
 -- variant or toggle change shows before the palette paints. The Colour and options page and coop closet option set
 -- it.
@@ -117,7 +117,7 @@ local options=Options.new({dress=M.closet,store=M.link and M.link.store(Options.
     late=require('closet.dress').LATE,found=require('closet.dress').found,
     log=log})
 M.closet_options=options
--- The colour layer (closet/colour.lua): its palette in coop-closet-colour.txt; its tick runs each frame right after the
+-- The colour layer (closet/colour.lua): its palette in sbo-closet-colour.txt; its tick runs each frame right after the
 -- dress's, page open or not, so a look the dress puts on gets the palette in the same frame. A restore or mix again
 -- stage (M.closet.held) holds the options, colour and shape layers to the next frame. The Colour and
 -- options page and coop closet colour set it. A slot whose pack colour control is set away from the pack's colour is
@@ -134,15 +134,15 @@ local room -- Below.: a world comrade's wear waits for a pass with room too;:
 -- the world tint's read of a new suit too.
 world_tint=Tints.world({dress=M.closet,colour=colour,fits=require('closet.fits'),room=function() return room() end,
     game_looks=require('closet.dress').GAME_LOOKS,log=log})
--- The shape layer (closet/shape.lua): its values in coop-closet-shape.txt; its tick runs each frame right after the
+-- The shape layer (closet/shape.lua): its values in sbo-closet-shape.txt; its tick runs each frame right after the
 -- colour layer's, page open or not. The Shape page and coop closet shape set it. A name its row lets go of gets
 -- back the value the options layer wrote there (options.shaped).
 local Shape=require('closet.shape')
 local shape=Shape.new({dress=M.closet,store=M.link and M.link.store(Shape.FILE),options=options,
     log=log})
 M.closet_shape=shape
--- Presets and favourites (closet/presets.lua) in coop-closet-presets.txt (an older file copied to
--- coop-closet-presets-v1.txt before it is converted): the Equipment page's Presets button and page, G or R3 on an
+-- Presets and favourites (closet/presets.lua) in sbo-closet-presets.txt (an older file copied to
+-- sbo-closet-presets-v1.txt before it is converted): the Equipment page's Presets button and page, G or R3 on an
 -- outfit's row, coop closet preset and coop closet favourite. A preset takes the dress's choices (SB's equipped
 -- items in the slots the closet leaves to SB among them) and the options,
 -- colour and shape layers, so it is made after them. Its one step a pass is warm (packs_tick below).
@@ -158,10 +158,10 @@ M.closet_presets=Presets.new({store=M.link and M.link.store(Presets.FILE),
 -- The Equipment page's studio EVE (closet/equip/studio.lua): its own dress, head and painters over the three layers'
 -- values, no file. Added meshes on (the PARTS pick: yes). The page (closet/equip/page.lua) ticks and stops it. Each
 -- comrade's closet choice on the studio (Lily, Adam, the Drone: closet/equip/comrades.lua) is kept in its own file
--- (coop-closet-lily.txt, coop-closet-adam.txt, coop-closet-drone.txt).
+-- (sbo-closet-lily.txt, sbo-closet-adam.txt, sbo-closet-drone.txt).
 local Studio=require('closet.equip.studio')
 local Comrades=require('closet.equip.comrades')
--- Each comrade's own palette (coop-closet-<kind>-colour.txt): only the studio's painter of that comrade and its Colour
+-- Each comrade's own palette (sbo-closet-<kind>-colour.txt): only the studio's painter of that comrade and its Colour
 -- & options page use it, so EVE's palette never paints a comrade, a comrade's never paints EVE or another comrade. No
 -- dress and no tick: it paints only by painter.
 local comrade_colours,comrade_stores={},{}
@@ -180,7 +180,7 @@ local studio=Studio.new({pass=closet_pass,stores=comrade_stores,log=log,
 -- Lily, Adam and the Drone in the world (closet/comrade_world.lua): each one's closet choice and own palette on
 -- the world comrade's body, ticked after the world tint, stopped at coop off. Never on EVE: the player is never a
 -- candidate. The comrades that search in one pass share one walk. Adam and the Drone keep the costumes learnt off the
--- studio in coop-closet-<kind>-world.txt.
+-- studio in sbo-closet-<kind>-world.txt.
 local ComradeWorld=require('closet.comrade_world')
 local world_characters=ComradeWorld.characters(closet_pass)
 -- Measured in game ('lily world 72.0, adam world 25.0, drone world 6.0' in one pass): one comrade's walk a pass,
@@ -420,7 +420,7 @@ equip={list=paced,salon=salon,studio=studio,comrade_colours=comrade_colours,read
 local probe=require('closet.ui.probe').new({kit=function() return M.kit end,world=function() return M.hud_shown end,
     own=function() return M.closet.own() end,
     log=log})
--- coop closet thumbs: its rig's path in coop-closet-thumbs.txt; it waits while the SBO menu is open on any tab (it
+-- coop closet thumbs: its rig's path in sbo-closet-thumbs.txt; it waits while the SBO menu is open on any tab (it
 -- covers the left of the screen), the game is paused or shows a screen, or our HUD is not shown (no game world).
 local Thumbs=require('closet.thumbs')
 local thumbs=Thumbs.new({log=log,folder=M.folder,
@@ -431,7 +431,7 @@ local thumbs=Thumbs.new({log=log,folder=M.folder,
     room=function() return timer.spent()<ICON_ROOM end,
     status=function() return M.link and M.link.status() end})
 M.closet_thumbs=thumbs -- The Equipment page's Make preview pictures row starts it.
--- The pack catalogue (closet/packs.lua): every installed *.dekcns.json pack from the DLL's list coop-cns-packs.txt.
+-- The pack catalogue (closet/packs.lua): every installed *.dekcns.json pack from the DLL's list sbo-cns-packs.txt.
 -- Each pack's outfits are kept across game sessions in closet-index.txt beside closet-thumbs (closet/cache/index.lua,
 -- keyed by the pack parser's format, closet/packs.lua's Packs.FORMAT: an install that keeps the parser keeps the
 -- index): an unchanged pack is not parsed again. The read runs in steps from the first closet
@@ -442,7 +442,7 @@ local Index=require('closet.cache.index')
 local Link=require('core.link')
 local Packs=require('closet.packs')
 M.closet_packs=Packs.new({paks=require('core.pak_gate').paks_of(M.folder),
-    list=M.folder and M.folder..'\\coop-cns-packs.txt',read=Link.files.read,
+    list=M.folder and M.folder..'\\sbo-cns-packs.txt',read=Link.files.read,
     index=M.folder and Index.new({file=M.folder..'\\closet-index.txt',version='parser '..Packs.FORMAT,
         read=Link.files.read,write=Index.write_file,log=log}),
     size=function(path) -- Bytes by seek, no read; nil when it does not open (gone).
@@ -891,7 +891,7 @@ build={
 -- left_clicks. The native hold on SB's input goes through its M.pause_hold. The closet's pages
 -- (closet/equip/page_model.lua over the four layers, presets, thumbs and the studio) show on a ui/kit/online_page.lua
 -- page in the paused pause menu; their notices go through M.tell. The studio camera and lights
--- (closet/equip/camera.lua) write the studio actor, keep their preset in coop-closet-studio.txt and read
+-- (closet/equip/camera.lua) write the studio actor, keep their preset in sbo-closet-studio.txt and read
 -- closet/native.lua's pad bits and levels and held keys, main/boot.lua's mouse wheel and the kit's mouse.
 equip=function(M,Ui)
     -- SB's own list close for Back on the Custom list (native/src/closet/equip_hold.h close_verdict), the closet's own

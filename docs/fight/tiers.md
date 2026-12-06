@@ -70,7 +70,7 @@ A kill pays once. The first kill of a spawn pays in full: tier `n` pays `n` seed
 same spawn pay under a cap of 50 seeds an hour. The open kills are paid every 30 s as one ledger line `pay wt-<n>` in
 SP's ledger for this save (see [Survival Protocol](../online/modes/sp.md)). `coop tiers pay` pays them now.
 
-The journal is `coop-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
+The journal is `sbo-tiers-<steamid>-<index>.txt` in `Mods\StellarBladeOnline`. It holds the setting, the kills not paid
 yet, the first kills and the cap's lines of the last hour.
 
 ## Commands and page

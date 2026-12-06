@@ -45,7 +45,7 @@ void teamshop_pass() {
   }
 }
 
-// coop-status.txt's teamshopui line (world/teamshop/shop_ui.h's status_line).
+// sbo-status.txt's teamshopui line (world/teamshop/shop_ui.h's status_line).
 std::string teamshop_status() {
   return teamshop::status_line(teamshop_done, teamshop_faulted,
                                teamshop_faulted ? fault_where(teamshop_fault_rva) : std::string());

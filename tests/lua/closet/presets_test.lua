@@ -209,7 +209,7 @@ run('presets', {
             ok(r.pstore.file:find('1 keep=colour', 1, true) and r.pstore.file:find('1 keep=shape', 1, true) and
                 r.pstore.file:find('1 keep=head', 1, true), r.pstore.file)
             ok(not r.pstore.file:find('2 keep=head', 1, true), 'preset 2 held its hair')
-            ok(has(r.log, '2 presets converted to v2, old file in coop-closet-presets-v1.txt'), 'logged')
+            ok(has(r.log, '2 presets converted to v2, old file in sbo-closet-presets-v1.txt'), 'logged')
             eq(r.p.is_fav('s'), true, 'the favourite kept')
             local list = r.p.list()
             eq(#list, 2) eq(list[1].name, 'Old')
@@ -239,7 +239,7 @@ run('presets', {
             r.bstore.save = function() return false, 'disk full' end
             r.p = r.new()
             eq(r.pstore.file, old, 'the file as it was')
-            ok(has(r.log, 'coop-closet-presets-v1.txt not written (disk full)'), 'logged')
+            ok(has(r.log, 'sbo-closet-presets-v1.txt not written (disk full)'), 'logged')
             eq(r.p.list()[1].name, 'Old', 'read in memory')
             ok(r.p.wear(1))
         end)
@@ -295,14 +295,14 @@ run('presets', {
                 return load()
             end
             local p = r.new()
-            ok(has(r.log, 'coop-closet-presets.txt not read (Permission denied)'), 'logged')
+            ok(has(r.log, 'sbo-closet-presets.txt not read (Permission denied)'), 'logged')
             eq(#p.list(), 0, 'nothing read yet')
             eq((p.save('x')), nil, 'no save while unread')
             eq(r.pstore.file, line, 'the file untouched')
             locked = false
             local list = p.list()
             eq(#list, 1, 'read at the next use')
-            ok(has(r.log, 'presets: 1 read from coop-closet-presets.txt (v2), 0 with a look that does not read, ' ..
+            ok(has(r.log, 'presets: 1 read from sbo-closet-presets.txt (v2), 0 with a look that does not read, ' ..
                 '1 favourites'), 'what the read held, logged')
             eq(list[1].n, 1) eq(list[1].fit, 'AiK_VIPGuard_9099.dekcnsAiK_Weapon_VIP_12008') eq(list[1].gone, true)
             eq(p.is_fav('AncientAngel719_P'), true)
@@ -317,10 +317,10 @@ run('presets', {
     -- The read logs once what the file held: no file, an empty file, v2.
     the_first_read_logs_what_the_file_held = function()
         with_suit(function()
-            for _, c in ipairs({{nil, '0 read from coop-closet-presets.txt (no file)'},
-                {'', '0 read from coop-closet-presets.txt (empty)'},
+            for _, c in ipairs({{nil, '0 read from sbo-closet-presets.txt (no file)'},
+                {'', '0 read from sbo-closet-presets.txt (empty)'},
                 {table.concat({'1 look s', '2 look s', 'v2'}, '\t'),
-                    '2 read from coop-closet-presets.txt (v2), 0 with a look that does not read'}}) do
+                    '2 read from sbo-closet-presets.txt (v2), 0 with a look that does not read'}}) do
                 local r = rig()
                 r.pstore.file = c[1]
                 local p = r.new()

@@ -31,7 +31,7 @@
 -- zone 4 with their scene waiting, searched once and then held. No theater look of ours: subtitles' wait() makes it
 -- before the theater is asked (a walk of every object, 25 to 80 ms, every AGAIN s while one plays), and a fight cuts
 -- the talk while it waits.
--- Once per save: the played scenes are kept in coop-mxiii-talks-<co-op slot index>.txt beside coop-settings.txt, as the
+-- Once per save: the played scenes are kept in sbo-mxiii-talks-<co-op slot index>.txt beside sbo-settings.txt, as the
 -- shared quests keep one record per co-op slot. Nothing of it reaches the game's save, so loading an older save of
 -- that slot does not bring a scene back; a new "On Time" on that slot (restart) clears the file. One [LY] line a scene.
 -- A boss's death read and its scene not played yet is a "dead <scene>" line of that file: the death itself is in the
@@ -125,7 +125,7 @@ local engaged=Player.engaged
 Zones.engaged=engaged
 
 -- o: log (the [LY] lines), talks (world/maps/matrix13/quest/subtitles.lua's player), plan (world cm to plan m),
--- read(name) and write(name, text) (a file of ours beside coop-settings.txt).
+-- read(name) and write(name, text) (a file of ours beside sbo-settings.txt).
 function Zones.new(o)
     local log,talks=o.log,o.talks
     local self={}
@@ -142,7 +142,7 @@ function Zones.new(o)
     local retry_until,said=-math.huge,{} -- No start before this; the scenes an end that was no play was said for.
     local last_now=0 -- The last look's t.now: a talk's end comes between two looks.
     local placed=false -- Mila was last asked to stand somewhere.
-    local function file() return 'coop-mxiii-talks-'..slot..'.txt' end
+    local function file() return 'sbo-mxiii-talks-'..slot..'.txt' end
     local function save()
         local ids={}
         for id in pairs(played) do ids[#ids+1]=id end
