@@ -23,6 +23,8 @@
 -- The SP clerk (xion/clerk.lua): a Xion guard at SBO Xion's vending kiosk whose choices open SP's menu on its
 -- PROTOCOL or REWARDS tab or world.raids' page (its raid_page export) on its raid rows. Ticked after SP's relay, after
 -- sbo off too.
+-- SP's rows (rows/rows.lua): the native part's batches sp1 to sp7, asked at the title on the coop save files while SP is
+-- installed, from the relay's tick below (also before any save loads), never after sbo off.
 -- SP's own scripts (legacy/, loaded by legacy/host.lua in an env of their own) with SP's state and media in
 -- Mods\RoguelikeMode: the frame export (sp_frame) runs their timer queue from main/frame.lua, then SP's menu's tick.
 -- Their hooks, keys and timers pause at sbo off and while this module is off. Nothing loads while UE4SS also runs the
@@ -55,6 +57,13 @@ local economy=require('online.modes.sp.economy.economy').new({
     tell=M.tell,
     log=log,
     clock=os.clock,
+})
+-- SP's rows: each batch through SB's AddRow at the title, one after the other.
+local rows=require('online.modes.sp.rows.rows').new({
+    log=log,
+    status=function() return M.link and M.link.status() end,
+    ask=function(line) return M.ask(line)() end,
+    installed=economy.installed,
 })
 -- sbo sp start <tier> and sbo sp back: SP's run from the coop save through the native part's sprun words. Its tick
 -- runs the economy's payout only while no trip is on.
@@ -227,10 +236,21 @@ local clerk=Clerk.new({
     off=function() return M.off end,
     clock=os.clock,
 })
+-- The title as core/where.lua sees it (no world loaded) and the native part's saves (coop: the coop save files).
+local Where=require('core.where')
 local relay_tick=M.sp.tick
 M.sp.tick=function()
     local ok,e=pcall(relay_tick) -- The clerk ticks even when the relay raises; the error still reaches M.guarded.
     clerk.tick()
+    if M.off==true then pcall(rows.stop)
+    elseif M.link then
+        local world,title=Where.world()
+        local fine,why=pcall(function()
+            rows.title(title==true and world~=true,(M.link.saves() or {}).saves=='coop')
+            rows.tick()
+        end)
+        if not fine then log('sp rows: '..tostring(why)) end
+    end
     -- sbo off: SP's menu stops here, as main/frame.lua no longer runs M.sp_frame then.
     if M.off==true then pcall(menu.stop) end
     if not ok then error(e,0) end
