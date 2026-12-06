@@ -20,7 +20,8 @@ Weapon.RESCAN=1 -- s between two looks for a sword that was not found on the sam
 -- -> her SkeletalMeshComponents), mesh_path (fn(component) -> its mesh's path or nil), valid (fn(obj) -> bool), store
 -- (fn -> the kept line or nil), save (fn(line or nil)), log, words (fn -> ui/text's words). components may give nil:
 -- not readable yet (no line said). ready (fn -> true once the catalogue was read; default: it is not empty), clock
--- (default os.clock).
+-- (default os.clock). name (fn(obj) -> its full name; '?' without), quiet (fn -> true: the 'no sword' line held, no world
+-- yet), missed (fn(pawn, components) at each look that found no sword: a diagnostic).
 function Weapon.new(o)
     local self={}
     local pick -- {fit=, v=}, or nil for Blood Edge.
@@ -36,6 +37,14 @@ function Weapon.new(o)
 
     local function once(key,line)
         if not said[key] then said[key]=true; o.log('weapon: '..line) end
+    end
+    -- What a set put on, said once a change (another pick or component): SB's reset worn over again says nothing.
+    local told
+    local function wore(c,what)
+        if told and rawequal(told.c,c) and told.what==what then return end
+        told={c=c,what=what}
+        local read,n=pcall(function() return o.name and o.name(c) end)
+        o.log('weapon: '..what..' on '..tostring(read and n or '?'))
     end
     local function variant(fit,v)
         local item=o.items()[fit]
@@ -94,7 +103,8 @@ function Weapon.new(o)
                 return c
             end
         end
-        once('none','no sword component on EVE: nothing worn')
+        if o.missed then pcall(o.missed,pawn,list) end
+        if not (o.quiet and o.quiet()) then once('none','no sword component on EVE: nothing worn') end
         return nil
     end
 
@@ -109,6 +119,7 @@ function Weapon.new(o)
         if not m then once(Weapon.BLOOD_EDGE,why); return false,why end
         c:SetSkeletalMesh(m,true)
         ours=nil
+        wore(c,'Blood Edge given back')
         return true
     end
 
@@ -125,6 +136,7 @@ function Weapon.new(o)
         if not m then once(path,why); return false,why end
         c:SetSkeletalMesh(m,true)
         ours=path
+        wore(c,self.worn()..' worn: '..path)
         return true
     end
 

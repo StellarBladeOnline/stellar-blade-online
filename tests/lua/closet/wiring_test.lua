@@ -1459,8 +1459,10 @@ local tests = {
                 save = function(l) writes[#writes + 1] = name .. '=' .. l; lines[name] = l end,
                 clear = function() writes[#writes + 1] = name .. '=nil'; lines[name] = nil end}
         end}
+        local printed = {} -- Every [CL] line (M.print).
         local good, why = pcall(function()
-            local M, _, logged, given = wire({}, nil, {link = link})
+            local M, _, logged, given = wire({}, nil, {link = link,
+                print = function(m) printed[#printed + 1] = tostring(m) end})
             given.catalogue = {X = {UniqueFitID = 'X', Slot = 'Weapon', DisplayName = 'Spear',
                 Variants = {{Mesh = '/Game/A.A'}, {Mesh = '/Game/B.B'}}}}
             M.closet.restore()
@@ -1499,6 +1501,23 @@ local tests = {
             same(writes, {}, 'the studio weapon keeps no line')
             page.studio.actor = function() return obj({}) end -- A studio with no Mesh_Weapon: nothing, no error.
             page.studio_weapon.tick()
+            -- Task 4 diagnostics: a studio sword not found says once an actor what its Mesh_Weapon holds.
+            local held = obj({SkeletalMesh = obj({path = '/Game/Other.Other'}), IsVisible = function() return false end,
+                bHiddenInGame = true})
+            local actor = obj({Mesh_Weapon = held})
+            page.studio.actor = function() return actor end
+            for k in pairs(printed) do printed[k] = nil end
+            local Weapon = require('closet.weapon')
+            local rescan = Weapon.RESCAN
+            Weapon.RESCAN = 0 -- Each tick looks again: the line is the wiring's once an actor, not the throttle's.
+            page.studio_weapon.tick()
+            page.studio_weapon.tick()
+            Weapon.RESCAN = rescan
+            local said = {}
+            for _, l in ipairs(printed) do if l:find('Mesh_Weapon holds', 1, true) then said[#said + 1] = l end end
+            eq(#said, 1, 'said once: ' .. table.concat(printed, ' | '))
+            ok(said[1]:find('studio weapon: Mesh_Weapon holds /Game/Other.Other, visible false, hidden in game true',
+                1, true), said[1])
             same(logged, {}, 'no part raised')
         end)
         U.controller, U.object_at, package.loaded['closet.equip.page'] = saved[1], saved[2], saved[3]
