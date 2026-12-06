@@ -64,6 +64,9 @@
     {
      "Slot": "UndergarmentBottom",
      "Name": "Panties",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
      "Materials": [
       3
      ]
@@ -71,6 +74,9 @@
     {
      "Slot": "Pants",
      "Name": "Skirt",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
      "Materials": [
       9,
       33,
@@ -83,6 +89,9 @@
     {
      "Slot": "Belt",
      "Name": "Belt and Ribbons",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
      "Materials": [
       1,
       34,
@@ -96,6 +105,9 @@
     {
      "Slot": "Garter",
      "Name": "Knife Sheaths",
+     "OnlyOn": [
+      "Inokentych_EVE_Ayane_Phantom_Butterfly"
+     ],
      "Materials": [
       21,
       22,

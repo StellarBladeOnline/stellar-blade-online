@@ -7,6 +7,7 @@
    "Variant": 2,
    "Hide": [
     2,
+    5,
     7
    ],
    "Pieces": [
@@ -36,13 +37,6 @@
      "Name": "Back and Arm Gems",
      "Materials": [
       4
-     ]
-    },
-    {
-     "Slot": "ThighStraps",
-     "Name": "Leg Gems",
-     "Materials": [
-      5
      ]
     },
     {

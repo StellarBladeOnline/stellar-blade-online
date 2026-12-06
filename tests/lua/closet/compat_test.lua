@@ -75,6 +75,26 @@ local tests={
         end
         for family in pairs(bodies) do ok(primary[family], family .. ' has no Primary') end
     end,
+    -- Task 4: the Ayane pieces that fit only her body sit on it alone; EmaFrost's Leg Gems fit no listed body.
+    ayane_pieces_sit_on_ayane_only_and_emafrost_leg_gems_are_left_out = function()
+        local function load(name)
+            local text = read(DIR .. '/' .. name)
+            local items = stub_items(Json.decode(text))
+            CnsImport.sidecar(text, name, items)
+            return items[1].Closet
+        end
+        local ayane = load('InokentychCNS-EVE_Ninja_Gaiden_Ayane_Phantom_Butterfly-1801.closet.json')
+        local by = {}
+        for _, p in ipairs(ayane.Pieces) do by[p.Name] = p end
+        for _, name in ipairs({'Panties', 'Skirt', 'Belt and Ribbons', 'Knife Sheaths'}) do
+            same(by[name] and by[name].OnlyOn, {'Inokentych_EVE_Ayane_Phantom_Butterfly'}, name)
+        end
+        local ema = load('EmaFrostX-Revolution.closet.json')
+        for _, p in ipairs(ema.Pieces) do ok(p.Name ~= 'Leg Gems', 'Leg Gems still a piece') end
+        local hidden = {}
+        for _, i in ipairs(ema.Hide) do hidden[i] = true end
+        ok(hidden[5], 'material 5 not hidden')
+    end,
 }
 
 run('compat_test',tests)
