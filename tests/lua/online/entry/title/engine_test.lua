@@ -135,4 +135,53 @@ local stage=obj('BP_Studio_GameMenu_C /Game/Lobby/Lobby.Lobby:PersistentLevel.BP
     end})
 assert(E.probe_studio(stage)=='stage at 0 0 0, hidden false, 1 of 2 meshes shown, 1 lights: '
     ..'Stage_Light_01 movable shown 4000',E.probe_studio(stage))
+-- The probe steps' calls: the world probe finds GameplayStatics; the view target moved; the stage's shown meshes
+-- hidden then shown; the camera's exposure written and read back; our own lamp made movable with its settings.
+objects['/Script/Engine.Default__GameplayStatics']=obj('Default__GameplayStatics',{
+    GetEnableWorldRendering=function() return true end,IsGamePaused=function() return false end,
+    GetGlobalTimeDilation=function() return 1 end,GetTimeSeconds=function() return 12 end})
+lists.WorldSettings,lists.GameViewportClient=nil,nil
+local here=obj('World /Game/Lobby/Lobby.Lobby',{GetAddress=function() return 0x1000 end})
+local view=obj('Actor /Game/Lobby/Lobby.Lobby:PersistentLevel.Actor_7',{
+    at={X=-304,Y=18,Z=541},K2_GetActorLocation=function(self) return self.at end,
+    K2_SetActorLocation=function(self,at) self.at=at end})
+local cam=obj('CameraComponent /Game/Lobby/Lobby.Lobby:PersistentLevel.Actor_7.Camera',{
+    PostProcessBlendWeight=0,PostProcessSettings={AutoExposureBias=0}})
+view.K2_GetComponentsByClass=function() return {cam} end
+local steps_pc=obj('PC',{GetWorld=function() return here end,GetViewTarget=function() return view end,
+    IsA=function() return true end})
+package.loaded.UEHelpers.GetPlayerController=function() return steps_pc end
+objects['/Script/Engine.PlayerController']=obj('Class /Script/Engine.PlayerController')
+assert(E.probe_world():find('rendering on, paused false, dilation 1.00, time 12.00 s',1,true),E.probe_world())
+local v,at=E.view()
+assert(v==view and at.X==-304 and at.Z==541)
+E.place(v,{X=-1104,Y=18,Z=741})
+assert(view.at.X==-1104 and view.at.Z==741)
+objects['/Script/Engine.CameraComponent']=obj('Class /Script/Engine.CameraComponent')
+assert(E.exposure(true,3)=='blend 1.00, min true 1.00, max true 1.00, bias true 3.00',E.exposure(true,3))
+assert(E.exposure(false,0):find('blend 0.00, min false',1,true))
+local function mesh(name,shown)
+    local m=obj(name,{shown=shown})
+    m.IsVisible=function() return m.shown end
+    m.SetHiddenInGame=function(_,hide) m.shown=not hide end
+    return m
+end
+local floor,wall=mesh('Floor',true),mesh('Wall',false)
+objects['/Script/Engine.StaticMeshComponent']=obj('Class /Script/Engine.StaticMeshComponent')
+local stage=obj('BP_Studio_GameMenu_C S',{K2_GetComponentsByClass=function() return {floor,wall} end})
+local hid=E.hide_meshes(stage)
+assert(#hid==1 and not floor.shown and not wall.shown)
+E.unhide(hid)
+assert(floor.shown and not wall.shown,'Only the meshes it hid come back')
+local made={}
+local lampc=obj('PointLightComponent L.Light',{SetMobility=function(_,m) made.mobility=m end,
+    SetIntensity=function(_,i) made.intensity=i end,SetAttenuationRadius=function(_,r) made.radius=r end})
+here.SpawnActor=function(_,class,where)
+    return obj('PointLight /Game/Lobby/Lobby.Lobby:PersistentLevel.PointLight_0',{class=class,at=where,
+        K2_GetComponentsByClass=function() return {lampc} end})
+end
+objects['/Script/Engine.PointLight']=obj('Class /Script/Engine.PointLight')
+objects['/Script/Engine.LightComponent']=obj('Class /Script/Engine.LightComponent')
+local la=E.lamp({X=-4,Y=18,Z=541},50000,3000)
+assert(la.at.X==-4 and made.mobility==2 and made.intensity==50000 and made.radius==3000)
 print('online_entry_title_engine_test ok')
