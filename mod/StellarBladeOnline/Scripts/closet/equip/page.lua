@@ -1513,15 +1513,16 @@ function EquipPage.new(o)
         for _,r in ipairs(pm.regions()) do if r~='base' then out[#out+1]=r end end
         return out
     end
-    -- The Mix and Match page entry e on region to (its first sub), framed, its list opened on row id at when listed,
-    -- else on its worn row (else its first). A Favorites sort with no row there: the Default sort.
     -- Game check of 6 Dec 2026: the Head tile looked selected on Mix and Match. Our tiles' hover and focus, once a Lua
     -- load under each key ('open', 'switch').
     function pace.tiles_log(key)
         if pace[key] or not buttons.info then return end
         pace[key]=true
-        log('equip: our tiles on Mix and Match: '..buttons.info())
+        local ok,info=pcall(buttons.info) -- A log never breaks the page: a failed read says '?'.
+        log('equip: our tiles on Mix and Match: '..(ok and tostring(info) or '?'))
     end
+    -- The Mix and Match page entry e on region to (its first sub), framed, its list opened on row id at when listed,
+    -- else on its worn row (else its first). A Favorites sort with no row there: the Default sort.
     function pace.mix_to(e,to,at)
         if cam.frame then cam.frame(to) end
         e.region,e.subs=to,pm.subs(to)
