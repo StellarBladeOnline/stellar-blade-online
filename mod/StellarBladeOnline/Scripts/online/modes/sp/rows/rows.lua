@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- Survival Protocol's rows: the native part's batches sp1 to sp7 (native/src/online/modes/sp/sp_rows.h, listed for
--- the read-back in online/modes/sp/rows/list.lua), added through SB's own AddRow on the game thread in place of the 14
--- full tables of SP's old RoguelikeMode_P pak. Asked at the title on the coop save files (core/enemy.lua's
+-- the read-back in online/modes/sp/rows/list.lua), added by the native part through SB's own row add on the game
+-- thread in place of the 14 full tables of SP's old RoguelikeMode_P pak. Asked at the title on the coop save files (core/enemy.lua's
 -- title_batch, from online/modes/sp/wiring.lua's 250 ms tick), once a game run. Only while Survival Protocol is
 -- installed. The EventSpawnTable rows must be in before a save loads: SB files every EventSpawn row under its zone
 -- once, in FSBGameWorld::Init. One batch at a time, in order (each asked once the one before it is in): the native

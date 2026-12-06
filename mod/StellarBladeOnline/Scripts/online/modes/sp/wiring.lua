@@ -59,7 +59,7 @@ local economy=require('online.modes.sp.economy.economy').new({
     log=log,
     clock=os.clock,
 })
--- SP's rows: each batch through SB's AddRow at the title, one after the other.
+-- SP's rows: each batch added by the native part at the title, one after the other.
 local rows=require('online.modes.sp.rows.rows').new({
     log=log,
     status=function() return M.link and M.link.status() end,
