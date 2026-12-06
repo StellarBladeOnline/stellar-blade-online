@@ -557,7 +557,9 @@ end
 
 -- The Weapons tab's module (closet/weapon.lua) faked: Blood Edge, then extra rows; W.picks its picks, each worn.
 local function weapons(extra)
-    local W = {picks = {}, at = 'weapon:stock', list = {{id = 'weapon:stock', text = 'Blood Edge', stock = true}}}
+    local W = {picks = {}, at = 'weapon:stock', list = {{id = 'weapon:stock', text = 'Blood Edge', stock = true}},
+        cat = {}}
+    function W.items() return W.cat end -- The catalogue it reads: a new table once a read ends.
     for _, r in ipairs(extra) do W.list[#W.list + 1] = r end
     function W.rows() return W.list end
     function W.worn() return W.at end
@@ -930,9 +932,10 @@ return run('page', {
         eq(W.title.t, T.en.closet.tabs.body, 'the Body tile') eq(W.desc.t, T.en.closet.equip.tiles.mix)
         B.focus_id = 'head'; p.tick()
         eq(W.title.t, T.en.closet.tabs.head, 'the Head tile') eq(W.desc.t, T.en.closet.equip.tiles.head)
-        -- Schizo 5 Dec 2026: the placeholder Weapons tile says weapon customization comes in a later version.
+        -- The Weapons tile's line describes its page (it opens Blood Edge and the installed weapon mods).
         B.focus_id = 'weapons'; p.tick()
-        eq(W.title.t, T.en.closet.tabs.weapons, 'the Weapons tile') eq(W.desc.t, T.en.closet.equip.tiles.weapons)
+        eq(W.title.t, T.en.closet.tabs.weapons, 'the Weapons tile')
+        eq(W.desc.t, "Choose EVE's sword: Blood Edge or an installed weapon mod.")
         -- An SB tile focused: SB's texts and lines back.
         B.focus_id = nil; p.tick()
         eq(W.title.t, 'SB name') eq(W.desc.t, 'SB desc') eq(skill.vis, 0)
@@ -1735,6 +1738,28 @@ return run('page', {
         R.sel = R.rows[1]
         eq(p.key('select'), true)
         same(W.picks, {'weapon:spear:1', 'weapon:stock'}, 'the key: Blood Edge') eq(R.rows[1].worn, true)
+        s.now = s.now + 1
+        R.sel = R.rows[2]
+        eq(p.click('left'), true, 'a click is ours')
+        same(W.picks, {'weapon:spear:1', 'weapon:stock', 'weapon:spear:1'}, 'the click: the spear')
+        eq(R.rows[2].worn, true, 'marked') same(s.wears, {}, 'still no closet look')
+    end,
+    -- The catalogue's read ending after the page opened (a load): the page's rows read again, on the row under the
+    -- cursor; an unchanged catalogue opens nothing again.
+    the_weapons_page_reads_its_rows_again_when_the_catalogue_changes = function()
+        local W = weapons({})
+        local p, _, _, _, _, _, R = on_button({}, 'weapons', {weapon = W})
+        p.pad('select')
+        same(ids_of(R.rows), {'weapon:stock'}, 'Blood Edge alone before the read')
+        R.sel = R.rows[1]
+        p.tick(); p.tick()
+        eq(#R.opens, 1, 'same catalogue: no reopen')
+        W.cat = {spear = true}
+        W.list[2] = SPEAR
+        p.tick()
+        same(ids_of(R.rows), {'weapon:stock', 'weapon:spear:1'}, 'the spear listed') eq(R.at, 'weapon:stock', 'on its row')
+        p.tick()
+        eq(#R.opens, 2, 'once')
     end,
     -- A refused pick (a mesh that fails usable) marks nothing new and says why in one line.
     a_refused_weapon_pick_marks_nothing = function()

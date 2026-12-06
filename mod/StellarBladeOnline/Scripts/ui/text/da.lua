@@ -513,7 +513,7 @@ return {
             no_base='Ingen basekrop',
             -- The Weapons page (closet/equip/page.lua): its title and its first row, SB's own sword.
             weapons_title='Våben',blood_edge='Blood Edge',
-            tiles={title='Garderobe',presets='Gem og indlæs hele EVEs udseende.',head='Skift EVEs ansigt, øjne, piercinger og tilbehør på enhver krop.',weapons='Tilpasning af våben kommer i en senere version.',mix='Bær enkelte dele fra forskellige outfits sammen. I beta.'},
+            tiles={title='Garderobe',presets='Gem og indlæs hele EVEs udseende.',head='Skift EVEs ansigt, øjne, piercinger og tilbehør på enhver krop.',weapons='Vælg EVEs sværd: Blood Edge eller et installeret våbenmod.',mix='Bær enkelte dele fra forskellige outfits sammen. I beta.'},
             hints={tab='Område',sub='Kategori',colour='Farve og indstillinger',colour_short='Tilpas',camera='Kamera/lys',pan='Panorer/højde',light='Lys',bright='Lysstyrke',reset='Nulstil',leave='Forlad',sort='Sortering: %s',
                 zoom='Zoom',rotate='Drej',bright_hold='Hold + udløsere: Lysstyrke',move='Flyt lys',
                 save_preset='Gem forvalg',preset_saved='%s gemt',
