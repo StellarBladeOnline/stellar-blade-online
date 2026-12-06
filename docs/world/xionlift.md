@@ -9,7 +9,7 @@ The cabin is SB's own: the two Blueprints of the Great Desert end of SB's Xion l
 run time. SB's files, levels and save stay as SB ships them. SB's own Great Desert lift is never touched or played.
 
 The module `world.xionlift` is a test tool. It needs the Steam link, a
-[co-op save](../players/playing-with-a-friend.md#co-op-saves) and the zSBO_Xion test pak that SBO Xion needs. Its
+[coop save](../players/playing-with-a-friend.md#coop-saves) and the zSBO_Xion test pak that SBO Xion needs. Its
 lines go to `UE4SS.log` as `[SBO][LF]`.
 
 ## Commands
@@ -21,20 +21,20 @@ lines go to `UE4SS.log` as `[SBO][LF]`.
 | `sbo lift ride` | Presses the lift, as menu_key does in its cabin. |
 | `sbo lift` or `sbo lift status` | The record's file, the two ends, the cabin's pieces, the ride and SB's word for its lift prompt. |
 
-`sbo lift place` is refused off a co-op save, outside Xion and SBO Xion, for a guest of an online session, during a
+`sbo lift place` is refused off a coop save, outside Xion and SBO Xion, for a guest of a Coop session, during a
 cutscene or a talk, in photo mode, during a warp and while EVE is off the ground. It is also refused when the cabin
 would stand within 2 m of any of SB's zone triggers (`SBZoneTriggerActor`). Those triggers start SB's lifts, arrivals
 and story moments. The refusal names the trigger.
 
-The two ends are kept per Steam account and co-op save in `sbo-lift-<steamid>-<saves><index>.txt`, beside
+The two ends are kept per Steam account and coop save in `sbo-lift-<steamid>-<saves><index>.txt`, beside
 `sbo-settings.txt`. A plain solo save has no record and shows no lift.
 
 ## The ride
 
 In the cabin the menu's hint line shows menu_key's name and Operate. menu_key, or View held 1 s on a pad, starts the
 ride. The press is refused when the other end is not placed, during a cutscene, a warp or photo mode, on the bike and,
-going down, when SBO Xion's own checks refuse (`sbo xion`'s co-op save, test pak, rows and busy checks). After a
-refused press menu_key opens the co-op menu as elsewhere. The pause tab's way to the co-op menu never presses the lift.
+going down, when SBO Xion's own checks refuse (`sbo xion`'s coop save, test pak, rows and busy checks). After a
+refused press menu_key opens the SBO menu as elsewhere. The pause tab's way to the SBO menu never presses the lift.
 
 Going down, EVE's move input is held. The gate drops in 2.73 s and the cabin goes down 213.8 cm between 4.27 s and
 6.07 s, with SB's sounds of its outside lift at SB's times. SB's black comes at 8.067 s. At 9.067 s the lift asks
@@ -43,12 +43,12 @@ SBO Xion's warp to the bottom end (`M.sboxion.enter_at`). These times and distan
 rises after 2.83 s, as in SB's arrival sequence, then EVE's input is given back.
 
 Going up is the same with the cabin rising and SB's `GoingUp_Enter` sounds. At 10.667 s the lift asks SBO Xion's way
-out (`M.sboxion.leave`), SB's reload of the co-op save. Back in SB's Xion the top cabin is spawned under SB's black,
+out (`M.sboxion.leave`), SB's reload of the coop save. Back in SB's Xion the top cabin is spawned under SB's black,
 EVE is put on its floor and the gate rises.
 
 When SBO Xion refuses the warp, or the map does not change within 20 s going down (40 s for the reload going up),
 the cabin goes back to its place. The gate rises and a notice says the lift went back. A map change that is not the
-lift's own (a fast travel, a death) ends the ride there with EVE's input given back. In an online session each player
+lift's own (a fast travel, a death) ends the ride there with EVE's input given back. In a Coop session each player
 rides alone on their own lift, as with `sbo xion`.
 
 `sbo off` ends a ride with EVE's input given back and removes the cabin.
@@ -58,7 +58,7 @@ rides alone on their own lift, as with `sbo xion`.
 | File | Holds |
 | --- | --- |
 | `mod/StellarBladeOnline/Scripts/world/xionlift/data.lua` | The paths, offsets, times and distances, each with where it was read |
-| `mod/StellarBladeOnline/Scripts/world/xionlift/spot.lua` | The record per account and co-op save |
+| `mod/StellarBladeOnline/Scripts/world/xionlift/spot.lua` | The record per account and coop save |
 | `mod/StellarBladeOnline/Scripts/world/xionlift/lift.lua` | Placing, the cabin near EVE, the press and the rides, with no engine call |
 | `mod/StellarBladeOnline/Scripts/world/xionlift/engine.lua` | The game calls |
 | `mod/StellarBladeOnline/Scripts/world/xionlift/commands.lua` | `sbo lift` |

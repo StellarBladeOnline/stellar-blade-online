@@ -1,7 +1,7 @@
 # Shared world (experimental)
 
 With the shared world on, a door, lever, switch, crane, lift or shortcut that you work in your game changes in your friend's game too. The same goes the other way. It is on by default and has not been tested in game yet. Back up
-your saves before you play a co-op save with it on (see [players/saves.md](../players/saves.md)). Keep Steam Cloud off.
+your saves before you play a coop save with it on (see [players/saves.md](../players/saves.md)). Keep Steam Cloud off.
 
 How the code does it is in [Shared world: how it works](objects-internals.md).
 
@@ -24,7 +24,7 @@ through the same game function, with its own EVE as the player who made it. Thes
 
 The change runs in the other game as if that player had made it there, with the object's own animation and sound and
 whatever the game's tables chain to it, such as the door a lever opens. If the object is loaded in your friend's game,
-the change happens at once. If it is not, the change is written into her world's saved state for that zone. She finds the object changed when she loads it. Either way the change stays in both co-op saves once the games save.
+the change happens at once. If it is not, the change is written into her world's saved state for that zone. She finds the object changed when she loads it. Either way the change stays in both coop saves once the games save.
 
 One kind of change is made only while the object is loaded. Some switches drive other objects straight from their own list of linked objects. The game changes those only in the zone the player is in. When your friend is elsewhere,
 such a change is skipped in her game. When she enters that zone, the catch-up described below brings it in for an
@@ -65,11 +65,11 @@ the two of you make together opens it in both games.
 All of these must hold:
 
 - your friend is linked in a session (not a match lobby or the [SBO lobby](../online/lobby.md));
-- both of you play a co-op save;
+- both of you play a coop save;
 - both of you have the shared world on;
 - the game is Steam build 26123051, the build this version supports.
 
-In an online session of more than 2 players, the shared world runs between the host and the first guest only (the
+In a Coop session of more than 2 players, the shared world runs between the host and the first guest only (the
 guest in ghost slot 0 on the host; when she leaves, the guest who got in first of those still in). Every other guest
 keeps her own world, with a notice when she comes in.
 
@@ -86,7 +86,7 @@ new state.
 
 ## The setting
 
-Options > Session > Shared world (experimental) in the co-op menu turns it on or off at once. So does `shared_world=on`
+Options > Session > Shared world (experimental) in the SBO menu turns it on or off at once. So does `shared_world=on`
 or `off` in [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own: off, your changes are
 not sent and your friend's are not made in your game. With the setting on, the mod turns it on by itself once a load.
 
@@ -101,7 +101,7 @@ on after such an error.
 
 - `world=off`: the setting is off, or `sbo world off` was typed.
 - `world=waiting why=friend`: no friend linked. `why=match`: a match lobby or the SBO lobby. `why=save`: this game
-  does not play a co-op save. `why=partner`: your friend's shared world is off, or her game does not play a co-op
+  does not play a coop save. `why=partner`: your friend's shared world is off, or her game does not play a coop
   save.
 - `world=on`: running.
 - `world=stopped`: stopped for this run after an error.

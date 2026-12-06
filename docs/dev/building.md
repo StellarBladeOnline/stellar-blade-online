@@ -62,14 +62,14 @@ A run does these steps in order:
 
 An install puts into the mod folder the scripts, `enabled.txt`, `StellarBladeOnline.dll`, `Scripts/version.lua` (the
 version) and `install-manifest.txt` (the list of installed files). Before that, it backs up the files it replaces or
-removes into `~/SBO-install-backups/<UTC time>/StellarCoop`. The backups go outside the game folder because
+removes into `~/SBO-install-backups/<UTC time>/StellarBladeOnline`. The backups go outside the game folder because
 UE4SS would load a copy under `Mods`. Backups are never pruned. Files that the previous install shipped and this one
 does not are removed. Files the mod writes in game (its logs, status files and settings) are never removed.
 
 `--uninstall` backs up the whole folder (logs and `sbo-settings.txt` included) into the same backup folder, then
 removes it. It does not touch a folder without `install-manifest.txt` (one copied from the zip) or a symbolic link. It
-never touches saves, `StellarCoopSlot.txt` or `mods.txt`, and it reports any `mods.txt` line that still names
-StellarCoop.
+never touches saves, `StellarCoopSlot.txt` or `mods.txt`, and it reports a `mods.txt` line that still names
+StellarBladeOnline.
 
 `--pak` and `--realm-pak` install a pak built on this PC, for a try before it goes into `assets/`. They run after
 `--assets`, so their files replace the repository's. `--pak` refuses a folder that lacks one of its three files before
@@ -389,7 +389,7 @@ mod/StellarBladeOnline/            the UE4SS mod folder
                             the UI's build order, input, the frame loop, the 250 ms loop, the key binds
     core/                   helpers that read no module: the files shared with the native part, settings, keys,
                             UE4SS helpers, EVE and her world, the display actors, text lines, the row batches' flow
-    ui/kit/                 the on-screen kit, the co-op menu and its model, the guide, notices, the pause menu's
+    ui/kit/                 the on-screen kit, the SBO menu and its model, the guide, notices, the pause menu's
                             Online tab, sbo guide and sbo keys
     ui/text.lua             the text tables' entry: each language's words from ui/text/<language>.lua
     ui/text/                one file per language, the guide's words, the game language's culture pick
@@ -399,7 +399,7 @@ mod/StellarBladeOnline/            the UE4SS mod folder
       lobby/                the SBO lobby, its hall maps' rows, the arrival's hold, its screens, sbo match and sbo
       partner/              the ghost: capture, the drawn model, its HUD marker, the crash sentinel
       group/                group play: the revive, the follow, the teleport screen's tabs
-      saves/                the co-op saves and their question, sbo shortcut
+      saves/                the coop saves and their question, sbo shortcut
       photo/                the synced photo mode's pause setting
       modes/nightop/        Night Operation: the probe, the run, its waves, shop and challenges, the recruiter
       modes/race/           Doro races: the run, the track model, the Doro look, the driving, its HUD in ui/, races
@@ -448,7 +448,7 @@ data/
   teamshop/                 one file per team member: their ID ranges and team shop items, the one source of
                             tools/teamshop_rows.py
 tools/
-  compat/                   cns_coop_saves.py lets the CNS outfit mod see the unlocks on the co-op saves (see
+  compat/                   cns_coop_saves.py lets the CNS outfit mod see the unlocks on the coop saves (see
                             tools/compat/README.md)
   gunmode/                  the Blender and Unreal scripts that made an earlier gun mode build's standing rifle set;
                             rebuild/ holds the Windows scripts that build the rifle layer's test pak and send test input
@@ -463,7 +463,7 @@ tools/
                             shows there) and for UE4SS's signature targets into ue4ss.json; find.py finds them in
                             another build and prints the UE4SS signature scripts (see porting.md, ue4ss.md)
   release.py                builds a tagged release's zip, attaches it and publishes the release (see Releases)
-  save_guard.py             save backups and the manual co-op slot
+  save_guard.py             save backups and the manual coop slot
   save_read.py              every value of a .sav file, and the values two saves differ in (see story-dump.md)
   sbo_lobby_rows.py         writes online/lobby/sbo_maps.lua and native/src/online/lobby/halls_rows.h from
                             data/sbo-lobby.json
@@ -525,10 +525,10 @@ Platform-free headers, tested on the build machine:
 | `rows/shock.h` | The Shock Bolt's two lists grown in place once its bolt rows are in: the fire commands at the end of EVE's two gun stances' `CommandArray` and `Bullet_Shock` at the end of the const ammo list and the slot manager's list; the checks, the answer word, the `shock=` line and the log line |
 | `online/saves/watch.h` | The save watcher |
 | `game/slot.h` | The entered slot's read, the marker's grammar, the save file name's lookup and switch, the probe and the `slot=` line |
-| `game/twins.h` | The co-op save copies, their manifest and backup, the export to a save of the player's with its scan for the mod's items and Matrix XIII, and the `saves` requests |
+| `game/twins.h` | The coop save copies, their manifest and backup, the export to a save of the player's with its scan for the mod's items and Matrix XIII, and the `saves` requests |
 | `game/shortcut.h` | `sbo shortcut`: the cut Load Shortcut menu's 16 paths, the read of each save's map, camp and date, and the lines |
 | `game/rotation.h` | The SBO lobby's copies before each save: the rotation folder's names, the keep-10 drop, the save queue's fall |
-| `game/sbo_record.h` | The SBO session record beside each co-op save: its text, its write with backup and read-back, `NewGameCreateTime` |
+| `game/sbo_record.h` | The SBO session record beside each coop save: its text, its write with backup and read-back, `NewGameCreateTime` |
 | `game/shortcut_load.h` | `sbo shortcut load`: the 15 files' CRC-32 pin, the GVAS walk that drops `SBAchievement` and six gears, the EVAS wrap, the check and the log line |
 | `game/fight/sync.h` | The shared enemies' host and guest rules, and channel 2's text |
 | `fight/enemies/engine.h` | The shared enemies' side inside the game (`Engine`), and the vitals read for the partner card. The class holds the declarations; the bodies are in `fight/enemies/engine_run.h` (settings, arming, the turn), `engine_read.h` (reads of the game), `engine_write.h` (stat writes, crowd controls, captures), `engine_pilot.h` (same-place enemies), `engine_spawns.h` (same spawns, extra enemies), `engine_bosses.h` (shared bosses), `engine_trial.h` (the solo boss trial) and `engine_lines.h` (her lines) |
@@ -544,7 +544,7 @@ Platform-free headers, tested on the build machine:
 | `eve/debug_keys.h` | `sbo fly` and `sbo slowmo`: the lookup of SB's two developer gates in its settings map and the passes that set them and put them back; the level flight's hold of the flight key |
 | `cutmenus/items.h` | `sbo gift`'s inventory read: how many of one item EVE carries, through `ReadProcessMemory` along SB's item bucket manager and its hash sets |
 | `online/modes/fishing/fishing.h` | The fishing tournament's read of SB's fishing log book: each fish's catch count, through `ReadProcessMemory` along SB's logic actor map and the book's hash set |
-| `ui/pad.h` | The controller's events for the co-op menu, the game's controller key events as one read (`PadKeys`), Slate's handler slots and which XInput slots each read asks |
+| `ui/pad.h` | The controller's events for the SBO menu, the game's controller key events as one read (`PadKeys`), Slate's handler slots and which XInput slots each read asks |
 | `game/memory.h` | The game image's base and globals block, `plausible()` and `get()` |
 | `game/travel.h` | The follow's fast travel request, its guard, its calls and the warp watch |
 | `online/group/region_tabs.h` | The teleport screen's extra tabs: the slot, the calls and offsets, the record list's layout and append |
@@ -565,5 +565,5 @@ The Windows side:
 | --- | --- |
 | `glue/steam.cpp` | Steam callbacks, the worker thread, files and fault containment |
 | `glue/version.rc` | The DLL's version resource: the release (`git describe`) and "SBO License 1.0 or later" |
-| `glue/tick.cpp`, `glue/tick.h` | `sbo_tick`, and the worker's side of the pose path: what is sent and received, the files shared with Lua; `sbo_pad` and its XInput reads; the spawn filter's slot swap and hook; the Lion's, the Gardener's and the Tendril's rows through the game's AddRow (`rows/rows_game.inc`); SB's developer gates and the level flight's slot swap and hook in the player controller's input pass (`eve/debug_game.inc`); `sbo emote`'s clips through SB's custom animation play and stop (`eve/anim_game.inc`); `sbo shortcut`'s reads through the game's file manager, and the one file a load keeps (`online/saves/shortcut_game.inc`); `sbo gift`'s inventory read on the worker (`cutmenus/items_worker.inc`); the read of the camps the save has activated (`online/group/camps_game.inc`); Matrix XIII's camp names (`world/maps/matrix13/camp_text_game.inc`); the teleport screen's slot swap and hook (`online/group/region_tabs_worker.inc`); the SBO lobby's Join slot swap and hook, and the copies of the co-op saves before each game save, from SB's save queue to the rotation folder (`online/lobby/sbo_game.inc`, `online/lobby/sbo_worker.inc`); the lift of the SBO lobby arrival's black (`online/lobby/loading_game.inc`, `online/lobby/loading_worker.inc`). `tick.cpp` is one translation unit made of the parts, in order: each module's `<part>_game.inc` and `<part>_worker.inc` in its own folder, `glue/tick/worker.inc` and `glue/tick/status.inc`. `*_game.inc` run on the game thread (or SB's logic thread), `*_worker.inc` on our worker. What another module's part reads of a part is in `glue/tick/<part>_shared.inc`, which `tick.cpp` includes right before that part. The DLL has no load isolation like the Lua modules' (see [Structure](structure.md)): a part's game calls run under its own SEH latch (64 `__try` blocks, 36 `*_faulted` flags): a fault there turns that feature off for the run |
+| `glue/tick.cpp`, `glue/tick.h` | `sbo_tick`, and the worker's side of the pose path: what is sent and received, the files shared with Lua; `sbo_pad` and its XInput reads; the spawn filter's slot swap and hook; the Lion's, the Gardener's and the Tendril's rows through the game's AddRow (`rows/rows_game.inc`); SB's developer gates and the level flight's slot swap and hook in the player controller's input pass (`eve/debug_game.inc`); `sbo emote`'s clips through SB's custom animation play and stop (`eve/anim_game.inc`); `sbo shortcut`'s reads through the game's file manager, and the one file a load keeps (`online/saves/shortcut_game.inc`); `sbo gift`'s inventory read on the worker (`cutmenus/items_worker.inc`); the read of the camps the save has activated (`online/group/camps_game.inc`); Matrix XIII's camp names (`world/maps/matrix13/camp_text_game.inc`); the teleport screen's slot swap and hook (`online/group/region_tabs_worker.inc`); the SBO lobby's Join slot swap and hook, and the copies of the coop saves before each game save, from SB's save queue to the rotation folder (`online/lobby/sbo_game.inc`, `online/lobby/sbo_worker.inc`); the lift of the SBO lobby arrival's black (`online/lobby/loading_game.inc`, `online/lobby/loading_worker.inc`). `tick.cpp` is one translation unit made of the parts, in order: each module's `<part>_game.inc` and `<part>_worker.inc` in its own folder, `glue/tick/worker.inc` and `glue/tick/status.inc`. `*_game.inc` run on the game thread (or SB's logic thread), `*_worker.inc` on our worker. What another module's part reads of a part is in `glue/tick/<part>_shared.inc`, which `tick.cpp` includes right before that part. The DLL has no load isolation like the Lua modules' (see [Structure](structure.md)): a part's game calls run under its own SEH latch (64 `__try` blocks, 36 `*_faulted` flags): a fault there turns that feature off for the run |
 | `glue/clipboard.h` | The `copy` request's clipboard call, also built into the Wine smoke test |

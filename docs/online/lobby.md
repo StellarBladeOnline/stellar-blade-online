@@ -8,17 +8,17 @@ lobby, the search and the countdown run. Two modes play their round in the lobby
 when its countdown ends, nobody travels to an arena and nothing is scored. What has been tried in game is listed under
 [Test status](#test-status).
 
-An online session with friends holds 2 to 4 players (see [Playing with a friend](../players/playing-with-a-friend.md)). Join
+A Coop session with friends holds 2 to 4 players (see [Playing with a friend](../players/playing-with-a-friend.md)). Join
 refuses while you are in one.
 
 ## Getting there
 
-1. Load a co-op save (see [INSTALL.md: Co-op saves](../../INSTALL.md#co-op-saves)). `sbo status` shows `slot=coop`.
+1. Load a coop save (see [INSTALL.md: Coop saves](../../INSTALL.md#coop-saves)). `sbo status` shows `slot=coop`.
 2. In Xion, walk to Roxanne in the Scrap Market. At each Xion load the mod brings back the recruiter that Shift Up cut
    from the game, a Xion guard, once EVE is within 50 m of his spot next to her (see
    [Night Operation previews](modes/nightop-previews.md#preview-2-the-recruiter-sbo-recruiter)).
-3. Talk to him and choose Join. The notice `Saving the co-op game. Leaving the lobby brings you back here.` shows, the
-   game saves your co-op save where you stand, and EVE travels to the lobby.
+3. Talk to him and choose Join. The notice `Saving the coop game. Leaving the lobby brings you back here.` shows, the
+   game saves your coop save where you stand, and EVE travels to the lobby.
 
 `sbo lobby enter` does the same from the console. The mod never sends the Join choice to Shift Up's servers (see
 [How the original matchmaking is blocked](modes/nightop-previews.md#how-the-original-matchmaking-is-blocked)).
@@ -27,15 +27,15 @@ When Join cannot start, a notice says why and nothing changes:
 
 | Notice | When |
 | --- | --- |
-| `The PvP lobby needs co-op saves (saves=coop).` | One of your own saves is loaded |
+| `The PvP lobby needs coop saves (saves=coop).` | One of your own saves is loaded |
 | `The PvP lobby is off (sbo_lobby=off in sbo-settings.txt).` | You turned the lobby off |
 | `Steam is not ready.` | The Steam link has not started |
-| `End the online session first.` | You are in an online session with a friend |
+| `End the Coop session first.` | You are in a Coop session with a friend |
 | `Not during a fight.`, `Not during a Night Operation run.`, `Not during a Boss Challenge.` | One of these is under way |
 | `Not now: the game is loading or travelling.` | A load or a travel is under way |
 | `The game cannot save here.` | Stellar Blade's own save is refused where EVE stands |
 | `The game is saving. Try again in a moment.` | The game's save queue is busy |
-| `An SBO session is still open. Quit to the title to restore the co-op save.` | An earlier lobby visit did not end; at the title the mod puts that co-op save back |
+| `An SBO session is still open. Quit to the title to restore the coop save.` | An earlier lobby visit did not end; at the title the mod puts that coop save back |
 | `The game did not save. Nothing changed.`, `The lobby did not load. Nothing changed.` | The save or the travel failed |
 
 ## In the lobby
@@ -135,7 +135,7 @@ for 5 s is refused too (`<name> sent too many messages and was refused.`).
   match with `Left the match: Steam would not set relay only.`
 - Chat stays on with players who are not your Steam friends. Mute a player in Settings > SBO, or with
   `sbo mute <SteamID>`. A mute lasts until the game closes, in every lobby.
-- Gifts, the Doro races of an online session (`sbo race start`), the photo pause, the cutscene wait, the travel to
+- Gifts, the Doro races of a Coop session (`sbo race start`), the photo pause, the cutscene wait, the travel to
   the host, Night Operation and shared quests do not run in a match lobby.
 - The host leads. A host who leaves from the menu first hands the lobby to the member who joined first.
 
@@ -154,13 +154,13 @@ of that round.
 
 ## Leaving
 
-Leave in the menu, or `sbo lobby leave`, asks first. It then leaves the match lobby and reloads the co-op save that the
+Leave in the menu, or `sbo lobby leave`, asks first. It then leaves the match lobby and reloads the coop save that the
 game wrote at Join, so EVE is back where you talked to the recruiter. If the game saved again while you were in the
 lobby, the mod puts the save from Join back first, and keeps the file it replaces as `<UTC time>-replaced.sav` in
 `SBOBackups\autosave\StellarBladeCoop0N\` (see [Copies before each save](../players/saves.md#copies-before-each-save)).
 
-If the return fails, the notice reads `Could not go back to Xion. Quit to the title: the co-op save is restored there.`
-At the title the mod checks the co-op save and puts the save from Join back if the game wrote over it.
+If the return fails, the notice reads `Could not go back to Xion. Quit to the title: the coop save is restored there.`
+At the title the mod checks the coop save and puts the save from Join back if the game wrote over it.
 
 ## Hall lobbies
 
@@ -180,8 +180,8 @@ on your PC (see [Building](../dev/building.md#toolsinstallpy)).
 
 ## The PvP test
 
-`sbo pvp on` starts a test of PvP damage with the friend linked to you in an online session. Both of you type it.
-Both of you need a co-op save and the shared enemies off (co-op menu, Options, Combat, or `shared_enemies=off`), since
+`sbo pvp on` starts a test of PvP damage with the friend linked to you in a Coop session. Both of you type it.
+Both of you need a coop save and the shared enemies off (SBO menu, Options, Combat, or `shared_enemies=off`), since
 both run on the same fight code; the shared enemies are on by default. `pvp_spike=on`, which lets the command run, is
 the default.
 
@@ -201,7 +201,7 @@ lobbies. Every player has to update (see [INSTALL.md: Update](../../INSTALL.md#u
 
 ## Test status
 
-- On 2026-11-12, on one PC, the recruiter's Join saved the co-op game and took EVE to Xion's training room, and Search,
+- On 2026-11-12, on one PC, the recruiter's Join saved the coop game and took EVE to Xion's training room, and Search,
   with nobody else searching, hosted a public lobby.
 - On 2026-11-14, on one PC with a local hall lobby pak, the same route led to the Station hall, and Search hosted a
   lobby there. The recruiter appeared by himself at the Xion load. F5 on a seat played Stellar Blade's sit loop for 6 of

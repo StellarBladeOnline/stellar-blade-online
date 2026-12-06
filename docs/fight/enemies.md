@@ -13,8 +13,8 @@ With a friend linked, each enemy that both games spawned at the same spawn point
 HP, shares one HP bar, balance gauge and death, decided by the host. Each player who took part in its fight gets the
 kill and the loot in their own game (`kill_credit` below). Each screen's enemy still fights only its own EVE, and
 positions are not shared unless [same place](#same-place-experimental) is on.
-It changes enemy stats through the game's own code, so it shares enemies only on a co-op save, and kills count in the
-co-op save. Back up your saves first (see [players/saves.md](../players/saves.md)). When an enemy becomes shared, or shared again after a
+It changes enemy stats through the game's own code, so it shares enemies only on a coop save, and kills count in the
+coop save. Back up your saves first (see [players/saves.md](../players/saves.md)). When an enemy becomes shared, or shared again after a
 death, a load or photo mode, the guest's copy takes the host's HP without a damage number; later drops from the host's
 hits show one.
 
@@ -147,11 +147,11 @@ How the two screens compare during slow motion has not been tested in game yet.
 It is on by default. Settings > Combat > Shared enemies (experimental) in the [SBO menu](../players/interface.md#settings-tab) shows On. A
 new [sbo-settings.txt](../players/settings.md#sbo-settingstxt) has `shared_enemies=on`; a file with no `shared_enemies`
 line counts as on too. A file from version 0.2 says `shared_enemies=off` and keeps it off until you turn the row on. It
-starts by itself once you are linked and both play a [co-op save](../players/playing-with-a-friend.md#co-op-saves), and
+starts by itself once you are linked and both play a [coop save](../players/playing-with-a-friend.md#coop-saves), and
 changes no enemy on your own save. Enemies get linked only while you are on the same map. Turning the row off
 (`shared_enemies=off`) stops it at once, but not the solo test tools below.
 
-In an online session of more than 2 players, shared enemies and every option on them (same place, same spawns, extra
+In a Coop session of more than 2 players, shared enemies and every option on them (same place, same spawns, extra
 enemies, shared bosses) run between the host and the first guest only (the guest in ghost slot 0 on the host; when she
 leaves, the guest who got in first of those still in). Every other guest fights her own enemies, with a notice when she
 comes in.
@@ -179,10 +179,10 @@ session, and 5 seconds after the last one at the soonest:
 
 | What is missing | Notice |
 | --- | --- |
-| You play your own save | `Shared enemies need a co-op save, not your own. Quit to the title screen, choose Convert and play co-op (or Play co-op), then Continue or load the same slot.` |
-| The same, with `auto_coop_save=off` or when the co-op copies cannot be used (`saves=off` or `saves=?`) | `Shared enemies need a co-op save, not your own. With the co-op copies off, only the manual co-op slot counts (see INSTALL.md).` |
-| Your friend plays their own save | `Shared enemies wait: <name> plays their own save. They can switch at the title screen with Convert and play co-op (or Play co-op).` |
-| Your friend has shared enemies off | `Shared enemies wait: <name> has them off (co-op menu, Options, Combat).` |
+| You play your own save | `Shared enemies need a coop save, not your own. Quit to the title screen, choose Convert and play coop (or Play coop), then Continue or load the same slot.` |
+| The same, with `auto_coop_save=off` or when the coop copies cannot be used (`saves=off` or `saves=?`) | `Shared enemies need a coop save, not your own. With the coop copies off, only the manual coop slot counts (see INSTALL.md).` |
+| Your friend plays their own save | `Shared enemies wait: <name> plays their own save. They can switch at the title screen with Convert and play coop (or Play coop).` |
+| Your friend has shared enemies off | `Shared enemies wait: <name> has them off (SBO menu, Options, Combat).` |
 | Shared enemies stopped in your friend's game | `Shared enemies stopped for this run in <name>'s game. Their sbo-link.log says why.` |
 | You are on different maps | `Shared enemies wait until you and <name> are on the same map.` |
 
@@ -224,9 +224,9 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
 ### Commands
 
 - `sbo fight on` asks for it by hand (it needs `shared_enemies=on`) and `sbo fight off` stops it until the mod reloads
-  or the row is turned off and on again. It waits for a linked friend, a loaded save and a co-op save, and pauses while
+  or the row is turned off and on again. It waits for a linked friend, a loaded save and a coop save, and pauses while
   either player is in photo mode or has the game paused (the pause menu, a cutscene, the game window in the background).
-  Loading your own save pauses it until you load a co-op save again. Setting `shared_enemies=off` in the file and pressing Ctrl+R also stops it (the solo test
+  Loading your own save pauses it until you load a coop save again. Setting `shared_enemies=off` in the file and pressing Ctrl+R also stops it (the solo test
   tools below keep running).
 - `sbo fight status` prints the `fight=` line of `sbo status`, for example
   `fight=on mode=on role=host enemies=3 ... her=on`. The guest's line has `unpaired=<n>` (the host's enemies it could
@@ -257,7 +257,7 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
   recorded deaths with the `kill_credit` rule of a live fight, so with `together` one within 30 m of your EVE dies with
   your EVE as its killer.
 - The solo test tools stop on another slot with
-  `STOP: sbo fight runs only on a co-op save (INSTALL.md: Co-op saves); now <the slot line>`.
+  `STOP: sbo fight runs only on a coop save (INSTALL.md: Coop saves); now <the slot line>`.
 
 ## Same place (experimental)
 
@@ -294,7 +294,7 @@ component back and points the enemy at its own EVE with the game's force target 
 [fight/enemies-internals.md](enemies-internals.md#same-place-enemies) has the details.
 
 - It needs shared enemies running, and only the host's value counts, as with the scaling: Options > Combat > Same
-  place (experimental) in the host's co-op menu, or `same_place=on` in its
+  place (experimental) in the host's SBO menu, or `same_place=on` in its
   [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
 - `aggro` is the host's too, and counts from the next start of shared enemies: Options > Combat > Enemies attack
   (host's), Both players (`aggro=game`) or The host only (`aggro=host`).
@@ -387,7 +387,7 @@ a few seconds later. The same happens after each reset of her zone, unless she t
 [spawn filter](#spawn-filter-experimental) on.
 
 - It needs shared enemies running. Only the host's value counts, from the next `sbo fight on`: Options > Combat >
-  Same spawns (experimental) in the host's co-op menu, or `same_spawns=on` in its
+  Same spawns (experimental) in the host's SBO menu, or `same_spawns=on` in its
   [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Record, replay and the probe never use it.
 - A zone counts as shared from 3 s after either game entered it or reset its enemies (a camp rest, a death), so the
   game's own spawns come in first. Where the other player stands comes from the same-place code, so after its error
@@ -423,7 +423,7 @@ a few seconds later. The same happens after each reset of her zone, unless she t
   <answered|sent>, <n> spawn and <n> drop lines, <n> spawned, <n> despawned (<n> undone), <n> refused, <n> differ,
   <n> stale, <n> over the rates`. `differ` is the count `spawns_differ=` shows, so it can exceed `refused`.
 
-`sbo fight spawn probe` checks the reads of same spawns on one PC, with no friend: it runs on a co-op save, as
+`sbo fight spawn probe` checks the reads of same spawns on one PC, with no friend: it runs on a coop save, as
 `sbo fight probe` does, whatever `same_spawns` says. At each probe census, `sbo-link.log` gets `fight spawns epoch
 <why>` when the zone changes or its enemies reset (rest at a camp to see `reset`, or `guids` when the reset fell
 between two probe censuses, which come once a second), and once an epoch for each shared enemy, 32 a census at most,
@@ -435,7 +435,7 @@ probe reads two game tables and calls neither the spawn function nor the despawn
 ## Spawn filter (experimental)
 
 `spawn_filter=on` in the guest's own sbo-settings.txt keeps away, in her game, enemies that the host's game no longer
-has. It is on by default, has no row in the co-op menu, and has not been tested in game. On, the mod changes one
+has. It is on by default, has no row in the SBO menu, and has not been tested in game. On, the mod changes one
 pointer in the game's memory on her PC ([fight/enemies-internals.md](enemies-internals.md#the-spawn-filter)).
 
 With it off, [same spawns](#same-spawns-experimental) work as above: when her zone resets (her death, a camp rest),
@@ -491,7 +491,7 @@ once both players are more than 120 m from it, and every extra goes when shared 
 not been tested in game yet, and the default is 0.
 
 - Only the host's value counts, from the next `sbo fight on`, and only with `same_spawns=on`: Options > Combat >
-  Extra enemies (host's) in the host's co-op menu, or `enemy_extra` in its
+  Extra enemies (host's) in the host's SBO menu, or `enemy_extra` in its
   [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
 - `sbo-link.log` names each extra by its key: `3758096641:1` is the first enemy's first extra. In both games: `fight
   extra made <key>` and, at the end, `fight extra despawned <key> end`. On the host: `fight extra refused <key> <why>`
@@ -527,7 +527,7 @@ copy (the arena events) only while her EVE stands within 30 m of it or has hit i
 [troubleshooting](../players/troubleshooting.md#a-shared-boss-differs-between-the-two-games) the log lines.
 
 - Only the host's values count, from the next `sbo fight on`: Options > Combat > Shared bosses (experimental), Boss
-  finisher (host's) and Boss HP (host's) in the host's co-op menu, or `bosses`, `boss_finish` and `boss_hp_scale` in
+  finisher (host's) and Boss HP (host's) in the host's SBO menu, or `bosses`, `boss_finish` and `boss_hp_scale` in
   its [sbo-settings.txt](../players/settings.md#sbo-settingstxt). `sbo fight record` keeps them in its file, and
   `sbo fight replay` uses the recorded ones.
 - `boss_hp_scale` (default `2.0`, from `1.0` to `4.0`) multiplies a shared boss's maximum HP in place of
@@ -641,7 +641,7 @@ stands, the host's game drops the guest's hits on a shared boss. The camp respaw
 
 `sbo spectate on` and `sbo spectate off` change it until the next change of the Options row or a reload. `sbo
 spectate status` answers with the native part's state (`spectate=<on|off|faulted> hud=<n|->` on the `engine=` line), the
-death screen's press filter and what the camera does. `sbo spectate test` runs alone, on a co-op save, at the death
+death screen's press filter and what the camera does. `sbo spectate test` runs alone, on a coop save, at the death
 screen, with `sbo loopback 0 0 0` running so that your life state is read: the native part keeps the death screen
 hidden for up to 14 s while a camera looks down on your EVE, then the mod asks the in-place respawn. 12 s after the
 command, `UE4SS.log` says `[SBO][SP] spectate test: hud <before> -> <after>, life <n>, camera <ours|pawn|other>,

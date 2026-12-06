@@ -187,7 +187,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the page nor `ammo.lua`'s header promises the `rounds | magazines` count. While it ticks one, the page says what the
   entry shows and names its icon (`Icon_Nikke_LostItem_AssaultRifle`, row `Nikke_AR`). The page, its docs index row and
   `sbo gun`'s comment speak of no crouching. The page has no ", and" or ", but", no bold-label bullet and no
-  "co-op session". `ammo.lua`'s header and `facts.lua`'s note on the retired F11 have no ", and" or ", but" either.
+  "Coop session". `ammo.lua`'s header and `facts.lua`'s note on the retired F11 have no ", and" or ", but" either.
   The same holds for each run of comment lines in `input.lua`, `ik.lua`, `mode.lua`, `aimrot.lua`, `ui/dpad.lua`,
   `rifle.lua`, `ik_pin_test`, `input_memo_test`, `rifle_frame_test`, `morph_test`, `cost_test`, `state_test` and
   `stock_test`. No sentence ends
@@ -198,7 +198,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   value (`gun_aim_key`) and a debug default set on;
 - `fight/gunmode/nikke_test` checks that every row of `fight/gunmode/rows.lua` says what
   `fight/gunmode/nikke_rows.h` writes, then the rounds over a fake status text: nothing is asked at the title, on
-  your own save or on the manual co-op slot (`slot=coop` with `saves=main`); once a co-op save from the co-op save
+  your own save or on the manual coop slot (`slot=coop` with `saves=main`); once a coop save from the coop save
   files has loaded it asks the `nikke` batch, again 10 s after a shut gate, at most 4 times a load. The magazine
   stays free before the read-back, after a refusal, a fault or rows that read back wrong (one log line) and a shut
   gate's refusal decides nothing. It is ready only while the rows are in and the last `slot=coop` or `slot=main` line
@@ -464,7 +464,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `world/maps/matrix13/level/drone_test` the hook tried once a stay, only once its class is found by name;
 - `ui/kit/model_test` covers the four Who can join values and the Friends join without asking row, shown under Public
   and Invitation only, Host a session asking for a second Select within 3 s on a model made with the Online page's
-  confirm set (asked again after 3 s or a move) while the co-op menu's model hosts at once, then the Online tab row
+  confirm set (asked again after 3 s or a move) while the SBO menu's model hosts at once, then the Online tab row
   named in `docs/players/interface.md`'s Options paragraph between the bike's key and Reset all keys, the Spectate row
   (on by default, in effect at once) and the Boss finisher row (First press by default, or The host only). The bike's
   riding pose row comes after the bike's key (`rig` by default, `rig` read for any word but `hold`). The Options
@@ -508,7 +508,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   status; `pvp_spike=off` ending an earlier load's PvP test at a reload). For phase 3 it covers `boss_finish=host`
   as `finish-host` right after the bosses percent, the `spectate` ask (at load only where the `engine=` line's word
   disagrees with the setting, none for `faulted`, cancelled by `sbo spectate on` or `off`; the Options row's ask at
-  once), `sbo spectate` with its words (test on a co-op save only) and spectate's tick in fight's 250 ms work, after
+  once), `sbo spectate` with its words (test on a coop save only) and spectate's tick in fight's 250 ms work, after
   `sbo off` too;
 - `fight/enemies/wiring_notices_test` covers the same place and same spawns notices in both languages, the finisher's
   notice (once a winner, never for ours) and the QTE notices at each change of `qte=`;
@@ -561,39 +561,39 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   tab with no half-made button left), none on a second Construct, the button again after a rebuild while paused. With
   no page: a click over the `Button_Action` (its `IsHovered`, while the button's own answers no; the cached geometry
   never read) or RB closing the pause menu once through the
-  native part's close (the widget's CloseSelf never called), the co-op menu at the first tick after the unpause or the
+  native part's close (the widget's CloseSelf never called), the SBO menu at the first tick after the unpause or the
   give-up line and notice after 2 s, a close refused for now logged once with nothing opened, a close that can never
   work stopping the tab with one STOP line and `pausetab off`, `pause_tab=off` making nothing and asking `pausetab
   off`, a refused ask asked again and logged once, a pause menu of another shape stopping the tab with one STOP line
   and `pausetab off`, then `sbo off` stopping it; with the keep, the hook waiting until it settled, then installed from
   its class with no lookup and no `LoadAsset`. With a fake page: RB reading the tab, building the page, entering once
   and showing it, our button focused and the game's Settings button defocused, the shown line and the game's pages
-  now and 0.5 s later; Back in the list closing the pause menu with no co-op menu; Open the co-op menu closing it, then
-  the co-op menu once unpaused; a hovered click entering the same way (by a click, the button of the tab left
+  now and 0.5 s later; Back in the list closing the pause menu with no SBO menu; Open the SBO menu closing it, then
+  the SBO menu once unpaused; a hovered click entering the same way (by a click, the button of the tab left
   defocused), each click logging both hover answers in one line, the game's tab one frame after the click; a click on
-  the shown page's Open the co-op menu; the page's mouse look each frame on tab 9; the page hidden when the game shows
+  the shown page's Open the SBO menu; the page's mouse look each frame on tab 9; the page hidden when the game shows
   another tab or closes its menu, forgotten when the master is gone; the entry's `locked` and `none` changing nothing
   with one line each, `off` and a page that does not build taking the path before the page; a page that turns off
-  while shown (in its keys or in its mouse look) closing the pause menu and opening the co-op menu; `sbo off` hiding
+  while shown (in its keys or in its mouse look) closing the pause menu and opening the SBO menu; `sbo off` hiding
   the page with one close of the game's. The page's nav and click get the clock; their `close` (the Online tab written
-  off on the page) closes the pause menu with no co-op menu after it. An F-key goes to the page's capture only while
+  off on the page) closes the pause menu with no SBO menu after it. An F-key goes to the page's capture only while
   the page shows; a page that turns off in it takes the fault path. Their `away` and a row's id close the pause menu,
   then run that row once unpaused (never while paused, the give-up after 2 s with nothing run, a run that raises
-  logged with one line and the tab going on); their `open_menu` and a Test tools page open the co-op menu on that
+  logged with one line and the tab going on); their `open_menu` and a Test tools page open the SBO menu on that
   page. A pause menu or a button the game freed is never read from the frame's hover look, a click or LB and RB (the
   crash of 25 November 2026); a rebuilt row gets the button again; another widget at the kept button's address is
   not asked;
 - `ui/kit/online_model_test` covers the Online page's arrangement (`ui/kit/online_model.lua`): the categories in the
-  solo state and in an online session with each section's rows, no Test tools category even with module pages in the
-  ctx, no Open the co-op menu row, every row of today's main page and Options placed once or left out with a reason
+  solo state and in a Coop session with each section's rows, no Test tools category even with module pages in the
+  ctx, no Open the SBO menu row, every row of today's main page and Options placed once or left out with a reason
   (Options, Close and the module pages), rows hidden by their own show function, empty sections and categories
   dropped, the same order and the same row tables from call to call (the mute rows in the members' order) and no file
   of the mod but `ui/kit/online_page.lua` that requires it. Shared world, Combat and Game modes show in both states,
-  Players in an online session only. `owner` names the co-op menu's model page behind each row (Options for its rows
+  Players in a Coop session only. `owner` names the SBO menu's model page behind each row (Options for its rows
   and the mute rows, the main page for its rows); Reset all keys, Leave and Host a session (on the page's main page
   only) run on a second Select within its 3 s window. After `forget` the next Select asks again;
 - `ui/kit/online_page_test` covers the pause menu's Online page (`ui/kit/online_page.lua`) over fakes. Pure: each row's
-  part kind (option, rolling, slider), its words and value as the co-op menu draws them, the cursor over the model's
+  part kind (option, rolling, slider), its words and value as the SBO menu draws them, the cursor over the model's
   categories solo and while hosting (the list wrapping, right and select landing on the first row, Host a session or
   Invite a friend, the rows skipping headers and wrapping, select and left there doing nothing, back to the list, back
   in the list answering `close`, 20 downs in Controls staying inside the 12 slots), no Test tools category and no row
@@ -613,7 +613,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   page off with one line. Pure: what a press asks of each kind of row (`Page.press`: the next or previous value, select,
   never `open_menu`, nothing on left or right of an action or key row, `sub` on a sub-page's row: select, then left
   and right on a rolling one only) and which press a click at x makes on a row
-  (`Page.word_at`: the halves of the value part from 1286 to 2246, select elsewhere). Engine, through the co-op menu's
+  (`Page.word_at`: the halves of the value part from 1286 to 2246, select elsewhere). Engine, through the SBO menu's
   model and a fake act and bind: right, left and select on Who can join (the value written, the select sound, the part
   made again, Friends join without asking hidden and skipped, the wrap), Players held at 4 with the refusal sound and no
   note, the slider made again at 3, a click on each half and on the title, a refused write with its note in the pane
@@ -628,7 +628,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   Test tools list item though the ctx has a module page. Guide shows its rows in Help's place: a header, one row a
   guide page with SB's value word off, its body in the pane, the list kept with Help selected, nothing run or sounded
   on a page, back on Guide with the focus sound, a click opening it, a click on a list item leaving it. An act that
-  raises turns the page off. The state read again every 0.25 s while the page shows: an online session that begins
+  raises turns the page off. The state read again every 0.25 s while the page shows: a Coop session that begins
   adds Players second with the cursor kept on Who can join, no sound and no act; a change before 0.25 s waits for the
   next read; the cursor's row gone (Host a session once hosting) puts it on Invite a friend with the pane's question
   cleared; a first Select of Leave survives a read that changes nothing; a read that
@@ -636,7 +636,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   with the tab, Refresh, a header naming the tab over the sessions with their values, the status and footer in the pane
   on Search, a session's details on its row, right and left on Search asking `tab` with the select sound, Refresh asked
   with the confirm sound then refused with the seconds left in the pane, a join answering `close` or refused, the list
-  read again (a status in the header, the cursor on Search), the sub-page gone when an online session begins or the
+  read again (a status in the header, the cursor on Search), the sub-page gone when a Coop session begins or the
   sessions go off, back on Find a session, Select refused with the `not shown` line while they are off. Join with a
   code through a fake of the code box's `chars` and `join`: seven places reading `_` and Join reading `___-____`, right
   from an empty place giving 0 and left Z, the wrap, Join refused with the box's words in the pane, `0CS-CBMH` joined
@@ -689,7 +689,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   solo the file's rules, `sbo bike tune` and the Settings tab; on the Online save the fixed defaults over the file,
   `sbo bike tune`, `sbo fight on` and `sbo fly on` refused with one `STOP:` line each and nothing asked of the
   native part, `sbo bike status` open, the SBO menu without its Settings and Help tabs; the file's rules back on the
-  co-op save. `ui/kit/menu_lock_test` covers `ui/kit/menu.lua`'s write refused in Online (a rule, a preference, Reset
+  coop save. `ui/kit/menu_lock_test` covers `ui/kit/menu.lua`'s write refused in Online (a rule, a preference, Reset
   all keys) and done out of it. `ui/kit/online_model_test`, `online/session/ui/create_model_test` and
   `online/lobby/ui/lobby_model_test` cover their pages without a setting row in Online. `vehicles/bike/commands_test`
   covers `sbo bike tune` refused on the guest of a Coop session.
@@ -726,7 +726,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nil` or `STOP: nil`, the off notice with the module's English name and each guarded late read refused. The same run
   with every module on comes first. `vehicles/bike/off_test` also checks that the capture leaves out an earlier load's
   tagged bike part while the bike module is off;
-- `main/input_test` covers the controller's events from a fake `sbo_pad` (routed to the menu, the co-op saves'
+- `main/input_test` covers the controller's events from a fake `sbo_pad` (routed to the menu, the coop saves'
   question, the two boxes and the host's question, which ignores them for 1 s and never takes View held; LB, RB and Y
   taken and doing nothing there; the Online tab's event 12 going to the pause tab only, the open menu and the host's
   question keeping their focus; at most 8 a frame; an older DLL without it; event 14 (D-pad Left tapped) opening
@@ -741,16 +741,16 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   frame time line with its longest frame and 250 ms pass, their counts over 16 ms and over 50 ms, and the longest call
   of five modules, and the gap lines (a frame over 100 ms after the last, with the 250 ms pass in the gap or none, at
   most 200 a minute), then `INSTALL.md` and `docs/players/interface.md` both saying the mod reads any controller the
-  game reads. The Online page's act and bind reach the co-op menu's own code with the words and values read again at
-  each call: a value written and logged as the menu writes it, a confirm in French with the co-op menu never opened
+  game reads. The Online page's act and bind reach the SBO menu's own code with the words and values read again at
+  each call: a value written and logged as the menu writes it, a confirm in French with the SBO menu never opened
   (Leave's and Host a session's), a key refused on a clash as the file holds it now, a key taken with `host_key=none`
   written, `pause_tab=off` in effect at once, Host a session asking `host public 4` with no screen opened (the line the
   Create a session screen's Start asks through `online/session/wiring.lua`), Invite asking `invite`. An F-key goes to
-  the pause tab's capture while a key row of the page waits. Otherwise it runs as before. The tab's `away` is the co-op
+  the pause tab's capture while a key row of the page waits. Otherwise it runs as before. The tab's `away` is the coop
   menu's own run of a row that needs the game world: Find a session opens the Sessions screen, Host a session the Create
   a session screen, Write a bug report asks `report` and puts its words on the notice line. The tab's `open` with a
-  module page (the co-op menu's own `pages`) opens the co-op menu on that page, with none on its main page.
-  `main/menu_test` did not change when the co-op menu's rows moved into those functions, nor when its toggle took a
+  module page (the SBO menu's own `pages`) opens the SBO menu on that page, with none on its main page.
+  `main/menu_test` did not change when the SBO menu's rows moved into those functions, nor when its toggle took a
   module page. While the pause menu's Online page shows, the pad's words, the navigation keys, Enter and Esc go to the
   tab's `nav` and to no screen (E and F do nothing, RB on Settings still goes to the tab's event); while it does not,
   nothing changes. The page is built behind its guard and handed to the tab with the native entry and tab read, its ctx
@@ -759,7 +759,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   not build logs one line. The
   keys work on. `main/boot_test` covers the two native reads: each of `sbo_pause_enter`'s 5 counts and
   `sbo_pause_page`'s 12 as its word or tab, any other count nil and why, an older DLL without them nil and the loadlib
-  reason. For spectate it covers the pad's left and right that nothing else took switching the member watched (the co-op
+  reason. For spectate it covers the pad's left and right that nothing else took switching the member watched (the coop
   menu open takes them first), the Left and Right arrows the same way (never A, Q or D, nothing while it does not watch)
   and the camera's frame call right after the ghost's place;
 - `main/functions_test` covers the function wheel's page (an off, absent or raising entry blank, Chat in slot 5), the
@@ -898,10 +898,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   ask at GO with the targets' FNames, the screens built on the kit's hud step (the start and Camera notices, the card
   each pass, hidden on the title screen), a valid photo in the engine line making the host's claim and board, the photo
   words after the selfie mode, a fault answer's notice, the `sbo off` stop with no line and the ask taken back, the
-  guard on the pass line, `photohunt=off` and a save that is not a co-op one refusing the start;
+  guard on the pass line, `photohunt=off` and a save that is not a coop one refusing the start;
 - `online/modes/sp/coop_test` covers the relay of SP's lines on a fake link and in-memory files (the seq rules, the
   lines not sent, the per-pass cap, the `link=` line, the host's `spstart` and the guest's start). `run/run_test`
-  covers a run from the co-op save (each Lua refusal with no file written, a native refusal removing the request on
+  covers a run from the coop save (each Lua refusal with no file written, a native refusal removing the request on
   the next tick, the way out of SBO Xion, the request right
   before `sprun start`, the result and the way back, a Lua reload mid-run, the party id sent as `sprun party` while
   the phase is `run` and `off` after it). `ui/page_test` covers SP's page and
@@ -991,7 +991,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
 - `main/menu_test` also covers Find a session: the Sessions screen opens in place of the menu and takes the keys (F and
   Q, E included), the pad (Y, LB and RB included; the bike ignored with its log line) and the mouse; the menu key, View
   held and `sbo ui reset` close it; its view reads our protocol and game build from the status. It covers Host a
-  session the same way: the Create a session screen opens from the main page, the co-op line and `sbo host` alone,
+  session the same way: the Create a session screen opens from the main page, the coop line and `sbo host` alone,
   takes the keys (A, D and Q as Left and Right), the pad (the bike ignored) and the mouse; its view gives the settings
   in effect, its act writes a change as Options does and hosts Start's word; `host_key` still hosts at once;
 - `ui/text_test` checks each language's notices against the feed's 200-byte line, the SBO lobby's notices included. It
@@ -1038,11 +1038,11 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   picked refused in English or French with nothing run, the run's refusal as its why;
 - `online/lobby/halls_rows_test` checks the hall lobbies' 181 rows (5 worlds, 5 zones, 171 seats) against
   `online/lobby/halls_rows.h` and `online/lobby/sbo_maps.lua`, then the title's ask: none without the lobby pak, once
-  with it on the co-op save files, read back; a refusal, a fault or rows that read back wrong keep the lobby in Xion
+  with it on the coop save files, read back; a refusal, a fault or rows that read back wrong keep the lobby in Xion
   with one log line, also after a Lua reload, and a shut gate's refusal is asked again;
 - `world/teamshop/shop_test` checks that every row of `world/teamshop/rows.lua` goes into ItemTable, ShopItemTable or
   ShopTable with the ShopTable row last, then the team shop over a fake status text and tables: on your own save
-  `sbo teamshop` refuses and the title asks nothing; on the co-op save files the title asks once with the three
+  `sbo teamshop` refuses and the title asks nothing; on the coop save files the title asks once with the three
   tables in the native part's order, then reads the rows back; the shop stays shut before the read-back, after a
   refusal, a fault or rows that read back wrong (one log line, also after a Lua reload) and a shut gate's refusal
   decides nothing; no `teamshopui=` line, its fault, the pause and an open under way refuse; the open's answer is
@@ -1053,7 +1053,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   hall lobbies' blocks, no name ending in `_<digits>` and the 41 names of the day table, none twice;
 - `world/maps/sboxion/title_test` covers the pak gate and the title's ask over fake files, tables and a status text:
   no pak or a container without `Xion_P.umap`, nothing asked or logged; with the pak, nothing on your own saves, one
-  ask on the co-op save files with the two tables, read back; a taken ID or rows that read back wrong refuse with
+  ask on the coop save files with the two tables, read back; a taken ID or rows that read back wrong refuse with
   one log line; a shut gate's refusal is asked again 10 s later; `sbo off` ends the wait;
 - `world/maps/sboxion/world_test` runs `world/maps/sboxion/sboxion.lua` on a fake world of 72 env volumes and 95
   streaming levels. `sbo xion` refuses on your own save, in a session, without the pak, after refused rows, after a
@@ -1205,7 +1205,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   request's room and hall words, and the match lobby's map: a guest whose lobby is on another hall warps there once per
   arrival and joined lobby (a refused warp is not asked again, and a lobby the regroup moves her to is followed), a
   lobby on a map she lacks, on Xion while she uses the halls, or of another pak version is left with its notice, the
-  same lobby joined again is left again, and a host or a co-op lobby makes no warp. Last, a Private match: asked at once
+  same lobby joined again is left again, and a host or a coop lobby makes no warp. Last, a Private match: asked at once
   on the hall EVE stands in, else after a warp to the picked hall at her arrival there; Random draws a hall; a refused
   warp creates nothing, nor does a warp that lands in another lobby (its line is logged) or one whose session closes
   before the arrival; Private again while the warp runs is refused, and asked once that session has closed; a warp the
@@ -1316,9 +1316,9 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   to the first cap under the player's `send_rate`, never below 20; 10 calm readings step up one cap; a step up undone
   within its wait doubles the wait up to 80 s, and one that holds brings it back to 10 s;
 - `link_match_test`: the fake Steam shared with `link_core_test` (`tests/native/link/fake_steam.h`, eight clients and
-  the `Mesh` harness that runs several links in one test): the matchmaking exports named when missing, two co-op links
+  the `Mesh` harness that runs several links in one test): the matchmaking exports named when missing, two coop links
   through the harness, callback 506's log line, `me=` with our name after the first status line and no `owner=` in a
-  co-op lobby, eight links in one match lobby (no approval, every pair linked, the owner's SteamID as `owner=` on the
+  coop lobby, eight links in one match lobby (no approval, every pair linked, the owner's SteamID as `owner=` on the
   owner's and a guest's `link=` line, ghost slots 0 to 6 and a freed slot taken again, `friend=` from slot 0, the slot-0
   member leaving a lobby of three, whose `friend=` line goes while the third member stays linked and still gets our chat
   line, with no `mate=` nor `vit=` line and `<name> left.` on the owner only, the mods every member shares), an online
@@ -1331,7 +1331,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   a full first result skipped, a lobby created when every result fails, an unknown mode, a search refused in a lobby, a
   cancelled search), a private match lobby by code (Invisible, no `sbo_state`, its code, a stranger joining with no
   approval), the room and hall a created lobby carries and its `link=` line, a search that finds only lobbies of its own
-  hall, a member reading both each pass and dropping a word `alias_word` refuses, the ICE setting given back in a co-op
+  hall, a member reading both each pass and dropping a word `alias_word` refuses, the ICE setting given back in a coop
   lobby, a joiner whose Steam refuses relay only sending nothing and leaving after 3 tries, the host's countdown (none
   alone, 10 s from two members with each member told, a member joining while it runs told the time left, 5 s once eight,
   stopped under the minimum, checked again at 0), the start (the lobby closed, `sbo_state` and `sbo_map`, one start line
@@ -1357,7 +1357,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   line never goes and is never taken, with no log line. The Doro race's dr lines get the same cases with their own
   limit, drop lines and count line, which never touch the score line's. The dr line of a member with no handshake
   never reaches Lua. A match lobby carries no mode line either way, with no log line;
-- `link_group_test`: online sessions of 3 and 4 players through the same fake Steam: the pair (the host and the guest in
+- `link_group_test`: Coop sessions of 3 and 4 players through the same fake Steam: the pair (the host and the guest in
   slot 0) with the host in slot 0 on every guest, the host's let line with its `max_players`, the `host=` (with `max=`),
   `players=` and `vit=` status lines, 30 poses a second for a member who comes in past 2 players and for the pair's
   links once the third comes in, chat between guests, each member's parked bike reaching the three others in a session
@@ -1403,7 +1403,7 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
   s with no answer); the list search's refusals and a match search ending it; the row cleaner; `sbo_ping` waiting for
   Steam's ping location; a new Steam name reaching `sbo_host` within 5 s;
 - `link_proof_test`: the SBO peer proofs ([SBO sign-in](../online/auth.md#what-other-players-see)) through the same
-  fake Steam, with a fake checker: the host of a Public online session writes her proof in `sbo_proof` and again when it
+  fake Steam, with a fake checker: the host of a Public Coop session writes her proof in `sbo_proof` and again when it
   changes; Friends only and Invitation sessions carry none; the joiner's first hello to the host ends with her proof;
   a joiner whose proof fails, or any proof with no checker set, is refused with the reason and counted; a host whose
   proof fails is left before any hello and counted; a joiner with no proof yet holds her hello until her login brings
@@ -1562,10 +1562,10 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 - `game_slot_test`: the slot line, the marker, the save file name's lookup in the game's constant table, its
   switch and the read-only probe, against fake memory, and the title check, which also refuses while SB reloads the
   save (client +0x2f9c) or that flag cannot be read;
-- `game_twins_test`: the co-op save copies on a temporary folder: the game's save check, the name check on every
+- `game_twins_test`: the coop save copies on a temporary folder: the game's save check, the name check on every
   write (the SBO session record `StellarCoopSBO0N.bin` included), the manifest, the backup before the first copy,
   torn reads and failed writes, the requests and the switch against a fake game (refused during SB's own reload too),
-  the plant of a built save as one co-op copy with its mark, the export's refusal of a planted copy, and the team items
+  the plant of a built save as one coop copy with its mark, the export's refusal of a planted copy, and the team items
   named only in the record of limited buys (`SBShopHistory`) left out of that refusal;
 - `game_rotation_test`: the per-save copies' folder: the names it accepts (`<UTC>.sav`, `-pre.sav`, `-session.sav`,
   `-replaced.sav`, a `-<n>` after a clash) and every other name refused, a free name on a clash, the drop that keeps
@@ -1608,7 +1608,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
 - `world_teamshop_shop_ui_test`: the team shop screen's guard (`world/teamshop/shop_ui.h`: a client, its UI manager,
   in game and playing), its answer word's round trip, the `teamshopui=` line and the log lines;
 - `world_maps_sboxion_sboxion_test`: SBO Xion's two guards (`world/maps/sboxion/sboxion.h`), one case for each guard.
-  For `sbo xion`: the client made, co-op saves, an entered slot, in game, playing, no warp, no camp request, no
+  For `sbo xion`: the client made, coop saves, an entered slot, in game, playing, no warp, no camp request, no
   reload, client `+0x100` at 0, the logic actor, no theater, photo mode off, a current zone not of type 3, 5 or 6,
   no Boss Challenge byte, the asked zone's row, its type 5 and its world row. For `sbo xion leave`: the zone
   compared with the client's (another zone, another FName number, none asked), then the same flow guards, the
@@ -1745,7 +1745,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
     clock (a knockdown inside a window, a 10 s pause, a 60 s freeze counted unchecked, an effect listed past its life
     logged once with windows off for the run), a copy gone or dying before its check skipped with no latch, her poise
     line taken at her owner epoch only and the `fight=` line's `stagger=` field;
-  - the PvP test's mode in the worker (a co-op save and a linked friend, never beside the shared fight either way, her
+  - the PvP test's mode in the worker (a coop save and a linked friend, never beside the shared fight either way, her
     pvp lines alone reaching the job with her SteamID, its own sent reliable, no restart at a host change, a pause and a
     new session when her link drops and comes back, `sbo pvp off`);
 - `game_fight_sync_test`:
@@ -1917,7 +1917,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   keys' hash, the lookup through inline and allocated buckets and along a chain of collisions, each refusal with no
   write, and the passes (a gate set with its old value kept, set again after the game built its map again, its old
   value back once unwanted, nothing read while neither gate is wanted or ours); the worker's side: no gate wanted off
-  a co-op save, slow motion only with no friend linked, the asks cleared by `off`, a Lua load and a refusal, and a
+  a coop save, slow motion only with no friend linked, the asks cleared by `off`, a Lua load and a refusal, and a
   gate's state logged from the first pass that read its ask, never from an earlier one; the level flight's hold: the
   flight key set again only while the controller's pawn flies with none held, never after a press of the jump key
   in that flight until it ends (a jump key held from before the flight counts only once let go and pressed again);
@@ -1990,7 +1990,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   change (another photo UI object and a row that reads null, then the next shot counting again), a result outside 0,
   1 and 3, a new ask starting at no shot, the answer's text and the engine line's field (`none unpinned`, `none off`,
   `none fault`, an ask not taken yet);
-- `ui_pad_test`: the controller's events for the co-op menu (each press, up and down repeating while held, a D-pad
+- `ui_pad_test`: the controller's events for the SBO menu (each press, up and down repeating while held, a D-pad
   diagonal read as up or down and the stick along its main axis, which keeps its pressed axis near 45 degrees, the
   stick's thresholds, View held 1 s, D-pad Right held 1 s for the function wheel, LB, RB and Y once a press and in event
   order with up's repeat going on, a disconnect, the event queue), which XInput slots each poll asks, `PadKeys` (a held
@@ -2149,7 +2149,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   refuses, her dialogue wait closed once, a skip, the host's end with her copy played out, the replay guard and its
   expiry, a first take that differs, a scene that never shows, a refused start, a busy game, a second start while her
   copy still starts, an attach, a quest row, a talk, trips that wait for her copy, the host's position rate, sequence
-  numbers, the queue while she loads and its overflow, a new partner, the feature off, her save not a co-op save and the
+  numbers, the queue while she loads and its overflow, a new partner, the feature off, her save not a coop save and the
   status line. The host's choice and QTE results go before his skip, his position and the end of a theater they closed
   in; those of a play he does not share are logged once.
 - `game_story_sync_test` adds phase 3's leader per scene: the guest leading Raven's QTE scene with the host following,
@@ -2191,7 +2191,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   each guest's lines to the engine under her own SteamID, the second guest's step dropped and the pair's taken, another
   member's line never reaching a guest's engine, the pair gone with pair 0 while the second guest stays, the left guest
   logged under her own SteamID);
-- `story_quests_own_test`: the mod's own quests in a fake quest unit (`story/quests/own.h`): nothing read off a co-op
+- `story_quests_own_test`: the mod's own quests in a fake quest unit (`story/quests/own.h`): nothing read off a coop
   save, on SB's logic thread or before the world and the manager exist; the ID map through its inline and heap bits; the
   prologue and Quest_Epic_11 read beside "On Time"; each request word's one call (an acquire once, never when held; a
   first task's Complete only at that word's group with its task in progress, through SB's Complete and no other
@@ -2396,7 +2396,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   that changes nothing, the remove back to the same bytes and the check of each state. A file of another hash is
   refused by each command. Apply and remove refuse while the game runs. A remove after a line of the stand-in changed
   restores the shipped backup, or refuses without one. Then the stand-in with both blocks runs in Lua 5.4 on temporary
-  saves: solo save only, co-op copy only (the fallback), both (the union, the first path put back), neither, the cache
+  saves: solo save only, coop copy only (the fallback), both (the union, the first path put back), neither, the cache
   reset. On a PC with CNS v2.2 installed, a copy of its `main.lua` goes through apply, a Lua load and remove. Without
   it, the test says so;
 - `story_lines_test.py`: `tools/story_lines.py` on an invented 29-line example with a known digest, on
@@ -2456,7 +2456,7 @@ refused at the hello. Read `UE4SS.log` and `sbo-link.log` on every PC after each
 
 ## Solo probe: spectate
 
-`sbo spectate test` checks spectate's game parts on one PC, without a friend. It needs a co-op save, no online
+`sbo spectate test` checks spectate's game parts on one PC, without a friend. It needs a coop save, no online
 session, `sbo loopback 0 0 0` running (so that your life state is read) and your EVE on the game's Dead screen (life
 state 3). Back up the save first: the respawn refills your recovery items in it.
 
@@ -2474,7 +2474,7 @@ standalone). The native part gives the death screen back after 14 s at most if t
 
 ## Solo game test: emote wheel and test tools
 
-One PC, a co-op save, in an open area with no enemy near. Read `UE4SS.log` after each row. None of these rows has
+One PC, a coop save, in an open area with no enemy near. Read `UE4SS.log` after each row. None of these rows has
 run yet.
 
 1. Hold F2: the wheel shows at the screen's centre. Move the mouse: the camera stays still and the slot under the

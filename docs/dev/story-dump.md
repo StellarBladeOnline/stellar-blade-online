@@ -2,7 +2,7 @@
 
 The story dump prints the state of the story that Stellar Blade keeps in a save: quests and their tasks, mission
 records, and the state of each zone's doors, lifts, pickups, NPCs, triggers and event actors. It is a research tool
-for the co-op work, to see which of these values change at a story step and which ones two players would have to
+for the coop work, to see which of these values change at a story step and which ones two players would have to
 share. It only reads. Nothing in it writes a save or changes the running game.
 
 It has three parts:

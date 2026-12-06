@@ -148,7 +148,7 @@ it at Confirm.
 
 - The join over HTTPS, `POST /v1/realm/join` with the API token of the sign-in. Its body names the map's hash as
   `region`, the link protocol, the mod's x.y.z version and the game build. A solo player names herself as host with no
-  members. The host of an online session lists her members past the handshake, 7 at most. A member names her host and
+  members. The host of a Coop session lists her members past the handshake, 7 at most. A member names her host and
   lists none. A match lobby is no group. When the group changes while realm is on, the game leaves the session and
   joins again with the new group. A member whose host has no seat yet gets 409 and tries again every 7 s.
 - Over UDP, sealed with AES-128-GCM and the join's key: `hello` with an empty name, then `presence` 10 times a second,

@@ -15,12 +15,12 @@ player's quest unit (the quest manager at `0x147037428`, its unit from `FUN_141c
 latch. The pass walks the unit's three quest arrays (in progress, complete, failed) and its ID map, and for each shared
 quest reads its state, its active group and the state of each task the game made for it. Before each pass and each call
 it checks that it is not on the game's logic worker thread (whose ID the game keeps at `0x1470683b0`) and that the save
-is still the co-op save it started on: another save ends the side with `SBQ35 off slot` (the worker starts a new one
-on the next co-op save), while a load (the title screen, a map change) only pauses it.
+is still the coop save it started on: another save ends the side with `SBQ35 off slot` (the worker starts a new one
+on the next coop save), while a load (the title screen, a map change) only pauses it.
 
-- In an online session of more than 2 players, the host's side runs one `quest::Host` per guest linked past the
+- In a Coop session of more than 2 players, the host's side runs one `quest::Host` per guest linked past the
   handshake, in the order they came. The pass reads his quests once and feeds every Host. Each Host keeps its guest's
-  `h` lines in the one record of the co-op slot. It sends her our `on`, her own snapshot and her lines. A guest who
+  `h` lines in the one record of the coop slot. It sends her our `on`, her own snapshot and her lines. A guest who
   comes gets a Host and our `on` line; one who leaves loses hers. Neither starts the side again. Only the pair's step
   lines are taken (story together runs within the pair): the host's game makes a step the pair made first. His
   next read brings it to the others. Any other guest sends none. Her quest stays ahead of the host's until his game
@@ -63,9 +63,9 @@ on the next co-op save), while a load (the title screen, a map change) only paus
   gone, or a started Epic or Sub quest that none of the unit's three arrays lists, waits for the next pass to read the
   same objects, so a quest unit read while the game still fills it sends, records and applies nothing.
 
-The record beside each co-op slot (`StellarCoopQuests0N.txt` in the account's save folder) keeps, per friend, the
+The record beside each coop slot (`StellarCoopQuests0N.txt` in the account's save folder) keeps, per friend, the
 host's marks (`h` lines) and the host lines the guest's game took (`g` lines). The worker writes it through the same
-name check as the co-op copies, at most once a second and only on a change, as a temporary file renamed over the old
+name check as the coop copies, at most once a second and only on a change, as a temporary file renamed over the old
 one. A bad line only loses that quest's marks; her live quests always decide what is made.
 
 ## Following the host
@@ -78,7 +78,7 @@ she stands on his map.
 - The guest's Lua sends `camps? <id>` when she presses F7 (`follow_key`) or types `sbo travel host` while the host is
   on another map. With `follow_host=always` it sends one 5 s after the host arrived somewhere new. It sends one at
   most each 2.5 s. A camp travel whose host came to her map before the call asks his spot instead.
-- In an online session of more than 2 players, each guest asks the host only and reads the host's map and place from the
+- In a Coop session of more than 2 players, each guest asks the host only and reads the host's map and place from the
   ghost in the slot of the host's `member=` line (slot 0, `online/partner/wiring.lua`'s puppet, on every guest). The
   host's Lua answers while any guest is linked, by the number its native part gave each request. That part sends the
   answer to the guest who asked alone, with her own number (see [The camps
@@ -128,7 +128,7 @@ she stands on his map.
 - After an accepted call, the native part reads the game's warp block every 250 ms: `pending`, `warping`, `arrived`,
   or `refused:stuck` when the warp has not started 10 s after the call. `sbo status` shows it as `travel=` on the
   engine line, and `sbo-link.log` has one line per call and per state.
-- The guards, read before the request and again before each call: a guest in a session, on a co-op save, her EVE
+- The guards, read before the request and again before each call: a guest in a session, on a coop save, her EVE
   alive, no warp or respawn under way, the game not paused and not in photo mode or a menu, no Night Operation run, no
   cutscene in her game. While shared enemies run, no boss fight and no enemy in battle within 30 m on her side (the
   `fight=` line's `boss=` and `battle=`). No [solo area](#solo-areas) on her side (`zonetype=` on her engine line) or
@@ -137,7 +137,7 @@ she stands on his map.
   `world/maps/sboxion`'s ways. Its zone is no solo area for the host on its map nor for us in its area. The way in
   (the host on its map, we elsewhere): `ready()` first (a reason gives the `noxion` notice, nothing asked), then his
   `spot?` as on his map, then `enter('host', <his point>)`, SB's URL warp next to him. The way out (we on its map, the
-  host elsewhere): `leave()`, SB's reload of the co-op save. Both on its map: no offer and no travel. With
+  host elsewhere): `leave()`, SB's reload of the coop save. Both on its map: no offer and no travel. With
   `world/maps/sboxion` off, the host there stays in a solo area.
 
 ### The spot warp
@@ -172,7 +172,7 @@ serves the follow on the host's map, the second hop after a camp travel and the
 - `sbo-link.log` has `travel spot call <x> <y> <z> <yaw> ret=<0|1> other=<0|1>` or `travel spot refused: <why>`, then
   the watch's states as for a camp travel.
 - `sbo travel spot [<world>] <x> <y> <z>` makes the same call alone, with yaw 0, under `sbo travel probe`'s guards
-  (solo, a co-op save). With a world of `core/worlds.lua`, found with `FNAME_Find`, its FName goes to the record's
+  (solo, a coop save). With a world of `core/worlds.lua`, found with `FNAME_Find`, its FName goes to the record's
   `+0x00`. `FUN_141cdfe70` copies that to client `+0xa6c` and sets `+0xa26` when it is not None and differs from the
   client's world at `+0x60`. Where EVE lands then is a question for the in-game test.
 
@@ -234,7 +234,7 @@ build 26123051's, and the hook is never installed off the pinned build.
 
 Each game reads its own EVE's life state with its vitals (`life=` in `sbo status`) and the friend's from her vit line:
 down in life state 3 to 5 or at 0 HP, alive in 1 or 6, unknown in any other state or when no vit line came for 3 s. In
-an online session of more than 2 players, Lua reads each member's from her `vit=` status line (the slot-0 member's
+a Coop session of more than 2 players, Lua reads each member's from her `vit=` status line (the slot-0 member's
 from `mate=`). The native worker hands the pair's state to the shared fight's job as a local message, on each change
 and once a second. It never goes on the wire. The native read (`link/protocol.h`'s `life_of`) takes life state 2 as
 Coma before the 0 HP rule, since a Coma EVE has 0 HP. The boss claim rule below counts a member in Coma as up; the
@@ -263,7 +263,7 @@ hand-overs count her as down.
 ### Revive
 
 The revive runs on the downed player's side (`online/group/group.lua`, every 250 ms) and sends nothing: her game reads
-its own state, the friend's vitals and the friend's ghost. The friend's game calls nothing. In an online session of more
+its own state, the friend's vitals and the friend's ghost. The friend's game calls nothing. In a Coop session of more
 than 2 players, every member past the handshake counts as a friend: her vitals from `vit=` (or `mate=` for slot 0) and
 her ghost from her slot (`online/partner/wiring.lua`'s puppet for slot 0, `online/partner/ghosts.lua`'s for slots 1 to
 6). The nearest member alive within the distance revives; the wait notice names the first member alive on her map while
@@ -301,7 +301,7 @@ none is near enough.
   game shows them for the host and the pair only (`host=` line's `id` and `pair`): a guest outside the pair has no
   `boss=0` on her `fight=` line, as her shared fight never runs, so her game never makes the call. Her own game logs
   `revive waits: no shared fight` and shows no wait notice. It shows no down notice either, for the same reason.
-- In SBO Xion (`area=Zone_SBO_Xion` on our engine line) the native part pauses the shared fight. A co-op save
+- In SBO Xion (`area=Zone_SBO_Xion` on our engine line) the native part pauses the shared fight. A coop save
   (`slot=coop`) takes the place of `boss=0`, so every member there can be revived and gets the down notice. The wait
   notice gives `world/maps/sboxion`'s `friend_wait()`: the seconds left before its own respawn
   (`Otherwise you get up here in <n> s.`). With no such respawn to come (its recovery off or stopped, its call asked)
@@ -311,7 +311,7 @@ none is near enough.
 - A [solo area](#solo-areas) stops the revive: on her side it waits (`revive waits: solo area`). A friend in one does
   not count as near (`friend in a solo area` when no other friend is). The friend's down notice waits while either
   side stands in one.
-- `sbo revive test` makes the same call alone, at the death screen of a co-op save outside a session, for the first
+- `sbo revive test` makes the same call alone, at the death screen of a coop save outside a session, for the first
   in-game check.
 - With both players down, nobody can revive. Each respawns at a camp in their own game, each world resets on its own,
   and same spawns brings the guest's enemies back to the host's set.
@@ -351,7 +351,7 @@ The way back runs on the dead player's side (`online/group/group.lua`), with the
 
 - The target: on a guest the host (his `host=` line's member, else slot 0's); on the host the living guest on his map
   nearest his EVE (her ghost's feet), leaving out a guest whose ghost is not placed.
-- The offer comes once per death while all of these hold: her life state 3 under the playing death screen, a co-op
+- The offer comes once per death while all of these hold: her life state 3 under the playing death screen, a coop
   save (`slot=coop`), `revive=on`, no Night Operation run, `boss=0` on the `fight=` line, the target alive by her
   vitals on her map, no solo area on either side, no respawn call of hers in this death yet and none in the 10 s
   before it started. With `follow_key=none` or `follow_host=off` a log line takes the notice's place. With
@@ -402,14 +402,14 @@ zone makes the game's zone reset for its own EVE. This has not been tested in ga
   engine line shows `zonetype=<n> area=<zone|none> rest=<ours>:<area>:<type> starts=<n>`. `area=` is world `+0x90`
   only while the logic's zone (`+0x598` of the object at `0x1470373e0`) is the same, else `none`. `sbo-link.log` has
   `zone reset start: type <t> guid <g> ours|another in <zone>` for each start.
-- A start of ours sends `rest <area>` while linked with `shared_world=on`, on a co-op save, outside a solo area, with
+- A start of ours sends `rest <area>` while linked with `shared_world=on`, on a coop save, outside a solo area, with
   an area read: type 1 at once, type 2 only after our EVE read alive for 10 s (else it is a death's camp respawn).
   None goes within 10 s of our own `ServerRequest_ResetZone` call. The link adds our SteamID: a guest sends it to the
   host, the host to every guest. The host relays a guest's rest to the other guests, one each 2 s from each guest,
   only when it names her (see [The rest line](steam-link-internals.md#the-rest-line)).
 - A received rest waits in a queue, one per zone. A zone reset in our game in the last 30 s (our own rest, a call
   already made) drops it. Each second the queue is read again. A rest is dropped with one log line
-  (`rest: <why> (<zone> of member <SteamID> dropped)`) once the session ended, with `shared_world=off`, off a co-op
+  (`rest: <why> (<zone> of member <SteamID> dropped)`) once the session ended, with `shared_world=off`, off a coop
   save, outside its zone (`area=`), with no life read, in a solo area of ours, with no `boss=` and `battle=` on the
   `fight=` line (no shared fight in this game), in a game that is not standalone, or for a zone `FNAME_Find` does not
   know. It waits through a fight, a cutscene, a pause, no EVE, a respawn or warp, our EVE down, a GUID read as 0 or no

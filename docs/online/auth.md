@@ -1,9 +1,9 @@
 # SBO sign-in
 
 Public play in Stellar Blade Online needs a sign-in with the SBO server, `auth.stellarbladeonline.com`. Public play is
-a Public online session, the Public tab of Find a session, a Public match lobby and Search in the
+a Public Coop session, the Public tab of Find a session, a Public match lobby and Search in the
 [SBO lobby](lobby.md#search), whichever mode it searches. Solo play never contacts the server. Neither do Friends
-only, Invitation and Private online sessions, the Friends tab's search or a Private match (one that only a join code
+only, Invitation and Private Coop sessions, the Friends tab's search or a Private match (one that only a join code
 opens).
 
 No game has signed in yet: the in-game test waits for the server to go online.
@@ -17,12 +17,12 @@ switch is `kSignIn` in `native/src/link/protocol.h`, set by the CMake option `SB
 
 The mod signs in when you do one of these without a valid sign-in:
 
-- host a Public online session. Public is the default of Who can join on the
+- host a Public Coop session. Public is the default of Who can join on the
   [Create a session screen](../players/interface.md#create-a-session-screen), so Host a session signs in unless you
   pick Friends only, Invitation or Private;
 - open the Public tab of [Find a session](../players/playing-with-a-friend.md#finding-a-session), or run
   `sbo list public`;
-- join a Public online session or a Public match lobby, from a row, a Steam invite, the Friends tab or `sbo join`;
+- join a Public Coop session or a Public match lobby, from a row, a Steam invite, the Friends tab or `sbo join`;
 - start Search in the SBO lobby with free-for-all, score attack or Doro race picked, or run
   `sbo match search <mode>`.
 
@@ -41,7 +41,7 @@ HTTPS connection to `auth.stellarbladeonline.com` on port 443. It reads the serv
 `{"ticket":"<hex>"}`. The server asks Steam whose ticket it is. The mod cancels the ticket once the server has answered.
 
 The request carries nothing else of yours: no save, no setting, no Steam name. Its User-Agent is
-`StellarCoop/<mod version>`. The server sees the PC's IP address, as any web server does. WinHTTP uses Windows' proxy
+`SBO/<mod version>`. The server sees the PC's IP address, as any web server does. WinHTTP uses Windows' proxy
 settings.
 
 ## What the mod keeps
@@ -58,7 +58,7 @@ Both stay in the game's memory. They never go into a file, a log line, `sbo-stat
 `native/src/online/auth/` and `native/src/link/`: no log, file or notice call there names the ticket, the token or a
 proof. A game restart forgets them: the next public request signs in again.
 
-While you stay in public play (in a Public online session or a Public match lobby, as host or guest, or with a public
+While you stay in public play (in a Public Coop session or a Public match lobby, as host or guest, or with a public
 request waiting), the mod signs in again 30 min before the proof ends. Outside public play it does not renew.
 
 The mod checks its own proof before it uses it: the signature must verify with the server's keys. The keys come from the
@@ -73,7 +73,7 @@ before its `iat` to 60 s after its end.
 
 ## What other players see
 
-- The host of a Public online session or a Public match lobby writes her proof in the lobby key `sbo_proof`. When a
+- The host of a Public Coop session or a Public match lobby writes her proof in the lobby key `sbo_proof`. When a
   Public match lobby changes owner, the new owner writes hers.
 - A joiner checks the host's proof right before her first message to the host. It must verify with the server's keys,
   name the SteamID of the lobby's owner and be within its 12 h. A host whose proof fails is left before any message. In
@@ -81,7 +81,7 @@ before its `iat` to 60 s after its end.
 - The joiner sends her own proof in that first message, the hello. The host checks it with the joiner's SteamID. A
   joiner whose proof fails is refused. She sees `<host> refused the link: this public session needs a valid SBO
   sign-in`.
-- A Public online session holds up to 4 players. Each guest proves herself to the host only. The host's `let` line
+- A Public Coop session holds up to 4 players. Each guest proves herself to the host only. The host's `let` line
   names the members it let in, all of them past its check, so guests greet each other with hellos of five fields and
   check no proof.
 - A Public match lobby holds up to 8 players. Every guest greets every member. Each of her hellos carries her proof.
@@ -89,7 +89,7 @@ before its `iat` to 60 s after its end.
   hello. A guest whose proof fails is refused: that guest never links with her while the lobby lasts.
 - The Public tab hides a session whose `sbo_proof` does not pass the check for the SteamID in its `sbo_owner`. The
   Friends tab checks none.
-- A running online session or match is never checked again. A proof that ends or a ban that lands while you play
+- A running Coop session or match is never checked again. A proof that ends or a ban that lands while you play
   changes nothing until the next join.
 
 If the host's proof ends while she hosts (every renewal failed), `sbo_proof` becomes empty. New joiners then leave
@@ -109,13 +109,13 @@ The server refuses a banned account's sign-in with HTTP 403 and the error `banne
 once and shows `SBO has banned this account from public play: <reason>`, with the server's reason cut to 60 bytes, or
 `no reason given`. The ban takes effect at the account's next sign-in. A proof given before the ban stays valid until
 its end, so other games accept it for at most 12 h after the ban. Solo play and Friends only, Invitation and Private
-online sessions are not affected.
+Coop sessions are not affected.
 
 ## When the server does not answer
 
 A sign-in lasts 12 h, so a short outage stops nobody who signed in before it. A failure other than a ban keeps a proof
 that is still valid. Once that proof ends, a public request shows the notice that the server does not answer. Solo play,
-the Friends tab's search and Friends only, Invitation and Private online sessions work as always.
+the Friends tab's search and Friends only, Invitation and Private Coop sessions work as always.
 
 These count as no answer: no connection, a timeout, an answer over 64 KiB, an answer the mod cannot read, any HTTP
 status other than 200 or the ban, a proof that does not verify, no ticket from Steam within 10 s or a ticket Steam
@@ -170,7 +170,7 @@ a name of 48 bytes. A hello may then be 577 bytes (`kMaxHello`), every other mes
 
 In a Public lobby the link shows the SBO name of a proof that passed in place of the Steam name: the host sees each
 joiner's, a joiner sees the host's, every member of a Public match lobby sees the others'. A guest of a Public online
-session holds no other guest's proof, so she sees the other guests' Steam names. The host of a Public online session
+session holds no other guest's proof, so she sees the other guests' Steam names. The host of a Public Coop session
 writes her SBO name in `sbo_host`. The Public tab of Find a session shows the name from each row's proof. Friends only
 and Invitation sessions keep Steam names.
 

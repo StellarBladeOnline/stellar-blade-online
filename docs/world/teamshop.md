@@ -1,7 +1,7 @@
 # Team shop
 
 The team shop sells outfits made by SBO team members for gold, in Stellar Blade's own shop screen. Type
-`sbo teamshop` in the console on a [co-op save](../players/saves.md#co-op-saves). The screen is the one the vending
+`sbo teamshop` in the console on a [coop save](../players/saves.md#coop-saves). The screen is the one the vending
 machines open. It lists the team's items with their prices in gold. Its lines go to `UE4SS.log` as
 `[SBO][TS]`. It has not been tested in game yet.
 
@@ -21,7 +21,7 @@ Each player buys in their own game. Nothing of the shop goes over the Steam link
 ## The rows
 
 The shop's items and the shop itself are rows the mod adds to the game's tables (ItemTable, ShopItemTable and
-ShopTable). They go in at the title screen, once a game run, when the co-op save files are picked. Your own saves
+ShopTable). They go in at the title screen, once a game run, when the coop save files are picked. Your own saves
 never get them. The mod then reads every row back. Rows refused, stopped on a fault or read back other than written
 keep the shop shut for the game run. The log says why once.
 
@@ -31,8 +31,8 @@ The export leaves that record out. Once EVE no longer holds the item, the save c
 
 ## When `sbo teamshop` refuses
 
-- On your own saves: the shop opens on a co-op save only.
-- The rows are not in: load the co-op save from the title, where they go in first.
+- On your own saves: the shop opens on a coop save only.
+- The rows are not in: load the coop save from the title, where they go in first.
 - The rows were refused, stopped on a fault or read back other than written: the message names the reason.
 - Without the Steam link, or with a native part older than the shop.
 - After the shop screen's fault this game run.

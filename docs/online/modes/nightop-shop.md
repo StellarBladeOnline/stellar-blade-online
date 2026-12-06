@@ -69,7 +69,7 @@ plays the animation and changes HP and the gauge, that the Shock Bolt shows in t
 what happens to a cut item left in the inventory when the game saves: after a restart the rows are not in until the next
 buy of that item or the next `sbo nightop shop` (or `sbo lion rows` for the stimpacks). How the game loads an
 item it has no row for is not known. Use them up or
-keep a backup of the co-op save. If the Shock Bolt is selected, switch to another ammo before you save or quit from the
+keep a backup of the coop save. If the Shock Bolt is selected, switch to another ammo before you save or quit from the
 menu; the game's autosaves at a camp or a zone change keep the selected slot too.
 
 ## The shop screen (`sbo nightop shop`)
@@ -83,7 +83,7 @@ the item's carry limit leaves (30 Shock Bolts) and 99.
 
 What the command does, in order:
 
-1. It checks the co-op save, your Steam ID, that no run is on and that the game plays (no pause, no menu screen).
+1. It checks the coop save, your Steam ID, that no run is on and that the game plays (no pause, no menu screen).
 2. It asks the native part for three rows batches at once, through `sbo lion`'s flow (their `[LI]` lines start with
    `lion`, `bolt` and `shop`): the stimpacks' (the lion rows batch), the Shock Bolt's (which also grows EVE's gun
    lists, as a Shock Bolt buy does) and the shop's own 6 rows. The shop's go last because they have not been added in
@@ -93,7 +93,7 @@ What the command does, in order:
 3. It reads EVE again and stops if her map changed while the rows were asked. Then it puts as many Beta Seeds in the
    inventory as your wallet holds (seeds left over from a crash are taken out first), waits until the native part
    counts them, and asks it to open the screen. The Shock Bolt is on sale only when its rows are in and
-   `sbo-status.txt` reads `shock=in`. Until the screen opens, each step first checks that the co-op save the wallet
+   `sbo-status.txt` reads `shock=in`. Until the screen opens, each step first checks that the coop save the wallet
    belongs to is still the one loaded.
 4. While the screen is open, each change of the seed count is written to your wallet at once.
 5. When you close the screen, the wallet keeps what is left and the seeds leave the inventory.
@@ -102,7 +102,7 @@ Beta Seeds are in the inventory from step 3 until they leave after the close. A 
 included, holds them. So does a save made after a removal that failed: the log then says that the next
 `sbo nightop shop` takes them. That screen sets the count back to the wallet. A game restarted from such a save
 loads Beta Seeds before the shop's rows are in. How the game loads an item it has no row for is not known (as for
-the cut items above), so keep a backup of the co-op save. Each step logs a `[SBO][NR]` line in `UE4SS.log`:
+the cut items above), so keep a backup of the coop save. Each step logs a `[SBO][NR]` line in `UE4SS.log`:
 
 ```
 [SBO][NR] shop: 41 points; its rows asked
@@ -115,7 +115,7 @@ the cut items above), so keep a backup of the co-op save. Each step logs a `[SBO
 
 The command answers at once with
 `OK: Night Operation shop: 41 points as Beta Seeds; SB's shop screen opens once its rows are in ([NR] lines)`. It
-answers with one `STOP:` line and opens nothing when the save is not a co-op save, the Steam link has no Steam ID yet,
+answers with one `STOP:` line and opens nothing when the save is not a coop save, the Steam link has no Steam ID yet,
 a run is on, the game is paused or shows one of its screens, the screen is already open, `sbo-status.txt` has no
 `nightshop` line (an older DLL) or reads a fault there, or the wallet holds more than 999999 points.
 
@@ -129,7 +129,7 @@ reason. A notice says `The Night Operation shop could not open. UE4SS.log says w
 open stays open.
 
 When another save was loaded before the open (or a load still reads no save), the mod stops in the same way but adds no
-seeds, asks no open and removes nothing. Seeds it already added stay with the co-op save. The next
+seeds, asks no open and removes nothing. Seeds it already added stay with the coop save. The next
 `sbo nightop shop` there takes them.
 
 - After a fault in the native part's shop calls, the mod can no longer read or close the screen: the seeds it counted
@@ -178,9 +178,9 @@ OK: Night Operation shop, 41 points: 1 HP_Potion 15, 2 HP_Potion_Small 10, 3 Pul
 
 `sbo nightop buy <n> [count]` buys 1 to 10 of item n, 1 when the count is left out. The answer reads
 `OK: bought 2 HP_Potion for 30 points; 11 left`. The game's own request for adding an item puts it in the inventory
-of the co-op save, with the game's pickup message. The buy takes no points and answers with one `STOP:` line when:
+of the coop save, with the game's pickup message. The buy takes no points and answers with one `STOP:` line when:
 
-- the save is not a co-op save, or the Steam link has not given the mod your Steam ID yet;
+- the save is not a coop save, or the Steam link has not given the mod your Steam ID yet;
 - the item number or the count is not a whole number in range, or a word follows them;
 - a run is on, or the shop screen is open;
 - the game is paused or shows one of its screens;
@@ -193,7 +193,7 @@ The points go once the game's request has returned. If the game turns the item d
 are gone all the same, so check the inventory after a buy. The first potion or grenade a save gets can open the game's
 guide for it, as a buy at a camp does. In the game's tables, none of items 1 to 4 feeds a Steam achievement.
 
-Your points are kept per Steam ID and co-op slot, in `sbo-night-<steamid>-<index>.txt` in the mod folder, one line
+Your points are kept per Steam ID and coop slot, in `sbo-night-<steamid>-<index>.txt` in the mod folder, one line
 with the number. The game never reads that file, so restoring a save backup does not give points back or take them
 away. `sbo off` leaves the file as it is. An install never removes it. `tools/install.py --uninstall` backs it up
 with the mod's other files. While the file cannot be opened (another program holds it, or access is denied), a run's
@@ -202,7 +202,7 @@ as it is.
 
 ## Night Operation at Roxanne's
 
-On a co-op save, Roxanne in Xion's Scrap Market offers Night Operation in her dialogue. Talk to her as usual: above
+On a coop save, Roxanne in Xion's Scrap Market offers Night Operation in her dialogue. Talk to her as usual: above
 her Shop and End Conversation choices, the list shows Night Operation (Easy), Night Operation (Normal), Night Operation
 (Hard) and Night Operation supplies, in the game's language. The game ships no such dialogue. Her graph's one dormant
 Night Operation branch only greets a customer who paid her in Beta Seeds. Nothing reaches it. So the mod lends her
@@ -212,7 +212,7 @@ four of the game's test choice rows, which no story dialogue lists.
   `Night Operation starts once you leave Xion and no one is within 40 m.` A run never starts in Xion, so it starts on
   its own once EVE is out of Xion, the game plays and no one is within 40 m, as `sbo nightop start <level>` would
   (the mod tries every 5 s, through that command's own checks). `sbo nightop stop` drops the booking. In a Steam
-  session only the host's pick books a run; a guest's pick shows `In an online session, only the host starts Night
+  session only the host's pick books a run; a guest's pick shows `In a Coop session, only the host starts Night
   Operation.` The host's start asks the guest to join. The booking holds until the guest's answer. When the guest
   cannot join (another map, more than 50 m away, a game screen up), the host gets a notice with the reason and the
   mod asks again 30 s later, until the run counts down or `sbo nightop stop` drops the booking.
@@ -222,21 +222,21 @@ four of the game's test choice rows, which no story dialogue lists.
 Nightmare is not in her list: the choice box has six slots. Her own two choices take two of them.
 `sbo nightop start nightmare` starts it.
 
-Once EVE is in Xion on a co-op save, the mod reads the game's language, edits the rows in place (each checked first,
+Once EVE is in Xion on a coop save, the mod reads the game's language, edits the rows in place (each checked first,
 then read back: InteractionGraphExec `Success2`, the one her End Conversation uses, NextTaskTagName `None`, and
 DisplayText the label in that language, or in English for a language the game does not ship), then asks the native part
 to point her choice list in the game's select cache at the four rows and her two (`roxanne on`). The labels take the
 game's language each time the rows are armed: at the next Lua load (game start or Ctrl+R), or when her choices come back
-after `sbo off` or after a save that is not a co-op save. Going to the title and loading a co-op save keeps the labels.
+after `sbo off` or after a save that is not a coop save. Going to the title and loading a coop save keeps the labels.
 
 A pick is read from the game's choice boxes, looked for every 250 ms so a box the game builds for a later talk is read
 too: a selected line turning from none to one, and that line's text matched against the labels.
 
-Everything goes back on `sbo off` and on a save that is not a co-op save: the choice list first (asked again every 10 s
+Everything goes back on `sbo off` and on a save that is not a coop save: the choice list first (asked again every 10 s
 until the native part has put it back), then the rows' shipped values. Until the list is back, and after a fault in its
 calls, the rows keep the goodbye, which ends the talk on any save. A map load, leaving Xion included, reads no save for
 a while: a booking and her choices hold through it. The supplies' shop screen waits up to 30 s for the game to play
-(while it is paused or loading), then the pick goes. The title screen and another co-op save drop the booking and the
+(while it is paused or loading), then the pick goes. The title screen and another coop save drop the booking and the
 supplies pick. Nothing is saved. A game restart undoes it too.
 
 Talking to her still runs her own graph, so her first meeting and her side quest start as without the mod. No quest,
@@ -257,7 +257,7 @@ item, achievement or save call is added.
 A step that fails logs a `STOP: roxanne` line and leaves her two choices as the game ships them until the next Lua load
 (the rows it wrote are put back, also when a label does not read back; nothing is asked of the native part). After
 a Ctrl+R while her list still holds the six choices, a step that fails leaves the rows as they are instead, since they
-only play her goodbye; `sbo off` or a save that is not a co-op save puts them back.
+only play her goodbye; `sbo off` or a save that is not a coop save puts them back.
 `sbo-status.txt`'s `roxanne=` line is described in
 [Status lines](#status-lines).
 
@@ -295,7 +295,7 @@ that worked. The screen sells the Shock Bolt only then. Nothing else adds these 
   the save loads into a
   game without them, with the mod installed as without it. The readers of the selected slot found so far check it
   against their list's length, so slot 6 should read as no ammo. The code that restores the slot from the save was
-  not traced. How the game loads bolts it has no row for is not known. Keep a backup of the co-op save. Switch
+  not traced. How the game loads bolts it has no row for is not known. Keep a backup of the coop save. Switch
   to another ammo before you save or quit from the menu (which saves).
 - Only your game has it. What your friend sees of a shot in a session is untested.
 
@@ -327,7 +327,7 @@ normally after you switch ammo.
 
 `sbo nightop shop` and Roxanne's choices are described in
 [The shop screen (`sbo nightop shop`)](#the-shop-screen-sbo-nightop-shop) and
-[Night Operation at Roxanne's](#night-operation-at-roxannes). Both run on a co-op save only. The native part
+[Night Operation at Roxanne's](#night-operation-at-roxannes). Both run on a coop save only. The native part
 reports them in `sbo-status.txt`:
 
 - `shop=`, the shop's rows batch, in the same forms as the `lion=` line (see [Cut

@@ -27,7 +27,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `eve` | EVE's cut moves | `eve/` | `eve/` (`debug_keys.h`, the anim and debug parts) | [EVE's cut moves](../eve/eve.md) | The Shock Bolt's rows in `eve/bolt_rows.h` (its ammo list grower stays shared in `rows/shock.h`); `eve/chainspin_rows.lua`, its copy of the ChainSpin rows |
 | `story.scenes` | Cut scenes | `story/scenes/` | none | [Cut scenes](../story/scenes.md) | |
 | `world.maps.matrix13` | Matrix XIII | `world/maps/matrix13/` | `world/maps/matrix13/` | [Matrix XIII](../world/matrix13.md), [Lily's signal](../world/lily-signal.md) | Its rows in `world/maps/matrix13/mxiii_rows.h` and `world/maps/matrix13/signal_rows.h`; `world/maps/matrix13/level/boss_rows.lua`, its copy of the Lion's and the Gardener's rows |
-| `online.session` | Online sessions | `online/session/` | `online/session/` | [Playing with a friend](../players/playing-with-a-friend.md) | |
+| `online.session` | Coop sessions | `online/session/` | `online/session/` | [Playing with a friend](../players/playing-with-a-friend.md) | |
 | `online.photo` | Synced photo mode | `online/photo/` | `online/photo/` | [Synced photo mode](../players/playing-with-a-friend.md#synced-photo-mode) | |
 | `fight.enemies` | Shared enemies | `fight/enemies/` | `fight/enemies/` (and the shared `game/fight/`) | [Shared enemies](../fight/enemies.md) | |
 | `story.quests` | Shared quests | `story/quests/` | `story/quests/` (and the shared `game/quests/`) | [Shared quests](../players/playing-with-a-friend.md#shared-quests-experimental) | |
@@ -38,7 +38,7 @@ category folders (`online/`, `online/modes/`, `fight/`, `world/`, `world/maps/`,
 | `world.daynight` | Day and night | `world/daynight/` | `world/daynight/` | [Day and night](../world/daynight-internals.md) | `Rule.solo` in `world/daynight/rule.lua`, its copy of the weather's solo rule; `world/daynight/weather_light.h`, the weather's factors on the env values it writes |
 | `world.weather` | Weather | `world/weather/` | `world/weather/` | [Weather](../world/weather.md), [Weather: how it works](../world/weather-internals.md) | `world/weather/effect_job.h`, its copy of the shared fight's effect start and job push |
 | `cutmenus` | Cut menus | `cutmenus/` | `cutmenus/` (`items.h` and its part) | [Cut menus and the mailbox](../cutmenus/menus.md) | |
-| `online.saves` | Co-op saves | `online/saves/` | `online/saves/` | [Saves](../players/saves.md) | |
+| `online.saves` | Coop saves | `online/saves/` | `online/saves/` | [Saves](../players/saves.md) | |
 | `world.teamshop` | Team shop | `world/teamshop/` | `world/teamshop/` | [Team shop](../world/teamshop.md) | Its rows in `world/teamshop/teamshop_rows.h` |
 | `fight.gunmode` | Gun mode | `fight/gunmode/` | `fight/gunmode/` (its rows only) | [Gun mode](../fight/gunmode.md) | Its rounds' rows in `fight/gunmode/nikke_rows.h`; `fight/gunmode/rows.lua`, the Lua list of those rows |
 | `online.modes.scoreattack` | Score attack | `online/modes/scoreattack/` | none | [Score attack](../online/modes/scoreattack.md) | `online/modes/scoreattack/challenges.lua`, `online/modes/scoreattack/waves.lua` and `online/modes/scoreattack/run.lua`, its copies |

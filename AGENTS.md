@@ -120,8 +120,11 @@ When you split work between subagents or run a workflow:
 - Repository texts are in English. Write plainly: what the code does, with
   names, numbers and commands. No marketing words.
 - Never join two clauses with ", and" or ", but". Split the sentence.
-- Say "online session", not "co-op session" (literal command names keep
-  their words).
+- Use three names. SBO is the mod. Coop is the mode where players play the
+  story together on the coop save (`StellarBladeCoop*.sav`, on screen
+  "coop save", never "SBO save"); the host decides. Online is the MMO behind
+  the title menu's Online entry, on the Online save; the server decides. A
+  session a player hosts is a "Coop session". Never call SBO a co-op mod.
 - On-screen text goes into every language file under `ui/text/`.
 
 ## Never commit

@@ -26,7 +26,7 @@ security fixes.
 In scope:
 
 - `StellarBladeOnline.dll` and the Lua scripts in `mod/StellarBladeOnline/`;
-- the messages two games exchange over the Steam link, including what a player in the same online session or lobby
+- the messages two games exchange over the Steam link, including what a player in the same Coop session or lobby
   can send to another player's game;
 - `tools/install.py` and the release zips.
 

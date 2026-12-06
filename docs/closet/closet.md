@@ -614,7 +614,7 @@ Presets keep the worn head pieces with their variants and values. A preset head 
 out and logged: the preset still wears. A preset from an older file with no head piece leaves the worn ones on.
 `sbo closet thumbs` makes no picture of a head piece. A head piece has no body shape.
 
-## Online sessions
+## Coop sessions
 
 The ghost's capture (`online/partner/capture.lua`) reads every skeletal mesh component on EVE. Pieces on EVE show on
 the friend's ghost up to the native part's limit of 32 parts (`kMaxParts`, `native/src/game/core.h`). A mod mesh shows

@@ -2,7 +2,7 @@
 
 The keys and console commands are in [Keys and commands](../usage.md). The settings file that the Settings tab writes
 is in [Settings](settings.md). How the menu takes the game's input is in
-[Architecture](../dev/architecture.md#the-co-op-uis-input).
+[Architecture](../dev/architecture.md#the-sbo-uis-input).
 
 ## SBO menu
 The SBO menu opens on the left of the screen: a strip of tabs at the top, the tab's rows under it, EVE visible on the
@@ -21,7 +21,7 @@ there ([Online locks the settings](settings.md#online-locks-the-settings)).
 | The SBO menu on its Online tab | F5 (`menu_key`, the Settings row "Online menu") | (none) |
 | [Chat](#session-chat) on its keyboard | Enter opens the box without the strip | LB held, then D-pad Left; or the Chat entry of the function wheel |
 
-Within 3 m of a camp phone booth every opener of the menu opens the Online tab ([Co-op line](#co-op-line)). In the
+Within 3 m of a camp phone booth every opener of the menu opens the Online tab ([Coop line](#coop-line)). In the
 [SBO lobby](../online/lobby.md#the-lobby-menu) world F5 opens the lobby menu. There View held sits EVE down on a hall
 seat within 1.5 m that has no chair, or stands her up. Pressed while the menu is open, F1 or F5 closes it from any
 tab.
@@ -82,7 +82,7 @@ second select runs nothing.
 Invite a friend lists your Steam friends who are online, sorted by name, under the header INVITE A FRIEND. Each row
 shows the friend's Steam name and state: Online, Busy or Away. Up to 10 rows show at once. Up and down (D-pad, left
 stick or the arrow keys) move and wrap. A, Enter or a click on a friend sends that friend a Steam invite to your
-online session. The line under the rows then says `Invite sent to <name>.` The line shows as soon as the mod asks
+Coop session. The line under the rows then says `Invite sent to <name>.` The line shows as soon as the mod asks
 Steam. A refusal comes later as the notice `Could not invite: Steam refused.` B or Esc goes back to the session rows.
 The list is read again every 5 s while it shows, so friends who come online or go offline appear or leave. Until
 Steam answers, the one row reads `Reading your Steam friends...`. With no friend online it reads `No Steam friend is
@@ -92,8 +92,8 @@ opens Steam's invite overlay, as `sbo invite`.
 ### Shop tab
 
 The Shop tab lists the [team shop](../world/teamshop.md) and Night Operation's shop. Outside a
-[co-op save](playing-with-a-friend.md#co-op-saves) both rows read `Co-op save only`. Select then only shows that word.
-On a co-op save, Select closes the menu. The shop opens once the menu has given the game its input back. If the shop
+[coop save](playing-with-a-friend.md#coop-saves) both rows read `Coop save only`. Select then only shows that word.
+On a coop save, Select closes the menu. The shop opens once the menu has given the game its input back. If the shop
 refuses (the game is paused or shows one of its screens, for example), a notice says why.
 
 ### Help tab
@@ -116,16 +116,16 @@ rows. No row runs `sbo off`.
 
 A switch shows what the mod asked in this Lua load and the game took. The mod does not read the game's own state, so
 a save load or a Ctrl+R can leave a switch out of step with the game. Most rows need a
-[co-op save](playing-with-a-friend.md#co-op-saves), as their commands do. None of these pages has been tested in game
+[coop save](playing-with-a-friend.md#coop-saves), as their commands do. None of these pages has been tested in game
 yet.
 
-### Co-op line
+### Coop line
 
-The camp phone booths are the co-op line. The booths are the phone booth of every full camp, Xion's five booths and the
+The camp phone booths are the coop line. The booths are the phone booth of every full camp, Xion's five booths and the
 warp phones of the Wasteland and the Great Desert. Tetrapods are not booths here. Within 3 m of a booth, a hint at the
-bottom centre of the screen shows `Co-op line` with F5's name (`menu_key`), on a keyboard and on a controller.
+bottom centre of the screen shows `Coop line` with F5's name (`menu_key`), on a keyboard and on a controller.
 Every opener of the SBO menu then opens its Online tab. The hint hides while the menu is open or the game is paused or
-shows the mouse cursor. It also hides while the chat box, the code box, a [join popup](#join-popups), the co-op saves'
+shows the mouse cursor. It also hides while the chat box, the code box, a [join popup](#join-popups), the coop saves'
 question, the Sessions screen or the Create a session screen is open. The hint and the line use the menu's language.
 
 While the Online tab is active near a booth, its status line says the line's state:
@@ -200,7 +200,7 @@ has not been tested in game yet.
 ### Sessions screen
 
 Find a session closes the menu and opens the Sessions screen, drawn with the game's own setting rows, headers and key
-hints. It lists the open online sessions of players on your version of the mod and of the game, in two tabs:
+hints. It lists the open Coop sessions of players on your version of the mod and of the game, in two tabs:
 
 - Public: the sessions hosted with Who can join set to Public.
 - Friends (the game's own word, Comrades in English): the sessions your Steam friends host with Public or Friends only.
@@ -255,7 +255,7 @@ tested in game yet.
 
 ### Join popups
 
-The host's question (a player asks to join your online session) and the joiner's wait (you joined a host who asks)
+The host's question (a player asks to join your Coop session) and the joiner's wait (you joined a host who asks)
 show in the game's own popup, the one it uses for its yes or no questions.
 [Asking to join](playing-with-a-friend.md#asking-to-join) says who waits for an answer.
 
@@ -299,8 +299,8 @@ yet.
 
 ### Controller
 
-A controller drives the SBO menu, the [chat](#session-chat) box, the [join popups](#join-popups) and the [co-op saves'
-question](playing-with-a-friend.md#co-op-saves). A tap of D-pad Left stays the game's: it opens nothing of the mod.
+A controller drives the SBO menu, the [chat](#session-chat) box, the [join popups](#join-popups) and the [coop saves'
+question](playing-with-a-friend.md#coop-saves). A tap of D-pad Left stays the game's: it opens nothing of the mod.
 Hold LB, then press D-pad Left to open the [chat](#chat-on-a-controller) box on its keyboard. The Chat entry of the
 [function wheel](#function-wheel) opens it too. The game still gets LB and D-pad Left. View is also the game's Scan button: the game still gets the press. The controller in the menu has not
 been tested in game yet. Outside the menu, D-pad Right held for 1 s opens the [function wheel](#function-wheel), in a
@@ -353,7 +353,7 @@ time a View hold reaches an open screen of the mod; `[SBO] pad: function wheel` 
 the function wheel; `[SBO] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
 `[SBO] pad: wheel` each time a D-pad Left hold asks for the [emote wheel](#emote-wheel), or
 `pad: wheel ignored: <why>`. With an older `StellarBladeOnline.dll` it says
-`Native pad unavailable (no controller in the co-op menu): <why>` once. The keyboard works as before.
+`Native pad unavailable (no controller in the SBO menu): <why>` once. The keyboard works as before.
 
 While you watch a friend after a fall in a shared boss fight
 ([spectate](../fight/enemies.md#down-in-a-boss-fight-spectate)), D-pad or left stick left and right watch the previous
@@ -399,7 +399,7 @@ friend when I fall ([spectate](../fight/enemies.md#down-in-a-boss-fight-spectate
 during online play), Modes ([score attack](../online/modes/scoreattack.md), the
 [fishing tournament](../online/modes/fishing.md),
 [Doro races in matches](../online/modes/race.md#races-in-a-match) and the [photo hunt](../online/modes/photohunt.md),
-each on or off), Saves (the [co-op saves](playing-with-a-friend.md#co-op-saves) at the title and
+each on or off), Saves (the [coop saves](playing-with-a-friend.md#coop-saves) at the title and
 [shared quests](playing-with-a-friend.md#shared-quests-experimental)), Combat (shared enemies, same place, shared
 flinches, stagger resistance, who same-place enemies attack, same spawns, extra enemies, shared bosses, the host's
 [boss finisher](../fight/enemies.md#the-finisher) rule (First press or The host only), the host's enemy and boss
@@ -438,7 +438,7 @@ the mod loads, so that one works from the next game start or Ctrl+R. The menu do
 console command `sbo keys reset` does the same.
 
 The menu, the Sessions and Create a session screens, the guide, the chat, the partner HUD, the code box, the join
-popups, the co-op saves' question and notices, the shared enemies', same place, same spawns and shared quests notices,
+popups, the coop saves' question and notices, the shared enemies', same place, same spawns and shared quests notices,
 Night Operation's card, result panel and notices, score attack's card, board, result panel and notices, the fishing
 tournament's corner board, result panel and notices, the photo hunt's card, result panel and notices as well as the
 Doro race's panel, banners, results and notices use
@@ -455,20 +455,20 @@ If the SBO menu or the chat box ever leaves the game without its own keys, open 
 player still waits in the lobby) and the game gets its keys back. `sbo ui off` removes the SBO menu, the Sessions and
 Create a session screens, the chat box, the code box, the join popups, the feed, the partner HUD, Night Operation's card
 and result panel, score attack's card, board and result panel, the fishing tournament's corner board and result panel,
-the photo hunt's card and result panel and the co-op saves' question until the mod reloads
+the photo hunt's card and result panel and the coop saves' question until the mod reloads
 (game start or Ctrl+R). Notices then go back to the line above your EVE. Your friend's name goes back to the name tag above their ghost. With the UI off,
 `auto_coop_save=ask` plays your own saves and `always` still switches to the copies.
 
 ### Focus watchdog
 
-While the menu, the Sessions or Create a session screen, the chat box, the code box, a join popup or the co-op saves'
+While the menu, the Sessions or Create a session screen, the chat box, the code box, a join popup or the coop saves'
 question holds the game's keys, the mod checks every 250 ms that the keyboard focus is still on its UI. When something
 else has kept the focus for 1 s (one of the game's screens, another mod, a window switch that does not give the focus
 back), the mod does what `sbo ui reset` does: the menu, the screens and the boxes close, an open host's question is
-answered with Deny, a joiner's wait popup hides, the co-op saves' question closes as Decide later and the mouse cursor
-goes. The game gets its keys back at once. One difference: if you already chose co-op and the copies are being made,
+answered with Deny, a joiner's wait popup hides, the coop saves' question closes as Decide later and the mouse cursor
+goes. The game gets its keys back at once. One difference: if you already chose coop and the copies are being made,
 that choice stays. The result shows as a notice when the copy ends. Nothing else shows on screen.
-`UE4SS.log` says `[SBO] focus watchdog: <who> lost the focus for 1 s: co-op UI closed, the game has its input
+`UE4SS.log` says `[SBO] focus watchdog: <who> lost the focus for 1 s: SBO UI closed, the game has its input
 back`, where who is `menu`, `sessions` (the Sessions screen), `create` (the Create a session screen), `chat`, `code`,
 `ask` (a join popup) or `saves`.
 The line before it, `focus watchdog: focus on <widgets>; game paused or its cursor shown: <true or false>; <time since
@@ -539,8 +539,8 @@ nothing pointed at closes it. A tap of D-pad Right is still gun mode. The slots,
 
 Warp to Xion needs the optional `zSBO_Xion` test pak. Without it the entry says so and travels nowhere.
 
-Warp to last camp takes EVE to the camp she last rested at or fast-travelled to, on a co-op save. Solo it moves her
-alone. In an online session the host may use it at any time. The guests follow the host's travel as their
+Warp to last camp takes EVE to the camp she last rested at or fast-travelled to, on a coop save. Solo it moves her
+alone. In a Coop session the host may use it at any time. The guests follow the host's travel as their
 `follow_host` setting says (always, ask or off). A warp to a camp on the same map within 150 m starts no follow. A guest's press is refused: the host leads. With no such camp it
 asks you to rest at one first.
 
@@ -613,10 +613,10 @@ keeps working. Other scripts than the Latin one need the keyboard and the input 
   again, after a connected player left or after you come back to the lobby. A player who connects later does not get
   the lines typed before. With nobody connected, leaving the lobby world clears the history as the end of a session
   does, and a warp to another hall, the hop to an arena or the return to Xion each leave it.
-- While you host or have joined an online session and nobody is connected yet, the box opens too. Your lines stay on
+- While you host or have joined a Coop session and nobody is connected yet, the box opens too. Your lines stay on
   your screen, with the same grey notice once. The pad chat (LB and D-pad Left, the function wheel's Chat, the
   quick-reply strip, the on-screen keyboard) works then.
-- Outside an online session and the PvP lobby, Enter shows `Chat needs a session or the PvP lobby.`, at most once every 10 s.
+- Outside a Coop session and the PvP lobby, Enter shows `Chat needs a session or the PvP lobby.`, at most once every 10 s.
 - `chat=off` in [sbo-settings.txt](settings.md#sbo-settingstxt), or the Chat section of the Settings tab, hides your
   friend's lines and sends none. Enter then shows `Chat is off (SBO menu, Settings, Chat).`
 - The history is kept in memory only, 50 lines at most. It is cleared when the session ends, at `sbo off` and when
@@ -676,7 +676,7 @@ Detailed. Each player's setting is their own, and a change shows at once. The st
 (alone too), while a friend connects or you play in their game, while an invite is held or you rejoin, and after the
 Steam link stopped.
 
-- Compact: the status line without its `Co-op:` start, and the ping at the right end, for example `hosting Alex.` and
+- Compact: the status line without its `Coop:` start, and the ping at the right end, for example `hosting Alex.` and
   `118 ms`. While the link is lost, the row starts with `connection lost`, turns red and shows no ping.
 - Detailed: the same, and a second row with what is shared now: `Enemies <n>` while shared enemies run (the `enemies=`
   count of `sbo fight status` as host, `pairs=` as guest), `Same place <n>` while same place runs (`piloted=`),
@@ -690,9 +690,9 @@ included) or shows one of its own screens, and in your own photo mode.
 ## Guide
 
 The guide has nine pages on what the mod adds, with the Mother Sphere art by timediffer24 on the left. At the mod's
-first run it opens on the title screen once the on-screen UI has loaded, and the [co-op saves](playing-with-a-friend.md#co-op-saves) question
+first run it opens on the title screen once the on-screen UI has loaded, and the [coop saves](playing-with-a-friend.md#coop-saves) question
 waits until it closes. You can open it again from the Guide row of the SBO menu's Help tab or with `sbo guide`, on the
-title screen or in the world, but not while the game is paused or shows one of its own screens, and not while the co-op
+title screen or in the world, but not while the game is paused or shows one of its own screens, and not while the coop
 saves' question, the host's question, the chat box or the code box is open.
 
 | Key | In the guide |
@@ -745,12 +745,12 @@ tab row still skip Online and Shop: the game runs them without the key path the 
 
 In Online the list holds Session and, in a group, Players, with no setting row, then the SBO category (your character,
 your SBO name). See [Online locks the settings](settings.md#online-locks-the-settings). Out of Online the left list
-depends on the state. With no online session: Session, Shared world, Combat, Game modes, Controls,
+depends on the state. With no Coop session: Session, Shared world, Combat, Game modes, Controls,
 Display, Other players, Photo mode, Saves and Help. A host sets her rules before she hosts, as on the SBO menu's
-Settings tab. In an online session the list also has Players, second. Each category has sections with a header, as in
-the game's Settings page. With no online session, Session starts with Play online: Host a session, Find a session and
+Settings tab. In a Coop session the list also has Players, second. Each category has sections with a header, as in
+the game's Settings page. With no Coop session, Session starts with Play online: Host a session, Find a session and
 Join with a code. In the SBO lobby's world Play online also has Lobby menu. Help ends with Version, our version. In
-an online session it starts with This session: Invite a friend, Copy my code, Chat and Leave the
+a Coop session it starts with This session: Invite a friend, Copy my code, Chat and Leave the
 session. Each row shows its value as the SBO menu shows it: On or Off, a choice, a number, a key name. The pane on the
 right shows the name of the focused row, or of the category while you are in the list. Under the name it shows what the
 last press asked or why it was refused: the question of a row that asks twice, which keys a key row takes, the SBO
@@ -800,7 +800,7 @@ Off on the page closes the pause menu; the next pause menu has no Online tab.
 Chat waits for the game to run after the pause menu closed. If the game stays paused for 2 s, the chat box does not
 open and the notice of the Online tab shows. Every other row runs with the pause menu open. The page draws its rows
 again after each press. It also reads the state every 0.25 s while it shows: an
-online session that begins or ends changes the list and the rows at once. The cursor stays on its row. When that row
+Coop session that begins or ends changes the list and the rows at once. The cursor stays on its row. When that row
 went, the cursor goes to the first row of its category.
 
 A list item reached by the mouse or the keys plays `ui_move`, the sound the game's Settings list items hold. A row
@@ -824,8 +824,8 @@ page), RB on the Online page (E on the keyboard) or LB on the first tab (Q, or A
 
 Up and down (the arrows, the D-pad or the left stick) move between the shops. Enter, A or a click on a shop closes the
 pause menu. The shop opens once the game runs. If the shop refuses, a notice says why. If the game stays paused for
-2 s, the shop does not open and a notice says so. Outside a [co-op save](playing-with-a-friend.md#co-op-saves) both
-rows read `Co-op save only`: Enter, A or a click then plays the refusal beep and the pane says `Co-op save only`. Esc
+2 s, the shop does not open and a notice says so. Outside a [coop save](playing-with-a-friend.md#coop-saves) both
+rows read `Coop save only`: Enter, A or a click then plays the refusal beep and the pane says `Coop save only`. Esc
 or B goes from the rows back to the list, then closes the pause menu.
 
 ### Equipment page
@@ -878,7 +878,7 @@ players and the ping. While no session shows, the header gives the status instea
 session. On Search and Refresh the pane shows the status and your version. On a session it shows its details: the
 region, the camp, the players and ping, the rules, Steam friend, the version. Enter on a session asks to join it and
 closes the pause menu. The join then goes on over the game, as after the Sessions screen. Find a session shows only with
-no online session: when one begins, the cursor goes to the first row of Session.
+no Coop session: when one begins, the cursor goes to the first row of Session.
 
 Join with a code has seven places, one for each character of the code, then Join. Left and right on a place go through
 the 32 characters a code is made of (the digits and the letters without I, L, O and U). From an empty place, right
@@ -916,20 +916,20 @@ the page hides and the pause menu closes as Back closes it.
 
 ### Testing the page in the game
 
-The game tests of the first build showed the page, its keys, the mouse and its former row that opened the co-op menu
+The game tests of the first build showed the page, its keys, the mouse and its former row that opened the SBO menu
 working. The steps below check the rows that change a value, run or show their own rows. Before the test, install the
 build when the game is closed. After each step keep `UE4SS.log` (the `[PT]`, `menu:` and `sessions:` lines) and
 `sbo-link.log`. The steps go from the least risky to the most.
 
-1. Pause and open Online with no online session. Expect: Shared world, Combat and Game modes in the list, Help last
-   and no Test tools. Session starts with Play online and Host a session. Close the pause menu, press F5. Expect: the co-op menu
+1. Pause and open Online with no Coop session. Expect: Shared world, Combat and Game modes in the list, Help last
+   and no Test tools. Session starts with Play online and Host a session. Close the pause menu, press F5. Expect: the SBO menu
    with every row, its Test tools included.
 2. Help: Guide. Expect: the nine page titles in the rows, each page's text in the pane as you move, Help lit in the
    list. Night Operation and Doro races show `<n>` and `<name>` with their brackets. The text of Doro races shows to
    its end. Esc: back on Guide. Open it again, then click Session in the list: Session's rows.
 3. Other players: HP marker. Press right, left, then Enter. Then click the left half of its value, then the right half.
    Expect: On and Off switch at each press, with the select sound of the game's Settings rows. Close the pause menu,
-   open the co-op menu (F5), Options: HP marker shows the same value.
+   open the SBO menu (F5), Options: HP marker shows the same value.
 4. Session: Players. Left to 2, right to 4, right again. Expect: the refusal beep at 4 and no change. Who can join:
    right through Public, Friends only, Invitation and Private. Expect: Friends join without asking only under Public
    and Invitation, the focus staying on Who can join.
@@ -955,18 +955,18 @@ build when the game is closed. After each step keep `UE4SS.log` (the `[PT]`, `me
     online Steam friends. Enter on one: the pane says `Invite sent to <name>.` The friend gets a Steam invite. Esc:
     back on Invite a friend. Chat: the chat box after the pause menu closes.
 12. Display: Online tab in the pause menu, Off. Expect: the pause menu closes and the next pause menu has no Online
-    tab. Put it back On in the co-op menu's Options.
+    tab. Put it back On in the SBO menu's Options.
 13. With a friend, on the friend's PC: Join with a code with your code, then Join. Expect: the pause menu closes, the
     join goes on as with the code box. Another time: Find a session, Public, your session, Enter. Expect the same.
-14. With a friend: Players, Mute <name> with Enter, then with right. The co-op menu's Options show the same. Last,
-    Session: Leave the session with two Enters. It runs while the game is paused, which the co-op menu never did.
+14. With a friend: Players, Mute <name> with Enter, then with right. The SBO menu's Options show the same. Last,
+    Session: Leave the session with two Enters. It runs while the game is paused, which the SBO menu never did.
 15. In an SBO lobby: Session: Lobby menu. Press A on the pad. Expect: the pause menu closes, the lobby menu opens.
     Another time click the row. Expect the same.
 16. Help: Version. Expect: the mod's version as the value. A, Enter and a click give the refusal beep. Left and right
     do nothing.
 17. The Shop tab: from Online press RB, then from Equipment press LB. Expect: Shop each time, with the team shop
     and Night Operation's shop. A on a shop row, then a click on one. Expect: the pause menu closes, the shop opens.
-    On a save that is not a co-op save: the refusal beep, the pane says Co-op save only. B and Esc twice close the
+    On a save that is not a coop save: the refusal beep, the pane says Coop save only. B and Esc twice close the
     pause menu.
 18. The friend picker on the pad, then with the mouse, in the pause menu's Online tab and in the F5 menu's Online tab.
     Pad: D-pad and stick move, A invites, B goes back. Mouse: the friend under the mouse takes the focus, a click
@@ -1010,12 +1010,12 @@ Most points have their own log line.
 15. Whether the two halves of a value match where the game draws it at your screen size. The value part runs from 610
     to 1570 of the row's 1640 units, as the game's Settings rows lay it out.
 16. Whether the F-keys reach the mod while the pause menu is open. Enter, the arrows and Esc do.
-17. What a change of a ghost look, of Shared world or Leave the session does while the game is paused. The co-op menu
+17. What a change of a ghost look, of Shared world or Leave the session does while the game is paused. The SBO menu
     only ever changed them with the game running.
 18. Whether a slider row's bar follows its value.
-19. Whether Chat runs once the pause menu closed. The first build's row that opened the co-op menu took the same path
+19. Whether Chat runs once the pause menu closed. The first build's row that opened the SBO menu took the same path
     and worked. If it fails, `UE4SS.log` says `[PT] pause tab: chat failed: <why>`.
-20. The notice after 2 s still paused says the co-op menu did not open, also when the row was another one.
+20. The notice after 2 s still paused says the SBO menu did not open, also when the row was another one.
 21. Whether Steam's answers reach the mod while the game is paused: the lobby made (Host a session), a search's
     sessions (Find a session), the first steps of a join. The request goes to the native part at once. Steam's
     callbacks run on the game's own thread, which the mod has not measured while paused. Until an answer comes, the
@@ -1046,7 +1046,7 @@ Most points have their own log line.
   the page. `pause tab fault ...: off for this run` means a fault in the mod's hook or in its reads of the open pause
   menu: RB on Settings goes to Equipment. A click on the tab stops the tab with the `[PT] STOP` line. `pause tab: asked
   off, ...` and `pause tab: asked on, ...` follow the setting.
-- `UE4SS.log`: a value changed on the page logs `menu: <setting>=<value> saved in sbo-settings.txt`, as the co-op
+- `UE4SS.log`: a value changed on the page logs `menu: <setting>=<value> saved in sbo-settings.txt`, as the coop
   menu does; one not saved logs `menu: <setting>=<value> not saved: <why>`. Host a session, Invite a friend, Write a
   bug report and Join with a code's Join log the console's line: `OK: asked the native part: host <who> <n>`
   (`invite`, `report`, `join <code>`), or `STOP: <why>`. Find a session logs `sessions: on the Online page, <tab>` as it
@@ -1064,15 +1064,15 @@ Most points have their own log line.
     <t>` (or `is closed`).
   - `[PT] online page: SB's tab lock is on; nothing changed` and `[PT] online page: the game has no pause menu open`:
     the page did not open, nothing else changed.
-  - `[PT] online page: find not shown: the online session module is off` (or `join_code`): the online sessions are
+  - `[PT] online page: find not shown: the Coop session module is off` (or `join_code`): the Coop sessions are
     off until the mod reloads, so Find a session or Join with a code plays the refusal beep and shows nothing.
   - `[PT] online page: <part> look refused: <why>` once per part, when the game refuses a focus look. `[PT] online
     page: detail media refused: <why>` once, when the pane's picture part cannot be hidden.
-  - `[PT] online page: off until the mod reloads: <why>; the Online tab opens the co-op menu as before`, or `[PT]
-    online page: off while shown; the pause menu closes and the co-op menu opens as before`.
+  - `[PT] online page: off until the mod reloads: <why>; the Online tab opens the SBO menu as before`, or `[PT]
+    online page: off while shown; the pause menu closes and the SBO menu opens as before`.
   - `[PT] pause tab: the game stayed paused for 2 s; the pause menu is the player's` comes with the notice. Nothing
-    runs then: neither the co-op menu nor the page's row. `[PT] pause tab: <what> failed: <why>` means the step that
-    runs once the pause menu closed raised (`the co-op menu`, or `chat`); the tab goes on.
+    runs then: neither the SBO menu nor the page's row. `[PT] pause tab: <what> failed: <why>` means the step that
+    runs once the pause menu closed raised (`the SBO menu`, or `chat`); the tab goes on.
     `[PT] pause tab: LB or RB at an end of the tab row with no Online tab shown; nothing opened` means the native part
     took LB or RB on a pause menu the mod had not seen built. `[PT] pause tab: nothing closed: the game has no pause
     menu open` means the game closed its pause menu first. When the native part cannot close the pause menu at all (an
@@ -1128,7 +1128,7 @@ a Steam name or a chat line shows as `?`.
 | Could not host | `Could not host: Steam refused.` or `Could not host: Steam result <n>.` |
 | Host asked as a guest | `You are in <host>'s game: leave it first.` |
 | Joined | `Joined <host>'s game.`, with ` Waiting to be let in.` when the host is not your Steam friend or asks Steam friends too (`friends_ask=on`) |
-| A wrong join code | `That is not a join code: check its 7 characters.` or `Could not join: that is not a StellarCoop game.` |
+| A wrong join code | `That is not a join code: check its 7 characters.` or `Could not join: that is not an SBO game.` |
 | A player who is not your Steam friend asks to join | `A player who is not your Steam friend is asking to join.` |
 | A Steam friend asks to join while you host with `friends_ask=on` | `<name> is asking to join.` |
 | A session list search (Find a session, `sbo list`) refused or failed | `A search is already running.`, `Wait 5 s between two searches.`, `Leave this game first.`, `Could not search: Steam refused.` or `Could not search: Steam failed. Try again.` |
@@ -1164,9 +1164,9 @@ a Steam name or a chat line shows as `?`.
 | The match lobby's owner cleared or changed its mode while you were in it | `Left the match: the lobby changed its mode.` |
 | In the SBO lobby, you joined a match lobby on a hall lobby map you do not have, or on another build of the hall lobby pak | `Left the match: its lobby map is missing or a different version here.` |
 | `sbo mute`, `sbo unmute` | `Muted <name>.` or `Unmuted <name>.` |
-| A player on another protocol or game build joins a lobby you host (a match lobby or an online session) | `<name> runs another version and was refused.` |
+| A player on another protocol or game build joins a lobby you host (a match lobby or a Coop session) | `<name> runs another version and was refused.` |
 | A player in your match lobby stays over a channel's rate limit for 5 s; you keep the lobby | `<name> sent too many messages and was refused.` |
-| Steam refused relay only 3 times, 1 s apart (needed in a match and with a player who is not your Steam friend) | `<name> was refused: Steam would not set relay only.` (co-op host), `Left <host>'s game: Steam would not set relay only.` (co-op guest, with the host), `No link with <name>: Steam would not set relay only.` (co-op guest, with another guest) or `Left the match: Steam would not set relay only.` |
+| Steam refused relay only 3 times, 1 s apart (needed in a match and with a player who is not your Steam friend) | `<name> was refused: Steam would not set relay only.` (coop host), `Left <host>'s game: Steam would not set relay only.` (coop guest, with the host), `No link with <name>: Steam would not set relay only.` (coop guest, with another guest) or `Left the match: Steam would not set relay only.` |
 | The match host stays over a channel's rate limit for 5 s; you leave | `Left the match: <name> sent too many messages.` |
 | Friend on another map | `<name> is in <map>, you are in <map>.` |
 | [Following the host](playing-with-a-friend.md#following-the-host) (guest) | `<host> is in <map>. Press F7 to travel to them.`, `Following <host> in 5 s. Press F7 to stay.`, `Travelling to <host>.`, `<host> is not on solid ground. Try again in a moment.`, `No camp you have found is near <host>.`, `You cannot travel now. Try again in a moment.` or `The travel did not start. UE4SS.log says why.` |
@@ -1182,19 +1182,19 @@ a Steam name or a chat line shows as `?`.
 | Your friend's photo mode, no pause | `<name> is taking photos.` (your `photo_sync=notice`), `<name> is taking photos (their photo sync gives notices only).` or `<name> is taking a selfie.` |
 | Your photo mode | Once a session, `<name>'s game does not pause for photos.` (shown when you leave photo mode) |
 | The photo pause failed | `Photo sync can no longer pause this game: notices only until the game restarts.` |
-| Co-op saves switched on | `Co-op saves on: you play co-op copies of your saves. Your own saves are not changed.` |
-| Co-op saves not switched on (`auto_coop_save=always`, or the title screen left while the copies were made) | `Co-op saves off for this load: <why>. You play your own saves.` |
-| Co-op copies on with a manual co-op slot N, once a load | `Co-op now plays StellarBladeCoop0N.sav. With the game closed, you can move StellarCoopSlot.txt out of the save folder, and StellarBladeSave0N.sav unless you played it after that copy was made.` |
-| Another game version (a game update), on the title screen with `auto_coop_save=ask` or `always`, once a load | `Co-op saves are off: StellarCoop does not support this version of the game. You play your own saves until StellarCoop is updated.` |
+| Coop saves switched on | `Coop saves on: you play coop copies of your saves. Your own saves are not changed.` |
+| Coop saves not switched on (`auto_coop_save=always`, or the title screen left while the copies were made) | `Coop saves off for this load: <why>. You play your own saves.` |
+| Coop copies on with a manual coop slot N, once a load | `Coop now plays StellarBladeCoop0N.sav. With the game closed, you can move StellarCoopSlot.txt out of the save folder, and StellarBladeSave0N.sav unless you played it after that copy was made.` |
+| Another game version (a game update), on the title screen with `auto_coop_save=ask` or `always`, once a load | `Coop saves are off: SBO does not support this version of the game. You play your own saves until SBO is updated.` |
 | Another player's New Game+ cycle or difficulty differs from yours (the guest: the host's; the host: each member's), once and again on a change | `<name> is on New Game+ <n> (<difficulty>); you are on your first playthrough (<difficulty>). Enemies with another max HP stay unshared.`; see [The Steam link](../online/steam-link-internals.md#the-cycle-line) |
 | Your friend's installed DLCs differ from yours, once a session | `<name> has DLCs you don't have: <DLCs>. You have DLCs <name> doesn't have: <DLCs>.`, either part alone when the other list is empty; see [The Steam link](../online/steam-link-internals.md#the-dlc-and-dlcs-lines) |
 | Your friend's `.pak` mods differ from yours, once a session | `<name> uses mods you don't have: <mods>. ...`, `<name> uses other versions of mods you have: <mods>. ...` or `<name> loads other .pak mods than you (<n> there, <n> here). ...`; see [Shared enemies](../fight/enemies.md#shared-enemies-experimental) |
 | Shared enemies started, stopped, or waiting for something | See [Shared enemies](../fight/enemies.md#shared-enemies-experimental) |
 | Same place moving enemies, or stopped | See [Same place](../fight/enemies.md#same-place-experimental) |
-| Shared quests on, off or waiting for a co-op save, and quest steps that wait or that were made apart | See [Shared quests](playing-with-a-friend.md#shared-quests-experimental) |
+| Shared quests on, off or waiting for a coop save, and quest steps that wait or that were made apart | See [Shared quests](playing-with-a-friend.md#shared-quests-experimental) |
 | Shared world on with your friend, or stopped after an error | `Shared world on with <name>.` or `Shared world stopped until the game restarts. sbo-link.log says why.` ([shared world](../world/objects.md)) |
 | Story together on with your friend, or stopped after an error | `Story together on with <name>.` or `Story together stopped until the game restarts. sbo-link.log says why.` ([story together](../story/together.md)) |
-| Night Operation: a partner's run starting, a partner who cannot join, the points a run gave | See [online/modes/nightop.md](../online/modes/nightop.md#the-co-op-run) and [the reward shop](../online/modes/nightop-shop.md) |
+| Night Operation: a partner's run starting, a partner who cannot join, the points a run gave | See [online/modes/nightop.md](../online/modes/nightop.md#the-coop-run) and [the reward shop](../online/modes/nightop-shop.md) |
 | Score attack: a round you sit out, a round that ends with no ranking, your run's start, waves, end and place with the UI off | See [Score attack](../online/modes/scoreattack.md#what-you-see) |
 | Fishing tournament: a start, a tournament you sit out, one that ends with no ranking, a reloaded game; with the UI off GO, your place and points, your end, the first three and your place | See [Fishing tournament](../online/modes/fishing.md#what-you-see) |
 | Doro races in matches: a round you sit out, a room with no track, a round that ends with no ranking, your place and best time with the UI off | See [Races in a match](../online/modes/race.md#a-round) |

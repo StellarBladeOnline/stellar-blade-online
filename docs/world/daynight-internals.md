@@ -183,7 +183,7 @@ How each kind of sky is dressed:
 | Anything else | | `sky cycle <hz> <H>` |
 
 Solo means no member linked (hosting with nobody linked counts), no match and no realm join (`Rule.solo`, a copy of
-`world/weather/rule.lua`'s). In an online session, a match or the realm, `daynight=off` and `sbo daynight off` count for
+`world/weather/rule.lua`'s). In a Coop session, a match or the realm, `daynight=off` and `sbo daynight off` count for
 nothing. `sbo daynight off` is refused there. The weather module says it once with a notice (see
 [Weather: how it works](weather-internals.md#the-solo-rule)).
 

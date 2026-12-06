@@ -70,7 +70,7 @@ static that function fills at its first call, at `0x14710d18c` and `0x14710d194`
 counts and buckets are in range and that the byte reads 0 or 1. It never inserts an element. The reads go through
 `ReadProcessMemory`, and the one write runs under the gates' own SEH latch. The value read before the first write goes
 back once the gate is no longer wanted: `off`, `sbo off`, the next Lua load (the worker clears the asks when Lua's
-session token changes) or a save that is not a co-op one. Slow motion is wanted only while no friend is linked, since
+session token changes) or a save that is not a coop one. Slow motion is wanted only while no friend is linked, since
 time dilation is local. If the game builds the map again (its values back to false), the next pass sets the gate again
 and the log says `gates set again`. A missing key, a static that holds another key or a map out of range refuses the
 gate on screen, with no write. The worker numbers each ask and hands the number over with the gates it wants; the game
@@ -101,7 +101,7 @@ press in a test of 2026-10-26 (six presses in the air, no flight). The hook asks
 instead, through `FUN_142324c40`, the check the pass runs on each key of its lists: it looks the key up in the player
 input's `KeyStateMap` (the controller's `PlayerInput`, `+0x3F0`).
 
-A space typed into the co-op chat, a Space select in the co-op menu or saves list (they take the game's input with
+A space typed into the coop chat, a Space select in the SBO menu or saves list (they take the game's input with
 `SetInputMode_UIOnlyEx` while the game runs) and a key pressed in the Steam overlay never reach that map, so none of
 them counts as a press or drops a flight. The build before read the keyboard with `GetAsyncKeyState`, which saw those
 keys too. A press is the key going down. A key already down when the hook first reads it counts only once let go and
@@ -147,7 +147,7 @@ The velocity check keeps a held jump from rising ten times higher, as the low gr
 hitch counts as 0.1 s at most, and another EVE (a map change) starts the hold over.
 
 The module writes `bGlide` only when a glide starts or ends, on the player's own EVE. It puts false back at
-`sbo glide off`, at `sbo off`, when her EVE changes and when the save is not a co-op one (`sbo_slot`, read once a
+`sbo glide off`, at `sbo off`, when her EVE changes and when the save is not a coop one (`sbo_slot`, read once a
 second). A failing frame puts it back and turns `sbo glide` off with a line on screen. Since no code of the game sets
 `bGlide`, a true value at the next Lua load can only come from an earlier load, so that load's first tick sets false
 on the player's EVE when it reads true. The property is transient: nothing of it reaches a save.

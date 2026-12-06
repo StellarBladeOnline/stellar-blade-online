@@ -115,6 +115,8 @@ Every change keeps the tests passing. New logic comes with a test.
 
 - Docs, comments and commit messages are in English.
 - Write plainly: say what the code does, with names, numbers and commands.
+- Use three names. SBO is the mod. Coop is the mode where players play the story together on the coop save; the
+  host decides. Online is the MMO behind the title menu's Online entry; the server decides.
 - Text shown in game goes into every language file under `ui/text/`.
 
 ## What never goes into the repository

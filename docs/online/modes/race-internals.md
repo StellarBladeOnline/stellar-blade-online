@@ -250,7 +250,7 @@ race does reaches SB's matchmaking. The teleport onto a grid slot is `K2_Telepor
 A race in a match is a round of the [SBO lobby](../lobby.md) whose mode is `race`, with the map word `lobby`: it plays
 in the room the members wait in. The round starts on the link's start line (see
 [The start, count and end lines](../steam-link-internals.md#the-start-count-and-end-lines)). Its lines go on the dr
-line (see [The dr line](../steam-link-internals.md#the-dr-line)). The races of an online session keep their race
+line (see [The dr line](../steam-link-internals.md#the-dr-line)). The races of a Coop session keep their race
 line, which a match lobby refuses both ways.
 
 | File | What it does |

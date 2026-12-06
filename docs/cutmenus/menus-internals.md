@@ -36,7 +36,7 @@ line. A fault ends `sbo shortcut` for the run.
 ### Loading one
 
 `sbo shortcut load <map> <1-4>` (`game/shortcut_load.h`, `Convert::plant` in `game/twins.h`, not tested in game yet)
-writes one of the 15 files, cleaned, as co-op slot 5 (`StellarBladeCoop04.sav`). The player then loads it with the
+writes one of the 15 files, cleaned, as coop slot 5 (`StellarBladeCoop04.sav`). The player then loads it with the
 game's own Load Game. It is refused unless `sbo-settings.txt` has `shortcut_load=on` (on by default), and
 `online/saves/commands.lua` sends the request only when the same words come twice within 10 s.
 
@@ -119,14 +119,14 @@ each passes that check, holds none of the strings `Achievement`, `Trophy` or `Ac
 `SBAchievement` bytes, byte for byte. Against the table's dump, the only inventory items with no `ItemTable` row are
 the seven above. A parse of the 15 results (EVAS, CRC, header and every property, 2026-10-27) read them whole.
 
-The write is a co-op saves pass (`Switch::plant`), refused unless the game uses the co-op copies (`saves=coop`), the
+The write is a coop saves pass (`Switch::plant`), refused unless the game uses the coop copies (`saves=coop`), the
 title is shown with no save loaded and no load asked (client `+0x86c` is 0), the Steam account is known and no other
 pass runs. The game thread reads the file through the file manager as the list does and keeps its bytes; the worker
 cleans them; the pass backs up the current `StellarBladeCoop04.sav` into a new folder of `SBOBackups` (the
 whole backup of a first conversion when there is no manifest), writes the mark `StellarCoopShortcut04.txt`, then the
 cleaned save beside the copy as `.coop-tmp`, renames it over the copy and reads it back. The manifest then has no line
 for slot 4, so later passes count it as played and keep it. `saves export` refuses slot 4 while the mark is there,
-and only a later copy of the player's own save into slot 4 removes it. Every write goes through the co-op saves' name
+and only a later copy of the player's own save into slot 4 removes it. Every write goes through the coop saves' name
 check, and the player's own `StellarBladeSave0N.sav` files are only read, by the backup.
 
 The load is the game's own Load Game. Picking the fifth slot stores the slot at client `+0x868` (`FUN_141ef0740`)
@@ -236,7 +236,7 @@ number, the panel, the reason for a refusal and what it opened and closed. Lua's
 
 ## Cut mailbox
 
-`sbo gift` (`cutmenus/mailbox.lua`, not tested in game yet) carries consumables from one player's co-op save to the
+`sbo gift` (`cutmenus/mailbox.lua`, not tested in game yet) carries consumables from one player's coop save to the
 other's.
 
 ### Why the game's mailbox is not used
@@ -296,7 +296,7 @@ gift's count, for 10 s of play at most. A read that comes back `unread` (the rem
 walks, so a read can tear) or `noeve` is asked again the same way; any other `none` answer stops the send. The engine
 line holds only the last `items=` answer, which the bike's paid fetch reads ([Bringing it
 back](../vehicles/bike-internals.md#bringing-it-back)) and gun mode's round count share. Gun mode asks with the numbers
-20000 to 32767, once a second while the rifle is out, on a co-op save with the rounds' rows in ([The rounds'
+20000 to 32767, once a second while the rifle is out, on a coop save with the rounds' rows in ([The rounds'
 rows](../fight/gunmode.md#the-rounds-rows)). So a read with no answer after 1 s, before the remove or after
 it, goes again with its number. A tick while the game is paused, in photo mode, or in the friend's photo mode that
 pauses ours does not count: SB's logic thread stops then, and the remove waits with it. If the count has not fallen by

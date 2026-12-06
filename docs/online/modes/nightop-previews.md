@@ -8,13 +8,13 @@ challenges](challenges.md).
 - The recruiter stands near Roxanne in Xion: the mod brings back the cut recruiter by itself at each Xion load.
   `sbo recruiter` does it by hand. You can talk to him.
 
-Both are research tools. The two commands run only on a co-op save; the recruiter's automatic appearance runs on any
+Both are research tools. The two commands run only on a coop save; the recruiter's automatic appearance runs on any
 save. Neither writes a game file. Their changes stay in the running game until it ends. A save should not keep the
 recruiter (see [What stays changed](#what-stays-changed)).
 
 ## Before you try a preview
 
-1. Load a co-op save: at the title, choose Play co-op (see [INSTALL.md: Co-op saves](../../../INSTALL.md#co-op-saves)), then
+1. Load a coop save: at the title, choose Play coop (see [INSTALL.md: Coop saves](../../../INSTALL.md#coop-saves)), then
    load your save. `sbo status` must then show `slot=coop`. Both previews refuse to run on any other save.
 2. Back up your saves, with the game closed: `python3 tools/save_guard.py backup` on Linux, or a copy of the save
    folder on Windows. See [players/saves.md](../../players/saves.md#backups).
@@ -25,11 +25,11 @@ recruiter (see [What stays changed](#what-stays-changed)).
 5. Afterwards, with the game closed, check and restore your backup (see
    [After a preview run](#after-a-preview-run)).
 
-Without a co-op save loaded, each preview stops with a `STOP:` line that names the command and the current slot line,
+Without a coop save loaded, each preview stops with a `STOP:` line that names the command and the current slot line,
 for example:
 
 ```
-STOP: sbo recruiter runs only on a co-op save (INSTALL.md: Co-op saves); now slot=main index=0 marker=none saves=main
+STOP: sbo recruiter runs only on a coop save (INSTALL.md: Coop saves); now slot=main index=0 marker=none saves=main
 ```
 
 ## Preview 1: the probe (`sbo no`)
@@ -82,7 +82,7 @@ is kept. After `sbo recruiter off` he stays away until the next Xion load. These
 1. The command disarms Join first. In the game data, the dialogue's Join choice starts the cut mode's matchmaking. The
    command sets that zone event (`MultiplayTest_ZoneE_059`) to a harmless type and reads it back. If the row is not the
    one expected, or the write does not read back, it stops with `STOP:` and spawns nothing. Join never reaches Shift
-   Up's servers. With `sbo_lobby=on` in `sbo-settings.txt` (the default) it saves the co-op game and takes you to the
+   Up's servers. With `sbo_lobby=on` in `sbo-settings.txt` (the default) it saves the coop game and takes you to the
    [SBO lobby](../lobby.md); otherwise, or when something else is missing, a notice says what.
 2. If someone already stands at the spawn point, the command says so and spawns nothing. Otherwise, in memory only, it
    flips the recruiter's network condition (so the question and its two choices show), points one unused test spawn
@@ -142,7 +142,7 @@ With the game killed and closed:
 - On Windows: in File Explorer, find the files with a newer modified time, then copy the backup back over the save
   folder.
 
-Only these files may differ: the co-op save you played (`StellarBladeCoop0N.sav`, or the manual co-op slot) and its
+Only these files may differ: the coop save you played (`StellarBladeCoop0N.sav`, or the manual coop slot) and its
 `Backup/` copy, the game's `StellarBladeSetting.sav` and its `Backup/` copy, the `steam_autocloud.vdf` files and other
 mods' saves. Any other `StellarBladeSave0N.sav`, or its `Backup/` copy, means the run wrote one of your own slots. The
 restore puts it back; please send the logs in that case. The full recovery steps are in
@@ -158,7 +158,7 @@ leaving your game in these ways:
   fails, it stops and spawns no recruiter.
 - Each preview fires zone events through one guarded function that accepts only its own short list: the heal event and
   eleven safe spawn rows for the probe, and the recruiter's spawn row and despawn filter for `sbo recruiter`. A run,
-  solo or co-op, fires only the heal, through the probe's function. No console argument reaches that function.
+  solo or coop, fires only the heal, through the probe's function. No console argument reaches that function.
 - `tests/tools/matchmaking_scan_test.py` scans every script and native source of the mod and fails if any of them could
   reach the matchmaking path. The Join row may appear only as the recruiter's constant, which the recruiter neutralizes
   and never fires. The test also sets how many calls each file may make that fire zone events, add table rows or make

@@ -37,7 +37,7 @@ nothing of it can fight, die or reach a save. Their lines go to `UE4SS.log` as `
 - `sbo leviathan show [body|a|b|tentacle|statue] [<distance m>|auto] [<height m>|auto] [<scale>]` puts one mesh in
   front of EVE, facing her, and turns on the [free camera](#free-camera). `body` (the default) is `CH_M_NA_10`, `a` and
   `b` are `Leviathan_A` and `Leviathan_B`, `tentacle` is `M_LeviathanTentacleA` and `statue` is `C_Reviathan`, a static
-  mesh from the game's secret room assets. It runs only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves).
+  mesh from the game's secret room assets. It runs only on a [coop save](../players/playing-with-a-friend.md#coop-saves).
   - The distance is in metres, up to 5000; `auto`, the default, is 1.6 times the radius of the mesh's bounding sphere,
     and at least 6 m.
   - The height is in metres above EVE's feet, and a negative one lowers the mesh; `auto`, the default, lifts the mesh
@@ -112,7 +112,7 @@ has been tried in game yet.
 
 The free camera is for filming the mesh. `show` and `play` turn it on, and `sbo leviathan cam` turns it on or off
 (`cam` of the other viewer commands does the same with the same camera).
-Turning it on needs a co-op save, like `show`; turning it off works on any save. It starts where the game's camera is
+Turning it on needs a coop save, like `show`; turning it off works on any save. It starts where the game's camera is
 and blends there in 0.3 s. EVE keeps standing where she was: while the camera is on, the game ignores the move input
 of her controller. Its look input stays on, and the free camera turns with the controller, so the mouse and a
 controller's right stick turn it as they turn the game's own camera, with your sensitivity settings. The camera stays
@@ -132,7 +132,7 @@ off when `sbo-leviathan.txt` cannot be written, since the next Lua load could no
 The keys cover QWERTY and AZERTY. The speed is 10 m/s; `sbo leviathan cam <m/s>` sets another one, from 0.1 to 500,
 until the next Lua load. The arrow keys add 90 degrees a second to the turn. If the controller's rotation cannot be
 read, the log says so once and only the arrow keys turn the camera.
-No key moves the camera while the co-op menu, the chat box or another co-op box is open.
+No key moves the camera while the SBO menu, the chat box or another SBO box is open.
 
 The game's HUD stays on screen: hide it in the game's own settings before you film. Only walking is blocked, so a key
 the game binds to another action (an attack on the left mouse button, for example) still reaches EVE where she stands,
@@ -145,9 +145,9 @@ controller ignores move and look input again only if it did before, and the came
 `sbo-leviathan.txt` also holds the camera's path, the player controller's and the view's from before, so the next Lua
 load (Ctrl+R) does the same if this one could not.
 
-### In the co-op menu
+### In the SBO menu
 
-The co-op menu's Cut models page ([Test tools](../players/interface.md#test-tools), `fight/bosses/ui/viewer.lua`)
+The SBO menu's Cut models page ([Test tools](../players/interface.md#test-tools), `fight/bosses/ui/viewer.lua`)
 runs the viewer without the console. Model picks one of the seven commands (Leviathan, Gardener, Tendril, Mann, NieR
 machine, Orcal prototype, Enya prototype) and Part one of its `show` words; neither runs anything. Skin runs
 `sbo <model> skin <word>` (kept for the next `show` when nothing is shown). Show runs `sbo <model> show <part>` and
@@ -171,16 +171,16 @@ part's go to `sbo-link.log` as `lion rows ...`.
 
 - `sbo lion` spawns a Lion 10 m in front of EVE and 1 m up, facing her. The first time in a game run it asks the native
   part to add the rows and waits for the answer, 30 s at most. Each time it reads every row back first and stops at the
-  first value that differs, with no spawn. It runs only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves).
+  first value that differs, with no spawn. It runs only on a [coop save](../players/playing-with-a-friend.md#coop-saves).
 - `sbo lion intro` first plays the Lion's entrance from the cut boss intro (`Mon_LionC_Scene01_Appearance`, 13 s) on a
   copy of its mesh where it will stand, then spawns the Lion where the copy's root ended (at the 10 m spot when that is
   more than 20 m away) and removes the copy as soon as the Lion is there. The copy is a display only, like the Doros of
   a race: it cannot fight or be hit. A copy that cannot be made skips the entrance and spawns at once. A map change
-  during the entrance spawns nothing. Co-op save only.
+  during the entrance spawns nothing. Coop save only.
 - `sbo lion rows` adds the rows (the Lion's, the stimpacks' and the ChainSpin's) and reads them back, with no spawn.
   Any save.
 - `sbo lion control` spawns an Antlion (M_Antlion, 50110), a shipped Naytiba, through the same call and with no rows.
-  If the Antlion comes and the Lion does not, the rows are at fault rather than the call. Co-op save only. The native
+  If the Antlion comes and the Lion does not, the rows are at fault rather than the call. Coop save only. The native
   part reads the game's spawn counter only once rows were asked in the game run, so run `sbo lion rows` first if the
   Antlion's lines should carry it; before that they show `spawn count ?`.
 - `sbo lion brain skulling|lurker` picks the behaviour tree of the next Lions until the mod reloads. `skulling`, the
@@ -291,13 +291,13 @@ to `UE4SS.log` as `[SBO][GD]`; the native part's go to `sbo-link.log` as `garden
 - `sbo gardener fight` spawns the Gardener (row `M_Gardener`, 50010) 25 m in front of EVE and 7.5 m above her feet,
   facing her. The first time in a game run it asks the native part to add the rows and waits for the answer, 30 s at
   most. Each time it reads the 13 rows back first and stops at the first value that differs, with no spawn. It runs
-  only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves).
-- `sbo gardener fight half` spawns `M_Gardener_Half` (50012), the same at half size, 12.5 m away. Co-op save only.
+  only on a [coop save](../players/playing-with-a-friend.md#coop-saves).
+- `sbo gardener fight half` spawns `M_Gardener_Half` (50012), the same at half size, 12.5 m away. Coop save only.
 - `sbo gardener fight skulling` spawns `M_Gardener_Skulling` (50011), which runs the Lion's tree
-  (`M_Skulling_AI_Test`) instead of `M_Tentacle_AI`. Try it if the default Gardener never attacks. Co-op save only.
+  (`M_Skulling_AI_Test`) instead of `M_Tentacle_AI`. Try it if the default Gardener never attacks. Coop save only.
 - `sbo gardener fight intro` first plays `Mon_Gardener_C_Appear` (15.5 s) on a copy of its mesh where it will stand,
   then spawns the Gardener there and removes the copy as soon as the body is there. `sbo gardener show` then
-  `sbo gardener play appear` or `sbo gardener play spawn` previews the spawn animations in the viewer. Co-op save
+  `sbo gardener play appear` or `sbo gardener play spawn` previews the spawn animations in the viewer. Coop save
   only.
 - `sbo gardener fight rows` adds the rows and reads them back, with no spawn. Any save.
 
@@ -364,7 +364,7 @@ lines go to `UE4SS.log` as `[SBO][TD]`; the native part's go to `sbo-link.log` a
 - `sbo tendril fight` spawns the Tendril (row `M_TendrilC`, 50060) 8 m in front of EVE, facing her. The first time in a
   game run it asks the native part to add the rows and waits for the answer, 30 s at most. Each time it reads the 107
   rows back and builds the Shows first, and a value that differs or a Show it cannot build stops it with no spawn. It
-  runs only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves).
+  runs only on a [coop save](../players/playing-with-a-friend.md#coop-saves).
 - `sbo tendril fight rows` adds the rows, reads them back and builds the Shows, with no spawn. Any save.
 
 The spawn first puts away a viewer display and the free camera. While a command waits for its rows or its body, another

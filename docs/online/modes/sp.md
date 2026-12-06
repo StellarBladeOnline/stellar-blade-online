@@ -1,6 +1,6 @@
 # Survival Protocol
 
-Module `online.modes.sp`. It starts a run of Schizo's Survival Protocol (SP) from the co-op save and brings EVE back
+Module `online.modes.sp`. It starts a run of Schizo's Survival Protocol (SP) from the coop save and brings EVE back
 to that save after the run. It pays SP's runs in Beta Seeds and sells SP's rewards for them. It relays SP's own
 online-session lines on SBO's Steam link. It ships SP's scripts (see
 [Legacy scripts](#legacy-scripts-port-phase-1)) and no `spnet.dll`.
@@ -45,17 +45,17 @@ without it yet.
 | Command | What it does |
 | --- | --- |
 | `sbo sp` / `sbo sp status` | `sp: <mode>[ linked][ with <friend>], n=<players>[ (fake)], relay <n> out <m> in`: the link role, the partner, the player count and the SP lines relayed each way |
-| `sbo sp host` / `sbo sp host friends` | Host the normal online session, friends only. It sends `sbo host`'s line: `host friends <max_players>` |
-| `sbo sp host public` | Host the normal online session, public |
-| `sbo sp host invitation` | Host the normal online session, invitation only |
-| `sbo sp host closed` | Host the normal online session, closed |
-| `sbo sp join` | Join a friend's online session |
+| `sbo sp host` / `sbo sp host friends` | Host the normal Coop session, friends only. It sends `sbo host`'s line: `host friends <max_players>` |
+| `sbo sp host public` | Host the normal Coop session, public |
+| `sbo sp host invitation` | Host the normal Coop session, invitation only |
+| `sbo sp host closed` | Host the normal Coop session, closed |
+| `sbo sp join` | Join a friend's Coop session |
 | `sbo sp leave` | Leave the session |
 | `sbo sp invite` | Open Steam's invite dialog |
-| `sbo sp start <tier>` | Start a run of SP's tier 1 to 6 from the co-op save. Alone with no session, or as the host of any online session that is not a match lobby |
+| `sbo sp start <tier>` | Start a run of SP's tier 1 to 6 from the coop save. Alone with no session, or as the host of any Coop session that is not a match lobby |
 | `sbo sp players <1-4>` / `sbo sp players off` | Set a fake player count for tests, or clear it. It counts only while no one is linked: a linked pair is always 2. The status line shows `n=<n> (fake)` |
-| `sbo sp back` | Leave the run now: SB reloads the co-op save |
-| `sbo sp seeds` | The Beta Seeds on this co-op save |
+| `sbo sp back` | Leave the run now: SB reloads the coop save |
+| `sbo sp seeds` | The Beta Seeds on this coop save |
 | `sbo sp shop` | SP's rewards, one a line: number, name, tier, price, then `owned`, `not for sale`, `locked` or `needs …` |
 | `sbo sp buy <n>` / `sbo sp buy <id>` | Buy reward `n` of `sbo sp shop`, or the reward of that id, with Beta Seeds. The reply names the reward |
 | `sbo sp pay` | Pay the last run now instead of at the next 2 s check |
@@ -108,8 +108,8 @@ shows as the note under the rows.
 | --- | --- |
 | (none) | Open Survival Protocol: closes the SBO menu, then opens SP's menu on PROTOCOL |
 | Runs | Leave the run, while a run is on: a second Select within 3 s runs `sbo sp back`. Then one row per tier of SP's catalogue, its name and Open or Locked. Select on an open tier runs `sbo sp start <tier>`. A locked tier says to clear the one before it in SP |
-| Runs | Not available now, when the catalogue cannot be read or the save is not a co-op save: Select shows why |
-| Online | With no session: Host a session and Join a friend. Host opens the normal online session with the Who can join and Players settings. As the host: Invite a friend (Steam) and Leave the session. As a guest: Leave the session. Leave needs a second Select within 3 s. No rows before the Steam link is up |
+| Runs | Not available now, when the catalogue cannot be read or the save is not a coop save: Select shows why |
+| Online | With no session: Host a session and Join a friend. Host opens the normal Coop session with the Who can join and Players settings. As the host: Invite a friend (Steam) and Leave the session. As a guest: Leave the session. Leave needs a second Select within 3 s. No rows before the Steam link is up |
 | Beta Seeds: n | SP's rewards under a heading per tier, each with Owned, Not for sale, Locked, Needs another reward or its price. A refused buy answers at once. Otherwise the first Select asks and a second Select of the same row within 3 s buys |
 | Outfits show after a game restart | A note under the shop |
 
@@ -131,7 +131,7 @@ Both spots are in the underground district, read in game on 3 December 2026. The
 vending kiosk's two machines at (-385, 6648, -962). The cabinet spot is 3.8 m away, between the pillars next to the
 kiosk, at (-84, 6875, -962). There is no cabinet model yet.
 
-The menu's Start run starts the run as the page does. EVE first leaves SBO Xion for her last co-op save. After the
+The menu's Start run starts the run as the page does. EVE first leaves SBO Xion for her last coop save. After the
 run she stands where that save put her, not at the cabinet.
 
 ### The SP clerk in SBO Xion
@@ -139,7 +139,7 @@ run she stands where that save put her, not at the cabinet.
 A Xion guard, the SP clerk, stands beside the stall keeper at the vending kiosk. Talk to him with the game's own Talk
 prompt. His choice box lists `Survival Protocol`, `Raid bosses`, `Beta Seeds shop` and End Conversation. Each of the
 first three plays the end of his dialogue. 3 s later, once the game is not paused, SP's menu opens on PROTOCOL, the
-co-op menu opens on the raid page's first raid row, or SP's menu opens on REWARDS. The labels are the
+SBO menu opens on the raid page's first raid row, or SP's menu opens on REWARDS. The labels are the
 menu's words in the menu's language, written when he comes. The kiosk's machines stay scenery. The two spots above
 stay as they are.
 
@@ -169,31 +169,31 @@ EVE and logs the place as a `KIOSK={...}` line, to set his place after a game te
 moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines start with
 `[SBO][SP] clerk:`.
 
-## A run from the co-op save
+## A run from the coop save
 
 `sbo sp start <tier>`, the page's tier rows and the cabinet start a run the same way:
 
 1. SBO checks first. A refusal writes no file and asks nothing of the native part. It refuses after `sbo off`, off a
-   co-op save, before the Steam link is up, in an online session as a guest (the host starts the run), for a tier SP
+   coop save, before the Steam link is up, in a Coop session as a guest (the host starts the run), for a tier SP
    does not list or has locked, while a run is under way, while Night Operation's shop screen is open or its run is
    on, while an SBO lobby session record is open or while `sbo-result.txt` holds an unpaid run. It also refuses when
    `sbo-status.txt` has no `sprun` line (the native part is off or older) and while SP's game tables pak is missing
    (see [Without RoguelikeMode_P](#without-roguelikemode_p)).
-2. In SBO Xion, EVE first goes back to the co-op save (`sprun back`). The start goes on 5 s after she is there
+2. In SBO Xion, EVE first goes back to the coop save (`sprun back`). The start goes on 5 s after she is there
    (`Run.SETTLE`). A start on the frame her map load ended crashed SB in the stage's load.
 3. SBO writes SP's run request `sbo-sp-request.txt` with a new run id, then asks `sprun start <tier> <stage>`. The
    stage word is the tier's stage in SP's catalogue.
-4. The native part checks the game state, makes SB's full save of the co-op save and waits for its write. It then
+4. The native part checks the game state, makes SB's full save of the coop save and waits for its write. It then
    starts SP's stage through SB's Boss Challenge entry. The game's own Boss Challenge screen never shows. SP arms the
    run from the request.
 5. SP writes `sbo-result.txt` at the end: a clear, a death or its own leave (ESC or its EXIT row, `ended=quit`). 3 s
    later SBO asks `sprun back`. After a won run SBO first shows the win screen (see [The win screen](#the-win-screen))
-   and asks `sprun back` on its confirm, 3 s after the result at the earliest, or 30 s after the result. SB reloads the co-op save as it was before the run. A way back that the game refuses
+   and asks `sprun back` on its confirm, 3 s after the result at the earliest, or 30 s after the result. SB reloads the coop save as it was before the run. A way back that the game refuses
    for now (a cutscene, photo mode, the death screen past its prompt) is asked again every 2 s.
 6. The run's Beta Seeds are paid on that save once (see [Payout](#payout)).
 
 `sbo sp back` and the page's Leave the run end a run at once. The game's own Exit buttons still lead to the title:
-load the co-op save there.
+load the coop save there.
 
 SBO removes the request after a refusal, a result, the game leaving the run and at each Lua load with no run on. It
 tries again each tick until the file is gone, so a request left behind never arms a later run.
@@ -254,9 +254,9 @@ that holds anything else: it is never touched. The swap runs on the game thread 
 its own fault latch and the rows' gate (net mode 0, no logic task in flight), so not after `sbo off` or after a
 fault of the run part.
 
-## Online sessions
+## Coop sessions
 
-A run is played in the normal SBO online session: any session we host that is not a match lobby (`sbo host`, the
+A run is played in the normal SBO Coop session: any session we host that is not a match lobby (`sbo host`, the
 menu's Host a session or `sbo sp host`). A match lobby does not carry SP's lines: `sbo sp start` refuses there.
 
 - The host's `sbo sp start <tier>` (or the page) starts the host's run. Once SB's entry has started it, SBO sends
@@ -266,7 +266,7 @@ menu's Host a session or `sbo sp host`). A match lobby does not carry SP's lines
   while another guest is in the run gets no `spstart`: she stays in the open world. The host's `UE4SS.log` says so.
 - The guest's SBO then starts its own run of that tier with role `guest`. SP decides whether the tier is open for the
   guest. A refused guest start shows only in the guest's `UE4SS.log`.
-- Only the host of the online session starts a run. An `spstart` line from any other member is refused. So is an SP
+- Only the host of the Coop session starts a run. An `spstart` line from any other member is refused. So is an SP
   line that speaks as the host (`h` first). Each sender's first refusal is logged.
 - SP's own lines go through SBO as they are. SBO never reads them.
 
@@ -292,11 +292,11 @@ Ghosts stay `online.partner`. Revive stays `online.group`. Shared enemies stay `
 stays off in SBO mode: the partner is not seen in the arena.
 
 The SBO lobby has no Survival Protocol match mode: a match lobby does not carry SP's lines. Players use the normal
-online session.
+Coop session.
 
 ## Beta Seeds and the reward shop
 
-A Survival Protocol run started from SBO pays Beta Seeds into Night Operation's wallet of this co-op save.
+A Survival Protocol run started from SBO pays Beta Seeds into Night Operation's wallet of this coop save.
 SP's rewards are bought with them. The code is in `economy/`.
 `economy.lua` reads Night Operation's wallet only through its `seeds` export (`points`, `change`).
 While Night Operation is off, nothing is paid or sold.
@@ -342,7 +342,7 @@ While a payout or a purchase is still pending, a buy answers that it is still be
 
 `main/pass.lua` ticks `M.sp` every 250 ms. After the bridge, the economy works at most every 2 s.
 It settles the ledger, then reads `sbo-result.txt`.
-It pays the run when the result names this player's SteamID and co-op slot index and the ledger has no line for it.
+It pays the run when the result names this player's SteamID and coop slot index and the ledger has no line for it.
 A result for another slot of this SteamID stays on disk for its own save: `economy.request` refuses until that save's
 ledger has its line.
 A result for another SteamID is not held: the next request lets SP write over it.
@@ -384,7 +384,7 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 | File | Folder | Written by | Holds |
 | --- | --- | --- | --- |
 | `sbo-night-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | Night Operation | The wallet: one line, the count |
-| `sbo-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | SBO | The ledger lines of this co-op save |
+| `sbo-sp-ledger-<steamid>-<index>.txt` | `Mods\StellarBladeOnline` | SBO | The ledger lines of this coop save |
 | `sbo-sp-bought-<steamid>.txt` | `Mods\StellarBladeOnline` | SBO | The reward ids bought, one a line, for every save |
 | `sbo-sp-request.txt` | `Mods\StellarBladeOnline` | SBO | The run request: run id, SteamID, slot, tier, role, then kind=raid for a raid and party=<run id> for a guest (the host's run id, kept over a Lua reload). Removed after the run |
 | `sbo-sp-player.txt` | `Mods\StellarBladeOnline` | SBO | This player's SteamID: its digits only, no line end |
@@ -397,10 +397,10 @@ The run (`run/run.lua`) calls it right before `sprun start`, never before a relo
 SBO writes its files through a `.tmp` file and a rename.
 When the rename fails, the complete `.tmp` stays. The file is never written in place.
 While the file is missing, SBO reads its `.tmp`.
-Seeds belong to a co-op save. Bought rewards belong to the SteamID.
+Seeds belong to a coop save. Bought rewards belong to the SteamID.
 
 SP reads `sbo-sp-player.txt` to find `sbo-sp-bought-<steamid>.txt`.
-SBO writes it the first time the economy reads this player's SteamID and co-op slot in a Lua load.
+SBO writes it the first time the economy reads this player's SteamID and coop slot in a Lua load.
 `sbo sp seeds` and `sbo sp shop` write it too when it is not written yet.
 A later check, buy or request writes it again only when the SteamID changed.
 

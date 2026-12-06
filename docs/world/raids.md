@@ -9,7 +9,7 @@ Its lines go to `UE4SS.log` as `[SBO][RAID]`. It has not been tested in game.
 ## A raid
 
 A warp costs 10 Beta Seeds. A kill pays `25 x tier` for the first kill of that tier on a day, then `5 x tier`. The
-boss is down for one hour of real time after a kill. Raids are single play: an online session refuses them.
+boss is down for one hour of real time after a kill. Raids are single play: a Coop session refuses them.
 
 Every tier is fought in SP's arena for now. `world/raids/spots.lua` has no open-world place yet, so the open-world
 path (leave SBO Xion, travel, `raid spawn`) is not reached. The kiosk in SBO Xion has no place either.

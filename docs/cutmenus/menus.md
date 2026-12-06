@@ -52,22 +52,22 @@ The command is on by default (`shortcut_load=on`) and has not been tried in game
 
 1. Check that `sbo-settings.txt` says `shortcut_load=on`. If it says `off`, close the game, set it to `on`, then start
    the game.
-2. At the title screen, turn the co-op saves on: Convert and play co-op in the question, or `sbo saves coop`. The
-   title then shows `CO-OP SAVES`.
+2. At the title screen, turn the coop saves on: Convert and play coop in the question, or `sbo saves coop`. The
+   title then shows `COOP SAVES`.
 3. Type `sbo shortcut load F02 1`: a map (`B07`, `F02`, `G03` or `Matrix_XI`), then 1 to 4. `sbo shortcut` lists what
    each file holds. The first time, the console only says what the command will do. Type the same command again
    within 10 s to go ahead.
-4. The native part reads that file from the game's paks, cleans it, copies your co-op slot 5 (`StellarBladeCoop04.sav`)
+4. The native part reads that file from the game's paks, cleans it, copies your coop slot 5 (`StellarBladeCoop04.sav`)
    into a new folder of `SBOBackups`, then writes the cleaned save in its place. `sbo-link.log` shows each step
-   and ends with `shortcut save ready in co-op slot 5: choose Load Game at the title, then that slot`.
+   and ends with `shortcut save ready in coop slot 5: choose Load Game at the title, then that slot`.
 5. Choose Load Game, then the fifth slot.
 
 What else to know:
 
-- Only co-op slot 5 changes. Your own saves (`StellarBladeSave00.sav` to `04.sav`) are never written, and the co-op
+- Only coop slot 5 changes. Your own saves (`StellarBladeSave00.sav` to `04.sav`) are never written, and the coop
   copy it replaced stays in the backup folder. `sbo saves refresh 4` (slots count from 0 there) puts a new copy of
   your own fifth save in slot 5, after a backup of the shortcut one. It runs only while the game uses your own saves,
-  and once a co-op save has been loaded, `sbo saves main` is refused until the game restarts. So after you have
+  and once a coop save has been loaded, `sbo saves main` is refused until the game restarts. So after you have
   played the shortcut save, restart the game, answer Decide later in the question at the title (with
   `auto_coop_save=always`, set it to `ask` first), then type `sbo saves refresh 4` twice within 10 s. It needs your
   own `StellarBladeSave04.sav`. Without one it refuses, and the copy that was replaced is only in
@@ -78,13 +78,13 @@ What else to know:
   played, by its CRC-32, and one that holds `BS_Defender`, `Gear_NarrowVision_Rare`, `DesignPattern_Blue_Suit`,
   `DesignPattern_Sailor_Jean` or `DesignPattern_Black_Leather_bikini`. A played save from `B07`, `F02 1`, `G03 1` or
   `G03 2` holds none of them, so the export takes it without that file, and takes a New Game+ you started from it in
-  another co-op slot: do not export those ([players/saves.md](../players/saves.md#co-op-saves) lists the cases).
-- The co-op saves count the new slot 5 as played in co-op, so no automatic copy replaces it.
+  another coop slot: do not export those ([players/saves.md](../players/saves.md#coop-saves) lists the cases).
+- The coop saves count the new slot 5 as played in coop, so no automatic copy replaces it.
 - Load Game lists the slots as they were when the title screen appeared, so the fifth slot may still show the old
   save's details. The game reads the file when you pick it. A slot that was empty then may not be offered: load
   another save, quit to the title, and the list shows it.
 - Refusals go to `sbo-link.log` and to `UE4SS.log` as a `link: last=` line, for example `shortcut load refused:
-  co-op saves are off: turn them on first (Convert and play co-op at the title, or sbo saves coop)` or `shortcut
+  coop saves are off: turn them on first (Convert and play coop at the title, or sbo saves coop)` or `shortcut
   load refused: F02 4: the game has no such file`. The mod takes only the 15 files of this game build, checked by
   their CRC-32.
 - Leaving the title, `sbo saves main` or `sbo off` stops the write between two of its steps. Until the cleaned save
@@ -101,7 +101,7 @@ neither has been tried in game yet.
 
 `sbo devmenu` gives back the rows among those 87 that grant nothing by themselves and whose lasting effects a row of
 its own can end. `sbo devmenu` or `sbo devmenu list` lists them,
-and `sbo devmenu <row>` runs one, on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. The mod reads
+and `sbo devmenu <row>` runs one, on a [coop save](../players/playing-with-a-friend.md#coop-saves) only. The mod reads
 each effect's ID from the game's EffectTable by name and asks the game to apply it on EVE, through the same request as
 [`sbo chainspin`](../eve/eve.md#cut-tachy-skill-sbo-chainspin). Its lines go to `UE4SS.log` as `[SBO][DM]`, one per
 effect: `devmenu attack30: SBApplyEffectMe Test_ShieldDamageUpMe30 (9000178) on EVE (guid 228)`.
@@ -145,7 +145,7 @@ effect: `devmenu attack30: SBApplyEffectMe Test_ShieldDamageUpMe30 (9000178) on 
   immunity, the two 80 % damage cuts, the scanner without cooldown and the menu's endless stun of the enemies
   (`Test_EnemyEffectGroggy`, which neither dispel ends).
 - No row grants an item, a skill point, a quest step or a trophy by itself. Kills made with the help of the attack,
-  gauge or enemy rows are still EVE's kills: they count toward the kill and skill trophies in the co-op save, as any
+  gauge or enemy rows are still EVE's kills: they count toward the kill and skill trophies in the coop save, as any
   other kill does.
 
 Which tabs of the menu still do something:
@@ -175,9 +175,9 @@ them. The boss challenge debug panel cannot open: like the menu's, its code is n
 go to `sbo-link.log`: `sbo devinfo quest asked: at the game thread's next frame`, then
 `devinfo quest: 0 closed, 1 opened`, or `devinfo quest refused: not playing, 0 closed`.
 
-### In the co-op menu
+### In the SBO menu
 
-The co-op menu's Developer menu page ([Test tools](../players/interface.md#test-tools), `cutmenus/ui/devmenu.lua`)
+The SBO menu's Developer menu page ([Test tools](../players/interface.md#test-tools), `cutmenus/ui/devmenu.lua`)
 runs the same rows without the console. Under EVE and ENEMIES NEAR EVE, each lasting row is a switch: On runs the row,
 Off runs `clear`. `clear` ends every lasting row but the lock-on's, so every switch but "Lock-on stays off" reads
 Off after it. Lock-on stays off's Off runs `lockswitch`. The attack rows add up, so they are buttons, like the one-shot
@@ -194,7 +194,7 @@ in its table turn a mailbox on only for an object of a test map that is not in t
 written. The menu's code is still in the game, but it only lists those rows, and taking one of its gifts writes that
 gift into the save. `sbo gift` uses the mailbox for gifts between two players instead: your linked friend sends you
 consumables from her inventory, they wait in your mailbox, and you take them when you want. Both of you must play a
-[co-op save](../players/playing-with-a-friend.md#co-op-saves). None of it has been tried in game yet.
+[coop save](../players/playing-with-a-friend.md#coop-saves). None of it has been tried in game yet.
 
 | Command | What it does |
 | --- | --- |
@@ -232,13 +232,13 @@ a stat), drone ammo and the cut stimpacks are left out, and none of the seven co
 - Your friend's game keeps the gift in her mailbox and answers, and you get `Kaanta got your 2 PulseGrenade.` She gets
   `<your name> sent you 2 PulseGrenade: sbo gift take puts them in your inventory.` and the cut toast for 4 s. A Lua
   reload (Ctrl+R) in those 4 s takes the toast off at once.
-- Her game refuses a gift when she is not on a co-op save, when 20 gifts already wait in her mailbox, or when it cannot
+- Her game refuses a gift when she is not on a coop save, when 20 gifts already wait in her mailbox, or when it cannot
   write its mailbox file. The items then come back to you: `Gift refused: the 2 PulseGrenade come back. UE4SS.log says
   why.` The log has her reason: `gift <id> refused (full): it comes back`.
 - The items also come back when she leaves the session before answering, when no answer came in 60 s, or when the
   gift could not be sent at all. They come back through the same request the
   [Night Operation shop](../online/modes/nightop-shop.md) adds items with, as soon as EVE is in the world and the
-  game is not paused, and only on the co-op save they left.
+  game is not paused, and only on the coop save they left.
   `Gift returned: 2 PulseGrenade are back in your inventory.` says it.
 - While she is linked and has not answered, the gift is sent again every 10 s under the same number. Her game keeps
   that number with the gift, and keeps the last 64 it took or refused, so a gift sent twice is kept once.
@@ -256,9 +256,9 @@ These cases can still lose or double a gift:
 - The game or the mod stops (a crash, a Lua reload) after the remove and before the gift's entry in your file, which
   can take up to the 10 s of play above plus 5 s for a read. The items are gone and nothing is sent: the log has a
   `remove asked` line with no `sent` line after it. `sbo off` in that wait sends nothing either. It writes the items
-  into your mailbox file as coming back. They return the next time the game starts on that co-op save. The log
+  into your mailbox file as coming back. They return the next time the game starts on that coop save. The log
   says `send stopped by sbo off after the remove: PulseGrenade x2 come back at the next game start`.
-- You run `sbo off` in that wait while the game is paused, from the co-op menu for example, then close the game
+- You run `sbo off` in that wait while the game is paused, from the SBO menu for example, then close the game
   before it plays again. If the game had not run the remove yet, the items are still in your inventory. The mailbox
   file gives them back anyway at the next game start: you have them twice. The log line is the same as above.
 - The count does not fall by the gift's in those 10 s, because the game ran the remove later still or because an item
@@ -269,7 +269,7 @@ These cases can still lose or double a gift:
 - You use the same item between the remove request and the game's turn that runs it. The use can look like the drop,
   so the gift goes, and the remove then takes only what is left.
 
-The mailbox is a file per Steam ID and co-op slot in the mod folder, `sbo-gift-<steamid>-<index>.txt`, like the shop's
+The mailbox is a file per Steam ID and coop slot in the mod folder, `sbo-gift-<steamid>-<index>.txt`, like the shop's
 points: restoring a save backup does not change it. Its lines go to `UE4SS.log` with the `[SBO][GF]` tag:
 `remove asked: PulseGrenade x2 of 5 (guid 228)`, `sent <id>: PulseGrenade x2 to <SteamID> (had 5)`,
 `gift <id> kept by Kaanta: PulseGrenade x2`, `gift <id> comes back: your friend left`,

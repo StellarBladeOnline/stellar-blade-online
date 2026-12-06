@@ -267,12 +267,12 @@ runs. The copy is in no file, so a Lua reload during its 13 s leaves it until th
   quest task in the game's data, `EQ_DownTown_Quest_05_T01`, goes through spawn point 71, not an alias. Quest or
   condition tasks that count kills by tribe or actor type were not checked.
 - Saves: an actor with no EventSpawn row is not in zone storage, so a save should not bring a Lion back (not checked in
-  game). The rows are never written anywhere. The command spawns only on a co-op save.
+  game). The rows are never written anywhere. The command spawns only on a coop save.
 - Achievements: a kill by EVE counts for the two Kill rows that take any enemy (`Kill_Character` and
   `Trophy_KillCharacter`), as any Naytiba kill does. It unlocks no album entry. On a boss bind and a boss kill, the game
   hands the row name to an achievement container through obfuscated code; whether that keeps anything was not
   established.
-- Co-op: shared enemies pair by spawn key, and a key-0 actor has none, so the Lion stays in the game of the player who
+- Coop: shared enemies pair by spawn key, and a key-0 actor has none, so the Lion stays in the game of the player who
   typed the command. Sharing one would need a key range of its own, a host spawn through `NewActor` in the shared
   fight's job, a guest rule in same spawns, a `kBosses` row and a protocol bump.
 

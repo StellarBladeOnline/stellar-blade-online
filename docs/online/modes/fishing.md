@@ -1,17 +1,17 @@
 # Fishing tournament
 
-A fishing tournament is a mode of online sessions. The host types `sbo fish start`. Then every player of the online
+A fishing tournament is a mode of Coop sessions. The host types `sbo fish start`. Then every player of the online
 session fishes for the same number of minutes, each in her own game and wherever she wants, with the game's own
 fishing. Each catch scores the Fishing Points SB pays for it. Each game reads its own catches from SB's fishing log book
 and sends them to the host. The host's game checks each catch, keeps the board and sends the ranking at the end. A
-tournament holds 2 to 4 players, as many as an online session holds today. The fish stays in your co-op save's
+tournament holds 2 to 4 players, as many as a Coop session holds today. The fish stays in your coop save's
 inventory, as in normal play.
 
 The fishing tournament has not been tested in game yet. Its code has run only in the tests (see [Tests](#tests)).
 
 ## Starting a tournament
 
-In an online session, the host types `sbo fish start` for 10 minutes, or `sbo fish start <minutes>` for 1 to 60
+In a Coop session, the host types `sbo fish start` for 10 minutes, or `sbo fish start <minutes>` for 1 to 60
 minutes. Every player past the handshake with the host takes part, the host first. Every game shows
 `<host> starts a fishing tournament: <n> min.` and counts down 5 s from the moment the start line came. At 0 (GO) the
 tournament runs for that many minutes. The console answers with the tournament's state line (see
@@ -21,23 +21,23 @@ The host's start is refused, with nothing sent, in these cases:
 
 | Answer | When |
 | --- | --- |
-| `STOP: A fishing tournament runs in an online session.` | No online session, or a match lobby of the [SBO lobby](../lobby.md) |
+| `STOP: A fishing tournament runs in a Coop session.` | No Coop session, or a match lobby of the [SBO lobby](../lobby.md) |
 | `STOP: Only the host starts a fishing tournament.` | You are a guest |
-| `STOP: Nobody else is in the online session yet.` | No other player is past the handshake. A player still in hers, or lost, does not count |
+| `STOP: Nobody else is in the Coop session yet.` | No other player is past the handshake. A player still in hers, or lost, does not count |
 | `STOP: A fishing tournament is already on.` | One is on |
 | `STOP: Fishing tournament is off in the SBO menu's Settings.` | `fishing=off` |
-| `STOP: Load a co-op save to fish in the tournament.` | Your game is not on a [co-op save](../../players/playing-with-a-friend.md#co-op-saves) |
+| `STOP: Load a coop save to fish in the tournament.` | Your game is not on a [coop save](../../players/playing-with-a-friend.md#coop-saves) |
 | `STOP: Could not read the fish table.` | SB's fish rows could not be read (see [Points](#points)) |
 | `STOP: Use: sbo fish [status \| start [<minutes>] \| stop]` | The minutes are not a whole number from 1 to 60 |
 
-A guest takes part when her game is on a co-op save with `fishing=on` and could read the fish table. Her game then
+A guest takes part when her game is on a coop save with `fishing=on` and could read the fish table. Her game then
 answers the start line with a ready line. Otherwise she gets one notice and sits out the tournament. Her game sends
 nothing, shows no board and writes no record of it:
 
 | Notice | When |
 | --- | --- |
 | `Fishing tournament is off in the SBO menu's Settings.` | `fishing=off` |
-| `Load a co-op save to fish in the tournament.` | Her game is not on a co-op save |
+| `Load a coop save to fish in the tournament.` | Her game is not on a coop save |
 | `Could not read the fish table.` | SB's fish rows could not be read |
 
 The host counts a guest only when her ready line came within 10 s of the start line. A player who joins the online
@@ -64,10 +64,10 @@ SB's tables. The module holds only the 40 row names (`rows.lua`). See [The fish 
 
 At GO plus the minutes your game reads its book one last time. The corner board reads `Time up` and the result panel
 opens with `Waiting for the host's ranking.` The host's game takes catches until 10 s after its own end. Then it sends
-the ranking, which every panel shows. The panel closes 20 s later. The online session goes on. The host may start
+the ranking, which every panel shows. The panel closes 20 s later. The Coop session goes on. The host may start
 another tournament.
 
-The ranking holds the counted players who are still in the online session at that time (linked, not lost), most points
+The ranking holds the counted players who are still in the Coop session at that time (linked, not lost), most points
 first. Equal points share a place, in the order of the start line. The number of fish only shows: it breaks no tie.
 
 ### The host's checks
@@ -107,7 +107,7 @@ the game's language unless `ui_language=english`.
   left, then `Time up`), then the top three rows with place, name and points. A fourth row shows yours when you are not
   in the top three. Your row is teal. The rows come from the host's board lines, sent at most once a second when the
   standings changed. Before the first one, every player stands first at 0. The board shows from the start line to the
-  ranking. It hides on the title screen, where the co-op saves' badge takes its place.
+  ranking. It hides on the title screen, where the coop saves' badge takes its place.
 - The result panel, at the top centre in score attack's layout: the heading `Fishing tournament`, your
   `<points> points · <n> fish`, a note, then one row per ranked player with her place, name, fish and points. The note
   reads `Waiting for the host's ranking.` before the ranking, `Not ranked.` when the ranking came without you,
@@ -129,10 +129,10 @@ There is no notice for your own catches: SB's result popup shows each one.
 
 | Event | What happens |
 | --- | --- |
-| A guest leaves the online session, or her link is lost | The host drops her from the board at its next pass. Still lost at the ranking, she is not ranked |
+| A guest leaves the Coop session, or her link is lost | The host drops her from the board at its next pass. Still lost at the ranking, she is not ranked |
 | A guest's link comes back (the 60 s rejoin) | The host kept her counted catches. She is back on the board at its next pass and ranked if linked at the ranking. A catch she made while her link was down may be lost: its line may have had no link to go on |
-| The host leaves | The online session ends for every guest, so the tournament cannot pass to a guest. Each game says `The host left. This tournament has no ranking.` No record. A guest's game knows it from the link's notice since the start line: `Session ended: <host> left.` or `Session ended: <host>'s game is gone.` A guest's tournament goes on while her own rejoin runs |
-| A guest leaves the online session herself (`sbo leave`), or her rejoin gives up | Her tournament stops with no notice of its own: the link's notice says what happened (`Left the session.`, `Session ended: could not rejoin <host>'s game.`). Her game reads no catches after that. If she joins the same host again before the ranking, her panel shows the ranking when it names her. Her record comes from it |
+| The host leaves | The Coop session ends for every guest, so the tournament cannot pass to a guest. Each game says `The host left. This tournament has no ranking.` No record. A guest's game knows it from the link's notice since the start line: `Session ended: <host> left.` or `Session ended: <host>'s game is gone.` A guest's tournament goes on while her own rejoin runs |
+| A guest leaves the Coop session herself (`sbo leave`), or her rejoin gives up | Her tournament stops with no notice of its own: the link's notice says what happened (`Left the session.`, `Session ended: could not rejoin <host>'s game.`). Her game reads no catches after that. If she joins the same host again before the ranking, her panel shows the ranking when it names her. Her record comes from it |
 | `sbo fish stop` on the host | Every game ends the tournament with `The tournament was cancelled.` No record |
 | `sbo off` | Your tournament stops with no line. The book reads stop and the screens hide. Your link goes with the mod, so the host counts you as a player who left. A host's `sbo off` is a host who leaves |
 | A map change, a fast travel, a load or a respawn | The tournament goes on. Your game takes its baseline again (see [From two reads to catches](#from-two-reads-to-catches)), so a catch made in the second before it may not count |
@@ -171,7 +171,7 @@ Without the Steam link each one answers `STOP: A fishing tournament needs the St
 
 The state is `play` or `ranked`. While it plays, the clock part reads `starts in <n>`, `<m>:<ss> left` or `time up`.
 Once a tournament ended with no ranking for you, the state is why: `void` (cancelled), `host_left`, `left` (the host's
-own online session ended, or a guest left hers or her rejoin gave up), `norank` (no ranking came), `out` (you sat out),
+own Coop session ended, or a guest left hers or her rejoin gave up), `norank` (no ranking came), `out` (you sat out),
 `replaced` (a new tournament started) or `sbo off`. The board part (`; board: ...`) and the ranking part (`; ranking:
 ...`) read `nobody` when empty.
 
@@ -293,7 +293,7 @@ gives d catches. A fish new in the book gives its count. Then:
 
 ### The mode line
 
-The fish texts go on channel 0 as `SBC<protocol> mode fish <text>`, reliable, in an online session only (see
+The fish texts go on channel 0 as `SBC<protocol> mode fish <text>`, reliable, in a Coop session only (see
 [The mode line](../steam-link-internals.md#the-mode-line)). Each carries one text:
 
 | Text | From | When |
@@ -305,8 +305,8 @@ The fish texts go on channel 0 as `SBC<protocol> mode fish <text>`, reliable, in
 | `rank <seed> <minutes> <id>:<points>:<fish>,...` | The host | Once, at the host's end plus 10 s; `-` for nobody |
 | `void <seed>` | The host | `sbo fish stop`, or the answer to a catch of a tournament the host's game does not run |
 
-The seed (1 to 2^31 - 1) ties the lines to one tournament: an online session has no round number of the link. A game
-takes `go`, `board`, `rank` and `void` from the online session's host only. The host takes `ready` and `catch` from the
+The seed (1 to 2^31 - 1) ties the lines to one tournament: a Coop session has no round number of the link. A game
+takes `go`, `board`, `rank` and `void` from the Coop session's host only. The host takes `ready` and `catch` from the
 start line's players only. Guests link with each other, so the mode line reaches them too: a guest drops another
 guest's `ready` and `catch` with no log line. The sender's SteamID comes from Steam, never from the text. A full `rank`
 line for 8 players is about 265 bytes, under the link's 512.
@@ -321,7 +321,7 @@ up, `sbo fish stop`, a guest's and the host's Lua reload), `game_test` (the fish
 their timing, each event that takes the baseline again), `board_test` (the screens on a fake kit and their notices),
 `records_test` (the copy of the records), `fishing_test` (`sbo fish`) and `off_test` (the module turned off alone).
 `tests/lua/main/fishing_test.lua` covers the records file, the pass line, the `sbo off` stop, `fishing=off` and the
-co-op save check through `main.lua`. The native `tests/native/online/modes/fishing/fishing_test.cpp` reads a fake memory
+coop save check through `main.lua`. The native `tests/native/online/modes/fishing/fishing_test.cpp` reads a fake memory
 image laid out like build 26123051's, hostile memory included. `link_protocol_test`, `link_group_test`,
 `link_match_test` and `link_core_test` cover the mode line and the `fishbook` request (see [Tests](../../dev/tests.md)).
 

@@ -3,7 +3,7 @@
 The player's side, with the settings of each part, is in [Shared enemies](enemies.md). The rule for kills and
 achievements is in [Achievements and safety](../dev/safety.md#achievements).
 
-The shared fight runs between two games: the host and its partner (`Link::partner()`). In an online session of more than
+The shared fight runs between two games: the host and its partner (`Link::partner()`). In a Coop session of more than
 2 players that is the guest in ghost slot 0. `glue/steam.cpp` sends the `SBF` lines to her only and hands the job her
 lines only; `SBE` goes to her only too (see [The Steam
 link](../online/steam-link-internals.md#sessions-of-more-than-2-players)).
@@ -18,7 +18,7 @@ HP, Shield, balance and death stay with the host's game whoever owns the pair.
 - The host's `same_place` decides for both games. The host sends it as `SBF35 place <gen> <0|1>` after its world line
   (and its scale line) while it is on, and again at each change, `sbo fight pilot off` and an error included. The
   guest draws her copies only while the host's last place line says 1, and forgets it with the host's next world, on or
-  off line. Her own value is not read at a start: her co-op menu row only stops same place on her side, or starts it
+  off line. Her own value is not read at a start: her SBO menu row only stops same place on her side, or starts it
   again, while shared enemies wait or run (`sbo fight pilot off` and `on`).
 - Every pair starts as the host's. With `aggro=game` (the host's setting, the default) the host's job runs a rule on
   each pair every turn: the pair goes to whoever hit it last (a hit on the host's copy, or a claim of hers that lowered

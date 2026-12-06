@@ -16,11 +16,11 @@ characters are hidden. It has not been tried in game yet. Its lines go to `UE4SS
 | `orcal` | Orcal's monologue from the 2022 trailer (`/Game/Cinematics/Trailer_2022/Trailer_Resource_2022_Theater`), 39 s in his room, with his Korean voice and one Korean subtitle line that the game has no translation for | Xion, within 50 m of Orcal's room (34095, -1075, -34663) |
 
 - `sbo scene` lists the scenes and where each plays. Any save.
-- `sbo scene <name>` plays one. It runs only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves), with
+- `sbo scene <name>` plays one. It runs only on a [coop save](../players/playing-with-a-friend.md#coop-saves), with
   EVE on the scene's map within 50 m of its spot (`sbo where` prints where you stand) and not while a cutscene of the
   game plays. The scene moves EVE to its own spot.
 - `sbo scene lily` plays Lily's prologue talk. It is the same as `sbo lily talk prologue`, with the same conditions:
-  a co-op save, solo, with the test pak (see [Lily's signal](../world/lily-signal.md#the-console-commands)).
+  a coop save, solo, with the test pak (see [Lily's signal](../world/lily-signal.md#the-console-commands)).
   `sbo scene` does not list it.
 - `sbo scene stop` ends the scene. The game gives the camera, your input and the HUD back as after a skipped
   cutscene. Any save.
@@ -88,7 +88,7 @@ nothing. It has not been tried in game yet. Its lines go to `UE4SS.log` as `[SBO
 
 - `sbo lines` lists the scenes, and the one running.
 - `sbo lines <name>` starts one. A second `sbo lines <name>` replaces it.
-- `sbo lines stop` ends it. `sbo off`, a Lua reload (Ctrl+R) and the co-op UI going off end it too.
+- `sbo lines stop` ends it. `sbo off`, a Lua reload (Ctrl+R) and the SBO UI going off end it too.
 
 The words come from your game when the scene starts: the mod holds only each line's start time and its key in the game's
 `StringTable_Seq`, or for Sky Hall its subtitle section in the test sequence. The game has the `adam` and `warrior`
@@ -102,7 +102,7 @@ The `enya` takes have no level sequence, so each one starts 1 s after the one be
 `Seq_Quest_Sub_008_02_11_VO`, loaded when the scene starts. The game holds them in 10 voice languages, and the log
 line below tells which one plays. Only `02_10` and `02_11` have a subtitle in the game's table; the other five play
 with nothing in the feed. Each take plays as a 2D sound, not placed in the world. `sbo lines stop`, a new scene and
-`sbo off` cut the take playing; with the co-op UI off, the scene ends at its next take. The log gives each take's
+`sbo off` cut the take playing; with the SBO UI off, the scene ends at its next take. The log gives each take's
 length and sound class when the scene starts
 (`take Seq_Quest_Sub_008_02_05_VO: 3.42 s, sound class Dialog_NPC`: `Dialog_NPC` is the Korean take, a class ending in
 `_En` the English one), and `enya line <n>: take not played (<why>)` for one that could not play. A take the engine
@@ -110,5 +110,5 @@ unloaded after the start is loaded again at its turn, with a short stutter, and 
 `take <name> loaded again: freed before its turn`.
 
 The lines need the chat's feed, which draws every script the game has (the notice line above EVE draws Latin letters
-only): without the Steam link or with the co-op UI off, the command answers `STOP`. While the chat box is closed, the
+only): without the Steam link or with the SBO UI off, the command answers `STOP`. While the chat box is closed, the
 feed shows each line for 8 s, 6 rows at most. A scene goes on while the game is paused.

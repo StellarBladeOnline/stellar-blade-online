@@ -1,6 +1,6 @@
 # Doro races
 
-A Doro race is a run along a track of checkpoints that you record, for one player or two in an online session. In
+A Doro race is a run along a track of checkpoints that you record, for one player or two in a Coop session. In
 the SBO lobby it is also a match mode for 2 to 8 players (see [Races in a match](#races-in-a-match)). Each racer is
 drawn as a Doro (Dororong): your EVE on your screen and your ghost on the other racers' screens. From GO, EVE drives
 like a rally car (see [Driving](#driving)); her jumps, dodges and camera stay the game's. Doro races have not been
@@ -30,7 +30,7 @@ mod ships one track, `xion_eight`, for races in a match in Xion's training room.
 
 ## Starting a race
 
-`sbo race start <name>` arms a race on `sbo-track-<name>.txt`, on a co-op save only. The host starts every race: a
+`sbo race start <name>` arms a race on `sbo-track-<name>.txt`, on a coop save only. The host starts every race: a
 guest's `sbo race start` is refused. The guest's game takes part when the host starts one. The start is also
 refused while a Night Operation run is on, while a track is being recorded, when the track is on another map than
 yours and when your friend is on another map or their map is not known yet. A session of more than 2 players refuses
@@ -41,7 +41,7 @@ it too (`Doro races are for 2 players at most; this session has <n>`). In a matc
 - With a friend linked, your game sends the track to theirs, which checks it and joins the race. They need no track
   file. Their screen says `<host> starts a race: walk to your start.` When their game does not join, you race
   alone. Your notice says why: they are on another map, their game could not read the track, they do not play a
-  co-op save, or no answer came within 10 s.
+  coop save, or no answer came within 10 s.
 - During `sbo loopback` with no friend linked, the loopback ghost races as the second player, which tests the
   two-player race on one PC. It walks 2 m to your right as you faced when it appeared and keeps that side. Start the
   loopback facing the way the race goes: the ghost then stands in the guest's slot while you stand in yours.
@@ -97,9 +97,9 @@ Ctrl+R.
 Test and tuning commands, left out of the usage line:
 
 - `sbo race drive` shows the host's driving values.
-- `sbo race drive probe`, on a co-op save with no race armed: EVE goes straight ahead at 15 m/s for 3 s through
+- `sbo race drive probe`, on a coop save with no race armed: EVE goes straight ahead at 15 m/s for 3 s through
   impulses, then drives with your stick as in a race until `sbo race drive off`.
-- `sbo race drive <name> <value>` changes one driving value for your next races in an online session, until the mod
+- `sbo race drive <name> <value>` changes one driving value for your next races in a Coop session, until the mod
   reloads. The names are `top` (cm/s), `accel`, `brake` and `coast` (cm/s per second), `grip` and `drift_grip`
   (tenths a second: how fast a slide fades), `turn_slow` and `turn_fast` (degrees a second, standing and at top speed)
   and `drift_angle` (degrees). Each value is a whole number, kept within its range.
@@ -165,7 +165,7 @@ two different clocks (for a bug report), `flags` adds 1 for a fast run and 2 for
 and `rank` read `-` after a DNF. `track` reads `-` on the guest's PC.
 
 The panel, the banners and the results hide while the game is paused or shows one of its own screens. With the
-co-op UI off (`sbo ui off`, or after an engine error), they do not show. The banners other than the countdown
+SBO UI off (`sbo ui off`, or after an engine error), they do not show. The banners other than the countdown
 come as notices on the line above EVE.
 
 ## The Doro look
@@ -196,7 +196,7 @@ While the look is on, your friend's game receives your EVE's parts as hidden. In
 your ghost as a Doro. Otherwise your ghost on their screen shows its name and marker but no body until the look ends.
 After a race, it can show no body for about 1 s.
 
-Two test commands are left out of the usage line. Both need a co-op save, except `sbo race look off`:
+Two test commands are left out of the usage line. Both need a coop save, except `sbo race look off`:
 
 - `sbo race look on` turns on the look on your EVE and the Doro on your friend's ghost, with no race.
   `sbo race look off` turns both off, on any save.
@@ -205,7 +205,7 @@ Two test commands are left out of the usage line. Both need a co-op save, except
 
 ## Limits
 
-- In an online session, two players at most: a third player who gets into the session ends the race. The host starts
+- In a Coop session, two players at most: a third player who gets into the session ends the race. The host starts
   every race. Only the host needs the track file. A match lobby races 2 to 8 players (see
   [Races in a match](#races-in-a-match)).
 - Every racer must be on the track's map.
@@ -220,7 +220,7 @@ A Doro race is a match mode of the [SBO lobby](../lobby.md), beside free-for-all
 [score attack](scoreattack.md). Every player of a race match lobby races the same track at the same time, in the room
 the lobby waits in, each in her own game. Each game times its own racer and sends her splits and her time. The host's
 game checks them against the track and sends the ranking: the shortest time first. A round holds 2 to 8 players. The
-races of an online session do not change.
+races of a Coop session do not change.
 
 Races in a match have not been tested in game. Their code has run only in the tests (see
 [Doro races: how they work](race-internals.md#races-in-a-match)).
@@ -305,7 +305,7 @@ her log. Her game sends nothing:
 | `Get off the bike to race in the next round.` | EVE rides the [bike](../../vehicles/bike.md) |
 | `Get up from your seat to race in the next round.` | Stellar Blade's own chair seats EVE in a [hall lobby](../lobby.md#hall-lobbies) |
 | `A Night Operation run is on: you sit out this round.` | A [Night Operation](nightop.md) run or a challenge of `sbo challenge` is on |
-| `Doro races need a co-op save: you sit out this round.` | Her game does not play a co-op save |
+| `Doro races need a coop save: you sit out this round.` | Her game does not play a coop save |
 | `You are not in the waiting room: you sit out this round.` | EVE is not in the lobby room |
 | `The track is on another map: you sit out this round.` | The track's `map` line is not her map |
 | `The track runs outside this room: you sit out this round.` | The track does not fit her room's fence |
@@ -375,7 +375,7 @@ session keep no best time. The log says `[SBO][DR] best on <name>: <ms> ms (was 
 
 | Setting | Values | Default |
 | --- | --- | --- |
-| `race_match` | `on` or `off`. Off locks the lobby menu's Doro race row. You then sit out each round of a race lobby you are in. Options, Modes, Doro race; read at each round's start. Races in an online session do not read it | `on` |
+| `race_match` | `on` or `off`. Off locks the lobby menu's Doro race row. You then sit out each round of a race lobby you are in. Options, Modes, Doro race; read at each round's start. Races in a Coop session do not read it | `on` |
 
 | Command | What it does |
 | --- | --- |

@@ -132,7 +132,7 @@ will be removed.
 
 `bike_pose` in `sbo-settings.txt` picks the way at each mount: `rig` (the default) or `hold`. A change during a ride
 counts from the next mount. `core/link.lua` refuses any other word with its usual note and keeps `rig`. If another word
-still reaches the ride, it rides the rig and logs `bike_pose=<word> is neither rig nor hold: the rig` once. The co-op
+still reaches the ride, it rides the rig and logs `bike_pose=<word> is neither rig nor hold: the rig` once. The coop
 menu shows the setting under Options, Controls, after the bike's key: Riding pose (test), with Hidden copy (`rig`) and
 On EVE (`hold`). `sbo bike status` names the way of the ride: `riding for <n> s (rig)`. The ride's log lines quoted
 in this section are in `UE4SS.log` after `[SBO][BK] `. The native part's (`anim: ...`, `bike ride clip ...
@@ -612,7 +612,7 @@ bike line](#the-bike-line) carries a map and a pose only.
 While EVE rides, the part is one more skeletal mesh component of hers in `online/partner/capture.lua`'s table (37 bones,
 667 bytes more in a keyframe pose), so the ride needs no line of its own. Her lean reaches every ghost through her main
 mesh's transform. This works for the friend in ghost slot 0 and for each member in slots 1 to 6 (a match lobby, or an
-online session of more than 2 players). While she does not ride, her parked bike travels as its own line ([The bike
+Coop session of more than 2 players). While she does not ride, her parked bike travels as its own line ([The bike
 line](#the-bike-line)).
 
 The part stays on her, hidden, while `bike=on`. While she does not ride, the capture leaves it out.

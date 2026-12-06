@@ -16,7 +16,7 @@ The keys work with or without the console. They need the native part (`StellarBl
 | F5 | Open the [SBO menu](players/interface.md#sbo-menu) on its Online tab, or close it from any tab. In the [SBO lobby](online/lobby.md#the-lobby-menu), open the lobby menu, or sit on a hall seat within 1.5 m that has no chair | (none) |
 | View held 1 s, on a [controller](players/interface.md#controller) | With the SBO menu open, close it. On the pause menu's [Equipment page](players/interface.md#equipment-page), take the preview picture of the outfit under the cursor. In the SBO lobby, sit on a hall seat or stand up. In the [Xion lift](world/xionlift.md#the-ride)'s cabin, start the ride | (none) |
 | LB, RB, on a controller | Change the tab of the SBO menu, of the SBO lobby's Settings screen or of the [Sessions screen](players/interface.md#sessions-screen). Q (A on an AZERTY keyboard) and E do the same in the SBO menu | (none) |
-| RB or E on the Settings tab of the game's pause menu, or a click on its Online tab | Open the Online page: host, find or join an online session, the settings, the guide and the bug report ([Pause menu](players/interface.md#pause-menu)) | (none) |
+| RB or E on the Settings tab of the game's pause menu, or a click on its Online tab | Open the Online page: host, find or join a Coop session, the settings, the guide and the bug report ([Pause menu](players/interface.md#pause-menu)) | (none) |
 | Y, on a controller | Refresh the Sessions screen's list, or stop the search that runs | `sbo list public\|friends` |
 | F6 | Show the status: one line on screen (see [Notices](players/interface.md#notices)) and in `UE4SS.log` | (a short form of `sbo status`) |
 | F7 | As the guest, travel to where the host last stood on solid ground (from another map, through the camp nearest him first), or cancel the travel that `follow_host=always` is about to start ([Following the host](players/playing-with-a-friend.md#following-the-host)). On the death screen, while its offer shows, get up in place and go back to a living friend on your map, or cancel `always`'s way back ([Back to a friend after a death](players/playing-with-a-friend.md#back-to-a-friend-after-a-death)) | `sbo travel host` |
@@ -57,15 +57,15 @@ setting or a rule are refused with a `STOP:` line.
 
 | Command | What it does |
 | --- | --- |
-| `sbo host` | Open the [Create a session screen](players/interface.md#create-a-session-screen), as the menu's Host a session row does. Where it cannot open, host an online session at once as `who_can_join`, `friends_ask` and `max_players` say: a Public or Friends only session, an Invitation session with a [join code](players/playing-with-a-friend.md#join-codes), or a Private one nobody can join |
+| `sbo host` | Open the [Create a session screen](players/interface.md#create-a-session-screen), as the menu's Host a session row does. Where it cannot open, host a Coop session at once as `who_can_join`, `friends_ask` and `max_players` say: a Public or Friends only session, an Invitation session with a [join code](players/playing-with-a-friend.md#join-codes), or a Private one nobody can join |
 | `sbo host public\|friends\|invitation\|closed` | Host at once with that word in place of `who_can_join`; `friends_ask` applies under `public` and `invitation` |
 | `sbo invite` | Open the Steam invite dialog again while you are in a lobby |
 | `sbo join` | Join the first Steam friend found in a Stellar Blade lobby |
 | `sbo join <lobby id>` | Join that lobby (digits only) |
 | `sbo join <code>` | Join the lobby of that [join code](players/playing-with-a-friend.md#join-codes), in capitals or not, with or without the dash |
-| `sbo list public\|friends` | Search the session list's Public online sessions, or your Steam friends' ones |
+| `sbo list public\|friends` | Search the session list's Public Coop sessions, or your Steam friends' ones |
 | `sbo list` | Print the last session list's rows, numbered; with no list yet, search the Public sessions |
-| `sbo join <row>` | Join the online session of that row of `sbo list` (1 to 99) |
+| `sbo join <row>` | Join the Coop session of that row of `sbo list` (1 to 99) |
 | `sbo copy` | Put your join code on the clipboard while you host with one (the menu's Copy my code row) |
 | `sbo allow <SteamID>` / `sbo deny <SteamID>` | Let in or refuse the player who is not your Steam friend and waits for your answer |
 | `sbo remove <SteamID>` | Remove a player from the session you host and put them on your [block list](players/playing-with-a-friend.md#block-list): they cannot come back to any game you host |
@@ -76,8 +76,8 @@ setting or a rule are refused with a `STOP:` line.
 | `sbo match search <mode>`, `sbo match create <mode> [hour]`, `sbo match cancel`, `sbo match end`, `sbo match join <code>`, `sbo match leave` | A [match lobby](online/lobby.md#search) of up to 8 players (experimental). The modes are `scoreattack`, `race` and `ffa`. A `scoreattack` round plays a challenge in the lobby room ([Score attack](online/modes/scoreattack.md)). A `race` round races a track in the lobby room ([Races in a match](online/modes/race.md#races-in-a-match)). An `ffa` round's start does not take anyone to an arena yet. `search` joins an open public lobby of that mode, or hosts one when none is open; `create` hosts a private one that players join with its [join code](players/playing-with-a-friend.md#join-codes), with the hour of the game day pinned for its members when an hour is given (0 to under 24, `9.5` is 09:30); `cancel` stops a search; `end` ends the round you host; `join <code>` and `leave` work like `sbo join <code>` and `sbo leave`. `search` and `create` are refused while you are in a lobby. They run from the console anywhere and on any save, not only in the SBO lobby; outside it they have not been tested in game |
 | `sbo mute <SteamID>` / `sbo unmute <SteamID>` | Drop that player's chat lines, or show them again, in any lobby until the game closes (experimental). The `member=` lines of `sbo status` start with each member's SteamID, masked to its last 4 digits, which these commands take too |
 | `sbo travel host` | As the guest, travel to where the host last stood on solid ground (F7), or cancel the travel that `follow_host=always` is about to start ([Following the host](players/playing-with-a-friend.md#following-the-host)). On the death screen it does what F7 does there |
-| `sbo travel spot [<world>] <x> <y> <z>` | Solo test of the spot warp: the game's own position warp to that place in whole centimetres, yaw 0, with no camp and no session; with a world of the game's story worlds (`core/worlds.lua`), that world's name goes into the warp's record. The result is in `UE4SS.log` and `sbo-link.log` ([The spot warp](online/group-internals.md#the-spot-warp)) (test command, co-op save only) |
-| `sbo travel probe <camp>` | Solo test of the follow's travel: the game's own fast travel to one of its 120 camps that your save has activated (the `activated=` line of `sbo status`), with no session and no host's answer; any other camp is refused, see [Following the host](players/playing-with-a-friend.md#following-the-host) (test command, co-op save only) |
+| `sbo travel spot [<world>] <x> <y> <z>` | Solo test of the spot warp: the game's own position warp to that place in whole centimetres, yaw 0, with no camp and no session; with a world of the game's story worlds (`core/worlds.lua`), that world's name goes into the warp's record. The result is in `UE4SS.log` and `sbo-link.log` ([The spot warp](online/group-internals.md#the-spot-warp)) (test command, coop save only) |
+| `sbo travel probe <camp>` | Solo test of the follow's travel: the game's own fast travel to one of its 120 camps that your save has activated (the `activated=` line of `sbo status`), with no session and no host's answer; any other camp is refused, see [Following the host](players/playing-with-a-friend.md#following-the-host) (test command, coop save only) |
 | `sbo status` | Print the full state: link, friend, notices, pose path, save slot, ghost |
 | `sbo report` | Write `sbo-report.txt`, to send with a bug report |
 | `sbo mark [text]` | Write a numbered line in your logs and your friend's, to line up the steps of a [test played together](#sbo-mark) |
@@ -105,80 +105,80 @@ setting or a rule are refused with a `STOP:` line.
 | `sbo replay` / `sbo replay off` | Play `sbo-record.bin` back as a ghost, in a loop |
 | `sbo bench ghosts <0-64> [full\|mid\|far] [ring <1-300>] [nocloth] [noshadow] [add]` | Put up to 64 local ghosts on a ring around EVE that replay her own pose, with a `Bench:` line a second in `UE4SS.log` of what they cost ([Ghost bench](#ghost-bench-sbo-bench); developer command, untested in game) |
 | `sbo bench off` / `sbo bench` | Remove the bench ghosts and stop the lines / say whether the bench runs |
-| `sbo nightop [start [easy\|normal\|hard\|nightmare] [noaggro\|nomove]\|stop]` | [Night Operation's run](online/modes/nightop.md#the-solo-run-sbo-nightop) at one of four [levels](online/modes/nightop.md#levels), solo or, started by the host at his level, [for both players](online/modes/nightop.md#the-co-op-run) (one solo run in game, on 2026-10-28, tracked none of its monsters and spawned some inside walls; the fixes for the tracking and for the spawn points are untested in game; co-op save only; `stop` on any save) |
-| `sbo nightop revive` | In a co-op run with `revive=on`, while your EVE is down: revive her yourself, a few times a run ([Down and revive](online/modes/nightop.md#down-and-revive)) (untested in game, co-op save only) |
-| `sbo nightop shop` | Night Operation's [reward shop](online/modes/nightop-shop.md#the-shop-screen-sbo-nightop-shop) in the game's own shop screen, your points as Beta Seeds, with its seven items (two cut stimpacks and the cut [Shock Bolt](online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo among them; the Shock Bolt only once EVE's gun can fire it) (the screen opened in game; buying from it is untested; co-op save only) |
-| `sbo nightop buy [<n> [count]]` | The same shop from the console: your points and its seven items, or a buy of 1 to 10 of one of them (untested in game, co-op save only) |
+| `sbo nightop [start [easy\|normal\|hard\|nightmare] [noaggro\|nomove]\|stop]` | [Night Operation's run](online/modes/nightop.md#the-solo-run-sbo-nightop) at one of four [levels](online/modes/nightop.md#levels), solo or, started by the host at his level, [for both players](online/modes/nightop.md#the-coop-run) (one solo run in game, on 2026-10-28, tracked none of its monsters and spawned some inside walls; the fixes for the tracking and for the spawn points are untested in game; coop save only; `stop` on any save) |
+| `sbo nightop revive` | In a coop run with `revive=on`, while your EVE is down: revive her yourself, a few times a run ([Down and revive](online/modes/nightop.md#down-and-revive)) (untested in game, coop save only) |
+| `sbo nightop shop` | Night Operation's [reward shop](online/modes/nightop-shop.md#the-shop-screen-sbo-nightop-shop) in the game's own shop screen, your points as Beta Seeds, with its seven items (two cut stimpacks and the cut [Shock Bolt](online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo among them; the Shock Bolt only once EVE's gun can fire it) (the screen opened in game; buying from it is untested; coop save only) |
+| `sbo nightop buy [<n> [count]]` | The same shop from the console: your points and its seven items, or a buy of 1 to 10 of one of them (untested in game, coop save only) |
 | `sbo scoreattack [status\|pick <challenge>]` | [Score attack](online/modes/scoreattack.md#settings-and-commands) (untested in game): alone or `status`, one line with the host's challenge pick, your last round, its state and its ranking; `pick random`, a challenge's name or its number (1 to 5) sets the pick as the lobby menu's Challenge row does. Only the host's pick counts. Needs the Steam link |
-| `sbo fish [status\|start [<minutes>]\|stop]` | [Fishing tournament](online/modes/fishing.md#settings-and-commands) (untested in game): alone or `status`, one line with your last tournament, its state, its clock, the board and the ranking; `start` on the host of an online session starts one of 10 minutes, or of 1 to 60, for every player past the handshake; `stop` on the host cancels it in every game. Needs the Steam link |
-| `sbo photohunt [status\|start [<minutes>]\|stop\|try [<row> ...]]` | [Photo hunt](online/modes/photohunt.md#settings-and-commands) (untested in game): alone or `status`, one line with your last round, its state, its clock, the board, the ranking, the photo checks' state and the targets your map offers; `start` on the host of an online session starts one of 15 minutes, or of 1 to 60, with three photo targets of the host's map for every player past the handshake; `stop` on the host cancels it in every game; `try` checks up to 3 targets at each selfie photo for 5 minutes, alone, each photo logged. Needs the Steam link |
-| `sbo sp [status\|host [public\|friends\|invitation\|closed]\|join\|leave\|invite\|start <tier>\|back\|seeds\|shop\|buy <n\|id>\|pay]` | [Survival Protocol](online/modes/sp.md) (tested solo in game on 3 December 2026 for `start`, `back` and the payout after a death; not yet for a win, `buy`, a controller or two PCs; `start` needs SP's SBO mode): alone or `status`, the link role, whether a partner is linked and the SP lines relayed; `start <tier>` saves the co-op save and starts SP's tier 1 to 6 ([A run from the co-op save](online/modes/sp.md#a-run-from-the-co-op-save)); `back` leaves the run for the co-op save; `host` opens an online session for 2 players (friends, or the word you give); `join`, `leave` and `invite` are the session words. Needs the Steam link. The four [Beta Seeds](online/modes/sp.md#beta-seeds-and-the-reward-shop) words need a co-op save. `seeds`, `buy` and `pay` also need Night Operation on. `shop` does not: `seeds` says the Beta Seeds on this save; `shop` lists SP's rewards, one a line, with their prices; `buy` buys a reward by its number in `shop` or by its id (a word with an underscore, as `d1_c2`); `pay` pays the last run now instead of at the next 2 s check |
-| `sbo tiers [on\|off\|pay\|force <1-3\|boss>]` | World tiers (untested in game, needs Survival Protocol's world tier lines): alone, one line with the native part's state, this save's setting, the enemies seen and raised, the kills and the respawn seeds paid this hour; `on` or `off` sets world tiers for this co-op save; `pay` pays the kills not paid yet now instead of at the next 30 s batch; `force` puts that tier, or the boss line, on the next enemy that can take one. A co-op save only, alone |
+| `sbo fish [status\|start [<minutes>]\|stop]` | [Fishing tournament](online/modes/fishing.md#settings-and-commands) (untested in game): alone or `status`, one line with your last tournament, its state, its clock, the board and the ranking; `start` on the host of a Coop session starts one of 10 minutes, or of 1 to 60, for every player past the handshake; `stop` on the host cancels it in every game. Needs the Steam link |
+| `sbo photohunt [status\|start [<minutes>]\|stop\|try [<row> ...]]` | [Photo hunt](online/modes/photohunt.md#settings-and-commands) (untested in game): alone or `status`, one line with your last round, its state, its clock, the board, the ranking, the photo checks' state and the targets your map offers; `start` on the host of a Coop session starts one of 15 minutes, or of 1 to 60, with three photo targets of the host's map for every player past the handshake; `stop` on the host cancels it in every game; `try` checks up to 3 targets at each selfie photo for 5 minutes, alone, each photo logged. Needs the Steam link |
+| `sbo sp [status\|host [public\|friends\|invitation\|closed]\|join\|leave\|invite\|start <tier>\|back\|seeds\|shop\|buy <n\|id>\|pay]` | [Survival Protocol](online/modes/sp.md) (tested solo in game on 3 December 2026 for `start`, `back` and the payout after a death; not yet for a win, `buy`, a controller or two PCs; `start` needs SP's SBO mode): alone or `status`, the link role, whether a partner is linked and the SP lines relayed; `start <tier>` saves the coop save and starts SP's tier 1 to 6 ([A run from the coop save](online/modes/sp.md#a-run-from-the-coop-save)); `back` leaves the run for the coop save; `host` opens a Coop session for 2 players (friends, or the word you give); `join`, `leave` and `invite` are the session words. Needs the Steam link. The four [Beta Seeds](online/modes/sp.md#beta-seeds-and-the-reward-shop) words need a coop save. `seeds`, `buy` and `pay` also need Night Operation on. `shop` does not: `seeds` says the Beta Seeds on this save; `shop` lists SP's rewards, one a line, with their prices; `buy` buys a reward by its number in `shop` or by its id (a word with an underscore, as `d1_c2`); `pay` pays the last run now instead of at the next 2 s check |
+| `sbo tiers [on\|off\|pay\|force <1-3\|boss>]` | World tiers (untested in game, needs Survival Protocol's world tier lines): alone, one line with the native part's state, this save's setting, the enemies seen and raised, the kills and the respawn seeds paid this hour; `on` or `off` sets world tiers for this coop save; `pay` pays the kills not paid yet now instead of at the next 30 s batch; `force` puts that tier, or the boss line, on the next enemy that can take one. A coop save only, alone |
 | `sbo scaling [status]` | Enemy scaling (untested in game): the native part's line, `scaling=<on\|off> n=<players> seen=<n> raised=<n> why=<word>` |
-| `sbo raid [status\|list\|go <tier>\|leave\|spot]` | Raid bosses (untested in game, needs Survival Protocol's raid lines): alone or `status`, the raid's state, then each tier's state; `list` one line per raid; `go <tier>` starts that raid as its row on the raid page does, with no second Select; `leave` leaves the raid that is on; `spot` logs EVE's map and place. A co-op save only, alone |
-| `sbo challenge [<name>\|stop]` | [Challenges](online/modes/challenges.md): the list with each best run, a start by name or number (1 to 5), or the end of the run that is on (untested in game, co-op save only; solo but the [Shooting Range](online/modes/challenges.md#shooting-range), which the host can start for both players; `stop` on any save) |
-| `sbo no [heal\|rule\|spawnpt\|actor]` | Night Operation probe (research preview, co-op save only) |
-| `sbo recruiter [off]` | Night Operation recruiter (research preview, co-op save only). He also appears by himself at each Xion load, on any save; `off` keeps him away until the next one |
-| `sbo scene [emil\|orcal\|stop]` | Play a [cut scene](story/scenes.md#cut-scenes-sbo-scene) through the game's cutscene player (untested in game, co-op save only), list the scenes or stop the one that plays |
-| `sbo leviathan`, `sbo gardener`, `sbo tendril`, `sbo mann`, `sbo nier`, `sbo orcal`, `sbo enya`, each with `[list]\|show\|move\|skin\|cam\|play\|off` | Read a [cut model](fight/bosses.md#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril)'s assets, or show it in front of EVE with a [free camera](fight/bosses.md#free-camera) to film it, one model at a time and no enemy spawned (test commands; `show` and the camera turned on on a co-op save only) |
-| `sbo lion [intro]\|rows\|control`, `sbo lion brain skulling\|lurker`, `sbo lion unfreeze [init]` | The [cut Lion](fight/bosses.md#cut-boss-sbo-lion) as an enemy to fight (test command; fought in game on 2026-10-24): spawn one, with its entrance first; add its rows only; spawn an Antlion through the same call; pick the tree of the next Lions; put back the engine switches that can freeze its mesh (spawns on a co-op save only) |
-| `sbo gardener fight [intro\|half\|skulling\|rows]` | The [cut Gardener](fight/bosses.md#cut-enemy-sbo-gardener-fight) as an enemy to fight (test command, untested in game): spawn one, with its entrance first, at half size, or with the Lion's tree; add its rows only (spawns on a co-op save only) |
-| `sbo tendril fight [rows]` | The [cut Tendril](fight/bosses.md#cut-enemy-sbo-tendril-fight) as an enemy to fight (test command, untested in game): spawn one, with the Shows of its attacks built in memory first; add its rows and build its Shows only (spawns on a co-op save only) |
-| `sbo chainspin` | EVE's [cut Tachy Mode ChainSpin](eve/eve.md#cut-tachy-skill-sbo-chainspin), started once while she is in Tachy Mode (test command, untested in game, co-op save only) |
-| `sbo mxiii` | A camp travel into the [cut Matrix XIII area](world/matrix13.md) and a camp there. It is an experimental test command, solo and on a co-op save only. It needs the v5 zMXIII_P test pak, which the mod does not ship. On 2026-10-27 its travel arrived with test pak v2 after a reload, on build v0.6.0-beta.3-250-g51dbdf1. On 2026-10-28 its rows went in at the title, on build v0.6.0-beta.3-258-g9bb5cd5. On 2026-11-18 its travel arrived at the Tetrapod camp with the v5 pak, on build v0.11.0-277-gd9bb23bf |
-| `sbo mxiii 30` | The same with a travel to a second camp, in the area's third zone (experimental test command, untested in game; needs the v5 test pak; solo, co-op save only) |
-| `sbo mxiii leave` | The way out of Matrix XIII: a travel back to the camp where EVE respawned before `sbo mxiii`, or to another camp your save has activated (test command; ran in game on 2026-10-28, build v0.6.0-beta.3-258-g9bb5cd5, with test pak v3; solo, co-op save only) |
-| `sbo xion`, `sbo xion gate` | SB's warp into [SBO Xion](world/maps/sboxion.md), an empty copy of Xion in a world of SBO's own, at its city point or its gate point (experimental test command, untested in game; needs the zSBO_Xion test pak, which the mod does not ship; solo or in an online session, where each player enters with this command; co-op save or the Online save only) |
-| `sbo xion leave` | The way out of SBO Xion: SB's reload of the co-op save or the Online save, which the native part runs only from SBO Xion (test command, untested in game; co-op save or the Online save only) |
+| `sbo raid [status\|list\|go <tier>\|leave\|spot]` | Raid bosses (untested in game, needs Survival Protocol's raid lines): alone or `status`, the raid's state, then each tier's state; `list` one line per raid; `go <tier>` starts that raid as its row on the raid page does, with no second Select; `leave` leaves the raid that is on; `spot` logs EVE's map and place. A coop save only, alone |
+| `sbo challenge [<name>\|stop]` | [Challenges](online/modes/challenges.md): the list with each best run, a start by name or number (1 to 5), or the end of the run that is on (untested in game, coop save only; solo but the [Shooting Range](online/modes/challenges.md#shooting-range), which the host can start for both players; `stop` on any save) |
+| `sbo no [heal\|rule\|spawnpt\|actor]` | Night Operation probe (research preview, coop save only) |
+| `sbo recruiter [off]` | Night Operation recruiter (research preview, coop save only). He also appears by himself at each Xion load, on any save; `off` keeps him away until the next one |
+| `sbo scene [emil\|orcal\|stop]` | Play a [cut scene](story/scenes.md#cut-scenes-sbo-scene) through the game's cutscene player (untested in game, coop save only), list the scenes or stop the one that plays |
+| `sbo leviathan`, `sbo gardener`, `sbo tendril`, `sbo mann`, `sbo nier`, `sbo orcal`, `sbo enya`, each with `[list]\|show\|move\|skin\|cam\|play\|off` | Read a [cut model](fight/bosses.md#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril)'s assets, or show it in front of EVE with a [free camera](fight/bosses.md#free-camera) to film it, one model at a time and no enemy spawned (test commands; `show` and the camera turned on on a coop save only) |
+| `sbo lion [intro]\|rows\|control`, `sbo lion brain skulling\|lurker`, `sbo lion unfreeze [init]` | The [cut Lion](fight/bosses.md#cut-boss-sbo-lion) as an enemy to fight (test command; fought in game on 2026-10-24): spawn one, with its entrance first; add its rows only; spawn an Antlion through the same call; pick the tree of the next Lions; put back the engine switches that can freeze its mesh (spawns on a coop save only) |
+| `sbo gardener fight [intro\|half\|skulling\|rows]` | The [cut Gardener](fight/bosses.md#cut-enemy-sbo-gardener-fight) as an enemy to fight (test command, untested in game): spawn one, with its entrance first, at half size, or with the Lion's tree; add its rows only (spawns on a coop save only) |
+| `sbo tendril fight [rows]` | The [cut Tendril](fight/bosses.md#cut-enemy-sbo-tendril-fight) as an enemy to fight (test command, untested in game): spawn one, with the Shows of its attacks built in memory first; add its rows and build its Shows only (spawns on a coop save only) |
+| `sbo chainspin` | EVE's [cut Tachy Mode ChainSpin](eve/eve.md#cut-tachy-skill-sbo-chainspin), started once while she is in Tachy Mode (test command, untested in game, coop save only) |
+| `sbo mxiii` | A camp travel into the [cut Matrix XIII area](world/matrix13.md) and a camp there. It is an experimental test command, solo and on a coop save only. It needs the v5 zMXIII_P test pak, which the mod does not ship. On 2026-10-27 its travel arrived with test pak v2 after a reload, on build v0.6.0-beta.3-250-g51dbdf1. On 2026-10-28 its rows went in at the title, on build v0.6.0-beta.3-258-g9bb5cd5. On 2026-11-18 its travel arrived at the Tetrapod camp with the v5 pak, on build v0.11.0-277-gd9bb23bf |
+| `sbo mxiii 30` | The same with a travel to a second camp, in the area's third zone (experimental test command, untested in game; needs the v5 test pak; solo, coop save only) |
+| `sbo mxiii leave` | The way out of Matrix XIII: a travel back to the camp where EVE respawned before `sbo mxiii`, or to another camp your save has activated (test command; ran in game on 2026-10-28, build v0.6.0-beta.3-258-g9bb5cd5, with test pak v3; solo, coop save only) |
+| `sbo xion`, `sbo xion gate` | SB's warp into [SBO Xion](world/maps/sboxion.md), an empty copy of Xion in a world of SBO's own, at its city point or its gate point (experimental test command, untested in game; needs the zSBO_Xion test pak, which the mod does not ship; solo or in a Coop session, where each player enters with this command; coop save or the Online save only) |
+| `sbo xion leave` | The way out of SBO Xion: SB's reload of the coop save or the Online save, which the native part runs only from SBO Xion (test command, untested in game; coop save or the Online save only) |
 | `sbo xion status` | One status line: the pak, the rows, the native part's last answer, EVE's place, the nearest waypoint and, inside SBO Xion, the recovery's state, the rooms' state, the NPCs' state and the last look (characters, levels, zone, area, EVE's life state) |
 | `sbo xion rooms on` or `off` | Inside SBO Xion, with a pak that holds its [rooms](world/maps/sboxion.md#the-rooms) (five, eleven or fifteen, then the gate G18 of the [underground district](world/maps/sboxion.md#the-underground-district) with the eighth to thirteenth full test builds; G18 and E2 with the fourteenth): puts Stellar Blade's closed doors back (`off`, for a look at them) or hides them again so the rooms are open (`on`). Alone, it prints the rooms' state (experimental; the first five rooms ran in game) |
 | `sbo xion tetrapod in` or `out` | Inside SBO Xion, with the full test pak: puts EVE inside [the Tetrapod](world/maps/sboxion.md#the-tetrapods-door) or back in front of it. Alone, it says whether she is inside (test command, untested in game) |
 | `sbo xion tetrapod probe`, `probe <n>` or `probe only <n>` | Inside SBO Xion, with the full test pak: puts EVE inside the Tetrapod with no part solid, then makes its parts solid one each pass, from part 1, from part n or part n alone, to find the one that kills her. Its lines go to `UE4SS.log` ([the probe](world/maps/sboxion.md#the-probe); test command, untested in game) |
 | `sbo xion npc`, `sbo xion npc <n>` or `sbo xion npc turn <degrees>` | Inside SBO Xion, with the full test pak: the clip or the turn of [the NPC](world/maps/sboxion.md#the-npcs) nearest to EVE. Alone, it prints its state and its clips (test command, untested in game) |
-| `sbo lily signal` | [Lily's signal](world/lily-signal.md) by hand: the mod's quest "On Time", then `sbo mxiii`'s camp travel (experimental test command, no recorded run in game; "On Time" itself started in game on 2026-11-18, build v0.11.0-277-gd9bb23bf; needs the zMXIII_P test pak; solo, co-op save only) |
+| `sbo lily signal` | [Lily's signal](world/lily-signal.md) by hand: the mod's quest "On Time", then `sbo mxiii`'s camp travel (experimental test command, no recorded run in game; "On Time" itself started in game on 2026-11-18, build v0.11.0-277-gd9bb23bf; needs the zMXIII_P test pak; solo, coop save only) |
 | `sbo lily signal quest\|travel\|next\|status` | The quest alone, the travel alone, the task of the step "On Time" is at (a test word), or one status line (the status on any save) |
 | `sbo lily talk prologue\|arrival\|finale [kit]` | One of Lily's talks by hand, in the game's subtitle box or, with `kit`, in the mod's own subtitles; `sbo scene lily` is the prologue talk (same conditions as `sbo lily signal`) |
 | `sbo lily hold on\|off` | The talks' reading holds on or off until the next Lua load (any save) |
-| `sbo fly on\|off`, `sbo slowmo on\|off` | The game's [developer flight and slow motion](eve/eve.md#debug-flight-and-slow-motion-sbo-fly-and-sbo-slowmo): a third press of the space bar in the air flies (test commands, untested in game; on on a co-op save only) |
-| `sbo glide on\|off` | EVE's [cut glide](eve/eve.md#cut-glide-sbo-glide) while Jump is held in the air (test command, untested in game; on on a co-op save only) |
+| `sbo fly on\|off`, `sbo slowmo on\|off` | The game's [developer flight and slow motion](eve/eve.md#debug-flight-and-slow-motion-sbo-fly-and-sbo-slowmo): a third press of the space bar in the air flies (test commands, untested in game; on on a coop save only) |
+| `sbo glide on\|off` | EVE's [cut glide](eve/eve.md#cut-glide-sbo-glide) while Jump is held in the air (test command, untested in game; on on a coop save only) |
 | `sbo shortcut` | List the [cut Load Shortcut menu's saves](cutmenus/menus.md#cut-load-shortcut-saves-sbo-shortcut) in `sbo-link.log` (test command, untested in game, any save) |
-| `sbo shortcut load <map> <1-4>` | Write one of those saves, without its achievement list, as [co-op slot 5](cutmenus/menus.md#loading-one-sbo-shortcut-load) for Load Game (test command, untested in game; needs `shortcut_load=on`, typed twice within 10 s, at the title with co-op saves on; can unlock Steam achievements) |
-| `sbo devmenu [list\|<row>]` | The rows of the game's [developer menu](cutmenus/menus.md#developer-menu-sbo-devmenu-and-sbo-devinfo) that still work: the list, or one row on EVE or the enemies near her (test command, untested in game; a row on a co-op save only) |
+| `sbo shortcut load <map> <1-4>` | Write one of those saves, without its achievement list, as [coop slot 5](cutmenus/menus.md#loading-one-sbo-shortcut-load) for Load Game (test command, untested in game; needs `shortcut_load=on`, typed twice within 10 s, at the title with coop saves on; can unlock Steam achievements) |
+| `sbo devmenu [list\|<row>]` | The rows of the game's [developer menu](cutmenus/menus.md#developer-menu-sbo-devmenu-and-sbo-devinfo) that still work: the list, or one row on EVE or the enemies near her (test command, untested in game; a row on a coop save only) |
 | `sbo devinfo quest\|player\|off` | The game's [quest debugger or player info panel](cutmenus/menus.md#developer-menu-sbo-devmenu-and-sbo-devinfo), opened or closed (test command, untested in game, any save) |
 | `sbo story [dump\|find]` | Write the [story dump](dev/story-dump.md) to `sbo-story-dump.txt` in the mod folder: the story lines of the game's live save object, or with `find` a list of the objects that may hold them; a `sbo-story.txt` file in the mod folder asks the same while a world is loaded (test command, untested in game, any save, read only) |
-| `sbo gift [send <item> [count]\|take [n]]` | The [cut mailbox as a gift box](cutmenus/menus.md#cut-mailbox-sbo-gift): what waits in yours, a gift of 1 to 10 consumables to your linked friend, or the gifts that wait put into your inventory (untested in game, co-op save on both sides) |
+| `sbo gift [send <item> [count]\|take [n]]` | The [cut mailbox as a gift box](cutmenus/menus.md#cut-mailbox-sbo-gift): what waits in yours, a gift of 1 to 10 consumables to your linked friend, or the gifts that wait put into your inventory (untested in game, coop save on both sides) |
 | `sbo race record <name>\|cp\|save [laps]\|cancel` | Record a [Doro race](online/modes/race.md) track (untested in game) |
-| `sbo race start <name>\|quit` | Start a Doro race on that track as the host or alone (co-op save only), or leave it; refused in a match lobby |
+| `sbo race start <name>\|quit` | Start a Doro race on that track as the host or alone (coop save only), or leave it; refused in a match lobby |
 | `sbo race match [status\|pick <name>\|<number>\|random]` | [Doro races in matches](online/modes/race.md#settings-and-commands) (untested in game): alone or `status`, one line with `race_match`, the official tracks, the host's track pick, the tracks the room offers and your last round with its ranking; `pick` sets the pick as the lobby menu's Track row does. Only the host's pick counts. Needs the Steam link |
-| `sbo race look on\|off`, `sbo race probe doro`, `sbo race drive [probe\|off\|<name> <value>]` | [Doro race](online/modes/race.md) test and tuning commands: the Doro look with no race, a Doro that plays each of its animations, the drive probe, and the driving values (test commands; `look on`, `probe doro` and `drive probe` on a co-op save only) |
-| `sbo fight on\|off\|status` | Shared enemies (experimental, on by default, co-op save only) |
-| `sbo fight probe\|record\|replay`, `sbo fight test hp\|sh\|st <change>`, `sbo fight test kill` | Shared enemies' solo test tools (experimental, co-op save only) |
+| `sbo race look on\|off`, `sbo race probe doro`, `sbo race drive [probe\|off\|<name> <value>]` | [Doro race](online/modes/race.md) test and tuning commands: the Doro look with no race, a Doro that plays each of its animations, the drive probe, and the driving values (test commands; `look on`, `probe doro` and `drive probe` on a coop save only) |
+| `sbo fight on\|off\|status` | Shared enemies (experimental, on by default, coop save only) |
+| `sbo fight probe\|record\|replay`, `sbo fight test hp\|sh\|st <change>`, `sbo fight test kill` | Shared enemies' solo test tools (experimental, coop save only) |
 | `sbo fight pilot status\|probe\|on\|off`, `sbo fight pilot test freeze\|cmc\|drive\|replay\|target\|exec` | [Same place](fight/enemies.md#same-place-experimental) (experimental, on by default) and its solo test steps |
 | `sbo fight pilot test bstart\|phase\|finish\|summon` | Solo tests of [shared bosses](fight/enemies.md#shared-bosses-experimental) on the boss copy of a replay (experimental) |
-| `sbo fight spawn probe` | Solo probe of [same spawns](fight/enemies.md#same-spawns-experimental) (experimental, co-op save only) |
-| `sbo spectate on\|off\|status\|test` | [Spectate](fight/enemies.md#down-in-a-boss-fight-spectate) after a fall in a shared boss fight (on by default, untested in game): `on` and `off` until the Options row changes or the mod reloads, whatever `spectate` says; `status` prints the native part's state, its press filter and the camera; `test` is the solo probe at the death screen (co-op save only, no session, with `sbo loopback 0 0 0` running so that your life state is read): the death screen held hidden, a camera over your EVE, then the in-place respawn and one result line in `UE4SS.log` |
-| `sbo pvp on\|off\|status` | The [PvP test](online/lobby.md#the-pvp-test) with your linked friend, who types it too: a stand-in at their ghost takes your hits for their game, down to 1 HP (test command, untested in game; needs `pvp_spike=on` and `shared_enemies=off`, co-op save only) |
-| `sbo lobby enter\|leave\|status` | The [SBO lobby](online/lobby.md) by hand: `enter` saves the co-op game and takes you to the lobby, as the recruiter's Join does; `leave` brings you back to where you stood; `status` prints one line (test command, untested in game; needs `sbo_lobby=on`, co-op save only) |
-| `sbo lobby hop\|back\|view [set]\|seq <alias>\|parts` | The SBO lobby's test commands: `hop` goes from the lobby to the NK_Boss_Scarlet arena when no match lobby is open, and `back` returns to the lobby from there; `view` prints the camera's location, rotation and FOV, and `view set` uses that view for the lobby menu's camera until the mod reloads; `seq` plays one of Xion's light sequences, `Xion_10_E_Seq_011`, `_013`, `_012` or `_019`, in the lobby; `seq done` and the native `called` line only say that Stellar Blade was asked, because the game first checks the row's condition against EVE's save and plays nothing, with no log line, when it fails or when that sequence already plays (`_011` plays only before Xion's phase 2, `_019` only once `Quest_Epic_11` is done); `parts` makes each Stellar Blade widget part of the lobby screens once and logs the result (test command, untested in game; needs `sbo_lobby=on`, co-op save only) |
-| `sbo quests on\|off\|status` | [Shared quests](players/playing-with-a-friend.md#shared-quests-experimental) (experimental, on by default, co-op save only) |
-| `sbo quests probe\|record\|replay` | Shared quests' solo test tools (experimental, co-op save only) |
+| `sbo fight spawn probe` | Solo probe of [same spawns](fight/enemies.md#same-spawns-experimental) (experimental, coop save only) |
+| `sbo spectate on\|off\|status\|test` | [Spectate](fight/enemies.md#down-in-a-boss-fight-spectate) after a fall in a shared boss fight (on by default, untested in game): `on` and `off` until the Options row changes or the mod reloads, whatever `spectate` says; `status` prints the native part's state, its press filter and the camera; `test` is the solo probe at the death screen (coop save only, no session, with `sbo loopback 0 0 0` running so that your life state is read): the death screen held hidden, a camera over your EVE, then the in-place respawn and one result line in `UE4SS.log` |
+| `sbo pvp on\|off\|status` | The [PvP test](online/lobby.md#the-pvp-test) with your linked friend, who types it too: a stand-in at their ghost takes your hits for their game, down to 1 HP (test command, untested in game; needs `pvp_spike=on` and `shared_enemies=off`, coop save only) |
+| `sbo lobby enter\|leave\|status` | The [SBO lobby](online/lobby.md) by hand: `enter` saves the coop game and takes you to the lobby, as the recruiter's Join does; `leave` brings you back to where you stood; `status` prints one line (test command, untested in game; needs `sbo_lobby=on`, coop save only) |
+| `sbo lobby hop\|back\|view [set]\|seq <alias>\|parts` | The SBO lobby's test commands: `hop` goes from the lobby to the NK_Boss_Scarlet arena when no match lobby is open, and `back` returns to the lobby from there; `view` prints the camera's location, rotation and FOV, and `view set` uses that view for the lobby menu's camera until the mod reloads; `seq` plays one of Xion's light sequences, `Xion_10_E_Seq_011`, `_013`, `_012` or `_019`, in the lobby; `seq done` and the native `called` line only say that Stellar Blade was asked, because the game first checks the row's condition against EVE's save and plays nothing, with no log line, when it fails or when that sequence already plays (`_011` plays only before Xion's phase 2, `_019` only once `Quest_Epic_11` is done); `parts` makes each Stellar Blade widget part of the lobby screens once and logs the result (test command, untested in game; needs `sbo_lobby=on`, coop save only) |
+| `sbo quests on\|off\|status` | [Shared quests](players/playing-with-a-friend.md#shared-quests-experimental) (experimental, on by default, coop save only) |
+| `sbo quests probe\|record\|replay` | Shared quests' solo test tools (experimental, coop save only) |
 | `sbo quests force <number>` | As the guest, make the step that quest holds for your own kill, or for a place the game's tables cannot give, where you stand; type it twice within 10 s |
 | `sbo world on\|off\|status` | The [shared world](world/objects.md) (experimental, on by default): `on` and `off` until the mod reloads, whatever `shared_world` says; `status` prints the `world=` line |
 | `sbo daynight [on\|off\|status\|hour <h>]` | The [day and night cycle](world/daynight-internals.md) (on by default, untested in game; a test tool, never written to `sbo-settings.txt`): alone or `status`, one line with the request and its reason, the map's row, the native part's hour and sun and the real minutes until the next night; `off` gives Stellar Blade's own light and `on` the clock again, until another word or a Lua reload; `hour <h>` pins the hour, 0 to under 24 with decimals (`13.5` is 13:30), until `on`, `off` or a Lua reload, refused while `daynight=off` in solo; `off` refused outside solo; any save |
 | `sbo weather [status\|forecast\|set <kind> [hours]\|clear\|aurora]` | The [weather](world/weather.md) (on by default, untested in game): alone or `status`, the weather here as the native part prints it; `forecast`, every region's spells in the next 120 real minutes in local time; `set <kind> [hours]` (a test tool: `clear`, `rain`, `storm`, `snow`, `sand`, `toxic` or `wind`, for 1 to 24 game hours, 4 by default) puts a test spell on this map's region; `clear` takes the test spells away; `aurora` shows a test aurora in a dark sky until the same word or `clear`. `set`, `clear` and `aurora` work in solo only. Never written to `sbo-settings.txt`; any save |
-| `sbo teamshop` | The [team shop](world/teamshop.md): the game's own shop screen with the outfits the SBO team sells for gold (untested in game, co-op save only) |
+| `sbo teamshop` | The [team shop](world/teamshop.md): the game's own shop screen with the outfits the SBO team sells for gold (untested in game, coop save only) |
 | `sbo scenes on\|off\|status` | [Story together](story/together.md) (experimental, on by default): `on` and `off` until the mod reloads, whatever `shared_story` says; `status` prints the `story=` line |
 | `sbo freeze <seconds>` / `sbo freeze off` | Hold the [synced photo mode](players/playing-with-a-friend.md#synced-photo-mode)'s pause alone, 1 to 3600 s |
-| `sbo revive test` | Solo test of the [revive](players/playing-with-a-friend.md#revive-by-your-friend-experimental): at the death screen, call the game's in-place respawn on your EVE once (co-op save only, no session, with `sbo loopback 0 0 0` running so that your life state is read) |
+| `sbo revive test` | Solo test of the [revive](players/playing-with-a-friend.md#revive-by-your-friend-experimental): at the death screen, call the game's in-place respawn on your EVE once (coop save only, no session, with `sbo loopback 0 0 0` running so that your life state is read) |
 | `sbo guide` | Open the [guide](players/interface.md#guide) on its first page, on the title screen or in the world |
 | `sbo keys reset [<name>\|all]` | Put one key back to its default (`menu`, `host`, `status`, `leave`, `follow`, `race` or `bike`), or every key with `all` or no name, as the [Settings tab's Controls rows](players/interface.md#settings-tab) do. A key whose default another action holds stays as it is |
 | `sbo ui reset` | Close the SBO menu and the chat box. The game gets its keys back at once |
-| `sbo ui off` | Remove the SBO menu, the chat box, the feed, the partner HUD, Night Operation's card and result panel, the guide and the co-op saves' question until the mod reloads |
+| `sbo ui off` | Remove the SBO menu, the chat box, the feed, the partner HUD, Night Operation's card and result panel, the guide and the coop saves' question until the mod reloads |
 | `sbo saves probe` | Log what the mod reads of the save file name and the plan of the next copy pass; writes nothing |
-| `sbo saves convert` / `sbo saves coop` | At the title: make the [co-op copies](players/playing-with-a-friend.md#co-op-saves); `coop` then switches the game to them |
-| `sbo saves main` | At the title: switch back to your own saves, while no co-op save has been loaded since the game started |
-| `sbo saves refresh <0-4>` | At the title, while the game uses your own saves: replace that slot's co-op copy, even one played in co-op, with a new copy of your save. Type it twice within 10 s; the old copy goes to `SBOBackups` first |
-| `sbo saves export <0-4> <0-4>` | At the title, while the game uses your own saves or the co-op copies: write that co-op copy over that save of yours, to play it without the mod (untested in game). Type it twice within 10 s; your save goes to `SBOBackups` first, and a co-op copy that holds the mod's items, stands in Matrix XIII or is a shortcut save is refused ([players/saves.md](players/saves.md#co-op-saves)) |
+| `sbo saves convert` / `sbo saves coop` | At the title: make the [coop copies](players/playing-with-a-friend.md#coop-saves); `coop` then switches the game to them |
+| `sbo saves main` | At the title: switch back to your own saves, while no coop save has been loaded since the game started |
+| `sbo saves refresh <0-4>` | At the title, while the game uses your own saves: replace that slot's coop copy, even one played in coop, with a new copy of your save. Type it twice within 10 s; the old copy goes to `SBOBackups` first |
+| `sbo saves export <0-4> <0-4>` | At the title, while the game uses your own saves or the coop copies: write that coop copy over that save of yours, to play it without the mod (untested in game). Type it twice within 10 s; your save goes to `SBOBackups` first, and a coop copy that holds the mod's items, stands in Matrix XIII or is a shortcut save is refused ([players/saves.md](players/saves.md#coop-saves)) |
 | `sbo saves online <map> <1-4>` / `sbo saves online off` | A test of the Online save for the team (untested in game): at the title, with `shortcut_load=on`, write a sample as `sbo-online.txt`, build `StellarBladeOnln00.sav` from that shortcut save with it, switch the game to the Online save and hold the game's newest-save pick on it until the game restarts. Type it twice within 10 s. Leaving the Online save needs a game restart. `off` drops a write not done yet ([players/saves.md](players/saves.md#online-save)) |
 | `sbo off` | Stop everything until the game restarts |
 
@@ -337,20 +337,20 @@ the ghost off it answers `turn the ghost on first: sbo puppet`. How it works is 
   the next load removes the bench ghosts left in the world, with `Bench: <n> ghosts of an earlier Lua load removed.`
 - While the bench runs, `stray_parts=` in `sbo status` counts the bench ghosts' parts.
 
-### Commands that need a co-op save
+### Commands that need a coop save
 
 `sbo no` (the probe) and `sbo recruiter` (the cut recruiter) are research previews of the cut Night Operation mode,
-not a playable mode. They run only on a [co-op save](players/playing-with-a-friend.md#co-op-saves) and need preparation first: read
+not a playable mode. They run only on a [coop save](players/playing-with-a-friend.md#coop-saves) and need preparation first: read
 [online/modes/nightop-previews.md](online/modes/nightop-previews.md) before you use them. The recruiter also appears by himself
 at each Xion load, on any save. Otherwise they stop with:
 
 ```
-STOP: sbo no runs only on a co-op save (INSTALL.md: Co-op saves); now <the slot line>
+STOP: sbo no runs only on a coop save (INSTALL.md: Coop saves); now <the slot line>
 ```
 
 (`now no slot status` without the native part.)
 
-`sbo nightop`, Night Operation's run and its shop, and `sbo challenge`, the challenges, run only on a co-op save too,
+`sbo nightop`, Night Operation's run and its shop, and `sbo challenge`, the challenges, run only on a coop save too,
 with the same `STOP:` line under their own names, except `sbo nightop stop` and `sbo challenge stop`, which work on
 any save. See [online/modes/nightop.md](online/modes/nightop.md#the-solo-run-sbo-nightop) and
 [Challenges](online/modes/challenges.md).
@@ -360,24 +360,24 @@ any save. See [online/modes/nightop.md](online/modes/nightop.md#the-solo-run-sbo
   (9:00 to 7:00) and the shop points (50 % to 200 %). See [Levels](online/modes/nightop.md#levels).
 - In a session, only the host starts a run, at his level, and it is for both players. The guest's game checks her
   side and joins without a question, or the host gets a notice with the reason she cannot. On the guest's game the
-  command answers `STOP: the host starts a co-op run`. See [online/modes/nightop.md](online/modes/nightop.md#the-co-op-run).
-- In a co-op run, a dead EVE whose player has `revive=on` is down for 30 s. Her partner revives her by holding the
+  command answers `STOP: the host starts a coop run`. See [online/modes/nightop.md](online/modes/nightop.md#the-coop-run).
+- In a coop run, a dead EVE whose player has `revive=on` is down for 30 s. Her partner revives her by holding the
   interact key (F, or the pad's right trigger) for 3 s next to her, or she types `sbo nightop revive` (3 times a run
   at easy, 2 at normal, 1 at hard, none at nightmare). See [Down and revive](online/modes/nightop.md#down-and-revive).
 - `sbo nightop shop` opens the game's own shop screen with the seven items, your points as Beta Seeds while it is
   open (see [online/modes/nightop-shop.md](online/modes/nightop-shop.md#status-lines)). `sbo nightop buy` lists the
-  points your runs gave and the seven items, and `sbo nightop buy <n> [count]` buys 1 to 10 of item n into the co-op
+  points your runs gave and the seven items, and `sbo nightop buy <n> [count]` buys 1 to 10 of item n into the coop
   save. Items 5 and 6, the cut Burst and Beta Stimpacks, need table rows the native part adds with the Lion's (see
   [Cut boss](fight/bosses.md#cut-boss-sbo-lion)), and item 7, the cut [Shock
   Bolt](online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo, rows of its own: a buy of one asks for them first, and
   the screen asks for both. Your points are in `sbo-night-<steamid>-<index>.txt` in the mod folder, one file per Steam
-  ID and co-op slot. See [online/modes/nightop-shop.md](online/modes/nightop-shop.md).
+  ID and coop slot. See [online/modes/nightop-shop.md](online/modes/nightop-shop.md).
 - `sbo challenge range` (or `sbo challenge 5`) starts the Shooting Range: three rounds of 3, 4 and 5 of the game's
   target dummies, all around EVE, in 2:00. It is made for the drone's ranged mode, which needs the gun the story
   unlocks; the sword reaches the dummies too. Alone it needs no Steam session; in a session the host starts it for
-  both players, as a co-op Night Operation run. Its score also shows on the cut test widget `WB_ShootingTrainingTest`.
+  both players, as a coop Night Operation run. Its score also shows on the cut test widget `WB_ShootingTrainingTest`.
   See [online/modes/challenges.md](online/modes/challenges.md#shooting-range).
-- On a co-op save, Roxanne in Xion offers Night Operation (Easy, Normal, Hard) and its supplies in her dialogue. See
+- On a coop save, Roxanne in Xion offers Night Operation (Easy, Normal, Hard) and its supplies in her dialogue. See
   [online/modes/nightop-shop.md](online/modes/nightop-shop.md#night-operation-at-roxannes).
 
 The ghost, the link and every other command except `sbo fight` (see [Shared
@@ -407,7 +407,7 @@ commands](fight/bosses.md#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-t
   its book reads; the host counts you as a player who left);
 - a [photo hunt](online/modes/photohunt.md#what-stops-a-photo-hunt) (your game sends nothing more and its photo
   checks stop; the host counts you as a player who left);
-- a Night Operation run or a challenge (it ends as aborted, and so does the partner's co-op run; your shop points stay
+- a Night Operation run or a challenge (it ends as aborted, and so does the partner's coop run; your shop points stay
   as they are), the Night Operation poller, the Night Operation shop screen (closed, its seeds back in your wallet) and
   Roxanne's Night Operation choices (her own two back, and a run booked at her dropped);
 - the recruiter (despawned in Xion if he was brought there, and not brought back again);
@@ -441,7 +441,7 @@ When a `sbo devmenu` row ran, `sbo off` runs its `clear` and `lockswitch` rows o
 only the enemies near EVE at that moment, and both are skipped while a respawn or a warp is under way (see
 [Developer menu](cutmenus/menus.md#developer-menu-sbo-devmenu-and-sbo-devinfo)). A `sbo gift send` caught after
 the items left your inventory and before the gift reached your mailbox file stops there. Those items go into the
-mailbox file. They come back the next time the game starts on that co-op save. There are two limits. A `sbo off`
+mailbox file. They come back the next time the game starts on that coop save. There are two limits. A `sbo off`
 while the game is paused, then a quit before it plays again, can give them back twice. A Lua reload (Ctrl+R) in that
 wait loses them. [cutmenus/menus.md](cutmenus/menus.md#cut-mailbox-sbo-gift) lists the cases that can lose or double
 a gift. Gift lines from your friend that arrive after `sbo off` are dropped without an answer. Afterwards only
@@ -454,17 +454,17 @@ so do the menu, host, leave and bike keys. The race key does nothing.
 
 F6 gives one line, in the log (`OK: ...`) and on screen as a notice:
 
-- `Co-op: not in a session.`
-- `Co-op: hosting, no friend yet.`
-- `Co-op: <name> is connecting.`
-- `Co-op: hosting <name>.` or `Co-op: in <name>'s game.` (`Paused by <name>.` while their photo mode pauses your game;
+- `Coop: not in a session.`
+- `Coop: hosting, no friend yet.`
+- `Coop: <name> is connecting.`
+- `Coop: hosting <name>.` or `Coop: in <name>'s game.` (`Paused by <name>.` while their photo mode pauses your game;
   a lost friend adds `Connection lost.`). In a session of more than 2 players, `<name>` is the host on a guest and the
   pair on the host (else the first guest linked), then ` +<n>` for the other members linked. `Paused by <name>.` names
   the host alone: only the host's photo mode pauses a guest past 2 players.
-- `Co-op: invite held until your save has loaded.`
-- `Co-op: rejoining your friend's game (try <n>/3).`
-- `Co-op: waiting for Steam.`
-- `Co-op: the Steam link stopped; sbo status says why.`
+- `Coop: invite held until your save has loaded.`
+- `Coop: rejoining your friend's game (try <n>/3).`
+- `Coop: waiting for Steam.`
+- `Coop: the Steam link stopped; sbo status says why.`
 
 ### `sbo status`
 
@@ -482,7 +482,7 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   who came in included; then a `pending=<SteamID> <name>` line for each player who waits for your answer (not your Steam
   friend, or any player with `friends_ask=on`), in the order the native part asks about them. As a joiner who waits for
   the host's answer, a `wait=<seconds left> <host's name>` line. While a session list lasts, a `list=` line and a
-  `session=` line per row ([The session list](online/steam-link-internals.md#the-session-list)). In an online session,
+  `session=` line per row ([The session list](online/steam-link-internals.md#the-session-list)). In a Coop session,
   `host=<host's SteamID> pair=<pair's SteamID or 0, yours when you are the pair> max=<max_players, 0 before a guest
   heard it>` and `players=<the players in the session as the host counts them, you and the host included, 0 before a
   guest heard it>` ([Sessions of more than 2 players](online/steam-link-internals.md#sessions-of-more-than-2-players)).
@@ -540,12 +540,12 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   [`sbo travel probe`](players/playing-with-a-friend.md#following-the-host) and `sbo mxiii leave` take only camps from
   this list.
 - Save slot: `slot=<coop|main|none|unknown> index=<n|?> marker=<n|none|bad|?> saves=<coop|main|off|?>` (see
-  [players/saves.md](players/saves.md#co-op-saves)). `saves=` names the save files the game uses: `main` for your own,
-  `coop` for the co-op copies (`StellarBladeCoop00.sav` to `04`), `off` when the mod cannot read the file name (another
+  [players/saves.md](players/saves.md#coop-saves)). `saves=` names the save files the game uses: `main` for your own,
+  `coop` for the coop copies (`StellarBladeCoop00.sav` to `04`), `off` when the mod cannot read the file name (another
   game build, or a check failed), and `?` before the first read or once the name moved in the game's memory (no switch
   until the game restarts). `sbo-link.log` logs each change as `save name: saves=<value>`, with the reason for `off`
   and `?`. After `sbo off` it keeps the last value read, since the game keeps that file name until it exits.
-- Co-op save copies: `convert=<idle|busy <done>/<jobs>|done|error:<why>>`, the last copy pass (`idle` before any).
+- Coop save copies: `convert=<idle|busy <done>/<jobs>|done|error:<why>>`, the last copy pass (`idle` before any).
 - Shared enemies: `fight=on mode=<on|probe|record|replay> ...` with its counts, `fight=waiting mode=<mode> why=<what it
   waits for>`, `fight=stopped why=<why>` or `fight=off`, with `her=<state>` while a friend is linked (see [Shared
   enemies](fight/enemies.md#shared-enemies-experimental)). While it runs, the line ends with `boss=<0|1>` (a boss fight on your side),
@@ -597,8 +597,8 @@ Each section that left this page is listed under its old name, with its new plac
 
 | Section | Now in |
 | --- | --- |
-| Co-op menu | [players/interface.md](players/interface.md#sbo-menu) |
-| Co-op line | [players/interface.md](players/interface.md#co-op-line) |
+| SBO menu | [players/interface.md](players/interface.md#sbo-menu) |
+| Coop line | [players/interface.md](players/interface.md#coop-line) |
 | Controller | [players/interface.md](players/interface.md#controller) |
 | Mouse | [players/interface.md](players/interface.md#mouse) |
 | Options | [players/interface.md](players/interface.md#settings-tab) |
@@ -615,7 +615,7 @@ Each section that left this page is listed under its old name, with its new plac
 | Camp rests in a shared area | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#camp-rests-in-a-shared-area) |
 | Known limits | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#known-limits) |
 | Guide | [players/interface.md](players/interface.md#guide) |
-| Co-op saves | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#co-op-saves) |
+| Coop saves | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#coop-saves) |
 | Synced photo mode | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#synced-photo-mode) |
 | Photo mode pause (experimental) | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#photo-mode-pause-experimental) |
 | Cutscene wait | [players/playing-with-a-friend.md](players/playing-with-a-friend.md#cutscene-wait) |
@@ -631,7 +631,7 @@ Each section that left this page is listed under its old name, with its new plac
 | Races in a match | [online/modes/race.md](online/modes/race.md#races-in-a-match) |
 | Track files | [online/modes/race.md](online/modes/race.md#track-files) |
 | Teleport screen | [players/interface.md](players/interface.md#teleport-screen) |
-| Night Operation previews | [this page: Commands that need a co-op save](#commands-that-need-a-co-op-save) |
+| Night Operation previews | [this page: Commands that need a coop save](#commands-that-need-a-coop-save) |
 | Night Operation's shop screen and Roxanne's choices | [online/modes/nightop-shop.md: Status lines](online/modes/nightop-shop.md#status-lines) |
 | Cut enemy preview: `sbo leviathan`, `sbo gardener` and `sbo tendril` | [fight/bosses.md](fight/bosses.md#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril) |
 | Other cut models: `sbo mann`, `sbo nier`, `sbo orcal` and `sbo enya` | [fight/bosses.md](fight/bosses.md#other-cut-models-sbo-mann-sbo-nier-sbo-orcal-and-sbo-enya) |

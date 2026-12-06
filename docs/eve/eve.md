@@ -18,8 +18,8 @@ animation (3.25 s, nine steps) and takes the two moves.
 `sbo chainspin` adds EVE's version to the game's tables in memory with the [cut Lion's
 rows](../fight/bosses.md#cut-boss-sbo-lion) (11 of the 237: the skill `P_Eve_Tachy_Skill_ChainSpin1_1`, its nine steps
 and an effect), then asks the game to apply that effect on EVE. The effect starts the skill only while she is in Tachy
-Mode; outside it, nothing happens. It is a test command, left out of the usage line, and runs only on a [co-op
-save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as `[SBO][CS]`.
+Mode; outside it, nothing happens. It is a test command, left out of the usage line, and runs only on a [coop
+save](../players/playing-with-a-friend.md#coop-saves). Its lines go to `UE4SS.log` as `[SBO][CS]`.
 
 - The steps are copies of ChainStab's, the first of EVE's four Tachy skills, with the Tachy NPC's timing and moves. Its
   four hits strike through the same weapon and arm collision as ChainStab, within 10 m of her, each for a quarter of
@@ -174,7 +174,7 @@ The game's code holds two developer tools that it ships switched off: a flight m
 waits on a setting of the game's (`UseFlyingActionKey`, `UseTimeControlKey`) that only a cheat command sets, and that
 command does nothing in the released game. `sbo fly on` and `sbo slowmo on` have the native part set the setting in
 the game's memory, and `off` puts the game's value back. These test commands are left out of the usage line, need the
-native part and run on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. `sbo fly on` is refused
+native part and run on a [coop save](../players/playing-with-a-friend.md#coop-saves) only. `sbo fly on` is refused
 while EVE rides the [bike](../vehicles/bike.md), whose drift key R2 is also the flight key. The flight was tried in game
 once, with the game's Z key.
 The first space bar start was tried on 2026-10-26 and started no flight, since it read a flag the game never sets; the
@@ -206,14 +206,14 @@ current one has not been tried in game.
 - `sbo slowmo on`: hold R1 on a controller and time runs at 0.2 of its speed until you release it. The game binds no
   keyboard key to it. It waits while a friend is linked, since the slow time would be your game's alone.
 - `sbo fly off`, `sbo slowmo off`, `sbo off` and a Lua reload (Ctrl+R) put the game's values back. On a save that is
-  not a co-op one, both wait until you are back on one. The mod saves none of it, and the game builds these settings
+  not a coop one, both wait until you are back on one. The mod saves none of it, and the game builds these settings
   again at each start, with one exception: if you change the game's key options while `sbo fly` is on, the game can
   save the four Shift keys with them. The mod takes them out again at the next start. Your own key changes stay either
   way.
 
 The keys keep their other uses. R2 is also Interact and the fishing reel, and R1 opens the Burst skills. So with
 `sbo fly on`, holding R2 in the air flies, and with `sbo slowmo on` holding R1 for a Burst skill slows time. Flight
-can carry EVE past places the game expects her to reach on foot, and the next save keeps where she is: hence the co-op
+can carry EVE past places the game expects her to reach on foot, and the next save keeps where she is: hence the coop
 saves only.
 
 The native part's lines go to `sbo-link.log`: `sbo fly on: UseFlyingActionKey set at the game thread's next pass`,
@@ -228,7 +228,7 @@ between it does nothing while `sbo fly` is off. If another mod already changed
 those slots, it logs `level flight refused: ...` and leaves them alone: the space bar then starts no flight, and R2
 flies only while held. A fault in the hook takes the hook out for the rest of the run and says so on screen.
 
-Debug flight and Slow motion are also switches on the co-op menu's EVE's cut moves page
+Debug flight and Slow motion are also switches on the SBO menu's EVE's cut moves page
 ([Test tools](../players/interface.md#test-tools)). Each shows On once the native part took its `on` in this Lua load.
 
 ## Cut glide: `sbo glide`
@@ -236,7 +236,7 @@ Debug flight and Slow motion are also switches on the co-op menu's EVE's cut mov
 EVE's movement code still holds the end of a glide that was cut: a flag that makes her fall at a tenth of the normal
 gravity while it is set. Nothing in the game sets the flag any more. Its config keeps a Jump hold time for it (0.2 s)
 that no code reads, so no setting or cheat turns it on. `sbo glide on` has the mod set the flag itself, with that hold
-time. This test command is left out of the usage line, runs on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only and has not been tried
+time. This test command is left out of the usage line, runs on a [coop save](../players/playing-with-a-friend.md#coop-saves) only and has not been tried
 in game yet. `sbo glide on` is refused while EVE rides the [bike](../vehicles/bike.md).
 
 - With `sbo glide on`, hold Jump (Space, or A/Cross on a controller) in the air. Once Jump has been held for 0.2 s and
@@ -248,14 +248,14 @@ in game yet. `sbo glide on` is refused while EVE rides the [bike](../vehicles/bi
 - She does not glide during the developer flight (`sbo fly`), whose own gravity the glide would replace.
 - How it looks is unknown. The game has three glide animations (`Proto_Glide`, `Proto_Glide_1`, `Proto_Glide_Start`),
   but whether its animation graph still plays them is not known, so EVE may glide in her fall pose.
-- `sbo glide off`, `sbo off` and a Lua reload (Ctrl+R) clear the flag. On a save that is not a co-op one, she does
+- `sbo glide off`, `sbo off` and a Lua reload (Ctrl+R) clear the flag. On a save that is not a coop one, she does
   not glide until you are back on one. Nothing of it is saved.
 
 As with the flight, a glide can carry EVE to places the game expects her to reach another way, and the next save keeps
-where she is. That is why it runs on co-op saves only.
+where she is. That is why it runs on coop saves only.
 
 Its lines go to `UE4SS.log` with the `[SBO][GL]` tag: `glide on EVE (velocity Z -120 cm/s)` when a glide
 starts and `glide ended (landed) after 2.4 s` when it ends, with `Jump released` or `flight or rising` instead of
 `landed` when that is what ended it.
 
-Glide is also a switch on the co-op menu's EVE's cut moves page ([Test tools](../players/interface.md#test-tools)).
+Glide is also a switch on the SBO menu's EVE's cut moves page ([Test tools](../players/interface.md#test-tools)).

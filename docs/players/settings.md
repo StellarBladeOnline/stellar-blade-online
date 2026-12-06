@@ -14,7 +14,7 @@ read when the mod loads (game start, or Ctrl+R). Delete it to get the defaults b
 The file the mod writes:
 
 ```
-# StellarCoop settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
+# SBO settings, read when the mod loads (game start, or Ctrl+R). The SBO menu (its Online tab opens on menu_key)
 # changes them too, one line at a time, and keeps the file as it was as sbo-settings.old.txt. Delete this file to get
 # the defaults back. The play rules (shared enemies, bosses, enemy scaling, kill credit, revive and the PvP test) count
 # in solo and Coop. In Online the SBO server decides them. The menus show no setting there.
@@ -54,16 +54,16 @@ bike_pose=rig
 gun_mode=on
 # Who can join a session you host: public (any player of your version, from Find a session), friends (your Steam
 # friends, from their friends list or the Friends tab of Find a session), invitation (the friends you invite or anyone
-# you give your join code to; the co-op menu shows and copies it) or closed (nobody; Private in the co-op menu). A
+# you give your join code to; the SBO menu shows and copies it) or closed (nobody; Private in the SBO menu). A
 # player who is not your Steam friend waits until you accept or deny them. friends_ask, with public or invitation: off
 # (your Steam friends join at once) or on (they wait for your answer too). max_players: 2 to 4, the players a session
 # you host holds, you included. Only you and your first guest share enemies, the world and the story.
 who_can_join=public
 friends_ask=off
 max_players=4
-# Co-op saves, the co-op copies of your saves (StellarBladeCoop00.sav to 04.sav): ask (a question on the title
-# screen), always (the copies at every title, no question) or off (no copies; the manual co-op slot that
-# StellarCoopSlot.txt names is then the only co-op save).
+# Coop saves, the coop copies of your saves (StellarBladeCoop00.sav to 04.sav): ask (a question on the title
+# screen), always (the copies at every title, no question) or off (no copies; the manual coop slot that
+# StellarCoopSlot.txt names is then the only coop save).
 auto_coop_save=ask
 # Your friend's Steam name above her ghost: on or off.
 name_tag=on
@@ -75,7 +75,7 @@ send_rate=60
 # sending yours when off.
 # For example: dyes=off
 # Shared enemies, experimental: on or off. On, the enemies you and your friend both fight share one HP bar and one
-# death, while both of you play a co-op save. fight_chars: auto (every common enemy, and with bosses=on the bosses
+# death, while both of you play a coop save. fight_chars: auto (every common enemy, and with bosses=on the bosses
 # and Alpha Naytibas) or the enemy character ids to share instead, separated by spaces (sbo fight probe logs them),
 # for example fight_chars=15011001.
 shared_enemies=on
@@ -94,7 +94,7 @@ enemy_balance_scale=1.15
 enemy_damage_scale=1.0
 kill_credit=together
 # Same place, experimental, the host's for both games: on or off. As guest, yours decides nothing at a start; the
-# co-op menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
+# SBO menu's row can still stop it on your screen, and start it again, while shared enemies wait or run. On, each
 # shared enemy stands in the same place on both screens. aggro, the host's too: game (an enemy fights whoever hit it
 # last, or else the nearer player) or host (enemies fight the host only).
 same_place=on
@@ -132,7 +132,7 @@ boss_finish=first
 # making it flinch for a short time. That time grows by 1.5 s for each extra player, 6 s at most.
 hit_reactions=on
 stagger_resist=on
-# Shared quests, experimental: on or off, on by default. On, while you and your friend both play a co-op save, a
+# Shared quests, experimental: on or off, on by default. On, while you and your friend both play a coop save, a
 # quest step the host makes while you stand in the same zone, with that quest at the same point in your game, is made
 # in your game too (Epic, Sub and Request quests). A step made without you is never given to you. As the guest, a
 # step you make first in the host's zone, with that quest where his stands, is made in his game too (not a kill, item
@@ -142,14 +142,14 @@ stagger_resist=on
 shared_quests=on
 quest_deny=
 # Shared world, experimental: on or off, on by default, not tested in game yet. On, while you and your friend both
-# play a co-op save and both have it on, a door, lever, switch, crane, lift or shortcut that one of you works through
+# play a coop save and both have it on, a door, lever, switch, crane, lift or shortcut that one of you works through
 # the game changes in the other's game too, at once or, for most of them, when that zone next loads. Chests, supply
 # boxes, collectibles and anything that gives an item stay each player's own, and the doors the main story opens move
 # with quest steps only. A camp rest also brings the enemies of its area back in each other player's game there.
 # Off, your changes and rests are not sent and other players' are not made in your game.
 shared_world=on
 # Story together, experimental: on or off, on by default, not tested in game yet. On, while you and your friend both
-# play a co-op save and both have it on, a story scene the host plays (a cutscene or a talk) plays in the guest's game
+# play a coop save and both have it on, a story scene the host plays (a cutscene or a talk) plays in the guest's game
 # too, with the host's choices, QTE results and skips. A story trip the host starts, such as Lily's warp, takes the
 # guest along. A scene the guest's game cannot play keeps the cutscene wait. Off, the host's scenes are not sent and
 # none plays in your game.
@@ -157,7 +157,7 @@ shared_story=on
 # Revive, experimental: on or off, on by default. The host's for both games of a Coop session: on, while you are on
 # the death screen and your friend stands within 2 m of your EVE for 3 s, your game revives you where you fell, with
 # full health and your recovery items refilled as at a camp. It needs the shared enemies running (shared_enemies=on,
-# on a co-op save). It never happens during a boss fight on your side. In a co-op Night Operation run, on also turns
+# on a coop save). It never happens during a boss fight on your side. In a coop Night Operation run, on also turns
 # your death into a 30 s down: your friend revives you by holding the interact key next to your EVE, or you type
 # sbo nightop revive.
 revive=on
@@ -177,7 +177,7 @@ photo_pause=full
 # Cutscene wait: on or off. Yours, as the guest: on, your game pauses while a cutscene plays in the host's game and you
 # are both on one map, with the same pause as photo sync and for at most photo_freeze_max.
 cutscene_wait=on
-# Follow the host, as the guest, on a co-op save: ask, always or off. When the host is on another map, or more than
+# Follow the host, as the guest, on a coop save: ask, always or off. When the host is on another map, or more than
 # 150 m from you on yours, ask shows a notice once. follow_key then takes you to where the host last stood on solid
 # ground: at once on his map, from another map through the game's own fast travel to the camp nearest him first (one
 # of the camps you have found). always starts that travel by itself 5 s later unless you press follow_key; off does
@@ -189,7 +189,7 @@ follow_host=ask
 # apart in height, after 2 s of contact (until you are 50 cm apart) and while your friend is down. A dodge into it
 # stops at it. Enemies, NPCs and the camera pass through it.
 collide=on
-# The co-op menu: ui_scale 75 to 150 (%), ui_sounds on or off, ui_language game (the game's language) or english.
+# The SBO menu: ui_scale 75 to 150 (%), ui_sounds on or off, ui_language game (the game's language) or english.
 ui_scale=100
 ui_sounds=on
 ui_language=game
@@ -212,24 +212,24 @@ card_details=on
 status_overlay=compact
 # Day and night: on or off, on by default. On, the sky follows one clock shared by every player: one real hour is one
 # game day, with the night from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own light in
-# solo only: in an online session, a match or the realm the cycle stays on.
+# solo only: in a Coop session, a match or the realm the cycle stays on.
 daynight=on
 # Night darkness: 0 (light nights) to 100 (dark nights), 50 by default.
 daynight_dark=50
 # Weather: on or off, on by default. On, each region has its own weather from the same clock, the same for every
-# player. Off keeps the sky clear in solo only: in an online session, a match or the realm the weather stays on.
+# player. Off keeps the sky clear in solo only: in a Coop session, a match or the realm the weather stays on.
 weather=on
 # Shortcut saves, a test tool: on or off, on by default. On, sbo shortcut load <map> <1-4> writes one of the game's
-# cut developer saves as your co-op slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
+# cut developer saves as your coop slot 5 (StellarBladeCoop04.sav, backed up first), without its achievement list.
 # A Steam achievement it still unlocks cannot be taken back: use it only on a Steam account whose achievements do not
 # matter (docs/usage.md, Cut Load Shortcut saves).
 shortcut_load=on
 # PvP test, a test tool: on or off, on by default. On, sbo pvp on starts it while you and your friend both play a
-# co-op save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
+# coop save with shared_enemies=off. A stand-in enemy follows your friend's ghost in your game, and your hits on it
 # take HP from your friend's EVE in their game, down to 1 HP.
 pvp_spike=on
-# SBO lobby: on or off, on by default. On, the recruiter's Join saves the co-op game and opens the PvP lobby in Xion,
-# and each co-op save is copied before the game rewrites it (the 10 newest kept per slot).
+# SBO lobby: on or off, on by default. On, the recruiter's Join saves the coop game and opens the PvP lobby in Xion,
+# and each coop save is copied before the game rewrites it (the 10 newest kept per slot).
 sbo_lobby=on
 # Online tab: on or off, on by default. On, the pause menu gets an Online tab after Settings. RB on Settings (E on
 # the keyboard) or a click on the tab opens the Online page inside the pause menu.
@@ -241,14 +241,14 @@ hide_popups=on
 # Score attack: on or off, on by default. On, you play each round of a score attack match in the SBO lobby. Off, you
 # sit out its rounds.
 scoreattack=on
-# Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your online session starts
+# Fishing tournament: on or off, on by default. On, you fish in each tournament the host of your Coop session starts
 # with sbo fish start. Off, you sit out its tournaments. As the host you cannot start one.
 fishing=on
 # Doro races in matches: on or off, on by default. On, you race each round of a Doro race match in the SBO lobby.
-# Off, you sit out its rounds. Doro races in an online session do not read it.
+# Off, you sit out its rounds. Doro races in a Coop session do not read it.
 race_match=on
 # Photo hunt: on or off, on by default. On, you photograph the targets of each photo hunt the host of your
-# online session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
+# Coop session starts with sbo photohunt start. Off, you sit out its rounds. As the host you cannot start one.
 photohunt=on
 ```
 
@@ -270,10 +270,10 @@ photohunt=on
 | `closet_key` | same as `menu_key`, or `none`: held, it opens the [function wheel](interface.md#function-wheel); releasing it runs the entry you point at. Pressed while the SBO menu is open, it closes the menu. Settings tab, Controls, Function wheel; it applies at once | `F1` |
 | `emote_pad` | `dpad_left` or `off`: on a controller, `dpad_left` opens the [emote wheel](interface.md#emote-wheel) while D-pad Left is held 0.3 s and plays the emote you point at on its release. A tap of D-pad Left stays the game's. Settings tab, Controls, Emote wheel on a controller (D-pad Left held or Off); it applies at once | `dpad_left` |
 | `pause_tab` | `on` or `off`: the [Online tab](interface.md#pause-menu) after Settings in the game's pause menu, which opens the Online page. Off, RB on Settings goes to Equipment as in the game. Settings tab, Controls, Online tab in the pause menu; it applies from the next pause menu | `on` |
-| `who_can_join` | `public`, `friends`, `invitation` or `closed`: who can join an online session you host. `public`: any player of your version, who finds it in the session list. `friends`: your Steam friends. `invitation`: the friends you invite or anyone with your [join code](playing-with-a-friend.md#join-codes). `closed`: nobody (Private in the SBO menu). The words `code` and `private` from 0.11 and older read as `invitation`; the file keeps them | `public` |
+| `who_can_join` | `public`, `friends`, `invitation` or `closed`: who can join a Coop session you host. `public`: any player of your version, who finds it in the session list. `friends`: your Steam friends. `invitation`: the friends you invite or anyone with your [join code](playing-with-a-friend.md#join-codes). `closed`: nobody (Private in the SBO menu). The words `code` and `private` from 0.11 and older read as `invitation`; the file keeps them | `public` |
 | `friends_ask` | `on` or `off`, with `public` or `invitation`: `on` makes your Steam friends wait for your answer like other players. The SBO menu shows it as Friends join without asking, On while `friends_ask=off` | `off` |
-| `max_players` | `2` to `4`: the players an online session you host holds, you included (Players on the Settings tab and the Create a session screen), from the next session you host. Past 2, shared enemies, the shared world and story together run between you and one guest only ([More than 2 players](playing-with-a-friend.md#more-than-2-players)) | `4` |
-| `auto_coop_save` | `ask`, `always` or `off`: the [co-op saves](playing-with-a-friend.md#co-op-saves) at the title | `ask` |
+| `max_players` | `2` to `4`: the players a Coop session you host holds, you included (Players on the Settings tab and the Create a session screen), from the next session you host. Past 2, shared enemies, the shared world and story together run between you and one guest only ([More than 2 players](playing-with-a-friend.md#more-than-2-players)) | `4` |
+| `auto_coop_save` | `ask`, `always` or `off`: the [coop saves](playing-with-a-friend.md#coop-saves) at the title | `ask` |
 | `name_tag` | `on` or `off`: your friend's Steam name above their ghost | `on` |
 | `send_rate` | `10` to `60` poses sent a second at most (a link that cannot keep up lowers it to 30 or 20 for a while: [link health](../online/steam-link-internals.md#link-health-in-the-log)) | `60` |
 | `cloth` | `on` or `off`: her ponytail as cloth on the ghost you see | `on` |
@@ -306,7 +306,7 @@ photohunt=on
 | `shared_world` | `on` or `off`: the [shared world](../world/objects.md), experimental; doors, levers, lifts and shortcuts one player works change in the other's game too; a member's camp rest resets that area in the game of each other member there ([Camp rests in a shared area](playing-with-a-friend.md#camp-rests-in-a-shared-area)); each player's own. Both need it on | `on` |
 | `shared_story` | `on` or `off`: [story together](../story/together.md), experimental; a cutscene or a talk the host plays plays in the guest's game too, with his choices, QTE results and skips; each player's own; both need it on | `on` |
 | `hide_popups` | `on` or `off`: the game's Tutorial and Record popups (its own Settings rows) are Off while at least one other player is linked with you. Only a value that was On is turned off. Your values come back when the last player leaves, when you set it off or at `sbo off`. The game's settings file keeps your values the whole time. Turn one on in the game's Settings during online play and it stays on until you leave. Each player's own. Settings tab, Session, Hide popups online; it applies at once | `on` |
-| `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a co-op Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive); the host's value counts for both games | `on` |
+| `revive` | `on` or `off`: your friend may [revive](playing-with-a-friend.md#revive-by-your-friend-experimental) your EVE where she fell, experimental; `follow_key` on the death screen takes you [back to a living friend](playing-with-a-friend.md#back-to-a-friend-after-a-death); in a coop Night Operation run, your death is a [down](../online/modes/nightop.md#down-and-revive); the host's value counts for both games | `on` |
 | `spectate` | `on` or `off`: down in a shared boss fight, you [watch a living friend](../fight/enemies.md#down-in-a-boss-fight-spectate) and get up when the boss falls, changes phase or reaches an HP scene; each player's own. Settings tab, Session, Watch a friend when I fall; it applies at once | `on` |
 | `photo_sync` | `both`, `notice` or `off`: the [synced photo mode](playing-with-a-friend.md#synced-photo-mode); a pause needs `both` on both PCs | `both` |
 | `photo_freeze_max` | `0` (no limit) or `30` to `3600`: the longest pause your friend's photo mode holds your game in, in seconds | `600` |
@@ -326,16 +326,16 @@ photohunt=on
 | `partner_card` | `on` or `off`: your friend's card at the top left | `on` |
 | `card_details` | `on` or `off`: the ping and your friend's map on the card | `on` |
 | `status_overlay` | `off`, `compact` or `detailed`: the [status strip](interface.md#status-strip-above-the-card) above the card | `compact` |
-| `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: an online session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
-| `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in an online session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
-| `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: an online session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
-| `shortcut_load` | `on` or `off`: lets `sbo shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-sbo-shortcut-load) as co-op slot 5; it can unlock Steam achievements; no menu row | `on` |
+| `daynight` | `on` or `off`: the [day and night cycle](../world/daynight-internals.md). On, the sun moves on the open maps and SBO's own maps by one clock that every player shares: one real hour is one game day and the night runs from about :52 to :12 past each hour (UTC). Off gives each map Stellar Blade's own fixed light, in solo only: a Coop session, a match or the realm keeps the cycle on, with one notice when it starts. The Terrace hall gets a day of its own with the cycle on. Settings tab, Display, Day and night; it applies at once | `on` |
+| `daynight_dark` | `0` to `100`: how dark the night of the [day and night cycle](../world/daynight-internals.md) is on this PC: 0 gives light nights, 100 dark ones. It never turns the night off, so it also counts in a Coop session. Settings tab, Display, Night darkness, in steps of 10; it applies at once | `50` |
+| `weather` | `on` or `off`: the [weather](../world/weather.md). On, each region has its own weather from the shared clock, the same for every player. Off keeps the sky clear, in solo only: a Coop session, a match or the realm keeps it on, with one notice when it starts. Settings tab, Display, Weather; it applies at once | `on` |
+| `shortcut_load` | `on` or `off`: lets `sbo shortcut load` write a [cut developer save](../cutmenus/menus.md#loading-one-sbo-shortcut-load) as coop slot 5; it can unlock Steam achievements; no menu row | `on` |
 | `pvp_spike` | `on` or `off`: lets `sbo pvp on` start the [PvP test](../online/lobby.md#the-pvp-test) with your friend: a stand-in enemy at their ghost takes your hits for their game, down to 1 HP; needs `shared_enemies=off`; no menu row | `on` |
-| `sbo_lobby` | `on` or `off`: the [SBO lobby](../online/lobby.md), a test. On, the recruiter's Join saves the co-op game and takes you to the lobby in Xion's training room (a hall lobby with the hall lobby pak), and each co-op save is copied before the game rewrites it (10 copies kept per slot). At each arrival in the lobby the screen stays black until the lobby menu is ready, 8 s at most, then fades onto the open menu. No menu row | `on` |
+| `sbo_lobby` | `on` or `off`: the [SBO lobby](../online/lobby.md), a test. On, the recruiter's Join saves the coop game and takes you to the lobby in Xion's training room (a hall lobby with the hall lobby pak), and each coop save is copied before the game rewrites it (10 copies kept per slot). At each arrival in the lobby the screen stays black until the lobby menu is ready, 8 s at most, then fades onto the open menu. No menu row | `on` |
 | `scoreattack` | `on` or `off`: [score attack](../online/modes/scoreattack.md), a match mode of the SBO lobby. On, you play each round of a score attack lobby you are in. Off locks the lobby menu's Score attack row. You then sit out its rounds, with a notice. Settings tab, Modes, Score attack; read at each round's start | `on` |
-| `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of online sessions. On, you fish in each tournament the host of your online session starts with `sbo fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
-| `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in an online session do not read it | `on` |
-| `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of online sessions. On, you photograph the targets of each photo hunt the host of your online session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
+| `fishing` | `on` or `off`: the [fishing tournament](../online/modes/fishing.md), a mode of Coop sessions. On, you fish in each tournament the host of your Coop session starts with `sbo fish start`. Off refuses your own start as the host. A guest with it off sits out each tournament, with a notice. Settings tab, Modes, Fishing tournament; read at each start | `on` |
+| `race_match` | `on` or `off`: [Doro races in matches](../online/modes/race.md#races-in-a-match) of the SBO lobby. On, you race each round of a race lobby you are in. Off locks the lobby menu's Doro race row. You then sit out its rounds, with a notice. Settings tab, Modes, Doro race; read at each round's start. Doro races in a Coop session do not read it | `on` |
+| `photohunt` | `on` or `off`: the [photo hunt](../online/modes/photohunt.md), a mode of Coop sessions. On, you photograph the targets of each photo hunt the host of your Coop session starts with `sbo photohunt start`. Off refuses your own start as the host. A guest with it off sits out each round, with a notice. Settings tab, Modes, Photo hunt; read at each start | `on` |
 
 Rules:
 
@@ -402,10 +402,10 @@ The play rules are the settings that change play for every player: `shared_enemi
 `revive`, `pvp_spike`, `scaling_sp` and `scaling_online`. Their source depends on where you play.
 
 - Solo: your own lines of `sbo-settings.txt`, which the SBO menu changes as before.
-- Coop, the two-player session on the co-op save: the host's values count for both games. While a player is linked
+- Coop, the two-player session on the coop save: the host's values count for both games. While a player is linked
   the host's game sends its values every 5 seconds and at each change. His guest plays with them. A rules line from
   any other player is refused. `UE4SS.log` says so once for each player, for example
-  `[SBO] rules: a line from 7656... refused: only the host of the online session sends the rules`. Out of the
+  `[SBO] rules: a line from 7656... refused: only the host of the Coop session sends the rules`. Out of the
   session the guest plays with her own lines again.
 - Online, the MMO entered from the title's Online entry on the Online save: the SBO server decides. The mod asks it
   `GET /v1/rules` once the SBO sign-in holds, then every 10 minutes, and keeps the last answer until the mod reloads.
@@ -484,7 +484,7 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | `sbo-request.txt` | Lua | A console request for the native part |
 | `sbo-session.txt` | Lua | A token per Lua load |
 | `sbo-components.txt` | Lua | Your EVE's capture (the component table) |
-| `sbo-remote.txt` | native | The remote table the ghost is built from. In a match lobby or an online session of more than 2 players, `sbo-remote-<k>.txt` holds the table of the member in ghost slot k, 1 to 6 |
+| `sbo-remote.txt` | native | The remote table the ghost is built from. In a match lobby or a Coop session of more than 2 players, `sbo-remote-<k>.txt` holds the table of the member in ghost slot k, 1 to 6 |
 | `sbo-cns.txt` | native, at start | The assets your CNS packs declare, one `<path> <outfit>` line each (empty without CNS packs): with `sbo-shared-assets.txt`, the only paths from a mod's folder the ghost loads |
 | `sbo-cns-packs.txt` | native, at start | Your CNS packs for the Stellar Closet, one `<size> <time> <path>` line each (see [The pack catalogue](../closet/cns-import.md#the-pack-catalogue)). The line of a copied pack ends in a tab and its copy's name |
 | `sbo-cns-pack-<n>.json` | native, at start | A copy of a CNS pack whose path has letters outside ASCII, which Lua cannot open. The closet reads the pack from it |
@@ -497,14 +497,14 @@ Everything the mod writes stays in `Mods/StellarBladeOnline/`, apart from the sa
 | `sbo-loaded.txt` | Lua | The objects Lua loaded for those names, one `loaded <k> 0x<object> 0x<class> 0x<a\|0> 0x<b\|0>` line each, for the native part to play the ghost's sounds and effects. `sbo-loaded-<k>.txt` is ghost slot k's. `sbo off` removes them |
 | `sbo-state.txt` | Lua | Whether a save is loaded or the title screen is shown, the send rate, your photo mode and the photo settings |
 | `sbo-puppet.txt` | Lua | The ghost's object path, so the next Lua load can remove a ghost left standing |
-| `sbo-ui.txt` | Lua | The co-op UI's on-screen root, so the next Lua load (Ctrl+R) can remove it and, if the menu was open, give the game its keys back |
+| `sbo-ui.txt` | Lua | The SBO UI's on-screen root, so the next Lua load (Ctrl+R) can remove it and, if the menu was open, give the game its keys back |
 | `sbo-say.txt` | Lua | A chat line you typed, for a moment: the native part takes and deletes it at its next pass |
 | `sbo-chat.txt` | native | Your friend's chat, race and gift lines and the camp rests of the other players, for a moment: Lua takes and deletes the file within 250 ms, or within a frame while a race is armed |
 | `sbo-story-dump.txt` | Lua, on `sbo story` | The [story dump](../dev/story-dump.md#the-file), replaced at each run |
 | `sbo-story.txt` | you | A [story dump request](../dev/story-dump.md#the-request-file-sbo-storytxt): the mod removes it and runs the dump once a world is loaded |
 | `sbo-night.txt` | Lua | Your side of a Night Operation run, for a moment: the native part takes and deletes it at its next pass and sends it to your friend |
-| `sbo-night-<steamid>-<index>.txt` | Lua | Your Night Operation shop points on that co-op slot, one line (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)) |
-| `sbo-gift-<steamid>-<index>.txt` | Lua | Your mailbox on that co-op slot: the gifts that wait, the ones you sent that wait for an answer or come back, and the last 64 gifts taken (see [Cut mailbox](../cutmenus/menus.md#cut-mailbox-sbo-gift)) |
+| `sbo-night-<steamid>-<index>.txt` | Lua | Your Night Operation shop points on that coop slot, one line (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)) |
+| `sbo-gift-<steamid>-<index>.txt` | Lua | Your mailbox on that coop slot: the gifts that wait, the ones you sent that wait for an answer or come back, and the last 64 gifts taken (see [Cut mailbox](../cutmenus/menus.md#cut-mailbox-sbo-gift)) |
 | `sbo-gift-toast.txt` | Lua | While a gift's toast shows: its object path, so the next Lua load (Ctrl+R) can take it off |
 | `sbo-race.txt` | Lua | Your [Doro race](../online/modes/race.md) lines, for a moment: the native part takes and deletes the file at its next pass |
 | `sbo-track-<name>.txt` | Lua, on `sbo race save` | A Doro race track |

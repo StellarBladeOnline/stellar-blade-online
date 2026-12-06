@@ -82,7 +82,7 @@ half strength, EVE loses 1 % of her max HP every 2 s while she is out in it: abo
 kill her. Gear that cuts HP damage cuts it too. Dodge frames skip a tick. It pauses in cutscenes, talks, the dialogue
 box, photo mode, the pause menu and while she is dying. Each tick may also give Tachy gauge and cancel an interaction:
 SB's fire zone row that it uses does both. The weather's off switch (solo only) turns the damage off too. Xion and the
-SBO halls get no toxic storm. In an online session each player's game hurts only their own EVE. Until the roof test is
+SBO halls get no toxic storm. In a Coop session each player's game hurts only their own EVE. Until the roof test is
 in, a roof gives no shelter.
 
 On maps with a SkyCreator sky, rain, storms, snow and sandstorms thicken the low clouds. Clear weather and `sbo off`
@@ -108,7 +108,7 @@ The Nest, the labs, the ending, the beach, the FFA arena and the title screen ha
 ## Forecast
 
 The Online page (pause menu, Online tab) shows the forecast under Display, after Sky. It has one row for the region
-you are in and one for each region where a member of your online session stands. Each row gives the next spell in the
+you are in and one for each region where a member of your Coop session stands. Each row gives the next spell in the
 coming 2 real hours, in your local time: "Rain 14:05 to 14:40", or "Sandstorm until 14:40" when it already runs. The
 pane on the right lists the next two. "Clear for 2 hours" means no spell comes. Every PC reads the same calendar, so
 everyone sees the same times. `sbo weather forecast` prints the same rows.
@@ -120,7 +120,7 @@ another notice comes 10 real minutes before each spell starts. With `weather=off
 
 `weather=on` (Options, Display, Weather) is the default. `weather=off` keeps the sky clear in solo only. In an online
 session, a match or the realm the weather stays on, as does day and night. When one starts with `weather=off` or
-`daynight=off`, one notice says so: "Weather and day/night stay on in an online session."
+`daynight=off`, one notice says so: "Weather and day/night stay on in a Coop session."
 
 ## Commands
 

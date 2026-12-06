@@ -68,7 +68,7 @@ menu stage, the studio where SB's Esc menu shows EVE (`BP_Studio_GameMenu_C`).
 ### When it opens
 
 - At the first Online arrival while no character is stored. An Online arrival is the first of these to turn on: an
-  online session as host or guest, an arrival in the SBO lobby once its black hold is over, a join of the
+  Coop session as host or guest, an arrival in the SBO lobby once its black hold is over, a join of the
   [shared world](../online/mmo.md), a shared world join refused with 428 `name_required`, or the SBO sign-in. The
   creator opens on the Identity tab. A renewal of the sign-in proof (`auth=` signing, expired or unreachable, then
   `ok` again) is no new arrival. The sign-in counts again only after a sign-out.

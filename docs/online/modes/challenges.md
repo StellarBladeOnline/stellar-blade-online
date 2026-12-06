@@ -6,7 +6,7 @@ previews](nightop-previews.md).
 A challenge is a short fight picked from a fixed list. Three of them send waves of the game's monsters at EVE, as the
 solo run does. Target Practice stands the game's target dummies in front of her. The Shooting Range stands them all
 around her. Each run ends on the result panel with the time, the score and the best run kept on this PC. The challenges
-run on the solo run's code on a co-op save and log `[SBO][NR]` lines. Four of them need no Steam session; the
+run on the solo run's code on a coop save and log `[SBO][NR]` lines. Four of them need no Steam session; the
 Shooting Range also runs for two linked players (see [The Shooting Range for two](#the-shooting-range-for-two)). They
 give no shop points. They have not been tested in game yet. In the SBO lobby, [score attack](scoreattack.md) plays the
 same five for 2 to 8 players at once, each in her own game.
@@ -37,8 +37,8 @@ A start runs the checks of `sbo nightop start` and refuses for the same reasons,
 line: in a session it starts for both players (see [The Shooting Range for two](#the-shooting-range-for-two)). One run
 exists at a time, so a start while a challenge or Night Operation is on gets
 `STOP: a run is on: sbo challenge stop ends it`. A word that is neither a challenge's name nor its number gets
-`STOP: unknown challenge: sbo challenge lists them`. On a save that is not a co-op save, every form except
-`sbo challenge stop` gets the co-op save line (see [usage.md](../../usage.md#commands-that-need-a-co-op-save)).
+`STOP: unknown challenge: sbo challenge lists them`. On a save that is not a coop save, every form except
+`sbo challenge stop` gets the coop save line (see [usage.md](../../usage.md#commands-that-need-a-coop-save)).
 
 A start answers `OK: Target Practice starts in 5 s (run 0x2A)`. Its `start:` line in `UE4SS.log` names the
 challenge after the map (`... map <map> challenge targets; census: ...`).
@@ -150,16 +150,16 @@ result, with `sbo ui off` and at `sbo off`. When the widget cannot be made, `UE4
 ## The Shooting Range for two
 
 With a partner linked, the host types `sbo challenge range` (or `sbo challenge 5`). The run then starts, plays and
-ends as a co-op Night Operation run does (see [The co-op run](nightop.md#the-co-op-run)). The dummies are wave monsters there
+ends as a coop Night Operation run does (see [The coop run](nightop.md#the-coop-run)). The dummies are wave monsters there
 too: with shared enemies on, the two copies of a dummy pair as [Shared waves](nightop.md#shared-waves) says. The differences:
 
 - His night line carries `range` in place of a level. Her `join:` line in `UE4SS.log` names it
   (`... challenge range; census: ...`). Her notice reads `Shooting Range: <host> started the challenge. It begins
   in 5 s.`
-- `sbo challenge range` on the guest's side answers `STOP: the host starts a co-op run`.
-- There is no heal. A co-op run gives no shop points and keeps no best on either PC. Each result panel's Best row
+- `sbo challenge range` on the guest's side answers `STOP: the host starts a coop run`.
+- There is no heal. A coop run gives no shop points and keeps no best on either PC. Each result panel's Best row
   shows the best already kept on that player's own PC.
-- A death is a down as in a co-op Night Operation run (see [Down and revive](nightop.md#down-and-revive)). The range gives
+- A death is a down as in a coop Night Operation run (see [Down and revive](nightop.md#down-and-revive)). The range gives
   no self revive: `sbo nightop revive` answers `STOP: no self revive left in this run`. Only the partner's hold
   gets a downed EVE up.
 
@@ -206,14 +206,14 @@ their `best_race_<sum>` lines (see [Best times](race.md#best-times)). After a fi
 reads:
 
 ```
-# StellarCoop: your best challenge runs on this PC (score and seconds).
+# SBO: your best challenge runs on this PC (score and seconds).
 best_targets=1250 37
 ```
 
 A run reads its best when it starts, for the Best row. The file is written only when a run ends in success and beats the
 stored best, if there is one: a higher score, or the same score in less time. Failed, time up and aborted runs never
 write it. A success keeps no best when a monster never came (its spawn failed), when nothing was killed, when `sbo
-nightop start` ran with `noaggro` or `nomove`, or in a co-op run, Night Operation or the Shooting Range. The log says
+nightop start` ran with `noaggro` or `nomove`, or in a coop run, Night Operation or the Shooting Range. The log says
 why in a `record: not kept (...)` line.
 
 Before it writes, the mod reads the file again and changes only that challenge's line, so every other line, a note of

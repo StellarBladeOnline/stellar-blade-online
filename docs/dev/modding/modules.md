@@ -355,7 +355,7 @@ A hook stays registered while its module is off, so each callback starts with th
 `tests/lua/main/isolation.lua` loads `main.lua` with every module on. Then it loads it once for each fault of the
 named module: its `require` raises, its `new` raises at its start, its `new` raises after it ran, each build step
 raises (one load per step). Each load must turn that module off and no other one. Frames and passes, alone and in a
-linked online session, each key bind and each hook, `sbo ui reset` and `sbo off` must then run without an error.
+linked Coop session, each key bind and each hook, `sbo ui reset` and `sbo off` must then run without an error.
 No line may read `OK: nil` or `STOP: nil`. The notice must name the module.
 
 A module's off test shows that the rest of SBO keeps working without it. Every module has one, so together they show

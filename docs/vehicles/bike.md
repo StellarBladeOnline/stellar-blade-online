@@ -12,7 +12,7 @@ How the mod loads the bike, puts it on EVE, parks it and turns the game's action
 
 Press F3 (`bike_key`), pick Bike on the [function wheel](../players/interface.md#function-wheel) (D-pad Right held 1 s
 on a pad, or F1 held), or type `sbo bike`. The same again gets her off. The function wheel opens in a world while none
-of the mod's screens (the co-op menu, the chat box, the lobby's screens) is open and the game is not paused or showing
+of the mod's screens (the SBO menu, the chat box, the lobby's screens) is open and the game is not paused or showing
 one of its menus, such as the inventory or the map. Otherwise the log says why it did nothing. With Eve On Wheels
 installed too, both mods react to D-pad Right.
 
@@ -38,7 +38,7 @@ A mount is refused, with the reason on screen and in `UE4SS.log` (`[SBO][BK] bik
 - she is down;
 - a race is armed or drives her, the Doro look is on, `sbo emote` plays, she sits on a hall seat, `sbo fly` or
   `sbo glide` is on, a Night Operation run is on, or she holds gun mode's rifle;
-- the co-op menu, the chat box or another of the mod's screens is open;
+- the SBO menu, the chat box or another of the mod's screens is open;
 - `bike=off`.
 
 After those checks, a mount is refused when the bike is not where she can get on it:
@@ -90,7 +90,7 @@ arrives.
 
 Where it stands is kept for each save and each Steam account, in a small file in the mod folder
 (`sbo-bike-<steamid>-<saves><index>.txt`, see [players/saves.md](../players/saves.md#what-the-mod-reads-and-writes)). It
-survives map changes, a Lua reload (Ctrl+R) and a game restart. A co-op save and the solo save it was copied from each
+survives map changes, a Lua reload (Ctrl+R) and a game restart. A coop save and the solo save it was copied from each
 have their own bike. Restoring a save backup does not move it. A New Game started over a used slot finds the old save's
 bike, on the map where it was left: F3 then says it is on another map until she brings it to Xion. While the mod cannot
 read which save is loaded (a game build other than the pinned one, `saves=off`), the place stays in memory until the
@@ -129,7 +129,7 @@ These lines name the money as the game does in its language: Gold in English, Or
 with `ui_language=english`, when the mod cannot read the game's name or when that name is over 32 bytes. The offer
 also says betacrystal when the game's name would take the line past the chat's 200 bytes.
 
-The betacrystal comes out of the inventory of the save you play, a co-op save or one of your own. The payment needs
+The betacrystal comes out of the inventory of the save you play, a coop save or one of your own. The payment needs
 the mod's native part on the pinned game build, which reads how many she carries.
 
 ## Riding
@@ -184,7 +184,7 @@ engine starts at the mount and every sound stops when she gets off.
 ## Riding pose
 
 The mod has two ways of showing the riding pose, for a test in game. The one that does worse will be removed.
-`bike_pose` in `sbo-settings.txt` picks the way at each mount (in the co-op menu: Options, Controls, Riding pose
+`bike_pose` in `sbo-settings.txt` picks the way at each mount (in the SBO menu: Options, Controls, Riding pose
 (test)). A change during a ride counts from the next mount. `sbo bike status` names the way: `riding for 12 s (rig)`.
 
 - `rig` (Hidden copy), the default: a hidden copy of EVE plays the pose. Her body and her outfit parts copy its bones,
@@ -234,7 +234,7 @@ The riding values are whole numbers, kept within these bounds:
 ## Settings
 
 `bike` (on or off, on by default) and `bike_key` (F1 to F12 but F10, with at most one of Shift+, Ctrl+, Alt+, or `none`;
-F3 by default) are in `sbo-settings.txt` and in the co-op menu under Options, Controls: the Bike and Get on or off the
+F3 by default) are in `sbo-settings.txt` and in the SBO menu under Options, Controls: the Bike and Get on or off the
 bike rows. `bike_pose` (`rig` or `hold`, `rig` by default) is the Riding pose (test) row below them (see [Riding
 pose](#riding-pose)). Bike off takes EVE off the bike, removes the bike from her, takes her parked bike out of every
 world (its place is kept), hides the other players' parked bikes on your screen and frees the loaded files. On loads
@@ -247,7 +247,7 @@ While you ride, the bike is one more part of EVE for the ghost: your friend sees
 Each member of a match lobby sees it too. Your friend's game loads the bike's mesh when it builds your ghost, as for
 any outfit part.
 
-When you get off, your game sends where your bike stands to every player linked with you: your friend in a co-op
+When you get off, your game sends where your bike stands to every player linked with you: your friend in a coop
 lobby, each member of a match lobby or of the SBO lobby. Their games show a copy of it on its map, solid like yours, so
 it stops their EVE and their enemies. A copy shows once their EVE has been on that map for 2 s, at most one new copy
 every 250 ms. It is drawn up to 200 m away. Your bike left on one map stays there in their games while you play

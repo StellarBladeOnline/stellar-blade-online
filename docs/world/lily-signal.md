@@ -11,7 +11,7 @@ of the run shows the end talk or a step of "On Time" completed. How the mod does
 
 In Phase 5, after the first Raven fight in burning Xion, Lily asks EVE where to go next. One of her choices, "Follow the
 bike signal and leave", is the point of no return: after it the game goes to the Nest and nothing comes back. Before
-that choice, on a co-op save with the mod, the prologue starts by itself and Lily's list gets one more row, "The other
+that choice, on a coop save with the mod, the prologue starts by itself and Lily's list gets one more row, "The other
 signal" ("L'autre signal"). Picking it plays her goodbye, then the prologue talk. The prologue then completes, "On
 Time" starts with the game's new-quest notice, a journal entry and the tracker, and EVE travels into Matrix XIII.
 
@@ -25,7 +25,7 @@ but not built: the pak has no such map yet.
 
 Everything below needs all of these:
 
-- a [co-op save](../players/playing-with-a-friend.md#co-op-saves), never one of your own saves;
+- a [coop save](../players/playing-with-a-friend.md#coop-saves), never one of your own saves;
 - no Steam session (solo);
 - the zMXIII_P test pak in `SB/Content/Paks/~mods` or `SB/Content/Paks/LogicMods` (looked for once a Lua load, and at
   each `sbo lily` command);
@@ -149,7 +149,7 @@ that belong after a fight (2B, 3H, 4K) wait for that fight, or for 25 s in the r
 3C needs 3B, and 3J needs 3I. After 3K Lily is out of radio range, so a scene of hers that has not played by then never
 plays. The lines about Oblivion show only when Quest_Sub_030 is complete.
 
-Each scene plays once for a co-op slot. The played scenes are in `sbo-mxiii-talks-<slot>.txt` beside `sbo-settings.txt`,
+Each scene plays once for a coop slot. The played scenes are in `sbo-mxiii-talks-<slot>.txt` beside `sbo-settings.txt`,
 not in the save: loading an older save does not bring them back, and starting "On Time" again clears the file. Each
 scene logs one `[SBO][LY] zone talk` line. A scene left half played when EVE leaves the world plays again from its
 start.
@@ -161,11 +161,11 @@ has no body` line says so and she stays a voice.
 
 ## Trying it
 
-1. With the game closed, copy the co-op save file you test on somewhere safe, and put the zMXIII_P test pak in place.
-2. Start the game. At the title, with the game on the co-op saves, the mod adds the quests' rows before any save
-   loads. `UE4SS.log` shows `[SBO][LY] title: the co-op save files and test pak v<N>: the rows asked before any
+1. With the game closed, copy the coop save file you test on somewhere safe, and put the zMXIII_P test pak in place.
+2. Start the game. At the title, with the game on the coop saves, the mod adds the quests' rows before any save
+   loads. `UE4SS.log` shows `[SBO][LY] title: the coop save files and test pak v<N>: the rows asked before any
    save loads`, then `[SBO][LY] title: the rows are in, before any save loads`.
-3. Load a co-op save in Phase 5, past "Talk to Lily to decide on the next destination" and before the bike signal, that
+3. Load a coop save in Phase 5, past "Talk to Lily to decide on the next destination" and before the bike signal, that
    does not hold "On Time" yet.
 4. Wait about 5 s with no menu open. The prologue's new-quest notice shows, and the tracker points at Lily.
 5. Talk to Lily and pick "The other signal". Her goodbye plays, then the prologue talk, then "On Time" starts and the
@@ -178,7 +178,7 @@ has no body` line says so and she stays a voice.
 
 ## The console commands
 
-All of them run on a co-op save only, solo, with the test pak, except where the table says otherwise.
+All of them run on a coop save only, solo, with the test pak, except where the table says otherwise.
 
 | Command | What it does |
 | --- | --- |
@@ -195,7 +195,7 @@ All of them run on a co-op save only, solo, with the test pak, except where the 
 ## Saves
 
 The save keeps quests by alias, never by ID. The rows exist only in memory, and the mod adds them again at each game
-start, only with the test pak: at the title while the game uses the co-op saves, or on a co-op save in game when they
+start, only with the test pak: at the title while the game uses the coop saves, or on a coop save in game when they
 are not in yet. Only the rows added at the title, before the save loads, keep a quest the save already holds. Rows
 added in game come after the game has read the save, so they are too late for it. The title batch can also fail (a
 table not loaded, a refusal at each of its 4 tries, or a save loaded before the answer, which the log reports as
@@ -205,13 +205,13 @@ table not loaded, a refusal at each of its 4 tries, or a save loaded before the 
 [SBO][LY] title: the rows are in, before any save loads
 ```
 
-A manual co-op slot (`StellarCoopSlot.txt`) never gets the title batch: its file is one of your own saves, so the
+A manual coop slot (`StellarCoopSlot.txt`) never gets the title batch: its file is one of your own saves, so the
 rows go in only after the save loaded, and the quests drop as below.
 
 A save loaded without its rows drops the quests: without the mod, without the test pak, or with the title batch missed.
 The game logs `LoadQuest : QuestData Not Found[Quest_Sub_MX13_01]` (or `Quest_Sub_MX13_00`), loads the rest, and the
 next save no longer has them. What the game does with the alias of a dropped quest that was the tracked one has not
-been checked. `sbo saves export` refuses a co-op save that names either quest: the save keeps a quest's alias even
+been checked. `sbo saves export` refuses a coop save that names either quest: the save keeps a quest's alias even
 once it is complete, so the export would always lead to that drop.
 
 The aliases are fixed from this version on: renaming them would lose the progress saved under the old ones. A save
@@ -222,7 +222,7 @@ The camp travel writes the area's world and camp into the save, as `sbo mxiii` d
 [matrix13.md](matrix13.md) for what that means for the save and the test pak.
 
 The borrowed choice row, its label, her list's change, the theater's take, the subtitle text and whether the arrival
-talk has played live in memory only. On `sbo off` and on a save that is not a co-op save, her own eight choices come
+talk has played live in memory only. On `sbo off` and on a save that is not a coop save, her own eight choices come
 back.
 
 ## Lines
@@ -269,7 +269,7 @@ The native part reports Lily's signal in `sbo-status.txt`:
 - `lily=`, her choice list, in the forms of the `roxanne=` line (see
   [Night Operation's shop screen and Roxanne's choices](../online/modes/nightop-shop.md#status-lines)): `on` is
   her eight rows with the borrowed one in front, `off` her own eight in any order.
-- `signalquest=`, the quests in your quest list, read every 250 ms on a co-op save once the mod asked `signal watch`
+- `signalquest=`, the quests in your quest list, read every 250 ms on a coop save once the mod asked `signal watch`
   (solo, the test pak found, the signal rows read back; before that the line reads `unread`):
   `signalquest=<unread|none|held> state=<s> group=<g> task=<t> epic12=<0|1> sub005=<s> oblivion=<0|1> pro=<unread|none|held> prostate=<s> progroup=<g> protask=<t> epic11=<g> epic11state=<s> asks=<a> want=<ask> why=<w>`.
   - The first fields are "On Time"'s: `none` means not in the list, `held` in it, with its state (1 in progress, 3 or 4
@@ -282,7 +282,7 @@ The native part reports Lily's signal in `sbo-status.txt`:
   - `sub005` is Quest_Sub_005's state in the same numbers, `-1` when it is not in the list; her choice needs 3 or more.
     `oblivion=1` means Quest_Sub_030 is complete; the zone talks' Oblivion lines need it.
   - `asks` counts the requests handled, `want` and `why` are the last one's (`want` is the word after `signal `:
-    `acquire`, `complete`, `prologue`, `talked`, `zone4`, `tell` or `next`): `none` when it ran, `slot` (not a co-op
+    `acquire`, `complete`, `prologue`, `talked`, `zone4`, `tell` or `next`): `none` when it ran, `slot` (not a coop
     save), `unread` (no quest data yet), `held` (already in the list), `refused` (the game's acquire said no), `absent`
     (no quest to complete), `group` (not in progress at that word's group) or `task` (its task not in progress, or no
     task Complete in its vtable).
@@ -293,7 +293,7 @@ The native part's own lines, in `sbo-link.log`:
 | Line | What it answers |
 | --- | --- |
 | `signal rows: 25/25 in, 24 added through SB's AddRow 0x1441815b0 and 1 shipped rows patched in place, 0 refused` | The quests' 24 rows are in, and the borrowed choice row is patched |
-| `signal watch asked: the quest unit read every 250 ms on a co-op save from now on` | The quest list's reads start; before this line nothing reads it |
+| `signal watch asked: the quest unit read every 250 ms on a coop save from now on` | The quest list's reads start; before this line nothing reads it |
 | `lily on: her list reads on` | Her choice list now holds the borrowed row and her eight |
 | `lily off: her list reads off` | Her own eight choices are back |
 | `lily on refused: other, her list reads other` | Her list was not the eight rows the mod knows, so it changed nothing |
@@ -325,6 +325,6 @@ The native part's own lines, in `sbo-link.log`:
   Time".
 - `sbo saves export` refuses a save that holds either quest.
 - Before any release: a save that holds a quest, loaded without its rows, loads with no crash. Use a copy in a spare
-  co-op slot, run `sbo mxiii leave` first, save, quit, take zMXIII_P out of `~mods` or `LogicMods` (so the mod adds no
+  coop slot, run `sbo mxiii leave` first, save, quit, take zMXIII_P out of `~mods` or `LogicMods` (so the mod adds no
   rows), start the game and load that slot. Expect `LoadQuest : QuestData Not Found` for the mod's quests in the game's
   log, no crash, and the tracker on another quest or on none.

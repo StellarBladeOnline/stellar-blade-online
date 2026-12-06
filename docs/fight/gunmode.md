@@ -51,7 +51,7 @@ what each script makes.
 While the rifle is out, gun mode changes a few fields of the game's own data tables in memory, plus one field of the
 NIKKE shot's show. These changes add no row. Everything it changed goes back when the rifle is put away or at the next
 map load, so the NIKKE missions and the drone find their rows as shipped. The rounds' rows are apart from these: they
-go in once a co-op save has loaded and stay for the game run ([The rounds' rows](#the-rounds-rows)). The fields the
+go in once a coop save has loaded and stay for the game run ([The rounds' rows](#the-rounds-rows)). The fields the
 rifle changes:
 
 - `EventActorEffectTable`, `EffectTable`: the NIKKE shot, started from a borrowed row. The game's own tables use these
@@ -275,14 +275,14 @@ an `ItemAlias` with `rand(ItemMinCount, ItemMaxCount)` rounds (`FUN_141bea040`).
 in the header's comments, read in Ghidra on build 26123051.
 
 `fight/gunmode/nikke.lua` asks the batch through `core/enemy.lua`'s rows flow from the 250 ms loop, once the slot line
-reads `slot=coop` with `saves=coop`: a co-op save from the co-op save files is loaded. The native part then refuses
+reads `slot=coop` with `saves=coop`: a coop save from the coop save files is loaded. The native part then refuses
 `sbo saves main` until the game restarts (`game/twins.h`). The batch goes in on the game thread through the row
 engine's gate (net mode 0, no logic task in flight), as `sbo lion` adds its rows in a loaded world. Its three shop
 rows are patched in place with `CopyScriptStruct`. In Ghidra the shop row's readers through the ID lookup
 (`FUN_141bd6d00`, table 0x54), the buy (`FUN_141bbe480`) and `FUN_141bbf810`, walk `ShopItems` within one call, so no
 reader holds the old list across the write. Then it reads every row back through FindRow against
 `fight/gunmode/rows.lua`. A refusal for a shut gate (busy, net, unread) is asked again 10 s later, at most 4 times a
-load of a co-op save. A refusal for another reason, a fault or a row read back other than written keep the free
+load of a coop save. A refusal for another reason, a fault or a row read back other than written keep the free
 magazines for the game run. With `gun_mode=off` the object is not made: gun mode asks no rows.
 
 The object is ready while the rows are in and the last `slot=coop` or `slot=main` line said `slot=coop`. An unread
@@ -294,7 +294,7 @@ to free magazines (`mag_size` in the magazine, `spare_mags` spares).
   line's `items=`), once a second while the rifle is out. Gun mode's ask numbers run from 20000 to 32767. `sbo gift`'s
   start at 1. The bike's paid fetch's start at 32768. An answer for another number is left to its owner. Rounds taken
   that no read shows yet count as gone until a read shows them, 10 s of play at most (paused time not counted). A take
-  that no read shows in that time is logged. On your own save or another co-op save the count is dropped and read
+  that no read shows in that time is logged. On your own save or another coop save the count is dropped and read
   again. `sbo-link.log` and `UE4SS.log` get a read's line only when the count changes.
 - The take: SB's own `ServerRequest_ItemBucketItemRemove` (bucket 1, EVE's GUID, `Bullet_Nikke`, the count, no
   pocket), once a reload, for the rounds the magazine loads. That is at most `mag_size` and at most the count she
@@ -306,7 +306,7 @@ to free magazines (`mag_size` in the magazine, `spare_mags` spares).
 Gun mode calls no item add, save, shop or drop function. SB's own buy and drops add the rounds. `UE4SS.log` has the
 `[GM]` lines `ammo: the magazine loads from the round store (Bullet_Nikke)` once the rows are in, `ammo: out of rounds`
 (once, until rounds come), `ammo: N rounds not taken (<why>): nothing loaded`,
-`ammo: free magazines (the round store is not ready)`, `rounds: a co-op save loaded: the rows asked (try N of 4)` and
+`ammo: free magazines (the round store is not ready)`, `rounds: a coop save loaded: the rows asked (try N of 4)` and
 `rounds: N taken but the count did not fall in 10 s`.
 
 ## Frame cost
@@ -364,7 +364,7 @@ Gun mode reads its own lines of `sbo-settings.txt` when the mod loads (game star
 
 Stellar Blade's input settings bind G to a menu action (`UI_RightThumbstick`). SBO's own settings still list
 `gun_key` with F4: a `sbo-settings.txt` that SBO writes new has the line `gun_key=F4`. Gun mode then uses F4. The
-co-op menu's row for `gun_key` takes F-keys only.
+SBO menu's row for `gun_key` takes F-keys only.
 
 The lines below are test lines. A new file does not have them and Options has no row for them. A line with an empty
 value counts as absent. Gun mode checks five of them: `gun_aim_key`, `gun_zoom`, `gun_fire`, `gun_upper` and

@@ -9,7 +9,7 @@ works](../README.md#how-stellar-blade-online-works) lists them. The repository l
 Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnline/`:
 
 - The Lua part (`Scripts/*.lua`), run by UE4SS on the game thread. It uses UE4SS's object API to read what EVE is made
-  of, build the ghost's actor and place it, draw the co-op menu, the chat and your friend's card, marker and arrow,
+  of, build the ghost's actor and place it, draw the SBO menu, the chat and your friend's card, marker and arrow,
   show notices, and handle the console and the keys.
 - The native part (`StellarBladeOnline.dll`), loaded by the Lua script with `package.loadlib`. It has three entry
   points:
@@ -80,7 +80,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | --- | --- |
 | `main.lua` | Entry point: the state table `M` the runtime and the modules share, the module list (`MODULES`), then the runtime's files in order and the `Loaded version` line |
 | `main/boot.lua` | Loads the DLL and its entry points, starts the Steam link's Lua side, reads the settings, writes a new session token |
-| `main/base.lua` | What the runtime and the modules share: notices, words, `ask`, the co-op save check, `riding()` and the plain values several files read (`chat_clock`, `at_title` and the rest) |
+| `main/base.lua` | What the runtime and the modules share: notices, words, `ask`, the coop save check, `riding()` and the plain values several files read (`chat_clock`, `at_title` and the rest) |
 | `main/loader.lua` | The module loader: each module's `wiring.lua` in list order, the stubs, the off line and its notice, the build steps, `view` and `get` (see [Modules and isolation](#modules-and-isolation)) |
 | `main/commands.lua` | `sbo ui` and `sbo off`, `sbo guide` and `sbo keys` from `ui/kit/commands.lua`, then `report` and `run`, which every `coop` word goes through |
 | `main/ui.lua` | The UI kit, the guide and the menu (`ui/kit/menu.lua`), with each module's build steps between them in the kit's build order |
@@ -96,18 +96,18 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/saves/commands.lua` | `sbo saves` and `sbo shortcut` |
 | `online/partner/commands.lua` | The ghost's `coop` commands: `puppet`, `basesuit`, `where`, `near`, `cns`, `look`, `loopback`, `record`, `replay` and `bench` ([Ghost bench](../online/partner-internals.md#ghost-bench)) |
 | `online/photo/commands.lua` | `sbo freeze` |
-| `online/modes/nightop/commands.lua` | `sbo no`, `sbo nightop`, `sbo challenge` and `sbo recruiter`, with their co-op save check |
-| `online/modes/race/commands.lua` | `sbo race`: the Doro look and probe, `sbo race match` ([Races in a match](../online/modes/race.md#races-in-a-match)) and the co-op save check before `online/modes/race/run.lua`'s command |
+| `online/modes/nightop/commands.lua` | `sbo no`, `sbo nightop`, `sbo challenge` and `sbo recruiter`, with their coop save check |
+| `online/modes/race/commands.lua` | `sbo race`: the Doro look and probe, `sbo race match` ([Races in a match](../online/modes/race.md#races-in-a-match)) and the coop save check before `online/modes/race/run.lua`'s command |
 | `online/modes/scoreattack/commands.lua` | `sbo scoreattack`: the round's state line and the host's challenge pick ([Score attack](../online/modes/scoreattack.md)) |
 | `online/modes/fishing/commands.lua` | `sbo fish`: the tournament's state line, the host's start and stop ([Fishing tournament](../online/modes/fishing.md)) |
 | `online/modes/photohunt/commands.lua` | `sbo photohunt`: the round's state line, the host's start and stop, the `try` alone ([Photo hunt](../online/modes/photohunt.md)) |
 | `online/modes/sp/commands.lua` | `sbo sp`: the link role and the relay's counts, a 2-player host, join, leave and invite; `start <tier>` handed to the relay `online/modes/sp/coop.lua`, `back` to the run `online/modes/sp/run/run.lua`; `seeds`, `shop`, `buy <n\|id>` and `pay` handed to `online/modes/sp/economy/economy.lua` ([Survival Protocol](../online/modes/sp.md)) |
 | `fight/enemies/commands.lua` | `sbo fight` (its pilot and spawn probe included) and `sbo pvp`: their lines for the native part |
 | `story/quests/commands.lua` | `sbo quests`: its lines for the native part |
-| `fight/bosses/commands.lua` | `sbo leviathan` and the other viewer commands (`gardener`, `tendril`, `mann`, `nier`, `orcal`, `enya`), with the co-op save check before `show` and before `cam` turns the camera on; `sbo lion`, with the co-op save check before the words that spawn; `sbo gardener fight`, handed to `fight/bosses/gardener.lua` with the co-op save check and the viewer's display put away before the words that spawn; `sbo tendril fight`, handed to `fight/bosses/tendril.lua` the same way |
-| `eve/commands.lua` | `sbo wear`; `sbo emote`; `sbo fly`, `sbo slowmo` and `sbo glide`, with the co-op save check before `on`; `sbo chainspin` |
-| `story/scenes/commands.lua` | `sbo scene`, with the co-op save check before a scene's name (`sbo scene lily` handed to `world/maps/matrix13/quest/on_time.lua`'s talk); `sbo lines` |
-| `cutmenus/commands.lua` | `sbo gift`, with the co-op save check before every word; `sbo devmenu` and `sbo devinfo` |
+| `fight/bosses/commands.lua` | `sbo leviathan` and the other viewer commands (`gardener`, `tendril`, `mann`, `nier`, `orcal`, `enya`), with the coop save check before `show` and before `cam` turns the camera on; `sbo lion`, with the coop save check before the words that spawn; `sbo gardener fight`, handed to `fight/bosses/gardener.lua` with the coop save check and the viewer's display put away before the words that spawn; `sbo tendril fight`, handed to `fight/bosses/tendril.lua` the same way |
+| `eve/commands.lua` | `sbo wear`; `sbo emote`; `sbo fly`, `sbo slowmo` and `sbo glide`, with the coop save check before `on`; `sbo chainspin` |
+| `story/scenes/commands.lua` | `sbo scene`, with the coop save check before a scene's name (`sbo scene lily` handed to `world/maps/matrix13/quest/on_time.lua`'s talk); `sbo lines` |
+| `cutmenus/commands.lua` | `sbo gift`, with the coop save check before every word; `sbo devmenu` and `sbo devinfo` |
 | `world/maps/matrix13/commands.lua` | `sbo mxiii` and `sbo lily` |
 | `ui/kit/commands.lua` | `sbo guide` (it opens the guide) and `sbo keys reset` |
 | `world/objects/commands.lua` | `sbo world`: on and off for the [shared world](../world/objects-internals.md) until the mod reloads, and its status line |
@@ -132,8 +132,8 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/lobby/arrival.lua` | The hold at each SBO lobby arrival: from the new world's player controller until the lobby is ready, Stellar Blade's own black screen covers the hall and the on-screen UI stays hidden, then the black fades out over the open lobby menu; the time-outs that lift it whatever is missing. No engine call |
 | `online/partner/hud.lua` | Your friend's card, marker and off-screen arrow |
 | `ui/kit/hud_parts.lua` | The maths that places your friend's marker and arrow, the distance, whether she is on your map and her gauges, with no engine call; the partner HUD, the kit, the race's HUD and the fight's notices read it |
-| `online/session/booth.lua` | The camp phone booths near EVE, for the co-op line |
-| `ui/kit/menu.lua` | The co-op menu: draws its pages, takes its keys, runs its rows as `coop` commands, writes and applies settings |
+| `online/session/booth.lua` | The camp phone booths near EVE, for the coop line |
+| `ui/kit/menu.lua` | The SBO menu: draws its pages, takes its keys, runs its rows as `coop` commands, writes and applies settings |
 | `ui/kit/model.lua` | The menu's rows and settings, with no engine call |
 | `online/lobby/ui/lobby_model.lua` | The SBO lobby menu's rows, status and members by lobby state, and its settings screen's rows, with no engine call |
 | `online/lobby/ui/lobby.lua` | The SBO lobby menu and its settings screen drawn with Stellar Blade's own widget parts, the Leave question, the countdown and the waiting room's line |
@@ -144,14 +144,14 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `online/session/ui/create.lua` | The Create a session screen (Host a session) drawn with Stellar Blade's own widget parts; Start hosts |
 | `ui/kit/guide.lua` | The first-launch guide: its pages, keys, mouse and pad, `sbo-guide.txt`, and the Mother Sphere art imported from `Assets/MotherSphere.png` at run time (`ImportFileAsTexture2D`) |
 | `ui/text/guide.lua` | The guide's words and its menu row's, in the same languages as `ui/text.lua` |
-| `ui/text.lua`, `ui/text/en.lua` and the other languages | The words of the menu, the chat, the partner HUD, the co-op saves, the join codes, the status line, the Doro race's HUD and the notices written in Lua, in the game's 23 text languages: one table per language in `ui/text/`, gathered by `ui/text.lua`, which picks the game language's table. Each table's `modules` holds the modules' names the off notice uses |
+| `ui/text.lua`, `ui/text/en.lua` and the other languages | The words of the menu, the chat, the partner HUD, the coop saves, the join codes, the status line, the Doro race's HUD and the notices written in Lua, in the game's 23 text languages: one table per language in `ui/text/`, gathered by `ui/text.lua`, which picks the game language's table. Each table's `modules` holds the modules' names the off notice uses |
 | `ui/kit/kit.lua` | The UI kit (runtime UMG widgets in the game's look) that draws the menu, the chat and the partner HUD |
 | `core/keybind.lua` | The key settings' grammar and their clash check |
 | `core/settings_file.lua` | Rewrites one line of `sbo-settings.txt` and keeps the rest of the file |
 | `core/ue4ss_settings.lua` | Checks `HookBeginPlay` and `bUseUObjectArrayCache` in `UE4SS-settings.ini` (read only) |
 | `online/modes/nightop/probe.lua` | The `sbo no` probe, and the heal that a Night Operation run or a challenge fires |
 | `online/modes/nightop/waves.lua` | The run's waves, keys, score, timers and states, read from a definition, alone or for two players, the pairing of new bodies with their spawn spots, a spot moved onto the navmesh through navmesh calls it is given (`W.settle`), and the night line's two formats, with no engine call |
-| `online/modes/nightop/run.lua` | The `sbo nightop` run and the `sbo challenge` runs: start checks, the host's ask and the guest's answer, spawns and the navmesh calls that settle their spots, the monsters it tracks, a co-op run's down and revive, the night line, its card and result panel |
+| `online/modes/nightop/run.lua` | The `sbo nightop` run and the `sbo challenge` runs: start checks, the host's ask and the guest's answer, spawns and the navmesh calls that settle their spots, the monsters it tracks, a coop run's down and revive, the night line, its card and result panel |
 | `online/modes/nightop/shop.lua` | Night Operation's reward shop: the points file, `sbo nightop shop` and `buy`, its one item request and the wallet's `seeds` export (`points`, `change`) that other modules use ([The seeds export](../online/modes/nightop-shop-internals.md#the-seeds-export)) |
 | `online/modes/nightop/challenges.lua` | The challenges' waves and rules, the `sbo challenge` list and the best runs in `sbo-records.txt`, with no engine call |
 | `online/modes/nightop/board.lua` | The Shooting Range's score on the cut test widget `WB_ShootingTrainingTest`, beside the run's card |
@@ -190,7 +190,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `world/maps/matrix13/quest/on_time.lua`, `world/maps/matrix13/quest/text.lua`, `world/maps/matrix13/culture.lua`, `world/maps/matrix13/words.lua` | Lily's signal: the signal rows asked and read back, the words written (again when the game's language changes), the prologue's acquire, her choice list's swap asked on and off with its two labels, the picks, the talks, the quests' asks and `sbo mxiii`'s travel, the M01 fallback, the drive room check and `sbo lily signal\|talk\|hold` ([Lily's signal](../world/lily-signal-internals.md)); `culture.lua` maps the game's culture to one of its 23 text languages (`ui/text/culture.lua`) for the words, the talks and the names; `words.lua` gives a line of the 21 languages past English and French by its source id |
 | `world/maps/matrix13/talks/prologue.lua`, `arrival.lua`, `finale.lua`, `zone1.lua` to `zone4.lua` | The talks' lines, one module per talk and one per zone (1A to 1E, 2A to 2G, 3A to 3K, 4A to 4N), each line its speaker, English and French |
 | `world/maps/matrix13/text/<language>.lua` | Matrix XIII's words in the 21 languages past English and French, by source id. Generated, never edited by hand. |
-| `world/maps/matrix13/quest/zone_talks.lua` | The zone talks in game: a trigger for each of the 36 scenes, the order rules, the fight gate, one file per co-op slot for the played scenes ([Lily's signal](../world/lily-signal-internals.md)) |
+| `world/maps/matrix13/quest/zone_talks.lua` | The zone talks in game: a trigger for each of the 36 scenes, the order rules, the fight gate, one file per coop slot for the played scenes ([Lily's signal](../world/lily-signal-internals.md)) |
 | `world/maps/matrix13/quest/subtitles.lua` | Lily's talks: an unused subtitle sequence played through `story/scenes/scene.lua`'s talk, a hook on the subtitle slot's `UpdateText` that writes the mod's lines, the reading holds, the fallbacks and the kit version ([Lily's signal](../world/lily-signal-internals.md)) |
 | `story/together/snapshot.lua` | `sbo story` and `sbo-story.txt`: the story lines of the fullest live `SBSaveGame`, written to `sbo-story-dump.txt` part by part, or a list of the objects that may hold them; reads only ([Story dump](story-dump.md)) |
 | `fight/bosses/lion_rows.lua` | The rows as `fight/bosses/lion_rows.h` writes them, for the read-back: the lion rows batch (`R.ROWS`), the Gardener's (`R.GARDENER`), the Tendril's (`R.TENDRIL`, with the Shows to build in `R.TENDRIL_SHOWS`), the Shock Bolt's (`R.BOLT`, as `eve/bolt_rows.h` writes them) and the Night Operation shop's (`R.SHOP`, as `online/modes/nightop/shop_rows.h` writes them); written by the rows' generator |
@@ -218,7 +218,7 @@ notices to show, chat lines in and out, Night Operation's run, the race's sessio
 focus watchdog, the menu's rows and status line, the phone booth scan, the chat's feed, your friend's card, the capture,
 the remote table and the day and night cycle's request and sky.
 
-The [co-op line](../players/interface.md#co-op-line) opens at the camp phone booths that the levels place, actors of two
+The [coop line](../players/interface.md#coop-line) opens at the camp phone booths that the levels place, actors of two
 classes: `Env_Camp_TeleportMachine_C` (the booth of every full camp, and Xion's five booths) and
 `Env_Camp_TeleportMachine_Standalone_C` (the warp phones). In the Wasteland they stream in and out with distance, so
 `online/session/booth.lua` looks for them again. A booth never moves, so each one a scan finds is kept until the map
@@ -485,9 +485,9 @@ module's part defines.
 
 [Tests](tests.md#lua-tests) says more about each.
 
-## The co-op UI's input
+## The SBO UI's input
 
-The co-op menu, the guide, the co-op saves' question, the host's question, the chat box and the code box take the game's
+The SBO menu, the guide, the coop saves' question, the host's question, the chat box and the code box take the game's
 input while they are open. The kit (`ui/kit/kit.lua`) calls `SetInputMode_UIOnlyEx` with its root focused, or with the
 box's text field for the chat box and the code box. The game's viewport then ignores every key and controller button, so
 EVE stands still. The menu's keys are UE4SS key binds, which read the keyboard and the mouse buttons whatever has the
@@ -551,7 +551,7 @@ from the game.
   word first while one is open, the SBO lobby's screens get the six navigation words while one is open and View closes
   it to the waiting room, the Sessions screen and the Create a session screen get every word while one is open (Y is the
   Sessions screen's Refresh) and View closes it, the open menu gets the six navigation words and View closes it, the
-  co-op saves' question gets up, down, select and back (the guide gets them first while it is open), the chat box and
+  coop saves' question gets up, down, select and back (the guide gets them first while it is open), the chat box and
   the code box get back only (it closes them). With nothing open, in a world with the HUD shown, View near a lobby seat
   sits EVE down or stands her up (the lobby's key) and does nothing elsewhere. LB and RB change the tab of the lobby's
   settings screen or of the Sessions screen while one is open and do nothing anywhere else. The bike's event (10) opens
@@ -580,7 +580,7 @@ The kit makes its root focusable (`bIsFocusable`) before it adds it to the viewp
 itself. Every 250 ms while the UI holds the input, it reads `HasAnyUserFocus` or `HasFocusedDescendants` on the root.
 The watchdog arms at the first yes since the input was taken; armed, 1 s of no fires it once. `main/pass.lua` then runs
 the same function as `sbo ui reset`: the menu, the chat box and the code box closed, an open host's question denied
-(which fails closed), the co-op saves' question closed as Decide later (a copy pass already asked for keeps running and
+(which fails closed), the coop saves' question closed as Decide later (a copy pass already asked for keeps running and
 is followed on, where `sbo ui reset` withdraws it), the input given back at once and the menu's cursor put back. One
 log line names the holder; nothing shows on screen. Just before it, a second line lists the class of each top-level
 `UserWidget` other than the root that holds the focus (`none` when the game's viewport, a Slate-only widget or another
@@ -594,7 +594,7 @@ button moving the focus does.
 ### Line breaks
 
 Every text the mod wraps goes through `online/session/chat.lua`'s `wrap`: the chat feed and history, the notice line
-above EVE and the co-op saves' question. The kit's UMG texts never wrap on their own. A row breaks at the last space
+above EVE and the coop saves' question. The kit's UMG texts never wrap on their own. A row breaks at the last space
 within reach, else between two characters (Chinese, Japanese and Thai put no space between words), and a mark that takes
 no column (Thai and Arabic vowel and tone marks) stays with the letter before it. Thai writes the vowels U+0E40 to
 U+0E44 (เ แ โ ใ ไ) before the consonant they follow in speech, so a row never ends on one: between two characters the

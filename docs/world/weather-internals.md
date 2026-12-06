@@ -141,9 +141,9 @@ With the weather module off, day and night sends 0 and 127.
 ## The solo rule
 
 Solo is `Rule.solo`: no member linked (hosting with nobody linked counts), no match, no realm join (false until a realm
-module exists). `weather=off` and `daynight=off` count in solo only. When an online session, a match or the realm
+module exists). `weather=off` and `daynight=off` count in solo only. When a Coop session, a match or the realm
 starts with one of them off, `UE4SS.log` gets one line and the screen one notice ("Weather and day/night stay on in an
-online session"). When solo ends, Lua asks `weather clear` once, so a test spell never outlives solo.
+Coop session"). When solo ends, Lua asks `weather clear` once, so a test spell never outlives solo.
 
 ## Rain light and fog
 

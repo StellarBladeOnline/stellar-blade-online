@@ -5,7 +5,7 @@ Module `fight.scaling`. Untested in game.
 ## What players see
 
 Enemies get tougher with each player. In a Survival Protocol run, the count is SP's player count. In the open world, it
-is 2 while the pair of an online session is linked, else 1. `sbo sp players <1-4>` sets a fake count for tests.
+is 2 while the pair of a Coop session is linked, else 1. `sbo sp players <1-4>` sets a fake count for tests.
 
 Two [play rules](../players/settings.md#play-rules) turn it on or off per mode: `scaling_sp` (on by default) in a
 Survival Protocol run and `scaling_online` (off by default) in the rest of play. By default only SP runs scale

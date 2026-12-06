@@ -51,7 +51,7 @@ claim the host accepts):
 - The challenges but the Shooting Range run only without a Steam session: a start refuses one, and a session that
   starts ends the run. The Shooting Range also runs for two linked players, under Night Operation's rule above. A
   challenge's kills are the player's own, and it gives no shop points. A best run goes into `sbo-records.txt` only on
-  the PC whose own solo run ended in success, never from a co-op run and never over the link.
+  the PC whose own solo run ended in success, never from a coop run and never over the link.
 - Every camp travel of the mod but `sbo mxiii`'s and `sbo mxiii 30`'s goes only to a camp the player's save has
   already activated, because activating a camp counts toward achievements and the game's fast travel does not check it
   ([Following the host](../online/group-internals.md#following-the-host)). The native read asks the game's own camp list
@@ -67,8 +67,8 @@ claim the host accepts):
     `DLC02_00_EnvS_960`, `DLC02_10_EnvS_900` or `DLC02_30_EnvS_900`, the mod's rows for those camps.
 - A revive changes only the downed player's own EVE: her life, her HP and the recovery items that a camp respawn refills
   too. The cutscene wait is a pause, and the solid partner changes no game state.
-- Matrix XIII's rows go in at the title whenever the test pak is installed and the game uses the co-op save files ([At
-  the title](../world/matrix13-internals.md#at-the-title)), so they stand in memory under co-op saves that never use
+- Matrix XIII's rows go in at the title whenever the test pak is installed and the game uses the coop save files ([At
+  the title](../world/matrix13-internals.md#at-the-title)), so they stand in memory under coop saves that never use
   `sbo mxiii`. They can neither unlock nor block a camp trophy.
   - `Trophy_Activate_AllCamp` (trophy 26, `Activate_AllCamp`) completes at a fixed count, 89 in both AchievementTable
     and TrophyTable, and only its 89 `ChangeState_ZoneEnv_*_Camp` rows raise it, each on one named shipped
@@ -88,11 +88,11 @@ claim the host accepts):
   achievement, reward or save function.
 - A [Lion](../fight/bosses-internals.md#the-cut-lion) lives only in the world of the player who typed the command and is never shared: its kill is
   that player's, like any Naytiba's.
-- `sbo shortcut load` writes a cut Load Shortcut developer save as a co-op copy only after it drops the save's
+- `sbo shortcut load` writes a cut Load Shortcut developer save as a coop copy only after it drops the save's
   achievement list and the six gears from which a load-time fix-up makes achievement entries, and only with
   `shortcut_load=on`, since the developer's progress left in it can still complete an achievement in play
   ([Loading one](../cutmenus/menus-internals.md#loading-one)).
-- A [gift](../cutmenus/menus-internals.md#cut-mailbox) moves consumables between two co-op saves and nothing else. Its seven items lead to no trophy
+- A [gift](../cutmenus/menus-internals.md#cut-mailbox) moves consumables between two coop saves and nothing else. Its seven items lead to no trophy
   in the AchievementTable: their acquire rows (`Acquire_Item_Grenade`, `Ach_Reward_Acquire_Item_ConcussionGrenade` and
   the potion and grenade category guides) open guides only. A gift that arrives can open those guides early, as a shop
   buy can.
@@ -104,7 +104,7 @@ claim the host accepts):
 - Gun mode's [rounds](../fight/gunmode.md#rounds) are sold in the camp vending machines, which carry
   the `AllShop` tag. A buy of them raises the game's BuyItem event with that tag, as a buy of drone ammo there does,
   so it counts toward the gold-spending trophy. Their drops are the game's own rolls in each player's own world. Their
-  rows go in only once a co-op save from the co-op save files has loaded. From then on `sbo saves main` is refused
+  rows go in only once a coop save from the coop save files has loaded. From then on `sbo saves main` is refused
   until the game restarts, so none of the player's own saves loads while they are in.
 
 ## Safety design
@@ -174,7 +174,7 @@ feature or drops the input.
   to `sbo-bike-stand.txt` and `sbo-bike-copies.txt`, so the next Lua load removes them. They block EVE and enemies. A
   mount at her parked bike moves EVE onto its seat with `K2_TeleportTo`, SB's own teleport ([The parked
   bike](../vehicles/bike-internals.md#the-parked-bike)).
-- The co-op save copies (`StellarBladeCoop00.sav` to `04.sav`) are made only on a `saves convert`, `saves coop` or
+- The coop save copies (`StellarBladeCoop00.sav` to `04.sav`) are made only on a `saves convert`, `saves coop` or
   `saves refresh N` request (the question on the title screen, `auto_coop_save=always` or `sbo saves`), and only at the
   title: Lua reports the title screen (`world=title` in `sbo-state.txt`), no save is loaded, Continue or Load Game
   was not chosen (the game's load mode is 0), and the game is not reloading the save itself (client +0x2f9c is 0).
@@ -186,9 +186,9 @@ feature or drops the input.
     `SBOBackups` pass it. The backup is taken before any copy whenever `StellarCoopSaves.txt` does not exist
     yet, and a refresh backs up the copy it replaces first.
   - A `saves export N M` request is the one write to your own saves, behind a check of its own that passes only
-    `StellarBladeSave00.sav` to `04.sav` and their `.coop-tmp` files. It refuses a co-op copy with a shortcut save's
+    `StellarBladeSave00.sav` to `04.sav` and their `.coop-tmp` files. It refuses a coop copy with a shortcut save's
     mark beside it before it reads anything.
-    - It reads the co-op copy, checks it as the game does, refuses it when its stored CRC-32 is one of the 12 cleaned
+    - It reads the coop copy, checks it as the game does, refuses it when its stored CRC-32 is one of the 12 cleaned
       developer saves' or it names one of their five items with no `ItemTable` row, and refuses it while an `ItemAlias`
       field or a quick slot names one of the mod's items, while `BulletItemSlotIndex` is 5 or more (the Shock Bolt
       `rows/shock.h` appends after the five ammo types the game ships), or while the save's `MapName` is `MXIII_P` or one
@@ -202,7 +202,7 @@ feature or drops the input.
   - The switch to the copies is one 8-byte compare-and-swap in the game's memory, on the pinned build only, read back
     every 250 ms; an entry that moves or changes stops it for the run.
   - With `sbo_lobby=on`, the game thread reads the game's `Backup\StellarBladeCoop0N_Old.sav` once the game's save
-    queue falls to 0 after a write to that co-op save, in the same call, so no save of the game's is under way. The
+    queue falls to 0 after a write to that coop save, in the same call, so no save of the game's is under way. The
     worker writes it into `SBOBackups\autosave\StellarBladeCoop0N\` through a `.coop-tmp` file and reads it
     back; only then does it remove the oldest copies there past the 10 newest, by a name check that passes only those
     copies' names, and never the two copies an open SBO session's record names
@@ -234,33 +234,33 @@ feature or drops the input.
     effects fault the world-effect set does. A slot that will not swap back keeps a hook that only runs the game's
     function.
 - Except for those copies, the mod never reads or writes a save, unlocks or equipment. It adds to the inventory only for
-  a Night Operation shop buy (`sbo nightop buy`, co-op saves only) and for `sbo gift` (a take, or a gift coming back,
-  co-op saves only), through the game's own request (`ServerRequest_ItemBucketItemAdd`) with an item of its list and 1
+  a Night Operation shop buy (`sbo nightop buy`, coop saves only) and for `sbo gift` (a take, or a gift coming back,
+  coop saves only), through the game's own request (`ServerRequest_ItemBucketItemAdd`) with an item of its list and 1
   to 10 of it. It removes from the inventory only through the game's own request (`ServerRequest_ItemBucketItemRemove`),
   after the native part read that EVE carries that many: for a `sbo gift` send, with one of seven consumables and 1 to
   10 of it; for the bike's paid fetch at a Xion camp, on any save, with 500 `BetaCrystal` ([Bringing it
   back](../vehicles/bike-internals.md#bringing-it-back)); for gun mode's reload, with `Bullet_Nikke`, the rifle's round
   ([Rounds](../fight/gunmode.md#rounds)). Gun mode removes once a reload, at most a
   magazine (`cfg.mag_size`, 60) and at most the count she carries (the last read less the takes it does not show
-  yet). It removes only while its rows are in and a co-op save is loaded. On your own saves the magazines stay free.
+  yet). It removes only while its rows are in and a coop save is loaded. On your own saves the magazines stay free.
   It removes only while the game plays: SB's logic stops while the game is
   paused or in photo mode, its remove with it. After a refused take the next empty reload waits 5 s. Its count reads
   ask the `items` request with the numbers 20000 to 32767. With `gun_mode=off` gun mode asks no rows. It asks them
-  once a co-op save from the co-op save files has loaded, never at the title, on your own saves or on the manual
-  co-op slot. Those rows patch the three shipped camp ShopTable rows (`Shop_SimpleCamp`, `Shop_FullCamp`,
+  once a coop save from the coop save files has loaded, never at the title, on your own saves or on the manual
+  coop slot. Those rows patch the three shipped camp ShopTable rows (`Shop_SimpleCamp`, `Shop_FullCamp`,
   `Shop_NestCamp`) in place for the game run, with `SBO_Camp_Bullet_Nikke_Buy` added to their `ShopItems` and their
   other items as shipped.
   They add `SBO_Camp_Bullet_Nikke_Buy` to ShopItemTable and 8 RewardGroupTable rows (31114 to 31121) to the ammo groups
   enemies and supply boxes roll. No shipped RewardGroupTable row changes. SB's own buy and drops add the rounds: gun
   mode adds none. Apart from enemy stats with the experimental shared enemies
-  (`sbo fight`, on by default, co-op saves only), their positions and animations with the experimental same place (on
-  by default), the quest steps of the experimental shared quests (on by default, co-op saves only, made by the guest's
+  (`sbo fight`, on by default, coop saves only), their positions and animations with the experimental same place (on
+  by default), the quest steps of the experimental shared quests (on by default, coop saves only, made by the guest's
   game through its own quest functions) and a Night Operation run's state on the night line and `sbo gift`'s
-  consumables, nothing is copied between the two players' games. Beside the saves it reads only the co-op marker
+  consumables, nothing is copied between the two players' games. Beside the saves it reads only the coop marker
   `StellarCoopSlot.txt` and the copies' manifest `StellarCoopSaves.txt`; Lua only checks whether a copy exists, opening
   none of your own saves. See [players/saves.md](../players/saves.md).
 - The follow and the revive call the game's own functions on the local player only. A travel runs on the guest's own
-  request, on a co-op save, for a camp of her own table that her game already knows by name, under its own SEH latch:
+  request, on a coop save, for a camp of her own table that her game already knows by name, under its own SEH latch:
   a fault turns it off until the game restarts. The revive calls the game's respawn on the downed player's own EVE,
   once per death, at the death screen only. No address, pointer or name index goes over the network for either.
 - `sbo lion` adds [the Lion's 78 rows](../fight/bosses-internals.md#the-rows) to the game's tables through the game's

@@ -2,7 +2,7 @@
 
 With story together on, a story scene that the host plays also plays in the guest's game: the cutscenes a zone of the
 game starts and the talks with its characters. The guest's copy takes the host's choices, QTE results and skips. It is
-on by default and has not been tested in game yet. Back up your saves before you play a co-op save with it on (see
+on by default and has not been tested in game yet. Back up your saves before you play a coop save with it on (see
 [players/saves.md](../players/saves.md)). Keep Steam Cloud off.
 
 How the code does it is in [Story together: how it works](together-internals.md).
@@ -93,11 +93,11 @@ second time. A scene that a shared quest step plays waits for that step to start
 All of these must hold:
 
 - your friend is linked in a session (not a match lobby or the [SBO lobby](../online/lobby.md));
-- both of you play a co-op save;
+- both of you play a coop save;
 - both of you have story together on;
 - the game is Steam build 26123051, the build this version supports.
 
-In an online session of more than 2 players, story together runs between the host and the first guest only (the guest
+In a Coop session of more than 2 players, story together runs between the host and the first guest only (the guest
 in ghost slot 0 on the host; when she leaves, the guest who got in first of those still in). Every other guest gets a
 notice when she comes in. The host's cutscenes pause her game as before. The host's game takes
 [quest steps the guest makes first](#quest-steps-the-guest-makes-first) from that guest only. Another guest's game
@@ -109,7 +109,7 @@ in the world.
 
 ## The setting
 
-Options > Session > Story together (experimental) in the co-op menu turns it on or off at once. The same row on the
+Options > Session > Story together (experimental) in the SBO menu turns it on or off at once. The same row on the
 [Create a session screen](../players/interface.md#create-a-session-screen) does too. So does `shared_story=on` or `off` in
 [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own. Off, your game sends no scene and
 plays none of the host's. The host's cutscenes then pause the guest as before.
@@ -125,7 +125,7 @@ on after such an error.
 
 - `story=off`: the setting is off, or `sbo scenes off` was typed.
 - `story=waiting why=friend`: no friend linked. `why=match`: a match lobby or the SBO lobby. `why=save`: this game
-  does not play a co-op save. `why=partner`: your friend's story together is off, or her game does not play a co-op
+  does not play a coop save. `why=partner`: your friend's story together is off, or her game does not play a coop
   save.
 - `story=on`: running.
 - `story=stopped`: stopped for this run after an error.

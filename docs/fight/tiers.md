@@ -12,13 +12,13 @@ are in `native/src/fight/tiers/tiers.h`, which makes no game call.
 
 ## When it is on
 
-World tiers are on by default on every co-op save. `sbo tiers off` turns them off for this save. They stay off while:
+World tiers are on by default on every coop save. `sbo tiers off` turns them off for this save. They stay off while:
 
 - SP is not installed or has no world tier lines;
-- an online session is on;
+- a Coop session is on;
 - Night Operation's run is on, its shop screen is open or an SP trip is on;
 - a race is armed;
-- EVE is not on a co-op save.
+- EVE is not on a coop save.
 
 The native part also holds new rolls by itself outside a Public zone (SB's zone row type is not `Zone_Public`), in a
 theater scene, in photo mode, in a net mode other than 0 and during a map load. It skips an actor SB keeps inactive
@@ -52,7 +52,7 @@ at 1.8 times the colour and its `EmissiveColor` set to the colour. Any other cla
 
 - Held (map load, net mode, zone, theater, photo mode) and a status read with no tiers line: no engine call. Painted
   enemies keep their colour.
-- Off, `sbo tiers off`, an online session, a race, Night Operation, an SP trip, a fault and sbo off: the saved
+- Off, `sbo tiers off`, a Coop session, a race, Night Operation, an SP trip, a fault and sbo off: the saved
   materials go back at once. The stat raise stays on those actors until they leave the map. The colour does not.
 - A raised enemy that dies or despawns gets its saved materials back 8 s after it leaves the list. SB pools bodies,
   so a body that comes back plain must not look raised. An actor that no longer exists is forgotten with no call.

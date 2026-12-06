@@ -55,7 +55,7 @@ scene it closed in. Results of a scene that is not shared are logged once for ea
 | 3, InputCounter OnStartBlock | `0x145d223b0` | `0x14254a440` | each InputCounter block, with the last one's count before its widget's next start |
 | 4, ZoneEvent action run | `0x145bfece8` | `0x141b7a3c0` | the row the action runs and his zone (client `+0x68`), for trips |
 
-The worker swaps hooks 1 to 3 once a run, when the gates first open (`shared_story` on, a friend linked, a co-op save,
+The worker swaps hooks 1 to 3 once a run, when the gates first open (`shared_story` on, a friend linked, a coop save,
 no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte compare-and-swap from
 the game's function to our hook, so a slot that holds another mod's value is left as it is and logged with what each
 missing hook costs. Hook 4's slot is the SBO lobby's (`game/sbo.h`'s `kJoinSlot`), which the shared world uses too:
@@ -219,7 +219,7 @@ of a quest stepped in the same pass waits for his next walk. So does a line whil
 plays or his game is paused (a menu or photo mode), up to 16 waiting lines. A load drops them. Each line gets one log
 line. The host's `sbo quests status` answer counts her steps applied and refused.
 
-In an online session of more than 2 players these lines run within the pair only, as story together's `SBS` lines do.
+In a Coop session of more than 2 players these lines run within the pair only, as story together's `SBS` lines do.
 The worker hands the engine `Link::partner()` (`quest::Engine::pair`). The host's pass drops a step line from any other
 guest with `quests: a step line from guest <SteamID> not taken: her game is not the pair`. A guest whose partner is 0
 sends none: `Guest::lead()` logs `step of hers not sent: she is not the host's pair (more than 2 players)`.

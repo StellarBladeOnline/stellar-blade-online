@@ -536,7 +536,7 @@ nothing aside.
 
 When the next Lua load finds the file not empty, the game died during that call. The asset goes on the set-aside list,
 `sbo-cns-aside.txt`, and the marker is emptied. The log says `Crash sentinel: the game crashed during a call with the
-mod asset <path> (outfit <outfit>). ...`, and one notice names the asset once the co-op UI is up or a save is loaded.
+mod asset <path> (outfit <outfit>). ...`, and one notice names the asset once the SBO UI is up or a save is loaded.
 From then on the ghost treats that asset as missing. A mesh falls back like any part your PC cannot load, with `<path>
 set aside after a crash (sbo cns reset)` in the build line. A material leaves the slot on the mesh's own, and a texture
 is skipped. The list's first line is the mod version (`version v0.7.5`), and a load of another version drops the list.

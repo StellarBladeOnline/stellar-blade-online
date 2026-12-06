@@ -35,7 +35,7 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
   [settings.md](settings.md#sbo-settingstxt).
 - `keys: <key> is also bound by a mod loaded earlier; both run`: another mod uses the same key. Pick another key.
 
-### `Co-op: waiting for Steam.` or `Co-op: the Steam link stopped; sbo status says why.`
+### `Coop: waiting for Steam.` or `Coop: the Steam link stopped; sbo status says why.`
 
 - `steam=waiting` in `sbo status`: the game has not started Steam yet. Until then each request gets
   `Steam is not ready yet: request ignored` in `sbo-link.log`.
@@ -50,11 +50,11 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
 - `Version mismatch: ...`: you run different Stellar Blade Online protocols or game builds. Both players update
   together: see [INSTALL.md: Update](../../INSTALL.md#update).
 - `Invite held: joining once your save has loaded.`: they join once their save has loaded. This is normal.
-- `Could not join: that game is full.`: an online session holds as many players as its host's `max_players` (2 to 4);
+- `Could not join: that game is full.`: a Coop session holds as many players as its host's `max_players` (2 to 4);
   a match lobby of the [SBO lobby](../online/lobby.md) holds 8. `Left: the lobby has more than 4 players.` means the lobby
-  was not made by Stellar Blade Online (it holds more players than a Stellar Blade Online session can), so the mod
+  was not made by Stellar Blade Online (it holds more players than a Stellar Blade Coop session can), so the mod
   left it.
-- `Could not join: that game is closed (a private session, or a match that started).`: the host's online session is
+- `Could not join: that game is closed (a private session, or a match that started).`: the host's Coop session is
   Private (`who_can_join=closed`), which nobody can join, or the match lobby of the [SBO lobby](../online/lobby.md) shut when
   its round started. A match lobby opens again when the round ends. A Private session stays shut: the host has to host
   again with another Who can join value.
@@ -86,7 +86,7 @@ Stellar Blade Online is an experimental beta, played in only a few sessions betw
   (`Your version: protocol <n>, game build <n>.`). The host's `sbo status` names theirs on its first line (`proto=`
   and `build=`). Both players update together: see [INSTALL.md: Update](../../INSTALL.md#update). A host on a build of
   the mod from before the session list writes no rows, so it is not listed either: join it with an invite or a code.
-- A full session is not listed. An online session holds as many players as its host's `max_players` (2 to 4). A
+- A full session is not listed. A Coop session holds as many players as its host's `max_players` (2 to 4). A
   player who waits for the host's answer takes a place, so a session she fills leaves the list until the host
   answers.
 - A host you blocked on Steam or with `sbo block` is not listed, nor is your own session.
@@ -122,7 +122,7 @@ For the player who types the code:
   below.
 - `Could not join: that game no longer exists.`: the host left, or hosted again, and each session has its own code.
   Ask for the new code.
-- `Could not join: that is not a StellarCoop game.`: the code leads to another game's lobby. Check the code.
+- `Could not join: that is not an SBO game.`: the code leads to another game's lobby. Check the code.
 - `Joined <host>'s game. Waiting to be let in.`: you are not on the host's Steam friends list, or the host set Friends
   join without asking to Off, so the host has to accept you. Your partner's ghost and card do not show until then. The
   host has 60 s to answer. The game's popup `Waiting for <host>'s answer` counts them down; Close in it cancels your
@@ -202,7 +202,7 @@ matched by name; one that cannot be loaded is left out, with the parts that foll
 
 The cloth, dyes and effects looks have not been tested in game yet, and all three are on by default. If the game crashes or
 the ghost looks wrong with one on, turn it off: `cloth=off` (or `dyes=off`, `effects=off`) in `sbo-settings.txt`,
-Options > Ghost in the co-op menu, or `sbo look <look> off`. An `effects off: fault ...` line means a fault turned
+Options > Ghost in the SBO menu, or `sbo look <look> off`. An `effects off: fault ...` line means a fault turned
 effects off until the game restarts; the ghost stays, without effects.
 
 Your EVE's sounds go to the others with the sounds look on (`sounds=on` in `sbo status`). A line `sounds refused:
@@ -342,7 +342,7 @@ means the host did not count that player: her ready line came more than 10 s aft
 
 ### `Not ranked.`
 
-The ranking holds only the players the host counted who are still in the online session at its end plus 10 s. You are
+The ranking holds only the players the host counted who are still in the Coop session at its end plus 10 s. You are
 left out when you sat out (a notice said why), when your ready line came late, or when you had left or your link was
 lost at that time.
 
@@ -350,7 +350,7 @@ lost at that time.
 
 `The tournament was cancelled.` follows the host's `sbo fish stop`, or a Lua reload on the host's PC (the host's log
 then has `void <seed>: a catch from <name> of a tournament we do not run`). `The host left. This tournament has no
-ranking.` means the host left the online session, or typed `sbo off`. `No ranking came from the host.` comes 30 s
+ranking.` means the host left the Coop session, or typed `sbo off`. `No ranking came from the host.` comes 30 s
 after your end with no ranking line, for example after a Lua reload on the host's PC with no catch after it.
 
 ## Photo hunt
@@ -389,19 +389,19 @@ map after `targets here:`.
 
 `The photo hunt was cancelled.` follows the host's `sbo photohunt stop`, or a Lua reload on the host's PC (the host's
 log then has `void <seed>: a claim from <name> of a round we do not run`). `The host left. This photo hunt has no
-ranking.` means the host left the online session, or typed `sbo off`. `No ranking came from the host.` comes 30 s
+ranking.` means the host left the Coop session, or typed `sbo off`. `No ranking came from the host.` comes 30 s
 after your end with no ranking line, for example after a Lua reload on the host's PC with no claim after it.
 
 ## Menu, chat, controller and screen
 
-### The game ignores its keys after the co-op menu or the chat
+### The game ignores its keys after the SBO menu or the chat
 
 Open the console (F10 or `~`) and type `sbo ui reset`: the menu, the chat box and the code box close, an open host's
 question is answered with Deny, and the game gets its keys back. Without the console, press Ctrl+R or restart the game.
 `UI off until the mod reloads: <why>` in `UE4SS.log` means that the on-screen UI hit an engine error and turned itself
 off; notices then show on the line above EVE. `sbo ui off` turns the UI off the same way by hand.
 
-### No co-op line hint at a camp phone booth
+### No coop line hint at a camp phone booth
 
 - Look for `booths:` lines in `UE4SS.log`. `booths: <n> on <map> (<ms> ms)` gives the number of booths that the scans
   have found on that map so far. With no `booths:` line at all, no scan has run yet: the on-screen UI is off
@@ -412,7 +412,7 @@ off; notices then show on the line above EVE. `sbo ui off` turns the UI off the 
   `booths: scan failed on <map>: <why> (<ms> ms)` means that the scan hit an error; the next one runs 30 s later.
 - Press the menu key at the booth. `line: booth <name> (<class>) at <d> m` after `key F5: menu` means that the line
   opened. If the main page opens with no `line:` line, no booth was within 3 m of EVE: stand closer to the booth.
-- The hint stays hidden while the chat box, the code box, a join popup, the co-op saves' question, the Sessions screen
+- The hint stays hidden while the chat box, the code box, a join popup, the coop saves' question, the Sessions screen
   or the Create a session screen is open. `sbo ui reset` in the console (F10 or `~`) closes them all.
 - `booths: slow scan <ms> ms (<n> found, <route>, <lookup>)`: one scan took 5 ms or more on that PC. The scan runs on
   the game thread, so that frame took as much longer. `<route>` is how the scan listed the booths: `class hash` is the
@@ -424,12 +424,12 @@ off; notices then show on the line above EVE. `sbo ui off` turns the UI off the 
   the first scan with a pawn, whatever that scan took. `walk (<reason>)` means every booth class lookup of that load
   walks the objects (25 to 35 ms in game for a class that is not in memory).
 
-### The co-op menu or the chat box closed by itself
+### The SBO menu or the chat box closed by itself
 
-- `[SBO] focus watchdog: <who> lost the focus for 1 s: co-op UI closed, the game has its input back` in
+- `[SBO] focus watchdog: <who> lost the focus for 1 s: SBO UI closed, the game has its input back` in
   `UE4SS.log`: something took the keyboard focus from the mod's UI for 1 s (one of the game's screens, another mod, a
   window switch), so the mod closed it as `sbo ui reset` does and gave the game its keys back. Who is `menu`, `chat`,
-  `code`, `ask` (the host's question, answered with Deny) or `saves` (the co-op saves' question, closed as Decide later;
+  `code`, `ask` (the host's question, answered with Deny) or `saves` (the coop saves' question, closed as Decide later;
   a copy already under way keeps going and its result shows as a notice). A click of the middle or a side mouse button
   does this too. Open the menu again. If it closes this way with nothing else on screen, send `UE4SS.log` and
   `sbo-link.log` with a note of what you did just before: the line before the watchdog's names what held the focus, and
@@ -439,7 +439,7 @@ off; notices then show on the line above EVE. `sbo ui off` turns the UI off the 
   (EVE dies, a shop opens, your friend's photo mode pauses your game). The chat box closes the same way, and what you
   typed is lost.
 
-### The controller does nothing in the co-op menu
+### The controller does nothing in the SBO menu
 
 Look at the `pad:` lines in `sbo-link.log`:
 
@@ -455,7 +455,7 @@ Look at the `pad:` lines in `sbo-link.log`:
 - `pad: no XInput in System32: the controller works only through Slate's handler`: Windows' `xinput1_4.dll` and
   `xinput9_1_0.dll` were not found in System32. The mod never loads them from the game folder, where other tools put
   their own `xinput1_3.dll`.
-- `Native pad unavailable (no controller in the co-op menu)` in `UE4SS.log`: `StellarBladeOnline.dll` is older than the
+- `Native pad unavailable (no controller in the SBO menu)` in `UE4SS.log`: `StellarBladeOnline.dll` is older than the
   scripts. Install the whole folder of one version again.
 - `pad: XInput pads connected: ...` or the game's controller input and still nothing: hold D-pad Right 1 s in a world
   with the game's HUD shown: the function wheel opens, or its reason shows on screen. The mod reads the controller only while the game's
@@ -515,8 +515,8 @@ reload builds it again. Send `UE4SS.log` either way.
 
 ### `sbo no` or `sbo recruiter` says `STOP`
 
-- `runs only on a co-op save`: at the title, choose Play co-op (or Convert and play co-op), then load your save. See
-  [saves.md](saves.md#co-op-saves).
+- `runs only on a coop save`: at the title, choose Play coop (or Convert and play coop), then load your save. See
+  [saves.md](saves.md#coop-saves).
 - `STOP: text: this UE4SS build cannot pass a Lua table as a map inside a struct parameter ...` comes from
   `sbo scene emil` and is expected: the Emil scene's subtitles stay in Korean and Japanese, and the scene goes on (see
   [story/scenes.md](../story/scenes.md#cut-scenes-sbo-scene)).
@@ -528,7 +528,7 @@ reload builds it again. Send `UE4SS.log` either way.
 
 ### `sbo devmenu` or `sbo devinfo` does nothing
 
-- `sbo devmenu <row>` says `runs only on a co-op save`: load a co-op save (see [saves.md](saves.md#co-op-saves)).
+- `sbo devmenu <row>` says `runs only on a coop save`: load a coop save (see [saves.md](saves.md#coop-saves)).
   `... is not in this game's EffectTable: nothing asked` means a game update renamed or removed that effect.
 - `a respawn or a warp is under way` or `EVE's GUID reads 0`: wait until EVE stands in the world and try again.
 - An enemy row changed nothing: it reaches only the enemies near EVE. Move closer and run it again.
@@ -539,24 +539,24 @@ reload builds it again. Send `UE4SS.log` either way.
 
 ## Saves
 
-### The co-op saves question does not show
+### The coop saves question does not show
 
 It shows only with `auto_coop_save=ask`, on the title screen, once the on-screen UI has loaded. `sbo status` gives the
 reason:
 
-- `saves=coop` on the slot line: the game already uses the co-op copies, and `CO-OP SAVES` shows at the top right of
+- `saves=coop` on the slot line: the game already uses the coop copies, and `COOP SAVES` shows at the top right of
   the title screen. They stay on until the game restarts.
 - `saves=off` or `saves=?`: the mod cannot use the save file name on this game build, or a check failed. The
   `save name: saves=...` line of `sbo-link.log` says why. The mod makes no copies, and the game uses your own saves.
   After a game update, the engine line reads `engine=off reason=build stamp ...` or `reason=code bytes differ`, and the
-  title screen says once `Co-op saves are off: StellarCoop does not support this version of the game.` Wait for a
+  title screen says once `Coop saves are off: SBO does not support this version of the game.` Wait for a
   Stellar Blade Online update for the new game version.
 - `steam=waiting`: Steam is not ready yet, and the mod needs your Steam ID to find your save folder.
 - `convert=busy ...`: a copy pass runs. The question waits for its end.
-- `UE4SS.log` has `[SBO] co-op saves: the question cannot show (the co-op UI is off)`: the on-screen UI
+- `UE4SS.log` has `[SBO] coop saves: the question cannot show (the SBO UI is off)`: the on-screen UI
   stopped (see the `[SBO][UI]` lines). `auto_coop_save=always` still switches to the copies.
 
-### `Co-op saves off for this load: <why>`
+### `Coop saves off for this load: <why>`
 
 The copies were not switched on, and the game uses your own saves. The reason comes from `sbo-link.log`:
 
@@ -567,16 +567,16 @@ The copies were not switched on, and the game uses your own saves. The reason co
 - `the backup folder could not be made` or `the backup of <file> could not be written`: the disk is full, or
   `%LOCALAPPDATA%\SB\Saved\SBOBackups` cannot be written.
 
-### CNS outfits stay locked on the co-op saves
+### CNS outfits stay locked on the coop saves
 
 CNS (Custom Nanosuit System) decides which of the game's own outfits you have unlocked by reading
-`StellarBladeSave00.sav`, your first save, by its file name. Once the game uses the co-op copies (`saves=coop`), it
+`StellarBladeSave00.sav`, your first save, by its file name. Once the game uses the coop copies (`saves=coop`), it
 plays `StellarBladeCoop0N.sav` and no longer writes `StellarBladeSave00.sav`, so an outfit you unlock on the copies
 stays locked in CNS.
 
 CNS has a setting for the save it reads. With the game closed, open
-`SB\Binaries\Win64\ue4ss\Mods\DekCNS\Scripts\config.lua` and set `Config.ManualSaveFilePath` to the co-op copy you
-play: the part of its path after `SaveGames\`, with forward slashes. For co-op slot 1 that is
+`SB\Binaries\Win64\ue4ss\Mods\DekCNS\Scripts\config.lua` and set `Config.ManualSaveFilePath` to the coop copy you
+play: the part of its path after `SaveGames\`, with forward slashes. For coop slot 1 that is
 `"76561198000000000/StellarBladeCoop00.sav"`, with the name of your own save folder in place of the number. CNS reads
 the setting when the game starts. Set it back to `""` when you play your own saves again. This has not been tested in
 game with Stellar Blade Online yet.
@@ -591,14 +591,14 @@ Do not start the game again. Turn Steam Cloud off for Stellar Blade first, then 
 ### Enemies are not shared
 
 Shared enemies are on by default. Both players need Options > Combat > Shared enemies (experimental) set to On in the
-co-op menu. The `fight=` line of `sbo status` says what is missing (see
+SBO menu. The `fight=` line of `sbo status` says what is missing (see
 [fight/enemies.md: Shared enemies](../fight/enemies.md#shared-enemies-experimental)):
 
 - `fight=off` with no `why=`: the [play rules](settings.md#play-rules) in effect say `shared_enemies=off`. The last
   `[SBO] rules:` line of `UE4SS.log` gives them and says where they come from. A `sbo-settings.txt` from
   version 0.2 says `shared_enemies=off`.
-- `fight=waiting mode=on ... why=not on a co-op save`: you play your own save. Quit to the title screen and choose
-  Convert and play co-op (Play co-op once you have co-op copies), then load the same slot number.
+- `fight=waiting mode=on ... why=not on a coop save`: you play your own save. Quit to the title screen and choose
+  Convert and play coop (Play coop once you have coop copies), then load the same slot number.
 - `her=own-save`, `her=off` or `her=stopped`: your friend plays their own save, has shared enemies off, or theirs
   stopped for the run (their `sbo-link.log` says why). `her=?`: nothing came from their game yet. A friend on an
   older build of the mod sends nothing until their shared enemies run.
@@ -635,7 +635,7 @@ Shared quests are experimental and on by default, and both players need Options 
 
 - `quests=off`, and `shared quests: off (experimental)` in `UE4SS.log` at load: shared quests are off in your game.
 - `quests=waiting mode=on why=friend`: no friend is linked. `why=save`: you play your own save; quit to the title
-  screen and load a co-op save. `why=game`: the game's world or quest data is not loaded yet.
+  screen and load a coop save. `why=game`: the game's world or quest data is not loaded yet.
 - `partner=off`: your friend's side is off. Their setting is off, they play their own save, or theirs stopped.
 - The notice `You are behind <name> on <quest>`: the host moved that quest while you stood in another zone, or while
   your copy of it stood at another point. Play it in your own game until it stands where the host's stands; the next
@@ -664,7 +664,7 @@ the `pilot=` line of `sbo status` (see [fight/enemies.md: Same place](../fight/e
 - `pilot=refused why=...`: another game build, or `sbo off`.
 - `pilot=off why=fight`: shared enemies are not running. See [Enemies are not shared](#enemies-are-not-shared).
 - `pilot=off why=setting`: you host and your `same_place` is off. Turn on Options > Combat > Same place (experimental)
-  in the co-op menu.
+  in the SBO menu.
 - `pilot=off why=host`: you are the guest, and the host's game has it off: its row is off, it typed
   `sbo fight pilot off`, or an error stopped it there.
 - `pilot=off why=asked`: `sbo fight pilot off` on this PC. `sbo fight pilot on` or the next `sbo fight on` lifts it.
@@ -788,12 +788,12 @@ activated camps at that moment (a load, the title); the `activated=` line of `sb
 StellarBladeOnline.dll+0x... reading 0x...; sbo travel probe and sbo mxiii leave refused until the game
 restarts`. Restart the game; if the line comes back, send `sbo-link.log` (see [Which logs to send](#which-logs-to-send)).
 
-Following the host is for the guest, on a co-op save, with `follow_host` not `off`. Each refusal writes a
+Following the host is for the guest, on a coop save, with `follow_host` not `off`. Each refusal writes a
 `[SBO][TR] travel refused: <why>` line in `UE4SS.log`, and the native part's refusals are also in
 `sbo-link.log` as `travel refused <camp>: <why>`.
 
 - `You cannot travel now. Try again in a moment.`: something of the moment held it back: your EVE down, a respawn or
-  another travel under way, the game paused, in photo mode or in a menu (the co-op menu too), a Night Operation run, a
+  another travel under way, the game paused, in photo mode or in a menu (the SBO menu too), a Night Operation run, a
   cutscene, a boss fight or an enemy in battle near you, the host's game loading or busy, or less than 10 s since the
   last travel. The log line names which.
   On the host's map it also covers `the host is in a solo area`, `we are in a solo area`, an answer from the host's
@@ -837,7 +837,7 @@ host's value counts for both games. Your friend's `<name> is down` notice shows 
 - `friend not alive`, `friend on another map` or `friend far`: your friend's EVE must stand within 2 m of yours across,
   and 1 m up or down, for 3 s with no gap. A body that fell into a pit or below the map cannot be reached.
 - `boss fight`: no revive during a boss fight on your side, nor in the 10 s after the host's last boss start.
-- `no shared fight`: the revive needs shared enemies running, with both players on co-op saves.
+- `no shared fight`: the revive needs shared enemies running, with both players on coop saves.
 - `a respawn or a warp is under way`: you pressed the death screen's respawn first.
 - `no death screen`, `the game is not standalone`, `no warp read`, `no SB player controller` or
   `a sbo no probe rule is set in this game run`: the game is not in a state the revive supports; respawn at a camp.
@@ -846,7 +846,7 @@ host's value counts for both games. Your friend's `<name> is down` notice shows 
 After a call, the `revive result` line gives the life state, HP and death screen before and after. If the death screen
 stays up over a living EVE, the mod hides it.
 
-During a co-op Night Operation run the run's own revive applies instead (see
+During a coop Night Operation run the run's own revive applies instead (see
 [Down and revive](../online/modes/nightop.md#down-and-revive)). It needs the downed player's `revive=on` too, but none of the
 friend's distance, the shared fight or the boss rule above. Its `[SBO][NR]` lines say what happened:
 
@@ -974,7 +974,7 @@ grows to 80 s. A cap that stays at 20 points at the connection itself: compare t
 ghost <x> ms, doro <d> ms, race <r> ms, UI <y> ms a frame (<n> frames); longest frame <f> ms (<a> over 16 ms, <b> over
 50 ms): mxiii <m> ms, lion <l> ms, scene <s> ms; longest 250 ms pass <p> ms (<c> over 16 ms, <e> over 50 ms): booth
 <o> ms, kit.slow <k> ms`. Its first part is the mean game-thread cost per frame of placing the ghost, of the Doro look,
-of a Doro race or a bike ride and of the co-op menu, chat and partner HUD. To see what the marker and the arrow cost, compare a minute
+of a Doro race or a bike ride and of the SBO menu, chat and partner HUD. To see what the marker and the arrow cost, compare a minute
 with them on against a minute with Options > Partner > HP marker and Off-screen arrow set to Off. A mean hides a single
 frozen frame, so the rest of the line gives the longest Lua work in one frame and in one pass of the 250 ms loop, how
 many frames and passes took over 16 ms (one frame at 60 fps) or over 50 ms, and the longest call of Matrix XIII, the

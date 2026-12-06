@@ -39,7 +39,7 @@ only when `0x141d1e100` finds it live in the current zone, so the R4 read calls 
 in another zone. The worker finds the FName `self` once, with FName's find, before it swaps anything.
 
 The worker swaps the R1, R2 and R4 slots once a run, when the gates first open (`shared_world` on, a friend linked, a
-co-op save, no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte
+coop save, no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte
 compare-and-swap from the game's run to our hook, as the spawn filter does, so a slot that holds another mod's value is
 left as it is and logged. R3's slot is the one the SBO lobby hooks for the recruiter's Join (`game/sbo.h`'s
 `kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook
@@ -170,7 +170,7 @@ pair; its ObjectState counts only for an alias on the ObjectState list. Before a
 each FName's text, writes the line, parses it back and checks the lists.
 
 The worker hands our lines to `send_fight()` for the pair only (`Link::partner()`, the host and the guest in ghost slot
-0 in an online session of more than 2 players), which refuses a line while its channel 2 queue holds 256. A refused line
+0 in a Coop session of more than 2 players), which refuses a line while its channel 2 queue holds 256. A refused line
 waits with the lines after it for the next pass, up to 1,024 (`game/objects/sync.h`'s `Outbox`); a new partner, or none,
 drops what waits, as the link drops its own queue then.
 
@@ -187,10 +187,10 @@ The worker takes her `SBW` lines out of channel 2 before the shared fight sees t
 (up to 1,024 waiting there; past that they are dropped and counted as `inbox_dropped=`). The game thread queues them in
 arrival order, up to 256; when the queue is full, the newest line is dropped and the log says so once per full spell.
 A line is dropped on arrival (`gated=`) when our setting is off, no friend is linked, we are in a match lobby or the
-SBO lobby, we do not play a co-op save, or her side is not on. It is refused (`refused=`) when the lists do not hold it.
+SBO lobby, we do not play a coop save, or her side is not on. It is refused (`refused=`) when the lists do not hold it.
 When one of our own gates closes, or a new partner links, the queue is dropped. Her `off` does not drop it: she sent
 those lines while she was on. A load (a map, the title, leaving Xion) reads `slot=none` or `slot=unknown` for a
-while, because Lua's world flag is false without EVE; the co-op save gate keeps the last verdict through those
+while, because Lua's world flag is false without EVE; the coop save gate keeps the last verdict through those
 (`world::slot_coop()`), so neither side turns off and her lines wait in the queue until we are in game. A main save
 ends it.
 

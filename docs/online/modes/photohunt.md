@@ -1,11 +1,11 @@
 # Photo hunt
 
-A photo hunt is a mode of online sessions. The host types `sbo photohunt start` on a map with photo targets. The
+A photo hunt is a mode of Coop sessions. The host types `sbo photohunt start` on a map with photo targets. The
 host's game draws three of them from SB's PhotoChallengeTable and sends their names. Then every player looks for the
 three targets in her own game and photographs them with the Camera (SB's selfie mode). At each photo, SB's own photo
 check tells each game whether a target is in the photo, close enough, in the centre and faced. The first player whose
 valid photo of a target reaches the host takes its point. The round ends when the three targets are taken or at the
-time limit. The host's game sends the ranking. A photo hunt holds 2 to 4 players, as many as an online session holds
+time limit. The host's game sends the ranking. A photo hunt holds 2 to 4 players, as many as a Coop session holds
 today.
 
 The photo hunt has not been tested in game yet. Its code has run only in the tests (see [Tests](#tests)). The first
@@ -13,7 +13,7 @@ in-game test is whether a selfie photo reaches the mod at all (see [The photo ch
 
 ## Starting a photo hunt
 
-In an online session, the host types `sbo photohunt start` for 15 minutes, or `sbo photohunt start <minutes>` for 1
+In a Coop session, the host types `sbo photohunt start` for 15 minutes, or `sbo photohunt start <minutes>` for 1
 to 60 minutes. Every player past the handshake with the host takes part, the host first. Every game shows
 `<host> starts a photo hunt in Xion: Cat 4, Cat 9, Memory of Xion. 15 min.`, then `Use the Camera to take the photos.`
 It counts down 5 s from the moment the start line came. At 0 (GO) the round runs for that many minutes. The console
@@ -27,12 +27,12 @@ The host's start is refused, with nothing sent, in these cases:
 
 | Answer | When |
 | --- | --- |
-| `STOP: A photo hunt runs in an online session.` | No online session, or a match lobby of the [SBO lobby](../lobby.md) |
+| `STOP: A photo hunt runs in a Coop session.` | No Coop session, or a match lobby of the [SBO lobby](../lobby.md) |
 | `STOP: Only the host starts a photo hunt.` | You are a guest |
-| `STOP: Nobody else is in the online session yet.` | No other player is past the handshake. A player still in hers, or lost, does not count |
+| `STOP: Nobody else is in the Coop session yet.` | No other player is past the handshake. A player still in hers, or lost, does not count |
 | `STOP: A photo hunt is already on.` | One is on |
 | `STOP: Photo hunt is off in the SBO menu's Settings.` | `photohunt=off` |
-| `STOP: Load a co-op save to play the photo hunt.` | Your game is not on a [co-op save](../../players/playing-with-a-friend.md#co-op-saves) |
+| `STOP: Load a coop save to play the photo hunt.` | Your game is not on a [coop save](../../players/playing-with-a-friend.md#coop-saves) |
 | `STOP: Photo checks are off in this game.` | An earlier photo check of this Lua load was answered `none fault` or `none unpinned` (see [The photo check](#the-photo-check)) |
 | `STOP: Could not read the photo targets.` | No world is loaded, or SB's tables could not be read |
 | `STOP: This map has fewer than 3 photo targets. Try Xion, the Wasteland or the Great Desert.` | Your map has fewer than three targets |
@@ -42,20 +42,20 @@ On another game build the first start of a Lua load is not refused: the game lea
 from the answer to its first check, at GO. That round then gives `Photo checks are off in this game.` and every later
 start of the Lua load is refused.
 
-A guest takes part when her game is on a co-op save with `photohunt=on` and its photo checks are not off. Her game then
+A guest takes part when her game is on a coop save with `photohunt=on` and its photo checks are not off. Her game then
 answers the start line with a ready line. Otherwise she gets one notice and sits out the round. Her game sends nothing,
 shows no card and writes no record of it:
 
 | Notice | When |
 | --- | --- |
 | `Photo hunt is off in the SBO menu's Settings.` | `photohunt=off` |
-| `Load a co-op save to play the photo hunt.` | Her game is not on a co-op save |
+| `Load a coop save to play the photo hunt.` | Her game is not on a coop save |
 | `Photo checks are off in this game.` | Her photo checks stopped earlier in this Lua load |
 
 The host counts a guest only when her ready line came within 10 s of the start line. A player who joins the online
 session during a round plays the next one. Her game hears nothing of the current one.
 
-The mode does not check that a player has the Camera. A co-op save without it cannot take a selfie, so it scores
+The mode does not check that a player has the Camera. A coop save without it cannot take a selfie, so it scores
 nothing.
 
 ## Photos and points
@@ -89,9 +89,9 @@ has not been checked in game yet: SB may not place a target's actor while its qu
 The round ends on the host when the three targets are taken (it ranks at once) or at its GO plus the minutes (it ranks
 10 s later, for late claims). A guest's round ends at her GO plus the minutes, or at the first board with three takers.
 Her card reads `Time up` and the result panel opens with `Waiting for the host's ranking.` The panel closes 20 s after
-the ranking. The online session goes on. The host may start another round.
+the ranking. The Coop session goes on. The host may start another round.
 
-The ranking holds the counted players who are still in the online session at that time (linked, not lost), most points
+The ranking holds the counted players who are still in the Coop session at that time (linked, not lost), most points
 first, then the earlier time of the last point (the host's seconds since its GO). Equal points and time share a place.
 Every player with 0 points shares the last place. A player who left keeps her targets on the board: they do not open
 again. She is not ranked.
@@ -128,7 +128,7 @@ photo and selfie modes. Their words follow the game's language unless `ui_langua
   during the countdown, then the time left, then `Time up`), then one row a target: its name, then `open`, `you` in teal
   or the taker's name. The last line has your points and place, `2 points · place 1`, ranked as the host ranks. The
   rows come from the host's board lines. The card shows from the start line to the ranking. It hides on the title
-  screen, where the co-op saves' badge takes its place. A host who runs a fishing tournament at the same time gets two
+  screen, where the coop saves' badge takes its place. A host who runs a fishing tournament at the same time gets two
   cards that overlap.
 - The result panel, at the top centre in score attack's layout: the heading `Photo hunt`, your `<points> points`, a
   note, then one row per ranked player with her place, name, the time of her last point (`m:ss` after GO, empty with 0
@@ -162,10 +162,10 @@ one. `No ranking came from the host.` is a notice with the UI off only.
 
 | Event | What happens |
 | --- | --- |
-| A guest leaves the online session, or her link is lost | Her targets stay taken. Still gone at the ranking, she is not ranked |
+| A guest leaves the Coop session, or her link is lost | Her targets stay taken. Still gone at the ranking, she is not ranked |
 | A guest's link comes back (the 60 s rejoin) | The host kept her targets. She is ranked if linked at the ranking. A claim she made while her link was down may be lost: its line may have had no link to go on. Her game does not send it again |
-| The host leaves | The online session ends for every guest, so the round cannot pass to a guest. Each guest's game says `The host left. This photo hunt has no ranking.` No record. A guest's game knows it from the link's notice since the start line: `Session ended: <host> left.` or `Session ended: <host>'s game is gone.` A guest's round goes on while her own rejoin runs |
-| A guest leaves the online session herself (`sbo leave`), or her rejoin gives up | Her round stops with no notice of its own: the link's notice says what happened. Her game checks no more photos. If she joins the same host again before the ranking, her panel shows the ranking when it names her. Her record comes from it |
+| The host leaves | The Coop session ends for every guest, so the round cannot pass to a guest. Each guest's game says `The host left. This photo hunt has no ranking.` No record. A guest's game knows it from the link's notice since the start line: `Session ended: <host> left.` or `Session ended: <host>'s game is gone.` A guest's round goes on while her own rejoin runs |
+| A guest leaves the Coop session herself (`sbo leave`), or her rejoin gives up | Her round stops with no notice of its own: the link's notice says what happened. Her game checks no more photos. If she joins the same host again before the ranking, her panel shows the ranking when it names her. Her record comes from it |
 | `sbo photohunt stop` on the host | Every game ends the round with `The photo hunt was cancelled.` No record |
 | `sbo off` | Your round stops with no line. The photo checks stop and the screens hide. Your link goes with the mod, so the host counts you as a player who left. A host's `sbo off` is a host who leaves |
 | A map change, a fast travel, a load or a respawn | The round goes on. Your game keeps its three targets armed. The native part finds the photo UI again each frame and looks each target up again at each photo |
@@ -209,7 +209,7 @@ rows, answers `STOP: Use: sbo photohunt [status | start [<minutes>] | stop | try
 
 The state is `play` or `ranked`. While it plays, the clock part reads `starts in <n>`, `<m>:<ss> left` or `time up`.
 Once a round ended with no ranking for you, the state is why: `void` (cancelled), `host_left`, `left` (the host's own
-online session ended, or a guest left hers or her rejoin gave up), `norank` (no ranking came), `out` (you sat out),
+Coop session ended, or a guest left hers or her rejoin gave up), `norank` (no ranking came), `out` (you sat out),
 `replaced` (a new round started) or `sbo off`. The board part names each target by its row name, then `open` or its
 taker with the host's seconds. The ranking part (`; ranking: ...`) reads `nobody` when empty. The photo checks' part
 reads `photo checks idle`, `photo checks on <rows>, <n> shots` (`, a try` during a try) or
@@ -360,7 +360,7 @@ screenshot at once, so the byte goes back to 0 in the same call. Only a test in 
 
 ### The mode line
 
-The photo hunt's texts go on channel 0 as `SBC<protocol> mode photohunt <text>`, reliable, in an online session only
+The photo hunt's texts go on channel 0 as `SBC<protocol> mode photohunt <text>`, reliable, in a Coop session only
 (see [The mode line](../steam-link-internals.md#the-mode-line)). The mode adds no line kind and no protocol change:
 it uses the fishing tournament's. Each line carries one text:
 
@@ -397,5 +397,5 @@ fake game, a map change included. `link_protocol_test` covers the `photohunt` re
 
 Not checked in game: everything on this page. In particular whether a selfie reaches the photo UI's `+0x310` (see
 [The photo check](#the-photo-check)), how many frames the byte stays 3, whether a target answers outside its quest or
-while its zone is far, what a co-op save without the Camera shows and where the card sits against SB's own HUD at the
+while its zone is far, what a coop save without the Camera shows and where the card sits against SB's own HUD at the
 top right. Not read in SB: the value of `PhotoChallenge_FocusWaitTime` and which event sets the photo UI's `+0x1c8`.
