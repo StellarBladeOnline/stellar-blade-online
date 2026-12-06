@@ -1515,12 +1515,20 @@ function EquipPage.new(o)
     end
     -- The Mix and Match page entry e on region to (its first sub), framed, its list opened on row id at when listed,
     -- else on its worn row (else its first). A Favorites sort with no row there: the Default sort.
+    -- Game check of 6 Dec 2026: the Head tile looked selected on Mix and Match. Our tiles' hover and focus, once a Lua
+    -- load under each key ('open', 'switch').
+    function pace.tiles_log(key)
+        if pace[key] or not buttons.info then return end
+        pace[key]=true
+        log('equip: our tiles on Mix and Match: '..buttons.info())
+    end
     function pace.mix_to(e,to,at)
         if cam.frame then cam.frame(to) end
         e.region,e.subs=to,pm.subs(to)
         e.sub=e.subs[1]
         pace.mix_last={region=e.region,sub=e.sub}
         log('equip: Mix and Match on '..e.region..' / '..tostring(e.sub or '-'))
+        pace.tiles_log('tiles_switch_said')
         local rows=region_rows(e.region,e.sort,e.sub)
         if #rows==0 and e.sort then e.sort,e.sort_at=nil,nil; rows=region_rows(e.region,nil,e.sub) end
         local listed=nil
@@ -1650,6 +1658,7 @@ function EquipPage.new(o)
         stack[#stack+1]=e
         if grid then sb_event=nil; e.frame=true; pcall(sb_frame,true,id) end -- SB's events from before ours dropped.
         self.hold(1)
+        if tile=='mix' then pace.tiles_log('tiles_open_said') end
         -- The Head page frames her head (Schizo 1 Dec 2026); its close puts the zoom from before back.
         -- The Body page frames each region (camera.lua Cam.REGIONS; Schizo 5 Dec 2026), SB's slot close-up gone.
         if (id=='head' or tile) and cam.frame then cam.frame(tile=='mix' and id or true) end
