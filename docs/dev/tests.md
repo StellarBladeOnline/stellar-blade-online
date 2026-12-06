@@ -1040,6 +1040,10 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `online/lobby/halls_rows.h` and `online/lobby/sbo_maps.lua`, then the title's ask: none without the lobby pak, once
   with it on the coop save files, read back; a refusal, a fault or rows that read back wrong keep the lobby in Xion
   with one log line, also after a Lua reload, and a shut gate's refusal is asked again;
+- `online/modes/sp/rows/rows_test` checks Survival Protocol's Lua list of rows against
+  `native/src/online/modes/sp/sp_rows.h`, then the title's asks: none while SP is not installed, none on your own
+  saves, then the batches `sp1` to `sp7` one at a time on the coop save files, each with only its tables, read back
+  by name and ID; `ready()` names the first batch not in; a shut gate's refusal is asked again;
 - `world/teamshop/shop_test` checks that every row of `world/teamshop/rows.lua` goes into ItemTable, ShopItemTable or
   ShopTable with the ShopTable row last, then the team shop over a fake status text and tables: on your own save
   `sbo teamshop` refuses and the title asks nothing; on the coop save files the title asks once with the three
@@ -2217,7 +2221,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   holds paks at their game paths such as `SB/Content/Paks/~mods/SBORealm/` with the mod's entries unchanged.
   `--uninstall` backs up and removes the realm set too. Its `--sp-assets` part: the SP assets of a folder checked
   against the stamp `sbo-assets.lua` (a file it does not list, a listed file missing or one that differs refused),
-  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, the dry run, the backup of a replaced file, a
+  `RoguelikeMode_P` left out with its log line unless `--sp-tables`, `--sp-pak`'s condition pak (only the pinned
+  bytes, its dry run, the old pak backed up, refused with `--zip`, `--uninstall` or `--sp-tables`), the dry run, the
+  backup of a replaced file, a
   file with the same bytes left alone, the player's outfit list kept, `--zip` and `--uninstall` refused with it and
   the assets kept by `--uninstall`. Where 7-Zip is installed, an archive unpacked into `build/sp-assets` (an earlier
   unpack removed first, a damaged archive refused). Its `--ue4ss` part: SBO's UE4SS package over a 1.3 install (the backup, the
@@ -2268,6 +2274,11 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   editor's in `data/mxiii-climb.json`, and every ladder lands. The check refuses what the move list held before
   2026-10-31 (ladders lifted by their own height, sunk feet, other stacks, the landing on the wrong side) and the
   editor's stack at the 20 ladders where it does not land;
+- `sp_rows_test.py`: `tools/sp/rows/layout.py`'s readers of a native bool's byte, a UEnum's values and an
+  FStructParams' properties over a made-up image, `layout.json`'s table sizes and IDs, then `tools/sp/rows/gen.py` on
+  made-up rows: values turned into patches (float32, enum names and UAssetGUI's raw byte form, byte lists, vectors),
+  refusals, the dead rows left out, the four renumbered IDs, templates, batches, the pool count and C++ escaping.
+  After a new diff from SP, run `python3 -I tools/sp/rows/gen.py <rows_raw>` and commit the two files it writes;
 - `sbo_lobby_rows_test.py`: `tools/sbo_lobby_rows.py`'s two outputs, `online/lobby/sbo_maps.lua` and
   `online/lobby/halls_rows.h`, match `data/sbo-lobby.json`, the module loads in Lua, the halls batch holds one seat row
   per kept seat but the camp ones (unique names that never end in `_<digits>`, unique IDs above build 26123051's

@@ -39,8 +39,9 @@ local log=function(m) print('[SBO][SP] '..tostring(m)..'\n') end
 -- that module is off or has no Steam link: no record then.
 local lobby=require('main.loader').get(M,'online.lobby','sbo')
 local sp_folder=M.folder and M.folder..'\\..\\RoguelikeMode'
--- SP's game tables pak in SB\Content\Paks\~mods, five folders up from SBO's: the run's tables().
-local tables_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'
+-- SP's condition pak (its 39 condition assets, under the name RoguelikeMode_P) in SB\Content\Paks\~mods, five folders up
+-- from SBO's: the run's tables().
+local pak_at=M.folder and M.folder..'\\..\\..\\..\\..\\..\\Content\\Paks\\~mods\\RoguelikeMode_P.'
 local run -- Made after the economy, which asks it whether a trip is on.
 local economy=require('online.modes.sp.economy.economy').new({
     status=function() return M.link and M.link.status() end,
@@ -73,10 +74,13 @@ run=require('online.modes.sp.run.run').new({
     slot=M.sbo_slot,
     mode=function() return M.link and M.link.mode() end,
     off=function() return M.off end,
+    -- What SP's data lacks: its rows batches not all in (the first line that is not), the condition pak's files.
     tables=function()
         local gone={}
+        local fine,why=rows.ready()
+        if not fine then gone[#gone+1]='the rows ('..why..')' end
         for _,ext in ipairs({'pak','ucas','utoc'}) do
-            local f=tables_at and io.open(tables_at..ext,'rb')
+            local f=pak_at and io.open(pak_at..ext,'rb')
             if f then f:close() else gone[#gone+1]='RoguelikeMode_P.'..ext end
         end
         if #gone>0 then return gone end

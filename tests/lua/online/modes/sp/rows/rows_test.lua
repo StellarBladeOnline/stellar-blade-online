@@ -104,7 +104,7 @@ for _=1,3 do r.title(true,true) end
 assert(#asked==0 and #logs==0)
 local ok,why=r.ready()
 assert(ok==false and why=='sp1=off',tostring(why))
--- sp_rows_one_at_a_time: not on your own saves; then sp1 alone, sp2 once sp1 is in and read back, and so on.
+-- sp_rows_one_at_a_time: not on your own saves; then sp1 alone, sp2 once sp1 is in and read back, up to sp7.
 installed=true
 r=new()
 r.title(true,false)

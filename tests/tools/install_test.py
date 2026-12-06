@@ -691,6 +691,43 @@ with tempfile.TemporaryDirectory() as tmp:
     code, out = main2('--uninstall')
     assert code is None and (game2 / install.SP_STAMP).is_file(), '--uninstall leaves the SP assets'
 
+    # 19e. --sp-pak: SP's condition pak (its 39 condition assets, named RoguelikeMode_P) from a folder outside git into
+    # ~mods, only with the bytes SP_PAK_SHA256 pins; a missing file or other bytes stop it before the tests. Never with
+    # --zip, --uninstall or --sp-tables (the old 14-table pak of the same name). The pak it replaces is backed up.
+    cond = {name: f'condition {name}'.encode() for name in install.SP_PAK}
+    cond_src = tmp / 'sp-pak'
+    put(cond_src, cond)
+    pinned = install.SP_PAK_SHA256
+    install.SP_PAK_SHA256 = {name: hashlib.sha256(data).hexdigest() for name, data in cond.items()}
+    saved = install.subprocess, install.sanitizers, install.version, install.package
+    try:
+        install.subprocess = types.SimpleNamespace(run=tests_ran)
+        assert main2('--sp-pak', str(cond_src), '--zip')[0] == 2
+        assert main2('--sp-pak', str(cond_src), '--uninstall')[0] == 2
+        assert main2('--sp-pak', str(cond_src), '--sp-assets', str(spsrc), '--sp-tables')[0] == 2
+        assert main2('--sp-pak', str(tmp / 'empty')) == (f'No {", ".join(install.SP_PAK)} in {tmp / "empty"}', '')
+        (cond_src / 'RoguelikeMode_P.ucas').write_bytes(b'14 full tables')
+        assert main2('--sp-pak', str(cond_src)) == (f'{cond_src / "RoguelikeMode_P.ucas"} is not the SP condition pak '
+                                                    'this SBO knows (its sha256 differs from SP_PAK_SHA256)', '')
+        put(cond_src, cond)
+        install.subprocess = types.SimpleNamespace(run=lambda *args, **kwargs: None, DEVNULL=None)
+        install.sanitizers, install.version = (lambda: []), (lambda: 'v')
+        install.package = lambda ver, dll, local: {'enabled.txt': b''}
+        before = {name: (lobby2 / name).read_bytes() for name in install.SP_PAK}  # 19c's old 14-table pak.
+        code, out = main2('--sp-pak', str(cond_src), '--dry-run')
+        assert code is None and out.endswith(f'Dry run: would back up 3 pak files first\n'
+                                             f'Dry run: would install 3 pak files into {lobby2}\n'), out
+        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == before
+        old = set(backups())
+        code, out = main2('--sp-pak', str(cond_src))
+        assert code is None and out.endswith(f'Installed 3 pak files into {lobby2}\n'), out
+        assert {name: (lobby2 / name).read_bytes() for name in install.SP_PAK} == cond
+        assert any(files_of(b / 'Paks') == before for b in set(backups()) - old), 'the old pak is backed up'
+    finally:
+        install.subprocess, install.sanitizers, install.version, install.package = saved
+        install.SP_PAK_SHA256 = pinned
+    assert set(pinned) == set(install.SP_PAK) and all(len(h) == 64 for h in pinned.values())
+
     # 19d. sp_source unpacks pack.py's archive into build/sp-assets (a real 7-Zip, where one is installed).
     if not shutil.which(install.SEVENZIP):
         print(f'install_test: --sp-assets with an archive not tested: no 7-Zip at {install.SEVENZIP}')

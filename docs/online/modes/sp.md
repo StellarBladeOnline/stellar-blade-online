@@ -28,17 +28,25 @@ One case still shows SP's parts without a working SP: SP turned off in UE4SS's `
 file stays. The row, page and spots show. A start goes to SP's stage without SP's scripts: no result comes.
 The game's own Exit or `sbo sp back` bring EVE back.
 
-## Without RoguelikeMode_P
+## SP's rows and its condition pak
 
-SP's game tables pak `RoguelikeMode_P` holds the stage rows `BC_RL_D1` to `BC_RL_D6` and the wave rows a run starts
-from. It carries 14 full SB tables, which must not ship as they are: they wait for their rework into runtime rows.
-Until then the SP assets archive leaves it out and `tools/install.py --sp-assets` installs it only with `--sp-tables`
-(see [assets/sp/README.md](../../../assets/sp/README.md)).
+SP's old game tables pak `RoguelikeMode_P` carried 14 full SB tables, which must not ship as they are. SBO adds SP's
+own rows to SB's tables at run time instead: 1,617 rows in seven batches, `sp1` to `sp7`
+(`native/src/online/modes/sp/sp_rows.h`, written by `tools/sp/rows/gen.py` from the diff of SP v0.1.8's tables against
+build 26123051). They hold the stage rows `BC_RL_D1` to `BC_RL_D6`, the wave, phase and zone event rows, SP's effects,
+items, conditions, turntable tracks and enemies. They also patch the 7 shipped boss rows SP changes. The rows nothing
+reaches stay out. `online/modes/sp/rows/rows.lua` asks the batches one after the other at the title on the coop save files while SP
+is installed, so the EventSpawn rows are in before `FSBGameWorld::Init` files them under their zones. Each batch reads
+`sp<n>=rows added=<n>/<n>` in `sbo-status.txt` once it is in. SP's item and UI string table keys are not added yet.
 
-Without its `.pak`, `.ucas` or `.utoc` in `SB\Content\Paks\~mods`, every start refuses before anything is asked or
-written: `sbo sp start`, the page, the cabinet and the raids. The refusal names the missing files and goes to
-`UE4SS.log`. No other part checks for the pak. SP's menu, the reward shop and the spots have not run in game
-without it yet.
+A pak keeps the name `RoguelikeMode_P`: it holds only the 39 condition assets SP's effect rows load (`SP_MobAlive`,
+`SP_Phase_c02` and the like), no table. It is not in `assets/` until a game test passed: `tools/install.py --sp-pak
+<folder>` copies it into `SB\Content\Paks\~mods`, each file checked against the sha256 the installer pins.
+
+Every start refuses before anything is asked or written while a batch is not in or the pak's `.pak`, `.ucas` or
+`.utoc` is missing: `sbo sp start`, the page, the cabinet and the raids. The refusal names what is missing and goes
+to `UE4SS.log`. A save loaded before the batches went in needs a visit of the title first. None of this has run in
+game yet.
 
 ## What players see
 
@@ -177,8 +185,8 @@ moves EVE to 1.5 m from his place at the kiosk, in SBO Xion only. The log lines 
    coop save, before the Steam link is up, in a Coop session as a guest (the host starts the run), for a tier SP
    does not list or has locked, while a run is under way, while Night Operation's shop screen is open or its run is
    on, while an SBO lobby session record is open or while `sbo-result.txt` holds an unpaid run. It also refuses when
-   `sbo-status.txt` has no `sprun` line (the native part is off or older) and while SP's game tables pak is missing
-   (see [Without RoguelikeMode_P](#without-roguelikemode_p)).
+   `sbo-status.txt` has no `sprun` line (the native part is off or older) and while SP's rows or its condition pak
+   are missing (see [SP's rows and its condition pak](#sps-rows-and-its-condition-pak)).
 2. In SBO Xion, EVE first goes back to the coop save (`sprun back`). The start goes on 5 s after she is there
    (`Run.SETTLE`). A start on the frame her map load ended crashed SB in the stage's load.
 3. SBO writes SP's run request `sbo-sp-request.txt` with a new run id, then asks `sprun start <tier> <stage>`. The

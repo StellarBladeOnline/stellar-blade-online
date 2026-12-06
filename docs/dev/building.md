@@ -26,7 +26,7 @@ there is no runtime DLL to ship.
 `<game>/SB/Binaries/Win64/ue4ss/Mods/StellarBladeOnline`. It refuses while the game runs.
 
 ```
-python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--assets] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]]
+python3 tools/install.py [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--zip [PATH] | --uninstall | --pak <folder>] [--assets] [--realm-pak <folder>] [--sp-assets <archive or folder> [--sp-tables]] [--sp-pak <folder>]
 python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run] [--ue4ss] [--pak <folder>]
 ```
 
@@ -41,7 +41,8 @@ python3 tools/install.py --auth-local [--game <Stellar Blade folder>] [--dry-run
 | `--pak <folder>` | Installs the mod, then copies the hall lobby pak `zSBO_Lobby.pak`, `.ucas` and `.utoc` from the folder into `<game>/SB/Content/Paks/~mods`. With `--dry-run` it changes nothing |
 | `--realm-pak <folder>` | Installs the mod, then copies the realm pak `zSBO_Realm_P.pak`, `.ucas` and `.utoc` (built by `tools/realm/realm_pak_build.py`) from the folder into `<game>/SB/Content/Paks/~mods/SBORealm`. A folder without one of the three files is refused before the tests. Not with `--zip` (the zip takes the realm pak of `assets/sbo`) or `--uninstall`. With `--dry-run` it changes nothing |
 | `--sp-assets <archive or folder>` | Installs the mod, then the Survival Protocol assets from the archive `tools/sp/assets/pack.py` writes or from a folder with the game's paths (see [Survival Protocol assets](#survival-protocol-assets)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing in the game folder |
-| `--sp-tables` | With `--sp-assets`, also copies SP's game tables pak `RoguelikeMode_P` from a folder that holds it. Left out by default |
+| `--sp-tables` | With `--sp-assets`, also copies SP's old game tables pak `RoguelikeMode_P` (14 full SB tables) from a folder that holds it. Left out by default: SBO adds SP's rows itself and refuses rows a table already holds |
+| `--sp-pak <folder>` | Installs the mod, then copies SP's condition pak (`RoguelikeMode_P.pak`, `.ucas` and `.utoc`: its 39 condition assets, no table) from the folder into `<game>/SB/Content/Paks/~mods`, backing up the files it replaces. Each file must have the sha256 `SP_PAK_SHA256` in `tools/install.py` pins. Not with `--zip`, `--uninstall` or `--sp-tables`. With `--dry-run` it changes nothing |
 | `--auth-local` | Builds the owner's test DLL, whose SBO sign-in goes to `http://127.0.0.1:8787` (see [Local sign-in test build](#local-sign-in-test-build)). Not with `--zip` |
 | `--ue4ss` | Installs the mod, then SBO's UE4SS package for the game's build into `<game>/SB/Binaries/Win64` (see [UE4SS](#ue4ss)). Not with `--zip` or `--uninstall`. With `--dry-run` it changes nothing |
 
@@ -99,8 +100,8 @@ still a Git LFS pointer (a clone without `git lfs pull`) stops it with `run git 
 `--assets` copies both sets. A file already in the game folder with the same sha256 stays as it is. The files it
 replaces are backed up into `~/SBO-install-backups/<UTC time>/Paks`. `--zip` puts the `assets/sbo` set into the
 zip at the same paths (`SHA256SUMS.txt` lists the mod folder's files only). The SP paks reach players through the SP
-assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: its 14 full
-SB tables wait for their rework into runtime rows. `--sp-tables` still copies it from a local SP assets folder.
+assets archive, which also holds the menu icons and backgrounds. SP's `RoguelikeMode_P` is not in `assets/`: SBO adds SP's rows
+at run time. The condition pak that keeps the name waits for a game test. `--sp-pak` copies it from a local folder.
 
 ### Survival Protocol assets
 
@@ -113,8 +114,8 @@ python3 -I tools/sp/assets/pack.py --version <assets version> --source <folder> 
 ```
 
 `--source` is required: the folder stays outside the repository. A missing folder stops it with its path. The archive is
-the same bytes for the same files. It leaves out SP's game tables pak `RoguelikeMode_P`: its 14 full SB tables wait
-for their rework into runtime rows. [assets/sp/README.md](../../assets/sp/README.md) says what the archive holds and
+the same bytes for the same files. It leaves out SP's old game tables pak `RoguelikeMode_P`: SBO adds SP's rows at
+run time. [assets/sp/README.md](../../assets/sp/README.md) says what the archive holds and
 how a player installs it by hand.
 
 `--sp-assets` checks the source before the tests run. An archive is unpacked into `build/sp-assets` with 7-Zip first.
