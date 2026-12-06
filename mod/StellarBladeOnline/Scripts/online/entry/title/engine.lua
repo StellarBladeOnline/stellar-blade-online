@@ -126,7 +126,7 @@ function E.env(env,at)
     a.EnvSettingData=env
     return a,full
 end
--- SB's forced light setting env on every world, and taken off every world.
+-- apply_env puts SB's forced light setting env on every world. unapply_env takes it off every world.
 function E.apply_env(env) U.find(E.LIBRARY):ApplySBEnvSettingDataToScene(env) end
 function E.unapply_env() U.find(E.LIBRARY):UnApplySBEnvSettingDataToScene() end
 -- true when the controller's world is rendered, false when SB turned its rendering off.
