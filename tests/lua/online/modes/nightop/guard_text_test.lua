@@ -67,8 +67,8 @@ language='fr'; g.tick()
 assert(#asks==3 and asks[3]==G.request('fr'),'Back to a language asked before: asked again')
 assert(#lines==5 and lines[5]=='text: game language fr -> fr: his 7 lines asked of the native part',lines[5])
 status='guardtext=fault StellarBladeOnline.dll+0x10\n'; g.tick(); g.tick()
-assert(#asks==3 and #lines==6 and lines[6]=='STOP: text: the native part stopped at a fault (StellarBladeOnline.dll+0x10): '
-    ..'his texts stay as they are until the game restarts: TEXT=no',lines[6])
+assert(#asks==3 and #lines==6 and lines[6]=='STOP: text: the native part stopped at a fault '
+    ..'(StellarBladeOnline.dll+0x10): his texts stay as they are until the game restarts: TEXT=no',lines[6])
 local read=reads
 status='guardtext=off\n'; g.tick()
 assert(#asks==3 and #lines==6 and reads==read,'Nothing while it reads off')

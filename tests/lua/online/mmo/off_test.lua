@@ -4,15 +4,15 @@
 dofile('tests/lua/main/isolation.lua')('online.mmo')
 -- The realm sender's asks (online/mmo/acts/): with online.mmo on, a realm_outfit line gives realm outfit and sbo realm
 -- probe on and sbo realm mirror 0 their asks (mmo_test checks realm at's extra words: the fixture has no pawn); with
--- it off, no realm probe, no realm outfit, no realm mirror and no realm at with extra words. sbo-realm-bodies.txt is the
--- native worker's (online/mmo/bodies/feed.h): it writes none while no slot is drawn (feed_test's empty_never_writes),
--- and with no realm mirror ask and no realm session none is. The realm bodies' pass (online/mmo/bodies/bodies.lua):
--- on, its first pass sends realm view; off, no realm view, no realm display and no sbo-realm-display.txt written,
--- even with a body in sbo-realm-bodies.txt and a realm_bodies line that trusts it; off, no show asset (rb_fx) and
--- no spawn UFunction or default object (DESIGN 10.10) looked up either. sbo realm bench 32 mix and sbo realm benchset
--- ring 40 (the body bench, online/mmo/bodies/bench.h): on, both asked; off, neither. The frame export realm_frame
--- (the bodies' name tags): on, the bodies' frame work, a function; off, the loader's stub (main/frame.lua's call
--- does nothing).
+-- it off, no realm probe, no realm outfit, no realm mirror and no realm at with extra words. sbo-realm-bodies.txt is
+-- the native worker's (online/mmo/bodies/feed.h): it writes none while no slot is drawn (feed_test's
+-- empty_never_writes), and with no realm mirror ask and no realm session none is. The realm bodies' pass
+-- (online/mmo/bodies/bodies.lua): on, its first pass sends realm view; off, no realm view, no realm display and no
+-- sbo-realm-display.txt written, even with a body in sbo-realm-bodies.txt and a realm_bodies line that trusts it; off,
+-- no show asset (rb_fx) and no spawn UFunction or default object (DESIGN 10.10) looked up either. sbo realm bench 32
+-- mix and sbo realm benchset ring 40 (the body bench, online/mmo/bodies/bench.h): on, both asked; off, neither. The
+-- frame export realm_frame (the bodies' name tags): on, the bodies' frame work, a function; off, the loader's stub
+-- (main/frame.lua's call does nothing).
 local Loader=require('main.loader')
 local M
 local loader_run=Loader.run

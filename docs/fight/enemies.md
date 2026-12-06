@@ -145,11 +145,11 @@ How the two screens compare during slow motion has not been tested in game yet.
 ### Turning it on and off
 
 It is on by default. Settings > Combat > Shared enemies (experimental) in the [SBO menu](../players/interface.md#settings-tab) shows On. A
-new [sbo-settings.txt](../players/settings.md#sbo-settingstxt) has `shared_enemies=on`; a file with no `shared_enemies` line counts as on
-too. A file from version 0.2 says `shared_enemies=off` and keeps it off until you turn the row on. It starts by itself
-once you are linked and both play a [co-op save](../players/playing-with-a-friend.md#co-op-saves), and changes no enemy on your own save. Enemies get
-linked only while you are on the same map. Turning the row off (`shared_enemies=off`) stops it at once, but not the
-solo test tools below.
+new [sbo-settings.txt](../players/settings.md#sbo-settingstxt) has `shared_enemies=on`; a file with no `shared_enemies`
+line counts as on too. A file from version 0.2 says `shared_enemies=off` and keeps it off until you turn the row on. It
+starts by itself once you are linked and both play a [co-op save](../players/playing-with-a-friend.md#co-op-saves), and
+changes no enemy on your own save. Enemies get linked only while you are on the same map. Turning the row off
+(`shared_enemies=off`) stops it at once, but not the solo test tools below.
 
 In an online session of more than 2 players, shared enemies and every option on them (same place, same spawns, extra
 enemies, shared bosses) run between the host and the first guest only (the guest in ghost slot 0 on the host; when she
@@ -235,8 +235,8 @@ changes. [The cycle line](../online/steam-link-internals.md#the-cycle-line) carr
   `; unpaired: 5003:0 charId, 5005:1 maxhp; 3 of ours not on the host's list`. The last count is the guest's own
   enemies that the host's list lacked since the host's last world change. While a friend is linked, `her=` gives
   their side: `on`, `own-save` (their own save), `off` (shared enemies off), `stopped` (stopped for the run),
-  `waiting` (a load, photo mode, a paused game, `sbo off`, or a reason their `sbo-link.log` gives) or `?` (nothing heard from their
-  game yet).
+  `waiting` (a load, photo mode, a paused game, `sbo off`, or a reason their `sbo-link.log` gives) or `?` (nothing heard
+  from their game yet).
 - Solo test tools: `sbo fight probe` is read only and logs each actor (character id, type, HP, Shield, Stamina) to
   `sbo-fight.log`, where you find the ids for `fight_chars`. With no `fight_chars` list, the line of a Monster that
   `auto` leaves out has `left_out=charId` (the Gorgon or a turret) or `left_out=MaxHP` (more than 500,000
@@ -294,7 +294,8 @@ component back and points the enemy at its own EVE with the game's force target 
 [fight/enemies-internals.md](enemies-internals.md#same-place-enemies) has the details.
 
 - It needs shared enemies running, and only the host's value counts, as with the scaling: Options > Combat > Same
-  place (experimental) in the host's co-op menu, or `same_place=on` in its [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
+  place (experimental) in the host's co-op menu, or `same_place=on` in its
+  [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
 - `aggro` is the host's too, and counts from the next start of shared enemies: Options > Combat > Enemies attack
   (host's), Both players (`aggro=game`) or The host only (`aggro=host`).
 - While shared enemies wait or run, turning the row off stops same place at once on your side (as host, on both
@@ -490,7 +491,8 @@ once both players are more than 120 m from it, and every extra goes when shared 
 not been tested in game yet, and the default is 0.
 
 - Only the host's value counts, from the next `sbo fight on`, and only with `same_spawns=on`: Options > Combat >
-  Extra enemies (host's) in the host's co-op menu, or `enemy_extra` in its [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
+  Extra enemies (host's) in the host's co-op menu, or `enemy_extra` in its
+  [sbo-settings.txt](../players/settings.md#sbo-settingstxt).
 - `sbo-link.log` names each extra by its key: `3758096641:1` is the first enemy's first extra. In both games: `fight
   extra made <key>` and, at the end, `fight extra despawned <key> end`. On the host: `fight extra refused <key> <why>`
   (`full`: 48 extras already; `not made`: the game made none), `fight extra despawned <key> far` (both players more than

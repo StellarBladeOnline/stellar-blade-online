@@ -40,9 +40,10 @@ dyes and effects, the spawn filter, the name tag in your photos, shared quests, 
 revive, the solid partner, the Load Shortcut saves, the PvP test, the SBO lobby, score attack, the fishing tournament,
 Doro races in matches, the photo hunt, the bike, gun mode, the day and night cycle and the emote wheel's D-pad Left
 hold. The status strip shows its compact form. F7's travel to the host is on. A `sbo-settings.txt` written by
-0.5.0-beta.1 to 0.10.0 that holds the old off values is changed once at the next load (see [Settings](players/settings.md#sbo-settingstxt)). Most of these features
-have not been tested in game. `shortcut_load=on` lets `sbo shortcut load` write a developer save that can unlock Steam
-achievements, which cannot be taken back.
+0.5.0-beta.1 to 0.10.0 that holds the old off values is changed once at the next load (see
+[Settings](players/settings.md#sbo-settingstxt)). Most of these features have not been tested in game.
+`shortcut_load=on` lets `sbo shortcut load` write a developer save that can unlock Steam achievements, which cannot be
+taken back.
 
 ## Features
 
@@ -178,7 +179,7 @@ achievements, which cannot be taken back.
 - `sbo leviathan` shows Leviathan, a Naytiba cut from the game whose models and animations are still in its files, as
   a display-only model in front of EVE, with a free camera for filming. `sbo gardener` and `sbo tendril` do the same
   for two more cut Naytibas, the Gardener and the Tendril (see
-  [fight/bosses.md](fight/bosses.md#cut-enemy-preview-coop-leviathan-coop-gardener-and-coop-tendril)). In the viewer none
+  [fight/bosses.md](fight/bosses.md#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril)). In the viewer none
   of them can be fought: the game has no entry for them in its character table (`sbo gardener fight` and
   `sbo tendril fight`, below, add the Gardener's and the Tendril's). `sbo mann`, `sbo nier`, `sbo orcal` and
   `sbo enya`
@@ -187,41 +188,41 @@ achievements, which cannot be taken back.
 - `sbo lion` spawns the Lion, a boss cut from the game, as a real enemy to fight on a co-op save. The game's files keep
   its model, animations and attacks but no table row, so the mod adds the 222 rows it needs to the game's tables in
   memory. `sbo lion intro` plays its entrance first. It writes nothing to a save, and only your game has it (see
-  [fight/bosses.md](fight/bosses.md#cut-boss-coop-lion)).
+  [fight/bosses.md](fight/bosses.md#cut-boss-sbo-lion)).
 - `sbo gardener fight` spawns the Gardener the same way: a cut artillery Naytiba about 20 m tall that never walks and
   shells EVE from its mouth. The mod adds the 13 rows it lacks to the game's tables in memory. It is not tested in game
-  yet (see [fight/bosses.md](fight/bosses.md#cut-enemy-coop-gardener-fight)).
+  yet (see [fight/bosses.md](fight/bosses.md#cut-enemy-sbo-gardener-fight)).
 - `sbo tendril fight` spawns the Tendril the same way, a cut Naytiba that strikes with four chains on its head. The
   game has no skill presentations for its animations either, so the mod builds them in memory from its own clips, and
   adds the 107 rows it lacks. It is not tested in game yet (see
-  [fight/bosses.md](fight/bosses.md#cut-enemy-coop-tendril-fight)).
+  [fight/bosses.md](fight/bosses.md#cut-enemy-sbo-tendril-fight)).
 - `sbo wear` puts EVE in two cut hairs (mechanical cat ears and rabbit ears) and four cut suits, Gothic Rose among
   them, by changing the meshes drawn. Your equipment and saves stay as they are, and your friend's ghost of you shows
-  the look too (see [eve/eve.md](eve/eve.md#cut-hairs-and-suits-coop-wear)).
+  the look too (see [eve/eve.md](eve/eve.md#cut-hairs-and-suits-sbo-wear)).
 - `sbo scene` plays two scenes cut from the game through its own cutscene player, each at its place in the world:
   Emil's farewell from an ending of the first DLC and Orcal's monologue from the 2022 trailer. It writes nothing to a
-  save and has not been tried in game yet (see [story/scenes.md](story/scenes.md#cut-scenes-coop-scene)).
+  save and has not been tried in game yet (see [story/scenes.md](story/scenes.md#cut-scenes-sbo-scene)).
 - `sbo lines` shows the subtitles of four scenes cut before they were voiced in the chat's feed, timed as the game's
   sequences give them: the first meeting with Adam, Quest_Sub_015 with Mann and Orcal's last message, Quinn and Sky
   Hall. The text comes from your game, which has most of them in English and Korean only, so other languages show the
   Korean. `sbo lines enya` plays seven voice takes of Enya and Su that the game never uses. Neither has been tried in
-  game yet (see [story/scenes.md](story/scenes.md#cut-scene-lines-coop-lines)).
+  game yet (see [story/scenes.md](story/scenes.md#cut-scene-lines-sbo-lines)).
 - `sbo fly` and `sbo slowmo` switch on the developer flight (a third press of the space bar in the air, or R2 held)
   and slow motion (R1) that the game ships turned off, on a co-op save. The flight in this form has not been tried in
-  game yet (see [eve/eve.md](eve/eve.md#debug-flight-and-slow-motion-coop-fly-and-coop-slowmo)).
+  game yet (see [eve/eve.md](eve/eve.md#debug-flight-and-slow-motion-sbo-fly-and-sbo-slowmo)).
 - `sbo glide` brings back EVE's cut glide: with Jump held in the air, she falls at a tenth of the normal gravity, on a
-  co-op save. It has not been tried in game yet (see [eve/eve.md](eve/eve.md#cut-glide-coop-glide)).
+  co-op save. It has not been tried in game yet (see [eve/eve.md](eve/eve.md#cut-glide-sbo-glide)).
 - `sbo chainspin` asks for EVE's cut Tachy Mode ChainSpin once, while she is in Tachy Mode: a spin of four hits whose
   last one stuns, with no button and no wing animation. `sbo devmenu` runs the 20 rows of the game's developer menu
   that still work (no damage, speed, attack, gauges, enemy rows), and `sbo devinfo` opens its quest debugger or
   player info panel. These test commands have not been tried in game yet (see
-  [eve/eve.md](eve/eve.md#cut-tachy-skill-coop-chainspin) and
-  [cutmenus/menus.md](cutmenus/menus.md#developer-menu-coop-devmenu-and-coop-devinfo)).
+  [eve/eve.md](eve/eve.md#cut-tachy-skill-sbo-chainspin) and
+  [cutmenus/menus.md](cutmenus/menus.md#developer-menu-sbo-devmenu-and-sbo-devinfo)).
 - `sbo emote <name>` plays one of EVE's clips through the game's own animation call: 31 photo-mode poses held until
   she moves (grouped under the categories of the game's cut Social Action menu), two waves, and six clips of hers made
   for two enemies with no character in the game files: the Chariot, which was cut (its struggle and her takedown on
   it), and Kali, possibly an early name of a shipped enemy (her takedown on Kali and Kali's grab). It has not been
-  tried in game yet (see [eve/eve.md](eve/eve.md#emotes-coop-emote)).
+  tried in game yet (see [eve/eve.md](eve/eve.md#emotes-sbo-emote)).
 - The emote wheel: hold F2 (`emote_key`), or D-pad Left for 0.3 s on a controller (`emote_pad`), to open a wheel in
   the look of the game's own item wheel. Point at an emote with the mouse or the right stick and let go: EVE plays it,
   as `sbo emote <name>` does. Its 8 pages are Greeting, Expression, Orders, Emotions, Pose 1, Pose 2, Dance and Cut.
@@ -231,7 +232,7 @@ achievements, which cannot be taken back.
   camp each one starts at. `sbo shortcut load` writes one as co-op slot 5 for Load Game, without its achievement
   list. It needs `shortcut_load=on` (the default), and what is left of the developer's progress can still unlock
   Steam achievements. Neither has been tried in game yet (see
-  [cutmenus/menus.md](cutmenus/menus.md#cut-load-shortcut-saves-coop-shortcut)).
+  [cutmenus/menus.md](cutmenus/menus.md#cut-load-shortcut-saves-sbo-shortcut)).
 - At its first run the mod opens a guide of nine pages, with art of Mother Sphere by timediffer24. The Guide row of the
   co-op menu and `sbo guide` open it again (see [players/interface.md](players/interface.md#guide)).
 - Each player's .pak mods are named over the link, and a notice says which ones the other player lacks. A friend's CNS
@@ -288,9 +289,9 @@ she recorded in the room. Each game sends its splits and its time. The host's ga
 sends the ranking, the shortest time first. Each player's best time on a track goes in `sbo-records.txt` (see
 [Races in a match](online/modes/race.md#races-in-a-match)). The free-for-all is not built: at 0
 nobody travels to an arena and nothing is scored. Leave reloads the save made at Join, next to the recruiter. Five hall
-lobbies replace the training room when the hall lobby pak is installed; the code is in this version, but the pak is not published yet. `sbo pvp`
-tests PvP damage between two linked friends: hits on a stand-in at the friend's ghost take HP off her EVE, never below
-1 HP. See [SBO lobby and matches](online/lobby.md).
+lobbies replace the training room when the hall lobby pak is installed; the code is in this version, but the pak is not
+published yet. `sbo pvp` tests PvP damage between two linked friends: hits on a stand-in at the friend's ghost take HP
+off her EVE, never below 1 HP. See [SBO lobby and matches](online/lobby.md).
 
 Tested in game, on one PC only: the Join and the travel to Xion's training room (2026-11-12) and to a hall lobby with a
 local pak (2026-11-14), each time with a Search that found nobody and hosted a lobby. Not tested in game: Leave and the

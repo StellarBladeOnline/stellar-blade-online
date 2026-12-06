@@ -1295,9 +1295,9 @@ local tests = {
         M.menu = nil
         eq(given.thumbs.menu_open(), false, 'no SBO menu: nothing waits')
     end,
-    -- sbo closet menu and the Closet row (M.closet_open.open, handed to the commands): the SBO menu closes at once, then
-    -- the next closet tick asks M.pause_open_equip once. 'opened' and 'shown' (the open menu now on Equipment) tell
-    -- nothing; 'locked', 'off' and no export tell closet.equip.no_open once.
+    -- sbo closet menu and the Closet row (M.closet_open.open, handed to the commands): the SBO menu closes at once,
+    -- then the next closet tick asks M.pause_open_equip once. 'opened' and 'shown' (the open menu now on Equipment)
+    -- tell nothing; 'locked', 'off' and no export tell closet.equip.no_open once.
     sbo_closet_menu_opens_the_equipment_page = function()
         local M, _, _, given = wire({})
         local T = require('ui.text')

@@ -264,8 +264,8 @@ line. The status lines and the native part's own lines are listed in
 The native part reports Lily's signal in `sbo-status.txt`:
 
 - `signal=`, the quests' rows and the borrowed choice row, in the same forms as the `lion=` line (see
-  [Cut boss](../fight/bosses.md#cut-boss-coop-lion)): `signal=off` before an ask, `signal=rows added=25/25 asks=1 spawns=? char=0/0
-  skills=0/0 stance=0/0` once the 25 rows are in.
+  [Cut boss](../fight/bosses.md#cut-boss-sbo-lion)): `signal=off` before an ask,
+  `signal=rows added=25/25 asks=1 spawns=? char=0/0 skills=0/0 stance=0/0` once the 25 rows are in.
 - `lily=`, her choice list, in the forms of the `roxanne=` line (see
   [Night Operation's shop screen and Roxanne's choices](../online/modes/nightop-shop.md#status-lines)): `on` is
   her eight rows with the borrowed one in front, `off` her own eight in any order.

@@ -234,5 +234,5 @@ A challenge spawns only the solo run's monster rows and the three dummy rows, th
 wave keys in the same range, `0xD8000000` to `0xD8FFFFFF`. Like the solo run, it adds or edits no table row, starts no
 rule, writes no save, and fires no zone event other than the full heal. It gives no item or reward. Its kills count
 toward nothing but the game's general kill achievements, as the solo run's do (see
-[What a run touches](nightop.md#what-a-run-touches)). The only file a challenge writes is `sbo-records.txt`. The Shooting Range
-also puts one widget on screen, the cut `WB_ShootingTrainingTest`.
+[What a run touches](nightop.md#what-a-run-touches)). The only file a challenge writes is `sbo-records.txt`. The
+Shooting Range also puts one widget on screen, the cut `WB_ShootingTrainingTest`.

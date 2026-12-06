@@ -89,12 +89,12 @@ The bike stays on its map. While she plays another map, F3 says where it is. Bac
 arrives.
 
 Where it stands is kept for each save and each Steam account, in a small file in the mod folder
-(`sbo-bike-<steamid>-<saves><index>.txt`, see [players/saves.md](../players/saves.md#what-the-mod-reads-and-writes)). It survives map
-changes, a Lua reload (Ctrl+R) and a game restart. A co-op save and the solo save it was copied from each have their
-own bike. Restoring a save backup does not move it. A New Game started over a used slot finds the old save's bike, on
-the map where it was left: F3 then says it is on another map until she brings it to Xion. While the mod cannot read
-which save is loaded (a game build other than the pinned one, `saves=off`), the place stays in memory until the next
-Lua load.
+(`sbo-bike-<steamid>-<saves><index>.txt`, see [players/saves.md](../players/saves.md#what-the-mod-reads-and-writes)). It
+survives map changes, a Lua reload (Ctrl+R) and a game restart. A co-op save and the solo save it was copied from each
+have their own bike. Restoring a save backup does not move it. A New Game started over a used slot finds the old save's
+bike, on the map where it was left: F3 then says it is on another map until she brings it to Xion. While the mod cannot
+read which save is loaded (a game build other than the pinned one, `saves=off`), the place stays in memory until the
+next Lua load.
 
 In the SBO lobby (the Xion lobby or one of the halls) the bike starts with no place, so her first ride there comes out
 under her. Nothing she parks there is written. When she leaves the lobby, her save's bike is back where she left it.
@@ -289,5 +289,6 @@ plugin of Eve On Wheels.
 The hidden copy of `bike_pose=rig` (`vehicles/bike/rig.lua`) adapts the puppet ride of Eve Hoverbike by kwisatz
 (GitHub sarojratul). He gave his written permission on 2026-11-20 to adapt that code into Stellar Blade Online under
 the SBO License 1.0 or any later version
-([his comment on pull request 11](https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384)).
-No file of Eve Hoverbike ships with Stellar Blade Online.
+([his comment on pull request
+11](https://github.com/StellarBladeOnline/stellar-blade-online/pull/11#issuecomment-7047471384)). No file of Eve
+Hoverbike ships with Stellar Blade Online.

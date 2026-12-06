@@ -186,7 +186,8 @@ do
     assert(GunMode.allowed(2,fire))
     for _,kind in ipairs({0,1,3,5,6,10,15,16,19}) do assert(not GunMode.allowed(kind,fire),kind) end
     assert(not GunMode.allowed(2,'MultiplayTest_ZoneE_059') and not GunMode.allowed(2,nil))
-    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/gunmode/mode.lua','rb')); local src=f:read('a'); f:close()
+    local f=assert(io.open('mod/StellarBladeOnline/Scripts/fight/gunmode/mode.lua','rb'))
+    local src=f:read('a'); f:close()
     local _,calls=src:gsub('CreateSBZoneEvent%(','')
     assert(calls==1,calls..' CreateSBZoneEvent calls in mode.lua')
     local guard=src:match('local function zone_event%(kind,name%)(.-)\r?\nend')

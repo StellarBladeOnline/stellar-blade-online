@@ -15,11 +15,11 @@ skill presentation (Show) of EVE's uses them, so no button plays it. The prologu
 `N_TachyNPC_SwingChain` plays the Show `CH_NPC_TachyNPC/Skill/N_TachyNPC_SwingChain`, which plays EVE's own ChainSpin
 animation (3.25 s, nine steps) and takes the two moves.
 
-`sbo chainspin` adds EVE's version to the game's tables in memory with the [cut Lion's rows](../fight/bosses.md#cut-boss-coop-lion) (11
-of the 237: the skill `P_Eve_Tachy_Skill_ChainSpin1_1`, its nine steps and an effect), then asks the game to apply that
-effect on EVE. The effect starts the skill only while she is in Tachy Mode; outside it, nothing happens. It is a test
-command, left out of the usage line, and runs only on a [co-op save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as
-`[SBO][CS]`.
+`sbo chainspin` adds EVE's version to the game's tables in memory with the [cut Lion's
+rows](../fight/bosses.md#cut-boss-sbo-lion) (11 of the 237: the skill `P_Eve_Tachy_Skill_ChainSpin1_1`, its nine steps
+and an effect), then asks the game to apply that effect on EVE. The effect starts the skill only while she is in Tachy
+Mode; outside it, nothing happens. It is a test command, left out of the usage line, and runs only on a [co-op
+save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as `[SBO][CS]`.
 
 - The steps are copies of ChainStab's, the first of EVE's four Tachy skills, with the Tachy NPC's timing and moves. Its
   four hits strike through the same weapon and arm collision as ChainStab, within 10 m of her, each for a quarter of
@@ -174,9 +174,9 @@ The game's code holds two developer tools that it ships switched off: a flight m
 waits on a setting of the game's (`UseFlyingActionKey`, `UseTimeControlKey`) that only a cheat command sets, and that
 command does nothing in the released game. `sbo fly on` and `sbo slowmo on` have the native part set the setting in
 the game's memory, and `off` puts the game's value back. These test commands are left out of the usage line, need the
-native part and run on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. `sbo fly on` is refused while EVE
-rides the [bike](../vehicles/bike.md), whose drift key R2 is also the flight key. The flight was tried in game once, with the game's
-Z key.
+native part and run on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. `sbo fly on` is refused
+while EVE rides the [bike](../vehicles/bike.md), whose drift key R2 is also the flight key. The flight was tried in game
+once, with the game's Z key.
 The first space bar start was tried on 2026-10-26 and started no flight, since it read a flag the game never sets; the
 current one has not been tried in game.
 

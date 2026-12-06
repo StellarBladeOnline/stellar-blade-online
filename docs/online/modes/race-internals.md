@@ -191,8 +191,8 @@ A part that applies keeps the values it finds once, then sets 0 each frame, coun
 (a stance push writes the four fields; SB's significance manager writes the tick option). A part that stops applying
 (the ask gone, EVE gone, a scene) writes the kept values back on the same live object at once. After a map change her
 component is another object: the kept values are dropped unwritten when the old object is gone. They are taken again
-from the new one while the ask holds. A pause changes nothing. `sbo off` (`block()` in `glue/tick/status.inc`) and a new Lua
-load (the `sbo-session.txt` block of `glue/tick/worker.inc`) clear both asks. The game thread then puts back what it
+from the new one while the ask holds. A pause changes nothing. `sbo off` (`block()` in `glue/tick/status.inc`) and a new
+Lua load (the `sbo-session.txt` block of `glue/tick/worker.inc`) clear both asks. The game thread then puts back what it
 kept at its next frame, after `sbo off` too. It holds nothing more until Lua asks again. An ask `on` is refused off
 the pinned build, after `sbo off` and after a fault. The first fault closes the part's latch for the game run after
 one try to put back what is kept, on live objects only.

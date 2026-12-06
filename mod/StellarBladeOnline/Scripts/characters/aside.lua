@@ -4,7 +4,8 @@
 -- A Stellar Closet look set aside while a character is worn (characters/front.lua calls it). take() reads the
 -- closet's worn choices through its exports (choices(), off()), keeps them in sbo-character-closet.txt and takes the
 -- look off; give() wears them again (wear(choices)) and clears the file once the closet wears them. The file outlives
--- a game start, so the look comes back at the next sbo character off. o.closet() is M.closet (the stub of an off closet module reads nil).
+-- a game start, so the look comes back at the next sbo character off. o.closet() is M.closet (the stub of an off closet
+-- module reads nil).
 local Aside={}
 -- A fit id as one word: every byte outside A-Z a-z 0-9 _ . - becomes %XX.
 local function enc(s) return (tostring(s):gsub('[^%w_%.%-]',function(c) return string.format('%%%02X',c:byte()) end)) end

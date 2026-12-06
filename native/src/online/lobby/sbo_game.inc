@@ -227,7 +227,8 @@ __declspec(noinline) SboStep sbo_step_body(SboStep step) {
     sbo_job.why = lobby::entry_guard(r);
     sbo_job.slot = r.slot;
     if (sbo_job.why == lobby::Why::none)
-      sbo_job.difficulty = game_function<DifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
+      sbo_job.difficulty =
+          game_function<DifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
     std::snprintf(text, sizeof text,
                   "sbo enter E1: slot %d, flow %d, phase 0x%x, queue %u, manager 0x%llx (Lua's 0x%llx), difficulty "
                   "%d: %s",
@@ -312,10 +313,10 @@ __declspec(noinline) SboStep sbo_step_body(SboStep step) {
       }
     }
     sbo_job.why = lobby::warp_guard(r, sbo_job.record, zone_row != nullptr, zone_row ? zone_row[lobby::kZoneType] : 0);
-    const uint8_t *world_row =
-        sbo_job.why == lobby::Why::none
-            ? game_function<WorldRow>(lobby::kWorldRow)(reinterpret_cast<void *>(tables), 0, zone_row + lobby::kZoneWorld)
-            : nullptr;
+    const uint8_t *world_row = sbo_job.why == lobby::Why::none
+                                   ? game_function<WorldRow>(lobby::kWorldRow)(reinterpret_cast<void *>(tables), 0,
+                                                                               zone_row + lobby::kZoneWorld)
+                                   : nullptr;
     if (sbo_job.why == lobby::Why::none && !world_row)
       sbo_job.why = lobby::Why::zone;
     uint8_t ret = 0, after = 0;
@@ -437,7 +438,8 @@ __declspec(noinline) SboStep sbo_step_body(SboStep step) {
                   "%u, +0x2f9f %u, +0x3688 %u, +0xa20 %u, +0xb60 %u; difficulty %u, reload call %s: %s",
                   sbo_job.word, r.flow, unsigned(r.phase), r.slot, r.record_slot, r.coop, r.logic, r.reload, r.a3fc8,
                   r.a2f9f, r.bc, r.warp, r.camp, t,
-                  lobby::return_guard(r) == lobby::Why::none ? (al ? "1" : "0") : "not made", lobby::why_name(sbo_job.why));
+                  lobby::return_guard(r) == lobby::Why::none ? (al ? "1" : "0") : "not made",
+                  lobby::why_name(sbo_job.why));
     sbo_job.lines.push_back(text);
     if (sbo_job.why != lobby::Why::none)
       return SboStep::stopped;
@@ -470,10 +472,11 @@ __declspec(noinline) SboStep sbo_step_body(SboStep step) {
     if (s == lobby::ReloadWatch::Step::timeout)
       return sbo_stop(lobby::Why::timeout);
     // R8: SB's difficulty back to T when the load left another, with E10a's effect reset on our EVE.
-    const uint8_t was = game_function<DifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
+    const uint8_t was =
+        game_function<DifficultyOf>(lobby::kDifficultyOf)(at<uint64_t>(client + lobby::kDifficultyAlias));
     if (was != sbo_job.difficulty) {
-      game_function<SetDifficulty>(lobby::kSetDifficulty)(reinterpret_cast<void *>(client), uint32_t(sbo_job.difficulty),
-                                                        0);
+      game_function<SetDifficulty>(lobby::kSetDifficulty)(reinterpret_cast<void *>(client),
+                                                          uint32_t(sbo_job.difficulty), 0);
       game_function<OneArg>(lobby::kEffectsReset)(reinterpret_cast<void *>(logic));
     }
     std::snprintf(text, sizeof text, "sbo %s R8: difficulty %u%s%d", sbo_job.word, unsigned(was),

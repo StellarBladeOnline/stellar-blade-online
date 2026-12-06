@@ -57,15 +57,15 @@ does an outfit CNS puts on. That body mesh becomes her own look, which `sbo clos
 never does. The closet's own wears and previews never count as a change. After `sbo closet off` nothing is watched
 until the next wear. A hidden section the game shows again is hidden again. Her own look and the worn words are kept
 in `sbo-closet.txt`. In the closet's files each byte of an outfit id outside letters, digits, `_`, `.` and `-` is
-written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented letter reads back the same. `sbo closet off` and `sbo off` give her own look back and clear the file. At the next Lua
-load or game start, once EVE is in the world, the closet gives her own look back and wears the kept words again. A
-wear or preview before that (on a loading screen or with the game paused) gives her own look back first and drops the
-kept words. Words
+written as `%XX`, so a pack's UniqueFitID with a space, a colon or an accented letter reads back the same.
+`sbo closet off` and `sbo off` give her own look back and clear the file. At the next Lua load or game start, once EVE
+is in the world, the closet gives her own look back and wears the kept words again. A wear or preview before that (on a
+loading screen or with the game paused) gives her own look back first and drops the kept words. Words
 it can no longer wear (an outfit pack removed) are dropped with one log line. Her own look stays.
 
-`sbo closet wear` and a wear from the Equipment page refuse while SBO itself holds EVE's body or her rig: while she rides the
-bike, with the Doro look on (`sbo race look`), with the rifle out in gun mode, while an emote plays or while a
-[`sbo wear`](../eve/eve.md#cut-hairs-and-suits-coop-wear) suit is on. `sbo closet off` still works then. `sbo wear`
+`sbo closet wear` and a wear from the Equipment page refuse while SBO itself holds EVE's body or her rig: while she
+rides the bike, with the Doro look on (`sbo race look`), with the rifle out in gun mode, while an emote plays or while a
+[`sbo wear`](../eve/eve.md#cut-hairs-and-suits-sbo-wear) suit is on. `sbo closet off` still works then. `sbo wear`
 refuses a suit the other way round while a closet look is on EVE or waits to be worn again after a Lua load. So the
 closet and `sbo wear` never set her body mesh against each other. A `sbo wear` hair stays on with a closet look,
 since the closet never sets her hair component.
@@ -393,10 +393,10 @@ click on its Light hint takes the next one:
 
 Shift+O and Shift+U step the intensity of both up and down by 0.25, from x0.25 to x2. On a pad Square held with LT
 or RT steps it in Camera/Lighting. A left or right click on the Brightness hint steps it there too. The light set in
-Camera/Lighting stays on every closet page, list and row: no page changes it. The preset and the intensity are saved in `sbo-closet-studio.txt` at each change and
-survive a restart. Leaving the page, another tab, a map change or `sbo off` takes our lights off and gives the studio
-its own lights back. The preset goes on again at the next visit. Reset Stellar Closet sets Game at x1 again. The
-values are starting values, to tune in game.
+Camera/Lighting stays on every closet page, list and row: no page changes it. The preset and the intensity are saved in
+`sbo-closet-studio.txt` at each change and survive a restart. Leaving the page, another tab, a map change or `sbo off`
+takes our lights off and gives the studio its own lights back. The preset goes on again at the next visit. Reset Stellar
+Closet sets Game at x1 again. The values are starting values, to tune in game.
 
 ### Colours
 
@@ -418,10 +418,10 @@ Left, right, Select or a click on the row turns it on or off. While a role is on
 Green and Blue, in 0-255 (the settings menu's own slider, `WB_Setting_Slider_Slot`). Left and right step a slider. A
 click on its bar sets it there. A role turned on for the first time starts at 226 226 226 (the White swatch), which
 keeps the look. A role turned off keeps its colour for the next time it is on. A colour change shows on the studio
-and on EVE at once. It is saved at once in `sbo-closet-colour.txt`, apart from the look. The palette survives a restart. The file holds one word for each role with a colour
-(`primary=on:0.515,0.007,0.021`). A word of the earlier swatch file (`primary=crimson`) reads as that swatch's
-colour, on. `sbo closet colour <role> <swatch>` still takes the 14 swatch names: White, Black, Charcoal, Silver,
-Gold, Crimson, Wine, Rose, Violet, Navy, Azure, Teal, Emerald and Sand.
+and on EVE at once. It is saved at once in `sbo-closet-colour.txt`, apart from the look. The palette survives a restart.
+The file holds one word for each role with a colour (`primary=on:0.515,0.007,0.021`). A word of the earlier swatch file
+(`primary=crimson`) reads as that swatch's colour, on. `sbo closet colour <role> <swatch>` still takes the 14 swatch
+names: White, Black, Charcoal, Silver, Gold, Crimson, Wine, Rose, Violet, Navy, Azure, Teal, Emerald and Sand.
 
 On each shown material slot of a worn piece that a set role reaches, the closet makes a dynamic material instance
 (it reuses one the game put there) and sets the role's parameter. `Base Color Tint` multiplies the piece's base
@@ -542,8 +542,9 @@ and mix again. It also goes on again when a value changes. Once a second the clo
 `GetMorphTarget`. Gun mode rebuilds her body by putting another body mesh on and hers back in one frame, which empties
 the morph curves. A name that reads 0 is gone and puts the whole shape on again. So does a name that reads the value
 of the pack's shape key on that piece: after the rebuild the options layer writes it back first. A name that reads
-any other value is left alone: another mod wrote it last. A look that drops a name takes it off. Her own look (`sbo closet off`, the None tile on the last piece) and `sbo off` take the closet's names off her
-body. A morph set by another mod stays. Nothing changes while Tachy Mode pauses the mix.
+any other value is left alone: another mod wrote it last. A look that drops a name takes it off. Her own look
+(`sbo closet off`, the None tile on the last piece) and `sbo off` take the closet's names off her body. A morph set by
+another mod stays. Nothing changes while Tachy Mode pauses the mix.
 
 A shape change shows on the studio and on EVE at once. It is saved at once in `sbo-closet-shape.txt`, apart from the
 look. The shape survives a restart. Reset Stellar Closet sets every value back to 0.
@@ -574,11 +575,11 @@ a pack ponytail says that pack hairs usually carry their own. No ponytail hides 
 the hair's or ponytail's `PonyPhysics`, else the one the game names from her body mesh.
 
 Colour: a stock hair's variants are its salon colours (the variations of its material group). Its options (set with
-`sbo closet option`: the Equipment page has no options page for a hair yet) are the Variant and, for each material whose parent chain reaches
-`MA_CH_Hair`, Root colour and Tip colour (Dye colour too where the instance sets one) with R, G and B sliders. Other
-masters (the Nikke hair, a hairpin) get no colour row. A stock ponytail worn with a stock hair that has colour
-controls follows the hair's variant and colours. Under a stock hair with no colour controls (the two cut hairs among
-them) or a pack hair the ponytail keeps its own variant and values.
+`sbo closet option`: the Equipment page has no options page for a hair yet) are the Variant and, for each material whose
+parent chain reaches `MA_CH_Hair`, Root colour and Tip colour (Dye colour too where the instance sets one) with R, G and
+B sliders. Other masters (the Nikke hair, a hairpin) get no colour row. A stock ponytail worn with a stock hair that has
+colour controls follows the hair's variant and colours. Under a stock hair with no colour controls (the two cut hairs
+among them) or a pack hair the ponytail keeps its own variant and values.
 A pack hair or ponytail has the options of its pack as a pack outfit does. The colour palette never paints a hair.
 
 A hair's Colour and options page has a Parts section: the pack's own toggles, else one toggle per material slot of

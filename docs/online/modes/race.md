@@ -368,7 +368,7 @@ Your best time on each track goes in `sbo-records.txt` in the mod folder as `bes
 the challenges' bests. `<sum>` is the track's sum, a number made of all its numbers, so two tracks of one name from two
 hosts never share a line. Your game writes it at your own finish when it beats the stored time, through a
 `sbo-records.txt.tmp` and a rename, as the challenges do (see
-[Best runs](challenges.md#best-runs-coop-recordstxt)). The host's ranking does not change it. Races in an online
+[Best runs](challenges.md#best-runs-sbo-recordstxt)). The host's ranking does not change it. Races in an online
 session keep no best time. The log says `[SBO][DR] best on <name>: <ms> ms (was <ms or none>)`.
 
 ### Settings and commands

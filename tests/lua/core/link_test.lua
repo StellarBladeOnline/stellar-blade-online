@@ -1422,8 +1422,8 @@ do
     assert(g==5 and n==2 and source=='peer')
     assert(select('#',link.remote(2))==0 or link.remote(2)==nil,'No table in slot 2')
     -- Her asset names (sbo-names-<k>.txt, the native part appends): read from an offset, only whole lines; false
-    -- once the file is shorter than the offset, gone or has a new head line (the slot was reset). Our loaded objects (sbo-loaded-<k>.txt):
-    -- appended a line at a time; nil removes the file.
+    -- once the file is shorter than the offset, gone or has a new head line (the slot was reset). Our loaded objects
+    -- (sbo-loaded-<k>.txt): appended a line at a time; nil removes the file.
     local NAMES,LOADED='C:\\Mod\\sbo-names-2.txt','C:\\Mod\\sbo-loaded-2.txt'
     files[NAMES]='name 1 sound /Game/Sound/A.A - - -\n'
     local text,at=link.slot(2).names(0)

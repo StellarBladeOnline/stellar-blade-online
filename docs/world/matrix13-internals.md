@@ -6,8 +6,9 @@ The player's side of the area is in [Matrix XIII](matrix13.md), and the quests t
 WorldTable row `DLCMatrix13` (ID 2800) points to `/Game/Art/BG/WorldMap_DLC_01/Level_P/MXIII_P`, a map that no pak of
 build 24463856 holds (the paks of build 26123051 were not listed again; Ghidra holds the code, not the paks).
 ZoneTable keeps its four zones (`Zone_DLC02_10` to `Zone_DLC02_40`, IDs 2800 to 2815) and EventSpawnTable 92 spawn rows
-for them, but no camp, zone warp, world transition or cheat row leads there. `sbo mxiii` tests one way in. The zMXIII_P test pak, built outside the repository from shipped Matrix 11 levels and never in the
-mod's zip, puts a map at that path. Its first four builds add these spawn points:
+for them, but no camp, zone warp, world transition or cheat row leads there. `sbo mxiii` tests one way in. The zMXIII_P
+test pak, built outside the repository from shipped Matrix 11 levels and never in the mod's zip, puts a map at that
+path. Its first four builds add these spawn points:
 
 - v1: one named `DLC02_10_Camp_01`;
 - v2: those of a camp's objects;
@@ -693,10 +694,11 @@ join the shipped Messages (5), Announcements (5) and Log Data (8) groups.
 
 The words go the way of the camp names: the same pass adds 50 entries from `game/record_text.h` to
 `StringTable_Records`, again whenever a table no longer holds its first entry (a table only a Lua LoadAsset held may be
-collected and loaded again without ours [inference]), and `sbo-status.txt` goes from `recordtext=wait` to `recordtext=ready`. The batch waits for that
-line and for `camptext=ready`, and `travel.lua` loads the string table once if nothing else has. Like the other batches
-it goes in at the title only while the game uses the co-op save files and the test pak is there, and `sbo mxiii` does
-not wait for it. The entries reach every player's live table but no row outside the batch names them.
+collected and loaded again without ours [inference]), and `sbo-status.txt` goes from `recordtext=wait` to
+`recordtext=ready`. The batch waits for that line and for `camptext=ready`, and `travel.lua` loads the string table once
+if nothing else has. Like the other batches it goes in at the title only while the game uses the co-op save files and
+the test pak is there, and `sbo mxiii` does not wait for it. The entries reach every player's live table but no row
+outside the batch names them.
 
 The save keeps the unlocks and red dots by alias, so `sbo saves export` refuses a save that holds one
 ([players/saves.md](../players/saves.md#co-op-saves)), and these aliases must never change. Rows the title batch added stay until the game

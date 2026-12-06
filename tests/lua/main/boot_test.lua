@@ -457,7 +457,8 @@ assert(#asked==before,'Nothing asked on bad input')
 sbo('basesuit'); assert(basesuits==1 and last():find('OK: base suit',1,true),last())
 sbo('where'); assert(wheres==1 and last():find('OK: where map=/game/e04',1,true),last())
 sbo('cns','reset'); assert(cns_args=='reset' and last():find('OK: cns reset',1,true),last())
--- sbo look: what the ghost shows, changed in the table the ghost holds until the mod reloads, and the ghost built again.
+-- sbo look: what the ghost shows, changed in the table the ghost holds until the mod reloads, and the ghost built
+-- again.
 local LOOK_USE='[SBO] STOP: Use: sbo look [cloth|dyes|effects|drone|sounds|faces on|off]\n'
 sbo('look')
 assert(last()=='[SBO] OK: look: cloth=on dyes=off effects=off drone=on sounds=on faces=on (sbo look '

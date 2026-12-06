@@ -420,8 +420,8 @@ A later check, buy or request writes it again only when the SteamID changed.
 | `native/src/online/modes/sp/run.h` | The native trip with no Windows call: the guards, the stage pick by its word, the trip's states, the status line. `run_game.inc` reads the game and calls SB on the game thread. `run_worker.inc` takes Lua's requests |
 
 `main/pass.lua` calls `M.sp.tick` every 250 ms, also after `sbo off` (the relay then writes `link=down` once and
-does nothing more). The clerk ticks after the relay, also after `sbo off`. The relay runs the run's tick after its own. The run's tick runs the economy's payout only while
-no run is under way.
+does nothing more). The clerk ticks after the relay, also after `sbo off`. The relay runs the run's tick after its own.
+The run's tick runs the economy's payout only while no run is under way.
 
 The shared menu code reaches the module only through its exports. `main/ui.lua` hands `M.sp_page` to the menu.
 `main/pass.lua` asks `M.sp_spots.hint` for the hint. `main/keys.lua` and `main/input.lua` ask `M.sp_spots.press` before

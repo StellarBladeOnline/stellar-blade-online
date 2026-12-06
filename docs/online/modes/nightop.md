@@ -99,9 +99,9 @@ Protocol, with its author's permission (see [Credits](../../../README.md#credits
 | `sbo nightop stop` | End the run that is on, Night Operation or a challenge, on any save. `sbo off` ends it too |
 | `sbo nightop revive` | In a co-op run with `revive=on`, while your EVE is down: revive her yourself, a few times a run (see [Down and revive](#down-and-revive)) |
 | `sbo nightop` | The run's wave, run time, score and kills while a run is on, then the census: how many living characters stand within 40 m of EVE, and the wave monsters still in the world that show a wave key, each with its run number (8 at most are named). The game shows a monster's wave key only in a networked game, so this list is empty in practice |
-| `sbo nightop shop` | Open the game's own shop screen with the items of the [reward shop](nightop-shop.md), your points shown as Beta Seeds (see [The shop screen](nightop-shop.md#the-shop-screen-coop-nightop-shop)) |
+| `sbo nightop shop` | Open the game's own shop screen with the items of the [reward shop](nightop-shop.md), your points shown as Beta Seeds (see [The shop screen](nightop-shop.md#the-shop-screen-sbo-nightop-shop)) |
 | `sbo nightop buy` | Your points and the seven items, in the console |
-| `sbo nightop buy <n> [count]` | Buy 1 to 10 of item n with your points (see [Buying from the console](nightop-shop.md#buying-from-the-console-coop-nightop-buy)) |
+| `sbo nightop buy <n> [count]` | Buy 1 to 10 of item n with your points (see [Buying from the console](nightop-shop.md#buying-from-the-console-sbo-nightop-buy)) |
 
 ### Before your first run
 
@@ -251,7 +251,7 @@ The card counts down the level's time limit. The card and the notices of a solo 
 level. The guest's card and her start notice do (see [Starting a run together](#starting-a-run-together)). The start
 answer, `sbo nightop` (`run 0x2A level hard: wave, wave 2/5, ...`), the `start:` line in `UE4SS.log`
 (`... map <map> level hard; census: ...`) and the `result:` line (`challenge=night_hard`) name it. Each level keeps its
-own best run (see [Best runs](challenges.md#best-runs-coop-recordstxt)).
+own best run (see [Best runs](challenges.md#best-runs-sbo-recordstxt)).
 
 ### Score and the end of a run
 
@@ -280,7 +280,7 @@ result: success waves=5/5 kills=20 score=731 time=5:28 find_ms=0.9/2.4 challenge
 while monsters are tracked, and at each wave's start and finds. It asks the engine for the characters of one class
 (`GetAllActorsOfClass`); up to 0.6.0-beta.3 the run used `FindAllOf`, which walks every object (25 to 80 ms in game).
 A success that beats the best run kept in `sbo-records.txt` is written there. `best=` gives the best after the run
-(see [Best runs](challenges.md#best-runs-coop-recordstxt)).
+(see [Best runs](challenges.md#best-runs-sbo-recordstxt)).
 
 Monsters still alive when a run ends, written-off ones after a success included, stay in the world as ordinary enemies.
 They no longer score. The mod has no safe way to remove them. Ctrl+R during a run ends it with no result. Its
@@ -516,8 +516,8 @@ Each section that left this page is listed under its old name, with its new plac
 | Section | Now in |
 | --- | --- |
 | The reward shop | [nightop-shop.md](nightop-shop.md) |
-| The shop screen (`sbo nightop shop`) | [nightop-shop.md](nightop-shop.md#the-shop-screen-coop-nightop-shop) |
-| Buying from the console (`sbo nightop buy`) | [nightop-shop.md](nightop-shop.md#buying-from-the-console-coop-nightop-buy) |
+| The shop screen (`sbo nightop shop`) | [nightop-shop.md](nightop-shop.md#the-shop-screen-sbo-nightop-shop) |
+| Buying from the console (`sbo nightop buy`) | [nightop-shop.md](nightop-shop.md#buying-from-the-console-sbo-nightop-buy) |
 | Night Operation at Roxanne's | [nightop-shop.md](nightop-shop.md#night-operation-at-roxannes) |
 | Challenges (`sbo challenge`) | [challenges.md](challenges.md) |
 | The challenges | [challenges.md](challenges.md#the-challenges) |
@@ -526,12 +526,12 @@ Each section that left this page is listed under its old name, with its new plac
 | The Shooting Range for two | [challenges.md](challenges.md#the-shooting-range-for-two) |
 | Score | [challenges.md](challenges.md#score) |
 | The card and the result panel | [challenges.md](challenges.md#the-card-and-the-result-panel) |
-| Best runs (`sbo-records.txt`) | [challenges.md](challenges.md#best-runs-coop-recordstxt) |
+| Best runs (`sbo-records.txt`) | [challenges.md](challenges.md#best-runs-sbo-recordstxt) |
 | What a challenge touches | [challenges.md](challenges.md#what-a-challenge-touches) |
 | The two previews | [nightop-previews.md](nightop-previews.md) |
 | Before you try a preview | [nightop-previews.md](nightop-previews.md#before-you-try-a-preview) |
-| Preview 1: the probe (`sbo no`) | [nightop-previews.md](nightop-previews.md#preview-1-the-probe-coop-no) |
-| Preview 2: the recruiter (`sbo recruiter`) | [nightop-previews.md](nightop-previews.md#preview-2-the-recruiter-coop-recruiter) |
+| Preview 1: the probe (`sbo no`) | [nightop-previews.md](nightop-previews.md#preview-1-the-probe-sbo-no) |
+| Preview 2: the recruiter (`sbo recruiter`) | [nightop-previews.md](nightop-previews.md#preview-2-the-recruiter-sbo-recruiter) |
 | Where to stand | [nightop-previews.md](nightop-previews.md#where-to-stand) |
 | What it does, in order | [nightop-previews.md](nightop-previews.md#what-it-does-in-order) |
 | His language | [nightop-previews.md](nightop-previews.md#his-language) |

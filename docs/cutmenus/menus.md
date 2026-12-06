@@ -101,9 +101,9 @@ neither has been tried in game yet.
 
 `sbo devmenu` gives back the rows among those 87 that grant nothing by themselves and whose lasting effects a row of
 its own can end. `sbo devmenu` or `sbo devmenu list` lists them,
-and `sbo devmenu <row>` runs one, on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. The mod reads each effect's ID from the
-game's EffectTable by name and asks the game to apply it on EVE, through the same request as
-[`sbo chainspin`](../eve/eve.md#cut-tachy-skill-coop-chainspin). Its lines go to `UE4SS.log` as `[SBO][DM]`, one per
+and `sbo devmenu <row>` runs one, on a [co-op save](../players/playing-with-a-friend.md#co-op-saves) only. The mod reads
+each effect's ID from the game's EffectTable by name and asks the game to apply it on EVE, through the same request as
+[`sbo chainspin`](../eve/eve.md#cut-tachy-skill-sbo-chainspin). Its lines go to `UE4SS.log` as `[SBO][DM]`, one per
 effect: `devmenu attack30: SBApplyEffectMe Test_ShieldDamageUpMe30 (9000178) on EVE (guid 228)`.
 
 | Row | What it does |
@@ -171,8 +171,9 @@ manager, as the game opens its menus. Both panels only read, so they run on any 
 would open one of its own panels: the mod makes the same tests as the game's client tick (`FUN_141cd5270`) before its
 open. On the title screen or during a load the line says `not in game` or `not playing`. The tick's other tests read
 client fields and the zone's type; their lines name each one, such as `the zone's type is not 3`. `sbo off` closes
-them. The boss challenge debug panel cannot open: like the menu's, its code is not in the build. The native part's lines go to `sbo-link.log`: `sbo devinfo quest asked: at the game thread's next
-frame`, then `devinfo quest: 0 closed, 1 opened`, or `devinfo quest refused: not playing, 0 closed`.
+them. The boss challenge debug panel cannot open: like the menu's, its code is not in the build. The native part's lines
+go to `sbo-link.log`: `sbo devinfo quest asked: at the game thread's next frame`, then
+`devinfo quest: 0 closed, 1 opened`, or `devinfo quest refused: not playing, 0 closed`.
 
 ### In the co-op menu
 

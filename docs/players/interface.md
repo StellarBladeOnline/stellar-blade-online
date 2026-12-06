@@ -110,9 +110,9 @@ rows. No row runs `sbo off`.
 
 | Page | Rows |
 | --- | --- |
-| EVE's cut moves | Debug flight, Slow motion and Glide, each On or Off: [`sbo fly`](../eve/eve.md#debug-flight-and-slow-motion-coop-fly-and-coop-slowmo), `sbo slowmo` and [`sbo glide`](../eve/eve.md#cut-glide-coop-glide) |
-| Developer menu | The rows of [`sbo devmenu`](../cutmenus/menus.md#developer-menu-coop-devmenu-and-coop-devinfo) as switches and buttons, with the developer panel (`sbo devinfo`) |
-| Cut models | The model viewer of [`sbo leviathan`](../fight/bosses.md#cut-enemy-preview-coop-leviathan-coop-gardener-and-coop-tendril) and its six other commands: a model, a part, a skin, Show, Free camera and Remove |
+| EVE's cut moves | Debug flight, Slow motion and Glide, each On or Off: [`sbo fly`](../eve/eve.md#debug-flight-and-slow-motion-sbo-fly-and-sbo-slowmo), `sbo slowmo` and [`sbo glide`](../eve/eve.md#cut-glide-sbo-glide) |
+| Developer menu | The rows of [`sbo devmenu`](../cutmenus/menus.md#developer-menu-sbo-devmenu-and-sbo-devinfo) as switches and buttons, with the developer panel (`sbo devinfo`) |
+| Cut models | The model viewer of [`sbo leviathan`](../fight/bosses.md#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril) and its six other commands: a model, a part, a skin, Show, Free camera and Remove |
 
 A switch shows what the mod asked in this Lua load and the game took. The mod does not read the game's own state, so
 a save load or a Ctrl+R can leave a switch out of step with the game. Most rows need a
@@ -187,7 +187,8 @@ the Online tab.`, or `Nobody can join a private session.` in a Private one. `sbo
 `invitation`, `closed`) and `host_key` always host at once. While you host, a host request whose word (the one typed,
 else `who_can_join`) differs from your session's is refused: leave first. The screen closes by itself outside a world,
 when the game pauses or shows the mouse cursor for one of its own screens, when the UI turns off and once you are in a
-lobby (after an invite you accepted, for example). `sbo ui reset` and the [focus watchdog](#focus-watchdog) close it too.
+lobby (after an invite you accepted, for example). `sbo ui reset` and the [focus watchdog](#focus-watchdog) close it
+too.
 
 If one of the game's widgets cannot be made, the screen draws the same rows, headers and hints with the menu's own
 parts. `UE4SS.log` then says `[SBO][UI] create: part <class>: <why>; left out until the mod reloads` once. It
@@ -348,8 +349,8 @@ it sees: `pad: XInput pads connected: 0` (the slots, 0 to 3), `pad: no XInput pa
 `pad: no XInput in System32: the controller works only through Slate's handler`. At sbo off the mod gives the game's
 input back and reads XInput: `pad: Slate's handler given back (sbo off); XInput instead`. The `engine=` line of
 `sbo-status.txt` says which one it reads, `pad=slate` or `pad=xinput`. `UE4SS.log` says `[SBO] pad: menu` each
-time a View hold reaches an open screen of the mod; `[SBO] pad: function wheel` each time a D-pad Right hold asks for the function wheel;
-`[SBO] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
+time a View hold reaches an open screen of the mod; `[SBO] pad: function wheel` each time a D-pad Right hold asks for
+the function wheel; `[SBO] pad: chat` each time LB and D-pad Left ask for the chat box, or `pad: chat ignored: <why>`;
 `[SBO] pad: wheel` each time a D-pad Left hold asks for the [emote wheel](#emote-wheel), or
 `pad: wheel ignored: <why>`. With an older `StellarBladeOnline.dll` it says
 `Native pad unavailable (no controller in the co-op menu): <why>` once. The keyboard works as before.
@@ -690,9 +691,9 @@ included) or shows one of its own screens, and in your own photo mode.
 
 The guide has nine pages on what the mod adds, with the Mother Sphere art by timediffer24 on the left. At the mod's
 first run it opens on the title screen once the on-screen UI has loaded, and the [co-op saves](playing-with-a-friend.md#co-op-saves) question
-waits until it closes. You can open it again from the Guide row of the SBO menu's Help tab or with `sbo guide`, on the title screen
-or in the world, but not while the game is paused or shows one of its own screens, and not while the co-op saves'
-question, the host's question, the chat box or the code box is open.
+waits until it closes. You can open it again from the Guide row of the SBO menu's Help tab or with `sbo guide`, on the
+title screen or in the world, but not while the game is paused or shows one of its own screens, and not while the co-op
+saves' question, the host's question, the chat box or the code box is open.
 
 | Key | In the guide |
 | --- | --- |
@@ -910,8 +911,8 @@ When the native part answers off (not the game build it knows, after `sbo off`, 
 A click on the tab stops the tab with the `[PT] STOP` line, as before the page. RB on Settings goes to Equipment. LB
 on Equipment goes to Settings.
 
-If the page fails while it shows, it hides. The pause menu closes and the SBO menu opens on its Online tab. At `sbo off` the page
-hides and the pause menu closes as Back closes it.
+If the page fails while it shows, it hides. The pause menu closes and the SBO menu opens on its Online tab. At `sbo off`
+the page hides and the pause menu closes as Back closes it.
 
 ### Testing the page in the game
 
@@ -1089,8 +1090,8 @@ the mouse, the keyboard or a gamepad. Tabs without a region stay hidden.
 the keyboard or a gamepad, moving left and right should follow the focus. A region past the 9th still does not show.
 Added tabs appear at once, without the game's fade-in.
 
-The screen writes nothing to your save and unlocks no trophy. After `sbo off`, or if a check fails, the screen goes back to the game's 7
-tabs. Screens already open keep their tabs until they close. These lines tell you what happened:
+The screen writes nothing to your save and unlocks no trophy. After `sbo off`, or if a check fails, the screen goes back
+to the game's 7 tabs. Screens already open keep their tabs until they close. These lines tell you what happened:
 
 - `sbo-link.log`: `region tabs on: 0x145c44978 swapped from the Region logic's init to our hook` at start, and
   `region tabs: <n> records added, <n> in the list, <n> tabs in the Region logic` once, for the first screen opened. With

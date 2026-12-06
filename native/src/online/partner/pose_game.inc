@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, sbo_tick's body.
+// The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, sbo_tick's
+// body.
 
 namespace sbo::pose {
 namespace {

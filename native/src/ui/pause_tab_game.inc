@@ -4,7 +4,8 @@
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The pause menu's Online and Shop tabs (ui/pause_tab.h): the hook in the GameMenu logic's input slot, SB's own close
 // for sbo_pause_close, the entry into tab 9 or 10 for sbo_pause_enter and sbo_pause_enter_shop and the tab read for
-// sbo_pause_page, on the game thread. pause_tab_worker.inc swaps the hook in and out; sbo_pad hands its open to Lua as the pad's event 12.
+// sbo_pause_page, on the game thread. pause_tab_worker.inc swaps the hook in and out; sbo_pad hands its open to Lua as
+// the pad's event 12.
 
 namespace sbo::pose {
 namespace {

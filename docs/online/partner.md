@@ -204,8 +204,8 @@ The ghost lets your EVE through:
 - while the ghost is hidden.
 
 A dodge into the ghost stops at it, where it would pass through an enemy. Turn it off in the menu if it gets in your
-way (see [players/troubleshooting.md](../players/troubleshooting.md#stuck-at-a-doorway-with-the-solid-partner)). `sbo status` shows
-`collide=` on the ghost's line.
+way (see [players/troubleshooting.md](../players/troubleshooting.md#stuck-at-a-doorway-with-the-solid-partner)).
+`sbo status` shows `collide=` on the ghost's line.
 
 Enemies your game runs are moved out of your friend's ghost by the rule the game uses between them and your EVE. An
 enemy her game runs meets her real EVE there. On a slow link a push can come from where she stood a moment ago. That

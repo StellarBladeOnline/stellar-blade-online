@@ -281,7 +281,7 @@ runs. The copy is in no file, so a Lua reload during its 13 s leaves it until th
 The tests of 2026-10-23 and 2026-10-24, on game build 24463856, settled the rows, the Lion's skills, its walk and its
 idle pose. The rows read back as written and the Lion spawned from them. It ran its skills, ran at EVE and hit her. It
 stayed in its idle pose because its mesh had no animation instance (see
-[Cut boss: `sbo lion`](bosses.md#cut-boss-coop-lion)). None of this has been checked on build 26123051.
+[Cut boss: `sbo lion`](bosses.md#cut-boss-sbo-lion)). None of this has been checked on build 26123051.
 
 Only the game can settle these:
 

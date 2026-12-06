@@ -9,8 +9,8 @@
 -- and SB's own reload, the title's put-back, sbo off while warping, and the status line. Then the waiting room at each
 -- arrival (the room shown, EVE to her spot, the fence), the spots' re-place, the rounds' ids, sbo lobby hop and back,
 -- and a Lua reload in the lobby. Then the menu camera (made once, the view switched to it and back, swept after a Lua
--- reload), sbo lobby view and view set, and sbo lobby seq. Last, the arrival's hold: the warps that arm it, the ends that
--- disarm it, what the lobby still waits for (unready) and the chairs' budget under the hold.
+-- reload), sbo lobby view and view set, and sbo lobby seq. Last, the arrival's hold: the warps that arm it, the ends
+-- that disarm it, what the lobby still waits for (unready) and the chairs' budget under the hold.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local Sbo=require('online.lobby.sbo')
 local S=Sbo.SPOTS
@@ -1256,9 +1256,9 @@ landed(HOTEL)
 tick(AT_HOTEL,1)
 eve.at={X=-557,Y=-68,Z=97}
 assert(sb.near_seat()==nil,'A skipped seat')
--- The arrival's hold: each warp into a lobby arms it (the entry's, a guest's follow, a Private match's, sbo lobby back),
--- the hop to an arena does not; a lobby warp the native part ends without an arrival, SB's own reload and sbo off
--- disarm it.
+-- The arrival's hold: each warp into a lobby arms it (the entry's, a guest's follow, a Private match's, sbo lobby
+-- back), the hop to an arena does not; a lobby warp the native part ends without an arrival, SB's own reload and sbo
+-- off disarm it.
 math.random=function() return 2 end
 fresh(); entered()
 assert(list(asked)==ENTER..',sbo warp 9102 0 9202 0' and hold.arms==1,list(asked))

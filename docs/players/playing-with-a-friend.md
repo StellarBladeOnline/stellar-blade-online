@@ -50,8 +50,9 @@ More about sessions:
   [Notices](interface.md#notices)).
 
 The ghost is display only. Items, unlocks and progress are not copied between your two games, except the consumables
-you send with [`sbo gift`](../cutmenus/menus.md#cut-mailbox-coop-gift), which leave one co-op save and go into the other. The experimental
-[shared enemies](../fight/enemies.md#shared-enemies-experimental) are on by default and run on [co-op saves](#co-op-saves) only.
+you send with [`sbo gift`](../cutmenus/menus.md#cut-mailbox-sbo-gift), which leave one co-op save and go into the other.
+The experimental [shared enemies](../fight/enemies.md#shared-enemies-experimental) are on by default and run on [co-op
+saves](#co-op-saves) only.
 
 Achievements follow one rule: a shared enemy you fight together counts for both of you, and nothing done without you
 reaches your save. The mod never unlocks an achievement itself. Your game unlocks them from what happens in your own
@@ -489,9 +490,9 @@ each: one that holds rows of the Matrix XIII area's zones (names that start with
 there), one that names Lily's quests A Second Signal or On Time ([world/lily-signal.md](../world/lily-signal.md)) and
 one that names a Matrix XIII record (`Records_MX13_...` or `Ach_Album_Unlock_MX13_...`). It also refuses a developer
 save that
-[`sbo shortcut load`](../cutmenus/menus.md#loading-one-coop-shortcut-load) wrote in co-op slot 5 (`StellarBladeCoop04.sav`, so N is 4),
-played or not, since the developer's progress and cut items would land in your own save. The rules are in
-[saves.md](saves.md#co-op-saves). The export has not been tested in game yet.
+[`sbo shortcut load`](../cutmenus/menus.md#loading-one-sbo-shortcut-load) wrote in co-op slot 5
+(`StellarBladeCoop04.sav`, so N is 4), played or not, since the developer's progress and cut items would land in your
+own save. The rules are in [saves.md](saves.md#co-op-saves). The export has not been tested in game yet.
 
 ## Synced photo mode
 
@@ -500,8 +501,8 @@ until the photographer leaves photo mode. The paused player can open the pause m
 so both of you can pose for one shot. With both in photo mode, each game resumes only when both have left. The pause is
 the game's own pause, held in memory only, and nothing is saved. This has not been tested in game yet.
 
-- Both PCs need `photo_sync=both` (the default) in [sbo-settings.txt](settings.md#sbo-settingstxt). `notice` on either PC gives
-  a notice and no pause. `off` gives neither.
+- Both PCs need `photo_sync=both` (the default) in [sbo-settings.txt](settings.md#sbo-settingstxt). `notice` on either
+  PC gives a notice and no pause. `off` gives neither.
 - Selfie mode gives a notice only, because the game itself does not pause in selfie mode.
 - The pause ends when the photographer leaves photo mode, when the connection is lost (after 10 s; it comes back if
   they are still in photo mode when they return), when either of you leaves (F8), with `sbo off`, and after
@@ -554,10 +555,10 @@ on by default and have not been tested in game yet. Back up your saves before yo
 (see [saves.md](saves.md)), and keep Steam Cloud off.
 
 They run while a friend is linked, both players play a co-op save and both have them on: Options > Saves > Shared
-quests (experimental) in the co-op menu, or `shared_quests=on` in [sbo-settings.txt](settings.md#sbo-settingstxt). The row asks
-`sbo quests on` or `sbo quests off` at once, and with the setting on the mod asks `sbo quests on` by itself once a
-load. In an online session of more than 2 players, they run between the host and each guest. Steps go from the host
-to the guest, except a step the guest makes first (see below). Four times a second the
+quests (experimental) in the co-op menu, or `shared_quests=on` in [sbo-settings.txt](settings.md#sbo-settingstxt). The
+row asks `sbo quests on` or `sbo quests off` at once, and with the setting on the mod asks `sbo quests on` by itself
+once a load. In an online session of more than 2 players, they run between the host and each guest. Steps go from the
+host to the guest, except a step the guest makes first (see below). Four times a second the
 host's game reads its own quests, and when an Epic, Sub or Request quest moves (the quest starts, one of its tasks is
 done, or a group of its tasks ends), it sends that quest's state to the guest. Her game makes the same step through
 the game's own quest functions, at most one step every 250 ms, when both of these hold:

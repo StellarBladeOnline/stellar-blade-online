@@ -28,7 +28,8 @@ uint64_t story_trip_lost = 0, story_trip_since = 0;
 // Two reads the game's run makes too (the action's row) or the pass makes each frame (our zone), out of line for the
 // latch as hook 1. No SB call, no allocation, no lock.
 __declspec(noinline) void story_trip_read(const int64_t *action) {
-  const uint64_t row = *reinterpret_cast<const uint64_t *>(reinterpret_cast<const uint8_t *>(action) + lobby::kAliasIndex);
+  const uint64_t row =
+      *reinterpret_cast<const uint64_t *>(reinterpret_cast<const uint8_t *>(action) + lobby::kAliasIndex);
   const uintptr_t client = world_global(story::kClientAt);
   const uint64_t zone = game::plausible(client) ? at<uint64_t>(client + story::kClientZone) : 0;
   if (story_trip_count < kStoryTrips)

@@ -4,7 +4,8 @@
 -- online/modes/race/commands.lua: sbo race look on is refused while EVE rides the bike, with nothing asked of the Doro
 -- look; once she is off, the look starts. sbo race match, alone or with status, says race_match, the count of
 -- official tracks (online/modes/race/match/tracks.lua) and the round's state line; pick sets the round's pick and
--- puts a name (not random or a number) into sbo-tracks.txt; other words after it get its use why. Without the Steam link there is no round: the status says so, pick is refused.
+-- puts a name (not random or a number) into sbo-tracks.txt; other words after it get its use why. Without the Steam
+-- link there is no round: the status says so, pick is refused.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 local looks=0
 local rides=true

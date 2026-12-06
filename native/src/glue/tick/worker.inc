@@ -662,8 +662,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     fx_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "effects off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx (part %d); the ghost goes on "
-                  "without effects until the game restarts",
+                  "effects off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx (part %d); the ghost "
+                  "goes on without effects until the game restarts",
                   static_cast<unsigned long long>(fx_fault_code.load()),
                   static_cast<unsigned long long>(fx_fault_rva.load()),
                   static_cast<unsigned long long>(fx_fault_address.load()), fx_fault_part.load());
@@ -673,8 +673,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     warp_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "warp read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no revive by the friend "
-                  "until the game restarts",
+                  "warp read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no revive by the "
+                  "friend until the game restarts",
                   static_cast<unsigned long long>(warp_fault_code.load()),
                   static_cast<unsigned long long>(warp_fault_rva.load()),
                   static_cast<unsigned long long>(warp_fault_address.load()));
@@ -704,8 +704,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     travel_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "travel off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no travel to the host until "
-                  "the game restarts",
+                  "travel off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no travel to the host "
+                  "until the game restarts",
                   static_cast<unsigned long long>(travel_fault_code.load()),
                   static_cast<unsigned long long>(travel_fault_rva.load()),
                   static_cast<unsigned long long>(travel_fault_address.load()));
@@ -715,8 +715,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camps_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camps read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; sbo travel probe and sbo "
-                  "mxiii leave refused until the game restarts",
+                  "camps read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; sbo travel probe "
+                  "and sbo mxiii leave refused until the game restarts",
                   static_cast<unsigned long long>(camps_fault_code.load()),
                   static_cast<unsigned long long>(camps_fault_rva.load()),
                   static_cast<unsigned long long>(camps_fault_address.load()));
@@ -726,8 +726,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     camp_text_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "camp names off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the Matrix XIII camps keep "
-                  "the names they show until the game restarts",
+                  "camp names off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the Matrix XIII "
+                  "camps keep the names they show until the game restarts",
                   static_cast<unsigned long long>(camp_text_fault_code.load()),
                   static_cast<unsigned long long>(camp_text_fault_rva.load()),
                   static_cast<unsigned long long>(camp_text_fault_address.load()));
@@ -737,8 +737,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     uidev_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "input device read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no uidev line "
-                  "until the game restarts",
+                  "input device read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; no uidev "
+                  "line until the game restarts",
                   static_cast<unsigned long long>(uidev_fault_code.load()),
                   static_cast<unsigned long long>(uidev_fault_rva.load()),
                   static_cast<unsigned long long>(uidev_fault_address.load()));
@@ -748,8 +748,8 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     cycle_fault_logged = true;
     char text[200];
     std::snprintf(text, sizeof text,
-                  "New Game+ read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the cycle line keeps "
-                  "its last read until the game restarts",
+                  "New Game+ read off: fault 0x%08llx at StellarBladeOnline.dll+0x%llx reading 0x%llx; the cycle line "
+                  "keeps its last read until the game restarts",
                   static_cast<unsigned long long>(cycle_fault_code.load()),
                   static_cast<unsigned long long>(cycle_fault_rva.load()),
                   static_cast<unsigned long long>(cycle_fault_address.load()));

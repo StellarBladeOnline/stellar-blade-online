@@ -298,9 +298,10 @@ std::string sbo_job_ask(const sbo::Request &request) {
                         sbo_run.record.state == lobby::Record::warping && !sbo_run.late;
   if (const lobby::Why why = lobby::enter_refusal(record.state, sbo_busy(), warp_due);
       request.sbo == SboAsk::enter && why != lobby::Why::none)
-    return refuse(why, sbo_busy()             ? std::string("an SBO entry or warp is already running")
-                       : why == lobby::Why::busy ? lobby::sidecar_name(n) + " reads warping and the warp's arrival is due"
-                                               : lobby::sidecar_name(n) + " reads " + lobby::record_name(record.state));
+    return refuse(why, sbo_busy() ? std::string("an SBO entry or warp is already running")
+                       : why == lobby::Why::busy
+                           ? lobby::sidecar_name(n) + " reads warping and the warp's arrival is due"
+                           : lobby::sidecar_name(n) + " reads " + lobby::record_name(record.state));
   if (sbo_busy())
     return refuse(lobby::Why::busy, "an SBO entry or warp is already running");
   if (request.sbo != SboAsk::enter && !slot_ok)

@@ -19,7 +19,8 @@ local function sep() return env.dir and env.dir:find(BS, 1, true) and BS or "/" 
 local function trim(d) return (d:gsub("[/" .. BS .. "]+$", "")) end
 local function read(path) return env.io.read(path) end
 
--- (lua486) SP's folder with its last part RoguelikeMode replaced by StellarBladeOnline; nil when it does not end that way
+-- (lua486) SP's folder with its last part RoguelikeMode replaced by StellarBladeOnline; nil when it does not end that
+-- way
 function M.sbo_dir()
     if not env.dir then return nil end
     local head = trim(env.dir):match("^(.*[/" .. BS .. "])RoguelikeMode$")

@@ -174,7 +174,7 @@ Monsters still alive after a time up or a death stay in the room as ordinary ene
 Your best match run of each challenge goes in `sbo-records.txt` as `best_match_<name>=<score> <seconds>`, beside the
 solo challenges' `best_<name>` lines, which a match never changes. A match plays with the lobby's `Preset_Eve_Max` in
 the lobby room, so its bests are kept apart. The file is read and written as for the solo challenges (see
-[Best runs](challenges.md#best-runs-coop-recordstxt)): only after a success that beats the stored match best, never
+[Best runs](challenges.md#best-runs-sbo-recordstxt)): only after a success that beats the stored match best, never
 when a monster never came or nothing was killed. The host's ranking does not change it. It stays on your PC.
 
 ## Settings and commands

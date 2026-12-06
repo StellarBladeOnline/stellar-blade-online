@@ -574,10 +574,10 @@ function Wear.new(o)
             or aside=='outside' and 'aside until sbo character '..choice or 'waiting for EVE in the world'
         return true,'sbo character: '..choice..(mixed and ' mix' or '')..', '..state
     end
-    -- sbo character probe: what the game does with the worn body now, for the log. How many BoneTree slots of the body's
-    -- skeleton hold AnimationScaled (2), and the bone lengths the animation gives (world distances between joints from
-    -- GetSocketLocation: thigh = Thigh to Calf, calf = Calf to Foot, upper arm = UpperArm to Forearm) with the
-    -- pelvis height over Root. The lengths are the worn mesh's when the real size works, EVE's when it does not.
+    -- sbo character probe: what the game does with the worn body now, for the log. How many BoneTree slots of the
+    -- body's skeleton hold AnimationScaled (2), and the bone lengths the animation gives (world distances between
+    -- joints from GetSocketLocation: thigh = Thigh to Calf, calf = Calf to Foot, upper arm = UpperArm to Forearm) with
+    -- the pelvis height over Root. The lengths are the worn mesh's when the real size works, EVE's when it does not.
     -- Then the class of the body's PostProcessAnimInstance, its bDisablePostProcessBlueprint and the class of SBHair's
     -- AnimScriptInstance (reflected properties of USkeletalMeshComponent, UE 4.26 SkeletalMeshComponent.h): 'none'
     -- for no instance, '?' when the read fails.

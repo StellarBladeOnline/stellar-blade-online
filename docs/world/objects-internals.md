@@ -42,7 +42,8 @@ The worker swaps the R1, R2 and R4 slots once a run, when the gates first open (
 co-op save, no match lobby or SBO lobby session), on the pinned build only. Each swap is one aligned 8-byte
 compare-and-swap from the game's run to our hook, as the spawn filter does, so a slot that holds another mod's value is
 left as it is and logged. R3's slot is the one the SBO lobby hooks for the recruiter's Join (`game/sbo.h`'s
-`kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook hands each ZoneEvent action to the shared world before its own Join test. `sbo off` and the first fault swap our slots
+`kJoinSlot`): `join_slot_install()` swaps it once for whichever of the two features needs it first. The lobby's hook
+hands each ZoneEvent action to the shared world before its own Join test. `sbo off` and the first fault swap our slots
 back.
 
 Each hook reads the node before it calls the game's run and pushes a fixed-size root into a ring of 64. The hook

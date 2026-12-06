@@ -161,14 +161,14 @@ feature or drops the input.
   chair seats her at GO it does not teleport her: she sits out.
 - The [bike](../vehicles/bike-internals.md) writes to the player actor too. It adds one skeletal mesh component to EVE's
   actor, hung on her main mesh and hidden until she rides. While she rides it sets her main mesh's relative rotation for
-  the lean and drives her with its own drive (`sbo-drive.txt`, the four values, a velocity and a yaw). Through the native
-  part it turns 54 of SB's actions off in the player controller's `InputActionStateMap` (each one's state kept) and
-  plays the riding pose in her custom animation slot. It writes `sbo-bike.txt` (her main mesh's relative rotation and
-  location) before any of it. A dismount, `sbo off`, `bike=off`, a new EVE and the ride's first error put it all back:
-  the pose stopped, each action's kept state written back unless SB changed it during the ride, the four values, her
-  mesh. The next Lua load puts her mesh back from `sbo-bike.txt`; the native part turns the actions back on and stops
-  the pose itself at a new Lua load. Its preload keeps a handle to SB's own async load of the bike's mesh and the riding
-  clip, released at `bike=off` and `sbo off`. All of it runs under its own SEH latch ([The bike: how it
+  the lean and drives her with its own drive (`sbo-drive.txt`, the four values, a velocity and a yaw). Through the
+  native part it turns 54 of SB's actions off in the player controller's `InputActionStateMap` (each one's state kept)
+  and plays the riding pose in her custom animation slot. It writes `sbo-bike.txt` (her main mesh's relative rotation
+  and location) before any of it. A dismount, `sbo off`, `bike=off`, a new EVE and the ride's first error put it all
+  back: the pose stopped, each action's kept state written back unless SB changed it during the ride, the four values,
+  her mesh. The next Lua load puts her mesh back from `sbo-bike.txt`; the native part turns the actions back on and
+  stops the pose itself at a new Lua load. Its preload keeps a handle to SB's own async load of the bike's mesh and the
+  riding clip, released at `bike=off` and `sbo off`. All of it runs under its own SEH latch ([The bike: how it
   works](../vehicles/bike-internals.md#status-words-and-the-latch)). The parked bike adds a plain actor with the bike's
   mesh to the level of its map. Each other player's parked bike on the map EVE stands on adds one more. Their paths go
   to `sbo-bike-stand.txt` and `sbo-bike-copies.txt`, so the next Lua load removes them. They block EVE and enemies. A
@@ -263,9 +263,9 @@ feature or drops the input.
   request, on a co-op save, for a camp of her own table that her game already knows by name, under its own SEH latch:
   a fault turns it off until the game restarts. The revive calls the game's respawn on the downed player's own EVE,
   once per death, at the death screen only. No address, pointer or name index goes over the network for either.
-- `sbo lion` adds [the Lion's 78 rows](../fight/bosses-internals.md#the-rows) to the game's tables through the game's own AddRow, on the game
-  thread with no logic task in flight, after a check of each table's vtable, AddRow slot and row size, under their own
-  SEH latch. No shipped row changes, no row is added twice and nothing is written to disk.
+- `sbo lion` adds [the Lion's 78 rows](../fight/bosses-internals.md#the-rows) to the game's tables through the game's
+  own AddRow, on the game thread with no logic task in flight, after a check of each table's vtable, AddRow slot and row
+  size, under their own SEH latch. No shipped row changes, no row is added twice and nothing is written to disk.
 - `sbo off` stops engine access, the link and every feature until the game restarts, even across a Lua reload,
   because the native part keeps the flag.
 - The DLL pins itself in memory, so a Lua reload that frees the script's libraries never unloads code the worker is

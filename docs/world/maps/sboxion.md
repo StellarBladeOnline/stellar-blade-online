@@ -19,7 +19,8 @@ lower street. EVE walks down to it from the gate G18. [The Tetrapod's door](#the
 Tetrapod interior. [The NPCs](#the-npcs) are display bodies in those rooms and in the district: eleven today. The
 commands are left out of the usage line.
 They run on a [co-op save](../../players/playing-with-a-friend.md#co-op-saves), alone or in an online session. In a
-session each player enters with `sbo xion` and sees the other's ghost there. Their lines go to `UE4SS.log` as `[SBO][SX]` and the native part's to `sbo-link.log`.
+session each player enters with `sbo xion` and sees the other's ghost there. Their lines go to `UE4SS.log` as
+`[SBO][SX]` and the native part's to `sbo-link.log`.
 
 ## The test pak
 

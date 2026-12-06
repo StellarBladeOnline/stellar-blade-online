@@ -200,9 +200,9 @@ end
 -- (closet/equip/salon.lua), over closet/equip/rows.lua's rows of a model with no filter (Rows applies it) and the
 -- icons of closet/equip/icons.lua. The page ticks both at most every EquipPage.TICK s from M.closet.tick, the list
 -- only on the Equipment page. The salon's page may not read as tab 1, so its walk (two FindAllOf) runs at most every
--- FIND s while the game stays paused since the Equipment page showed, never while SB's list shows. sbo off takes their rows out of
--- SB's lists. The filter is the page's (M.closet_equip.filter); until the page is built it reads 'all'. While a closet
--- page hides SB's list (showing) the list keeps its state.
+-- FIND s while the game stays paused since the Equipment page showed, never while SB's list shows. sbo off takes their
+-- rows out of SB's lists. The filter is the page's (M.closet_equip.filter); until the page is built it reads 'all'.
+-- While a closet page hides SB's list (showing) the list keeps its state.
 local Rows=require('closet.equip.rows')
 local equip_fits=require('closet.fits')
 local model=require('closet.ui.model').new({slots=require('closet.slots'),fits=equip_fits,

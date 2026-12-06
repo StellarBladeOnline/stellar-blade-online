@@ -16,9 +16,9 @@
 -- any other. SB's logic stops while the game is paused, so paused time does not count. After SETTLE+LATE s of play
 -- with no fall the payment failed. Where SB's logic runs its queue was not read, so a remove still queued then may take
 -- the money later; betacrystal she picks up meanwhile can also hide the fall. After the remove a read with no answer in
--- READ s or a read that fails goes again; before it, either is failed. The engine line holds the last items answer only, which sbo
--- gift's reads share, so a read with no answer in LOST s goes again with its number. One payment at a time; nothing of
--- it is kept across Lua loads.
+-- READ s or a read that fails goes again; before it, either is failed. The engine line holds the last items answer
+-- only, which sbo gift's reads share, so a read with no answer in LOST s goes again with its number. One payment at a
+-- time; nothing of it is kept across Lua loads.
 -- Called here: the player controller's ItemBucketItemRemove request, on bucket type 1, EVE's GUID, BetaCrystal and
 -- PRICE only. Never called: a save, a shop, an add.
 local Shop=require('core.items')

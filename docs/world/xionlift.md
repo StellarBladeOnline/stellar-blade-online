@@ -48,7 +48,8 @@ EVE is put on its floor and the gate rises.
 
 When SBO Xion refuses the warp, or the map does not change within 20 s going down (40 s for the reload going up),
 the cabin goes back to its place. The gate rises and a notice says the lift went back. A map change that is not the
-lift's own (a fast travel, a death) ends the ride there with EVE's input given back. In an online session each player rides alone on their own lift, as with `sbo xion`.
+lift's own (a fast travel, a death) ends the ride there with EVE's input given back. In an online session each player
+rides alone on their own lift, as with `sbo xion`.
 
 `sbo off` ends a ride with EVE's input given back and removes the cabin.
 

@@ -2764,7 +2764,8 @@ function rlWaveExtras(w)
     local key = string.format("%d:%d:%d", rlLoopStartGen or 0, (rlCoop and rlCoop.run) or 0, w)
     if rlExtraWave == key then return 0 end
     local n = rlOnlinePlayers()
-    -- sbo sp players <n>: SBO's head carries its fake count while no one is linked (a test aid; extras only, no down rule)
+    -- sbo sp players <n>: SBO's head carries its fake count while no one is linked (a test aid; extras only, no down
+    -- rule)
     if n == 1 and rlSboRun and rlCoop and rlCoop.status and not (rlCoop.linked and rlCoop.linked()) then n = math.max(1, math.min(4, tonumber(rlCoop.status.members) or 1)) end
     local k = rlExtraCount(w, n)
     if k <= 0 then return 0 end

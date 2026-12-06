@@ -20,9 +20,9 @@
 // deactivate and write the tab as the current one. From tab 9 or 10 SB's previous walks down to the highest enabled tab
 // (Settings), its next from 10 asks 11 (FUN_141d926d0 turns it into the lowest enabled tab) and a tab click asks its
 // own tab. SB's close finds no page for 9 or 10. While tab 9 or 10 shows, the hook holds every action of SB's but the
-// shoulders and the pause key: in slot 14 that only keeps Back from SB, so Lua takes Back on its page. sbo_pause_page answers
-// the open menu's tab for Lua's poll. The addresses and offsets are for Stellar Blade's Steam build 26123051. This
-// part has no Windows call; tests/native/ui/pause_tab_test.cpp checks it.
+// shoulders and the pause key: in slot 14 that only keeps Back from SB, so Lua takes Back on its page. sbo_pause_page
+// answers the open menu's tab for Lua's poll. The addresses and offsets are for Stellar Blade's Steam build 26123051.
+// This part has no Windows call; tests/native/ui/pause_tab_test.cpp checks it.
 #pragma once
 
 #include <cstddef>

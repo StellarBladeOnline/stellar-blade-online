@@ -16,7 +16,7 @@ refuses while you are in one.
 1. Load a co-op save (see [INSTALL.md: Co-op saves](../../INSTALL.md#co-op-saves)). `sbo status` shows `slot=coop`.
 2. In Xion, walk to Roxanne in the Scrap Market. At each Xion load the mod brings back the recruiter that Shift Up cut
    from the game, a Xion guard, once EVE is within 50 m of his spot next to her (see
-   [Night Operation previews](modes/nightop-previews.md#preview-2-the-recruiter-coop-recruiter)).
+   [Night Operation previews](modes/nightop-previews.md#preview-2-the-recruiter-sbo-recruiter)).
 3. Talk to him and choose Join. The notice `Saving the co-op game. Leaving the lobby brings you back here.` shows, the
    game saves your co-op save where you stand, and EVE travels to the lobby.
 

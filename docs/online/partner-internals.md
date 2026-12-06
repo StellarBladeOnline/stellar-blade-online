@@ -204,8 +204,8 @@ When a remote table arrives, the native part checks it and hands it to Lua as `s
 - A mod's asset that `LoadAsset` does not find (it looks in the cooked asset registry, where added assets usually are
   not) is loaded through `AssetRegistryHelpers:GetAsset` with an asset data holding only its path, which loads it by
   path. A game-folder path that `LoadAsset` misses takes the same step: SBO's own pak `zSBO_Characters_P` (the
-  `sbo character` bodies, faces and hairs) is not in that registry either. This is still one asset a frame. The build line lists each mod asset with how it came (`in memory`,
-  `by LoadAsset`, `by GetAsset` or `missing`).
+  `sbo character` bodies, faces and hairs) is not in that registry either. This is still one asset a frame. The build
+  line lists each mod asset with how it came (`in memory`, `by LoadAsset`, `by GetAsset` or `missing`).
 - Each part gets the render flags of every EVE part in the game's Blueprint: lighting channels 0 and 1, and custom
   depth with stencil 10, the game's value for the player.
 - Parts hang as the table says (parent part, socket, placement), and followers follow their leader. Without the
@@ -589,7 +589,7 @@ shows your friend about one ping late, so the two PCs never agree on a contact, 
 `sbo bench` is a developer command that measures what ghosts cost on one PC. It puts up to 64 local ghosts on rings
 around your EVE. They replay her own pose with no Steam link and no session, so nothing is sent. `UE4SS.log` gets one
 line a second with the frame time, the native tick's own time, Lua's time in the bench ghosts and how many of them are
-drawn. The commands are in [usage.md](../usage.md#ghost-bench-coop-bench). The Lua half is `online/partner/bench.lua`.
+drawn. The commands are in [usage.md](../usage.md#ghost-bench-sbo-bench). The Lua half is `online/partner/bench.lua`.
 The native half is `native/src/online/partner/bench.h` (tested on the build machine), `bench_game.inc` (game thread)
 and `bench_worker.inc` (worker). Not tested in game yet.
 

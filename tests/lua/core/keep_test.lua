@@ -110,10 +110,10 @@ assert(off_after('engine=off reason=build 1.0 is not the pinned one',1))
 -- stay out of the log line.
 assert(off_after('engine=off reason=sbo_off fight=stopped',1))
 assert(logged('keep: off for this Lua load (the native part is off: sbo_off); assets load as before') and #lines==1)
-assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarBladeOnline.dll+0x1f0 reading 0x0 at part 3'..
-    ' travel=idle travel_calls=0 anim=idle anim_id=0 keep=1 1 1',1))
-assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at StellarBladeOnline.dll+'..
-    '0x1f0 reading 0x0 at part 3); assets load as before') and #lines==1)
+assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarBladeOnline.dll+0x1f0 reading 0x0 at part '..
+    '3 travel=idle travel_calls=0 anim=idle anim_id=0 keep=1 1 1',1))
+assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at '..
+    'StellarBladeOnline.dll+0x1f0 reading 0x0 at part 3); assets load as before') and #lines==1)
 assert(not off_after('engine=off reason=not checked yet',30) and off_after('engine=off reason=not checked yet',45))
 assert(not off_after('engine=on keep=1 0 0',30) and off_after('engine=on keep=1 0 0',45) and #lines==1)
 assert(off_after('engine=on',45))

@@ -327,8 +327,8 @@ STATS_READ = ['6ad8eff1-15fa3000']
 assert builds == STATS_READ, f'Stats and DebugBuild not read in Ghidra for {sorted(set(builds) - set(STATS_READ))}'
 # SBO's own check at each load (core/ue4ss_settings.lua) finds no key that makes Stellar Blade unstable.
 CHECK = "local S=dofile(arg[1]); local f=assert(io.open(arg[2],'rb')); print(#S.check(f:read('a')))"
-out = subprocess.run(['lua5.4', '-', str(ROOT / 'mod/StellarBladeOnline/Scripts/core/ue4ss_settings.lua'), str(SETTINGS)],
-                     input=CHECK, capture_output=True, text=True, timeout=60)
+out = subprocess.run(['lua5.4', '-', str(ROOT / 'mod/StellarBladeOnline/Scripts/core/ue4ss_settings.lua'),
+                      str(SETTINGS)], input=CHECK, capture_output=True, text=True, timeout=60)
 assert out.returncode == 0 and out.stdout.strip() == '0', (out.stdout, out.stderr)
 # SBO's UEHelpers.lua keeps the controller and the world it found: two calls make one search, a controller gone is
 # searched for again. UE4SS v4.0.0's own file searches on every call.

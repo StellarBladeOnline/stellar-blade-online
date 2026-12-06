@@ -16,8 +16,8 @@ int main() {
   // The player's files, fixed and in families; the native part's files of one run are not.
   for (const char *name : {"coop-settings.txt", "coop-settings.old.txt", "coop-blocked.txt", "coop-records.txt",
                            "coop-character.txt", "coop-closet-presets-v1.txt", "coop-closet-drone-world.txt",
-                           "coop-keep.txt", "coop-guide.txt", "coop-record.bin", "coop-bike-76561198000000001-coop2.txt",
-                           "coop-lift-76561198000000001-main4.txt", "coop-gift-76561198000000001-3.txt",
+                           "coop-keep.txt", "coop-guide.txt", "coop-record.bin",
+                           "coop-bike-76561198000000001-coop2.txt", "coop-lift-76561198000000001-main4.txt", "coop-gift-76561198000000001-3.txt",
                            "coop-night-76561198000000001-4.txt", "coop-tiers-42-2.txt", "coop-raid-7656-1.txt",
                            "coop-sp-ledger-7656-2.txt", "coop-sp-bought-7656.txt", "coop-track-loop.txt",
                            "coop-tracks.txt", "coop-mxiii-talks-3.txt", "coop-mxiii-mila.txt"})

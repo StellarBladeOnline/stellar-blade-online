@@ -186,8 +186,8 @@ Entertainment. Stellar Blade and its assets belong to their owners. The mod runs
 
 ## Credits
 
-Survival Protocol inside SBO is SchizoEffective's work, merged from his pull requests. Night Operation's run (`sbo nightop`), the challenges (`sbo challenge`, which run on the same code) and the friend's
-revive adapt code from [Survival Protocol](https://www.nexusmods.com/stellarblade/mods/4009) by SchizoEffective (Nexus
+Survival Protocol inside SBO is SchizoEffective's work, merged from his pull requests. Night Operation's run
+(`sbo nightop`), the challenges (`sbo challenge`, which run on the same code) and the friend's revive adapt code from [Survival Protocol](https://www.nexusmods.com/stellarblade/mods/4009) by SchizoEffective (Nexus
 Mods, Stellar Blade mod 4009). The author gave permission, and the code is distributed here under the SBO License (see
 [NOTICE](NOTICE)). The challenge list follows Survival Protocol's graded stages: five difficulty stages picked from a
 list before a fight. [Night Operation: Credits](docs/online/modes/nightop.md#credits) lists the adapted parts and the files

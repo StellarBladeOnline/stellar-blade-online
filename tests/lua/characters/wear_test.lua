@@ -9,10 +9,10 @@
 -- the character returns after it; a body the game puts on sends her aside once, logged; EVE's own body back (the end of
 -- Tachy Mode) brings her back; any other body keeps her aside until the next sbo character; five re-puts in 15 s stop
 -- it. The character's body handed back by sbo wear or the closet brings her back. The game's body keeps its physics
--- asset. A failing call in put gives EVE's look back. stop (sbo off) is off under a guard. An id in the file is put on again at the first tick in the world, with the
--- file's kept look when the body still shows the character (a Lua reload). A row with resize=true puts the real size
--- on before anything changes and takes it off at off, stop and a row without resize in its place. A put refused at the
--- save leaves the size as it was. Then the wiring.
+-- asset. A failing call in put gives EVE's look back. stop (sbo off) is off under a guard. An id in the file is put on
+-- again at the first tick in the world, with the file's kept look when the body still shows the character (a Lua
+-- reload). A row with resize=true puts the real size on before anything changes and takes it off at off, stop and a row
+-- without resize in its place. A put refused at the save leaves the size as it was. Then the wiring.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
 package.loaded.UEHelpers={GetPlayer=function() return nil end}
 local Roster=require('characters.roster')

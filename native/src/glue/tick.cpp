@@ -164,10 +164,10 @@
 // sbo emote's native clips (game/anim.h): the worker hands over Lua's anim play (an id, one of EVE's clip paths, once
 // or in a loop) or anim stop; the game thread takes our EVE as the player controller's pawn and plays the clip through
 // SB's own custom animation call by path, or stops ours through SB's stop, under its own SEH latch, and reads her
-// custom animation slot every 100 ms while ours plays to tell when it ends. A new Lua load and sbo off stop ours. status() puts the last
-// play's id and state in the engine line for eve/emote.lua, and the worker logs each change. The bike's ride plays
-// the same way, as a loop with her foot IK off. Before it the game thread looks the clip up without a load; the worker
-// logs whether it was in memory.
+// custom animation slot every 100 ms while ours plays to tell when it ends. A new Lua load and sbo off stop ours.
+// status() puts the last play's id and state in the engine line for eve/emote.lua, and the worker logs each change. The
+// bike's ride plays the same way, as a loop with her foot IK off. Before it the game thread looks the clip up without a
+// load; the worker logs whether it was in memory.
 //
 // The bike (game/bike.h): the worker hands over Lua's bike load (the riding clip's path), bike free and bike gate on or
 // off; the game thread asks SB's own streamable manager for the bike's mesh and that clip at priority 100, as SB loads

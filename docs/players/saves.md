@@ -7,12 +7,12 @@ The step-by-step procedures for players are in [INSTALL.md](../../INSTALL.md#sav
 - The mod writes one of your own saves (`StellarBladeSave00.sav` to `04.sav`) only when you export a co-op save over
   it with `sbo saves export` (see [Co-op saves](#co-op-saves)), after a backup of that save. It never writes your
   unlocks or equipment. It changes the inventory only when you buy in Night Operation's shop (`sbo nightop buy`) or
-  send and take a gift (`sbo gift`, see [cutmenus/menus.md](../cutmenus/menus.md#cut-mailbox-coop-gift)), on a co-op save, so the items
-  land in or leave that co-op save, or when you pay 500 betacrystal to bring the bike back at Xion, on any save (see
-  [vehicles/bike.md](../vehicles/bike.md#bringing-it-back-at-xion)).
+  send and take a gift (`sbo gift`, see [cutmenus/menus.md](../cutmenus/menus.md#cut-mailbox-sbo-gift)), on a co-op
+  save, so the items land in or leave that co-op save, or when you pay 500 betacrystal to bring the bike back at Xion,
+  on any save (see [vehicles/bike.md](../vehicles/bike.md#bringing-it-back-at-xion)).
   The shop's points (see [online/modes/nightop-shop.md](../online/modes/nightop-shop.md)), the gifts' mailbox and the place where
-  you left the [bike](../vehicles/bike.md#where-the-bike-stays) (`sbo-bike-<steamid>-<saves><index>.txt`, one file per Steam
-  account and save) are kept in the mod folder, not in a save, so restoring a save backup does not change them.
+  you left the [bike](../vehicles/bike.md#where-the-bike-stays) (`sbo-bike-<steamid>-<saves><index>.txt`, one file per
+  Steam account and save) are kept in the mod folder, not in a save, so restoring a save backup does not change them.
 - The native part reads your saves only to make their co-op copies, `StellarBladeCoop00.sav` to `04.sav`, on a
   `saves convert` or `saves coop` request at the title. The question on the title screen and `auto_coop_save=always`
   send `saves coop` (see [Co-op saves](#co-op-saves)); `sbo saves convert` and `sbo saves coop` send them by hand. It
@@ -109,7 +109,7 @@ the challenges (`sbo challenge`) and the two Night Operation previews (`sbo no` 
 experimental shared enemies (`sbo fight`), shared quests (`sbo quests`), shared world (`sbo world`) and story
 together (`sbo scenes`). So do [Doro races](../online/modes/race.md) (`sbo race start` and the race rounds of a
 match), the [fishing tournament](../online/modes/fishing.md), the [photo hunt](../online/modes/photohunt.md), gifts
-([`sbo gift`](../cutmenus/menus.md#cut-mailbox-coop-gift)) and the [PvP test](../online/lobby.md#the-pvp-test)
+([`sbo gift`](../cutmenus/menus.md#cut-mailbox-sbo-gift)) and the [PvP test](../online/lobby.md#the-pvp-test)
 (`sbo pvp`). So do these commands: `sbo revive test`, `sbo spectate test`, `sbo race look on`,
 `sbo race probe doro`, `sbo race drive probe`, a scene of `sbo scene`, `sbo mxiii`, `sbo lily signal` and
 `sbo lily talk` (`sbo lily signal status` works on any save), `sbo lift place`, `sbo lift remove`,
@@ -166,15 +166,15 @@ The `convert=` line shows the pass as any other, and `sbo-link.log` has `slot N'
 `sbo saves coop` is refused until that pass ends, since the other slots may have no copy or an older one; once it has
 ended, `sbo saves coop` runs its own pass over every slot first.
 
-`sbo shortcut load` ([cutmenus/menus.md](../cutmenus/menus.md#loading-one-coop-shortcut-load), with `shortcut_load=on`, the default) writes a
-cleaned developer save as `StellarBladeCoop04.sav` through the same kind of pass, while the game uses the copies: the
-old copy goes to a new folder of `SBOBackups` first, and the new one gets no line in `StellarCoopSaves.txt`, so
-later passes keep it as played. Before the save, it writes `StellarCoopShortcut04.txt` beside it, a mark that names
-the file it came from (`shortcut F02 1`). `sbo saves export` refuses co-op slot 4 while that mark is there, played
-or not (below). `sbo saves refresh 4` replaces the shortcut save with a copy of your own save again, at the title
-while the game uses your own saves, and removes the mark once that copy is written; so does a pass that finds slot 4
-without a copy and copies your save there. After a load of the shortcut save that means a restart first, since `sbo
-saves main` is refused once a co-op save has been loaded. With no `StellarBladeSave04.sav` the refresh refuses, and
+`sbo shortcut load` ([cutmenus/menus.md](../cutmenus/menus.md#loading-one-sbo-shortcut-load), with `shortcut_load=on`,
+the default) writes a cleaned developer save as `StellarBladeCoop04.sav` through the same kind of pass, while the game
+uses the copies: the old copy goes to a new folder of `SBOBackups` first, and the new one gets no line in
+`StellarCoopSaves.txt`, so later passes keep it as played. Before the save, it writes `StellarCoopShortcut04.txt` beside
+it, a mark that names the file it came from (`shortcut F02 1`). `sbo saves export` refuses co-op slot 4 while that mark
+is there, played or not (below). `sbo saves refresh 4` replaces the shortcut save with a copy of your own save again, at
+the title while the game uses your own saves, and removes the mark once that copy is written; so does a pass that finds
+slot 4 without a copy and copies your save there. After a load of the shortcut save that means a restart first, since
+`sbo saves main` is refused once a co-op save has been loaded. With no `StellarBladeSave04.sav` the refresh refuses, and
 the old copy is only in `SBOBackups`. A shortcut load that fails before its rename leaves slot 4 as it was,
 and removes a mark it wrote there.
 

@@ -14,14 +14,14 @@ show three of them:
 - `sbo leviathan`: Naytiba 10, the Leviathan, in `/Game/Art/Character/Monster/CH_M_NA_10/`.
 - `sbo gardener`: Naytiba 1, the Gardener, in `/Game/Art/Character/Monster/CH_M_NA_01/`. It is an artillery Naytiba
   about 20 m tall at scale 1, with its own textures. The prologue shows its mesh far away as scenery; its fight and its
-  Data Bank entry were cut. [`sbo gardener fight`](#cut-enemy-coop-gardener-fight) spawns it as an enemy.
+  Data Bank entry were cut. [`sbo gardener fight`](#cut-enemy-sbo-gardener-fight) spawns it as an enemy.
 - `sbo tendril`: Naytiba 6, the Tendril, in `/Game/Art/Character/Monster/CH_M_NA_06/`. It is a prototype mesh
   (`CH_M_NA_06_test`, about 7 m tall) with 44 animations and blend spaces and no material.
-  [`sbo tendril fight`](#cut-enemy-coop-tendril-fight) spawns it as an enemy.
+  [`sbo tendril fight`](#cut-enemy-sbo-tendril-fight) spawns it as an enemy.
 
 The three commands take the same words, described below with `sbo leviathan`, and share one display and one
 [free camera](#free-camera) with four more commands for
-[other cut models](#other-cut-models-coop-mann-coop-nier-coop-orcal-and-coop-enya). One model is shown at a time: a
+[other cut models](#other-cut-models-sbo-mann-sbo-nier-sbo-orcal-and-sbo-enya). One model is shown at a time: a
 `show` of another one removes the first, and its answer starts with
 `Leviathan removed: one cut model is shown at a time.` (or the name of the other model). They never spawn
 an enemy or a character. What they show is a plain actor with one mesh and collision off, like the Doros of a race, so
@@ -115,8 +115,8 @@ The free camera is for filming the mesh. `show` and `play` turn it on, and `sbo 
 Turning it on needs a co-op save, like `show`; turning it off works on any save. It starts where the game's camera is
 and blends there in 0.3 s. EVE keeps standing where she was: while the camera is on, the game ignores the move input
 of her controller. Its look input stays on, and the free camera turns with the controller, so the mouse and a
-controller's right stick turn it as they turn the game's own camera, with your sensitivity settings. The camera stays off when `sbo-leviathan.txt` cannot be written, since the next Lua load
-could not give the controller back without it.
+controller's right stick turn it as they turn the game's own camera, with your sensitivity settings. The camera stays
+off when `sbo-leviathan.txt` cannot be written, since the next Lua load could not give the controller back without it.
 
 | Key | Free camera |
 | --- | --- |
@@ -160,13 +160,14 @@ The game's files hold a boss that was cut before release: Naytiba 02, the Lion, 
 `/Game/Art/Character/Monster/CH_M_NA_02/`. Its blueprint, meshes, animations, hit data and skill presentations (Shows)
 ship, but no table row names it, so the game cannot spawn it. `sbo lion` adds the 222 rows it lacks to the game's
 tables in memory and spawns it as an enemy to fight. The same batch starts with 4 rows for the cut stimpacks of the
-[reward shop](../online/modes/nightop-shop.md) and 11 for EVE's [cut ChainSpin](../eve/eve.md#cut-tachy-skill-coop-chainspin),
-237 rows in 14 tables, and a buy of a stimpack, the shop screen or `sbo chainspin` asks for it as `sbo lion rows`
-does. The cut [Shock Bolt](../online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo's 4 rows are a batch of their own that only the shop asks for: a
-Shock Bolt buy, and `sbo nightop shop` (or Roxanne's supplies choice) before it opens the shop screen. Every row of
-the Lion's is written for it: its stats, its skills, the timing of its hits and the moves that follow its own
-animations. It is a test command, left out of the usage line. Its lines go to `UE4SS.log` as `[SBO][LI]`; the
-native part's go to `sbo-link.log` as `lion rows ...`.
+[reward shop](../online/modes/nightop-shop.md) and 11 for EVE's [cut
+ChainSpin](../eve/eve.md#cut-tachy-skill-sbo-chainspin), 237 rows in 14 tables, and a buy of a stimpack, the shop screen
+or `sbo chainspin` asks for it as `sbo lion rows` does. The cut [Shock
+Bolt](../online/modes/nightop-shop.md#cut-ammo-shock-bolt) ammo's 4 rows are a batch of their own that only the shop
+asks for: a Shock Bolt buy, and `sbo nightop shop` (or Roxanne's supplies choice) before it opens the shop screen. Every
+row of the Lion's is written for it: its stats, its skills, the timing of its hits and the moves that follow its own
+animations. It is a test command, left out of the usage line. Its lines go to `UE4SS.log` as `[SBO][LI]`; the native
+part's go to `sbo-link.log` as `lion rows ...`.
 
 - `sbo lion` spawns a Lion 10 m in front of EVE and 1 m up, facing her. The first time in a game run it asks the native
   part to add the rows and waits for the answer, 30 s at most. Each time it reads every row back first and stops at the
@@ -279,11 +280,11 @@ copying its pose bone by bone, so its skills and moves animate through the game'
 
 ## Cut enemy: `sbo gardener fight`
 
-The Gardener, Naytiba 1 of the [viewer](#cut-enemy-preview-coop-leviathan-coop-gardener-and-coop-tendril), was cut
+The Gardener, Naytiba 1 of the [viewer](#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril), was cut
 with its fight. The game still ships its blueprint, its skill presentations (Shows), its shells, its appearance, death
 and detection rows and a whole skill kit, but no CharacterTable row and no behaviour tree, so it cannot spawn.
 `sbo gardener fight` adds the 13 rows it lacks to the game's tables in memory, as a batch of their own next to the
-[Lion's](#cut-boss-coop-lion), and spawns it as an enemy to fight. Each row is a copy of a shipped one with a few
+[Lion's](#cut-boss-sbo-lion), and spawns it as an enemy to fight. Each row is a copy of a shipped one with a few
 fields changed. It is a test command, left out of the usage line, and it has not been tried in game yet. Its lines go
 to `UE4SS.log` as `[SBO][GD]`; the native part's go to `sbo-link.log` as `gardener rows ...`.
 
@@ -352,11 +353,11 @@ See [fight/bosses-internals.md](bosses-internals.md#the-cut-gardener) for how th
 
 ## Cut enemy: `sbo tendril fight`
 
-The Tendril, Naytiba 6 of the [viewer](#cut-enemy-preview-coop-leviathan-coop-gardener-and-coop-tendril), was cut
+The Tendril, Naytiba 6 of the [viewer](#cut-enemy-preview-sbo-leviathan-sbo-gardener-and-sbo-tendril), was cut
 early. Its files keep a test mesh with no material, a blueprint, an animation blueprint and 42 animations, but no table
 row and no skill presentation (Show) for any of them. `sbo tendril fight` adds the 107 rows it needs to the game's
-tables in memory, as a batch of their own next to the [Lion's](#cut-boss-coop-lion) and the
-[Gardener's](#cut-enemy-coop-gardener-fight), builds the 12 Shows its attacks and its death play, also in memory, and
+tables in memory, as a batch of their own next to the [Lion's](#cut-boss-sbo-lion) and the
+[Gardener's](#cut-enemy-sbo-gardener-fight), builds the 12 Shows its attacks and its death play, also in memory, and
 spawns it as an enemy to fight. It is a test command, left out of the usage line, and it has not run in game yet. Its
 lines go to `UE4SS.log` as `[SBO][TD]`; the native part's go to `sbo-link.log` as `tendril rows ...`.
 

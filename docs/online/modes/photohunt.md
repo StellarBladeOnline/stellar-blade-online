@@ -179,7 +179,7 @@ one. `No ranking came from the host.` is a notice with the UI off only.
 ## Best photo hunts
 
 Your best photo hunt of each world goes in `sbo-records.txt` in the mod folder as
-`best_photohunt_<world>=<points> <seconds>`, beside the [challenges'](challenges.md#best-runs-coop-recordstxt)
+`best_photohunt_<world>=<points> <seconds>`, beside the [challenges'](challenges.md#best-runs-sbo-recordstxt)
 `best_<name>` lines, [score attack's](scoreattack.md#best-runs) `best_match_<name>` lines and the
 [fishing tournament's](fishing.md#best-tournaments) `best_fish_<minutes>` lines. `<world>` is SB's world alias in lower
 case: `xion`, `wastelanda` (the Wasteland) or `wastelandb` (the Great Desert). `<seconds>` is the host's time of your

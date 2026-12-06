@@ -221,9 +221,9 @@ game's Niagara or Cascade start. Those effects are not sent while it is loaded. 
 
 ### EVE is invisible, or only a Doro shows
 
-During a [Doro race](../online/modes/race.md), and after `sbo race look on`, the Doro look hides EVE's parts and the drone
-that follows her, and draws a Doro at her feet. The race's end, `sbo race quit`, `sbo off` and a map change show both
-again. If EVE or the drone stays hidden:
+During a [Doro race](../online/modes/race.md), and after `sbo race look on`, the Doro look hides EVE's parts and the
+drone that follows her, and draws a Doro at her feet. The race's end, `sbo race quit`, `sbo off` and a map change show
+both again. If EVE or the drone stays hidden:
 
 - Type `sbo race look off`. While the look is still on, it answers `OK: Doro look off (sbo race look off): <n> parts
   shown again, tick option <t> asked back.`, with `and the drone` after `parts` when it hid the drone. If it answers
@@ -519,7 +519,7 @@ reload builds it again. Send `UE4SS.log` either way.
   [saves.md](saves.md#co-op-saves).
 - `STOP: text: this UE4SS build cannot pass a Lua table as a map inside a struct parameter ...` comes from
   `sbo scene emil` and is expected: the Emil scene's subtitles stay in Korean and Japanese, and the scene goes on (see
-  [story/scenes.md](../story/scenes.md#cut-scenes-coop-scene)).
+  [story/scenes.md](../story/scenes.md#cut-scenes-sbo-scene)).
 - `[RC] STOP: text: the native part stopped at a fault ...`: the recruiter's lines stay as they are until the game
   restarts, and the rest goes on (see [online/modes/nightop-previews.md](../online/modes/nightop-previews.md#his-language)).
 - Most other `STOP:` lines from the previews give the reason, and many say that nothing was changed. If the probe logs

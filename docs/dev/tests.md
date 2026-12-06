@@ -185,8 +185,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `fight/gunmode/data.lua` changes and the notice the parked key shows. It gives the grip's ease with the time
   constant `ik.lua` runs (`pin_blend`). While `mode.lua` ticks no HUD entry, neither
   the page nor `ammo.lua`'s header promises the `rounds | magazines` count. While it ticks one, the page says what the
-  entry shows and names its icon (`Icon_Nikke_LostItem_AssaultRifle`, row `Nikke_AR`). The page, its docs index row and `sbo gun`'s comment speak of no crouching.
-  The page has no ", and" or ", but", no bold-label bullet and no
+  entry shows and names its icon (`Icon_Nikke_LostItem_AssaultRifle`, row `Nikke_AR`). The page, its docs index row and
+  `sbo gun`'s comment speak of no crouching. The page has no ", and" or ", but", no bold-label bullet and no
   "co-op session". `ammo.lua`'s header and `facts.lua`'s note on the retired F11 have no ", and" or ", but" either.
   The same holds for each run of comment lines in `input.lua`, `ik.lua`, `mode.lua`, `aimrot.lua`, `ui/dpad.lua`,
   `rifle.lua`, `ik_pin_test`, `input_memo_test`, `rifle_frame_test`, `morph_test`, `cost_test`, `state_test` and
@@ -1197,44 +1197,44 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   the spots and their re-place, the fence, hop and back, and a Lua reload in the lobby, with the log lines for the room,
   for where EVE stands one pass after a teleport and for each fence catch. It also covers an arrival whose status shows
   `arrivals=` one line before `record=arrived`, a room read that raises, and a new session that drops the last session's
-  round order. Then the menu camera, its sweep after a reload, the view and sequence tools (`sbo lobby view`, `view set`,
-  `seq`). Last, the hall lobbies: Xion and one log line when the game folder, the lobby pak or the hall rows are missing
-  (refused rows are logged by `halls_rows` only), a hall drawn at random with no Xion row edited, a hall zone that is
-  not a name yet, and in a hall its spots' Z, its fence, its menu camera and FOV, no training room, no `seq`, its status
-  word, hop and back, and a Lua reload that takes the hall from the client zone. Then a match request's room and hall
-  words, and the match lobby's map: a guest whose lobby is on another hall warps there once per arrival and joined lobby
-  (a refused warp is not asked again, and a lobby the regroup moves her to is followed), a lobby on a map she lacks, on
-  Xion while she uses the halls, or of another pak version is left with its notice, the same lobby joined again is left
-  again, and a host or a co-op lobby makes no warp. Last, a Private match: asked at once on the hall EVE stands in, else
-  after a warp to the picked hall at her arrival there; Random draws a hall; a refused warp creates nothing, nor does a
-  warp that lands in another lobby (its line is logged) or one whose session closes before the arrival; Private again
-  while the warp runs is refused, and asked once that session has closed; a warp the Lua side refuses at once (the
-  hall's zone not a name in this game run) returns its why, asks nothing, and leaves the next Private free to warp;
-  without the halls the request names Xion. Last, the hall seats. SB's chair per kind: its place puts EVE's seated spot
-  on the seat with her facing the seat's yaw (Hotel's seat 1 checked by number). A hall arrival spawns one chair per
-  seat with a row, in the arrival's pass on the budget or one a pass past it, with the kind's class looked up once, the
-  seat's row, its place and the parts to hide; a spawn that raises is logged and the rest go on; a class that does not
-  load costs one lookup and leaves its kind without chairs; the camp seats get none; Xion and the arena get none; a warp
-  stops the spread, and each new arrival spawns again; a Lua load in a hall spawns none, reads the binds of the earlier
-  load's chairs and leaves to menu_key each seat none of them is bound to (every seat when that read raises, logged).
-  The bind check runs once, 1 s after the last spawn and with SB's loader at 3 or 4: one line with the counts and the
-  seats left to menu_key (no chair, one SB did not bind, or one whose bind read raised: the first such error is logged
-  with its seat), whose sit loops are looked up once a kind, a look-up that raises listed with its error. SB's
-  interaction on EVE is logged as it starts, with the seat nearest her, and as it ends, and `busy()` says it runs. Then
-  the menu_key sit on those seats: the nearest within 1.5 m, none in Xion, while EVE sits, while SB's interaction runs
-  on her (an unbound seat 70 cm from the chair SB seats her on), before the bind check, on a bound seat, or at a low
-  bench the generator left out; a sit turns her collision off, teleports her to the seat at her standing height, holds
-  her movement and plays the seat's loop, in that order; she stands up when the loop ends, on `stand()` and at sbo off,
-  with the teleport to the approach point while her collision is still off, then her collision and walking back, also
-  when the teleport raises, and the next pass logs where she stands and how far from the approach point; a refused
-  teleport or loop is undone the same way; an arrival forgets the seat, and so does a warp whose new EVE (or no EVE)
-  ends the loop before the arrival, with no call to that EVE, even when the game puts the new EVE at the old one's
-  address (the seat keeps the arrival count she sat at); a Lua load in a hall that finds her collision off stands her up
-  at the approach point of the nearest seat, and in Xion changes nothing. Last, the arrival's hold: the entry's warp, a
-  guest's follow, a Private match's warp and `sbo lobby back` arm it, the hop to an arena does not; a warp the native
-  part ends without an arrival, SB's own reload and sbo off disarm it; `unready()` lists the arrival, EVE's spot, a
-  hall's bind check and the menu camera until each is done (no chairs in Xion); under the hold the chairs spawn on the
-  100 ms budget;
+  round order. Then the menu camera, its sweep after a reload, the view and sequence tools (`sbo lobby view`,
+  `view set`, `seq`). Last, the hall lobbies: Xion and one log line when the game folder, the lobby pak or the hall rows
+  are missing (refused rows are logged by `halls_rows` only), a hall drawn at random with no Xion row edited, a hall
+  zone that is not a name yet, and in a hall its spots' Z, its fence, its menu camera and FOV, no training room, no
+  `seq`, its status word, hop and back, and a Lua reload that takes the hall from the client zone. Then a match
+  request's room and hall words, and the match lobby's map: a guest whose lobby is on another hall warps there once per
+  arrival and joined lobby (a refused warp is not asked again, and a lobby the regroup moves her to is followed), a
+  lobby on a map she lacks, on Xion while she uses the halls, or of another pak version is left with its notice, the
+  same lobby joined again is left again, and a host or a co-op lobby makes no warp. Last, a Private match: asked at once
+  on the hall EVE stands in, else after a warp to the picked hall at her arrival there; Random draws a hall; a refused
+  warp creates nothing, nor does a warp that lands in another lobby (its line is logged) or one whose session closes
+  before the arrival; Private again while the warp runs is refused, and asked once that session has closed; a warp the
+  Lua side refuses at once (the hall's zone not a name in this game run) returns its why, asks nothing, and leaves the
+  next Private free to warp; without the halls the request names Xion. Last, the hall seats. SB's chair per kind: its
+  place puts EVE's seated spot on the seat with her facing the seat's yaw (Hotel's seat 1 checked by number). A hall
+  arrival spawns one chair per seat with a row, in the arrival's pass on the budget or one a pass past it, with the
+  kind's class looked up once, the seat's row, its place and the parts to hide; a spawn that raises is logged and the
+  rest go on; a class that does not load costs one lookup and leaves its kind without chairs; the camp seats get none;
+  Xion and the arena get none; a warp stops the spread, and each new arrival spawns again; a Lua load in a hall spawns
+  none, reads the binds of the earlier load's chairs and leaves to menu_key each seat none of them is bound to (every
+  seat when that read raises, logged). The bind check runs once, 1 s after the last spawn and with SB's loader at 3 or
+  4: one line with the counts and the seats left to menu_key (no chair, one SB did not bind, or one whose bind read
+  raised: the first such error is logged with its seat), whose sit loops are looked up once a kind, a look-up that
+  raises listed with its error. SB's interaction on EVE is logged as it starts, with the seat nearest her, and as it
+  ends, and `busy()` says it runs. Then the menu_key sit on those seats: the nearest within 1.5 m, none in Xion, while
+  EVE sits, while SB's interaction runs on her (an unbound seat 70 cm from the chair SB seats her on), before the bind
+  check, on a bound seat, or at a low bench the generator left out; a sit turns her collision off, teleports her to the
+  seat at her standing height, holds her movement and plays the seat's loop, in that order; she stands up when the loop
+  ends, on `stand()` and at sbo off, with the teleport to the approach point while her collision is still off, then her
+  collision and walking back, also when the teleport raises, and the next pass logs where she stands and how far from
+  the approach point; a refused teleport or loop is undone the same way; an arrival forgets the seat, and so does a warp
+  whose new EVE (or no EVE) ends the loop before the arrival, with no call to that EVE, even when the game puts the new
+  EVE at the old one's address (the seat keeps the arrival count she sat at); a Lua load in a hall that finds her
+  collision off stands her up at the approach point of the nearest seat, and in Xion changes nothing. Last, the
+  arrival's hold: the entry's warp, a guest's follow, a Private match's warp and `sbo lobby back` arm it, the hop to an
+  arena does not; a warp the native part ends without an arrival, SB's own reload and sbo off disarm it; `unready()`
+  lists the arrival, EVE's spot, a hall's bind check and the menu camera until each is done (no chairs in Xion); under
+  the hold the chairs spawn on the 100 ms budget;
 - `story/together/snapshot_test` holds the in-game story dump to `tests/tools/story_case.txt` and its floats to
   `tests/tools/float_repr.txt`, the files `story_lines_test.py` checks the save side against.
 
@@ -1246,9 +1246,9 @@ and `tools/install.py` names its program after that path (`tests/native/game/cod
 ### Link
 
 - `link_protocol_test`: the sky request's tail (`<dark> <wx> <region>`) with its bounds, the weather requests (`want`,
-  `set`, `clear`, `bench`) and those it refuses; the text protocol, with a fuzz loop, the requests from Lua (`sbo fight` with its `place`,
-  `aggro-host`, `bosses <boss %>`, `finish-host` (only right after the bosses percent), `reactions`, `resist`,
-  `spawns`, `extra <n>` and `filter` words,
+  `set`, `clear`, `bench`) and those it refuses; the text protocol, with a fuzz loop, the requests from Lua (`sbo fight`
+  with its `place`, `aggro-host`, `bosses <boss %>`, `finish-host` (only right after the bosses percent), `reactions`,
+  `resist`, `spawns`, `extra <n>` and `filter` words,
   `fight stagger <0|1> <0|1>` and its `pilot` requests, `test target` and the boss tests included; `sbo fight pvp` and
   `pvp off`; `lion rows`, `gardener rows`, `tendril rows`, `bolt rows`,
   `mxiii rows`, `shop rows` and `signal rows` with their 25 table words and bad addresses, the longest of them 813
@@ -1933,8 +1933,9 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   set it, a name the game never made skipped, a controller gone, a fault in the middle of turning it on, a fault), the
   words packed for the worker and the status line, the ride plays' clip lookups and the log lines;
 - `game_keep_test`: the keep (`game/keep.h`): the path rule (object and class paths under `/Game/`, `/Engine/` and
-  `/SkyCreatorPlugin/`, nothing else), its list of paths each asked once, 200 all kept, at most 256, the batches and the counts, the lines of `sbo-keep.txt` (70 at
-  once, the same text again adding nothing, a bad line counted) and the status field;
+  `/SkyCreatorPlugin/`, nothing else), its list of paths each asked once, 200 all kept, at most 256, the batches and the
+  counts, the lines of `sbo-keep.txt` (70 at once, the same text again adding nothing, a bad line counted) and the
+  status field;
 - `game_theater_test`: SB's theater read (`game/theater.h`) over fake memory: no theater, one loading its first take,
   one playing with its sequence named, another listener or none, a finished one, another image base; the field's text;
 - `world_daynight_sky_test`: the day and night cycle (`world/daynight/sky.h`): the clock at :02, :12, :32 and :52 and

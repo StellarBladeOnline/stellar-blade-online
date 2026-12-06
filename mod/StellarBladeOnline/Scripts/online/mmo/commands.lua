@@ -6,8 +6,8 @@
 -- on|off asks the sender's probe log (online/mmo/acts/), mirror <0-18>|off asks the mirror slot (online/mmo/bodies/
 -- feed.h), bench <0-64> [full|simple|mix]|off and benchset <word> <value> run the body bench (online/mmo/bodies/
 -- bench.h). sbo name
--- asks her SBO name; sbo name <pseudo> checks it, then sets it. online/mmo/wiring.lua builds it with new(o) at each Lua load and
--- main/loader.lua merges it into the command table. o: realm (online/mmo/mmo.lua's).
+-- asks her SBO name; sbo name <pseudo> checks it, then sets it. online/mmo/wiring.lua builds it with new(o) at each Lua
+-- load and main/loader.lua merges it into the command table. o: realm (online/mmo/mmo.lua's).
 local Mmo=require('online.mmo.mmo')
 local Commands={}
 function Commands.new(o)

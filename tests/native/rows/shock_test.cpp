@@ -382,7 +382,8 @@ int main() {
     assert(describe_shock(pack(a)) ==
            "shock bolt refused at P_Eve_GunBlockSword: the row's ID is not the stance's; nothing written");
     a = ShockAnswer(), a.state = ShockState::fault;
-    assert(shock_line(pack(a), "StellarBladeOnline.dll+0x1234 (shock)") == "shock=fault where=StellarBladeOnline.dll+0x1234 (shock)");
+    assert(shock_line(pack(a), "StellarBladeOnline.dll+0x1234 (shock)") ==
+           "shock=fault where=StellarBladeOnline.dll+0x1234 (shock)");
     a.state = ShockState::in, a.added = 4, a.commands[0] = 255, a.commands[1] = 24, a.list = 6, a.slots = 6;
     a.list_added = true;
     const ShockAnswer b = unpack_shock(pack(a));

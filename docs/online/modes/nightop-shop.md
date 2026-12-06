@@ -45,13 +45,14 @@ ItemTable row for them, so it cannot hold them. Their prices are the mod's own s
 The two stimpacks play the health potion's drinking animation and have a charge count of 2 that no upgrade raises, like
 the Heal Grenade. The native part adds the rows of all three through the game's own AddRow, in memory for the game
 run: the stimpacks' (two ItemTable rows, the Beta Stimpack's ItemConsumableTable row and the skill both play, which the
-game names but never shipped) in the same batch as the [cut Lion's](../../fight/bosses.md#cut-boss-coop-lion) rows, and the Shock
-Bolt's (its item, skill, projectile and hit result) in a batch of their own, so a Shock Bolt row the game refuses
-leaves the Lion and the stimpacks alone. A buy of item 5, 6 or 7 asks for its rows first. When they are already in, the
-buy goes through at once. Otherwise the answer is `OK: Buff_HP2MP x1: its rows are asked of the native part; the buy
-follows once they are in`. The buy's own answer follows within 30 s, as an `OK:` or `STOP:` line of `sbo lion`.
-Rows that cannot be added buy nothing and take no points: `STOP: Buff_HP2MP cannot be added to the game (...): nothing
-bought, no points taken`, with the reason in the parentheses.
+game names but never shipped) in the same batch as the [cut Lion's](../../fight/bosses.md#cut-boss-sbo-lion) rows, and
+the Shock Bolt's (its item, skill, projectile and hit result) in a batch of their own, so a Shock Bolt row the game
+refuses leaves the Lion and the stimpacks alone. A buy of item 5, 6 or 7 asks for its rows first. When they are already
+in, the buy goes through at once. Otherwise the answer is
+`OK: Buff_HP2MP x1: its rows are asked of the native part; the buy follows once they are in`. The buy's own answer
+follows within 30 s, as an `OK:` or `STOP:` line of `sbo lion`. Rows that cannot be added buy nothing and take no
+points: `STOP: Buff_HP2MP cannot be added to the game (...): nothing bought, no points taken`, with the reason in the
+parentheses.
 
 For the Shock Bolt the rows are not enough: EVE's two gun stances list only its failed shot. The game's ammo list
 stops at five types. Right after the Shock Bolt's rows go in, the native part adds the two fire commands the game
@@ -274,11 +275,12 @@ projectile or hit result row. EVE's gun stances list only its failed shot. The a
 The reward shop sells it as item 7, 5 points a bolt: `sbo nightop buy 7 10`, or
 on the shop screen of `sbo nightop shop`. The buy (or the screen) gets the Shock Bolt's 4 rows in first, a batch of
 their own (`bolt rows`), apart from the
-[cut Lion's rows](../../fight/bosses.md#cut-boss-coop-lion). In the same frame as the last of the 4, the native part adds the two fire
-commands the game ships (`P_Eve_Gun_ShootShockSlug1_1` and `_1_2`) to EVE's gun stances and `Bullet_Shock` as a sixth
-entry of the game's ammo list, without replacing a row (see [online/modes/nightop-shop-internals.md](nightop-shop-internals.md#the-cut-shock-bolt)).
-The buy goes through only when that worked. The screen sells the Shock Bolt only then. Nothing else adds these
-rows or the sixth slot: `sbo lion`, `sbo chainspin` and the stimpack buys leave EVE's gun as the game ships it.
+[cut Lion's rows](../../fight/bosses.md#cut-boss-sbo-lion). In the same frame as the last of the 4, the native part adds
+the two fire commands the game ships (`P_Eve_Gun_ShootShockSlug1_1` and `_1_2`) to EVE's gun stances and `Bullet_Shock`
+as a sixth entry of the game's ammo list, without replacing a row (see
+[online/modes/nightop-shop-internals.md](nightop-shop-internals.md#the-cut-shock-bolt)). The buy goes through only when
+that worked. The screen sells the Shock Bolt only then. Nothing else adds these rows or the sixth slot: `sbo lion`,
+`sbo chainspin` and the stimpack buys leave EVE's gun as the game ships it.
 
 - EVE carries 30 bolts at most. A shot takes one. The next shot waits 1.5 s. The game adds bolts only up to 30
   and drops the rest. The shop cannot read how many she holds, so the points of dropped bolts are not given back.
@@ -324,13 +326,13 @@ normally after you switch ammo.
 ## Status lines
 
 `sbo nightop shop` and Roxanne's choices are described in
-[The shop screen (`sbo nightop shop`)](#the-shop-screen-coop-nightop-shop) and
+[The shop screen (`sbo nightop shop`)](#the-shop-screen-sbo-nightop-shop) and
 [Night Operation at Roxanne's](#night-operation-at-roxannes). Both run on a co-op save only. The native part
 reports them in `sbo-status.txt`:
 
-- `shop=`, the shop's rows batch, in the same forms as the `lion=` line (see [Cut boss](../../fight/bosses.md#cut-boss-coop-lion)):
-  `shop=off` before an ask, `shop=rows added=6/6 asks=1 spawns=? char=0/0 skills=0/0 stance=0/0` once the 6 rows are
-  in.
+- `shop=`, the shop's rows batch, in the same forms as the `lion=` line (see [Cut
+  boss](../../fight/bosses.md#cut-boss-sbo-lion)): `shop=off` before an ask,
+  `shop=rows added=6/6 asks=1 spawns=? char=0/0 skills=0/0 stance=0/0` once the 6 rows are in.
 - `nightshop=`, the shop screen: `nightshop=off` before the first ask, then
   `nightshop=<open|closed|?> seeds=<n|?> asks=<a> last=<ask>:<why>`, where `open` means a shop screen is open (any,
   the game's own too), `seeds` is the inventory's Beta Seeds (`?` while unread: no player data yet, or the game's logic

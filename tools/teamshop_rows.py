@@ -4,8 +4,8 @@
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """A copy of tools/mxiii_rows.py's core (SIZE, text_of, the field checks, the header and Lua writers, main) that writes
 the team shop's rows from data/teamshop/*.json: native/src/world/teamshop/teamshop_rows.h (the teamshop batch for
-rows/rows.h) and mod/StellarBladeOnline/Scripts/world/teamshop/rows.lua (the same rows for core/enemy.lua's read-back, the
-items with their category and price, the shop's row name).
+rows/rows.h) and mod/StellarBladeOnline/Scripts/world/teamshop/rows.lua (the same rows for core/enemy.lua's read-back,
+the items with their category and price, the shop's row name).
 
   python3 tools/teamshop_rows.py          write both files
   python3 tools/teamshop_rows.py --check  exit 1 when either file differs from what the data gives

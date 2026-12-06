@@ -13,10 +13,10 @@
 -- <seq>|<line>, the newest 64. The seq only rises: a Lua load goes on after
 -- the old file's highest. The first pass, the session's end and sbo off write link=down, so SP never takes an old
 -- file's link=up for a session.
--- n is 2 while the pair is linked (in a run: 1 + the linked members of the run), else 1. sbo sp players <1-4> sets a fake count for tests: it counts only while no one
--- is linked. SP's sbo-wave.txt (run=<id> wave=<n> seq=<k> state=<hold|run|end> [down=<0|1>]) is read by wave().
--- Both files are rewritten whole through a .tmp, a remove and a rename. A reader takes the .tmp while the file is
--- missing.
+-- n is 2 while the pair is linked (in a run: 1 + the linked members of the run), else 1. sbo sp players <1-4> sets a
+-- fake count for tests: it counts only while no one is linked. SP's sbo-wave.txt (run=<id> wave=<n> seq=<k>
+-- state=<hold|run|end> [down=<0|1>]) is read by wave(). Both files are rewritten whole through a .tmp, a remove and a
+-- rename. A reader takes the .tmp while the file is missing.
 -- SBO's own start goes on mode word spstart: the host's run sends "<tier> <run>" once SB's entry returned 1. The
 -- guest's SBO then starts its own run with role guest (run/run.lua, which leaves the tier's lock to SP). A spstart line
 -- or an SP line that speaks as host (h first) is taken only from the host of the online session (link.host()): any
@@ -76,8 +76,9 @@ end
 
 -- o: link (core/link.lua's, or a fake), files (core/link.lua's read, write, remove, rename), folder (the mod's) and
 -- sp_folder (SP's), run (run/run.lua's: start, state), off() true after sbo off, settings (main.lua's, optional),
--- log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after() (optional: called at the end of each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is installed; the
--- relay's files wait for it).
+-- log(m), tell(build) (optional: an on-screen line, main/base.lua's M.tell), after() (optional: called at the end of
+-- each pass), after_off() (optional: called in the passes after sbo off), installed() (optional: true while SP is
+-- installed; the relay's files wait for it).
 function C.new(o)
     local link,files,log=o.link,o.files,o.log or function() end
     local inPath=files and o.folder and o.folder..'\\'..C.IN
@@ -247,8 +248,8 @@ function C.new(o)
         return s
     end
     -- 'host' alone means friends. The host line is the normal SBO host's (online/session/commands.lua): it ends in the
-    -- max_players setting (4 when missing). friends_ask=on adds ask on public and invitation, as sbo host does. True and
-    -- the line sent, or false and why.
+    -- max_players setting (4 when missing). friends_ask=on adds ask on public and invitation, as sbo host does. True
+    -- and the line sent, or false and why.
     function self.request(word)
         self.poll()
         if not link then return false,'Survival Protocol needs the Steam link' end

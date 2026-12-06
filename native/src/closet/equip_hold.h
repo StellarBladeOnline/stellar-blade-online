@@ -58,7 +58,7 @@ constexpr Verdict decide(Hold h, bool on, Action a) {
   return Verdict::pass;
 }
 
-// The top hold (the closet's own sort on): UI_FaceButton_Top kept from SB whatever the level, unless SBO is off (sbo off).
+// The top hold (the closet's own sort on): UI_FaceButton_Top kept from SB whatever the level, until sbo off.
 constexpr bool keeps_top(bool top, bool on, Action a) { return on && top && a == Action::face_top; }
 
 // The top hold's presses for Lua: at most kTopRead a read, the rest kept for the next one. Counted only while the hold

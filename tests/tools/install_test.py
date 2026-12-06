@@ -150,7 +150,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 7. Nothing left to uninstall: said, and nothing changes.
     before = tree()
-    assert uninstall() == (None, f'Nothing to uninstall: no StellarBladeOnline folder at {target}\n') and tree() == before
+    assert uninstall() == (None, f'Nothing to uninstall: no StellarBladeOnline folder at {target}\n')
+    assert tree() == before
 
     # 8. An install after an uninstall works, and has nothing to back up.
     count = len(backups())
@@ -161,8 +162,8 @@ with tempfile.TemporaryDirectory() as tmp:
     # 9. A StellarBladeOnline line in mods.txt is reported, never edited.
     (mods / 'mods.txt').write_bytes(b'BPModLoaderMod : 1\nStellarBladeOnline : 1\n')
     code, out = uninstall()
-    assert code is None and out.endswith(f'Removed {target}\nmods.txt still names StellarBladeOnline: remove that line by '
-                                         f'hand ({mods / "mods.txt"})\n{SAVES_LINE}'), out
+    assert code is None and out.endswith(f'Removed {target}\nmods.txt still names StellarBladeOnline: remove that line '
+                                         f'by hand ({mods / "mods.txt"})\n{SAVES_LINE}'), out
     assert (mods / 'mods.txt').read_bytes() == b'BPModLoaderMod : 1\nStellarBladeOnline : 1\n'
 
     # 10. A folder this tool did not install (no manifest, or a link to one) is left alone, even by the dry run.
@@ -406,7 +407,8 @@ with tempfile.TemporaryDirectory() as tmp:
         (repo / rel).write_bytes(b'x')
     saved, install.ROOT = install.ROOT, repo
     try:
-        assert sorted(install.package('v', dll)) == ['Scripts/main.lua', 'Scripts/version.lua', 'StellarBladeOnline.dll']
+        assert sorted(install.package('v', dll)) == ['Scripts/main.lua', 'Scripts/version.lua',
+                                                     'StellarBladeOnline.dll']
     finally: install.ROOT = saved
 
     # 12. The release zip: the same inputs give the same bytes, with the commit's time and one mode on every entry,
@@ -531,7 +533,8 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         code, out = uninstall()
     finally: install.time = clock
-    pak_dest, mod_dest = install.BACKUPS / '19700101T000000Z/Paks', install.BACKUPS / '19700101T000000Z-1/StellarBladeOnline'
+    pak_dest = install.BACKUPS / '19700101T000000Z/Paks'
+    mod_dest = install.BACKUPS / '19700101T000000Z-1/StellarBladeOnline'
     assert code is None and out == (f'Backed up 3 files into {pak_dest}\n'
                                     + ''.join(f'Removed {lobby / name}\n' for name in install.PAK)
                                     + f'Backed up 4 files into {mod_dest}\nRemoved {target}\n{SAVES_LINE}'), out

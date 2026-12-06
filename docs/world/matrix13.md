@@ -2,11 +2,12 @@
 
 The game's tables keep an area that was cut before release, Matrix XIII (world `DLCMatrix13`), with four zones and the
 enemies of each, but no pak holds its map and no camp or warp leads there. `sbo mxiii` tests one way in and gives the
-first zone a camp; `sbo mxiii 30` goes to a second camp, in the third zone. It needs the zMXIII_P test pak. The repository
-keeps it in assets/sbo through Git LFS (`tools/install.py --assets` installs it). The release zip leaves it out: a map at the path the game's world table names, built from shipped Matrix 11 levels. Without that
-pak the command refuses and changes nothing. It is a test command, left out of the usage line, and runs only alone (not
-in a session) on a [co-op save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as
-`[SBO][MX]`, the travel's as `[SBO][TR]`.
+first zone a camp; `sbo mxiii 30` goes to a second camp, in the third zone. It needs the zMXIII_P test pak. The
+repository keeps it in assets/sbo through Git LFS (`tools/install.py --assets` installs it). The release zip leaves it
+out: a map at the path the game's world table names, built from shipped Matrix 11 levels. Without that pak the command
+refuses and changes nothing. It is a test command, left out of the usage line, and runs only alone (not in a session) on
+a [co-op save](../players/playing-with-a-friend.md#co-op-saves). Its lines go to `UE4SS.log` as `[SBO][MX]`, the
+travel's as `[SBO][TR]`.
 
 [Lily's signal](lily-signal.md) leads into the same area through two quests of the mod's own. The rows and the camp
 travel behind the command are described in [world/matrix13-internals.md](matrix13-internals.md).
@@ -189,7 +190,7 @@ can no longer be exported to your own saves ([players/saves.md](../players/saves
 | `[SBO][MX] title: the co-op save files and test pak v<n>: the rows asked before any save loads (try <k> of 4)` | At the title, the rows asked of the native part |
 | `[SBO][MX] title: test pak v<n> has no MXIII_Camps_A.umap: the rows go in, but the two zone 10 camps will have no kit, and sbo mxiii refuses this pak` | At the title with a pak before v5, once per start of the mod's scripts: the rows still go in, for a co-op save that names them |
 | `[SBO][MX] title: the rows are in, before any save loads` | They went in at the title and read back as written |
-| `[SBO][MX] title: the rows are in, after the title closed: a save may have loaded before them` | They went in and read back, but a save was loading by then; if the travel then gets `SB refused`, see step 4 of [Using `sbo mxiii`](#using-coop-mxiii) |
+| `[SBO][MX] title: the rows are in, after the title closed: a save may have loaded before them` | They went in and read back, but a save was loading by then; if the travel then gets `SB refused`, see step 4 of [Using `sbo mxiii`](#using-sbo-mxiii) |
 | `[SBO][MX] title: <why> (asked again in 10 s if the title still shows)` or `... (no more tries this visit of the title: sbo mxiii adds them)` | The native part kept its gate shut, gave no answer yet, or a table was not loaded |
 | `[SBO][MX] title: the rows are in already (mxiii=rows ...)` | The rows were in before, from the title or a `sbo mxiii` earlier in the game run |
 | `[SBO][MX] checks: solo on a co-op save, the native travel idle, <path> holds WorldMap_DLC_01/Level_P/MXIII_P.umap beside its .pak and .ucas; test pak v1 (...)` to `...; test pak v5 (...)` | The checks passed, the test pak holds the map, and which build it is, with where EVE arrives; before v5 the next line refuses it |
@@ -217,7 +218,7 @@ can no longer be exported to your own saves ([players/saves.md](../players/saves
 | `[SBO][MX] [MXBOSS] no Lion body within 30 m of DLC02_40_E_CharS_051 after 20 s: sbo mxiii boss spawns one (key 0, no saved death)` | No body at the arena: type `sbo mxiii boss` there for the fallback fight |
 | `[SBO][MX] travel to DLC02_00_Camp_00 asked: ...` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The camp travel went to the native part |
 | `[SBO][TR] travel accepted: DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game took the travel: the fade and the load follow |
-| `[SBO][TR] travel: SB refused DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game did not find the camp (see step 4 of [Using `sbo mxiii`](#using-coop-mxiii)) |
+| `[SBO][TR] travel: SB refused DLC02_00_Camp_00` (or `DLC02_10_Camp_01`, `DLC02_30_Camp_01`) | The game did not find the camp (see step 4 of [Using `sbo mxiii`](#using-sbo-mxiii)) |
 
 ## What to check in game
 

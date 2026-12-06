@@ -266,7 +266,8 @@ assert(ids(menu,NONE)=='head:controls menu_key status_key leave_key follow_key r
     ..'status_overlay ui_scale ui_sounds ui_language daynight weather daynight_dark head:chat chat',
     ids(menu,NONE))
 -- The ones the mod takes at its next load only: the name tag is part of the ghost's build; gun mode reads gun_mode and
--- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or off).
+-- gun_key when it starts (fight/gunmode/mode.lua). The shared enemies apply at once (main.lua asks sbo fight on or
+-- off).
 local AT_LOAD={name_tag=true,gun_mode=true,gun_key=true}
 for _,row in ipairs(M.OPTIONS) do
     assert((row.reload==true)==(AT_LOAD[row.key]==true),tostring(row.key))

@@ -86,9 +86,9 @@ new state.
 
 ## The setting
 
-Options > Session > Shared world (experimental) in the co-op menu turns it on or off at once. So does `shared_world=on` or `off` in [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own: off, your
-changes are not sent and your friend's are not made in your game. With the setting on, the mod turns it on by itself
-once a load.
+Options > Session > Shared world (experimental) in the co-op menu turns it on or off at once. So does `shared_world=on`
+or `off` in [sbo-settings.txt](../players/settings.md#sbo-settingstxt). Each player has their own: off, your changes are
+not sent and your friend's are not made in your game. With the setting on, the mod turns it on by itself once a load.
 
 `sbo world on` and `sbo world off` change it until the mod reloads (game start or Ctrl+R), whatever the setting
 says. `sbo world status` answers with the `world=` line of [sbo status](../usage.md#sbo-status).

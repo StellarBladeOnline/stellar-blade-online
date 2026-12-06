@@ -144,7 +144,7 @@ There is no notice for your own catches: SB's result popup shows each one.
 ## Best tournaments
 
 Your best tournament of each length goes in `sbo-records.txt` in the mod folder as
-`best_fish_<minutes>=<points> <fish>`, beside the [challenges'](challenges.md#best-runs-coop-recordstxt) `best_<name>`
+`best_fish_<minutes>=<points> <fish>`, beside the [challenges'](challenges.md#best-runs-sbo-recordstxt) `best_<name>`
 lines and [score attack's](scoreattack.md#best-runs) `best_match_<name>` lines. Each length has its own key: 5 and 30
 minutes do not compare. Your game writes it at the ranking from your own row in it, when it beats the stored best: more
 points, or the same points with fewer fish. A first tournament of a length always writes one. No ranking, no record: a

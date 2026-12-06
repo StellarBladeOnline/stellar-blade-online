@@ -38,9 +38,9 @@ Clean-room rules for this code (`mod/StellarBladeOnline/Scripts/closet/cns_impor
    name. The catalogue reads that pack from its copy. The pack keeps its own path in the catalogue and the log.
 2. The catalogue reads that list in steps from the first closet tick (the title screen), 4 ms of reading a frame,
    so it is done before the pause menu opens. A page that opens first and a wear read it whole at once.
-   `sbo closet rescan` reads every pack again, none taken from the last read or the index. The restore of a kept look and the world Lily wait for the steps instead. The
-   catalogue keeps the lines `CnsImport.should_read` accepts. It reads each pack (at most 1 MiB) and parses it with
-   `CnsImport.parse`.
+   `sbo closet rescan` reads every pack again, none taken from the last read or the index. The restore of a kept look
+   and the world Lily wait for the steps instead. The catalogue keeps the lines `CnsImport.should_read` accepts. It
+   reads each pack (at most 1 MiB) and parses it with `CnsImport.parse`.
 3. A pack whose size and time match the last read's keeps its outfits without a read.
 4. Each pack's outfits are kept across game sessions in `closet-index.txt` beside `closet-thumbs`
    (`closet/cache/index.lua`): one line a pack with its path, its `size:time` stamp and its outfits as a Lua literal.
