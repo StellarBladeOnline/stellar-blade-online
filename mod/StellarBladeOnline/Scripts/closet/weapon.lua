@@ -54,7 +54,7 @@ function Weapon.new(o)
         for _,item in ipairs(list) do
             for v,x in ipairs(item.Variants) do
                 rows[#rows+1]={id=('weapon:%s:%d'):format(item.UniqueFitID,v),fit=item.UniqueFitID,v=v,
-                    text=x.Name and item.DisplayName..' · '..x.Name or item.DisplayName,icon=item.Image}
+                    text=(x.Name or '')~='' and item.DisplayName..' · '..x.Name or item.DisplayName,icon=item.Image}
             end
         end
         return rows
