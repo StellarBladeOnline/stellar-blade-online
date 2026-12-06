@@ -11,7 +11,11 @@
 -- lights around EVE; they go on stop and with the studio.
 local run = dofile('tests/lua/closet/run.lua')
 local Cam = require('closet.equip.camera')
+-- The Head framing's own height (game check of 6d682fc76: 12 cm up) writes the carrier with a nudge on every open
+-- (game check of 27d982dcf: the nudge is what re-poses SB's camera over its studio sequence). The tests of the
+-- framing's zoom, hold and spline run on a flat Head framing; head_framing_raises_the_carrier on the real one.
 local HEAD_REGION = Cam.REGIONS.head
+Cam.REGIONS.head = {Cam.HEAD, 0}
 
 local SCENE, RECT, CINE = {name = 'SceneComponent'}, {name = 'RectLightComponent'}, {name = 'CineCameraComponent'}
 local POINT, MATH, SPOT = {name = 'PointLightComponent'}, {name = 'KismetMathLibrary'}, {name = 'SpotLightComponent'}
@@ -914,11 +918,20 @@ return run('camera', {
             ok(HEAD_REGION[2] > 0, 'the Head framing sits above the whole-body height')
             cam.frame(true) cam.tick(0.016, false, true)
             near(height(s), HEAD_REGION[2], 'her head: the carrier up')
+            ok(math.abs(zoom(s) - Cam.HEAD) > 0, 'the carrier write nudged so SB re-poses over its sequence')
+            for _ = 1, 8 do cam.tick(0.016, false, true) end
+            near(zoom(s), Cam.HEAD, 'the nudge ends on her head')
+            s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 600}
+            cam.tick(0.016, false, true)
+            near(height(s), HEAD_REGION[2], 'SB moved the carrier: put back at the head height')
+            s.actor.TargetSplineProgress = 0
+            for _ = 1, 8 do cam.tick(0.016, false, true) end
+            near(zoom(s), Cam.HEAD, "SB's progress write: put back once the nudge ends")
             cam.frame(false) cam.tick(0.016, false, true)
             for _ = 1, 8 do cam.tick(0.016, false, true) end
             near(height(s), 0, 'the page closed: the height from before')
         end)
-        Cam.REGIONS.head = HEAD_REGION
+        Cam.REGIONS.head = {Cam.HEAD, 0}
         ok(good, why)
     end,
     head_framing_zooms_in_and_back = function()
@@ -1134,7 +1147,7 @@ return run('camera', {
         cam.tick(0.016, false, true)
         s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 600}
         cam.tick(0.016, false, true)
-        same(s.actor.roots[1].RelativeLocation, {X = -31, Y = 15.5, Z = 559 + HEAD_REGION[2]}, 'put back')
+        same(s.actor.roots[1].RelativeLocation, {X = -31, Y = 15.5, Z = 559}, 'put back')
         ok(math.abs(zoom(s) - Cam.HEAD) > 0, 'nudged so SB re-poses')
         local function said()
             local n = 0
@@ -1143,10 +1156,10 @@ return run('camera', {
         end
         eq(said(), 1)
         s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 610}
-        cam.tick(0.016, false, true) near(height(s), HEAD_REGION[2], 'again') eq(said(), 1, 'said once')
+        cam.tick(0.016, false, true) near(height(s), 0, 'again') eq(said(), 1, 'said once')
         s.keys = 4 + 8 cam.tick(0.1, false, true) s.keys = nil
-        near(height(s), HEAD_REGION[2] + Cam.SLIDE * 0.1, 'our own raise moves it')
-        cam.tick(0.016, false, true) near(height(s), HEAD_REGION[2] + Cam.SLIDE * 0.1, 'and stays')
+        near(height(s), Cam.SLIDE * 0.1, 'our own raise moves it')
+        cam.tick(0.016, false, true) near(height(s), Cam.SLIDE * 0.1, 'and stays')
         cam.frame(false)
         s.actor.roots[1].RelativeLocation = {X = -31, Y = 15.5, Z = 700}
         cam.tick(0.016, false, true) near(height(s), 141, 'no framing: nothing held')
