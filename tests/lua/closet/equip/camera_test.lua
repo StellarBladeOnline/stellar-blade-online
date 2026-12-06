@@ -1023,6 +1023,27 @@ return run('camera', {
     -- studio still, after our top view was reached. While the top view holds, a camera that moved and then stays still
     -- goes back on Spline_Eve at TOP once (LastSplineProgress NUDGE_BY off it, so SB's tick re-poses). One line a Lua
     -- load. top_view(false) (focus on another tile) releases the hold: SB's camera is kept.
+    -- Game check of 61610c1e7: the Head page opened from a fresh pause menu, SB's Exospine studio sequence turned the
+    -- camera to her side after the head framing was reached. A framing holds as the top view: a camera that moved
+    -- and then stays still goes back on Spline_Eve at the framing's progress (one line each).
+    head_framing_goes_back_after_sb_moves_the_camera = function()
+        local cam, s = make()
+        local a = s.actor
+        a.camera.RelativeLocation = {X = -212, Y = 38, Z = 564}
+        a.camera.RelativeRotation = {Pitch = -14, Yaw = 0, Roll = 0}
+        cam.frame(true) cam.tick(0.016, false, true)
+        a.LastSplineProgress = Cam.HEAD cam.tick(0.016, false, true) -- Reached.
+        cam.tick(0.016, false, true) cam.tick(0.016, false, true)
+        near(a.LastSplineProgress, Cam.HEAD, 'still: nothing')
+        a.camera.RelativeRotation = {Pitch = 0, Yaw = -68, Roll = 0} -- SB's sequence, our progress and yaw kept.
+        cam.tick(0.016, false, true) near(a.LastSplineProgress, Cam.HEAD, 'moving: wait')
+        cam.tick(0.016, false, true)
+        near(a.LastSplineProgress, Cam.HEAD + Cam.NUDGE_BY, 're-posed at the head framing once settled')
+        near(zoom(s), Cam.HEAD, 'the target kept')
+        local n = 0
+        for _, l in ipairs(s.logs) do if l:find('SB moved its camera off our head framing', 1, true) then n = n + 1 end end
+        eq(n, 1, 'one line')
+    end,
     top_view_goes_back_after_sb_moves_the_camera = function()
         local cam, s = make()
         local a = s.actor

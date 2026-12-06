@@ -601,11 +601,15 @@ function Cam.new(o)
             end
             glide_y=gy
             -- Cam.TOP_HOLD's note: SB moved the camera off our reached top view; once it is still, back at TOP.
-            if top_hold and not base and framed==nil and not zero and dyaw==0 and dzoom==0 and not carrier
-                and not back and not nudged and not top then
+            -- Game check of 61610c1e7: the Head page opened from a fresh pause menu, SB's Exospine studio sequence
+            -- turned the camera to her side after the framing was reached. A region or Head framing holds the same
+            -- way, at its own progress (the framing's hold).
+            local goal=framed==nil and Cam.TOP or hold and hold.tsp
+            if (top_hold and framed==nil and not top or framed~=nil and goal) and not base and not zero and dyaw==0
+                and dzoom==0 and not carrier and not back and not nudged then
                 local last=a.LastSplineProgress
-                if type(last)=='number' and math.abs(a.TargetSplineProgress-Cam.TOP)<=0.001
-                    and math.abs(last-Cam.TOP)<=0.001 then
+                if type(last)=='number' and math.abs(a.TargetSplineProgress-goal)<=0.001
+                    and math.abs(last-goal)<=0.001 then
                     local c=cine(s)
                     local l,r=c and c.RelativeLocation,c and c.RelativeRotation
                     local fov=c and tonumber(c.FieldOfView) or 0
@@ -618,8 +622,12 @@ function Cam.new(o)
                             top_at={X=l.X,Y=l.Y,Z=l.Z,Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll,fov=fov}
                         elseif w and top_moved then
                             top_moved,top_at=false,nil
-                            a.LastSplineProgress=Cam.TOP+(Cam.TOP+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY)
-                            if not top_said then
+                            a.LastSplineProgress=goal+(goal+Cam.NUDGE_BY>1 and -Cam.NUDGE_BY or Cam.NUDGE_BY)
+                            if framed~=nil then
+                                log(('camera: SB moved its camera off our %s framing (now at %.1f %.1f %.1f yaw %.1f): '..
+                                    'back on %s at %.3f'):format(framed_at==true and 'head' or tostring(framed_at),l.X,l.Y,
+                                    l.Z,r.Yaw,tostring(U.text(a.LastSplineComponentTag)),goal))
+                            elseif not top_said then
                                 top_said=true
                                 log(('camera: SB moved its camera off our top view (now at %.1f %.1f %.1f yaw %.1f): '..
                                     'back on %s at %.3f (one line a Lua load)'):format(l.X,l.Y,l.Z,r.Yaw,
