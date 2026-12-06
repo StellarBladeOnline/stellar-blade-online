@@ -36,9 +36,11 @@ local function wire(raising, real, fields)
         ['closet.dress'] = {new = function(o)
             given.dress = o
             local d = part('dress'); d.installed = function() end; d.choices = function() return {} end
+            d.restore = function() end
             d.held = function() return given.held == true end
             return d
-        end},
+        end, usable = function(p) given.usable = p; return {path = p} end,
+            path_of = function(m) return m.path end},
         ['closet.head.wear'] = {new = function(o)
             given.head = o
             local h = part('head'); h.ponytail = function() return 'SB.Ponytail_Long' end
@@ -151,7 +153,8 @@ local function wire(raising, real, fields)
                     given.steps = (given.steps or 0) + 1
                     if given.step_done then return true, {}, given.report or {read = 1, indexed = 0, removed = 0} end
                     return false
-                end}
+                end,
+                catalogue = function() return given.catalogue or {} end}
         end},
         ['closet.fits'] = {use = function() end,
             use_steps = function() return function() given.merges = (given.merges or 0) + 1; return true end end,
@@ -1416,6 +1419,86 @@ local tests = {
             dev = c[1]
             eq(seen.ps(), c[2], 'device ' .. tostring(c[1]))
         end
+    end,
+    -- The Weapons tab (closet/weapon.lua): its pick kept in sbo-closet-weapon.txt, read at the first restore, worn on
+    -- EVE's sword each closet pass (SB's reset of the mesh worn over again), handed to the Equipment page.
+    the_weapon_pick_is_kept_and_worn_each_pass = function()
+        local U = require('core.unreal')
+        local saved = {U.controller, U.object_at, package.loaded['closet.equip.page']}
+        local function obj(t)
+            t.type, t.IsValid = function() return 'UObject' end, function() return true end
+            return t
+        end
+        local edge = obj({path = require('closet.weapon').BLOOD_EDGE})
+        local sets = {}
+        local sword = obj({SkeletalMesh = edge})
+        sword.SetSkeletalMesh = function(self, m) sets[#sets + 1] = m.path; self.SkeletalMesh = obj(m) end
+        local class = obj({})
+        local scans = 0
+        local pawn = obj({K2_GetComponentsByClass = function(_, c)
+            scans = scans + 1
+            return c == class and {sword} or {}
+        end})
+        local pc = {K2_GetPawn = function() return obj({K2_GetComponentsByClass = pawn.K2_GetComponentsByClass,
+            GetAddress = function() return 1 end}) end} -- A new wrapper at each read, as UE4SS gives.
+        U.controller = function() return pc end
+        U.object_at = function(p, ctx)
+            if ctx == pc and p == '/Script/Engine.SkeletalMeshComponent' then return class, true end
+        end
+        local page
+        package.loaded['closet.equip.page'] = {new = function(o) -- Its parts do nothing: o kept.
+            page = o
+            return setmetatable({}, {__index = function() return function() end end})
+        end}
+        local lines, loads, writes = {['sbo-closet-weapon.txt'] = 'weapon X 2'}, 0, {}
+        local link = {store = function(name)
+            return {load = function()
+                    if name == 'sbo-closet-weapon.txt' then loads = loads + 1 end
+                    return lines[name]
+                end,
+                save = function(l) writes[#writes + 1] = name .. '=' .. l; lines[name] = l end,
+                clear = function() writes[#writes + 1] = name .. '=nil'; lines[name] = nil end}
+        end}
+        local good, why = pcall(function()
+            local M, _, logged, given = wire({}, nil, {link = link})
+            given.catalogue = {X = {UniqueFitID = 'X', Slot = 'Weapon', DisplayName = 'Spear',
+                Variants = {{Mesh = '/Game/A.A'}, {Mesh = '/Game/B.B'}}}}
+            M.closet.restore()
+            M.closet.restore()
+            eq(loads, 1, 'the kept line read once a Lua load')
+            M.closet.tick()
+            same(sets, {'/Game/B.B'}, 'the kept pick worn in the pass')
+            M.closet.tick()
+            eq(#sets, 1, 'worn once')
+            sword.SkeletalMesh = edge -- SB put Blood Edge back (an equip change).
+            M.closet.tick()
+            same(sets, {'/Game/B.B', '/Game/B.B'}, 'worn again at the next pass')
+            eq(scans, 1, 'her pawn kept by its address: the sword is not looked for again')
+            eq(page.weapon.worn(), 'weapon:X:2', 'the page gets the weapon')
+            ok(page.weapon.pick('weapon:X:1'))
+            same(writes, {'sbo-closet-weapon.txt=weapon X 1'}, 'a pick is kept in its own store')
+            ok(page.weapon.pick('weapon:stock'))
+            eq(lines['sbo-closet-weapon.txt'], nil, 'Blood Edge: no line')
+            same(logged, {}, 'no part raised')
+        end)
+        U.controller, U.object_at, package.loaded['closet.equip.page'] = saved[1], saved[2], saved[3]
+        ok(good, why)
+    end,
+    -- A weapon tick that raises is logged under its own guard and the rest of the pass goes on.
+    a_weapon_tick_that_raises_never_breaks_the_pass = function()
+        local real = package.loaded['closet.weapon']
+        package.loaded['closet.weapon'] = {new = function()
+            return {tick = function() error('weapon raised') end, restore = function() end}
+        end}
+        local good, why = pcall(function()
+            local M, _, logged, given = wire({})
+            given.ticked = {}
+            M.closet.tick()
+            ok(contains(given.ticked, 'thumbs'), 'the pass went on')
+            eq(#logged, 1, 'one error') ok(logged[1]:find('^closet weapon: .*weapon raised'), logged[1])
+        end)
+        package.loaded['closet.weapon'] = real
+        ok(good, why)
     end,
 }
 run('wiring_test', tests)

@@ -842,6 +842,45 @@ local function open_equip()
     log('closet open: the pause menu did not open: '..tostring(word or why))
     if M.tell then M.tell(function(t) return t.closet.equip.no_open end) end
 end
+-- The Weapons tab's pick (closet/weapon.lua): a CNS weapon worn on EVE's sword, kept in sbo-closet-weapon.txt, read at
+-- the first restore and worn again each closet pass. Her pawn is kept while its address holds: the module compares it
+-- with == to find the sword again, and UE4SS gives a new wrapper at each read. The component class is found through
+-- stock_find's soft path, never a walk of the object array (no StaticFindObject on the game thread); kept once found.
+local Dress=require('closet.dress')
+local weapon_store=M.link and M.link.store('sbo-closet-weapon.txt')
+local weapon_pawn,skinned
+local function read_pawn()
+    local pc=require('core.unreal').controller()
+    return pc and require('core.unreal').valid(pc:K2_GetPawn())
+end
+local weapon=require('closet.weapon').new({
+    items=function() return M.closet_packs.catalogue() end,usable=Dress.usable,
+    pawn=function()
+        local read,p=pcall(read_pawn)
+        p=read and p or nil
+        if not (p and weapon_pawn and address_of(weapon_pawn)==address_of(p)) then weapon_pawn=p end
+        return weapon_pawn
+    end,
+    components=function(pawn)
+        local U,list=require('core.unreal'),{}
+        if not U.valid(skinned) then
+            local read,pc=pcall(U.controller)
+            skinned=read and pc and stock_find('/Script/Engine.SkeletalMeshComponent',pc) or nil
+            if not skinned then return list end
+        end
+        U.each(pawn:K2_GetComponentsByClass(skinned),function(_,c) list[#list+1]=c end)
+        return list
+    end,
+    mesh_path=function(c) local m=require('core.unreal').valid(c.SkeletalMesh); return m and Dress.path_of(m) end,
+    valid=require('core.unreal').valid,
+    store=function() return weapon_store and weapon_store.load() end,
+    save=function(line)
+        if not weapon_store then return end
+        if line then weapon_store.save(line) else weapon_store.clear() end
+    end,
+    log=log,words=all_words})
+equip.weapon=weapon -- The Equipment page's Weapons tile (closet/equip/page.lua's o.weapon).
+local weapon_restored=false
 local dress_tick,dress_stop,dress_restore=M.closet.tick,M.closet.stop,M.closet.restore
 -- The paint layers' next pass after a held one ('options', then 'colour'), nil when none waits; its
 -- line said once a Lua load.
@@ -853,6 +892,7 @@ local function run(part,name,f,...) return timer.part(part,M.guarded,name,f,...)
 M.closet.restore=function()
     if not in_pass then frames=frames+1 end
     run('restore','closet',dress_restore)
+    if not weapon_restored then weapon_restored=true; run('restore','closet weapon',weapon.restore) end
 end
 M.closet.tick=function()
     in_pass,pass_n=true,pass_n+1
@@ -892,6 +932,7 @@ M.closet.tick=function()
     if paint_colour then run('shape','closet shape',shape.tick) end
     run('probe','closet probe',probe.tick)
     run('thumbs','closet thumbs',thumbs.tick)
+    run('weapon','closet weapon',weapon.tick)
     timer.finish()
     in_pass=false
 end
@@ -958,7 +999,7 @@ equip=function(M,Ui)
     M.closet_equip=require('closet.equip.page').new({list=equip.list,salon=equip.salon,studio=equip.studio,
         model=equip.model,rows=equip.rows,closet=M.closet,presets=M.closet_presets,thumbs=M.closet_thumbs,
         buttons=equip.buttons,regions=equip.regions,region_list=equip.region_list,cam=cam,read_parts=equip.read_parts,
-        hints=equip.hints,
+        hints=equip.hints,weapon=equip.weapon,
         custom_rows=equip.custom_rows,sb_equip=equip.sb_equip,
         pause_top=function(on) if M.pause_top then return M.pause_top(on) end end,
         top_presses=function() if M.top_presses then return (M.top_presses()) end end,
