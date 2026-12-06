@@ -84,7 +84,7 @@ constexpr bool kSignIn = true;
 #else
 constexpr bool kSignIn = false;
 #endif
-constexpr int kProtocol = 35; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
+constexpr int kProtocol = 36; // Bump on any wire change. 1 was the first link (hello with a name, no accept/reject);
                               // 3 added the component table (SBT) beside the pose (SBP); 4 carries them on channel 1;
                               // 5 adds the table's material lines (dyes); 6 adds four effect slots to the pose; 7 adds
                               // channel 2 (shared enemies, SBF7) and the photo line; 8 adds the say and vit lines,
@@ -160,13 +160,15 @@ constexpr int kProtocol = 35; // Bump on any wire change. 1 was the first link (
                               // for the SBO name it carries (its nam claim) and lets a hello be kMaxHello bytes; a
                               // protocol-33 game counts such a hello invalid. Public lobbies show the SBO name of a
                               // proof that passed. 35 adds the vit line's party id, a fourteenth number sent only in
-                              // an SP run (online/modes/sp/run/run.lua), which a protocol-34 game counts invalid. An
+                              // an SP run (online/modes/sp/run/run.lua), which a protocol-34 game counts invalid. 36
+                              // renames the lobby tag's key (kLobbyKey) from stellarcoop to stellarbladeonline with
+                              // the rename to SBO: a protocol-35 game lists none of its lobbies. An
                               // older peer (6: v0.1.1, 7: v0.2.0, 9: v0.3.0,
                               // 10: stage 2's builds, 11: v0.4.0-beta.1, 12: v0.5.0-beta.1, 13: v0.6.0-beta.1 to beta.3,
                               // 14: v0.7.0-beta.1, 17: a v0.7.5 test build, 18: v0.7.5, 19: v0.8.0 to v0.10.0, 20:
-                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 34 were never released) is
+                              // v0.11.0, 29: v0.12.0 and v0.12.1; 15, 16, 21 to 28 and 30 to 35 were never released) is
                               // told why: the lobby tag, then the hello's reject, name both.
-constexpr char kLobbyKey[] = "stellarcoop";
+constexpr char kLobbyKey[] = "stellarbladeonline"; // "stellarcoop" up to protocol 35.
 constexpr size_t kMaxMessage = 512; // Longer messages are junk.
 constexpr size_t kMaxName = 64, kMaxToken = 40, kMaxReason = 200;
 
@@ -611,8 +613,8 @@ inline std::string let_line(uint64_t pair, const std::vector<uint64_t> &ids, int
 inline std::string wait_line(uint64_t seconds) {
   return "SBC" + std::to_string(kProtocol) + " wait " + std::to_string(seconds);
 }
-// Channel 2's tags, versioned like channel 0's: "SBF35" for the shared fight, "SBQ35" for the shared quests, "SBW35"
-// for the shared world, "SBS35" for story together, "SBA35" for the asset names of a ghost's events (game/events.h).
+// Channel 2's tags, versioned like channel 0's: "SBF36" for the shared fight, "SBQ36" for the shared quests, "SBW36"
+// for the shared world, "SBS36" for story together, "SBA36" for the asset names of a ghost's events (game/events.h).
 inline std::string fight_tag() { return "SBF" + std::to_string(kProtocol); }
 inline std::string quest_tag() { return "SBQ" + std::to_string(kProtocol); }
 inline std::string world_tag() { return "SBW" + std::to_string(kProtocol); }

@@ -2981,7 +2981,7 @@ int main() {
     w.tick("join CCS-CBMH");
     finish_all();
     w.tick();
-    assert(saw("lobby 109775241346428561 is not an SBO game (no stellarcoop tag)") && w.link.lobby() == 0);
+    assert(saw("lobby 109775241346428561 is not an SBO game (no stellarbladeonline tag)") && w.link.lobby() == 0);
     assert(saw("left lobby 109775241346428561: not an SBO lobby") && F.sent.empty() &&
            noticed(w.status(), "Could not join: that is not an SBO game."));
     F.data[kCodeLobby][kLobbyKey] = "7:24463856";
