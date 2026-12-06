@@ -511,7 +511,7 @@ return {
             name_label='キャラクター名',name_note='自由：他のプレイヤーと同じ名前でもかまいません。',sbo_id='SBO ID',char_name='名前',
             title_note='キャラクター名は頭上に表示され、他のプレイヤーに見えます。SBO IDはプロフィールとフレンドリストに表示されます。',outfit='衣装',slot_row='スロット',
             identity='ID',character='キャラクター',confirm='確認',user='ユーザー名：%s',name='ユーザー名',head='キャラクター',
-            outfits_note='衣装%d種',base='基本衣装',size='身長',height='%d.%02d m',yes='はい',no='いいえ',outfits='衣装',online='オンライン',
+            base='基本衣装',size='身長',height='%d.%02d m',yes='はい',no='いいえ',outfits='衣装',online='オンライン',
             note='他のプレイヤーにはこのキャラクターで表示されます。あとでポーズメニューのOnlineページから変更できます。',hint='あなたのSBO名',steam='Steam名：%s',
             signin='SBO名はSBOへのサインイン後に使えます。',checking='名前を確認中...',keep='この選択を保存しますか？',
             change='ポーズメニューが閉じたあと、キャラクタークリエイターをキャラクタータブで開きます。',

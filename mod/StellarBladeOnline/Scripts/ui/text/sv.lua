@@ -569,7 +569,7 @@ return {
                 ..'vänlistor.',
             outfit='Utstyrsel',slot_row='Plats',
             identity='Identitet',character='Karaktär',confirm='Bekräfta',user='Användarnamn: %s',
-            name='Användarnamn',head='Karaktärer',outfits_note='%d utstyrslar',base='Standardutstyrsel',size='Längd',
+            name='Användarnamn',head='Karaktärer',base='Standardutstyrsel',size='Längd',
             height='%d,%02d m',yes='Ja',no='Nej',outfits='Utstyrslar',online='Online',
             note='Andra spelare ser dig med den här karaktären. Du kan byta den senare på Online-sidan i pausmenyn.',
             hint='Ditt SBO-namn',steam='Steam-namn: %s',signin='Ditt SBO-namn kommer med SBO-inloggningen.',

@@ -181,9 +181,7 @@ function View.new(o)
         local l=model.list()
         for i=1,Creator.SHOWN do
             local e=char and entries[l.top+i]
-            if e then
-                local note=#e.rows>1 and c.outfits_note:format(#e.rows) or ''
-                v.rows[i].set(e.name,note,l.top+i==n and 'focus' or 'normal')
+            if e then v.rows[i].set(e.name,'',l.top+i==n and 'focus' or 'normal') -- The mock: names only.
             else v.rows[i].set('','','normal') end
         end
         v.more.show(char and l.more)

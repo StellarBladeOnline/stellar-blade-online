@@ -573,7 +573,7 @@ return {
             title_note='Andre spillere ser figurens navn over dit hoved. SBO-id vises på din profil og i vennelister.',
             outfit='Udstyr',slot_row='Plads',
             identity='Identitet',character='Figur',confirm='Bekræft',user='Brugernavn: %s',name='Brugernavn',
-            head='Figurer',outfits_note='%d outfits',base='Standardoutfit',size='Højde',height='%d,%02d m',yes='Ja',
+            head='Figurer',base='Standardoutfit',size='Højde',height='%d,%02d m',yes='Ja',
             no='Nej',outfits='Outfits',online='Online',
             note='Andre spillere ser dig med denne figur. Du kan skifte den senere på Online-siden i pausemenuen.',
             hint='Dit SBO-navn',steam='Steam-navn: %s',signin='Dit SBO-navn kommer med SBO-login.',

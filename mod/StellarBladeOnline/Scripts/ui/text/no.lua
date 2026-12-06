@@ -574,7 +574,7 @@ return {
                 ..'vennelister.',
             outfit='Antrekk',slot_row='Plass',
             identity='Identitet',character='Figur',confirm='Bekreft',user='Brukernavn: %s',name='Brukernavn',
-            head='Figurer',outfits_note='%d antrekk',base='Standardantrekk',size='Høyde',height='%d,%02d m',yes='Ja',
+            head='Figurer',base='Standardantrekk',size='Høyde',height='%d,%02d m',yes='Ja',
             no='Nei',outfits='Antrekk',online='Online',
             note='Andre spillere ser deg med denne figuren. Du kan endre den senere på Online-siden i pausemenyen.',
             hint='SBO-navnet ditt',steam='Steam-navn: %s',signin='SBO-navnet ditt kommer med SBO-innloggingen.',

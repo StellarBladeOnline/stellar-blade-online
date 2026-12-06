@@ -511,7 +511,7 @@ return {
             sbo_id='SBO ID',char_name='이름',title_note='다른 플레이어는 캐릭터 이름을 머리 위에서 봅니다. SBO ID는 프로필과 친구 목록에 표시됩니다.',
             outfit='의상',slot_row='슬롯',
             identity='신원',character='캐릭터',confirm='확인',user='사용자 이름: %s',name='사용자 이름',head='캐릭터',
-            outfits_note='의상 %d벌',base='기본 의상',size='키',height='%d.%02d m',yes='예',no='아니요',outfits='의상',online='온라인',
+            base='기본 의상',size='키',height='%d.%02d m',yes='예',no='아니요',outfits='의상',online='온라인',
             note='다른 플레이어에게 이 캐릭터로 보입니다. 나중에 일시 정지 메뉴의 Online 페이지에서 바꿀 수 있습니다.',hint='당신의 SBO 이름',
             steam='Steam 이름: %s',signin='SBO 이름은 SBO 로그인 후에 생깁니다.',checking='이름 확인 중...',keep='이 선택을 유지할까요?',
             change='일시 정지 메뉴가 닫히면 캐릭터 생성기를 캐릭터 탭으로 엽니다.',

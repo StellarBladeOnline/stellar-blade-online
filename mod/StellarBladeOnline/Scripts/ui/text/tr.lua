@@ -584,7 +584,7 @@ return {
                 ..'listelerinde görünür.',
             outfit='Kıyafet',slot_row='Yuva',
             identity='Kimlik',character='Karakter',confirm='Onayla',user='Kullanıcı adı: %s',
-            name='Kullanıcı adı',head='Karakterler',outfits_note='%d kıyafet',base='Temel kıyafet',size='Boy',
+            name='Kullanıcı adı',head='Karakterler',base='Temel kıyafet',size='Boy',
             height='%d,%02d m',yes='Evet',no='Hayır',outfits='Kıyafetler',online='Çevrim içi',
             note='Diğer oyuncular seni bu karakterle görür. Daha sonra duraklatma menüsünün Online sayfasından değiştirebilirsin.',
             hint='SBO adın',steam='Steam adı: %s',signin='SBO adın SBO girişiyle gelir.',

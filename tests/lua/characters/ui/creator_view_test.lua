@@ -124,7 +124,8 @@ assert(not view.typing() and kit.sounds[1]=='open')
 assert(v.tabs[2].s=='Character' and v.bars[2].on and not v.bars[1].on)
 assert(v.user.s=='Username: Nine',v.user.s)
 assert(v.head.s=='Characters' and v.rows[1].l=='EVE' and v.rows[4].l=='Kaya' and v.rows[4].st=='focus')
-assert(v.rows[10].l=='Lily' and v.rows[10].v=='7 outfits' and v.rows[12].l=='Kara')
+assert(v.rows[10].l=='Lily' and v.rows[12].l=='Kara')
+for i=1,#v.rows do assert(v.rows[i].v=='',i..': '..tostring(v.rows[i].v)) end -- The mock's list: names only.
 assert(v.more.on and v.more.angle==180,'13 entries in 12 rows: the more arrow')
 assert(v.name.s=='Kaya' and v.count.s=='4 / 13' and v.outfit.s=='' and not v.outfit_left.on)
 assert(v.title.s=='Kaya' and v.pane[1][1].s=='Size' and v.pane[1][2].s=='1.53 m' and v.pane[2][1].s=='Outfits'

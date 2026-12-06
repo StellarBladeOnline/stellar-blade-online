@@ -593,7 +593,7 @@ return {
                 ..'tuo profilo e nelle liste di amici.',
             outfit='Abito',slot_row='Slot',
             identity='Identità',character='Personaggio',confirm='Conferma',user='Nome utente: %s',
-            name='Nome utente',head='Personaggi',outfits_note='%d completi',base='Completo base',size='Altezza',
+            name='Nome utente',head='Personaggi',base='Completo base',size='Altezza',
             height='%d,%02d m',yes='Sì',no='No',outfits='Completi',online='Online',
             note='Gli altri giocatori ti vedono con questo personaggio. Potrai cambiarlo più tardi dalla pagina Online del menu di pausa.',
             hint='Il tuo nome SBO',steam='Nome Steam: %s',signin="Il tuo nome SBO arriva con l'accesso a SBO.",
