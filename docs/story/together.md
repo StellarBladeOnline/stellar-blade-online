@@ -129,7 +129,7 @@ on after such an error.
   save.
 - `story=on`: running.
 - `story=stopped`: stopped for this run after an error.
-- `story=off why=build`: another game build. `story=off why=coop_off`: after `sbo off`.
+- `story=off why=build`: another game build. `story=off why=sbo_off`: after `sbo off`.
 
 `scene=` follows: `none`, `starting` (her copy was asked for and has not shown yet), `shared` (her copy follows the
 host's) or `out` (the host's scene ended and hers plays out). Then come counters: `sent=` the host's lines sent,

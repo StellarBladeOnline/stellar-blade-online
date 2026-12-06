@@ -904,7 +904,7 @@ the game stays paused for 2 s after the pause menu closed, the SBO menu does not
 when:
 
 - the page could not load or be made (`UE4SS.log` says why once);
-- `StellarBladeOnline.dll` is older than the page (no `coop_pause_enter` or `coop_pause_page`).
+- `StellarBladeOnline.dll` is older than the page (no `sbo_pause_enter` or `sbo_pause_page`).
 
 When the native part answers off (not the game build it knows, after `sbo off`, or after its fault), nothing opens.
 A click on the tab stops the tab with the `[PT] STOP` line, as before the page. RB on Settings goes to Equipment. LB

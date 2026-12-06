@@ -17,7 +17,7 @@ local team,night=shop('team'),shop('night')
 local list,slot_ok={team,night},true
 local sounds,held,said={},false,{}
 local tab=HubShop.new{rows=rows,words=function() return W end,shops=function() return list end,
-  coop_slot=function() return slot_ok,'x' end,sound=function(n) sounds[#sounds+1]=n end,
+  sbo_slot=function() return slot_ok,'x' end,sound=function(n) sounds[#sounds+1]=n end,
   held=function() return held end,say=function(t) said[#said+1]=t end}
 -- Select closes the menu; the open waits until the menu gave the game's input back (held false), then runs once.
 local function picked() held=true; local r=tab.nav('select'); tab.tick(0); local before=team.calls+night.calls

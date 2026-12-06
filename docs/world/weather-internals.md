@@ -405,7 +405,7 @@ Left out. A scan of the master materials and the BG material instances found `MP
 
 ## Frame time and the bench
 
-`coop_tick` adds the spacing of its calls (under 1 ms counts as a second Lua loop's call in the same frame and is left
+`sbo_tick` adds the spacing of its calls (under 1 ms counts as a second Lua loop's call in the same frame and is left
 out) to two windows of `game/frametime.h`, behind a lock it never waits on. The native tick line of `sbo-link.log`
 gains `frame p50 .. us p95 .. us p99 .. us` for its 60 s. `sbo weather bench` sets each kind for 2 game hours, waits 60
 s for the override's ramp, asks `weather bench` (the second window starts again), then after 60 s more logs the `wxt=`

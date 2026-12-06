@@ -302,7 +302,7 @@ local tests = {
         r.ticks(2)
         ok(has(r, 'probe: END 2 1/1'))
     end,
-    coop_off_stops_the_probe = function()
+    sbo_off_stops_the_probe = function()
         local r = rig({['1'] = {steps = {{frames = 50, name = 'a', run = PASS}}}})
         r.p.run('1')
         r.kit.input(true, 'closet_probe')

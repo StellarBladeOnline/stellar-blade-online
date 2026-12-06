@@ -44,7 +44,7 @@ std::atomic<bool> fight_faulted{false};
 std::atomic<uint64_t> fight_fault_code{0}, fight_fault_rva{0}, fight_fault_address{0};
 std::atomic<uint64_t> fight_floors_left{0}; // What a fault left on enemies (floors, scaling, freezes), for the log.
 uint64_t sim_runs = 0, sim_us = 0, sim_max_us = 0; // The logic thread's.
-bool fight_ticked = false;                         // The game thread's: the fight was on at the last coop_tick.
+bool fight_ticked = false;                         // The game thread's: the fight was on at the last sbo_tick.
 
 // fight/enemies/engine.h's Game: plain reads (a fault is the SEH guard's, and latches), SB's functions, and Mail.
 struct WinGame {

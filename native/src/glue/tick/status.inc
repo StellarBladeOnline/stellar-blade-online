@@ -36,7 +36,7 @@ void block() {
 std::string status() {
   std::string s = std::string("engine=") + (engine_on ? "on" : "off");
   if (blocked)
-    s += " reason=coop_off";
+    s += " reason=sbo_off";
   else if (!engine_on)
     s += " reason=" + engine_reason;
   if (engine_on && loopback_on)
@@ -110,7 +110,7 @@ std::string status() {
     s += fishbook_line;
   // The photo hunt's photo check (online/modes/photohunt/game.lua): the last ask's answer, by its number, or its none.
   s += photohunt_status();
-  s += pad_slate ? " pad=slate" : " pad=xinput"; // coop_pad's source: the game's controller events, or XInput.
+  s += pad_slate ? " pad=slate" : " pad=xinput"; // sbo_pad's source: the game's controller events, or XInput.
   if (nightop_on && !blocked) // Last, so Lua's unanchored remote= match still holds.
     s += poller.rule_asked() ? " nightop=rule" : " nightop=on";
   for (char &c : s)

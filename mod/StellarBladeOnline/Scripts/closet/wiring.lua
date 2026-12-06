@@ -886,7 +886,7 @@ end,
 build={
 -- The Equipment page's controller (closet/equip/page.lua) over the parts new made: hover, select, wear and favourite
 -- on our rows and tiles; main/input.lua's pad_event and main/keys.lua's binds hand it their words while it shows.
--- R3 and the D-pad Right press come from closet/native.lua's pad_bits and main/boot.lua's coop_held
+-- R3 and the D-pad Right press come from closet/native.lua's pad_bits and main/boot.lua's sbo_held
 -- (M.wheel_reads.held), the arrow presses on a closet page from its nav_presses, the left clicks there from its
 -- left_clicks. The native hold on SB's input goes through its M.pause_hold. The closet's pages
 -- (closet/equip/page_model.lua over the four layers, presets, thumbs and the studio) show on a ui/kit/online_page.lua
@@ -901,16 +901,16 @@ equip=function(M,Ui)
     local function list_close(M)
         local f,no=nil,'no native part'
         if M.folder and package and package.loadlib then
-            f,no=package.loadlib(M.folder..'\\StellarBladeOnline.dll','coop_equip_list_close')
+            f,no=package.loadlib(M.folder..'\\StellarBladeOnline.dll','sbo_equip_list_close')
         end
         return function()
             if type(f)~='function' then
-                return nil,'the native part has no coop_equip_list_close ('..tostring(no)..')'
+                return nil,'the native part has no sbo_equip_list_close ('..tostring(no)..')'
             end
             local got=select('#',f(0,0))
             if got==1 then return 'asked' end
             if got==2 then return 'off' end
-            return nil,'coop_equip_list_close answered '..got
+            return nil,'sbo_equip_list_close answered '..got
         end
     end
     local Cam=require('closet.equip.camera')

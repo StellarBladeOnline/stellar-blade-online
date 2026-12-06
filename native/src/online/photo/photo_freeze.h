@@ -5,7 +5,7 @@
 // this game holds a pause tag of its own in SB's set, through the function SB's photo mode pauses with
 // (FUN_1422b07b0: the world pauses when the set's first tag comes and resumes when its last goes, so ours overlaps SB's
 // own pausers, its menu and photo mode, safely). Pure, so tests/native/online/photo/photo_freeze_test.cpp drives it
-// with a fake game; glue/tick.cpp runs it on the game thread, each coop_tick, under its own SEH latch, on the pinned
+// with a fake game; glue/tick.cpp runs it on the game thread, each sbo_tick, under its own SEH latch, on the pinned
 // build only.
 //
 // The Game it takes, on the game thread:

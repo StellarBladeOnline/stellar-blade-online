@@ -15,7 +15,7 @@ M.scene=require('story.scenes.scene').new({log=function(m) print('[StellarCoop][
 M.cut_lines=require('story.scenes.lines').new({log=function(m) print('[StellarCoop][LN] '..tostring(m)..'\n') end,
     say=function(text) return M.box~=nil and M.box.say(text) end,
     ready=function() return M.kit~=nil and M.kit.ready() end})
-return require('story.scenes.commands').new({coop_slot=M.coop_slot,lily=require('main.loader').get(M,
+return require('story.scenes.commands').new({sbo_slot=M.sbo_slot,lily=require('main.loader').get(M,
     'world.maps.matrix13','lily'),
     lines=M.cut_lines,scene=M.scene})
 end,

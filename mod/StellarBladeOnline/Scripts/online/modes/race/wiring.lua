@@ -86,7 +86,7 @@ local function resting() return sbo.busy()==true end
 M.race=require('online.modes.race.run').new({log=M.doro.log,link=M.link,puppet=puppet,
     look=M.doro,
     drive=M.drive,tell=M.tell,night=function() return M.night.running() end,
-    slot=function() return M.coop_slot('sbo race') end,paused=function() return M.kit~=nil and M.kit.paused(true) end,
+    slot=function() return M.sbo_slot('sbo race') end,paused=function() return M.kit~=nil and M.kit.paused(true) end,
     settings=M.settings,store=M.link and M.link.store('sbo-race-doros.txt'),
     dismount=function(why) return M.bike.stop(why) end,riding=riding,
     match_lobby=match_lobby,resting=resting,saved=index,
@@ -110,7 +110,7 @@ if M.link then
     game=require('online.modes.race.match.game').new({run=M.race,round=M.race_match,log=M.doro.log,
         on=function() return M.settings~=nil and M.settings.race_match==true end,riding=riding,
         night=function() return M.night.running()==true end,
-        slot=function() return M.coop_slot('sbo race') end,
+        slot=function() return M.sbo_slot('sbo race') end,
         target=function() return sbo.target() end,
         map=function()
             local me=require('core.where').me()
@@ -143,7 +143,7 @@ if M.link then
             end} or nil})
 end
 return require('online.modes.race.commands').new({puppet=puppet,doro=M.doro,
-    coop_slot=M.coop_slot,
+    sbo_slot=M.sbo_slot,
     race=M.race,riding=riding,match_on=function() return M.settings~=nil and M.settings.race_match==true end,
     round=M.race_match,index=index})
 end,

@@ -70,7 +70,7 @@ constexpr size_t kState = 0x40c, kRemain = 0x430;
 constexpr int32_t kIdle = 2, kEntered = 0, kLeaving = 1;
 constexpr uint64_t kTickMs = 100;
 
-// What the coop_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
+// What the sbo_title_* exports hand Lua, as the result count. on: done (shown, entered with the view switched);
 // entering: entered, the view switch not done; busy: the studio is not at state 2; missing: no studio (or no UI
 // manager); off: not the pinned build, sbo off or after the fault; leaving: the exit was sent; wait: the view switch
 // is not done, ask again; idle: nothing held.
@@ -197,7 +197,7 @@ public:
       return Answer::leaving;
     return s.remain > 0 ? Answer::entering : Answer::on;
   }
-  // coop_tick's pass while it holds the stage: the repair; after sbo off the exit once kRemain is 0.
+  // sbo_tick's pass while it holds the stage: the repair; after sbo off the exit once kRemain is 0.
   template <class G> void tick(G &g, bool blocked) {
     if (phase_ == Phase::idle || faulted_)
       return;

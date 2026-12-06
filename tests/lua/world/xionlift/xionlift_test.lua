@@ -28,7 +28,7 @@ package.loaded['world.xionlift.lift']={new=function(o) built=o; return {status=f
 package.loaded['world.xionlift.engine']={}
 package.loaded['core.keep']={want=function() end}
 local told,names={},{}
-local M={print=function() end,coop_slot=function() return true end,photo_state=function() return '0' end,
+local M={print=function() end,sbo_slot=function() return true end,photo_state=function() return '0' end,
     riding=function() return false end,tell=function(build) told[#told+1]=build(require('ui.text').fr) end,
     link={status=function() return '' end,mode=function() return 'none' end,read_file=function() end,
         write_file=function() return true end,store=function(name) names[#names+1]=name; return {} end}}

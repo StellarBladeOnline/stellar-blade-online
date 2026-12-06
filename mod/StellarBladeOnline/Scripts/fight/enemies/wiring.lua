@@ -290,7 +290,7 @@ if M.link then
         end
     end
 end
-return require('fight.enemies.commands').new({ask=M.ask,coop_slot=M.coop_slot,
+return require('fight.enemies.commands').new({ask=M.ask,sbo_slot=M.sbo_slot,
     fight_auto_off=function() fight_auto=false end,spectate_auto_off=function() spectate_auto=false end,
     spectate=function() return M.spectate end,
     -- fight.scaling is loaded (its export not nil): the shared fight runs only while the pair is linked, when it raises

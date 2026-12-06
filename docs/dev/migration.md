@@ -131,7 +131,7 @@ in a module's `wiring.lua`, which holds what the module builds, what it reads la
 | The command comment at the top | removed: `docs/usage.md` lists the keys and words | |
 | Masked print and log, `VERSION` | `main.lua` | |
 | Boot | `main.lua` keeps the mod folder; `main/boot.lua`: the DLL, the native tick and pad, the pause close, the link, the settings, `look` and `looks`, the session token | |
-| Base | `main/base.lua`: `notice`, the UI's names, `open_screen`, `ui_reset`, `say`, `T`, `words`, `tell`, the UE4SS-settings.ini check, `native_off`, `off`, `blocked`, `USAGE`, `ask`, `slot_line`, `coop_slot` | partner: `capture`, `sentinel` and its note, `puppet`, `ghosts`, `ghost_of` |
+| Base | `main/base.lua`: `notice`, the UI's names, `open_screen`, `ui_reset`, `say`, `T`, `words`, `tell`, the UE4SS-settings.ini check, `native_off`, `off`, `blocked`, `USAGE`, `ask`, `slot_line`, `sbo_slot` | partner: `capture`, `sentinel` and its note, `puppet`, `ghosts`, `ghost_of` |
 | Modes | | nightop: `probe`, `night`, `Recruiter`, `recruiter`; cut.enemies: `lion`, `gardener`, `tendril`; matrix13: `mxiii`; group: `region_tabs` |
 | Features | `main/base.lua`: `ui_log`, `riding()`, `game_words`, `chat_clock`; `main/pass.lua`: `alone_told`, `heard_by_member` | race: `doro`, `drive`, `race`; cut.enemies: `leviathan`; cut.eve: `wear`, `glide`, `emote`; cut.scenes: `scene`, `lines`; session: `chat`, `Join` |
 | Photo | `main/base.lua`: `photo_failed`, `photo_state` | photo: `PAUSE_METHOD`, `pause`, `photo_pause`, the pause's lines of sbo off as `photo_off()` |

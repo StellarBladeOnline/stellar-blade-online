@@ -60,7 +60,7 @@ constexpr size_t kInbox = 24 * kMaxRemote;
 
 // The worker's line for one gap over 100 ms between two native ticks (online/partner/pose_game.inc's game_tick): when
 // it ended, in UTC (filetime: a FILETIME, 100 ns ticks since 1601-01-01), how long it was, the engine frame it ended
-// in, how long the coop_tick before it took, and how much vkd3d-proton.cache.write grew since the last gap line
+// in, how long the sbo_tick before it took, and how much vkd3d-proton.cache.write grew since the last gap line
 // (cache_grew < 0: no such file, so no field). tests/native/online/partner/gap_test.cpp checks it.
 inline std::string gap_line(uint64_t filetime, uint64_t gap_us, uint64_t frame, uint64_t tick_us, int64_t cache_grew) {
   // 1601-01-01 begins at midnight, and FILETIME has no leap seconds.

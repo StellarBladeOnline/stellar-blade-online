@@ -3,13 +3,13 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- The Online flow's title stage: SB's own loading screen with our two lines. SB's menu stage on the title map for the
 -- character creator. online/entry/title/engine.lua makes the game calls; native/src/online/entry/title.h holds
--- the native part (coop_title_*). Every log line starts with "title:" under the [EN] tag.
+-- the native part (sbo_title_*). Every log line starts with "title:" under the [EN] tag.
 -- loading.show(line1, line2): SB's black (LoadingScreenFadeAuto, tag Load, HOLD s at most, FADE s fades), its game tips
--- stopped (coop_title_loading_quiet), line1 over line2 on its TextBlock_Tip (line2 in SB's Test_Gray rich style). The
+-- stopped (sbo_title_loading_quiet), line1 over line2 on its TextBlock_Tip (line2 in SB's Test_Gray rich style). The
 -- lines go on again at each tick until a widget took them (SB makes the widget at its next UI tick).
--- loading.hide(): the tips given back, SB's own end fade at its next tick (coop_title_loading_lift).
+-- loading.hide(): the tips given back, SB's own end fade at its next tick (sbo_title_loading_lift).
 -- stage.load(): SB's async load of the stage class and of its light setting (LoadAsset), once; its time and the
--- process memory before and after it in the log (coop_title_memory). stage.ready(): both loaded through and still in
+-- process memory before and after it in the log (sbo_title_memory). stage.ready(): both loaded through and still in
 -- memory (asked again once freed).
 -- stage.open_creator(slot, first_time, done): the stage spawned at AT with its light volume, the title's widgets
 -- collapsed, then the characters module's creator (M.character_title) opened on it through the native title stage.
@@ -44,7 +44,7 @@ function Title.new(o)
     local exports,said={},{}
     -- The native answer word, or nil and why. A missing export is logged once.
     local function ask(which)
-        local name='coop_title_'..which
+        local name='sbo_title_'..which
         if exports[name]==nil then
             local f,why
             if o.native then f,why=o.native(name) end
@@ -214,7 +214,7 @@ function Title.new(o)
         end
     end
     -- sbo off: the creator closed, the black lifted, the title's widgets and menu given back. The stage goes at once
-    -- only when the native part holds it no more. Else it stays: coop_tick's title pass sends SB's exit after sbo off.
+    -- only when the native part holds it no more. Else it stays: sbo_tick's title pass sends SB's exit after sbo off.
     -- SB's finalizer (0x1424c6880, at the studio's next Tick) then ends the exit's black, gives the view back and puts
     -- the world flags back. A destroyed studio skips all of it. The tick after the next coop on (or the title left)
     -- drops it; until then the title's movie covers it.

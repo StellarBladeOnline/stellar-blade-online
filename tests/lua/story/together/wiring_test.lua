@@ -48,7 +48,7 @@ for _,case in ipairs({{'on',nil,nil},{'on','story=on scene=none sent=0',nil},
         {'on','story=waiting why=friend scene=none sent=0',nil},{'on','story=off scene=none sent=0','scenes on'},
         {'on','story=off why=build',nil},{'on','story=stopped',nil},{'off',nil,'scenes off'},
         {'off','story=on scene=shared sent=4','scenes off'},{'off','story=off scene=none sent=0',nil},
-        {'off','story=off why=coop_off',nil},{'off','story=stopped','scenes off'}}) do
+        {'off','story=off why=sbo_off',nil},{'off','story=stopped','scenes off'}}) do
     settings_text,status_text='shared_story='..case[1]..'\nshared_enemies=off\n',COOP
     load_main(true)
     Q.Q.story=case[2]

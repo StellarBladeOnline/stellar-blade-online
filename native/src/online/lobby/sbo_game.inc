@@ -87,7 +87,7 @@ void sbo_copy_tick() {
 // One job at a time, sbo enter, warp, leave or seq, SB's own reload, C1 or C2, handed between the threads by sbo_step:
 // the worker fills sbo_job and sets one of the game thread's steps; the game thread runs it, writes what it found and
 // sets one of the worker's steps. Neither touches the job while the other holds it. The game thread's steps run in
-// coop_tick under their own SEH latch: the first fault ends these jobs for the run, and the worker ends the job. seq
+// sbo_tick under their own SEH latch: the first fault ends these jobs for the run, and the worker ends the job. seq
 // has a latch of its own (L15-R2): its fault ends seq only.
 enum class SboStep : uint8_t {
   idle,

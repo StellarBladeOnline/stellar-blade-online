@@ -15,7 +15,7 @@ namespace {
 // controller SB's getter gives (kController, the photo pause's), checked to be a live ASBCharacter (game/pilot.h's
 // live and is_a, through anim::eve); every read of her goes through safe_read. The watch reads slot 0 every
 // anim::kWatchMs while ours plays, after checking she is still the live object played on, and while her slot has taken
-// no weight asks the photo pause's FreezeGame whether the world is paused. All of it runs in coop_tick on the pinned
+// no weight asks the photo pause's FreezeGame whether the world is paused. All of it runs in sbo_tick on the pinned
 // build, under its own SEH latch: the first fault ends the native clips for the run (after one try to stop ours) and
 // Lua falls back to the montage. A new Lua load and sbo off stop ours.
 struct FStringArg { // An FString as the call reads it: data, ArrayNum (with the null), ArrayMax.

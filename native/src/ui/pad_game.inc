@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The controller's pads, read for coop_pad on the game thread: the game's own controller events through the hooks on
+// The controller's pads, read for sbo_pad on the game thread: the game's own controller events through the hooks on
 // Slate's handler (pad_worker.inc swaps them in), XInput while they are not ours. And SB's input device byte for
 // sbo-status.txt's uidev line.
 
 namespace coop::pose {
 
 namespace {
-// The pads, the game thread's (coop_pad): ui/pad.h's PadSlots picks the slots to ask. XInput's wButtons is copied as
+// The pads, the game thread's (sbo_pad): ui/pad.h's PadSlots picks the slots to ask. XInput's wButtons is copied as
 // it is, so PadState's bits must be XInput's.
 static_assert(coop::PadState::X == XINPUT_GAMEPAD_X && coop::PadState::LEFT_THUMB == XINPUT_GAMEPAD_LEFT_THUMB &&
               coop::PadState::RIGHT_THUMB == XINPUT_GAMEPAD_RIGHT_THUMB);

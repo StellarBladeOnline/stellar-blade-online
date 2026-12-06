@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The closet's hold on SB's Equipment and Hair Salon input: while a closet row, tile, button or page is under the
-// cursor, SB's Confirm and Cancel must reach only Lua (closet/equip/page.lua sets the level through coop_equip_hold).
+// cursor, SB's Confirm and Cancel must reach only Lua (closet/equip/page.lua sets the level through sbo_equip_hold).
 // The pause menu's GameMenu logic sees only Back on SB's pages (ui/pause_tab.h). Each page logic takes its UI actions
 // through its own vtable slot 14, the slot the GameMenu logic uses for its input (ui/pause_tab.h's kSlot):
 // - The Equipment logic (vtable 0x145c28570, written by its constructor FUN_14bd2af00) holds FUN_141db2c60 there. It
@@ -142,7 +142,7 @@ inline void zero_sticks(void *s) {
 // LAB_141db7280 (at 0x141db1281): it returns while 0 < the state-change delay +0x240 (COMISS, JC), else calls
 // FUN_141db5360(logic, 1), SB's state change, which runs state 2's exit FUN_141db6680 (InvenClose) and sets the delay
 // again. The logic's tick FUN_141db2960 counts the delay down (0x141db2a87). SB's input dispatcher FUN_141db2c60 runs
-// no handler while the byte +0x340 is set. Lua asks (coop_equip_list_close); the stick hold's tick hook, which SB
+// no handler while the byte +0x340 is set. Lua asks (sbo_equip_list_close); the stick hold's tick hook, which SB
 // calls with the live logic, acts at its next call: the same checks as SB's Cancel, then SB's own state change.
 constexpr uint64_t kSetState = 0x141db5360;  // void (logic, int state): SB's Equipment state change.
 constexpr size_t kState = 0x1e8;             // int: the Equipment logic's state (FUN_141db5360 writes it).

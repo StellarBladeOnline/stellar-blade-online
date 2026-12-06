@@ -34,7 +34,7 @@ constexpr int32_t kEquipment = 1;            // SB's Equipment tab.
 constexpr uint64_t kTabChange = 0x141d91780; // SB's tab change by number: (logic, tab), called at 0x141b895f7.
 constexpr int32_t kMenuType = 0x51;          // The pause menu's UI type, as FUN_141fcaa50 finds it (FUN_141fc93f0).
 
-// What coop_pause_open_equip hands Lua, as its result count: SB's request made, the menu already open (now on
+// What sbo_pause_open_equip hands Lua, as its result count: SB's request made, the menu already open (now on
 // Equipment), locked (SB's tab lock, not playing, a request waiting or SB's own refusal) or off (not the pinned build,
 // sbo off, or after the part's fault).
 enum class Open : uint8_t { opened = 1, shown = 2, locked = 3, off = 4 };

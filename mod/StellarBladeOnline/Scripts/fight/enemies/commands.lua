@@ -4,7 +4,7 @@
 -- The shared enemies' console commands (Phase 11, experimental): sbo fight with its pilot and spawn probe; sbo pvp,
 -- the PvP test (a test tool). fight/enemies/wiring.lua builds them with new(o) at each Lua load and main/loader.lua
 -- merges them into the command table; main/pass.lua runs sbo fight on by itself for shared_enemies=on
--- (fight/enemies/wiring.lua's fight_asks). o: link, settings, native_tick, ask (a line for the native part), coop_slot,
+-- (fight/enemies/wiring.lua's fight_asks). o: link, settings, native_tick, ask (a line for the native part), sbo_slot,
 -- fight_auto_off() (sbo fight off cancels that ask), spectate_auto_off() (sbo spectate on or off cancels the load's
 -- spectate ask) and spectate() (fight/enemies/spectate.lua's object, built with the Steam link only), scaling_on()
 -- (true while fight.scaling is loaded, which raises the enemies: on and record send scale 100 100 and bosses 100).
@@ -39,7 +39,7 @@ local PVP_WORDS={on=true,off=true,status=true}
 local SPECTATE_USE='Use: sbo spectate on | off | status | test'
 local SPECTATE_WORDS={on=true,off=true,status=true,test=true}
 function Fight.new(o)
-    local link,settings,native_tick,ask,coop_slot=o.link,o.settings,o.native_tick,o.ask,o.coop_slot
+    local link,settings,native_tick,ask,sbo_slot=o.link,o.settings,o.native_tick,o.ask,o.sbo_slot
     local self={}
     -- sbo fight pilot (same-place enemies, stages 3a to 3c): status (the pilot= line, after asking the native part,
     -- which then logs its stats lines), probe, on (needs same_place=on), off (a kill switch: no other check), or test
@@ -90,7 +90,7 @@ function Fight.new(o)
                 return false,'shared enemies are off in sbo-settings.txt (shared_enemies=off)'
             end
             if sub~='on' then
-                local ok,why=coop_slot('sbo fight')
+                local ok,why=sbo_slot('sbo fight')
                 if not ok then return false,why end
             end
             if (sub=='on' or sub=='replay') and settings.guest_kills=='confirmed' then line=line..' confirmed' end
@@ -149,7 +149,7 @@ function Fight.new(o)
             if not ok then return ok,why end
             return true,spectate.status()
         end
-        local ok,why=coop_slot('sbo spectate test')
+        local ok,why=sbo_slot('sbo spectate test')
         if not ok then return false,why end
         return spectate.test()
     end

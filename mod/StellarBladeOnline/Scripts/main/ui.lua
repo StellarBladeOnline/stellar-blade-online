@@ -109,7 +109,7 @@ if M.settings then
         return list
     end
     local shop=require('ui.kit.hub_shop').new({rows=main,words=M.words,shops=M.shops,sound=sound,
-        coop_slot=function(what) return M.coop_slot(what) end,held=function() return M.kit.holding('sbo_menu') end,
+        sbo_slot=function(what) return M.sbo_slot(what) end,held=function() return M.kit.holding('sbo_menu') end,
         say=function(text) M.say(text) end})
     -- The SBO menu's tabs in order. Stellar Closet has a row on the Online tab, no tab. Modes shows only while one of
     -- its pages has a title. In Online (M.online) no Settings tab and no Help tab with its test tools (main/lock.lua).

@@ -559,10 +559,10 @@ line the mod writes to its logs. `sbo-status.txt` in the mod folder holds the sa
   quest notices as `quest_note=<n> <kind> <number> <name> <zone or ->`, with the guest's SteamID after a host's
   `ahead` note, then the last `sbo quests status` answer as `quests_status=<n> <line>` lines.
 - Shared world: `world=off`, `world=waiting why=<friend|match|save|partner>`, `world=on`, then its counters, or
-  `world=stopped`, `world=off why=build` or `world=off why=coop_off` (see [Shared world](world/objects.md#status-line)
+  `world=stopped`, `world=off why=build` or `world=off why=sbo_off` (see [Shared world](world/objects.md#status-line)
   and the counters in [Shared world: how it works](world/objects-internals.md#status-line)).
 - Story together: `story=off`, `story=waiting why=<friend|match|save|partner>`, `story=on`, then `scene=` and its
-  counters, or `story=stopped`, `story=off why=build` or `story=off why=coop_off` (see
+  counters, or `story=stopped`, `story=off why=build` or `story=off why=sbo_off` (see
   [Story together](story/together.md#status-line) and the counters in
   [Story together: how it works](story/together-internals.md#status-line)). Its changes are not logged as `link:` lines:
   its counters move with each position of a shared scene.

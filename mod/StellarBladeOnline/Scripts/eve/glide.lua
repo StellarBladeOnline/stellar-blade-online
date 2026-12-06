@@ -36,7 +36,7 @@ end
 local her=U.her
 local why_of=U.why
 
--- o: log (the [GL] lines) and slot() (true on a co-op save, else false and why; main.lua's coop_slot).
+-- o: log (the [GL] lines) and slot() (true on a co-op save, else false and why; main.lua's sbo_slot).
 function Glide.new(o)
     local log,slot=o.log,o.slot
     local self={}

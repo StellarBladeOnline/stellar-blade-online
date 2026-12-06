@@ -33,7 +33,7 @@ M.sboxion=M.link and require('world.maps.sboxion.sboxion').new({
     log=function(m) print('[StellarCoop][SX] '..tostring(m)..'\n') end,
     status=function() return M.link.status() end,ask=function(line) return M.ask(line)() end,
     paks=require('core.pak_gate').paks_of(M.folder),read=require('core.link').files.read,
-    slot=function(what) return M.coop_slot(what,true) end,me=require('core.where').me,together=together,
+    slot=function(what) return M.sbo_slot(what,true) end,me=require('core.where').me,together=together,
     photo=function() return M.photo_state() end,world=require('world.maps.sboxion.engine'),
     weather=function()
         local w=weather()

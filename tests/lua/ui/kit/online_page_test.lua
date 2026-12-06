@@ -1234,7 +1234,7 @@ do
             pointer=function() if mouse then return mouse[1],mouse[2] end end,
             sound=function(name) sounds[#sounds+1]=name end,
             model=Shop.new{words=function() return w end,shops=function() return shops end,
-                coop_slot=function() return slot_ok,'why' end},
+                sbo_slot=function() return slot_ok,'why' end},
             away_rows=Shop.AWAY,act=function(a) shop_acts[#shop_acts+1]=a; return false,w.hub.shop.locked end})
         p.build(master())
         p.show(true)
@@ -1417,7 +1417,7 @@ do
             ctx={}
             new()
             local model=Shop.new{words=function() return w end,shops=function() return {{id='team'},{id='night'}} end,
-                coop_slot=function() return not locked,'why' end}
+                sbo_slot=function() return not locked,'why' end}
             local p=Page.new({log=function(line) logs[#logs+1]=line end,words=function() return w end,
                 guide_words=function() return gw end,ctx=function() return ctx end,theme=THEME,
                 pointer=function() if mouse then return mouse[1],mouse[2] end end,

@@ -5,22 +5,22 @@
 -- line): its list on any save, a row on a co-op save only. sbo devinfo, two read-only panels of the game's developer
 -- UI (left out too), on any save. sbo gift, the cut mailbox as a co-op gift box (cutmenus/mailbox.lua, o.mailbox,
 -- built with the Steam link only), runs on a co-op save only: every word of it. cutmenus/wiring.lua builds it with
--- new(o) at each Lua load and main/loader.lua merges it into the command table. o: coop_slot, ask (a native request;
+-- new(o) at each Lua load and main/loader.lua merges it into the command table. o: sbo_slot, ask (a native request;
 -- sbo devinfo), devmenu (cutmenus/devmenu.lua's), mailbox and panel(which) (told each devinfo the native part took:
 -- the TEST TOOLS page shows it, cutmenus/ui/devmenu.lua).
 local Menus={}
 function Menus.new(o)
-    local coop_slot=o.coop_slot
+    local sbo_slot=o.sbo_slot
     local self={}
     function self.gift(sub,a,b,c)
         if not o.mailbox then return false,'sbo gift needs the Steam link' end
-        local ok,why=coop_slot('sbo gift')
+        local ok,why=sbo_slot('sbo gift')
         if not ok then return false,why end
         return o.mailbox.command(sub,a,b,c)
     end
     function self.devmenu(name,extra)
         if extra==nil and o.devmenu.row(name) then
-            local ok,why=coop_slot('sbo devmenu '..name)
+            local ok,why=sbo_slot('sbo devmenu '..name)
             if not ok then return false,why end
         end
         return o.devmenu.command(name,extra)

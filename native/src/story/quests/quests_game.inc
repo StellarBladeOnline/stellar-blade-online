@@ -40,7 +40,7 @@ struct QuestGame {
 };
 const char *quest_host_hold(); // story_game.inc: why the host's game takes no step of hers now.
 __declspec(noinline) void quest_body(std::string_view slot, uint64_t now_ms) {
-  try { // coop_tick never throws: out of memory turns the shared quests off for the run, as a fault does.
+  try { // sbo_tick never throws: out of memory turns the shared quests off for the run, as a fault does.
     QuestGame g;
     quest_engine.host_hold = quest_host_hold;
     const uint64_t from = clock_us();
@@ -58,7 +58,7 @@ void quest_guarded(std::string_view slot, uint64_t now_ms) {
     quest_faulted = true;
   }
 }
-// The worker's last save-slot line, copied with no allocation (coop_tick never throws). A line over a second old (the
+// The worker's last save-slot line, copied with no allocation (sbo_tick never throws). A line over a second old (the
 // worker stuck in a Steam or file call) may name a save no longer loaded, and a step made then would go into that
 // other save: the gate gets unknown, so it only pauses.
 size_t quest_slot_copy(char (&slot)[128], uint64_t now) {

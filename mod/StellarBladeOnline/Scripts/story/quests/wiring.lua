@@ -84,7 +84,7 @@ if M.link then
         end
     end
 end
-return require('story.quests.commands').new({ask=M.ask,coop_slot=M.coop_slot,link=M.link,native_tick=M.native_tick,
+return require('story.quests.commands').new({ask=M.ask,sbo_slot=M.sbo_slot,link=M.link,native_tick=M.native_tick,
     quests_auto_off=function() quests_auto=false end,settings=M.settings})
 end,
 }

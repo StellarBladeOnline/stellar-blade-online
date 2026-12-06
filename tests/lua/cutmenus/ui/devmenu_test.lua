@@ -22,7 +22,7 @@ local dm=D.new({log=function() end,status=function() return status_text end})
 local slot,devinfo_refused=true,nil
 local panel='off'
 local asked={}
-local cmds=Menus.new({coop_slot=function(what) if slot then return true end return false,what..': not a co-op save' end,
+local cmds=Menus.new({sbo_slot=function(what) if slot then return true end return false,what..': not a co-op save' end,
     ask=function(line)
         return function() asked[#asked+1]=line; if devinfo_refused then return false,devinfo_refused end return true end
     end,devmenu=dm,panel=function(which) panel=which end})

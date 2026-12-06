@@ -13,17 +13,17 @@
 -- WB_Tap_Set/WB_Common_Tabs/<the tab's ESBUILogicType name>, split at '/' and resolved by name in FUN_142535310): ours
 -- are made later under other names, so SB's click binding never reaches them. A left click (main/keys.lua's mouse
 -- bind) asks each Button's IsHovered. RB on Settings reaches the tabs through the native part (ui/pause_tab.h: RB on
--- the highest enabled tab and LB on the lowest become coop_pad's event 12; the keyboard's keys too, as SB maps them to
+-- the highest enabled tab and LB on the lowest become sbo_pad's event 12; the keyboard's keys too, as SB maps them to
 -- the same actions; RB on Online and LB on Equipment ask for Shop, LB on Shop for Online). At event 12 (read then only)
--- the native part's coop_pause_asked says which of our tabs the press asked for (9 or 10). A press or a click on our
--- button enters its page: the native part's coop_pause_enter (9) or coop_pause_enter_shop (10) runs the shown page's
+-- the native part's sbo_pause_asked says which of our tabs the press asked for (9 or 10). A press or a click on our
+-- button enters its page: the native part's sbo_pause_enter (9) or sbo_pause_enter_shop (10) runs the shown page's
 -- deactivate (as SB's own tab change does), then writes that tab as the open one. The other SBO page hides first. The
 -- page shows. Its button takes SB's focus look; the button of the tab left loses it. While a page shows, the open tab
--- is read each frame (coop_pause_page). SB's previous and next (LB, RB, the arrows), a click on one of SB's tabs and
+-- is read each frame (sbo_pause_page). SB's previous and next (LB, RB, the arrows), a click on one of SB's tabs and
 -- SB's close (the pause key) leave our tab by SB's own code: the page hides as soon as the tab is not its own. A click
 -- on our other button enters that page. The native part keeps SB's Back from SB on our tabs, so main/keys.lua and
 -- main/input.lua hand Esc, the pad's B and the navigation words to the page shown (nav). Back in its left list runs
--- SB's close (coop_pause_close, what SB's Back runs). A row of the page that needs the game world (the page's 'away',
+-- SB's close (sbo_pause_close, what SB's Back runs). A row of the page that needs the game world (the page's 'away',
 -- a shop of the Shop page too) runs SB's close, then that row (o.away) once the game is unpaused, with the same
 -- give-up and a notice naming the step; a step that raises then is logged with one line, the tab goes on. The
 -- page hides at sbo off (with SB's close) and when the master is gone. With no page (it did not load or build, or an
@@ -392,7 +392,7 @@ function Tab.new(o)
         end)
         if not ok then fail(e) end
     end
-    -- RB or LB at an end of the tab row (coop_pad's event 12): the page of the tab it asked for (coop_pause_asked, read
+    -- RB or LB at an end of the tab row (sbo_pad's event 12): the page of the tab it asked for (sbo_pause_asked, read
     -- here only; 9 when it gives none) entered while that tab's button lives, the Online page for a Shop tab with no
     -- button (one line, nothing more while the Online page shows). With the tab on, no button made (no
     -- Construct seen yet) and no close waiting, one line each time: the native part took the press.

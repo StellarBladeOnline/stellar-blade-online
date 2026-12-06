@@ -147,7 +147,7 @@ The velocity check keeps a held jump from rising ten times higher, as the low gr
 hitch counts as 0.1 s at most, and another EVE (a map change) starts the hold over.
 
 The module writes `bGlide` only when a glide starts or ends, on the player's own EVE. It puts false back at
-`sbo glide off`, at `sbo off`, when her EVE changes and when the save is not a co-op one (`coop_slot`, read once a
+`sbo glide off`, at `sbo off`, when her EVE changes and when the save is not a co-op one (`sbo_slot`, read once a
 second). A failing frame puts it back and turns `sbo glide` off with a line on screen. Since no code of the game sets
 `bGlide`, a true value at the next Lua load can only come from an earlier load, so that load's first tick sets false
 on the player's EVE when it reads true. The property is transient: nothing of it reaches a save.

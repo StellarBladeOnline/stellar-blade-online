@@ -6,9 +6,9 @@
 // steam=waiting, and the engine refuses smoke.exe as not the pinned game, within 3 s; with no Steam and no pinned
 // build the slot line reads neither the game's memory, though a plausible client holding slot 3 sits at the pinned
 // build's global, nor a marker, nor the save name (saves=off); the shared fight's line says fight=off and the pilot's
-// pilot=refused with the engine's reason, and the shared quests' quests=off), that coop_tick is exported and one call
-// returns 0, that coop_pad is exported and returns 0 (no event: smoke.exe has no window in front), that
-// coop_pause_close is exported and answers 3 (off: smoke.exe is not the pinned build); that the
+// pilot=refused with the engine's reason, and the shared quests' quests=off), that sbo_tick is exported and one call
+// returns 0, that sbo_pad is exported and returns 0 (no event: smoke.exe has no window in front), that
+// sbo_pause_close is exported and answers 3 (off: smoke.exe is not the pinned build); that the
 // nightop, fight probe, pilot test, pilot test target, sbo freeze and quests probe requests are refused on an
 // unpinned exe (sbo-link.log, within 3 s each), as
 // the save name's probe is, at load and on request, and saves coop, while sbo fight pilot off is taken;
@@ -110,7 +110,7 @@ int wmain(int argc, wchar_t **argv) {
     return 1;
   }
   // steam=waiting comes at once; the engine line follows once the worker has checked the exe, which must refuse
-  // smoke.exe (not the game) before coop_tick is called.
+  // smoke.exe (not the game) before sbo_tick is called.
   auto settled = [](const std::string &text) {
     return text.find("steam=waiting") != std::string::npos &&
            text.find("engine=off reason=build stamp") != std::string::npos &&
@@ -127,12 +127,12 @@ int wmain(int argc, wchar_t **argv) {
   bool waiting = settled(status);
   bool steam = GetModuleHandleW(L"steam_api64.dll") != nullptr;
 
-  auto tick = reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "coop_tick")));
+  auto tick = reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "sbo_tick")));
   int ticked = tick ? tick(nullptr) : 0;
-  auto pad = reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "coop_pad")));
+  auto pad = reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "sbo_pad")));
   const bool pad_ok = pad && pad(nullptr) == 0;
   auto pause_close =
-      reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "coop_pause_close")));
+      reinterpret_cast<int (*)(void *)>(reinterpret_cast<void *>(GetProcAddress(dll, "sbo_pause_close")));
   const bool pause_close_ok = pause_close && pause_close(nullptr) == 3;
 
   // The poller reads only the pinned build: smoke.exe is not, so the request is refused with the engine's reason.
@@ -266,15 +266,15 @@ int wmain(int argc, wchar_t **argv) {
   // so this clipboard is wine's own and the desktop's is never touched.
   const bool clip_ok = coop::copy_text(L"CCS-CBMH") && clipboard_text() == L"CCS-CBMH";
 
-  // coop_tick is required since Phase 2; the fake client must be mapped, or index=? proves nothing.
+  // sbo_tick is required since Phase 2; the fake client must be mapped, or index=? proves nothing.
   bool ok = waiting && page && !steam && tick && ticked == 0 && nightop && fight && pilot && target && pilot_off &&
             freeze && quests && saves && chat_ok && once && rpm_ok && clip_ok && pad_ok && pause_close_ok;
   std::string first = status.empty() ? "none" : status.substr(0, status.find_first_of("\r\n"));
   char tick_text[48];
   if (tick)
     std::snprintf(tick_text, sizeof tick_text, "present, returned %d", ticked);
-  std::printf("smoke: %s | load=ok | status: %s | fake client=%s | steam_api64=%s | coop_tick: %s | coop_pad=%s | "
-              "coop_pause_close=%s | nightop=%s | "
+  std::printf("smoke: %s | load=ok | status: %s | fake client=%s | steam_api64=%s | sbo_tick: %s | sbo_pad=%s | "
+              "sbo_pause_close=%s | nightop=%s | "
               "fight probe=%s | pilot=%s | pilot target=%s | pilot off=%s | freeze=%s | quests probe=%s | "
               "saves probe=%s | "
               "chat files=%s | undeletable request=%s | clipboard=%s | rpm=%s (stack %s, 0x1000 %s, PAGE_NOACCESS %s, "

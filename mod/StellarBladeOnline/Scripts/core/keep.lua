@@ -87,7 +87,7 @@ function Keep.slow()
     if not o or state=='off' then return end
     local text=o.status() or ''
     if text:find('keep=fault',1,true) then return off('the native part faulted') end
-    -- engine=off reason=<why> (glue/tick/status.inc: another build, an engine fault, coop_off after sbo off); the
+    -- engine=off reason=<why> (glue/tick/status.inc: another build, an engine fault, sbo_off after sbo off); the
     -- status fields that follow on that line are cut off.
     local why=text:match('engine=off reason=([^\r\n]*)')
     why=why and why:gsub(' [%w_]+=.*','')

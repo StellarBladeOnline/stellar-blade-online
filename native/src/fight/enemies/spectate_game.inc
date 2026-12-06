@@ -189,7 +189,7 @@ __declspec(noinline) bool spectate_after_fault() {
     spectate_set(hud, life == 3 ? 1 : 4);
   return true;
 }
-// coop_tick runs it while not blocked. After sbo off it runs while the hold is ours (its Out::off gives it back).
+// sbo_tick runs it while not blocked. After sbo off it runs while the hold is ours (its Out::off gives it back).
 bool spectate_holding() {
   return spectate_faulted ? !spectate_released : spectator.on() || spectate_held || spectate_test_until;
 }

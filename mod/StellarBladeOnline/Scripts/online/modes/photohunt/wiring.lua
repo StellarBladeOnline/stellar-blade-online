@@ -57,7 +57,7 @@ if M.link then
     M.photohunt_board=board
     game=Game.new({round=M.photohunt,status=function() return M.link.status() end,
         request=function(line) return M.link.request(line) end,clock=os.time,log=log,
-        on=function() return M.settings.photohunt==true end,coop=function() return M.coop_slot('photohunt')==true end,
+        on=function() return M.settings.photohunt==true end,coop=function() return M.sbo_slot('photohunt')==true end,
         map=function()
             if Where.world()~=true then return nil end
             local me=Where.me()

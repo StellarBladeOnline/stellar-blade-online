@@ -876,7 +876,7 @@ std::string note_of(const Game &g, const std::string &what) {
       return e.note;
   return "";
 }
-// One frame: the game thread's coop_tick arms, then the logic runs one turn; with a Mail, Simulate's hand-overs around
+// One frame: the game thread's sbo_tick arms, then the logic runs one turn; with a Mail, Simulate's hand-overs around
 // it (simulate_body in glue/tick.cpp).
 void frame(Game &g, Engine &e, uint64_t now) {
   e.arm(g, now);

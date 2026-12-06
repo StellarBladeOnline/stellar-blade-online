@@ -7,14 +7,14 @@
 -- random, a track's name or the number of a track the room offers, as the lobby menu's Track row will), and the rest
 -- in online/modes/race/run.lua's command. online/modes/race/wiring.lua builds it with new(o) at each Lua load and
 -- main/loader.lua merges it into the command table. o: puppet (the ghost, online/partner/puppet.lua's, read at each
--- call), doro, coop_slot, race (online/modes/race/run.lua's), riding (main/base.lua's riding, read at each call: EVE
+-- call), doro, sbo_slot, race (online/modes/race/run.lua's), riding (main/base.lua's riding, read at each call: EVE
 -- rides the bike), match_on (race_match=on, read at each call), round (online/modes/race/match/round.lua's, nil
 -- without the Steam link) and index(name) (a track name into sbo-tracks.txt, the host's tracks a match lobby may
 -- offer: a pick by name puts it there).
 local Tracks=require('online.modes.race.match.tracks')
 local Race={}
 function Race.new(o)
-    local puppet,doro,coop_slot,race=o.puppet,o.doro,o.coop_slot,o.race
+    local puppet,doro,sbo_slot,race=o.puppet,o.doro,o.sbo_slot,o.race
     local self={}
     -- The look and the ghost's Doro mode go on together; off ends both, whether the look is on or not, on any save.
     -- The look and the probe start on a co-op save only: the look writes to the player actor. The look does not start
@@ -25,7 +25,7 @@ function Race.new(o)
                 puppet.doro(false)
                 return doro.off('sbo race look off')
             end
-            local ok,why=coop_slot('sbo race look')
+            local ok,why=sbo_slot('sbo race look')
             if not ok then return false,why end
             if o.riding and o.riding() then return false,'EVE rides the bike: sbo bike gets her off first' end
             ok,why=doro.on()
@@ -34,7 +34,7 @@ function Race.new(o)
             return true,why..(ghost_why and ' '..ghost_why or '')
         end
         if sub=='probe' and a=='doro' and extra==nil then
-            local ok,why=coop_slot('sbo race probe')
+            local ok,why=sbo_slot('sbo race probe')
             if not ok then return false,why end
             return doro.probe()
         end
@@ -56,7 +56,7 @@ function Race.new(o)
                 :format(o.match_on() and 'on' or 'off',n,o.round and '; '..o.round.status() or '; no Steam link.')
         end
         if sub=='start' and a~=nil and extra==nil or sub=='drive' and a=='probe' and extra==nil then
-            local ok,why=coop_slot('sbo race '..sub)
+            local ok,why=sbo_slot('sbo race '..sub)
             if not ok then return false,why end
         end
         return race.command(sub,a,extra)

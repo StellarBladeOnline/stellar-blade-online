@@ -58,7 +58,7 @@ the lines between them left out:
 #include "online/lobby/loading_worker.inc" // Likewise.
 ```
 
-`coop_tick` in the same file calls the loading part behind its own latch:
+`sbo_tick` in the same file calls the loading part behind its own latch:
 
 ```cpp
   // The SBO lobby arrival's black lifted, its own latch: one write an ask, after sbo off too.
@@ -383,7 +383,7 @@ In this order, with the example's lines:
    (`'world/example/commands', 'world/example/example'`) and the module path in the list of wirings
    (`'world/example'`). The test fails when that list and the files under `mod/StellarBladeOnline/` differ.
 5. For native parts: headers in the block at the top of `glue/tick.cpp`, a row header after the other row headers
-   below `rows/rows.h`, each part after the parts whose names it uses, its tick call in `coop_tick` behind its latch,
+   below `rows/rows.h`, each part after the parts whose names it uses, its tick call in `sbo_tick` behind its latch,
    its pass call in `glue/steam.cpp`, the declarations in `glue/tick.h`. A request word or a status line also changes
    `link/` or `glue/tick/status.inc`, as `loading lift` shows above. Only the includes in `glue/tick.cpp` are part of
    [Adding a module](../structure.md#adding-a-module). The other lines change shared pieces: ask MotherSphere first.

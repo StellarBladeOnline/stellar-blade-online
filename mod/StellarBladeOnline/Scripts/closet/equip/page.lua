@@ -8,7 +8,7 @@
 -- o: {list, salon, studio (built by the wiring), model (closet/ui/model.lua's, no filter), rows=closet/equip/rows.lua,
 --     closet=M.closet (choices, wear, off), presets=M.closet_presets (save, choices, fav, is_fav),
 --     thumbs=M.closet_thumbs (run, snap, clear),
---     pause_page=fn -> the pause menu's tab or nil, pad_bits=fn -> X/L3/R3/Back bits (4 R3, 8 Back), dpad_held=fn -> coop_held's
+--     pause_page=fn -> the pause menu's tab or nil, pad_bits=fn -> X/L3/R3/Back bits (4 R3, 8 Back), dpad_held=fn -> sbo_held's
 --     answer (3 D-pad Right alone), pause_hold=fn(n) -> 'set'|'off'|nil (closet/native.lua's M.pause_hold), log, clock,
 --     page_model=closet/equip/page_model.lua's, master=fn -> the pause menu (M.pause_tab.master) or nil,
 --     words, guide_words, theme, pointer, sound (ui/kit/online_page.lua's inputs), online_page=nil (the kit's),
@@ -28,7 +28,7 @@
 --     custom_rows=fn -> Rows.list rows of the Custom sort (the custom outfits) or nil, pause_top=fn(on) ->
 --     'set'|'off'|nil (closet/native.lua's M.pause_top), top_presses=fn -> SB's kept sort presses since the last call
 --     or nil, pause_sticks=fn(on) -> 'set'|'off'|nil (closet/native.lua's M.pause_sticks),
---     list_close=fn -> 'asked'|'off'|nil, why (closet/wiring.lua's coop_equip_list_close: SB's own list close) or nil,
+--     list_close=fn -> 'asked'|'off'|nil, why (closet/wiring.lua's sbo_equip_list_close: SB's own list close) or nil,
 --     room=fn -> true while the closet pass so far leaves room for the rested row's studio wear (none: always)}
 -- EquipPage.new(o) -> {shown, showing, sorting, pad, key, click, tick, forget, stop, filter, sort, hold}
 --
@@ -40,7 +40,7 @@
 --   An SB equip: worn_alias() changed between two reads of the same kind (or of the salon while it stays up). Only
 --     that kind's closet choice comes off. A rebuild, a sort or an LB/RB list switch keeps the alias: nothing.
 --   R3 (a press edge of pad_bits' 4) and G (SB's own Favorite keys; F is SB's sort key) mark a custom outfit as a
---     favourite. The D-pad Right press (coop_held going to 3) and the Right arrow are the Colour key: on a custom
+--     favourite. The D-pad Right press (sbo_held going to 3) and the Right arrow are the Colour key: on a custom
 --     outfit row its Colour and options page, on any hair tile in the Hair Salon (SB's own as its stock hair)
 --     its options page (a right click on the tile is the mouse's way), on an SB suit row in SB's own sort the Global
 --     colours alone (the studio keeps SB's preview). In Stock a base-game row (SB's own, a stock row) opens no page
@@ -153,7 +153,7 @@
 --     hold stays 1 for DROP s, so SB's Cancel of that B or Esc never closes SB's page (sync). SB's hint bar is Hidden
 --     while it is on (its actions held).
 --     In camera mode (Camera/Lighting) R3 resets the camera in place of the favourite, the
---     D-pad Right press (coop_held 3) steps the light preset in place of the Colour key, the Right and Left arrows move
+--     D-pad Right press (sbo_held 3) steps the light preset in place of the Colour key, the Right and Left arrows move
 --     the light around her (light_right, light_left); the right stick turns and zooms, LT held + the right stick pans
 --     (closet/equip/camera.lua), so SB's own right stick turn and zoom is paused natively (o.pause_sticks, on a change;
 --     off at the first tick, on leaving and on forget). Its keys show in a hint line of SB's key hints above SB's hint
@@ -284,7 +284,7 @@ function EquipPage.new(o)
     local cur=nil -- {row, kind} under the cursor at the last read (row nil: SB's).
     local base_kind,base_alias=nil,nil -- The list's kind and worn alias at the last read.
     local salon_base,salon_alias=false,nil -- The salon's worn alias read while it stays up.
-    local r3,dpad=nil,nil -- The last R3 bit and coop_held answer (nil: no read yet).
+    local r3,dpad=nil,nil -- The last R3 bit and sbo_held answer (nil: no read yet).
     local view_bit=nil -- The last Back (View) bit of pad_bits (nil: no read yet).
     local saved=nil -- {n, at}: the preset Save preset made last and when.
     local shown_sig=nil -- The look the studio was asked to show.
@@ -2140,7 +2140,7 @@ function EquipPage.new(o)
         elseif t[1]=='confirm' then open(function() pm.open_confirm(t[2]) end,pm.pressed()) end
     end
     -- The direction held now for a slider's repeat: the keys (nav_held: 4 left, 8 right
-    -- [R closet/native.lua coop_nav]), the D-pad (h, coop_held: 1 Left alone, 3 Right alone) or the left stick's x
+    -- [R closet/native.lua sbo_nav]), the D-pad (h, sbo_held: 1 Left alone, 3 Right alone) or the left stick's x
     -- past half (pad_levels' fifth).
     local function held_dir(h)
         local n=o.nav_held and o.nav_held() or 0
@@ -3161,14 +3161,14 @@ function EquipPage.new(o)
             local bits=o.pad_bits and o.pad_bits() or 0
             local r=(bits//4)%2 -- R3 [R closet/native.lua M.pad_bits: 4 R3]
             local h=o.dpad_held and o.dpad_held() or 0
-            -- Measured in game (every grid read frame of each minute came 'from input or a wait'): coop_held's 2
+            -- Measured in game (every grid read frame of each minute came 'from input or a wait'): sbo_held's 2
             -- means no D-pad read (no window of SB's in front, or a change of focus with no fresh D-pad press since
-            -- [R native/src/glue/tick.cpp coop_held]), never a hold: no input. It stayed 2 after an alt-tab.
+            -- [R native/src/glue/tick.cpp sbo_held]), never a hold: no input. It stayed 2 after an alt-tab.
             if h==2 then
                 h=0
                 if not sense.no_dpad then
                     sense.no_dpad=true
-                    log('equip: coop_held 2 (no D-pad read since a change of focus) counts as no input')
+                    log('equip: sbo_held 2 (no D-pad read since a change of focus) counts as no input')
                 end
             end
             -- Whether this frame reads our tiles' focus and hover and SB's list (EquipPage.SENSE).
@@ -3521,7 +3521,7 @@ function EquipPage.new(o)
             if framing then -- Its words only (pad words and keys): no R3, D-pad or count here.
             elseif on_region() and not custom_only() then
                 if o.left_clicks then pace.front(o.left_clicks()) end -- SB's window in front (the bind clicks here).
-                -- 3 D-pad Right alone [R main/boot.lua coop_held]: in the camera mode the light preset, on Body the
+                -- 3 D-pad Right alone [R main/boot.lua sbo_held]: in the camera mode the light preset, on Body the
                 -- Shape page, on a pack piece its Colour and options page. R3 in the camera mode: its reset.
                 local edge=h==3 and dpad~=nil and dpad~=3
                 if edge and cam_on then cam.word('light_next')
@@ -3570,7 +3570,7 @@ function EquipPage.new(o)
                 if custom_only() and o.left_clicks then pace.front(o.left_clicks()) end
                 -- The Custom list's favourite is region_fav's (its rows are not SB's list's rows under cur).
                 if r==1 and r3==0 then if cam_on then cam.reset() elseif not region_fav() then fav() end end
-                -- 3 D-pad Right alone, 1 D-pad Left alone [R main/boot.lua coop_held]
+                -- 3 D-pad Right alone, 1 D-pad Left alone [R main/boot.lua sbo_held]
                 if cam_on then
                     -- D-pad Right steps the light preset, as its hint shows (the pad's way to V).
                     if h==3 and dpad~=nil and dpad~=3 then cam.word('light_next') end

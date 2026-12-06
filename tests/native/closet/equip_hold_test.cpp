@@ -40,7 +40,7 @@ int main() {
   // off: everything reaches SB.
   for (Action a : actions)
     assert(decide(Hold::off, true, a) == Verdict::pass);
-  // coop_off_passes_everything
+  // sbo_off_passes_everything
   for (Hold h : holds)
     for (Action a : actions)
       assert(decide(h, false, a) == Verdict::pass);

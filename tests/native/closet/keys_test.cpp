@@ -55,7 +55,7 @@ int main() {
   // Not in front: no notch, the kept part dropped.
   carry = 70;
   assert(wheel_answer(false, carry, 240) == 65 && carry == 0);
-  // The Up and Down arrow presses the window's subclass counted (coop_navpress): 2 + up + 17 * down, each 0 to 16,
+  // The Up and Down arrow presses the window's subclass counted (sbo_navpress): 2 + up + 17 * down, each 0 to 16,
   // the rest kept for the next read; 1 when not in front, the counts dropped.
   using coop::closet::press_answer;
   int up = 0, down = 0;
@@ -70,7 +70,7 @@ int main() {
   up = 5, down = 7;
   assert(press_answer(false, up, down) == 1 && up == 0 && down == 0);
   // The counts the window procedure adds to (VK_UP 0x26, VK_DOWN 0x28; other keys nothing), read 16 of each at a
-  // time; drop (coop_navdrop, a closet page opening) forgets a backlog of any size.
+  // time; drop (sbo_navdrop, a closet page opening) forgets a backlog of any size.
   {
     coop::closet::NavPresses presses;
     for (int i = 0; i < 2000; ++i)
@@ -83,7 +83,7 @@ int main() {
     assert(presses.read(true) == 2);
     presses.add(0x26);
     assert(presses.read(false) == 1 && presses.read(true) == 2);
-    // The left mouse button's presses (coop_clicks): 2 + the presses, 16 a read, the rest kept; 1 not in front (the
+    // The left mouse button's presses (sbo_clicks): 2 + the presses, 16 a read, the rest kept; 1 not in front (the
     // count dropped); drop forgets them with the arrows' (a closet page opens).
     assert(presses.read_clicks(true) == 2);
     for (int i = 0; i < 20; ++i)
@@ -99,7 +99,7 @@ int main() {
     presses.add_click();
     assert(presses.read(true) == 2 && presses.read_clicks(true) == 3); // Separate counts.
   }
-  // The menu's held keys (coop_nav): 1 + 1 for up (Up arrow, W, Z), + 2 for down (Down arrow, S), + 4 for left (Left
+  // The menu's held keys (sbo_nav): 1 + 1 for up (Up arrow, W, Z), + 2 for down (Down arrow, S), + 4 for left (Left
   // arrow, A, Q), + 8 for right (Right arrow, D): a closet slider repeats a held left or right.
   using coop::closet::nav_keys;
   assert(nav_keys(true, none) == 1 && nav_keys(true, all) == 16);
@@ -177,13 +177,13 @@ int main() {
     const int gone_sets = win.sets;
     assert(!hook.give_back(win, kMine) && win.sets == gone_sets && hook.window() == 0);
   }
-  // X, L3, R3 and Back: coop_padbits' bits (1 X, 2 L3, 4 R3, 8 Back) of the buttons; no other button counts.
+  // X, L3, R3 and Back: sbo_padbits' bits (1 X, 2 L3, 4 R3, 8 Back) of the buttons; no other button counts.
   using coop::closet::pad_bits;
   assert(pad_bits(0) == 0 && pad_bits(PadState::X) == 1 && pad_bits(PadState::LEFT_THUMB) == 2 &&
          pad_bits(PadState::RIGHT_THUMB) == 4 && pad_bits(PadState::BACK) == 8 && pad_bits(0xffff) == 15);
   assert(pad_bits(uint16_t(~(PadState::X | PadState::LEFT_THUMB | PadState::RIGHT_THUMB | PadState::BACK))) == 0);
   assert(pad_bits(PadState::X | PadState::RIGHT_THUMB) == 5);
-  // The right stick and the triggers as coop_levels' answers: 1 + 65 * which + the level, which 0 right x, 1 right
+  // The right stick and the triggers as sbo_levels' answers: 1 + 65 * which + the level, which 0 right x, 1 right
   // y, 2 left trigger, 3 right trigger; a stick axis 0 to 64 (32 at rest), a trigger 0 to 64 (0 at rest).
   using coop::closet::pad_level;
   PadState s;

@@ -732,7 +732,7 @@ run(t,10)
 ok,why=t.ready(); assert(ok==true,tostring(why))
 for _,case in ipairs({{function(w) w.mode='guest' end,'solo only'},{function(w) w.mode=nil end,'not ready'},
     {function(w) w.slot='slot=main index=1 marker=4 saves=main' end,'co-op save only'},
-    {function(w) w.engine='engine=off reason=coop_off' end,'no travel in the native part'},
+    {function(w) w.engine='engine=off reason=sbo_off' end,'no travel in the native part'},
     {function(w) w.travel='refused:fault' end,'stopped by a fault'}}) do
     t=world(function(w) w.mode='none'; w.linked=false; w.names={DLC02_10_Camp_01=77}; case[1](w) end)
     ok,why=t.ready()

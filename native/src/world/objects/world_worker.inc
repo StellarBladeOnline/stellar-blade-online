@@ -98,7 +98,7 @@ std::string world_status() {
   if (!pinned)
     return "world=off why=build";
   if (blocked)
-    return "world=off why=coop_off";
+    return "world=off why=sbo_off";
   if (world_faulted)
     return "world=stopped";
   std::string line;

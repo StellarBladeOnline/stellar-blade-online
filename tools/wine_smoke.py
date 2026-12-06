@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 # SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 """Wine smoke test: builds StellarBladeOnline.dll and tests/wine/smoke.exe, then loads the DLL under Proton's wine in a scratch
-WINEPREFIX with no steam_api64.dll around. Checks that it attaches, waits for Steam, answers coop_tick when exported,
+WINEPREFIX with no steam_api64.dll around. Checks that it attaches, waits for Steam, answers sbo_tick when exported,
 says pilot=refused for same-place enemies and quests=off, refuses the Night Operation poller, the shared fight's probe, a
 pilot test, the force target test, sbo freeze, the shared quests' probe and the save name's probe on an exe that is not the game but takes sbo fight pilot off, logs the save name's state (off) once, and logs a clean process exit; that ReadProcessMemory behaves as
 the poller needs; and that the copy request's clipboard call is read back. Runs with no display, so the clipboard
@@ -84,7 +84,7 @@ def main():
     log = (run / 'sbo-link.log').read_text(errors='replace').splitlines() if (run / 'sbo-link.log').is_file() else []
     checks = {
         'smoke.exe exit code 0 (load, steam=waiting, fight=off, pilot=refused and the engine refusing smoke.exe within '
-        '3 s, no steam_api64.dll, coop_tick exported and returning 0, nightop, fight probe, pilot test, pilot test '
+        '3 s, no steam_api64.dll, sbo_tick exported and returning 0, nightop, fight probe, pilot test, pilot test '
         'target, freeze, quests probe and '
         'saves probe refused and pilot off taken within 3 s each, ReadProcessMemory reading its stack and refusing 0x1000, a join code read back from the '
         'clipboard)':

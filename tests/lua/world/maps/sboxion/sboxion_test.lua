@@ -104,7 +104,7 @@ package.loaded['world.maps.sboxion.engine']={}
 local told={}
 local slot_asked={}
 local M={print=function() end,folder='C:/SB/Mods/StellarBladeOnline',
-    coop_slot=function(what,online) slot_asked={what,online}; return true end,
+    sbo_slot=function(what,online) slot_asked={what,online}; return true end,
     photo_state=function() end,ask=function() return function() return true end end,
     tell=function(build) told[#told+1]=build(require('ui.text').fr) end,
     link={status=function() return '' end,mode=function() return 'none' end,
@@ -114,7 +114,7 @@ local wired=Wiring.new(M)
 assert(#names==2 and built.rooms_store==stores['sbo-xion-rooms.txt'] and built.rooms_store
     and built.npcs_store==stores['sbo-xion-npcs.txt'] and built.npcs_store and built.doors_store==nil
     and built.store==nil,'The rooms\' store and the NPCs\' store: '..table.concat(names,' '))
--- Its save check is coop_slot with the Online save let in (the title's Online flow warps there).
+-- Its save check is sbo_slot with the Online save let in (the title's Online flow warps there).
 assert(built.slot('sbo xion')==true and slot_asked[1]=='sbo xion' and slot_asked[2]==true)
 -- An NPC's line is built from the menu's words: its name, then what it says.
 built.say('repairer')

@@ -26,7 +26,7 @@ M.mailbox=M.link and require('cutmenus.mailbox').new({
 local panel='off'
 M.devmenu_page=require('cutmenus.ui.devmenu').new({run=function(...) return M.run(...) end,devmenu=M.devmenu,
     panel=function() return panel end})
-return require('cutmenus.commands').new({ask=M.ask,coop_slot=M.coop_slot,devmenu=M.devmenu,mailbox=M.mailbox,
+return require('cutmenus.commands').new({ask=M.ask,sbo_slot=M.sbo_slot,devmenu=M.devmenu,mailbox=M.mailbox,
     panel=function(which) panel=which end})
 end,
 }

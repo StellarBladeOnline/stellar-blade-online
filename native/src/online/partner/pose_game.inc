@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, coop_tick's body.
+// The ghost's pose path, the game thread's half: the shared state, EVE's read and encode, the ghost's write, sbo_tick's body.
 
 namespace coop::pose {
 namespace {
@@ -76,7 +76,7 @@ bool out_fresh = false;
 std::array<Message, kInbox> inbox;
 size_t inbox_count = 0;
 // Each native tick gap over 100 ms, for the worker's line (game/core.h's gap_line): its end as a FILETIME, its length,
-// the frame it ended in and the coop_tick before it, in µs. The worker takes them every 250 ms, with the outbox.
+// the frame it ended in and the sbo_tick before it, in µs. The worker takes them every 250 ms, with the outbox.
 struct Gap {
   uint64_t filetime, gap_us, frame, tick_us;
 };
@@ -84,7 +84,7 @@ std::array<Gap, 8> gaps;
 size_t gap_count = 0;
 
 uint64_t last_frame = 0, next_capture = 0;
-uint64_t coop_tick_us = 0; // The last coop_tick's own time, entry to exit.
+uint64_t sbo_tick_us = 0; // The last sbo_tick's own time, entry to exit.
 Gap gap_waiting{};         // A gap not in gaps yet (the lock was busy, or gaps was full)...
 bool gap_held = false;     // ...while this is set. A newer gap takes its place: the 60 s line counts both.
 uint32_t sequence = 0; // Of the poses sent: never restarts in a run, so a pose still in flight is always the older.
@@ -498,7 +498,7 @@ void game_tick() {
       ++window_long_gaps;
       FILETIME utc;
       GetSystemTimePreciseAsFileTime(&utc);
-      gap_waiting = {uint64_t(utc.dwHighDateTime) << 32 | utc.dwLowDateTime, gap, frame, coop_tick_us};
+      gap_waiting = {uint64_t(utc.dwHighDateTime) << 32 | utc.dwLowDateTime, gap, frame, sbo_tick_us};
       gap_held = true;
     }
   }

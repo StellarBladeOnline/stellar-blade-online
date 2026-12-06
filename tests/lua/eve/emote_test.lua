@@ -285,7 +285,7 @@ assert(#logs==lines)
 local state,id=Emote.native('slot=coop x\nengine=on warp=idle me=4 travel=idle travel_calls=0 anim=refused:eve '
     ..'anim_id=77 nightop=on\nlion=off')
 assert(state=='refused:eve' and id==77,tostring(state))
-assert(Emote.native('engine=off reason=coop_off')==nil and Emote.native(nil)==nil)
+assert(Emote.native('engine=off reason=sbo_off')==nil and Emote.native(nil)==nil)
 assert(Emote.native('name=x anim=playing anim_id=3')==nil,'Not from another line')
 
 -- The native backend: the start asks anim play with a new id; no montage.

@@ -279,7 +279,7 @@ void guarded_pilot() {
   }
   if (!pilot_faulted || !fault_in_dll(pilot_fault_rva))
     return;
-  __try { // Once: coop_tick calls nothing here after a fault. A fault in it leaves the rest as it is.
+  __try { // Once: sbo_tick calls nothing here after a fault. A fault in it leaves the rest as it is.
     pilot_put_back();
   } __except (passed_on(GetExceptionCode()) ? EXCEPTION_CONTINUE_SEARCH : EXCEPTION_EXECUTE_HANDLER) {
   }

@@ -4,7 +4,7 @@
 -- The closet's native input reads (closet/native.lua's M.pad_bits, M.pad_levels, M.held_keys, M.nav_held,
 -- M.nav_presses and M.left_clicks, main/boot.lua's M.mouse_wheel and M.wheel_reads.held) as the Equipment page and its
 -- camera call them. Measured in game (equip/frame 11.3 KB a pass on an idle grid): each read pushes up to 1024
--- arguments (coop_keys) or 390 (coop_levels, six times). The frame's Lua thread starts each frame with a small stack,
+-- arguments (sbo_keys) or 390 (sbo_levels, six times). The frame's Lua thread starts each frame with a small stack,
 -- so those pushes grow it again every frame. A kept coroutine once held a stack that stayed grown. The mod may hold no
 -- coroutine (tests/lua/online/partner/puppet_test.lua: UE4SS refuses every call from one), so the reads run on the
 -- frame's own thread. Shortcut: the reads that do not consume (pad bits, held keys, menu keys, D-pad held, levels) are

@@ -35,7 +35,7 @@ assert(#gm.stops==1 and gm.stops[1]=='sbo off',table.concat(gm.stops,'|'))
 loops[1].f()
 assert(gm.ticks==1,'No tick after sbo off')
 -- sbo off survives a Lua reload: the first tick still restores what an earlier load left; no tick.
-status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=coop_off\nlast=#9 sbo off\n'
+status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=sbo_off\nlast=#9 sbo off\n'
 load_main(true)
 loops[1].f()
 assert(gm.restores==1 and gm.ticks==0)

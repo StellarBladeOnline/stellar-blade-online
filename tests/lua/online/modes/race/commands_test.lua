@@ -19,7 +19,7 @@ local round={status=function() return 'pick random; no round yet' end,
     end}
 local o={puppet={doro=function() return true end},
     doro={on=function() looks=looks+1; return true,'look on' end,off=function() return true,'look off' end},
-    coop_slot=function() return true end,race={command=function() return false,'race' end},
+    sbo_slot=function() return true end,race={command=function() return false,'race' end},
     riding=function() return rides end,match_on=function() return match end,round=round,
     index=function(name) indexed[#indexed+1]=name end}
 local Cmd=require('online.modes.race.commands').new(o)

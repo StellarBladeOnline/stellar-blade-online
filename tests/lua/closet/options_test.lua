@@ -1067,7 +1067,7 @@ local tests = {
             eq(count(r.log, 'has no variant'), 0, 'not said gone')
         end)
     end,
-    coop_closet_option_sets_a_variant_or_a_toggle = function()
+    sbo_closet_option_sets_a_variant_or_a_toggle = function()
         with_suit(function()
             package.loaded.UEHelpers = package.loaded.UEHelpers or {GetPlayer = function() return nil end}
             local r = rig()

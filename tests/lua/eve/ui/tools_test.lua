@@ -11,7 +11,7 @@ local T=require('ui.text')
 local switched,glide,slot,refuse={},false,true,nil
 local asked={}
 local commands=Eve.new({
-    coop_slot=function(what) if slot then return true end return false,what..' runs only on a co-op save' end,
+    sbo_slot=function(what) if slot then return true end return false,what..' runs only on a co-op save' end,
     ask=function(line)
         return function() asked[#asked+1]=line; if refuse then return false,refuse end return true,'asked' end
     end,

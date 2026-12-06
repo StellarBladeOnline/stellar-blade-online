@@ -193,7 +193,7 @@ while, because Lua's world flag is false without EVE; the co-op save gate keeps 
 (`world::slot_coop()`), so neither side turns off and her lines wait in the queue until we are in game. A main save
 ends it.
 
-Each frame, `coop_tick` applies up to 8 queued lines when the game is ready for them: `lion_gate` open (net mode 0, no
+Each frame, `sbo_tick` applies up to 8 queued lines when the game is ready for them: `lion_gate` open (net mode 0, no
 logic task in flight), the client in game and playing (flow 2, phase `0xe`), the world's level manager present, not on
 SB's logic thread (`0x1470683b0`) and our own player found. That player, the caster of every call, is read the way
 SB's load restore reads it at `0x141fe2cdb`: the actor of client `+0x58` in the world's actor map (`0x141aae0d0` on
@@ -365,7 +365,7 @@ applied= refused= gated= queued= overflow= bad= gaps= asked= caught= kept= same=
 elsewhere=
 ```
 
-It reads `world=off why=build` on another game build, `world=off why=coop_off` after `sbo off` and `world=stopped`
+It reads `world=off why=build` on another game build, `world=off why=sbo_off` after `sbo off` and `world=stopped`
 after a fault.
 
 | Field | Counts |

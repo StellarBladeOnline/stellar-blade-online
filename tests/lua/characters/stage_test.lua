@@ -435,7 +435,7 @@ assert(w.st.pose() and #w.still==0,'No row shown: nothing stilled')
 local function dll(w)
     local d={answer={enter=2,leave=6,state=8},calls={}}
     w.native=function(name)
-        local which=name:match('^coop_stage_(%a+)$')
+        local which=name:match('^sbo_stage_(%a+)$')
         if not which or d.missing then return nil,'not exported' end
         return function(...)
             assert(select('#',...)==8,name..': 8 arguments, the most it hands back')
@@ -521,7 +521,7 @@ d=dll(w)
 s=w.studio
 local leave_saw
 w.native=function(name)
-    if name~='coop_stage_leave' then return nil,'not exported' end
+    if name~='sbo_stage_leave' then return nil,'not exported' end
     return function() leave_saw=path(s.MeshBody); return 1,2,3,4,5,6 end
 end
 assert(w.st.show('kaya'))
@@ -530,7 +530,7 @@ assert(ok and line=='EVE is on the menu stage. The menu stage closes.',line)
 assert(leave_saw==EVE_BODY,'EVE back before the leave')
 -- The DLL's enter on a stage whose EVE SB has not dressed (entered from the DLL, not through SB's menu: her body,
 -- face, fringe and ponytail empty). Its dressing (FUN_141cab890, faked: her suit, face and hair, then SB's
--- NotifyBP_SetupTarget) runs inside coop_stage_enter. The creator shows its first row before the enter: the row stays
+-- NotifyBP_SetupTarget) runs inside sbo_stage_enter. The creator shows its first row before the enter: the row stays
 -- over the dressing, EVE's entry gives the dressed look back, never the empty one, and asks the dressing again.
 w=world()
 s=w.studio
@@ -550,7 +550,7 @@ local function dress()
 end
 local asked={}
 w.native=function(name)
-    local which=name:match('^coop_stage_(%a+)$')
+    local which=name:match('^sbo_stage_(%a+)$')
     return function()
         asked[#asked+1]=which
         if which=='enter' then dress(); return 1,2 end
@@ -585,9 +585,9 @@ d=dll(w)
 d.missing=true
 assert(not w.st.enter())
 ok,line=w.st.enter()
-assert(not ok and line=='the native part has no coop_stage_enter',line)
+assert(not ok and line=='the native part has no sbo_stage_enter',line)
 said=0
-for _,l in ipairs(w.log) do if l:find('has no coop_stage_enter',1,true) then said=said+1 end end
+for _,l in ipairs(w.log) do if l:find('has no sbo_stage_enter',1,true) then said=said+1 end end
 assert(said==1,'One log line')
 
 -- The lookup: one walk, then the stage by its name while it holds that address. Our entry's show at each tick walks no

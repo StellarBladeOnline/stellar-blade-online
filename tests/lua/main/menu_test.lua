@@ -918,7 +918,7 @@ end)()
     in_world,kit_ready=false,false
 end)()
 -- The Online tab's Closet row (ui/kit/hub_online.lua, closet/wiring.lua's closet_open): pad A, Enter, Space and a
--- click on it each close the SBO menu at once, then the next frame asks coop_pause_open_equip once (the pause menu on
+-- click on it each close the SBO menu at once, then the next frame asks sbo_pause_open_equip once (the pause menu on
 -- its Equipment page). sbo closet menu does the same. An answer other than opened or shown tells
 -- closet.equip.no_open in the chat.
 ;(function()

@@ -15,50 +15,50 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
   points:
   - a worker thread, started when Windows loads the DLL. It makes every Steam call, reads and writes the files shared
     with Lua, sends and receives tables and poses, and writes the logs.
-  - `coop_tick`, an exported function that the Lua loop calls once per frame on the game thread. It reads and encodes
+  - `sbo_tick`, an exported function that the Lua loop calls once per frame on the game thread. It reads and encodes
     EVE's pose from engine memory, decodes the poses that came back and writes the ghost's bones. Every 100 ms it also
     writes the [day and night cycle](../world/daynight-internals.md)'s light into the world's env settings.
-  - `coop_pad`, an exported function that the Lua loop calls each frame for the controller's events (see
+  - `sbo_pad`, an exported function that the Lua loop calls each frame for the controller's events (see
     [Controller](#controller)).
-  - `coop_stick`, `coop_held` and `coop_fkey`, exported functions that the emote wheel (`ui/kit/wheel.lua`) calls each
+  - `sbo_stick`, `sbo_held` and `sbo_fkey`, exported functions that the emote wheel (`ui/kit/wheel.lua`) calls each
     frame while it is open: the right stick's 5 degree sector at the pads' last read, whether D-pad Left is held, and
     the lowest F-key held (`GetAsyncKeyState`). Each answers how many of its arguments it hands back (73, 2 and 13
-    arguments), with its last value when no window of the game's is in front. `coop_stick` and `coop_held` answer 73
+    arguments), with its last value when no window of the game's is in front. `sbo_stick` and `sbo_held` answer 73
     and 2 ("not in front") while another window is in front. They answer the same after each change of focus until the
     next fresh D-pad press (`PadFocus::cancels`, so a wheel held across it closes and plays nothing). They read no game
     memory.
-  - `coop_padbits` and `coop_levels`, exported functions for the closet's pad reads (`closet/native.lua`'s `M.pad_bits`
+  - `sbo_padbits` and `sbo_levels`, exported functions for the closet's pad reads (`closet/native.lua`'s `M.pad_bits`
     and `M.pad_levels`): X, L3 and R3 held as `1 +` bits (1 X, 2 L3, 4 R3; 8 arguments). Six levels come one a call in
     turn as `1 + 65 * which + level` (390 arguments), so each answer says which it is: the right stick's x and y, the
     left and right triggers, the left stick's x and y (which 0 to 5). Lua makes six calls a read. The studio camera
     (`closet/equip/camera.lua`) reads the right stick for its pan and height, the triggers for its zoom and, with X
     (Square) held, for the light's intensity, in its camera mode only. Not in front: nothing held, at rest. They read
     no game memory.
-  - `coop_keys`, `coop_nav` and `coop_wheel`, exported functions for the closet's keyboard and mouse reads
+  - `sbo_keys`, `sbo_nav` and `sbo_wheel`, exported functions for the closet's keyboard and mouse reads
     (`closet/native.lua`'s `M.held_keys` and `M.nav_held`, `main/boot.lua`'s `M.mouse_wheel`): the keys and mouse
     buttons the closet camera holds as `1 +` bits (right mouse, middle mouse, Shift, I, J, K, L, U, O; 512 arguments) and the menu's held up and
     down keys as `1 +` bits (4 arguments), both from `GetAsyncKeyState`, then the mouse wheel's whole notches since the
     last call as `65 +` notches (-64 to 64; 130 arguments). Not in front: nothing held, no notch. Their code is in
     `native/src/closet/`.
   - The mouse wheel is the one read `GetAsyncKeyState` cannot see, so the DLL subclasses the game's window for it. On
-    its first call with that window in front (class `UnrealWindow`), `coop_wheel` puts the DLL's window procedure on
+    its first call with that window in front (class `UnrealWindow`), `sbo_wheel` puts the DLL's window procedure on
     it with `SetWindowLongPtrW`. That procedure counts each `WM_MOUSEWHEEL` and hands every message on to the game's
     own procedure. A new game window is subclassed at the next call. After `sbo off` nothing is subclassed. Then
-    `coop_tick` gives the game's procedure back. The procedure reads and writes no game memory. Lua reads the wheel
+    `sbo_tick` gives the game's procedure back. The procedure reads and writes no game memory. Lua reads the wheel
     through `M.mouse_wheel` in three files: `closet/equip/camera.lua` (the studio camera), `ui/kit/hub_online.lua` (the
     SBO menu's Online tab with its friend picker) and `ui/kit/online_page.lua` (the pause menu's Online page and Shop
     page). Nothing is subclassed before the first of them reads the wheel.
-  - `coop_pause_close`, an exported function that Lua calls on the game thread when the pause menu's Online tab or its
+  - `sbo_pause_close`, an exported function that Lua calls on the game thread when the pause menu's Online tab or its
     Online page closes the pause menu. It runs the game's own close, the one Back uses (see [Pause
     menu](../players/interface.md#pause-menu)).
-  - `coop_pause_enter`, `coop_pause_enter_shop`, `coop_pause_asked` and `coop_pause_page`, exported functions that Lua
+  - `sbo_pause_enter`, `sbo_pause_enter_shop`, `sbo_pause_asked` and `sbo_pause_page`, exported functions that Lua
     calls on the game thread for the pause menu's Online page (tab 9) and Shop page (tab 10). The game maps neither
     tab to a page. The ring reads Settings, Online, Shop, Equipment: with the game's tab lock off, RB on the highest
     enabled tab asks 9, LB on the lowest one asks 10, RB on 9 asks 10 and LB on 10 asks 9. Each ask is the pad's event
-    12. `coop_pause_asked` names the tab the last ask was for: Lua passes 10 arguments and gets back 9, 10 or 0.
-    `coop_pause_enter` (tab 9) and `coop_pause_enter_shop` (tab 10) run the shown page's deactivate as the game's tab
+    12. `sbo_pause_asked` names the tab the last ask was for: Lua passes 10 arguments and gets back 9, 10 or 0.
+    `sbo_pause_enter` (tab 9) and `sbo_pause_enter_shop` (tab 10) run the shown page's deactivate as the game's tab
     change does, then write their tab as the current one. Lua passes 5 arguments and gets back 1 (entered), 2 (the tab
-    already shows), 3 (no pause menu open), 4 (the game's tab lock is on) or 5 (off). `coop_pause_page` answers the
+    already shows), 3 (no pause menu open), 4 (the game's tab lock is on) or 5 (off). `sbo_pause_page` answers the
     open menu's tab: Lua passes 13 arguments and gets back the tab 1 to 10, 11 (another number), 12 (no pause menu
     open) or 13 (off). Off means another build, `sbo off` or the tab's fault. While tab 9 or 10 shows, the input hook
     keeps the game's Back from the pause menu, so Lua handles Back on its page.
@@ -68,7 +68,7 @@ Stellar Blade Online has two parts, both in the mod folder `Mods/StellarBladeOnl
    ---------                                                      -------------
    capture.lua --sbo-components.txt---> worker --table (reliable)-----> worker --sbo-remote.txt---> puppet.lua
                                           ^                                |                     builds the ghost
-   coop_tick reads EVE's pose ---encode---+---pose (unreliable)----------->+--decode, playback--> coop_tick writes
+   sbo_tick reads EVE's pose ---encode---+---pose (unreliable)----------->+--decode, playback--> sbo_tick writes
                                               Steam channel 1                                    the ghost's bones
 ```
 
@@ -208,7 +208,7 @@ Both games run the same pipeline in both directions, so each player sees the oth
 | `core/line.lua`, `core/player.lua`, `core/actors.lua`, `core/where.lua`, `core/worlds.lua`, `core/regions.lua`, `core/row_edit.lua`, `core/picks.lua`, `core/items.lua`, `core/effect.lua` | Helpers cut out of the modules for every module to read: text lines and names, EVE and her controller, the display actors, our EVE's world and place, the story worlds' maps, the weather regions' maps, a table row edited in place and read back, the select widgets' picks, the shop's item grant, the ChainSpin's effect call ([Modules and isolation](#modules-and-isolation)) |
 
 The runtime runs two game-thread loops, which call each module's work. One runs every frame (`main/frame.lua`): the
-ghost's build step, `coop_tick`, placing the ghost, the Doro look, the cut model display and free camera, `sbo lion`'s,
+ghost's build step, `sbo_tick`, placing the ghost, the Doro look, the cut model display and free camera, `sbo lion`'s,
 `sbo gardener fight`'s and `sbo tendril fight`'s waits and lines, a Doro race (with the incoming lines while one is
 armed), the notice line, the previews' follow-ups, the `sbo wear` check (once a second), the `sbo lines` scene's due
 lines, the `sbo glide` and `sbo emote` checks, the UI's open and close animations, the game's input given back after
@@ -250,7 +250,7 @@ spawns nothing and fires no zone event, and the booth's travel and save stay the
 
 ### Files shared by Lua and the native part
 
-Apart from the call to `coop_tick`, Lua and the native part exchange data through small files in the mod folder. Each
+Apart from the call to `sbo_tick`, Lua and the native part exchange data through small files in the mod folder. Each
 file is written in full beside its final name and then renamed over it, so the reader never sees half a file:
 
 - Lua writes `sbo-request.txt` (a console request), `sbo-session.txt` (a new token per Lua load, so the native part
@@ -517,7 +517,7 @@ from the game.
 - The worker loads `xinput1_4.dll`, else `xinput9_1_0.dll`, with `LoadLibraryExW(..., LOAD_LIBRARY_SEARCH_SYSTEM32)`,
   and takes `XInputGetState` from it. The game's folder can hold another tool's `xinput1_3.dll` proxy, which is never
   loaded.
-- `coop_pad` runs on the game thread. At most once per 8 ms it reads `PadKeys` while the hooks are the source, else
+- `sbo_pad` runs on the game thread. At most once per 8 ms it reads `PadKeys` while the hooks are the source, else
   XInput's slots 0 to 3: their buttons ORed and the first connected controller's left stick. A slot with no controller
   is asked again only after 2 s and only one such slot per read, since asking an empty slot can cost milliseconds.
   The hooks are read whether or not one of SB's windows is in front: their events are the game's own and come only
@@ -532,7 +532,7 @@ from the game.
   View held 1000 ms (it closes the SBO menu, takes the Equipment page's Preview picture, sits EVE near a lobby seat or
   starts the Xion lift's ride in its cabin), once a hold, LB and RB for the tab to the left and right and Y for the
   Sessions screen's Refresh, once a press. D-pad Right held 1000 ms gives the function wheel's event (10), once a hold,
-  after its right. `coop_held` returns 3 while D-pad Right is held alone, so the function wheel stays open until its
+  after its right. `sbo_held` returns 3 while D-pad Right is held alone, so the function wheel stays open until its
   release. It returns 4 while D-pad Left and Right are both held: either wheel then closes with nothing played. D-pad
   Left held 300 ms gives the emote wheel's event (13), once a hold, after its left. While Lua asks `closet on`, D-pad Left let go before 300 ms,
   with no other D-pad direction held since its press, gives event 14 at the release: it opens the chat keyboard.
@@ -545,7 +545,7 @@ from the game.
   triggers (`Gamepad_LeftTriggerAxis`, `Gamepad_RightTriggerAxis`; `bLeftTrigger`, `bRightTrigger`) and X, L3 and R3
   (`Gamepad_FaceButton_Left`, `Gamepad_LeftThumbstick`, `Gamepad_RightThumbstick`), which make no event.
 - The DLL links no Lua, so each event travels as a result count. Lua calls
-  `select('#', native_pad(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0))`: `coop_pad`, called as a Lua C function, returns n. Lua hands
+  `select('#', native_pad(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0))`: `sbo_pad`, called as a Lua C function, returns n. Lua hands
   back the top n of the 15 arguments on its stack. n is the event, 1 to 15, or 0 when the ring is empty. `main/frame.lua`
   takes at most 8 events a frame and `main/input.lua` routes them as the keys route theirs: the join popups get every
   word first while one is open, the SBO lobby's screens get the six navigation words while one is open and View closes

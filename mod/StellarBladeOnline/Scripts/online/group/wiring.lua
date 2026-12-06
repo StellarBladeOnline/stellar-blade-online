@@ -42,7 +42,7 @@ if M.link then
 end
 -- The function wheel's Warp to last camp (main/functions.lua gathers it): busy without the Steam link (no M.travel).
 M.camp_wheel=require('online.group.travel').entry(function() return M.travel end,M.words)
-return require('online.group.commands').new({coop_slot=M.coop_slot,group=function() return M.group end,
+return require('online.group.commands').new({sbo_slot=M.sbo_slot,group=function() return M.group end,
     travel=function() return M.travel end})
 end,
 }

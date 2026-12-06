@@ -187,7 +187,7 @@ function Wheel.new(o)
         if not kit.ready() then return false,'world','our UI is not up (no world, or the title)' end
         if kit.paused() then return false,'world','the game is paused or shows one of its screens' end
         if kit.holding() then return false,'world','one of our screens holds the input' end
-        if not o.reads then return false,'native','the native part has no coop_stick, coop_held or coop_fkey' end
+        if not o.reads then return false,'native','the native part has no sbo_stick, sbo_held or sbo_fkey' end
         if not (s.pages and s.pages[1]) then return false,'world','no page' end
         spec,page,pointed,mouse,back_at=s,math.max(1,math.min(s.page or 1,#s.pages)),nil,nil,nil
         local v=kit.screen()

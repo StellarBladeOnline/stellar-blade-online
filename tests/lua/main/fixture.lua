@@ -1187,54 +1187,54 @@ USAGE='Use: sbo puppet | host [public|friends|invitation|closed] | invite | list
     ..'scenes on|off|status | guide | keys reset [<name>|all] | '
     ..'freeze <seconds>|off | ui reset|off | saves probe|convert|coop|main|refresh <0-4>|export <0-4> <0-4> | off'
 
--- The native part's pad export (coop_pad): each call hands back as many of its arguments as the next count queued
+-- The native part's pad export (sbo_pad): each call hands back as many of its arguments as the next count queued
 -- (q; 0 once empty), its event; calls: how often it was called; missing: an older DLL without it.
 pd={q={},calls=0,missing=false}
--- The native part's emote wheel reads (coop_stick, coop_held, coop_fkey): each hands back that many of its arguments
+-- The native part's emote wheel reads (sbo_stick, sbo_held, sbo_fkey): each hands back that many of its arguments
 -- (stick: the right stick's sector, held: 1 D-pad Left, 3 D-pad Right, 4 both, fkey: the F-key held); missing: an older DLL
 -- without them.
 wh={stick=0,held=0,fkey=0,missing=false,mouse={1920,1080},centred=0}
--- The native part's pad reads for the closet: coop_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
--- R3, 8 Back), coop_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's pad_level); calls:
--- coop_levels' calls; missing: an older DLL without them.
+-- The native part's pad reads for the closet: sbo_padbits hands back 1 + bits of its 16 arguments (bits: 1 X, 2 L3, 4
+-- R3, 8 Back), sbo_levels the next of levels in turn of its 390 (1 + 65 * which + the level, closet/keys.h's pad_level); calls:
+-- sbo_levels' calls; missing: an older DLL without them.
 pr={bits=0,levels={},calls=0,missing=false}
--- The native part's held keys for the closet camera: coop_keys hands back 1 + bits of its 1024 arguments (bits: 1 right
+-- The native part's held keys for the closet camera: sbo_keys hands back 1 + bits of its 1024 arguments (bits: 1 right
 -- mouse, 2 middle mouse, 4 Shift, 8 I, 16 J, 32 K, 64 L, 128 U, 256 O, 512 left mouse); missing: an older DLL without it.
 kh={bits=0,missing=false}
--- The native part's mouse wheel for the closet camera: coop_wheel hands back 65 + notches of its 130 arguments (up
+-- The native part's mouse wheel for the closet camera: sbo_wheel hands back 65 + notches of its 130 arguments (up
 -- positive, -64 to 64); missing: an older DLL without it.
 mw={notches=0,missing=false}
--- The native part's held menu keys: coop_nav hands back 1 + bits of its 4 arguments (1 up, 2 down); missing: an older
+-- The native part's held menu keys: sbo_nav hands back 1 + bits of its 4 arguments (1 up, 2 down); missing: an older
 -- DLL without it.
 nk={bits=0,missing=false}
--- The native part's Up and Down arrow presses: coop_navpress hands back answer of its 290 arguments (2 + up + 17 *
+-- The native part's Up and Down arrow presses: sbo_navpress hands back answer of its 290 arguments (2 + up + 17 *
 -- down; 1 not in front or no subclass); missing: an older DLL without it.
 np={answer=2,missing=false}
--- The native part's left mouse button presses: coop_clicks hands back answer of its 18 arguments (2 + the presses; 1
+-- The native part's left mouse button presses: sbo_clicks hands back answer of its 18 arguments (2 + the presses; 1
 -- not in front or no subclass); missing: an older DLL without it.
 lc={answer=2,missing=false}
--- coop_navdrop (1 argument, answers 1): drops counts its calls; missing: an older DLL without it.
+-- sbo_navdrop (1 argument, answers 1): drops counts its calls; missing: an older DLL without it.
 nd={drops=0,missing=false}
--- The native part's pause menu close (coop_pause_close): each call hands back answer of its three arguments (1 closed,
+-- The native part's pause menu close (sbo_pause_close): each call hands back answer of its three arguments (1 closed,
 -- 2 no pause menu, 3 off); calls: how often it was called; missing: an older DLL without it.
 pc={answer=1,calls=0,missing=false}
--- The native part's Online and Shop page entries (coop_pause_enter, coop_pause_enter_shop), tab read (coop_pause_page)
--- and asked tab (coop_pause_asked): each call hands back answer of its 5, 5, 13 or 10 arguments (enter: 1 entered to 5
+-- The native part's Online and Shop page entries (sbo_pause_enter, sbo_pause_enter_shop), tab read (sbo_pause_page)
+-- and asked tab (sbo_pause_asked): each call hands back answer of its 5, 5, 13 or 10 arguments (enter: 1 entered to 5
 -- off; page: 1 to 10 the tab, 11 other, 12 no pause menu, 13 off; asked: 9 or 10, 0 none); calls: how often it was
 -- called; missing: an older DLL without it.
 pe={answer=1,calls=0,missing=false}
 ps={answer=1,calls=0,missing=false}
 pp={answer=12,calls=0,missing=false}
 pa={answer=9,calls=0,missing=false}
--- The native part's closet hold (coop_equip_hold_off, _all, _camera, _pick, coop_equip_top_on, _off,
--- coop_equip_sticks_on, _off): each call hands
--- back answer of its 2 arguments (1 set, 2 off); coop_equip_top_read top of its 18; names: the exports called, in
+-- The native part's closet hold (sbo_equip_hold_off, _all, _camera, _pick, sbo_equip_top_on, _off,
+-- sbo_equip_sticks_on, _off): each call hands
+-- back answer of its 2 arguments (1 set, 2 off); sbo_equip_top_read top of its 18; names: the exports called, in
 -- order; missing: an older DLL without them.
 eh={answer=1,names={},missing=false,top=2}
--- The native part's open of the pause menu on Equipment (coop_pause_open_equip): answer of its 4 arguments (1 opened,
+-- The native part's open of the pause menu on Equipment (sbo_pause_open_equip): answer of its 4 arguments (1 opened,
 -- 2 shown, 3 locked, 4 off); calls: how often it was called; missing: an older DLL without it.
 po={answer=1,calls=0,missing=false}
--- The native part's read of the game's equipped items for the closet (coop_closet_sb): one character of text a call
+-- The native part's read of the game's equipped items for the closet (sbo_closet_sb): one character of text a call
 -- (1 + its byte of 129 arguments), 1 at its end; off: 0 back; missing: an older DLL without it.
 cs={text='5=BS_05:0 8=- 10=- 11=-',off=false,missing=false,at=0}
 -- source: the chunk name main.lua gets instead of its path in the repository, as UE4SS gives it ('@<path>'), which sets
@@ -1244,9 +1244,9 @@ function load_main(with_native,no_folder,source)
     renamed_calls=0 -- main/renamed.lua's ask for the native part's first-run copy of the rename.
     package.loadlib=function(_,name)
         if not native_ok then return nil,'no dll' end
-        if name=='coop_tick' then return function() ticks=ticks+1; return 0 end end
+        if name=='sbo_tick' then return function() ticks=ticks+1; return 0 end end
         if name=='sbo_renamed' then return function() renamed_calls=renamed_calls+1; return 0 end end
-        if name=='coop_pause_close' then
+        if name=='sbo_pause_close' then
             if pc.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==3,'Three arguments: the most the native part hands back')
@@ -1254,8 +1254,8 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,pc.answer)
             end
         end
-        local pause_fakes={coop_pause_enter={pe,5},coop_pause_enter_shop={ps,5},coop_pause_page={pp,13},
-            coop_pause_asked={pa,10},coop_pause_open_equip={po,4}}
+        local pause_fakes={sbo_pause_enter={pe,5},sbo_pause_enter_shop={ps,5},sbo_pause_page={pp,13},
+            sbo_pause_asked={pa,10},sbo_pause_open_equip={po,4}}
         if pause_fakes[name] then
             local fake,most=table.unpack(pause_fakes[name])
             if fake.missing then return nil,'not exported' end
@@ -1265,7 +1265,7 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,fake.answer)
             end
         end
-        if name=='coop_closet_sb' then
+        if name=='sbo_closet_sb' then
             if cs.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==129,name..': 129 arguments, the most it hands back')
@@ -1275,7 +1275,7 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,1+cs.text:byte(cs.at))
             end
         end
-        if name=='coop_equip_top_read' then
+        if name=='sbo_equip_top_read' then
             if eh.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==18,name..': 18 arguments, the most it hands back')
@@ -1283,7 +1283,7 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,eh.top)
             end
         end
-        if name:find('^coop_equip_hold_') or name:find('^coop_equip_top_') or name:find('^coop_equip_sticks_') then
+        if name:find('^sbo_equip_hold_') or name:find('^sbo_equip_top_') or name:find('^sbo_equip_sticks_') then
             if eh.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==2,name..': 2 arguments, the most it hands back')
@@ -1291,68 +1291,68 @@ function load_main(with_native,no_folder,source)
                 return table.unpack({...},1,eh.answer)
             end
         end
-        if name=='coop_stick' or name=='coop_held' or name=='coop_fkey' then
+        if name=='sbo_stick' or name=='sbo_held' or name=='sbo_fkey' then
             if wh.missing then return nil,'not exported' end
-            local word,most=name:match('_(%a+)$'),({coop_stick=73,coop_held=4,coop_fkey=13})[name]
+            local word,most=name:match('_(%a+)$'),({sbo_stick=73,sbo_held=4,sbo_fkey=13})[name]
             return function(...)
                 assert(select('#',...)==most,name..': '..most..' arguments, the most it hands back')
                 return table.unpack({...},1,wh[word])
             end
         end
-        if name=='coop_padbits' or name=='coop_levels' then
+        if name=='sbo_padbits' or name=='sbo_levels' then
             if pr.missing then return nil,'not exported' end
-            local most=name=='coop_padbits' and 16 or 390
+            local most=name=='sbo_padbits' and 16 or 390
             return function(...)
                 assert(select('#',...)==most,name..': '..most..' arguments, the most it hands back')
-                if name=='coop_padbits' then return table.unpack({...},1,1+pr.bits) end
+                if name=='sbo_padbits' then return table.unpack({...},1,1+pr.bits) end
                 pr.calls=pr.calls+1
                 return table.unpack({...},1,pr.levels[(pr.calls-1)%6+1])
             end
         end
-        if name=='coop_nav' then
+        if name=='sbo_nav' then
             if nk.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==16,'coop_nav: 16 arguments, the most it hands back')
+                assert(select('#',...)==16,'sbo_nav: 16 arguments, the most it hands back')
                 return table.unpack({...},1,1+nk.bits)
             end
         end
-        if name=='coop_navdrop' then
+        if name=='sbo_navdrop' then
             if nd.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==1,'coop_navdrop: 1 argument')
+                assert(select('#',...)==1,'sbo_navdrop: 1 argument')
                 nd.drops=nd.drops+1
                 return ...
             end
         end
-        if name=='coop_clicks' then
+        if name=='sbo_clicks' then
             if lc.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==18,'coop_clicks: 18 arguments, the most it hands back')
+                assert(select('#',...)==18,'sbo_clicks: 18 arguments, the most it hands back')
                 return table.unpack({...},1,lc.answer)
             end
         end
-        if name=='coop_navpress' then
+        if name=='sbo_navpress' then
             if np.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==290,'coop_navpress: 290 arguments, the most it hands back')
+                assert(select('#',...)==290,'sbo_navpress: 290 arguments, the most it hands back')
                 return table.unpack({...},1,np.answer)
             end
         end
-        if name=='coop_wheel' then
+        if name=='sbo_wheel' then
             if mw.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==130,'coop_wheel: 130 arguments, the most it hands back')
+                assert(select('#',...)==130,'sbo_wheel: 130 arguments, the most it hands back')
                 return table.unpack({...},1,65+mw.notches)
             end
         end
-        if name=='coop_keys' then
+        if name=='sbo_keys' then
             if kh.missing then return nil,'not exported' end
             return function(...)
-                assert(select('#',...)==1024,'coop_keys: 1024 arguments, the most it hands back')
+                assert(select('#',...)==1024,'sbo_keys: 1024 arguments, the most it hands back')
                 return table.unpack({...},1,1+kh.bits)
             end
         end
-        if name=='coop_pad' then
+        if name=='sbo_pad' then
             if pd.missing then return nil,'not exported' end
             return function(...)
                 assert(select('#',...)==15,'Fifteen arguments: the most the native part hands back')

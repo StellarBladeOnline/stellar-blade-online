@@ -6,7 +6,7 @@
 
 namespace coop::pose {
 
-// Frame time (game/frametime.h): coop_tick adds the spacing of its calls under frame_m with a try_lock, never waiting;
+// Frame time (game/frametime.h): sbo_tick adds the spacing of its calls under frame_m with a try_lock, never waiting;
 // the worker reads under the lock. frame_minute feeds the native tick line and is cleared with it; frame_bench feeds
 // the weather bench's wxt= line (world/weather/weather_worker.inc) and is cleared at each weather bench ask.
 std::mutex frame_m;
@@ -614,7 +614,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
       fight_engine.init(base, &kJobVtable);
     game_pinned = pinned; // After base: the game thread's calls need it.
     event(std::string("engine ") + (engine_on ? "on: " : "off: ") + engine_reason);
-    // XInput for coop_pad, from System32 only: the game's folder holds another tool's xinput1_3.dll proxy.
+    // XInput for sbo_pad, from System32 only: the game's folder holds another tool's xinput1_3.dll proxy.
     HMODULE xinput = LoadLibraryExW(L"xinput1_4.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!xinput)
       xinput = LoadLibraryExW(L"xinput9_1_0.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -623,7 +623,7 @@ void worker_poll(const std::wstring &folder, uint64_t now_ms, const std::functio
     else
       pad_seen = kPadMissing;
   }
-  // Each change of the pads coop_pad sees through XInput, so a test's log says whether the pad is read; none while
+  // Each change of the pads sbo_pad sees through XInput, so a test's log says whether the pad is read; none while
   // the game's own controller events are the source (pad_worker.inc).
   if (const int seen = pad_seen; !pad_slate && seen != pad_logged) {
     pad_logged = seen;

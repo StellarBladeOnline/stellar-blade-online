@@ -3,7 +3,7 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // A pad's state turned into the co-op menu's navigation events, free of Windows: the native part (glue/tick.cpp)
 // reads the pads through PadKeys (the game's own controller events, while Slate's handler is hooked) or XInput's
-// PadSlots (the fallback), steps Pad at each poll and hands Lua one event per coop_pad call.
+// PadSlots (the fallback), steps Pad at each poll and hands Lua one event per sbo_pad call.
 // The menu and the co-op saves' question take the game's input (UIOnly), so the game ignores the pad then, and UE4SS
 // binds only keyboard keys: this is the pad's only way in. In play, a tap of D-pad Left alone makes the closet event
 // only while Lua asks closet on (SB binds the tap to CrossKey_Left and UI_ShowHint). main/pass.lua always asks closet
@@ -62,7 +62,7 @@ inline int stick_sector(int rx, int ry) {
   return std::min(72, 1 + int(deg / 5.0));
 }
 
-// The wheels' D-pad hold as coop_held gives it: 4 while D-pad Left and Right are both held (an open wheel closes with
+// The wheels' D-pad hold as sbo_held gives it: 4 while D-pad Left and Right are both held (an open wheel closes with
 // nothing played), else 1 while D-pad Left is held (the emote wheel), 3 while D-pad Right is held (the function wheel),
 // else 0.
 inline int dpad_held(uint16_t b) {
@@ -405,13 +405,13 @@ private:
   std::array<std::atomic<uint8_t>, kIds> lt_{}, rt_{};
 };
 
-// coop_pad's focus rule (ui/pad_game.inc), one call a poll; true when the pad is read this poll. With another
+// sbo_pad's focus rule (ui/pad_game.inc), one call a poll; true when the pad is read this poll. With another
 // program's window in front, nothing is read from the hooks or XInput and the held state counts as released (a
 // disconnect for Pad), so nothing acts on a screen the player cannot see. Slate may never deliver the release of a
 // button held across an alt-tab, so each change of focus (lost or gained) forgets every hold in PadKeys and Pad once. A
 // wheel held across that change would then read "not held" and play its slot: each change arms cancels(), which stays
 // true (no timer: a game that hitches after an alt-tab still gets it) until a fresh D-pad press, a hold that began
-// after the change. coop_held and coop_stick then answer "not in front" (2 and 73), so a wheel held across the change
+// after the change. sbo_held and sbo_stick then answer "not in front" (2 and 73), so a wheel held across the change
 // closes with nothing played. A new wheel needs a new D-pad hold, so it starts clean.
 class PadFocus {
 public:
@@ -434,7 +434,7 @@ public:
     return false;
   }
 
-  // True from a change of focus until the next fresh D-pad press. which: 0 coop_held, 1 coop_stick.
+  // True from a change of focus until the next fresh D-pad press. which: 0 sbo_held, 1 sbo_stick.
   bool cancels(int) const { return armed_; }
 
 private:

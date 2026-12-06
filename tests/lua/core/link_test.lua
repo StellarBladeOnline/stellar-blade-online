@@ -160,7 +160,7 @@ assert(link.saves().held==nil,'Only the link line says so')
 -- co-op saves are off. sbo off and a fault are not another build; a peer's line never counts.
 for status,build in pairs({['engine=off reason=build stamp 6512abcd size 0a1b2c3d\nslot=none index=? marker=none saves=off\n']=true,
         ['engine=off reason=code bytes differ\nslot=none index=? marker=none saves=off\n']=true,
-        ['engine=off reason=coop_off\nslot=none index=? marker=none saves=off\n']=false,
+        ['engine=off reason=sbo_off\nslot=none index=? marker=none saves=off\n']=false,
         ['engine=off reason=engine off: fault 0x1 at StellarBladeOnline.dll+0x2 reading 0x3\n']=false,
         ['peer=2 name=x engine=off reason=build stamp 1 size 2\nengine=on\n']=false}) do
     files[STATUS]='mod=v proto=8 steam=ready\n'..status

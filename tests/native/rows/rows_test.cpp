@@ -1940,7 +1940,7 @@ int main() {
     a.why = Why::net, a.detail = 3, s.word = pack(a, 4);
     assert(status_line(kLion, s) == "lion=refused added=3/237 asks=4 spawns=7 why=net table=- row=- detail=3");
     a.why = Why::off, s.word = pack(a, 5);
-    assert(status_line(kLion, s) == "lion=refused added=3/237 asks=5 spawns=7 why=coop_off table=- row=-");
+    assert(status_line(kLion, s) == "lion=refused added=3/237 asks=5 spawns=7 why=sbo_off table=- row=-");
     a = Answer(), a.state = State::fault, a.added = 30, s.word = pack(a, 6), s.fault = "the game at 0x1441815b0";
     assert(status_line(kLion, s) == "lion=fault added=30/237 asks=6 spawns=7 where=the game at 0x1441815b0");
     // The Gardener's line: its word, its own counts.

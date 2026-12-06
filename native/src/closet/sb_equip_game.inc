@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// SB's equipped exterior items of our EVE (closet/sb_equip.h) for coop_closet_sb, on the game thread (Lua calls the
+// SB's equipped exterior items of our EVE (closet/sb_equip.h) for sbo_closet_sb, on the game thread (Lua calls the
 // export there). Each text is read fresh at its first character, behind this part's SEH latch: nothing is kept from
 // one text to the next, so a map change reads 'none' while EVE is gone and the new EVE after it. A cutscene or photo
 // mode changes nothing (a plain read of SB's map, no engine call). After sbo off or the part's fault the export
@@ -35,7 +35,7 @@ size_t sb_equip_fill(char *out, size_t cap) {
   }
   return n;
 }
-// coop_closet_sb's answer: 1 + the next character, 1 at a text's end, 0 off.
+// sbo_closet_sb's answer: 1 + the next character, 1 at a text's end, 0 off.
 int sb_equip_next() {
   if (sb_equip_faulted)
     return 0;

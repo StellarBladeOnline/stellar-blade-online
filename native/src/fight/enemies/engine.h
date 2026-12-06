@@ -162,7 +162,7 @@ public:
   uint32_t session() const { return session_; } // Any thread: the session set() last started.
   const char *why() const;
 
-  // The game thread, each coop_tick: pushes the next job of the ring when the feature is on, the world loaded in net
+  // The game thread, each sbo_tick: pushes the next job of the ring when the feature is on, the world loaded in net
   // mode 0, and our job has not run for 500 ms while the logic went on (none armed yet, a Logic Reset dropped it, an
   // orphaned push). Only while no logic task is in flight (+0x5c0 == 0): a push between the worker's drain and its
   // turn's end lands on a key already drained. Else again next tick, and after 500 ms of that anyway [G]: an orphan

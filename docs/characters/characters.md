@@ -216,7 +216,7 @@ runs in its own guard, so an error in one stops none of the others. It gives the
 its first tick, then at each change (`realm look <n>`). `sbo off` closes the creator, gives the
 stage EVE her look back, leaves the stage, then stops the wear.
 
-The native part exports `coop_stage_enter`, `coop_stage_leave`, `coop_stage_state` and `coop_stage_dress`. Lua loads
+The native part exports `sbo_stage_enter`, `sbo_stage_leave`, `sbo_stage_state` and `sbo_stage_dress`. Lua loads
 them from `StellarBladeOnline.dll`. Each answers one word: `on`, `entering`, `busy`, `missing`, `off`, `leaving`, `wait`
 or `idle`. The enter runs only while SB's studio is idle. A leave answered `wait` is asked again at each tick. The
 native part finishes it itself after `sbo off`. After a map change with the stage still entered, the native part calls

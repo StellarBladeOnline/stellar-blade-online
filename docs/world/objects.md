@@ -105,7 +105,7 @@ on after such an error.
   save.
 - `world=on`: running.
 - `world=stopped`: stopped for this run after an error.
-- `world=off why=build`: another game build. `world=off why=coop_off`: after `sbo off`.
+- `world=off why=build`: another game build. `world=off why=sbo_off`: after `sbo off`.
 
 The line goes on with counters: `sent=` your changes sent, `received=` and `applied=` hers, `refused=` the ones your game did not make and `queued=` those that wait while you load. The catch-up adds `asked=` (the zones
 your game asked for), `caught=` (her changes it took), `kept=` (your own state kept: the host's, a door opened with

@@ -53,7 +53,7 @@ int main() {
   static_assert(kEntrySize == 0x18 && kEntryPage == 8 && kEntryNext == 0x10);
   static_assert(kPageCalls == 0xb0 && kDeactivate == 0x20);
   static_assert(int(Enter::entered) == 1 && int(Enter::shown) == 2 && int(Enter::none) == 3 &&
-                int(Enter::locked) == 4 && int(Enter::off) == 5); // coop_pause_enter's result counts.
+                int(Enter::locked) == 4 && int(Enter::off) == 5); // sbo_pause_enter's result counts.
   static_assert(kShop == 10 && int(Tab::other) == 11 && int(Tab::none) == 12 && int(Tab::off) == 13); // Past 10.
   const Action rb = Action::right_shoulder, lb = Action::left_shoulder, passes = Action::passes, other = Action::other;
   const int32_t all[] = {1, 2, 3, 4, 5, 6, 7, 8};

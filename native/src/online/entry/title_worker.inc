@@ -12,7 +12,7 @@ bool title_fault_logged = false;
 uint32_t title_repairs_said = 0, title_memory_said = 0;
 } // namespace
 
-// Every pass: a line for each memory read Lua asked (coop_title_memory) and each repair after a map change. The fault
+// Every pass: a line for each memory read Lua asked (sbo_title_memory) and each repair after a map change. The fault
 // is said once.
 void title_pass() {
   if (const uint32_t n = title_memory_seq; n != title_memory_said) {

@@ -56,7 +56,7 @@ if M.link then
     M.fishing_board=board
     game=Game.new({round=M.fishing,status=function() return M.link.status() end,
         request=function(line) return M.link.request(line) end,clock=os.time,log=log,
-        on=function() return M.settings.fishing==true end,coop=function() return M.coop_slot('fishing')==true end,
+        on=function() return M.settings.fishing==true end,coop=function() return M.sbo_slot('fishing')==true end,
         world=function()
             if Where.world()~=true then return nil end
             local me=Where.me()

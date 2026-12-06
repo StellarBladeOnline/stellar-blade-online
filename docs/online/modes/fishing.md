@@ -227,7 +227,7 @@ The wiring reads no other module. It exports `fishing` (the round) and `fishing_
 ticks the round every 250 ms after the inbox, then the game side and the screens. `sbo off` stops it from
 `main/commands.lua`. `main/ui.lua` builds the screens after score attack's. It reads shared pieces only, among them
 `core/where.lua` (a loaded world, EVE's map), `core/unreal.lua` (SB's tables), `core/link.lua`'s files (the records),
-`M.coop_slot` and the `fishing` setting.
+`M.sbo_slot` and the `fishing` setting.
 
 ### The fish table
 

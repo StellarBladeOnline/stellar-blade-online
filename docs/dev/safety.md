@@ -116,7 +116,7 @@ feature or drops the input.
   26123051): its PE time stamp, its image size and 19 code bytes. On any other build the pose path stays off
   (`engine=off reason=...`) and nothing is read. The save slot read, the vitals read for the partner card and the
   Night Operation poller also run only on the pinned build.
-- Every engine access in `coop_tick` runs under a Windows structured exception (SEH) guard. The first fault latches the
+- Every engine access in `sbo_tick` runs under a Windows structured exception (SEH) guard. The first fault latches the
   feature off for the run and is logged with its code, the DLL offset, the address and the part. Effects have a latch of
   their own. A fault inside Steam in the worker (for example a call racing the game's Steam shutdown at exit) stops the
   link and the pose path for the rest of the run (`stopped=fault <code>`) instead of crashing the game. The log's last
@@ -138,7 +138,7 @@ feature or drops the input.
   Enter opens the chat's box). That is under 3 µs a frame.
 - The save slot read, the vitals read and the Night Operation poller read through `ReadProcessMemory`, which returns an
   error instead of faulting, and only after a plausibility check of every pointer and count.
-- `coop_tick` never blocks the game thread. It runs once per engine frame (it checks the engine's frame counter) and
+- `sbo_tick` never blocks the game thread. It runs once per engine frame (it checks the engine's frame counter) and
   shares only atomics and a lock it never waits on: when the worker holds the lock, the hand-over waits for the next
   frame. Nothing is allocated under the lock: the worker sizes the pose buffers beforehand and the game thread only
   swaps them. Every 60 s the log gives the tick's cost and, while poses flow, the stream's counts.

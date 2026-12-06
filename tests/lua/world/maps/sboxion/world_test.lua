@@ -512,7 +512,7 @@ ok=x.enter('city')
 me=at(D.ARRIVALS.city)
 pass(x,0.25)
 
--- coop_off: the watch and the recovery end, nothing is read or said after.
+-- sbo_off: the watch and the recovery end, nothing is read or said after.
 her_at,her_mode={X=0,Y=0,Z=-5000},3
 reads=total()
 local lines=#logs
@@ -522,7 +522,7 @@ levels[94].visible=not levels[94].visible
 pass(x,30)
 assert(total()==reads and #logs==lines,'Nothing after sbo off')
 
--- coop_off_screen: sbo off shows again a death screen the recovery hid.
+-- sbo_off_screen: sbo off shows again a death screen the recovery hid.
 x=new()
 her_at,her_mode=nil,1
 me=at(D.ARRIVALS.city)

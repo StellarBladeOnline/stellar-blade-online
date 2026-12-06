@@ -4,11 +4,11 @@
 -- sbo scene, two cut scenes through the game's theater (story/scenes/scene.lua): a scene's name on a co-op save only
 -- (lily, Lily's prologue talk, through o.lily()); the list and stop on any. sbo lines (story/scenes/lines.lua).
 -- story/scenes/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the command table.
--- o: coop_slot, scene (story/scenes/scene.lua's), lines (story/scenes/lines.lua's) and lily(), Lily's signal
+-- o: sbo_slot, scene (story/scenes/scene.lua's), lines (story/scenes/lines.lua's) and lily(), Lily's signal
 -- (world/maps/matrix13/quest/on_time.lua's, read at each call: nil while it is not built).
 local Scenes={}
 function Scenes.new(o)
-    local coop_slot=o.coop_slot
+    local sbo_slot=o.sbo_slot
     local self={}
     -- sbo lines (story/scenes/lines.lua, o.lines): every word to it, on any save, as it only says lines in the feed
     -- and plays voice takes.
@@ -17,7 +17,7 @@ function Scenes.new(o)
     -- solo, the test pak).
     function self.scene(sub,extra)
         if o.scene.SCENES[sub] then
-            local ok,why=coop_slot('sbo scene '..sub)
+            local ok,why=sbo_slot('sbo scene '..sub)
             if not ok then return false,why end
         end
         if sub=='lily' and o.lily() then return o.lily().talk('prologue',extra) end

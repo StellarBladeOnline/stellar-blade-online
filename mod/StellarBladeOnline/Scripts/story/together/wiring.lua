@@ -43,7 +43,7 @@ if M.link then
             local verdict=(M.slot_line() or ''):match('^slot=(%a+)')
             if verdict=='coop' or verdict=='main' or verdict=='none' then
                 scenes_auto=false
-                -- off why=build and off why=coop_off refuse any ask; off scene= is the setting's off.
+                -- off why=build and off why=sbo_off refuse any ask; off scene= is the setting's off.
                 local line=M.link.story() or ''
                 local word=M.settings.shared_story and 'on' or 'off'
                 local setting_off=line:find('^story=off scene=')~=nil

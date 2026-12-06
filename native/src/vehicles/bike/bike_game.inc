@@ -12,7 +12,7 @@ namespace {
 // at a new load with another clip and at sbo off.
 // The gate turns game/bike.h's actions off on the player controller (game/pilot.h's is_a: an SBPlayerController) with
 // SB's own setter. It puts each kept state back at gate off, at a new Lua load and at sbo off, unless the controller
-// is gone. Every call runs in coop_tick on the pinned build, under its own SEH latch: the first fault ends the bike for
+// is gone. Every call runs in sbo_tick on the pinned build, under its own SEH latch: the first fault ends the bike for
 // the run after one try to put the actions back. The handle is then left as it is (a leaked reference only keeps the
 // bike in memory).
 using SetAction = void (*)(uintptr_t controller, uint64_t name, uint8_t state);

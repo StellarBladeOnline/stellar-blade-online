@@ -1,7 +1,7 @@
 // Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
-// The native pose path's Windows side, between the worker thread (glue/steam.cpp) and the game thread (coop_tick).
+// The native pose path's Windows side, between the worker thread (glue/steam.cpp) and the game thread (sbo_tick).
 #pragma once
 
 #include <cstddef>
@@ -170,7 +170,7 @@ std::string ask_world(const coop::Request &request);
 void world_pass(uint64_t partner, bool host, bool match, std::vector<std::string> &lines,
                 bool (*send)(const std::string &));
 // Worker: sbo-status.txt's world line (game/objects/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
-// unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or world=off why=build|coop_off, or
+// unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or world=off why=build|sbo_off, or
 // world=stopped after a fault.
 std::string world_status();
 // Worker thread, story together (game/story/sync.h, game/story/engine.h): Lua's scenes request (Command::scenes). on
@@ -199,7 +199,7 @@ void story_pass(uint64_t partner, bool host, bool match, std::vector<std::string
                 bool (*send)(const std::string &), const std::vector<coop::boss_rows::Owner> &qte, bool spectating,
                 std::vector<uint32_t> &qte_ended);
 // Worker: sbo-status.txt's story line (game/story/sync.h's Sync::status, then hooks=<slots of 4> inbox_dropped=<n>
-// unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or story=off why=build|coop_off, or
+// unsent=<lines dropped unsent> elsewhere=<hooks off the game thread>), or story=off why=build|sbo_off, or
 // story=stopped after a fault.
 std::string story_status();
 // Worker: story together runs on both sides (phase 3, for the shared fight's QTE owner through the hub): our gates

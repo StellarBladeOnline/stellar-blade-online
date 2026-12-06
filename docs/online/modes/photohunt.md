@@ -284,7 +284,7 @@ The wiring reads no other module (`uses` is empty). It exports `photohunt` (the 
 screens). `main/pass.lua` ticks the round every 250 ms after the inbox, then the game side and the screens. `sbo off`
 stops it from `main/commands.lua`. `main/ui.lua` builds the screens after the fishing tournament's. It reads shared
 pieces only, among them `core/where.lua` (a loaded world, EVE's map), `core/unreal.lua` (SB's tables), `core/worlds.lua` (each
-world's map), `core/link.lua`'s files (the records), `M.fname`, `M.photo_state`, `M.coop_slot` and the `photohunt`
+world's map), `core/link.lua`'s files (the records), `M.fname`, `M.photo_state`, `M.sbo_slot` and the `photohunt`
 setting.
 
 ### The targets of a map

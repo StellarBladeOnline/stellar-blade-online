@@ -206,7 +206,7 @@ local tests = {
         eq(given.presets.ponytail(), 'SB.Ponytail_Long', "the head part's ponytail read")
         eq(type(given.presets.preload), 'function', 'the async route for its meshes')
     end,
-    coop_off_stops_every_part = function()
+    sbo_off_stops_every_part = function()
         local M, stopped, logged = wire({})
         M.closet.stop()
         same(stopped, ALL, 'every part, in order') same(logged, {}, 'nothing raised')
@@ -1298,7 +1298,7 @@ local tests = {
     -- sbo closet menu and the Closet row (M.closet_open.open, handed to the commands): the SBO menu closes at once, then
     -- the next closet tick asks M.pause_open_equip once. 'opened' and 'shown' (the open menu now on Equipment) tell
     -- nothing; 'locked', 'off' and no export tell closet.equip.no_open once.
-    coop_closet_menu_opens_the_equipment_page = function()
+    sbo_closet_menu_opens_the_equipment_page = function()
         local M, _, _, given = wire({})
         local T = require('ui.text')
         local calls, told = {}, {}

@@ -205,23 +205,23 @@ assert(rt.o.ready()==true,'A link and a player controller: the teleport tabs may
 cv.pc=nil; assert(rt.o.ready()==false,'No player controller yet'); cv.pc=cv.stale
 assert(rt.o.ready()==false,'Another object at the old address'); cv.pc=cv.PC
 assert(pt.o.ready()==true and pt.o.enabled()==true,'The pause menu\'s Online tab: as the teleport tabs, on by default')
--- The Online and Shop pages' native reads (main/boot.lua), handed to the tab: how many of 5 (coop_pause_enter,
--- coop_pause_enter_shop), 13 (coop_pause_page) or 10 (coop_pause_asked) arguments come back is the answer, as a word or
+-- The Online and Shop pages' native reads (main/boot.lua), handed to the tab: how many of 5 (sbo_pause_enter,
+-- sbo_pause_enter_shop), 13 (sbo_pause_page) or 10 (sbo_pause_asked) arguments come back is the answer, as a word or
 -- a tab; any other count is nil and why.
 for n,word in ipairs({'entered','shown','none','locked','off'}) do
     pe.answer=n
     local got=pt.o.enter()
-    assert(got==word,'coop_pause_enter '..n..': '..tostring(got))
+    assert(got==word,'sbo_pause_enter '..n..': '..tostring(got))
 end
-for n=1,10 do pp.answer=n; assert(pt.o.tab()==n,'coop_pause_page '..n) end
+for n=1,10 do pp.answer=n; assert(pt.o.tab()==n,'sbo_pause_page '..n) end
 for n,word in pairs({[11]='other',[12]='none',[13]='off'}) do
-    pp.answer=n; assert(pt.o.tab()==word,'coop_pause_page '..n)
+    pp.answer=n; assert(pt.o.tab()==word,'sbo_pause_page '..n)
 end
 pe.answer,pp.answer=0,0
 local no_word,no_why=pt.o.enter()
-assert(no_word==nil and no_why=='coop_pause_enter answered 0')
+assert(no_word==nil and no_why=='sbo_pause_enter answered 0')
 no_word,no_why=pt.o.tab()
-assert(no_word==nil and no_why=='coop_pause_page answered 0')
+assert(no_word==nil and no_why=='sbo_pause_page answered 0')
 assert(pe.calls==6 and pp.calls==14,pe.calls..' '..pp.calls)
 pe.answer,pp.answer=1,12
 assert(pt.o.enter(10)=='entered' and ps.calls==1 and pe.calls==6,'Tab 10: the Shop entry')
@@ -1074,7 +1074,7 @@ do
     ra.o.settings.shortcut_load=was
 end
 -- sbo glide: on on a co-op save only, off and anything else on any (its usage is eve/glide.lua's); its own check
--- of the slot is main.lua's coop_slot; restored and ticked every frame, a tick's line reported.
+-- of the slot is main.lua's sbo_slot; restored and ticked every frame, a tick's line reported.
 gl.o.log('glide on'); assert(last()=='[StellarCoop][GL] glide on\n',last())
 assert(gl.o.slot()==false,'Its slot check: not a co-op save here')
 sbo('glide','on')
@@ -1085,7 +1085,7 @@ status_text=COOP
 assert(gl.o.slot()==true)
 sbo('glide','on')
 assert(gl.cmds[4][1]=='on' and last()=='[StellarCoop] OK: gl on\n',last())
--- The Online save (slot=online) is no co-op save for sbo glide: coop_slot lets it in only where asked (SBO Xion).
+-- The Online save (slot=online) is no co-op save for sbo glide: sbo_slot lets it in only where asked (SBO Xion).
 status_text=with_slot('slot=online index=0 marker=? saves=online\n')
 assert(gl.o.slot()==false,'sbo glide: not on the Online save')
 sbo('xion','city')
@@ -1273,7 +1273,7 @@ assert(gl.ticks==gl.t,'No sbo glide tick after sbo off')
 assert(em.ticks==em.t,'No sbo emote tick after sbo off')
 assert(ra.ticks==ra.t and ra.steers==ra.s,'No race tick nor driving after sbo off')
 sbo('ui','reset'); assert(last()=='[StellarCoop] STOP: sbo off is active until the game restarts\n',last())
-status_text=status_text..'engine=off reason=coop_off\n'; loops[2].f(); loops[1].f()
+status_text=status_text..'engine=off reason=sbo_off\n'; loops[2].f(); loops[1].f()
 assert(ticks==24 and notice_ticks==drawn,'Once the native part has it, its tick alone (it releases a pause tag)')
 assert(probe_ticks==probed and rc_ticks==recruited,'No probe or recruiter follow-up after sbo off')
 assert(rt.stops==1,'sbo off stops new teleport tabs')
@@ -1288,7 +1288,7 @@ sbo('dance'); assert(last()=='[StellarCoop] '..USAGE..'\n',last())
 sbo(); assert(last():find('Use: sbo',1,true))
 
 -- sbo off survives a Lua reload: the native part still reports it.
-status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=coop_off\nlast=#9 sbo off\n'
+status_text='mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=sbo_off\nlast=#9 sbo off\n'
 load_main(true)
 sbo('host'); assert(last():find('sbo off is active until the game restarts',1,true),last())
 loops[1].f(); assert(ticks==1,'Still the native tick alone: a pause tag held before the reload goes')
@@ -1299,7 +1299,7 @@ assert(sc.restores==1 and sc.ticks==0,'An earlier load\'s scene stopped too')
 assert(em.restores==1 and em.ticks==0,'An earlier load\'s pose stopped too')
 loops[2].f(); assert(#states==1,'The world state goes on after the reload too')
 -- Only the pose path's line says so: a peer may call herself anything.
-status_text='mod=v proto=3 steam=ready\nlink=host lobby=7\npeer=2 name=x reason=coop_off hello=1\nengine=on\nlast=#1 ready\n'
+status_text='mod=v proto=3 steam=ready\nlink=host lobby=7\npeer=2 name=x reason=sbo_off hello=1\nengine=on\nlast=#1 ready\n'
 load_main(true)
 loops[1].f(); assert(ticks==1,'A peer name never switches the mod off')
 -- The mod folder unknown (no Scripts folder in the chunk's name): no records file is handed over, so no bests.
@@ -1356,13 +1356,13 @@ pe.missing,pp.missing,ps.missing,pa.missing=true,true,true,true
 load_main(true)
 do
     local word,why=pt.o.enter()
-    assert(word==nil and why=='the native part has no coop_pause_enter (not exported)',tostring(why))
+    assert(word==nil and why=='the native part has no sbo_pause_enter (not exported)',tostring(why))
     word,why=pt.o.enter(10)
-    assert(word==nil and why=='the native part has no coop_pause_enter_shop (not exported)',tostring(why))
+    assert(word==nil and why=='the native part has no sbo_pause_enter_shop (not exported)',tostring(why))
     word,why=pt.o.tab()
-    assert(word==nil and why=='the native part has no coop_pause_page (not exported)',tostring(why))
+    assert(word==nil and why=='the native part has no sbo_pause_page (not exported)',tostring(why))
     word,why=pt.o.asked()
-    assert(word==nil and why=='the native part has no coop_pause_asked (not exported)',tostring(why))
+    assert(word==nil and why=='the native part has no sbo_pause_asked (not exported)',tostring(why))
     assert(pe.calls==0 and pp.calls==0 and ps.calls==0 and pa.calls==0)
 end
 pe.missing,pp.missing,ps.missing,pa.missing=false,false,false,false
@@ -1438,7 +1438,7 @@ end)()
     assert(hu.hides==hides+1,'sbo off takes the entry off')
 end)()
 
--- The mouse wheel for the closet camera: M.mouse_wheel() gives the notches of coop_wheel's 130 arguments (65 + the
+-- The mouse wheel for the closet camera: M.mouse_wheel() gives the notches of sbo_wheel's 130 arguments (65 + the
 -- notches, up positive). An older DLL without it: one log line, nil, the emote wheel's reads still load.
 ;(function()
     local Loader=require('main.loader')
@@ -1458,14 +1458,14 @@ end)()
     load_main(true)
     Loader.run=run
     assert(M.mouse_wheel==nil and M.wheel_reads~=nil
-        and logged('Native mouse wheel unavailable: coop_wheel: not exported'),
+        and logged('Native mouse wheel unavailable: sbo_wheel: not exported'),
         table.concat(printed,'|'))
     mw.missing=false
 end)()
 
 -- Without the native tick export, the pose path's commands say so.
 native_ok=true
-package.loadlib=function(_,name) if name=='coop_tick' then return nil,'not exported' end return true end
+package.loadlib=function(_,name) if name=='sbo_tick' then return nil,'not exported' end return true end
 printed,handler,loops,asked={},nil,{},{}
 assert(loadfile('mod/StellarBladeOnline/Scripts/main.lua'))()
 assert(table.concat(printed,'|'):find('Native tick unavailable: not exported',1,true),table.concat(printed,'|'))

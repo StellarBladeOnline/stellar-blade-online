@@ -18,12 +18,12 @@
 -- SB rebuilds the stage EVE from her equipment in FUN_141cab890 (build 26123051), which ends with the Blueprint event
 -- NotifyBP_SetupTarget. Its post-hook (o.hook, registered by characters/wiring.lua) runs rebuilt: while a row shows,
 -- each field that SB changed is kept anew, then the row goes on again.
--- The DLL enters and leaves the stage the way SB's menu does (native/src/characters/stage.h): coop_stage_enter,
--- coop_stage_leave, coop_stage_state and coop_stage_dress, each loaded once through o.native. on enters it, close
+-- The DLL enters and leaves the stage the way SB's menu does (native/src/characters/stage.h): sbo_stage_enter,
+-- sbo_stage_leave, sbo_stage_state and sbo_stage_dress, each loaded once through o.native. on enters it, close
 -- gives EVE's look back on it then leaves it. The DLL's enter hides SB's HUD (and so the SBO entries that are its
 -- children: the chat's and gun mode's) and dresses the stage EVE from her equipment as SB's menu open does; its leave
 -- shows the HUD again. The dressing fires NotifyBP_SetupTarget, so a row shown before the enter is kept over it and the
--- kept look becomes the dressed one. EVE's entry asks coop_stage_dress again while our entry is on. A leave answered
+-- kept look becomes the dressed one. EVE's entry asks sbo_stage_dress again while our entry is on. A leave answered
 -- wait is asked again at each tick until the DLL answers otherwise. While our entry is on, each tick plays the menu
 -- show (pose). At its first tick, with the DLL still holding the stage from an earlier Lua load, it leaves: no creator
 -- is open in a new Lua load. A leave answered off while our entry was on (the DLL's fault latch) calls o.stuck: SB's
@@ -287,7 +287,7 @@ function Stage.new(o)
             if which=='dress' then return nil,'no dressing on the title' end
             return titled(which)
         end
-        local name='coop_stage_'..which
+        local name='sbo_stage_'..which
         if exports[name]==nil then
             local f,why
             if o.native then f,why=o.native(name) end
@@ -462,7 +462,7 @@ function Stage.new(o)
         end
         if a=='busy' then return false,Stage.BUSY end
         if a=='missing' then return false,Stage.MISSING end
-        return false,a=='off' and REFUSED or why or ('coop_stage_enter answered '..tostring(a))
+        return false,a=='off' and REFUSED or why or ('sbo_stage_enter answered '..tostring(a))
     end
     -- Our entry ended on the DLL's fault: the stage stays until SB's own menu leaves it.
     local function stuck()
@@ -479,7 +479,7 @@ function Stage.new(o)
         entered=false
         if a=='leaving' then log('stage: left'); return true,'The menu stage closes.' end
         if a=='idle' then return true,'The menu stage is not on.' end
-        return false,a=='off' and REFUSED or why or ('coop_stage_leave answered '..tostring(a))
+        return false,a=='off' and REFUSED or why or ('sbo_stage_leave answered '..tostring(a))
     end
     -- sbo character stage off and sbo off: EVE's look back on the stage, then the leave.
     function self.close()

@@ -54,7 +54,7 @@ local function rig()
     r.new = function()
         return Presets.new({store = r.pstore, backup = r.bstore, options = r.options, dress = r.dress,
             colour = r.colour, shape = r.shape, log = log,
-            sb = function() return r.sb, 'coop_closet_sb is off' end, ponytail = r.ponytail})
+            sb = function() return r.sb, 'sbo_closet_sb is off' end, ponytail = r.ponytail})
     end
     r.p = r.new()
     return r
@@ -388,7 +388,7 @@ run('presets', {
             eq(r.p.save(), 4) same(r.p.choices(4), {}) ok(has(r.log, "SB's HR_Gone has no stock fit"), 'logged')
             r.sb = nil
             eq(r.p.save(), 5) same(r.p.choices(5), {})
-            ok(has(r.log, "SB's own items not read (coop_closet_sb is off)"), 'logged')
+            ok(has(r.log, "SB's own items not read (sbo_closet_sb is off)"), 'logged')
             -- A suit row of the catalogue with no fit (as a hair's): no stock fit either.
             Fits.PACKS['SB.BS_05_E'] = nil
             r.sb = '5=BS_05_E:0'

@@ -3,7 +3,7 @@
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 -- EVE's cut moves' console commands: sbo wear, sbo emote, sbo fly, sbo slowmo, sbo glide and sbo chainspin.
 -- eve/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into the command table. o:
--- coop_slot, wear (eve/wear.lua's), flight (eve/flight.lua's keys for sbo fly), chainspin
+-- sbo_slot, wear (eve/wear.lua's), flight (eve/flight.lua's keys for sbo fly), chainspin
 -- (eve/chainspin.lua's), glide (eve/glide.lua's), ask (a native request; sbo fly and sbo slowmo), switched(name,
 -- on) (told each fly or slowmo the native part took: the TEST TOOLS page shows it, eve/ui/tools.lua) and riding
 -- (main/base.lua's riding, read at each call: EVE rides the bike). sbo chainspin, EVE's cut Tachy Mode ChainSpin (a
@@ -11,7 +11,7 @@
 -- o.emote), runs on any save.
 local Eve={}
 function Eve.new(o)
-    local coop_slot=o.coop_slot
+    local sbo_slot=o.sbo_slot
     local self={}
     -- sbo wear (eve/wear.lua, o.wear): every word to it, on any save, as nothing of it is saved.
     function self.wear(...) return o.wear.command(...) end
@@ -25,7 +25,7 @@ function Eve.new(o)
         self[name]=function(sub,a)
             if a~=nil or sub~='on' and sub~='off' then return false,'Use: sbo '..name..' on|off' end
             local ok,why=true,nil
-            if sub=='on' then ok,why=coop_slot('sbo '..name..' on') end
+            if sub=='on' then ok,why=sbo_slot('sbo '..name..' on') end
             if not ok then return false,why end
             if sub=='on' and name=='fly' and o.riding and o.riding() then return false,RIDING end
             ok,why=o.ask(name..' '..sub)()
@@ -41,14 +41,14 @@ function Eve.new(o)
     -- while EVE rides the bike: Jump stays SB's in the saddle.
     function self.glide(sub,extra)
         if sub=='on' and extra==nil then
-            local ok,why=coop_slot('sbo glide on')
+            local ok,why=sbo_slot('sbo glide on')
             if not ok then return false,why end
             if o.riding and o.riding() then return false,RIDING end
         end
         return o.glide.command(sub,extra)
     end
     function self.chainspin(extra)
-        local ok,why=coop_slot('sbo chainspin')
+        local ok,why=sbo_slot('sbo chainspin')
         if not ok then return false,why end
         return o.chainspin.command(extra)
     end

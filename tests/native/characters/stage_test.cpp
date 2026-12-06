@@ -104,7 +104,7 @@ int main() {
     Machine m;
     assert(m.enter(g, true) == Answer::off && g.enters == 0 && m.leave(g) == Answer::idle);
   }
-  { // Coop off while entered: leave is never refused; coop_tick sends SB's leave once the countdown is 0.
+  { // Coop off while entered: leave is never refused; sbo_tick sends SB's leave once the countdown is 0.
     Fake g;
     Machine m;
     m.enter(g, false);
@@ -115,7 +115,7 @@ int main() {
     m.tick(g, true);
     assert(!m.holding() && g.hlods == 0);
   }
-  { // Coop off right after enter: coop_tick waits while the countdown runs, then leaves.
+  { // Coop off right after enter: sbo_tick waits while the countdown runs, then leaves.
     Fake g;
     Machine m;
     m.enter(g, false);

@@ -108,8 +108,8 @@ assert(logged('keep: off for this Lua load (the native part faulted); assets loa
 assert(off_after('engine=off reason=build 1.0 is not the pinned one',1))
 -- The native line after sbo off (glue/tick/status.inc: block() sets engine_on false); the fields after the reason
 -- stay out of the log line.
-assert(off_after('engine=off reason=coop_off fight=stopped',1))
-assert(logged('keep: off for this Lua load (the native part is off: coop_off); assets load as before') and #lines==1)
+assert(off_after('engine=off reason=sbo_off fight=stopped',1))
+assert(logged('keep: off for this Lua load (the native part is off: sbo_off); assets load as before') and #lines==1)
 assert(off_after('engine=off reason=engine off: fault 0xc0000005 at StellarBladeOnline.dll+0x1f0 reading 0x0 at part 3'..
     ' travel=idle travel_calls=0 anim=idle anim_id=0 keep=1 1 1',1))
 assert(logged('keep: off for this Lua load (the native part is off: engine off: fault 0xc0000005 at StellarBladeOnline.dll+'..

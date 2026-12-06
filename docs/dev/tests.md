@@ -429,7 +429,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   `ready()` or `get()`; no lookup before the native part settled, one a pass after it, none marked while the soft path
   is not proven; a held object whose full name changed dropped and found again; a path missing on this PC logged once
   and never looked up again; a path asked after it settled waits again; off for the Lua load on `keep=fault`, on an
-  `engine=off` line (another build, an engine fault, `coop_off`) with its reason alone in the log line and after 40
+  `engine=off` line (another build, an engine fault, `sbo_off`) with its reason alone in the log line and after 40
   passes with no progress; the roots `/Game/`, `/Engine/` and `/SkyCreatorPlugin/` only; 200 paths all kept, 256 at
   most; `LoadAsset` and `StaticFindObject` never called; `main/keep_test` the
   keep set up by `main.lua` with the link, `sbo-keep.txt` written by the 250 ms pass and the pass that turns it off
@@ -726,7 +726,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   nil` or `STOP: nil`, the off notice with the module's English name and each guarded late read refused. The same run
   with every module on comes first. `vehicles/bike/off_test` also checks that the capture leaves out an earlier load's
   tagged bike part while the bike module is off;
-- `main/input_test` covers the controller's events from a fake `coop_pad` (routed to the menu, the co-op saves'
+- `main/input_test` covers the controller's events from a fake `sbo_pad` (routed to the menu, the co-op saves'
   question, the two boxes and the host's question, which ignores them for 1 s and never takes View held; LB, RB and Y
   taken and doing nothing there; the Online tab's event 12 going to the pause tab only, the open menu and the host's
   question keeping their focus; at most 8 a frame; an older DLL without it; event 14 (D-pad Left tapped) opening
@@ -736,7 +736,7 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   only, the pad keyboard while SB's device still reads a keyboard, the chat module off logged, sbo off reported; View
   held opening nothing with nothing open), the Online tab's
   close from a fake
-  `coop_pause_close` (its three answers, an older DLL without it), the mouse in the menu and on the host's question (a
+  `sbo_pause_close` (its three answers, an older DLL without it), the mouse in the menu and on the host's question (a
   left click going to the pause menu's Online tab while a pause menu holds it), the focus watchdog's reset, the Lua
   frame time line with its longest frame and 250 ms pass, their counts over 16 ms and over 50 ms, and the longest call
   of five modules, and the gap lines (a frame over 100 ms after the last, with the 250 ms pass in the gap or none, at
@@ -757,8 +757,8 @@ fails the test. The `main/` tests load `main/fixture.lua` first, with UE4SS stub
   giving the model's fields with no module pages, its pointer the kit's, its `sessions` the Sessions screen (its
   `enter` reaching it), its `code` the code box (`Join.CHARS`, its `join` asking `join 0CS-CBMH`); a page that does
   not build logs one line. The
-  keys work on. `main/boot_test` covers the two native reads: each of `coop_pause_enter`'s 5 counts and
-  `coop_pause_page`'s 12 as its word or tab, any other count nil and why, an older DLL without them nil and the loadlib
+  keys work on. `main/boot_test` covers the two native reads: each of `sbo_pause_enter`'s 5 counts and
+  `sbo_pause_page`'s 12 as its word or tab, any other count nil and why, an older DLL without them nil and the loadlib
   reason. For spectate it covers the pad's left and right that nothing else took switching the member watched (the co-op
   menu open takes them first), the Left and Right arrows the same way (never A, Q or D, nothing while it does not watch)
   and the camera's frame call right after the ghost's place;
@@ -2046,7 +2046,7 @@ vectors, a flipped tag bit, another session and the other direction refused, the
   release after Lua entered tab 9 is dropped; that latch drops only the shoulder that opened; on tab 9 the game's Back
   is held with or without the lock while LB, RB and the pause key pass) and its pinned slot, function, three FName
   globals and offsets, the game's own close of the pause menu with the logic's vtable, type and entry offset, the
-  answers Lua reads from `coop_pause_close`, `coop_pause_enter` and `coop_pause_page`; `page_of` over a fake of the
+  answers Lua reads from `sbo_pause_close`, `sbo_pause_enter` and `sbo_pause_page`; `page_of` over a fake of the
   game's tab to page map (a two-entry chain, an empty bucket, a map with no entry, the inline bucket, a chain that loops
   ending after 16 hops) and the tab answer (1 to 9 kept, any other number 10);
 - `online_session_options_test`: the game's Tutorial and RecordPopup options during online play (an option On at link

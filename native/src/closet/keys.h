@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // The closet's native reads as glue/tick.cpp's exports hand them to Lua, free of Windows: the keyboard keys and mouse
-// buttons held now (coop_keys), the keys that walk the menu's rows (coop_nav) and their presses (coop_navpress), the
-// mouse wheel's notches (coop_wheel) with the game window's subclass that gets the presses and the notches (WheelHook)
-// and the pad's X, L3, R3, Back, right stick and triggers (coop_padbits, coop_levels). UE4SS's binds see a key's press
+// buttons held now (sbo_keys), the keys that walk the menu's rows (sbo_nav) and their presses (sbo_navpress), the
+// mouse wheel's notches (sbo_wheel) with the game window's subclass that gets the presses and the notches (WheelHook)
+// and the pad's X, L3, R3, Back, right stick and triggers (sbo_padbits, sbo_levels). UE4SS's binds see a key's press
 // only: the closet camera reads its held keys here (right mouse drag orbits, middle mouse drag pans, I, J, K, L, U and
 // O held orbit and zoom, Shift + I, J, K, L pans, a left mouse drag on SB's top Equipment screen pans). It reads the
 // mouse wheel here too, which GetAsyncKeyState cannot see. tests/native/closet/keys_test.cpp checks this file on the
@@ -38,7 +38,7 @@ template <class Held> int held_keys(bool front, Held &&held) {
   return 1 + bits;
 }
 
-// The keys that walk a menu's rows, held now, as coop_nav hands them to Lua: 1 + 1 when an up key is held (VK_UP 0x26,
+// The keys that walk a menu's rows, held now, as sbo_nav hands them to Lua: 1 + 1 when an up key is held (VK_UP 0x26,
 // W, Z: main/keys.lua binds all three to up) + 2 when a down key is held (VK_DOWN 0x28, S) + 4 when a left key is held
 // (VK_LEFT 0x25, A, Q) + 8 when a right key is held (VK_RIGHT 0x27, D); 1 alone when no window of SB's is in front.
 // The closet menu repeats a held one (a slider's left and right): UE4SS's binds see a key's press only.
@@ -65,7 +65,7 @@ template <class Held> int nav_keys(bool front, Held &&held) {
   return 1 + bits;
 }
 
-// The mouse wheel's notches as coop_wheel hands them to Lua. WM_MOUSEWHEEL's deltas add up (kWheelNotch, WHEEL_DELTA
+// The mouse wheel's notches as sbo_wheel hands them to Lua. WM_MOUSEWHEEL's deltas add up (kWheelNotch, WHEEL_DELTA
 // 120, a notch; a smooth wheel sends less). The answer is 1 + kWheelMost + the whole notches in carry + delta (up
 // positive, -kWheelMost to kWheelMost, more dropped): 1 to 129. The part of a notch stays in carry for the next read.
 // Not in front: no notch, carry cleared.
@@ -86,7 +86,7 @@ inline int wheel_answer(bool front, int &carry, int delta) {
   return 1 + kWheelMost + static_cast<int>(notches);
 }
 
-// The Up and Down arrow presses as coop_navpress hands them to Lua. The game window's subclass counts each WM_KEYDOWN
+// The Up and Down arrow presses as sbo_navpress hands them to Lua. The game window's subclass counts each WM_KEYDOWN
 // of VK_UP and VK_DOWN (a held key's repeats too). UE4SS's binds poll the keys held, so a press shorter than their poll
 // is never seen; SB's own list reads the messages. The answer is 2 + up + (kPressMost + 1) * down, each 0 to
 // kPressMost, the rest kept in up and down for the next read: 2 to 290. Not in front: 1, the counts dropped.
@@ -103,9 +103,9 @@ inline int press_answer(bool front, int &up, int &down) {
   return 2 + u + (kPressMost + 1) * d;
 }
 // The counts themselves: add from the window procedure (a key message's virtual-key code: VK_UP and VK_DOWN count,
-// kNavUp[0] and kNavDown[0]), read by coop_navpress (press_answer, the rest kept), drop by coop_navdrop when a closet
+// kNavUp[0] and kNavDown[0]), read by sbo_navpress (press_answer, the rest kept), drop by sbo_navdrop when a closet
 // page opens (a backlog of any size made on SB's list is forgotten at once). The left mouse button's presses (each
-// WM_LBUTTONDOWN: add_click) count beside them for coop_clicks (read_clicks: 2 + the presses, kPressMost a read, the
+// WM_LBUTTONDOWN: add_click) count beside them for sbo_clicks (read_clicks: 2 + the presses, kPressMost a read, the
 // rest kept; 1 not in front, the count dropped). A double click's second press comes as WM_LBUTTONDBLCLK and is not
 // counted: two quick clicks are one press (no Delete then Yes at one place). SB's window class asks for double clicks:
 // Ghidra, build 26123051, FUN_142be9d20 writes style 0x8 (CS_DBLCLKS) at 0x142bea0c9 into the class whose name
@@ -141,7 +141,7 @@ struct NavPresses {
   }
 };
 
-// The game window's subclass that coop_wheel puts on for the wheel's messages (closet/wheel_game.inc), free of Windows.
+// The game window's subclass that sbo_wheel puts on for the wheel's messages (closet/wheel_game.inc), free of Windows.
 // Win gives, for a window H and a window procedure P: front() (the foreground window, or none), game(h) (its class is
 // SB's UnrealWindow), alive(h) (IsWindow), proc(h) (GetWindowLongPtrW's GWLP_WNDPROC) and set(h, p)
 // (SetWindowLongPtrW; false when it failed). next is the procedure ours hands every message on to.
@@ -184,7 +184,7 @@ private:
   H window_{}; // The window subclassed, or none: the game thread's only.
 };
 
-// X, L3, R3 and Back (View) of the buttons (ui/pad.h's PadState) as coop_padbits hands them to Lua: 1 X, 2 L3, 4 R3,
+// X, L3, R3 and Back (View) of the buttons (ui/pad.h's PadState) as sbo_padbits hands them to Lua: 1 X, 2 L3, 4 R3,
 // 8 Back. Back is the closet's Save preset on the top Equipment screen: SB's Equipment dispatcher (FUN_141db2c60)
 // compares none of its action names there (Ghidra, build 26123051: UI_SpecialLeft, DAT_146f52f00 filled by
 // FUN_14076f000, is read only by the training room's FUN_141f76210 and FUN_141f77bd0).
@@ -193,7 +193,7 @@ inline int pad_bits(uint16_t buttons) {
          ((buttons & PadState::RIGHT_THUMB) ? 4 : 0) | ((buttons & PadState::BACK) ? 8 : 0);
 }
 
-// The sticks and the triggers as coop_levels hands them to Lua, one a call: which 0 right x, 1 right y, 2 left
+// The sticks and the triggers as sbo_levels hands them to Lua, one a call: which 0 right x, 1 right y, 2 left
 // trigger, 3 right trigger, 4 left x, 5 left y. The answer is 1 + 65 * which + the level, so it says which it is (390
 // at most). A stick axis's level is 0 to 64, 32 at rest, 1/32 of full scale a level (up and right above 32); a
 // trigger's 0 to 64, 0 at rest.

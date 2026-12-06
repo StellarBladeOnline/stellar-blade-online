@@ -110,7 +110,7 @@ SB keeps two overlapping characters apart in each one's own tick. `ASBCharacter:
 (`FUN_1420ad9a0`) moves the character out of each character its overlap list holds, when `FUN_1420ad3b0` lets that one
 push it. The list's only writer is the begin-overlap handler (`FUN_142040da0`), which takes SB characters and area
 volumes alone, so no list ever holds the ghost. `fight/enemies/push_game.inc` does the same work for the ghost on the
-game thread each frame (`push_tick()`, after `guarded_pilot()` in `coop_tick`), under its own SEH latch
+game thread each frame (`push_tick()`, after `guarded_pilot()` in `sbo_tick`), under its own SEH latch
 (`push_faulted`):
 
 - Gates (`fight::push_now`): game calls allowed (`game_calls_ok()`), not after `sbo off`, not while SB's pause holds

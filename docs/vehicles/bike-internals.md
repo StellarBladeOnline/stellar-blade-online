@@ -660,7 +660,7 @@ and `bike_life=<n>`, EVE's life state. The worker reads that state from her `FSB
 card's numbers, `ReadProcessMemory`, which fails instead of faulting) at most every 250 ms, on any save; the word is
 left out when the read failed. The ride's down check reads it. Without it, the check falls back on `link.life()`, which
 only a session gives. The native lines (`bike preload ready after <ms> ms`, `bike gate on: ...`, `bike gate off: ...`,
-the clip lookups) go to `sbo-link.log`. The rest runs in `coop_tick` on the pinned build under its own SEH latch: the
+the clip lookups) go to `sbo-link.log`. The rest runs in `sbo_tick` on the pinned build under its own SEH latch: the
 first fault tries once to turn the gate off, leaves the handle as it is (a leaked reference only keeps the bike in
 memory) and turns the bike's native side off for the run, with `The bike stopped until the game restarts (a fault).` on
 screen. `bike load`, `bike free` and `bike gate on|off` are local asks between Lua and the native part. The one bike

@@ -5,7 +5,7 @@
 -- lines (two lines in one rich text, put on again until a widget took them), its tips stopped and lifted; the stage
 -- package asked once, ready once both are loaded through (asked again once freed), its time and memory said; the
 -- creator refused before the load and off the title, then opened on a spawned stage with its volume and the title's
--- widgets collapsed, its native asks routed to coop_title_studio_*; the stage removed once the native part answers idle
+-- widgets collapsed, its native asks routed to sbo_title_studio_*; the stage removed once the native part answers idle
 -- after the creator closed, or when the title is left, or at sbo off (kept while the native part still holds it); the
 -- release handed back each time; the title menu collapsed and given back.
 package.path='mod/StellarBladeOnline/Scripts/?.lua;'..package.path
@@ -41,7 +41,7 @@ local function world()
     w.title=Title.new({game=w.game,log=function(m) w.log[#w.log+1]=m end,clock=function() return w.t end,
         title=function() return w.at_title end,creator=function() return w.creator end,
         native=function(name)
-            local which=name:match('^coop_title_(.+)$')
+            local which=name:match('^sbo_title_(.+)$')
             return function(...)
                 assert(select('#',...)==8,name)
                 w.native_calls[#w.native_calls+1]=which
@@ -241,6 +241,6 @@ n.title=Title.new({game=n.game,log=function(m) n.log[#n.log+1]=m end,title=funct
     creator=function() return n.creator end})
 assert(n.title.loading.show('a') and n.title.loading.show('b'))
 local count=0
-for _,l in ipairs(n.log) do if l:find('has no coop_title_loading_quiet',1,true) then count=count+1 end end
+for _,l in ipairs(n.log) do if l:find('has no sbo_title_loading_quiet',1,true) then count=count+1 end end
 assert(count==1,count)
 print('online_entry_title_stage_test ok')

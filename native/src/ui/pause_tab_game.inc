@@ -3,8 +3,8 @@
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
 // The pause menu's Online and Shop tabs (ui/pause_tab.h): the hook in the GameMenu logic's input slot, SB's own close
-// for coop_pause_close, the entry into tab 9 or 10 for coop_pause_enter and coop_pause_enter_shop and the tab read for
-// coop_pause_page, on the game thread. pause_tab_worker.inc swaps the hook in and out; coop_pad hands its open to Lua as the pad's event 12.
+// for sbo_pause_close, the entry into tab 9 or 10 for sbo_pause_enter and sbo_pause_enter_shop and the tab read for
+// sbo_pause_page, on the game thread. pause_tab_worker.inc swaps the hook in and out; sbo_pad hands its open to Lua as the pad's event 12.
 
 namespace coop::pose {
 namespace {
@@ -12,8 +12,8 @@ using GameMenuInput = void (*)(void *logic, void *event);
 // pause_tab_want: Lua's pausetab on or off (on until Lua says off). pause_tab_live: the slot is ours.
 // pause_tab_faulted: the hook's latch, every call straight on from then.
 std::atomic<bool> pause_tab_want{true}, pause_tab_live{false}, pause_tab_faulted{false};
-// pause_tab_asked: the tab (9 or 10) of an open waiting for coop_pad, 0 for none. pause_tab_target: the tab of the last
-// open coop_pad handed on, for coop_pause_asked.
+// pause_tab_asked: the tab (9 or 10) of an open waiting for sbo_pad, 0 for none. pause_tab_target: the tab of the last
+// open sbo_pad handed on, for sbo_pause_asked.
 std::atomic<int32_t> pause_tab_asked{0}, pause_tab_target{0};
 std::atomic<uint32_t> pause_tab_opens{0}, pause_tab_held{0}; // This run's, for the worker's lines.
 // What the slot held before our hook (SB's input or another mod's hook), set by the worker before its swap: the hook
@@ -46,7 +46,7 @@ __declspec(noinline) coop::pause_tab::Verdict pause_tab_decide(uintptr_t logic, 
                        uint64_t(lock) << 16 | uint64_t(uint8_t(count)) << 8 | (rb ? 1 : 0);
   return verdict;
 }
-// The slot's target once swapped. An open marks its tab for coop_pad and returns, a drop returns, a held action (on
+// The slot's target once swapped. An open marks its tab for sbo_pad and returns, a drop returns, a held action (on
 // tab 9 or 10, anything but the shoulders and the pause key: Back, which Lua takes, or a name SB ignores there)
 // returns and is counted, anything else (every other action, pausetab off, a fault) runs what the slot held before
 // ours with the same arguments, outside the guard.
@@ -86,7 +86,7 @@ __declspec(noinline) uintptr_t pause_tab_menu() {
   const uintptr_t logic = entry ? at<uintptr_t>(entry + kEntryLogic) : 0;
   return game::plausible(logic) && at<uintptr_t>(logic) == base + (kLogic - game::kImageBase) ? logic : 0;
 }
-// Lua's close (coop_pause_close, on the pinned build only): the lookup under the hook's latch, then SB's own close
+// Lua's close (sbo_pause_close, on the pinned build only): the lookup under the hook's latch, then SB's own close
 // outside it, as SB calls it.
 coop::pause_tab::Close pause_tab_close() {
   using coop::pause_tab::Close;
@@ -108,7 +108,7 @@ coop::pause_tab::Close pause_tab_close() {
 }
 
 using PageCall = void (*)(void *self); // A page's deactivate: SB's call at 0x141d9284d sets rcx only.
-// Lua's entry into tab 9 or 10 (coop_pause_enter, coop_pause_enter_shop, on the pinned build before sbo off): the
+// Lua's entry into tab 9 or 10 (sbo_pause_enter, sbo_pause_enter_shop, on the pinned build before sbo off): the
 // reads under the hook's latch, then what FUN_141d926d0 does for the tab it leaves, the shown page's deactivate outside
 // the guard as SB calls it, then the 4-byte write of the tab under the latch. A page SB never mapped, or one with no deactivate, is skipped as
 // SB skips it.
@@ -149,7 +149,7 @@ coop::pause_tab::Enter pause_tab_enter(int32_t tab) {
   }
   return pause_tab_faulted ? Enter::off : Enter::entered;
 }
-// Lua's poll while its page shows (coop_pause_page): the open pause menu's tab, ui/pause_tab.h's Tab past 1 to 10.
+// Lua's poll while its page shows (sbo_pause_page): the open pause menu's tab, ui/pause_tab.h's Tab past 1 to 10.
 int pause_tab_tab() {
   using namespace coop::pause_tab;
   if (pause_tab_faulted)

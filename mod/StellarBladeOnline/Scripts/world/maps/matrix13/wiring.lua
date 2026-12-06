@@ -51,7 +51,7 @@ M.lily=require('world.maps.matrix13.quest.on_time').new({log=lily_log,
         plan=require('world.maps.matrix13.quest.on_time').plan,
         read=function(name) return M.link and M.link.read_file(name) end,
         write=function(name,text) if M.link then return M.link.write_file(name,text) end end,mila=mila})})
-return require('world.maps.matrix13.commands').new({coop_slot=M.coop_slot,lily=M.lily,mila=mila,mxiii=M.mxiii})
+return require('world.maps.matrix13.commands').new({sbo_slot=M.sbo_slot,lily=M.lily,mila=mila,mxiii=M.mxiii})
 end,
 build={
 hud=function(M,Ui)

@@ -240,7 +240,7 @@ inline NameParts split_number(const char *text) {
 enum class Why : uint8_t { none, table, size, fname, name, id, donor, pool, busy, net, unread, off };
 inline const char *why_word(Why w) {
   static const char *const kWords[] = {"none",  "table", "size", "fname", "name",   "id",
-                                       "donor", "pool",  "busy", "net",   "unread", "coop_off"};
+                                       "donor", "pool",  "busy", "net",   "unread", "sbo_off"};
   return kWords[size_t(w)];
 }
 constexpr uint32_t kGateTicks = 300; // Frames an ask waits for the gate before it is refused.

@@ -18,7 +18,7 @@ M.wear=require('eve.wear').new({log=function(m) print('[StellarCoop][WR] '..tost
     closet=function() return M.closet.worn() end})
 -- sbo glide (eve/glide.lua), logging [GL] lines: EVE's bGlide set while Jump is held in the air, on a co-op save.
 M.glide=require('eve.glide').new({log=function(m) print('[StellarCoop][GL] '..tostring(m)..'\n') end,
-    slot=function() return M.coop_slot('sbo glide') end})
+    slot=function() return M.sbo_slot('sbo glide') end})
 -- sbo emote (eve/emote.lua), logging [EM] lines: one of EVE's clips until she moves, played by the native part
 -- (its anim request and the status line's anim field), else as a montage. None starts while she rides.
 M.emote=require('eve.emote').new({log=function(m) print('[StellarCoop][EM] '..tostring(m)..'\n') end,
@@ -43,7 +43,7 @@ local chainspin=require('eve.chainspin').new({log=function(m) print('[StellarCoo
 local switched={}
 M.eve_page=require('eve.ui.tools').new({run=function(...) return M.run(...) end,
     on=function(name) if name=='glide' then return M.glide.active() end return switched[name]==true end})
-return require('eve.commands').new({ask=M.ask,chainspin=chainspin,coop_slot=M.coop_slot,emote=M.emote,
+return require('eve.commands').new({ask=M.ask,chainspin=chainspin,sbo_slot=M.sbo_slot,emote=M.emote,
     flight=M.flight,glide=M.glide,riding=function() return M.riding() end,wear=M.wear,
     switched=function(name,on) switched[name]=on end})
 end,

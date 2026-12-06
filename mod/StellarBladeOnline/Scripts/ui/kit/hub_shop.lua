@@ -6,7 +6,7 @@
 -- SB's shop screen never opens under the menu's input mode. A refusal is said on screen. Outside a co-op save the
 -- rows carry the lock word and Select only shows it. Sounds as hub_online.lua: move, select, back.
 -- o: {rows=ui/kit/rows.lua's, words=function() -> ui/text words, shops=function() -> {{id='team'|'night',
--- open=function() -> ok,msg}}, coop_slot=function(what) -> ok,why, sound=function(name) or nil,
+-- open=function() -> ok,msg}}, sbo_slot=function(what) -> ok,why, sound=function(name) or nil,
 -- held=function() -> true while the SBO menu holds the game's input, say=function(text) shows a refusal on screen}.
 local HubShop={}
 
@@ -20,7 +20,7 @@ function HubShop.new(o)
     function tab.leave(done) done(true) end
     function tab.draw()
         local words=o.words()
-        local locked=not (o.coop_slot('shop'))
+        local locked=not (o.sbo_slot('shop'))
         local specs={}
         for i,shop in ipairs(now()) do
             specs[i]={kind='option',id=shop.id,label=words.hub.shop[shop.id],value=locked and words.hub.shop.locked or ''}
@@ -39,7 +39,7 @@ function HubShop.new(o)
     local function choose()
         local shop=now()[focus]
         if not shop then return end
-        if not (o.coop_slot('shop')) then msg=o.words().hub.shop.locked; return end
+        if not (o.sbo_slot('shop')) then msg=o.words().hub.shop.locked; return end
         queued=shop
         return 'close'
     end

@@ -85,7 +85,7 @@ std::string story_status() {
   if (!pinned)
     return "story=off why=build";
   if (blocked)
-    return "story=off why=coop_off";
+    return "story=off why=sbo_off";
   if (story_faulted)
     return "story=stopped";
   std::string line;

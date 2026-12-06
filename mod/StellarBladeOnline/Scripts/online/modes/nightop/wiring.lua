@@ -8,7 +8,7 @@ uses={'fight.bosses','online.group','online.partner','online.modes.race'},
 exports={'nightop','night','seeds','recruiter','roxanne','guard_text','nightop_shop'},
 new=function(M)
 local print,log=M.print,M.log
--- Its one entry, commands.no, runs only on a co-op save (coop_slot).
+-- Its one entry, commands.no, runs only on a co-op save (sbo_slot).
 M.nightop=require('online.modes.nightop.probe').new(function(m) print('[StellarCoop][NO] '..tostring(m)..'\n') end,
     function(line) return M.ask(line)() end,function() return M.link and M.link.status() end)
 -- Night Operation's run: commands.nightop starts it on a co-op save only; stop and sbo off end it anywhere. It
@@ -78,9 +78,9 @@ M.roxanne=require('online.modes.nightop.roxanne').new({
 M.guard_text=require('online.modes.nightop.guard_text').new({
     log=function(m) print('[StellarCoop][RC] '..tostring(m)..'\n') end,
     status=function() return M.link and M.link.status() end,ask=function(line) return M.ask(line)() end})
-local cmds=require('online.modes.nightop.commands').new({coop_slot=M.coop_slot,nightop=M.nightop,night=M.night,
+local cmds=require('online.modes.nightop.commands').new({sbo_slot=M.sbo_slot,nightop=M.nightop,night=M.night,
     race={armed=function() return M.race.armed() end},recruiter=M.recruiter,roxanne=M.roxanne})
--- The SBO menu's Shop tab opens it: the same path as sbo nightop shop, coop_slot guard included.
+-- The SBO menu's Shop tab opens it: the same path as sbo nightop shop, sbo_slot guard included.
 M.nightop_shop={open=function() return cmds.nightop('shop') end}
 return cmds
 end,

@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 MotherSphere and the Stellar Blade Online contributors
 -- SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 -- SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
--- An XInput pad (the native part's coop_pad) and the mouse in the co-op UI, through main.lua on fixture.lua's fake kit;
+-- An XInput pad (the native part's sbo_pad) and the mouse in the co-op UI, through main.lua on fixture.lua's fake kit;
 -- the focus watchdog; sbo ui reset and sbo ui off; the Lua frame time, logged once a minute with the UI up; and the
 -- gap lines.
 dofile('tests/lua/main/fixture.lua')
@@ -15,7 +15,7 @@ local CAT=require('ui.text').en.online_page.cat
 -- from 1 s after it shows (a left or right click too), never View held. Nothing while the menu waits for a key (B still
 -- stops the wait, A puts back its default), at the title with nothing open, or after sbo off; the code box takes only
 -- B, which closes it; the chat box takes the pad words for its pad layer, never View held. An older DLL: one log line,
--- no pad. The Online tab's close goes to the native part's coop_pause_close; an older DLL without it: no close can
+-- no pad. The Online tab's close goes to the native part's sbo_pause_close; an older DLL without it: no close can
 -- work.
 ;(function()
     local function pad(...) for _,e in ipairs({...}) do pd.q[#pd.q+1]=e end; loops[1].f() end
@@ -58,7 +58,7 @@ local CAT=require('ui.text').en.online_page.cat
     assert(kit_shown.sbo_menu and focus()=='Host a session' and #kit_sounds==moved and not logged('pad: error'),
         'The wheel event changes nothing in the open co-op menu')
     pad(6)
-    -- The tab's close: the native part's coop_pause_close, its answer read from how many of three arguments come back.
+    -- The tab's close: the native part's sbo_pause_close, its answer read from how many of three arguments come back.
     pc.answer=1; assert(pt.o.close()==true and pc.calls==1,'1: SB closed it')
     pc.answer=2
     local ok,why,lasting=pt.o.close()
@@ -173,18 +173,18 @@ local CAT=require('ui.text').en.online_page.cat
     pad(7); assert(not kit_shown.sbo_menu and not logged('pad: menu') and not kit_shown.chat,
         'The title, nothing open: View held does nothing')
     saves_info,at_title,kit_ready={},false,false
-    -- An older DLL without coop_pad: one log line, the rest as before.
+    -- An older DLL without sbo_pad: one log line, the rest as before.
     pd.missing=true
     load_main(true)
     local lines=0
     for _,line in ipairs(printed) do if line:find('Native pad unavailable',1,true) then lines=lines+1 end end
     assert(lines==1 and logged('Native pad unavailable (no controller in the co-op menu): not exported'),
         table.concat(printed,'|'))
-    -- One without coop_pause_close: the Online tab's close can never work.
+    -- One without sbo_pause_close: the Online tab's close can never work.
     pc.missing=true
     load_main(true)
     local ok,why,lasting=pt.o.close()
-    assert(not ok and why=='the native part has no coop_pause_close (not exported)' and lasting and pc.calls==0)
+    assert(not ok and why=='the native part has no sbo_pause_close (not exported)' and lasting and pc.calls==0)
     pc.missing=false
     in_world,kit_ready=true,true; quarter()
     loops[1].f(); key('F5'); assert(kit_shown.sbo_menu and pd.calls==0,'The keys still work')
@@ -488,10 +488,10 @@ in_world=false
     wh.missing=true
     load_main(true)
     kit_ready=true; quarter()
-    assert(logged('Native emote wheel reads unavailable (no emote wheel): coop_stick: not exported'))
+    assert(logged('Native emote wheel reads unavailable (no emote wheel): sbo_stick: not exported'))
     key('F2')
-    assert(not kit_shown.wheel and em_logged('wheel: not opened: the native part has no coop_stick, coop_held or '
-        ..'coop_fkey') and fed()=='The emote wheel needs the native part of this version.')
+    assert(not kit_shown.wheel and em_logged('wheel: not opened: the native part has no sbo_stick, sbo_held or '
+        ..'sbo_fkey') and fed()=='The emote wheel needs the native part of this version.')
     wh.missing=false
     -- A wheel that does not build (ui/kit/wheel.lua raises): off until the mod reloads, one log line. The load goes
     -- on, F2 gets the wheel's refusal and the co-op menu opens on its key.
@@ -598,18 +598,18 @@ end)()
     assert(ctx.mode=='host' and ctx.code=='0CS-CBMH' and ctx.stranger.name=='S' and ctx.values.who_can_join=='friends'
         and ctx.pages==nil and type(ctx.members)=='table' and ctx.words==captured.words(),'The page\'s ctx')
     assert(captured.theme==require('ui.kit.kit').THEME and captured.guide_words().row=='Guide')
-    -- The mouse wheel: main/boot.lua's mouse_wheel, read at each call (nil without the native part's coop_wheel).
+    -- The mouse wheel: main/boot.lua's mouse_wheel, read at each call (nil without the native part's sbo_wheel).
     local real_wheel=M.mouse_wheel
     M.mouse_wheel=function() return -2 end
     assert(captured.mouse_wheel()==-2,"The page's wheel: boot's")
     M.mouse_wheel=nil
-    assert(captured.mouse_wheel()==nil,'No coop_wheel: nil')
+    assert(captured.mouse_wheel()==nil,'No sbo_wheel: nil')
     -- The Shop page and the F5 Online tab get the same wheel.
     M.mouse_wheel=function() return 3 end
     assert(captured_shop.mouse_wheel()==3,"The Shop page's wheel: boot's")
     assert(captured_hub.mouse_wheel()==3,"The F5 Online tab's wheel: boot's")
     M.mouse_wheel=nil
-    assert(captured_shop.mouse_wheel()==nil and captured_hub.mouse_wheel()==nil,'No coop_wheel: nil')
+    assert(captured_shop.mouse_wheel()==nil and captured_hub.mouse_wheel()==nil,'No sbo_wheel: nil')
     M.mouse_wheel=real_wheel
     -- Find a session: the Sessions screen itself (online/session/wiring.lua's), read at each call.
     local n=#ss.calls
@@ -873,7 +873,7 @@ end)()
     -- ui_reset_forgets_the_closet_pages
     ce.forgets=0; M.ui_reset()
     assert(ce.forgets==1,'sbo ui reset forgets the closet pages')
-    -- coop_ui_off_forgets_the_closet_pages: as sbo ui reset does, before the kit stops.
+    -- sbo_ui_off_forgets_the_closet_pages: as sbo ui reset does, before the kit stops.
     sbo('ui','off')
     assert(ce.forgets==2,'sbo ui off forgets the closet pages')
 end)()

@@ -114,7 +114,7 @@ checks every line (the tests fuzz it).
 
 ## 3. The pose codec
 
-While poses are wanted (the loopback, a recording or a linked friend), `coop_tick` reads and encodes EVE's pose on the
+While poses are wanted (the loopback, a recording or a linked friend), `sbo_tick` reads and encodes EVE's pose on the
 game thread at the send rate, and the worker sends it. A pose message holds:
 
 - a header: `SBP`, the protocol, the table's generation, a sequence number, the sender's clock when the pose was read,
@@ -220,7 +220,7 @@ When a remote table arrives, the native part checks it and hands it to Lua as `s
   a new ghost. The `Ghost ... built` log line gives the parts, the meshes loaded and their time, those on the base suit
   (with how many of its bones follow) and those left out.
 
-Lua then names what it built in `sbo-display.txt`. Each frame, `coop_tick` writes the leaders' bones into the ghost
+Lua then names what it built in `sbo-display.txt`. Each frame, `sbo_tick` writes the leaders' bones into the ghost
 behind the engine's own CopyPose write gate, and writes the main mesh's world transform into a mailbox: a scene
 component that nothing else moves. Right after the native tick, Lua places the ghost's root from the mailbox. A write
 that the engine's gate refuses is logged once each time the native part takes a new ghost or a new capture generation

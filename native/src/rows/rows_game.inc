@@ -16,7 +16,7 @@ namespace {
 // tables' are not (FSBTablePropertyBase's other children); the TMap find is its untyped second half. For the read-back,
 // the registry's own lookups by ID: FUN_141a9ee40 (CharacterTable), FUN_141a9e920 (SkillTable) and FUN_141a2cfe0 (a
 // stance's row name, the registry's table 10), on the registry at fight::kTables +0x20, read and never made (its getter
-// allocates when null). All of them run in coop_tick only while the gate holds: the build pinned, sbo off not on, the
+// allocates when null). All of them run in sbo_tick only while the gate holds: the build pinned, sbo off not on, the
 // cached net mode 0 and no logic task in flight (logic +0x5c0 == 0, as stage 3b's force target waits for it), so no
 // logic task starts and reads a map AddRow grows before our call returns, and SB's game-thread HUD reads CharacterTable
 // on this thread only. A shut gate tries again at the next frame and gives up after lion::kGateTicks frames, with why.

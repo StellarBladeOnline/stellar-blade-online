@@ -10,7 +10,7 @@ host's state through the game's own quest functions, one step at a time, for the
 `game/quests/sync.h` holds the line format, the quest table and each side's rules; `game/quests/engine.h` holds the
 reads and calls on the game's quest data and the worker's side.
 
-The game's quest manager runs on the game thread, so the mod's pass does too: every 250 ms `coop_tick` reads the local
+The game's quest manager runs on the game thread, so the mod's pass does too: every 250 ms `sbo_tick` reads the local
 player's quest unit (the quest manager at `0x147037428`, its unit from `FUN_141c5fad0`) under the shared quests' own SEH
 latch. The pass walks the unit's three quest arrays (in progress, complete, failed) and its ID map, and for each shared
 quest reads its state, its active group and the state of each task the game made for it. Before each pass and each call

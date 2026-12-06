@@ -11,16 +11,16 @@
 -- models never stand in the same place; rows on any. sbo tendril fight, the cut Tendril spawned as an enemy
 -- (fight/bosses/tendril.lua; every other sbo tendril word is the viewer's), the same way: the spawn on a co-op save
 -- only, rows on any. fight/bosses/wiring.lua builds it with new(o) at each Lua load and main/loader.lua merges it into
--- the command table. o: coop_slot, leviathan (fight/bosses/leviathan.lua's, one command a creature), lion
+-- the command table. o: sbo_slot, leviathan (fight/bosses/leviathan.lua's, one command a creature), lion
 -- (fight/bosses/lion.lua's), gardener (fight/bosses/gardener.lua's) and tendril (fight/bosses/tendril.lua's).
 local Cut={}
 function Cut.new(o)
-    local coop_slot,leviathan,lion=o.coop_slot,o.leviathan,o.lion
+    local sbo_slot,leviathan,lion=o.sbo_slot,o.leviathan,o.lion
     local self={}
     for name,command in pairs(leviathan.commands) do
         self[name]=function(sub,a,b,c,d,e)
             if sub=='show' or sub=='cam' and a==nil and not leviathan.filming() then
-                local ok,why=coop_slot('sbo '..name..' '..sub)
+                local ok,why=sbo_slot('sbo '..name..' '..sub)
                 if not ok then return false,why end
             end
             return command(sub,a,b,c,d,e)
@@ -30,7 +30,7 @@ function Cut.new(o)
     function self.gardener(sub,a,b,c,d,e)
         if sub~='fight' then return view(sub,a,b,c,d,e) end
         if (a==nil or a=='intro' or a=='half' or a=='skulling') and b==nil then
-            local ok,why=coop_slot('sbo gardener fight'..(a and ' '..a or ''))
+            local ok,why=sbo_slot('sbo gardener fight'..(a and ' '..a or ''))
             if not ok then return false,why end
             view('off')
         end
@@ -40,7 +40,7 @@ function Cut.new(o)
     function self.tendril(sub,a,b,c,d,e)
         if sub~='fight' then return tendril(sub,a,b,c,d,e) end
         if a==nil then
-            local ok,why=coop_slot('sbo tendril fight')
+            local ok,why=sbo_slot('sbo tendril fight')
             if not ok then return false,why end
             tendril('off')
         end
@@ -48,7 +48,7 @@ function Cut.new(o)
     end
     function self.lion(sub,a,b)
         if sub==nil or sub=='intro' or sub=='control' then
-            local ok,why=coop_slot('sbo lion'..(sub and ' '..sub or ''))
+            local ok,why=sbo_slot('sbo lion'..(sub and ' '..sub or ''))
             if not ok then return false,why end
         end
         return lion.command(sub,a,b)

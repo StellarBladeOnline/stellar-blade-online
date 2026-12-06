@@ -644,7 +644,7 @@ the French and English ones. The region's key is `MX13_Region`. A camp's is `MX1
 The rows hold keys of `StringTable_UI`, so the names go in two steps, in this order:
 
 1. `game/camp_text.h` and `world/maps/matrix13/camp_text_game.inc` add the 12 entries to the live table from
-   `coop_tick`. Each 250 ms, at the title and with sbo off too, the game thread reads the culture and, while a pass is
+   `sbo_tick`. Each 250 ms, at the title and with sbo off too, the game thread reads the culture and, while a pass is
    due, looks for the table. It waits until the table's loaded byte is set: the table is registered in its constructor,
    and `Serialize` empties it later. `sbo-status.txt` then goes from `camptext=wait` to `camptext=ready`.
 2. `world/maps/matrix13/level/travel.lua` asks `mxnames` at the title once `gardener=` has an answer and the line reads

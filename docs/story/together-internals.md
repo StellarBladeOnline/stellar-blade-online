@@ -177,7 +177,7 @@ holds; her copy plays out with the results it has. While a copy starts or plays,
 photo pause is not held, so the cutscene wait does not freeze her game under it. A copy that leaves her theater manager
 ends the follow.
 
-Every game call runs on the game thread, in `coop_tick` under `lion_gate`, under story together's own SEH latch. An
+Every game call runs on the game thread, in `sbo_tick` under `lion_gate`, under story together's own SEH latch. An
 applying flag keeps her own hooks from sending what SBO applied for her. SBO never calls Stop `0x1424d8a40`, do-skip
 `0x1424d5010` or CreateSBZoneEvent on her copy. At `sbo off`, or after a fault in StellarBladeOnline.dll's own code,
 `story_undo` gives her copy back: the pause and the input holds are released when they still stand. After a fault
@@ -274,7 +274,7 @@ invalid= received= started= attached= shared= fallbacks= applied= refused= dropp
 queued= overflow= bad= gaps= hooks= inbox_dropped= unsent= elsewhere=
 ```
 
-It reads `story=off why=build` on another game build, `story=off why=coop_off` after `sbo off` and `story=stopped`
+It reads `story=off why=build` on another game build, `story=off why=sbo_off` after `sbo off` and `story=stopped`
 after a fault. The line moves with every position of a shared scene, so `core/link.lua` does not log its changes as
 `link:` lines; the native log has its events. `sbo status` and `sbo scenes status` still print it.
 

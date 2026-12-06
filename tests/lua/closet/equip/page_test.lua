@@ -408,7 +408,7 @@ local function make(w, real, opts)
         end,
         pause_top = function(on) s.tops = s.tops or {}; s.tops[#s.tops + 1] = on; return s.top_answer or 'set' end,
         pause_sticks = function(on) s.sticks = s.sticks or {}; s.sticks[#s.sticks + 1] = on; return 'set' end,
-        -- SB's own list close (coop_equip_list_close): asks counted; s.close_answer ('asked', 'off') or nil (none).
+        -- SB's own list close (sbo_equip_list_close): asks counted; s.close_answer ('asked', 'off') or nil (none).
         list_close = function() s.list_closes = (s.list_closes or 0) + 1; return s.close_answer end,
         top_presses = function() local n = s.top_n or 0; s.top_n = 0; return n end,
         tell = function(f) s.tells[#s.tells + 1] = f(T.en) end,
@@ -429,7 +429,7 @@ local function make(w, real, opts)
         theme = {text = 't', grey = 'g', beta = 'b', focus = 'f', clear = 'c'},
         pointer = function() if s.mouse then return s.mouse[1], s.mouse[2] end end,
         -- The native arrow presses since the last read (s.up, s.down) while s.counting, else nil (no count).
-        -- 16 of each a read, the rest kept, as the native part; nav_drop forgets them (coop_navdrop).
+        -- 16 of each a read, the rest kept, as the native part; nav_drop forgets them (sbo_navdrop).
         nav_presses = function()
             if not s.counting then return nil end
             local u, d = math.min(s.up or 0, 16), math.min(s.down or 0, 16)
@@ -437,7 +437,7 @@ local function make(w, real, opts)
             return u, d
         end,
         -- The native left clicks since the last read (s.clicks) while s.clicking, else nil; 16 a read, the rest kept.
-        -- nav_drop forgets them too (coop_navdrop).
+        -- nav_drop forgets them too (sbo_navdrop).
         left_clicks = function()
             if not s.clicking then return nil end
             local n = math.min(s.clicks or 0, 16)
@@ -4012,8 +4012,8 @@ return run('page', {
         eq(p.click('left'), true) eq(s.K.clicks, 1)
         p.tick() ok(s.K.ticks >= 1, 'the page ticks while it shows')
     end,
-    -- Sliders (Schizo 1 Dec 2026): the left mouse button held drags (coop_keys 512), a held direction repeats: the
-    -- keys (coop_nav 4 left, 8 right), the D-pad (coop_held 1 left, 3 right) or the left stick past half.
+    -- Sliders (Schizo 1 Dec 2026): the left mouse button held drags (sbo_keys 512), a held direction repeats: the
+    -- keys (sbo_nav 4 left, 8 right), the D-pad (sbo_held 1 left, 3 right) or the left stick past half.
     held_inputs_reach_the_page = function()
         local p, s, L = make({})
         L.on('custom:x'); p.tick()
@@ -5986,8 +5986,8 @@ return run('page', {
         EquipPage.TICK = tick
     end,
     -- Measured in game (every grid read frame of each minute came 'from input or a wait', f_focus 0.9 KB a pass
-    -- idle): coop_held answers 2 from a change of focus (an alt-tab, a click on another window) until a fresh D-pad
-    -- press [R native/src/glue/tick.cpp coop_held]. That 2 is no hold: an idle grid with it reads our tiles' focus
+    -- idle): sbo_held answers 2 from a change of focus (an alt-tab, a click on another window) until a fresh D-pad
+    -- press [R native/src/glue/tick.cpp sbo_held]. That 2 is no hold: an idle grid with it reads our tiles' focus
     -- once an EquipPage.IDLE s, as with 0. A real hold (3) still reads at once.
     the_d_pad_not_read_answer_is_no_input = function()
         local tick = EquipPage.TICK
@@ -6002,8 +6002,8 @@ return run('page', {
         B.focused = function() reads = reads + 1; return focused() end
         local function step(secs) for _ = 1, math.floor(secs / 0.009) do s.now = s.now + 0.009; p.tick() end end
         step(3)
-        ok(reads <= math.ceil(3 / EquipPage.IDLE) + 1, reads .. ' focus reads in 3 s with coop_held 2')
-        eq(count(s.logs, 'equip: coop_held 2 (no D-pad read since a change of focus) counts as no input'),
+        ok(reads <= math.ceil(3 / EquipPage.IDLE) + 1, reads .. ' focus reads in 3 s with sbo_held 2')
+        eq(count(s.logs, 'equip: sbo_held 2 (no D-pad read since a change of focus) counts as no input'),
             1)
         reads = 0
         s.held = 3

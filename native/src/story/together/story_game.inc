@@ -216,7 +216,7 @@ __declspec(noinline) bool story_in_game() {
   return story_engine.actor != 0;
 }
 __declspec(noinline) void story_body(std::vector<std::string> &in, story::Gates gates, std::string &line) {
-  try { // coop_tick never throws: out of memory turns story together off for the run, as a fault does.
+  try { // sbo_tick never throws: out of memory turns story together off for the run, as a fault does.
     story_engine.base = base;
     const bool in_game = story_in_game();
     // Her start waits while our pause tag holds (freeze_game.inc): story_scene below lifts it first.

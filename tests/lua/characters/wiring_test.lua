@@ -30,7 +30,7 @@ local answer={state=1,leave=6}
 local dlls,raise,errors={},nil,{}
 package.loadlib=function(dll,name)
     dlls[#dlls+1]=dll
-    local which=name:match('^coop_stage_(%a+)$')
+    local which=name:match('^sbo_stage_(%a+)$')
     if not which then return nil,'not exported' end
     return function(...)
         assert(select('#',...)==8,name..': 8 arguments')
@@ -65,7 +65,7 @@ assert(table.concat(order,',')=='wear tick','Left: wear tick only')
 M=wired()
 M.characters.stop()
 assert(table.concat(order,',')=='restore,leave,wear stop',table.concat(order,','))
--- A leave answered wait at sbo off: wear's stop still runs (the DLL's coop_tick finishes the leave).
+-- A leave answered wait at sbo off: wear's stop still runs (the DLL's sbo_tick finishes the leave).
 answer.leave=7
 M=wired()
 M.characters.stop()
@@ -162,7 +162,7 @@ assert(ok and C.is_open() and holder=='character_creator',tostring(line))
 M.off_modules['online.lobby']=nil; held=false
 -- The title's creator (online.entry's title stage): refused while the in-game one is open or off the title; open, its
 -- stage enter goes to the flow's ask, never to the DLL's stage; its close hands nil to done; release gives the stage
--- back to the DLL's: the in-game creator enters through coop_stage_enter again.
+-- back to the DLL's: the in-game creator enters through sbo_stage_enter again.
 local T=M.character_title
 local asked,got={},'none'
 local function topen(at_title)
@@ -192,7 +192,7 @@ assert(asked[#asked]=='leave','The close leaves through the flow')
 assert(T.release())
 order={}
 ok,line=C.open(2)
-assert(ok and table.concat(order,','):find('enter'),'In game: coop_stage_enter again: '..table.concat(order,','))
+assert(ok and table.concat(order,','):find('enter'),'In game: sbo_stage_enter again: '..table.concat(order,','))
 M.character_creator={tick=function() order[#order+1]='creator tick' end,
     stop=function() order[#order+1]='creator stop' end}
 order={}

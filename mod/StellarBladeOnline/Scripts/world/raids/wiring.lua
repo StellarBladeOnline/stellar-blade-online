@@ -34,7 +34,7 @@ M.raid=require('world.raids.raid').new({
     status=function() return M.link and M.link.status() end,
     ask=function(line) return M.ask(line)() end,
     off=function() return M.off end,
-    slot=function() return M.coop_slot('sbo raid') end,
+    slot=function() return M.sbo_slot('sbo raid') end,
     mode=function() return M.link and M.link.mode() end,
     -- Photo mode here. The native part refuses a spawn in a cutscene; SP's run start does the same.
     blocked=function() if M.photo_state()~='0' then return 'photo mode is on' end end,

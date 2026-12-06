@@ -327,7 +327,7 @@ local shop_built,shop_page=pcall(function()
         theme=require('ui.kit.kit').THEME,pointer=function() if M.kit then return M.kit.pointer() end end,
         mouse_wheel=function() return M.mouse_wheel and M.mouse_wheel() end,
         model=Shop.new({words=M.words,shops=function() return M.shops and M.shops() or {} end,
-            coop_slot=function(w) return M.coop_slot(w) end}),
+            sbo_slot=function(w) return M.sbo_slot(w) end}),
         away_rows=Shop.AWAY,act=function() return false,M.words().hub.shop.locked end})
 end)
 if not shop_built then

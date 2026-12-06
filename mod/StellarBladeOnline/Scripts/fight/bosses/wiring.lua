@@ -31,7 +31,7 @@ M.leviathan=require('fight.bosses.leviathan').new({
     end})
 -- The co-op menu's TEST TOOLS page of the model viewer (fight/bosses/ui/viewer.lua).
 M.viewer_page=require('fight.bosses.ui.viewer').new({run=function(...) return M.run(...) end,leviathan=M.leviathan})
-return require('fight.bosses.commands').new({coop_slot=M.coop_slot,leviathan=M.leviathan,lion=M.lion,
+return require('fight.bosses.commands').new({sbo_slot=M.sbo_slot,leviathan=M.leviathan,lion=M.lion,
     gardener=M.gardener,
     tendril=M.tendril})
 end,

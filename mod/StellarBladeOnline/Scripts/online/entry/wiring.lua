@@ -16,7 +16,7 @@
 -- character, worn after the load), online.mmo's realm (realm on) and SBO
 -- Xion's enter (world.maps.sboxion). An off module's stub answers nothing: the step logs that it was not done.
 -- M.entry_title is the title stage (online/entry/title/stage.lua over online/entry/title/engine.lua and the native
--- part's coop_title_* exports), with the Steam link only: SB's loading screen with our lines, the stage package's
+-- part's sbo_title_* exports), with the Steam link only: SB's loading screen with our lines, the stage package's
 -- async load and the character creator on SB's menu stage on the title, through the characters module's
 -- character_title (read at call time). M.entry's tick ticks it; its stop stops it.
 return {

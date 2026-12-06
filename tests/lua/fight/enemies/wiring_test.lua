@@ -373,7 +373,7 @@ for _,case in ipairs({{with_slot(ON_LINE),true},{with_slot('fight=waiting mode=o
         {with_slot('fight=waiting mode=replay why=no save loaded\n'),false},
         {with_slot('fight=off why=sbo fight off\n'),false},{with_slot('fight=stopped why=fault\n'),false},
         {with_slot('peer=2 name=x '..ON_LINE),false},
-        {'mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=coop_off\n'..ON_LINE,false}}) do
+        {'mod=v proto=3 steam=ready\nlink=none lobby=0\nengine=off reason=sbo_off\n'..ON_LINE,false}}) do
     status_text=case[1]
     load_main(true)
     assert(#asked==(case[2] and 1 or 0) and (not case[2] or asked[1]=='fight off'),case[1])
@@ -398,7 +398,7 @@ for _,case in ipairs({{hosted(ON_LINE),true},{hosted('fight=waiting mode=on her=
             false},
         {hosted('fight=waiting mode=replay why=no save loaded\n'),false},
         {hosted('fight=off why=sbo fight off\n'),false},{hosted('peer=2 name=x '..ON_LINE),false},
-        {'mod=v proto=3 steam=ready\nlink=host lobby=7\nengine=off reason=coop_off\n'..ON_LINE,false}}) do
+        {'mod=v proto=3 steam=ready\nlink=host lobby=7\nengine=off reason=sbo_off\n'..ON_LINE,false}}) do
     status_text=case[1]
     load_main(true)
     assert(#asked==(case[2] and 1 or 0) and (not case[2] or asked[1]=='fight pilot off'),case[1])

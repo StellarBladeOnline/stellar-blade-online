@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The closet's open of SB's pause menu on its Equipment page (closet/pause_open.h) for coop_pause_open_equip, on the
+// The closet's open of SB's pause menu on its Equipment page (closet/pause_open.h) for sbo_pause_open_equip, on the
 // game thread. The reads (the client and its UI manager as ui_reads gives them, the open menu's logic as
 // ui/pause_tab_game.inc's pause_tab_menu finds it) run under this part's latch. SB's calls run outside it, as SB makes
 // them. A map change or a title screen reads as not playing; a cutscene and photo mode are SB's own refusals inside

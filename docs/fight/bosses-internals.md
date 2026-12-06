@@ -183,7 +183,7 @@ size.
 
 ### Adding the rows
 
-The game thread adds the rows in `coop_tick` only while the cached net mode is 0 and no logic task is in flight (logic
+The game thread adds the rows in `sbo_tick` only while the cached net mode is 0 and no logic task is in flight (logic
 `+0x5c0` is 0, the same check as same-place enemies' force target): no lock guards the tables, and the logic thread
 reads them. A shut gate tries again at the next frame and refuses after 300 frames. For each row not added yet, the
 native part initializes a block of its own from the row struct, copies the template row into it (CopyScriptStruct),

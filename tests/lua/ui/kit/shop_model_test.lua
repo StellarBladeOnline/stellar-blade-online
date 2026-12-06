@@ -11,7 +11,7 @@ local W=T.en
 local list={{id='team'},{id='night'}}
 local slot_ok,slots=true,{}
 local model=Shop.new{words=function() return W end,shops=function() return list end,
-    coop_slot=function(what) slots[#slots+1]=what; return slot_ok,'why' end}
+    sbo_slot=function(what) slots[#slots+1]=what; return slot_ok,'why' end}
 assert(model.LIST==1 and Shop.AWAY.shop_team and Shop.AWAY.shop_night,'One category; both shops away')
 local cats=model.categories({})
 assert(#cats==1 and cats[1].id=='shop' and cats[1].label=='Shop' and #cats[1].sections==1

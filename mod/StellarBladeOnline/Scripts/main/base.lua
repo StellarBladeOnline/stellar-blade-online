@@ -77,7 +77,7 @@ M.aside_note=nil -- The set-aside asset's name for the notice, until said (onlin
 -- sbo off lasts until the game restarts, even across a Lua reload (Ctrl+R): the native part remembers it.
 -- Read from the pose path's line only, as a peer's Steam name could say the same.
 function M.native_off()
-    return M.link~=nil and ('\n'..(M.link.status() or '')):find('\nengine=[^\r\n]* reason=coop_off')~=nil
+    return M.link~=nil and ('\n'..(M.link.status() or '')):find('\nengine=[^\r\n]* reason=sbo_off')~=nil
 end
 M.off=M.native_off()
 -- The native part has it too: from then on its tick runs again, as it only releases a held photo pause tag.
@@ -98,7 +98,7 @@ end
 -- in too (slot=online: StellarBladeOnln, written again from the SBO server at each connection), for SBO Xion where the
 -- title's Online flow warps: the player's own saves (slot=main) stay out.
 function M.slot_line() return ('\n'..(M.link and M.link.status() or '')):match('\n(slot=[^\r\n]*)') end
-function M.coop_slot(what,online)
+function M.sbo_slot(what,online)
     local line=M.slot_line()
     if line and (line:find('^slot=coop ') or online and line:find('^slot=online ')) then return true end
     return false,what..' runs only on a co-op save'..(online and ' or the Online save' or '')

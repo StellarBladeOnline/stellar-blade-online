@@ -235,10 +235,10 @@ s.tab.event(40); s.paused=false; s.tab.tick(40.1)
 assert(s.closes==4 and s.opens==2,'The next pause menu closes and opens the co-op menu')
 -- A close that can never work (no export in the native part, or it is off): one STOP line, pausetab off at the next
 -- slow, no more buttons.
-s.paused=true; s.answer={false,'the native part has no coop_pause_close (not exported)',true}
+s.paused=true; s.answer={false,'the native part has no sbo_pause_close (not exported)',true}
 local m9,b9=menu(); construct(m9)
 s.tab.event(50)
-assert(logs[#logs]=='STOP: the native part has no coop_pause_close (not exported); the pause menu keeps its 8 tabs '
+assert(logs[#logs]=='STOP: the native part has no sbo_pause_close (not exported); the pause menu keeps its 8 tabs '
     ..'until the mod reloads' and not s.tab.armed(),logs[#logs])
 s.tab.slow(); assert(s.asks[#s.asks]=='pausetab off','Stopped: off asked')
 local m10,b10=menu(); construct(m10)

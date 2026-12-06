@@ -98,7 +98,7 @@ boom.press('key',2)
 assert(opened.spec==nil and logs[#logs]=='wheel: not opened: EVE unreadable: no EVE object')
 -- The kit's refusals: its word.
 busy=nil
-local REFUSED={{'world','one of our screens holds the input'},{'native','no coop_stick'},{'off','the UI stopped'}}
+local REFUSED={{'world','one of our screens holds the input'},{'native','no sbo_stick'},{'off','the UI stopped'}}
 for _,r in ipairs(REFUSED) do
     refuse=r
     ew.press('key',2)

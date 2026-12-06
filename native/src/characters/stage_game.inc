@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// SB's menu stage for the character creator (characters/stage.h): the game calls of coop_stage_enter,
-// coop_stage_leave, coop_stage_state, coop_stage_dress and coop_tick's stage pass, on the game thread, behind the
+// SB's menu stage for the character creator (characters/stage.h): the game calls of sbo_stage_enter,
+// sbo_stage_leave, sbo_stage_state, sbo_stage_dress and sbo_tick's stage pass, on the game thread, behind the
 // stage's fault latch. After freeze_game_shared.inc: its MakeName.
 
 namespace coop::pose {
@@ -120,7 +120,7 @@ coop::stage::Answer stage_call(StageOp op) {
   return coop::stage::Answer::off;
 }
 bool stage_holding() { return stage_machine.holding(); }
-// coop_tick's pass, each kTickMs while the DLL holds the stage: the repair after a map change. After sbo off it also
+// sbo_tick's pass, each kTickMs while the DLL holds the stage: the repair after a map change. After sbo off it also
 // sends the leave once the view switch is done.
 void stage_tick() {
   if (!stage_machine.holding())

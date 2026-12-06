@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-SBO-1.0-or-later
 // SBO License 1.0 or later (LICENSE, github.com/StellarBladeOnline/stellar-blade-online); NOTICE adds a permission.
 // Part of glue/tick.cpp, one translation unit with it (see there).
-// The Online flow's title stage (online/entry/title.h): the game calls of coop_title_loading_quiet,
-// coop_title_loading_lift, coop_title_studio_enter, coop_title_studio_leave, coop_title_studio_state, coop_title_memory
-// and coop_tick's title pass, on the game thread, behind the title's own fault latch.
+// The Online flow's title stage (online/entry/title.h): the game calls of sbo_title_loading_quiet,
+// sbo_title_loading_lift, sbo_title_studio_enter, sbo_title_studio_leave, sbo_title_studio_state, sbo_title_memory
+// and sbo_tick's title pass, on the game thread, behind the title's own fault latch.
 
 namespace coop::pose {
 namespace {
@@ -21,7 +21,7 @@ coop::title::Quiet title_quiet; // Likewise.
 std::atomic<bool> title_faulted{false};
 std::atomic<uint32_t> title_repairs{0};
 std::atomic<uint64_t> title_fault_code{0}, title_fault_address{0}, title_fault_rva{0};
-// coop_title_memory's last read for the worker's line: its number (0: none yet), working set and private bytes in MB.
+// sbo_title_memory's last read for the worker's line: its number (0: none yet), working set and private bytes in MB.
 std::atomic<uint32_t> title_memory_seq{0}, title_memory_ws{0}, title_memory_private{0};
 uint64_t title_next_ms = 0;
 struct TitleArray {
@@ -188,7 +188,7 @@ coop::title::Answer title_call(TitleOp op) {
   return title_faulted ? coop::title::Answer::off : answer;
 }
 bool title_holding() { return title_stage.holding(); }
-// coop_tick's pass, each kTickMs while the title stage is entered: the repair after a map change; after sbo off the
+// sbo_tick's pass, each kTickMs while the title stage is entered: the repair after a map change; after sbo off the
 // exit once the view switch is done.
 void title_tick() {
   if (!title_stage.holding())

@@ -570,7 +570,7 @@ int main() {
     assert(coop::stick_sector(11585, 11585) == 0);  // 16383.6 long: inside.
     assert(coop::stick_sector(11586, 11586) == 10); // 16385.1 long: out, at 45 degrees.
   }
-  { // The wheels' D-pad hold (coop_held): Left 1, Right 3, both 4 (a wheel then closes with nothing played).
+  { // The wheels' D-pad hold (sbo_held): Left 1, Right 3, both 4 (a wheel then closes with nothing played).
     assert(coop::dpad_held(0) == 0 && coop::dpad_held(PadState::DPAD_LEFT) == 1);
     assert(coop::dpad_held(PadState::DPAD_RIGHT) == 3 && coop::dpad_held(PadState::DPAD_UP) == 0);
     assert(coop::dpad_held(PadState::DPAD_LEFT | PadState::DPAD_RIGHT) == 4);

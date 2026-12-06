@@ -4,14 +4,14 @@
 // Part of glue/tick.cpp, one translation unit with it (see there). After fight_worker_shared.inc: its swap_slot and
 // Filter.
 // The closet's hold on SB's Equipment and Hair Salon input (closet/equip_hold.h), all on the game thread: the first
-// coop_equip_hold_* call on the pinned build before sbo off swaps both logics' slot 14 for our hooks, both or neither,
+// sbo_equip_hold_* call on the pinned build before sbo off swaps both logics' slot 14 for our hooks, both or neither,
 // each by a compare-and-swap from the value the slot holds then: SB's function or another mod's hook
 // (ui/pause_tab.h's may_swap, a shared piece). A hook asks decide under its own SEH latch and runs that value with the
-// same arguments unless the verdict is held. Coop off and a fault give both slots back at the next coop_tick by a
+// same arguments unless the verdict is held. Coop off and a fault give both slots back at the next sbo_tick by a
 // compare-and-swap from our hook only, so a mod that swapped in after us is never overwritten: our hook then stays in
 // the chain and passes every action on. The level goes back to off. The stick hold (closet/equip_hold.h) swaps the
-// Equipment logic's slot 9 the same way at the first coop_equip_sticks_* call, alone, with its own state and SEH latch;
-// sbo off and its fault give it back the same way. coop_equip_list_close swaps slot 9 the same way; its ask is read in
+// Equipment logic's slot 9 the same way at the first sbo_equip_sticks_* call, alone, with its own state and SEH latch;
+// sbo off and its fault give it back the same way. sbo_equip_list_close swaps slot 9 the same way; its ask is read in
 // that hook (SB's live logic) under its own latch, then SB's state change runs outside it. Its hook runs the slot's
 // earlier value (SB's tick) each time, so a map change, a cutscene or photo mode (no Equipment page ticking) calls it
 // not at all. The DLL is pinned, so a call still inside a hook after the give-back is safe. Nothing is logged here: the
@@ -93,7 +93,7 @@ __declspec(noinline) void equip_sticks_zero() {
   using coop::equip_hold::kInputSingleton;
   coop::equip_hold::zero_sticks(reinterpret_cast<void *>(at<uintptr_t>(base + (kInputSingleton - game::kImageBase))));
 }
-// The list close Lua asked for (coop_equip_list_close, closet/equip_hold.h's close_verdict): its clock_us, 0 none.
+// The list close Lua asked for (sbo_equip_list_close, closet/equip_hold.h's close_verdict): its clock_us, 0 none.
 // Game thread only. Its own SEH latch: a fault drops the ask and ends the close for the run, the stick hold kept.
 uint64_t equip_close_asked = 0;
 std::atomic<bool> equip_close_faulted{false};
@@ -156,7 +156,7 @@ void equip_sticks_install() {
   equip_sticks_state = Filter::on;
   equip_sticks_live = true;
 }
-// Each coop_tick: after sbo off or its fault, the hold off and slot 9 back, once.
+// Each sbo_tick: after sbo off or its fault, the hold off and slot 9 back, once.
 void equip_sticks_give_back() {
   if (!(blocked || equip_sticks_faulted) || equip_sticks_state != Filter::on)
     return;
@@ -190,7 +190,7 @@ void equip_hold_install() {
   equip_hold_state = Filter::on;
   equip_hold_live = true;
 }
-// Each coop_tick: after sbo off or a fault, the level off and the slots back, once.
+// Each sbo_tick: after sbo off or a fault, the level off and the slots back, once.
 void equip_hold_tick() {
   equip_sticks_give_back();
   if (!(blocked || equip_hold_faulted) || equip_hold_state != Filter::on)
@@ -207,7 +207,7 @@ void equip_hold_tick() {
 }
 } // namespace
 
-// coop_equip_hold_*'s answer: 1 the level is set, 2 off (not the pinned build, sbo off, a slot that would not swap or
+// sbo_equip_hold_*'s answer: 1 the level is set, 2 off (not the pinned build, sbo off, a slot that would not swap or
 // after a fault: SB gets every action).
 int equip_hold_set(coop::equip_hold::Hold h) {
   if (!game_pinned || blocked || equip_hold_faulted)
@@ -219,7 +219,7 @@ int equip_hold_set(coop::equip_hold::Hold h) {
   equip_hold_level = static_cast<uint8_t>(h);
   return 1;
 }
-// coop_equip_top_on and _off's answer, as equip_hold_set's: 1 the top hold is set (on and off drop the presses not
+// sbo_equip_top_on and _off's answer, as equip_hold_set's: 1 the top hold is set (on and off drop the presses not
 // read), 2 off.
 int equip_top_set(bool on) {
   if (!game_pinned || blocked || equip_hold_faulted)
@@ -232,7 +232,7 @@ int equip_top_set(bool on) {
   equip_top_presses.hold(on); // On or off: the presses counted before are dropped.
   return 1;
 }
-// coop_equip_sticks_on and _off's answer, as equip_hold_set's: 1 the stick hold is set, 2 off.
+// sbo_equip_sticks_on and _off's answer, as equip_hold_set's: 1 the stick hold is set, 2 off.
 int equip_sticks_set(bool on) {
   if (!game_pinned || blocked || equip_sticks_faulted)
     return 2;
@@ -243,7 +243,7 @@ int equip_sticks_set(bool on) {
   equip_sticks_on = on;
   return 1;
 }
-// coop_equip_list_close's answer: 1 SB's list close is asked (SB's next Equipment tick acts in state 2 once its delay
+// sbo_equip_list_close's answer: 1 SB's list close is asked (SB's next Equipment tick acts in state 2 once its delay
 // ran out, within kCloseWaitUs), 2 off (not the pinned build, sbo off, slot 9 refused or after a fault). The first ask
 // swaps slot 9 as the stick hold's first call does.
 int equip_close_ask() {
@@ -258,7 +258,7 @@ int equip_close_ask() {
     equip_close_asked = 1; // 0 means none.
   return 1;
 }
-// coop_equip_top_read's answer: 2 + the kept top presses since the last read (0 to kTopRead, the rest kept), 1 off.
+// sbo_equip_top_read's answer: 2 + the kept top presses since the last read (0 to kTopRead, the rest kept), 1 off.
 int equip_top_read() {
   if (!game_pinned || blocked || equip_hold_faulted || equip_hold_state != Filter::on)
     return 1;

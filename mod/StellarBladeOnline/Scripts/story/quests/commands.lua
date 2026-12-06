@@ -4,7 +4,7 @@
 -- The shared quests' console command (Phase 12, experimental): sbo quests. story/quests/wiring.lua builds it with
 -- new(o) at each Lua load and main/loader.lua merges it into the command table; main/pass.lua runs sbo quests on by
 -- itself for shared_quests=on (story/quests/wiring.lua's quests_asks). o: link, settings, native_tick, ask (a line for
--- the native part), coop_slot and quests_auto_off() (sbo quests off cancels that ask).
+-- the native part), sbo_slot and quests_auto_off() (sbo quests off cancels that ask).
 local Quest={}
 -- sbo quests (Phase 12, experimental): on (needs shared_quests=on; the native part waits for a friend and a co-op
 -- save), off, status (the quests= line, while the native part's whole answer follows in the log as quests_status
@@ -14,7 +14,7 @@ local Quest={}
 local QUESTS_USE='Use: sbo quests on | off | status | probe | record | replay | force <quest number>'
 local QUESTS_ALONE={on=true,off=true,status=true,probe=true,record=true,replay=true}
 function Quest.new(o)
-    local link,settings,native_tick,ask,coop_slot=o.link,o.settings,o.native_tick,o.ask,o.coop_slot
+    local link,settings,native_tick,ask,sbo_slot=o.link,o.settings,o.native_tick,o.ask,o.sbo_slot
     local self={}
     local force_asked=nil -- sbo quests force: the number typed and when ({id=, at=}), until typed again.
     function self.quests(sub,a,extra)
@@ -41,7 +41,7 @@ function Quest.new(o)
                 return false,'shared quests are off in sbo-settings.txt (shared_quests=off)'
             end
             if sub~='on' then
-                local ok,why=coop_slot('sbo quests')
+                local ok,why=sbo_slot('sbo quests')
                 if not ok then return false,why end
             end
         end
